@@ -15,7 +15,8 @@ hitelesítő adathoz ütközik — és nem kerüli meg.
 | H8 | Szerződő entitás, ÁSZF + DPA | M5 előtt | nyitott |
 | H9 | Asana PAT az éles átálláshoz | M5.8 | nyitott |
 | H10 | Space Grotesk webfont cirill jelkészletének ellenőrzése | M0.5 | nyitott |
-| H11 | `socialite-ventsso` és `@venture/*` csomagok elérése (GitHub-jogosultság a Mac minin) | bootstrap | ellenőrizendő |
+| H11 | `socialite-ventsso` és `@venture/*` csomagok elérése (GitHub-jogosultság a Mac minin) | bootstrap | kész helyben (2026-11-25): a socialite-ventsso publikus; a `@venture-co-group/design` + `ui` a GitHub Packagesből `gh auth token`-nel települ |
+| H12 | CI-olvasás a privát npm-csomagokra: GitHub → Packages → `design` és `ui` → *Package settings* → *Manage Actions access* → **Add repository: `venttask`, Read** (vagy `VENTURE_PACKAGES_TOKEN` repó-secret `read:packages` tokennel). Enélkül a CI `npm ci` lépése 403 | M0.2 CI zöld, GHCR image | nyitott |
 
 ## Szabály
 

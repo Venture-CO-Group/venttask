@@ -22,19 +22,24 @@ hiányzókat pótolja.
 
 ## Indítás (Mac mini)
 
-Előfeltétel: Docker Desktop fut, Node 22+, `gh` bejelentkezve (a privát Venture-csomagokhoz).
+Előfeltétel: Docker Desktop fut, Node 22+, `gh` bejelentkezve (a privát Venture-csomagokhoz:
+a `@venture-co-group/*` npm-csomagok a GitHub Packagesből jönnek, a token a `NODE_AUTH_TOKEN`-ből
+vagy a `gh auth token`-ből — fájlba soha).
 
 ```bash
-./bootstrap.sh
-make up
-make migrate
-make check
+make init     # .env, image, függőségek, kulcs, build, 8 konténer egészségesen, migráció, /up
+make check    # pint + larastan 6 + pest (architektúra-tesztekkel) + vue-tsc + vitest + check:i18n
 ```
+
+A `bootstrap.sh` egyszer már lefutott; újra csak `FORCE=1 ./bootstrap.sh`-val kell.
+
+- `/up` — élő-e az app · `/up/integrations` — a külső gazdák driver-állapota modulonként
+  (`Authorization: Bearer $UP_INTEGRATIONS_TOKEN`; üres tokennel mindig 401)
 
 - App: http://localhost:8070
 - Reverb: ws://localhost:8071
 - Meilisearch: http://localhost:7770
-- MinIO (Wasabi-helyettesítő dev-ben): http://localhost:9071 · `venttask` / `venttask-secret`
+- MinIO (Wasabi-helyettesítő dev-ben, opcionális: `docker compose --profile files up -d`): http://localhost:9071
 - Postgres: `localhost:54370` · adatbázis `venttask`
 
 ## Munkamódszer
