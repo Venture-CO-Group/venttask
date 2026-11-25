@@ -4,6 +4,7 @@ x-app: &app
   build:
     context: .
     dockerfile: docker/php/Dockerfile
+    target: dev
   image: venttask-app:dev
   working_dir: /var/www/html
   volumes:
@@ -15,47 +16,70 @@ x-app: &app
     postgres:
       condition: service_healthy
     redis:
-      condition: service_started
+      condition: service_healthy
 
 services:
   app:
     <<: *app
     command: php-fpm
     healthcheck:
-      test: ["CMD-SHELL", "php-fpm -t || exit 1"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
+      test: ["CMD-SHELL", "php-fpm -t >/dev/null 2>&1 && php artisan --version >/dev/null"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 10s
 
   horizon:
     <<: *app
     command: php artisan horizon
-    profiles: ["workers"]
+    healthcheck:
+      test: ["CMD-SHELL", "php artisan horizon:status | grep -q running"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
 
   scheduler:
     <<: *app
     command: php artisan schedule:work
-    profiles: ["workers"]
+    healthcheck:
+      test: ["CMD-SHELL", "php artisan schedule:list >/dev/null"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
 
   reverb:
     <<: *app
     command: php artisan reverb:start --host=0.0.0.0 --port=8080
     ports:
       - "${HOST_PORT_REVERB:-8071}:8080"
-    profiles: ["workers"]
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 8080) ? 0 : 1);"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
   caddy:
-    image: caddy:2
+    image: caddy:2.11-alpine
     ports:
       - "${HOST_PORT_HTTP:-8070}:80"
     volumes:
       - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - .:/var/www/html:ro
     depends_on:
-      - app
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/up >/dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
   postgres:
-    image: postgres:17
+    image: postgres:17.12
     environment:
       POSTGRES_DB: venttask
       POSTGRES_USER: postgres
@@ -72,22 +96,36 @@ services:
       retries: 20
 
   redis:
-    image: redis:7-alpine
+    image: redis:7.4-alpine
     ports:
       - "${HOST_PORT_REDIS:-63770}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
   meilisearch:
-    image: getmeili/meilisearch:latest
+    image: getmeili/meilisearch:v1.58.0
     environment:
       MEILI_MASTER_KEY: venttask-meili-master-key
       MEILI_ENV: development
+      MEILI_NO_ANALYTICS: "true"
     ports:
       - "${HOST_PORT_MEILI:-7770}:7700"
     volumes:
       - meilidata:/meili_data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://127.0.0.1:7700/health >/dev/null || wget -qO- http://127.0.0.1:7700/health >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
 
+  # Local S3 stand-in for Wasabi. Optional until Files lands (M2.2):
+  #   docker compose --profile files up -d
   minio:
     image: minio/minio:latest
+    profiles: ["files"]
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: venttask
@@ -100,6 +138,7 @@ services:
 
   minio-init:
     image: minio/mc:latest
+    profiles: ["files"]
     depends_on:
       - minio
     entrypoint: >

@@ -30,3 +30,9 @@ it('publishes reverb, broadcasting and scout configuration', function () {
         ->and(config('scout.meilisearch.host'))->toBeString()
         ->and(app(EngineManager::class)->getDefaultDriver())->toBe('null');
 });
+
+it('runs the test suite against the test database, whatever the container environment says', function () {
+    expect(config('database.default'))->toBe('pgsql')
+        ->and(config('database.connections.pgsql.database'))->toBe('venttask_test')
+        ->and(config('mail.default'))->toBe('array');
+});

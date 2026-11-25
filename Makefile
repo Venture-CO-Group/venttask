@@ -2,29 +2,51 @@ SHELL := /bin/bash
 DC := docker compose
 APP := $(DC) exec app
 RUN := $(DC) run --rm --no-deps app
+HTTP_PORT := $(shell grep -E '^HOST_PORT_HTTP=' .env 2>/dev/null | cut -d= -f2)
 
-.PHONY: help bootstrap init up down restart logs sh tinker migrate migrate-owner fresh seed \
-        check pint pint-fix stan test test-arch typecheck vitest i18n e2e horizon build
+# Private Venture packages: socialite-ventsso (Composer, GitHub VCS) and @venture-co-group/* (GitHub
+# Packages). Tokens come from the environment or from `gh auth token`; never written to a file.
+GH_TOKEN_CMD := gh auth token 2>/dev/null
+WITH_COMPOSER_AUTH := COMPOSER_AUTH="$${COMPOSER_AUTH:-{\"github-oauth\":{\"github.com\":\"$$($(GH_TOKEN_CMD))\"}}}"
+WITH_NODE_AUTH := NODE_AUTH_TOKEN="$${NODE_AUTH_TOKEN:-$$($(GH_TOKEN_CMD))}"
+
+.PHONY: help bootstrap init deps up down restart ps logs sh tinker migrate fresh seed \
+        check pint pint-fix stan test test-arch typecheck vitest i18n e2e horizon build smoke
 
 help:
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[33m%-14s\033[0m %s\n", $$1, $$2}'
 
-bootstrap: ## Laravel alap + overlay + csomagok (egyszer)
+bootstrap: ## Laravel alap + overlay + csomagok (egyszer, már lefutott)
 	./bootstrap.sh
 
-init: ## Tiszta gépen: bootstrap (ha kell), konténerek, migráció
-	@[ -f artisan ] || ./bootstrap.sh
-	$(DC) up -d --build
+init: ## Tiszta gépen: .env, image, függőségek, kulcs, build, konténerek, migráció, /up
+	@[ -f .env ] || cp .env.example .env
+	$(DC) build app
+	$(MAKE) deps
+	@grep -qE '^APP_KEY=.+' .env || $(RUN) php artisan key:generate --ansi
+	npm run build
+	$(DC) up -d --wait
 	$(MAKE) migrate
+	$(MAKE) smoke
 
-up: ## Konténerek indítása
-	$(DC) up -d
+deps: ## Composer + npm függőségek (privát csomagok tokennel a környezetből / gh-ból)
+	$(WITH_COMPOSER_AUTH) $(DC) run --rm --no-deps -e COMPOSER_AUTH app composer install --no-interaction --prefer-dist
+	$(WITH_NODE_AUTH) npm ci --no-audit --no-fund
+
+smoke: ## /up a Caddyn át
+	curl -fsS -o /dev/null -w '/up %{http_code}\n' http://localhost:$(or $(HTTP_PORT),8070)/up
+
+up: ## Konténerek indítása (egészségesre vár)
+	$(DC) up -d --wait
 
 down: ## Konténerek leállítása
 	$(DC) down
 
 restart: ## Újraindítás
 	$(DC) restart
+
+ps: ## Konténerállapot
+	$(DC) ps
 
 logs: ## Logok követése
 	$(DC) logs -f --tail=100
@@ -55,7 +77,8 @@ pint-fix: ## Kódstílus javítás
 stan: ## Larastan level 6
 	$(RUN) vendor/bin/phpstan analyse --memory-limit=1G
 
-test: ## Pest (párhuzamos, valódi PostgreSQL)
+test: ## Pest (párhuzamos, valódi PostgreSQL; architektúra-tesztekkel)
+	$(APP) php artisan config:clear --ansi
 	$(APP) vendor/bin/pest --parallel
 
 test-arch: ## Csak architektúra-tesztek
