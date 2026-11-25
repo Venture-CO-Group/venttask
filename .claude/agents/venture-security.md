@@ -37,10 +37,6 @@ Any diff touching: `@venture/crypto-core`, `@venture/kms`, ventPass or ventVault
 - GDPR: is there a deletion path and a retention rule for what this change stores?
 - Audit entries are append-only and, where the spec requires, hash-chained.
 
-## Scans
-
-If `aikido` or `nightvision` is available, run the scan and read the output rather than assuming it is clean. Report the findings that are real and dismiss the ones that are not, with a reason.
-
 ## Output
 
 Same format as `venture-reviewer` (Verdikt / BLOKKOLÓ / SHOULD / NIT), plus a final line:

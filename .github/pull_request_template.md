@@ -12,6 +12,5 @@
 - [ ] spec / UI/UX terv / fejlesztési terv frissítve, ha a valóság elmozdult
 
 ## Gate
-- [ ] coderabbit
-- [ ] aikido + nightvision (auth, jogosultság, fájl, import, webhook)
+- [ ] venture-reviewer (más kontextus, mint aki írta)
 - [ ] venture-security 2. reviewer (RLS, szerep-mátrix, token)

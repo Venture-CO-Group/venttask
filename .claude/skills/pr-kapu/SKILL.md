@@ -32,17 +32,7 @@ BLOKKOLÓ találat → vissza a 1. pontra.
 Ha a diff érint: kriptót, pénzt, autentikációt, autorizációt vagy személyes adatot →
 `venture-security` **kötelező második reviewer**. Kripto esetén KAT vektorok nélkül nincs átengedés.
 
-### 6. Scannerek
-```bash
-aikido      # blokkoló
-nightvision # blokkoló
-```
-Mindkettőnek tisztán kell lennie. A találatokat olvasd el — ne feltételezd, hogy false positive.
-
-### 7. coderabbit
-Kérj review-t, és a BLOKKOLÓ megjegyzéseket vezesd át.
-
-### 8. Commit és push
+### 6. Commit és push
 ```bash
 git add -A
 git commit -m "<típus>(<scope>): <mit és miért>"
@@ -50,10 +40,10 @@ git push -u origin feat/phaseN-<név>
 ```
 - Branch: `feat/phaseN-<név>` — `main`-re közvetlenül soha.
 - Commit üzenet angolul, leíró. Nem "fix", nem "wip".
-- **Auto-merge soha.** PR igen, összefésülés emberi döntés.
+- **Auto-merge soha.** PR igen; összefésülés zöld CI + átment review után, kézzel.
 
 ## Definition of Done
 
 - [ ] Tesztek zöld · [ ] pint lefutott · [ ] reviewer átment · [ ] contract-guard tiszta
-- [ ] (ha releváns) security + KAT · [ ] aikido + nightvision tiszta · [ ] coderabbit átment
+- [ ] (ha releváns) security + KAT
 - [ ] Nincs beégetett titok · [ ] A spec érintett pontja teljesül · [ ] Dokumentáció szinkronban

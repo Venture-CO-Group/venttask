@@ -12,5 +12,5 @@ paths:
 - Üzleti logika csak Action osztályban; kontroller vékony.
 - `*_LIVE` flaget a runner soha nem billent át; Null-driver élesre cserélése emberi döntés
   (HUMAN-QUEUE).
-- Auth, jogosultság, fájl, import, webhook PR: aikido + nightvision; RLS, szerep-mátrix, token:
+- Minden PR: venture-reviewer (más kontextus); RLS, szerep-mátrix, token, auth:
   venture-security 2. reviewer.

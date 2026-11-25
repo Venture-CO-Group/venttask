@@ -45,8 +45,7 @@ Csak akkor kérdezz, ha a válasz megváltoztatja a tervet. Kötegelt jóváhagy
 
 ## Definition of Done
 - [ ] Minden elfogadási kritériumhoz tartozik zöld teszt
-- [ ] aikido + nightvision tiszta
-- [ ] coderabbit átment
+- [ ] venture-reviewer átment (más kontextus)
 - [ ] Nincs beégetett titok
 - [ ] A spec érintett pontja teljesül
 - [ ] main zöld

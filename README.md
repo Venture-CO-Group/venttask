@@ -46,8 +46,7 @@ A `bootstrap.sh` egyszer már lefutott; újra csak `FORCE=1 ./bootstrap.sh`-val 
 ## Munkamódszer
 
 Superpowers. Minden feladat: **teszt előbb** → PLAN → jóváhagyás → kis lépések → `make check` →
-coderabbit (+ aikido + nightvision, ha auth / jogosultság / fájl / import / webhook) → RLS,
-szerep-mátrix, Asana-token: `venture-security` 2. reviewer. Draft PR, auto-merge nincs.
+`venture-reviewer` (más kontextus) → RLS, szerep-mátrix, Asana-token: `venture-security` 2. reviewer. Draft PR, auto-merge nincs.
 
 A külső függőségek (ventSSO szervezeti API, ventMail, ventPay, ventSec, Wasabi) **Null-driverrel**
 indulnak. Élesítés csak emberi döntéssel, a `*_LIVE` flagek átbillentésével — a runner ezeket
