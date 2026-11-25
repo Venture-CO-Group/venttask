@@ -1,0 +1,36 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Files\Providers;
+
+use App\Modules\Files\Domain\Contracts\FileStorage;
+use App\Modules\Files\Domain\Contracts\MalwareScanner;
+use App\Modules\Files\Infrastructure\FakeFileStorage;
+use App\Modules\Files\Infrastructure\NullMalwareScanner;
+use Illuminate\Support\ServiceProvider;
+use RuntimeException;
+
+class FilesServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->singleton(FileStorage::class, function (): FileStorage {
+            return match (config('venttask.drivers.file_storage')) {
+                'fake' => new FakeFileStorage,
+                default => throw new RuntimeException('Unknown file storage driver: '.config('venttask.drivers.file_storage')),
+            };
+        });
+        $this->app->singleton(MalwareScanner::class, function (): MalwareScanner {
+            return match (config('venttask.drivers.malware_scanner')) {
+                'null' => new NullMalwareScanner,
+                default => throw new RuntimeException('Unknown malware scanner driver: '.config('venttask.drivers.malware_scanner')),
+            };
+        });
+    }
+
+    public function boot(): void
+    {
+        $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
+    }
+}

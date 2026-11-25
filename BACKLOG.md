@@ -1,0 +1,59 @@
+# BACKLOG
+
+A csomagok sorrendje kötött. Részletes promptok: `docs/venttask-fejlesztesi-terv.md` 7–11. fejezet.
+Egy csomag csak akkor indul, ha a `PHASE.md`-ben az előző fázis DoD-ja teljesült.
+
+## M1 — A mag
+| # | Csomag | Figma | Gate |
+|---|---|---|---|
+| M1.1 | Projektek, szekciók, taskok, `project_tasks`, tört indexű `position`, lomtár | — | coderabbit |
+| M1.2 | Lista és Board (húzás, tömeges sáv, WIP, szűrő/rendezés) | 113:1488, 113:2009, 113:2662, 113:3350 | Playwright |
+| M1.3 | Task-panel, választók | 114:3248, 114:5098 | Playwright |
+| M1.4 | Saját napom (átívelő), gyors felvétel, QuickAddParser öt nyelven | 112:736, 112:1686, 112:1916 | venture-security (átívelő izoláció) |
+| M1.5 | UndoToken mindenhol, Reverb, jelenlét, offline sor | 121:9510 | coderabbit |
+
+## M2 — Együttműködés
+| # | Csomag | Figma |
+|---|---|---|
+| M2.1 | Kommentek, említés, reakció, aktivitás (Tiptap JSON allowlist) | 114:4199 |
+| M2.2 | Fájlok: WasabiS3Storage, presigned multipart, MalwareScanner, kvóta | 115:4229 |
+| M2.3 | Értesítések, átívelő Inbox, beállítások | 112:2959, 117:8741 |
+| M2.4 | ventMail-sablonok öt nyelven | 122:12242, 122:12267, 122:12317 |
+| M2.5 | Meilisearch, ⌘K (this / all workspaces) | 112:2417 |
+
+## M3 — Csapat és szerkezet
+| # | Csomag | Figma |
+|---|---|---|
+| M3.1 | Tagok, meghívók, meghívó-link, eltávolítás, tulajdon átadása | 116:6744–116:8766, 119:8841 |
+| M3.2 | RoleMatrixTest teljes kitöltése, vendég-korlátozás | 116:8058, 119:9235 |
+| M3.3 | Projektbeállítások, archiválás | 115:5565–115:6271, 116:5388 |
+| M3.4 | Egyedi mezők (7 típus), címkék | 115:6271, 116:6362 |
+| M3.5 | Ismétlődés (RRULE-részhalmaz), függőség | 114:5098 |
+| M3.6 | Naptár (havi, heti, ütemezetlen) | 113:4120, 113:4567 |
+| M3.7 | Lomtár felület | 116:5931 |
+
+## M4 — Asana-import és export
+| # | Csomag | Figma |
+|---|---|---|
+| M4.1 | Importer-interfész, AsanaFileImporter (CSV + JSON), GenericCsv | 118:7908–118:8610 |
+| M4.2 | Ember- és mező-megfeleltetés, opciók, futás, jelentés, visszavonás | 118:8610–118:9633 |
+| M4.3 | AsanaApiImporter (kommentek, csatolmányok, követők, függőségek), token-kezelés | 118:7908 |
+| M4.4 | Export: projekt CSV/JSON, workspace-archívum | 118:9968 |
+
+## M5 — SaaS-élesítés
+| # | Csomag | Figma |
+|---|---|---|
+| M5.1 | Billing (ventPay), entitlementek, webhook | 117:6997 |
+| M5.2 | Limitek, lefelé váltás | 117:7887 |
+| M5.3 | Onboarding | 119:8795–119:9133, 115:5199 |
+| M5.4 | Mobil és PWA | 122:11405–122:12114 |
+| M5.5 | Állapot- és hibaoldalak | 121:9510–121:10592 |
+| M5.6 | A11y, teljesítmény, biztonság, mentés | — |
+| M5.7 | Család: ventHub read API, ventCookie, ventSec audit | — |
+| M5.8 | Átállás: Venture Asana-fiókok kiváltása | — |
+| M5.9 | Marketing landing belépési övezettel | 124:12012, 125:12347, 125:12493 |
+
+## M6 — v1.1
+Timeline · Táblázat · automatizációk · mentett nézetek · API-tokenek, webhookok · Trello- és
+monday-import · e-mailből task · push · nyilvános board-link · közös leírás-szerkesztés (CRDT) · AI ·
+ventVault-driver · ventSupport / ventOS / ventPost integráció · task másolása workspace-ek között.

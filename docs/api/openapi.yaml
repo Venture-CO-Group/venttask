@@ -1,0 +1,84 @@
+openapi: 3.1.0
+info:
+  title: ventTask API
+  version: 0.1.0
+  description: Kontraktus-váz. A végpontok a csomagokkal együtt töltődnek fel (spec 17. fejezet).
+servers:
+  - url: https://task.ventureco.app/api/v1
+  - url: http://localhost:8070/api/v1
+security:
+  - ventsso: []
+paths:
+  /me/workspaces:
+    get:
+      summary: Tagságaim (szerep, olvasatlan, függő meghívók)
+      responses:
+        "200": { description: OK }
+  /me/day:
+    get:
+      summary: Saját napom
+      parameters:
+        - in: query
+          name: workspace
+          schema: { type: string, description: "all vagy workspace ULID" }
+      responses:
+        "200": { description: OK }
+  /w/{workspace}/tasks:
+    post:
+      summary: Task létrehozása
+      parameters:
+        - $ref: "#/components/parameters/Workspace"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201": { description: Created }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /w/{workspace}/tasks/{task}:
+    patch:
+      summary: Task módosítása (If-Match)
+      parameters:
+        - $ref: "#/components/parameters/Workspace"
+        - in: path
+          name: task
+          required: true
+          schema: { type: string }
+        - in: header
+          name: If-Match
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: OK }
+        "409": { description: Verzió-ütközés, a válasz az aktuális állapot }
+components:
+  securitySchemes:
+    ventsso:
+      type: oauth2
+      flows:
+        authorizationCode:
+          authorizationUrl: https://sso.ventureco.app/oauth/authorize
+          tokenUrl: https://sso.ventureco.app/oauth/token
+          scopes:
+            openid: OIDC
+            profile: profil
+            email: e-mail
+  parameters:
+    Workspace:
+      in: path
+      name: workspace
+      required: true
+      schema: { type: string }
+    IdempotencyKey:
+      in: header
+      name: Idempotency-Key
+      required: true
+      schema: { type: string }
+  responses:
+    NotFound:
+      description: Nem található — más workspace erőforrása is ezt adja, soha nem 403.
+  schemas:
+    Error:
+      type: object
+      required: [message, code]
+      properties:
+        message: { type: string }
+        code: { type: string }
+        errors: { type: object, additionalProperties: true }

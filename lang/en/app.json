@@ -1,0 +1,40 @@
+{
+  "app": {
+    "name": "ventTask",
+    "tagline": "Tasks & boards"
+  },
+  "nav": {
+    "myDay": "My Day",
+    "inbox": "Inbox",
+    "search": "Search",
+    "projects": "Projects",
+    "workspace": "Workspace",
+    "members": "Members",
+    "import": "Import",
+    "settings": "Settings",
+    "workspaceCount": "{count, plural, one {# workspace} other {# workspaces}}"
+  },
+  "myDay": {
+    "greeting": "Good evening, {name}",
+    "summary": "{done} of {total} tasks done today",
+    "overdue": "Overdue",
+    "today": "Today",
+    "next7": "Next 7 days",
+    "later": "Later & no date",
+    "allWorkspaces": "All workspaces",
+    "quickAddPlaceholder": "Add a task…",
+    "momentum": "{done} of {total} tasks done"
+  },
+  "actions": {
+    "newTask": "New task",
+    "undo": "Undo",
+    "retry": "Retry",
+    "signIn": "Sign in",
+    "startFree": "Start free"
+  },
+  "toast": {
+    "taskDeleted": "Task deleted",
+    "tasksMoved": "{count, plural, one {# task moved} other {# tasks moved}}",
+    "saveFailed": "Could not save. Your change was rolled back."
+  }
+}

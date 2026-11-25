@@ -1,0 +1,40 @@
+{
+  "app": {
+    "name": "ventTask",
+    "tagline": "Tareas y tableros"
+  },
+  "nav": {
+    "myDay": "Mi día",
+    "inbox": "Bandeja de entrada",
+    "search": "Buscar",
+    "projects": "Proyectos",
+    "workspace": "Espacio de trabajo",
+    "members": "Miembros",
+    "import": "Importar",
+    "settings": "Ajustes",
+    "workspaceCount": "{count, plural, one {# espacio de trabajo} other {# espacios de trabajo}}"
+  },
+  "myDay": {
+    "greeting": "Buenas noches, {name}",
+    "summary": "{done} de {total} tareas hechas hoy",
+    "overdue": "Atrasadas",
+    "today": "Hoy",
+    "next7": "Próximos 7 días",
+    "later": "Más tarde y sin fecha",
+    "allWorkspaces": "Todos los espacios",
+    "quickAddPlaceholder": "Añadir una tarea…",
+    "momentum": "{done} de {total} tareas hechas"
+  },
+  "actions": {
+    "newTask": "Nueva tarea",
+    "undo": "Deshacer",
+    "retry": "Reintentar",
+    "signIn": "Iniciar sesión",
+    "startFree": "Empezar gratis"
+  },
+  "toast": {
+    "taskDeleted": "Tarea eliminada",
+    "tasksMoved": "{count, plural, one {# tarea movida} other {# tareas movidas}}",
+    "saveFailed": "No se pudo guardar. Tu cambio se deshizo."
+  }
+}

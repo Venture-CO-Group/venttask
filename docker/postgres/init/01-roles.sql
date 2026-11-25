@@ -1,0 +1,8 @@
+CREATE ROLE venttask_owner LOGIN PASSWORD 'owner-secret' NOSUPERUSER NOBYPASSRLS;
+CREATE ROLE venttask_app LOGIN PASSWORD 'app-secret' NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
+
+ALTER DATABASE venttask OWNER TO venttask_owner;
+GRANT CONNECT ON DATABASE venttask TO venttask_app;
+
+CREATE DATABASE venttask_test OWNER venttask_owner;
+GRANT CONNECT ON DATABASE venttask_test TO venttask_app;

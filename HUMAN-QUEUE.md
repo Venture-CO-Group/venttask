@@ -1,0 +1,24 @@
+# HUMAN-QUEUE
+
+Emberi döntést vagy hozzáférést igénylő tételek. A runner ide ír, amikor Null-driverbe vagy
+hitelesítő adathoz ütközik — és nem kerüli meg.
+
+| # | Tétel | Blokkol | Állapot |
+|---|---|---|---|
+| H1 | 2–3 valódi Asana-export (CSV **és** JSON) → `docs/fixtures/asana/` (személyes adat kitakarva) | M0.1, M4 | nyitott |
+| H2 | ventSSO: `venttask` OIDC kliens (dev + prod redirect URI), szervezeti API állapota (létrehozás, meghívó, `membership.changed`, `locale` claim) | M0.3, M3.1 | nyitott |
+| H3 | Wasabi bucket `venttask-dev` / `venttask-prod`, CORS, kulcspár | M2.2 | nyitott |
+| H4 | ventMail: ventTask-sablonok öt nyelven, API-kulcs, `VENTMAIL_LIVE` | M2.4 | nyitott |
+| H5 | DE / RU / ES szövegek anyanyelvi lektorálása | M5 előtt | nyitott |
+| H6 | ventPay: termék, árak (HUF/EUR/USD), webhook-titok, `VENTPAY_LIVE` | M5.1 | nyitott |
+| H7 | ventSec scan API végpont és kulcs, `VENTSEC_SCAN_LIVE` | M2.2 után | nyitott |
+| H8 | Szerződő entitás, ÁSZF + DPA | M5 előtt | nyitott |
+| H9 | Asana PAT az éles átálláshoz | M5.8 | nyitott |
+| H10 | Space Grotesk webfont cirill jelkészletének ellenőrzése | M0.5 | nyitott |
+| H11 | `socialite-ventsso` és `@venture/*` csomagok elérése (GitHub-jogosultság a Mac minin) | bootstrap | ellenőrizendő |
+
+## Szabály
+
+- `*_LIVE` flaget csak ember billent át, ebben a fájlban dátummal rögzítve.
+- Ha egy feladat itt lévő tétel miatt nem fejezhető be: a Null-driverrel kész, a teszt zöld, a
+  hiányt ide írod, és a PR leírásában hivatkozol rá.

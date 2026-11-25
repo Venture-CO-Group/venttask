@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    if: hashFiles('artisan') != ''
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: venttask
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    env:
+      DB_HOST: 127.0.0.1
+      REDIS_HOST: 127.0.0.1
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: pdo_pgsql, pgsql, intl, zip, pcntl, bcmath, redis, gd
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Postgres roles
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -U postgres -d venttask -f docker/postgres/init/01-roles.sql
+          for db in venttask venttask_test; do
+            psql -h 127.0.0.1 -U postgres -d $db -c "ALTER SCHEMA public OWNER TO venttask_owner; GRANT USAGE ON SCHEMA public TO venttask_app; ALTER DEFAULT PRIVILEGES FOR ROLE venttask_owner IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO venttask_app; ALTER DEFAULT PRIVILEGES FOR ROLE venttask_owner IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO venttask_app;"
+          done
+
+      - name: Composer
+        env:
+          COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Npm
+        run: npm ci
+
+      - name: Env
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - run: vendor/bin/pint --test
+      - run: vendor/bin/phpstan analyse --memory-limit=1G
+      - run: node scripts/check-i18n.mjs
+      - run: npx vue-tsc --noEmit
+      - run: npx vitest run
+      - run: php artisan migrate --database=pgsql_owner --force
+      - run: vendor/bin/pest --parallel

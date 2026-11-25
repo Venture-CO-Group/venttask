@@ -1,0 +1,40 @@
+{
+  "app": {
+    "name": "ventTask",
+    "tagline": "Feladatok és boardok"
+  },
+  "nav": {
+    "myDay": "Saját napom",
+    "inbox": "Beérkezett",
+    "search": "Keresés",
+    "projects": "Projektek",
+    "workspace": "Munkaterület",
+    "members": "Tagok",
+    "import": "Importálás",
+    "settings": "Beállítások",
+    "workspaceCount": "{count, plural, one {# munkaterület} other {# munkaterület}}"
+  },
+  "myDay": {
+    "greeting": "Jó estét, {name}",
+    "summary": "Ma {total} feladatból {done} kész",
+    "overdue": "Lejárt",
+    "today": "Ma",
+    "next7": "Következő 7 nap",
+    "later": "Később és határidő nélkül",
+    "allWorkspaces": "Minden munkaterület",
+    "quickAddPlaceholder": "Feladat hozzáadása…",
+    "momentum": "{total} feladatból {done} kész"
+  },
+  "actions": {
+    "newTask": "Új feladat",
+    "undo": "Visszavonás",
+    "retry": "Újra",
+    "signIn": "Belépés",
+    "startFree": "Ingyenes kezdés"
+  },
+  "toast": {
+    "taskDeleted": "Feladat törölve",
+    "tasksMoved": "{count, plural, one {# feladat áthelyezve} other {# feladat áthelyezve}}",
+    "saveFailed": "Nem sikerült menteni. A módosítás visszaállt."
+  }
+}

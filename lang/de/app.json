@@ -1,0 +1,40 @@
+{
+  "app": {
+    "name": "ventTask",
+    "tagline": "Aufgaben & Boards"
+  },
+  "nav": {
+    "myDay": "Mein Tag",
+    "inbox": "Posteingang",
+    "search": "Suche",
+    "projects": "Projekte",
+    "workspace": "Arbeitsbereich",
+    "members": "Mitglieder",
+    "import": "Import",
+    "settings": "Einstellungen",
+    "workspaceCount": "{count, plural, one {# Arbeitsbereich} other {# Arbeitsbereiche}}"
+  },
+  "myDay": {
+    "greeting": "Guten Abend, {name}",
+    "summary": "{done} von {total} Aufgaben heute erledigt",
+    "overdue": "Überfällig",
+    "today": "Heute",
+    "next7": "Nächste 7 Tage",
+    "later": "Später & ohne Datum",
+    "allWorkspaces": "Alle Arbeitsbereiche",
+    "quickAddPlaceholder": "Aufgabe hinzufügen…",
+    "momentum": "{done} von {total} Aufgaben erledigt"
+  },
+  "actions": {
+    "newTask": "Neue Aufgabe",
+    "undo": "Rückgängig",
+    "retry": "Erneut versuchen",
+    "signIn": "Anmelden",
+    "startFree": "Kostenlos starten"
+  },
+  "toast": {
+    "taskDeleted": "Aufgabe gelöscht",
+    "tasksMoved": "{count, plural, one {# Aufgabe verschoben} other {# Aufgaben verschoben}}",
+    "saveFailed": "Speichern fehlgeschlagen. Deine Änderung wurde zurückgesetzt."
+  }
+}

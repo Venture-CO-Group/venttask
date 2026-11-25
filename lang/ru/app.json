@@ -1,0 +1,40 @@
+{
+  "app": {
+    "name": "ventTask",
+    "tagline": "Задачи и доски"
+  },
+  "nav": {
+    "myDay": "Мой день",
+    "inbox": "Входящие",
+    "search": "Поиск",
+    "projects": "Проекты",
+    "workspace": "Рабочее пространство",
+    "members": "Участники",
+    "import": "Импорт",
+    "settings": "Настройки",
+    "workspaceCount": "{count, plural, one {# пространство} few {# пространства} many {# пространств} other {# пространства}}"
+  },
+  "myDay": {
+    "greeting": "Добрый вечер, {name}",
+    "summary": "Сегодня выполнено {done} из {total} задач",
+    "overdue": "Просрочено",
+    "today": "Сегодня",
+    "next7": "Следующие 7 дней",
+    "later": "Позже и без срока",
+    "allWorkspaces": "Все пространства",
+    "quickAddPlaceholder": "Добавить задачу…",
+    "momentum": "Выполнено {done} из {total}"
+  },
+  "actions": {
+    "newTask": "Новая задача",
+    "undo": "Отменить",
+    "retry": "Повторить",
+    "signIn": "Войти",
+    "startFree": "Начать бесплатно"
+  },
+  "toast": {
+    "taskDeleted": "Задача удалена",
+    "tasksMoved": "{count, plural, one {# задача перемещена} few {# задачи перемещены} many {# задач перемещено} other {# задачи перемещены}}",
+    "saveFailed": "Не удалось сохранить. Изменение отменено."
+  }
+}
