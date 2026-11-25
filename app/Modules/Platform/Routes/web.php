@@ -7,5 +7,5 @@ use App\Modules\Platform\Http\Middleware\RequireOpsToken;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/up/integrations', IntegrationStatusController::class)
-    ->middleware(RequireOpsToken::class)
+    ->middleware(['throttle:30,1', RequireOpsToken::class])
     ->name('platform.up.integrations');

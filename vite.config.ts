@@ -6,10 +6,15 @@ import { fileURLToPath, URL } from 'node:url'
 
 export default defineConfig({
   plugins: [
-    laravel({
-      input: ['resources/css/app.css', 'resources/js/app.ts'],
-      refresh: true,
-    }),
+    // laravel-vite-plugin refuses to start in CI and has nothing to do under Vitest.
+    ...(process.env.VITEST
+      ? []
+      : [
+          laravel({
+            input: ['resources/css/app.css', 'resources/js/app.ts'],
+            refresh: true,
+          }),
+        ]),
     vue({
       template: {
         transformAssetUrls: { base: null, includeAbsolute: false },

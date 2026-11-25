@@ -29,6 +29,22 @@ it('refuses every request when no ops token is configured', function () {
     $this->getJson('/up/integrations', ['Authorization' => 'Bearer '])->assertUnauthorized();
 });
 
+it('refuses every request when the ops token is an empty string, as in .env.example', function () {
+    config(['venttask.ops.integrations_token' => '']);
+
+    $this->getJson('/up/integrations', ['Authorization' => 'Bearer '])->assertUnauthorized();
+    $this->getJson('/up/integrations', ['Authorization' => 'Bearer ,'])->assertUnauthorized();
+    $this->getJson('/up/integrations')->assertUnauthorized();
+});
+
+it('rate-limits token guessing', function () {
+    foreach (range(1, 30) as $_) {
+        $this->getJson('/up/integrations', ['Authorization' => 'Bearer guess']);
+    }
+
+    $this->getJson('/up/integrations', ['Authorization' => 'Bearer guess'])->assertTooManyRequests();
+});
+
 it('reports every integration as null-driven and unknown, not as an error', function () {
     $response = $this->getJson('/up/integrations', ['Authorization' => 'Bearer '.OPS_TOKEN]);
 

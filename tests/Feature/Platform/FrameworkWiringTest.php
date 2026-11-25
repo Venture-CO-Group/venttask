@@ -18,6 +18,13 @@ it('keeps the Horizon dashboard closed to everyone until ventSSO roles exist', f
     expect(Gate::forUser(null)->allows('viewHorizon'))->toBeFalse();
 });
 
+it('answers 403 on the Horizon dashboard outside local', function () {
+    expect(app()->environment('local'))->toBeFalse();
+
+    $this->get('/horizon')->assertForbidden();
+    $this->get('/horizon/api/stats')->assertForbidden();
+});
+
 it('defines the queues of spec section 19 in Horizon', function () {
     $queues = collect(config('horizon.defaults'))->pluck('queue')->flatten()->all();
 

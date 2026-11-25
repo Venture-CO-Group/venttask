@@ -13,11 +13,6 @@ permissions:
   contents: read
   packages: read
 
-env:
-  # @venture-co-group/* live in GitHub Packages (see .npmrc). A dedicated read:packages token wins;
-  # otherwise the workflow token works once the packages grant this repo Actions access.
-  NODE_AUTH_TOKEN: ${{ secrets.VENTURE_PACKAGES_TOKEN || github.token }}
-
 jobs:
   check:
     name: make check
@@ -74,6 +69,9 @@ jobs:
         run: composer install --no-interaction --prefer-dist --no-progress
 
       - name: Npm
+        env:
+          # @venture-co-group/* live in GitHub Packages (.npmrc). Read-only token, this step only.
+          NODE_AUTH_TOKEN: ${{ secrets.VENTURE_PACKAGES_TOKEN || github.token }}
         run: npm ci --no-audit --no-fund
 
       - name: Env
@@ -97,46 +95,71 @@ jobs:
         run: vendor/bin/pest --parallel
 
   image:
-    name: docker build (+ GHCR on main)
+    # Builds with a read-only token. Third-party install scripts run here, so this job never holds
+    # a token that can write to GHCR.
+    name: docker build
     runs-on: ubuntu-latest
     needs: check
     permissions:
       contents: read
-      packages: write
+      packages: read
     steps:
       - uses: actions/checkout@v4
 
       - uses: docker/setup-buildx-action@v3
 
-      - name: Image name
-        id: meta
-        uses: docker/metadata-action@v5
+      - name: Build prod image
+        uses: docker/build-push-action@v6
         with:
-          images: ghcr.io/${{ github.repository }}
-          tags: |
-            type=sha,format=long
-            type=ref,event=branch
-            type=ref,event=pr
+          context: .
+          file: docker/php/Dockerfile
+          target: prod
+          push: false
+          tags: venttask:${{ github.sha }}
+          outputs: type=docker,dest=${{ runner.temp }}/venttask-image.tar
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          # socialite-ventsso is a public VCS repo, so the vendor stage needs no composer_auth.
+          secrets: |
+            node_auth_token=${{ secrets.VENTURE_PACKAGES_TOKEN || github.token }}
+
+      - name: Keep image for the publish job
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: venttask-image
+          path: ${{ runner.temp }}/venttask-image.tar
+          retention-days: 1
+
+  publish:
+    # Runs no project or dependency code: load the tarball, tag, push.
+    name: GHCR publish
+    runs-on: ubuntu-latest
+    needs: image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: venttask-image
+          path: ${{ runner.temp }}
 
       - name: Log in to GHCR
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build (push on main)
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: docker/php/Dockerfile
-          target: prod
-          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-          # socialite-ventsso is a public VCS repo, so the vendor stage needs no composer_auth here.
-          secrets: |
-            node_auth_token=${{ env.NODE_AUTH_TOKEN }}
+      - name: Push
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}
+        run: |
+          IMAGE="${IMAGE,,}"
+          docker load --input "${{ runner.temp }}/venttask-image.tar"
+          for tag in "sha-${{ github.sha }}" main; do
+            docker tag "venttask:${{ github.sha }}" "$IMAGE:$tag"
+            docker push "$IMAGE:$tag"
+          done

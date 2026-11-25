@@ -20,3 +20,9 @@ test-results
 coverage
 .phpunit.cache
 .bootstrap-tmp
+auth.json
+storage/*.key
+storage/app/*
+storage/pail
+storage/inertia-devtools
+.npmrc.local
