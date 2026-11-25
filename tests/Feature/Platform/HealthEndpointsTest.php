@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
+
 const OPS_TOKEN = 'test-ops-token-0123456789abcdef0123456789';
 
 beforeEach(function () {
@@ -48,7 +52,73 @@ it('rate-limits token guessing', function () {
         $this->getJson('/up/integrations', ['Authorization' => 'Bearer guess']);
     }
 
-    $this->getJson('/up/integrations', ['Authorization' => 'Bearer guess'])->assertTooManyRequests();
+    $this->getJson('/up/integrations', ['Authorization' => 'Bearer guess'])
+        ->assertTooManyRequests()
+        ->assertHeader('Retry-After')
+        ->assertExactJson(['message' => 'Too Many Attempts.', 'errors' => [], 'code' => 'too_many_requests']);
+});
+
+it('answers 429 in the project error format even without an Accept: application/json header', function () {
+    foreach (range(1, 30) as $_) {
+        $this->get('/up/integrations', ['Authorization' => 'Bearer guess']);
+    }
+
+    $this->get('/up/integrations', ['Authorization' => 'Bearer guess'])
+        ->assertTooManyRequests()
+        ->assertJsonPath('code', 'too_many_requests');
+});
+
+it('logs a rejected ops token with the reason and never the token itself', function () {
+    Log::spy();
+
+    $this->getJson('/up/integrations', ['Authorization' => 'Bearer nope-secret-guess']);
+    $this->getJson('/up/integrations');
+
+    Log::shouldHaveReceived('warning')->withArgs(
+        fn (string $message, array $context): bool => $message === 'ops_token_rejected'
+            && $context['event'] === 'ops_token_rejected'
+            && $context['reason'] === 'invalid'
+            && $context['route'] === 'platform.up.integrations'
+            && ! str_contains((string) json_encode($context), 'nope-secret-guess')
+            && ! array_key_exists('ip', $context)
+    )->once();
+    Log::shouldHaveReceived('warning')->withArgs(
+        fn (string $message, array $context): bool => $message === 'ops_token_rejected' && $context['reason'] === 'missing'
+    )->once();
+});
+
+it('never writes the presented token anywhere in the log, at any level', function () {
+    $records = [];
+    Event::listen(MessageLogged::class, function (MessageLogged $e) use (&$records): void {
+        $records[] = $e->message.' '.json_encode($e->context);
+    });
+
+    $this->getJson('/up/integrations', ['Authorization' => 'Bearer nope-secret-guess']);
+    $this->getJson('/up/integrations', ['Authorization' => 'Bearer '.OPS_TOKEN]);
+
+    expect($records)->not->toBeEmpty();
+    foreach ($records as $record) {
+        expect($record)->not->toContain('nope-secret-guess')->not->toContain(OPS_TOKEN);
+    }
+});
+
+it('logs a locked endpoint as not_configured', function () {
+    config(['venttask.ops.integrations_token' => '']);
+    Log::spy();
+
+    $this->getJson('/up/integrations', ['Authorization' => 'Bearer whatever']);
+
+    Log::shouldHaveReceived('warning')->withArgs(
+        fn (string $message, array $context): bool => $context['reason'] === 'not_configured'
+    )->once();
+});
+
+it('does not log an accepted ops token', function () {
+    Log::spy();
+
+    $this->getJson('/up/integrations', ['Authorization' => 'Bearer '.OPS_TOKEN])->assertOk();
+
+    Log::shouldNotHaveReceived('warning');
 });
 
 it('reports every integration as null-driven and unknown, not as an error', function () {

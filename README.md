@@ -37,6 +37,14 @@ A `bootstrap.sh` egyszer már lefutott; újra csak `FORCE=1 ./bootstrap.sh`-val 
 - `/up` — élő-e az app · `/up/integrations` — a külső gazdák driver-állapota modulonként
   (`Authorization: Bearer $UP_INTEGRATIONS_TOKEN`; üres tokennel mindig 401)
 
+`TRUSTED_PROXIES` élesben is **üres**: a Caddy FastCGI-n (`php_fastcgi`) beszél a PHP-val, így a
+`REMOTE_ADDR` az, akit a Caddy lát. Csak konkrét IP / CIDR adható meg; `*`, `/0`, `REMOTE_ADDR`,
+`PRIVATE_SUBNETS` értékkel az app nem indul el.
+Ha a Caddy elé load balancer kerül (vagy Docker Desktopon a gateway minden klienst egy IP-re fed),
+minden kliens egy IP-nek látszik, és az IP-alapú rate limit közös lesz. Ilyenkor a Caddyben
+`servers { trusted_proxies static <LB CIDR> }` + `php_fastcgi app:9000 { env REMOTE_ADDR {client_ip} }`
+kell — ez deploykor ellenőrizendő (HUMAN-QUEUE H13).
+
 - App: http://localhost:8070
 - Reverb: ws://localhost:8071
 - Meilisearch: http://localhost:7770

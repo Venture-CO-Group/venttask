@@ -7,6 +7,7 @@ namespace App\Modules\Platform\Http\Middleware;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -23,8 +24,21 @@ final class RequireOpsToken
         $expected = config('venttask.ops.integrations_token');
         $given = $request->bearerToken();
 
-        if (! is_string($expected) || strlen($expected) < self::MIN_TOKEN_LENGTH || ! is_string($given)
-            || ! hash_equals(hash('sha256', $expected), hash('sha256', $given))) {
+        $reason = match (true) {
+            ! is_string($expected) || strlen($expected) < self::MIN_TOKEN_LENGTH => 'not_configured',
+            ! is_string($given) || $given === '' => 'missing',
+            ! hash_equals(hash('sha256', $expected), hash('sha256', $given)) => 'invalid',
+            default => null,
+        };
+
+        if ($reason !== null) {
+            // Never the token, never the IP (personal data): the reason and the route are enough.
+            Log::warning('ops_token_rejected', [
+                'event' => 'ops_token_rejected',
+                'reason' => $reason,
+                'route' => $request->route()?->getName(),
+            ]);
+
             return new JsonResponse([
                 'message' => 'Unauthenticated.',
                 'errors' => (object) [],
