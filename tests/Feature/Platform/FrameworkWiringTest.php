@@ -1,0 +1,32 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Http\Middleware\HandleInertiaRequests;
+use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Support\Facades\Gate;
+use Laravel\Scout\EngineManager;
+
+it('runs Inertia on the web middleware group', function () {
+    /** @var Illuminate\Foundation\Http\Kernel $kernel */
+    $kernel = app(Kernel::class);
+
+    expect($kernel->getMiddlewareGroups()['web'])->toContain(HandleInertiaRequests::class);
+});
+
+it('keeps the Horizon dashboard closed to everyone until ventSSO roles exist', function () {
+    expect(Gate::forUser(null)->allows('viewHorizon'))->toBeFalse();
+});
+
+it('defines the queues of spec section 19 in Horizon', function () {
+    $queues = collect(config('horizon.defaults'))->pluck('queue')->flatten()->all();
+
+    expect($queues)->toEqualCanonicalizing(['notify', 'default', 'files', 'search', 'maintenance', 'import']);
+});
+
+it('publishes reverb, broadcasting and scout configuration', function () {
+    expect(config('reverb.servers.reverb'))->toBeArray()
+        ->and(config('broadcasting.connections.reverb.driver'))->toBe('reverb')
+        ->and(config('scout.meilisearch.host'))->toBeString()
+        ->and(app(EngineManager::class)->getDefaultDriver())->toBe('null');
+});
