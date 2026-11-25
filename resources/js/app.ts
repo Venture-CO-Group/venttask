@@ -1,3 +1,5 @@
+import '@venture-co-group/design/styles.css'
+import '@venture-co-group/ui/style.css'
 import '../css/app.css'
 import { createApp, h, type DefineComponent } from 'vue'
 import { createInertiaApp } from '@inertiajs/vue3'

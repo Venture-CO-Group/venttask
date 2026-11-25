@@ -118,9 +118,8 @@ Modul csak Domain\Contracts-on, domain eventen vagy Application\Queries-en át h
 - scope-ot bővíteni magadtól — ha nincs a specben, kérdezz
 
 ## Munkamódszer
-Superpowers. „Teszt előbb" → PLAN → jóváhagyás → kis lépések → make check → coderabbit
-(+ aikido + nightvision: auth, jogosultság, fájl, import, webhook) → RLS, token, jogosultsági
-mátrix: venture-security 2. reviewer.
+Superpowers. „Teszt előbb" → PLAN → jóváhagyás → kis lépések → make check → venture-reviewer
+(más kontextus) → RLS, token, jogosultsági mátrix: venture-security 2. reviewer.
 make check = pint + larastan 6 + pest (párhuzamos) + vue-tsc + vitest + check:i18n + architektúra-tesztek.
 
 ## Konvenciók
@@ -191,8 +190,7 @@ git switch -c feat/mN-<nev>
 | **M5** | SaaS-élesítés: ventPay, onboarding, limitek, mobil, a11y, teljesítmény, **a Venture Asana-fiókjainak kiváltása** | 3–4 hét |
 | **M6** | v1.1 backlog | — |
 
-**Review gate-ek:** coderabbit minden PR-en · aikido + nightvision: auth, jogosultság, fájl,
-import, webhook · `venture-security` 2. reviewer: RLS-policy, szerep-mátrix, Asana-token ·
+**Review gate-ek:** `venture-reviewer` (más kontextus) minden PR-en · `venture-security` 2. reviewer: RLS-policy, szerep-mátrix, Asana-token ·
 Playwright: fő folyamatok, nyelvenként · Figma-egyezés (`/mockup-verify` a node-térkép szerint)
 minden UI-PR-en.
 
@@ -501,7 +499,7 @@ token-kezelést.
 | **M5.3 Onboarding** | négy lépés, meghívott-ág, sablon + tanító taskok | `119:8795–9133`, `115:5199` |
 | **M5.4 Mobil és PWA** | fülsáv, lapok, húzás hosszú nyomásra, telepíthető | `122:11405–12114` |
 | **M5.5 Állapotok** | 404-ek, privát projekt, lejárt munkamenet, új verzió, skeleton | `121:9510–10592` |
-| **M5.6 A11y, teljesítmény, biztonság** | WCAG AA audit; a spec 19. budgetjei CI-ban mérve; aikido + nightvision teljes kör; mentés + heti visszaállítás-teszt | — |
+| **M5.6 A11y, teljesítmény, biztonság** | WCAG AA audit; a spec 19. budgetjei CI-ban mérve; teljes biztonsági review-kör (`venture-security`); mentés + heti visszaállítás-teszt | — |
 | **M5.9 Marketing landing** | nyilvános nyitóoldal belépési övezettel (nav, hero-kártya, záró CTA, mobil ragadós sáv); bejelentkezett és meghívós állapot; öt nyelv; ventCookie; SSR, LCP ≤ 1,5 s | `124:12012`, `125:12347`, `125:12493` |
 | **M5.7 Család** | ventHub read API (mai taskok, értesítés-feed); ventCookie a nyilvános oldalakon; ventSec audit-továbbítás | — |
 | **M5.8 Átállás** | a Venture csapatainak éles importja, 2 hét párhuzamos futás, majd az Asana-fiókok lemondása | — |
@@ -573,6 +571,6 @@ TILOS: - <a szabály, amit ez a feladat megsérthetne>  - <a csábító rövidí
 - [ ] `make check` zöld; fedettség ≥ 80%, a Tenancy / Import / jogosultság modulokban ≥ 95%
 - [ ] TenantIsolation, ModuleBoundaries, RoleMatrix, I18nCoverage zöld
 - [ ] Playwright-folyamatok zöldek en + hu + de + ru + es nyelven; Figma-egyezés az érintett node-okon
-- [ ] coderabbit tiszta; aikido + nightvision tiszta (ha releváns); `venture-security` (ha RLS / szerep / token)
+- [ ] `venture-reviewer` tiszta; `venture-security` (ha RLS / szerep / token)
 - [ ] spec + UI/UX terv + Figma + ez a terv frissítve, ha a valóság elmozdult (`/spec-sync`)
 - [ ] `main` zöld, a fázis tag-elve, `PHASE.md` a következő fázisra állítva

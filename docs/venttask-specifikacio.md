@@ -806,8 +806,8 @@ túllépés, `422` validáció, `429` rate limit.
   90 nap; workspace törlése után 30 nap export-ablak, utána végleges törlés a Wasabiról is.
 - **Mentés**: napi PostgreSQL dump Wasabi EU Object Lock bucketbe, 30 nap; **heti
   visszaállítás-teszt**.
-- **Review gate-ek**: minden PR coderabbit; hitelesítés, jogosultság, fájl, import, webhook:
-  aikido + nightvision; RLS-policy, token-kezelés: `venture-security` második reviewer; fő
+- **Review gate-ek**: minden PR `venture-reviewer` (más kontextus); hitelesítés,
+  jogosultság, RLS-policy, token-kezelés: `venture-security` második reviewer; fő
   folyamatok: Playwright.
 
 ---

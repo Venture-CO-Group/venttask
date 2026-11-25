@@ -53,6 +53,23 @@ return [
         'file_storage' => env('FILE_STORAGE_DRIVER', 'fake'),
     ],
 
+    /*
+     * The *_LIVE flags themselves, as switched by a human (HUMAN-QUEUE). null = the
+     * integration has no flag (its driver is chosen directly).
+     */
+    'live_flags' => [
+        'ventsso' => (bool) env('VENTSSO_ORG_API_LIVE', false),
+        'ventmail' => (bool) env('VENTMAIL_LIVE', false),
+        'ventpay' => (bool) env('VENTPAY_LIVE', false),
+        'ventsec' => (bool) env('VENTSEC_SCAN_LIVE', false),
+        'wasabi' => null,
+    ],
+
+    'ops' => [
+        // Bearer token for /up/integrations until ventSSO login lands (M0.3). Empty = always 401.
+        'integrations_token' => env('UP_INTEGRATIONS_TOKEN'),
+    ],
+
     'ventsso' => [
         'base_url' => env('VENTSSO_BASE_URL', 'https://sso.ventureco.app'),
         'client_id' => env('VENTSSO_CLIENT_ID', 'venttask'),

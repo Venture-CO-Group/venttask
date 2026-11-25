@@ -50,9 +50,8 @@ Modul csak Domain\Contracts-on, domain eventen vagy Application\Queries-en át h
 - scope-ot bővíteni magadtól — ha nincs a specben, kérdezz
 
 ## Munkamódszer
-Superpowers. „Teszt előbb" → PLAN → jóváhagyás → kis lépések → make check → coderabbit
-(+ aikido + nightvision: auth, jogosultság, fájl, import, webhook) → RLS, token, jogosultsági
-mátrix: venture-security 2. reviewer.
+Superpowers. „Teszt előbb" → PLAN → jóváhagyás → kis lépések → make check → venture-reviewer
+(más kontextus) → RLS, token, jogosultsági mátrix: venture-security 2. reviewer.
 make check = pint + larastan 6 + pest (párhuzamos) + vue-tsc + vitest + check:i18n + architektúra-tesztek.
 
 ## Konvenciók

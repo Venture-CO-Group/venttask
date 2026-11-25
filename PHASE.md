@@ -12,9 +12,9 @@ számlázás. Ha egy feladat ezekbe nyúlna, állj meg és kérdezz.
 | # | Csomag | Prompt | Gate | Állapot |
 |---|---|---|---|---|
 | M0.1 | Tények és előfeltételek (nem kód) | — | Tamás | ⏳ HUMAN-QUEUE H1–H6 |
-| M0.2 | Repó, konténerek, CI | `docs/prompts/M0.2-skeleton.md` | coderabbit | ▶ következő |
+| M0.2 | Repó, konténerek, CI | `docs/prompts/M0.2-skeleton.md` | venture-reviewer | ▶ következő |
 | M0.3 | ventSSO, több workspace, RLS | `docs/prompts/M0.3-identity-tenancy.md` | venture-security | — |
-| M0.4 | i18n-váz öt nyelvvel | `docs/prompts/M0.4-i18n.md` | coderabbit | — |
+| M0.4 | i18n-váz öt nyelvvel | `docs/prompts/M0.4-i18n.md` | venture-reviewer | — |
 | M0.5 | Design-alap és shell (+ PR a venture-design / venture-ui repóban) | `docs/prompts/M0.5-design-shell.md` | /mockup-verify | — |
 | M0.6 | Primitívek: ULID, idempotencia, outbox, audit, UndoToken | `docs/prompts/M0.6-primitives.md` | venture-security | — |
 

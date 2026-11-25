@@ -6,11 +6,11 @@ Egy csomag csak akkor indul, ha a `PHASE.md`-ben az előző fázis DoD-ja teljes
 ## M1 — A mag
 | # | Csomag | Figma | Gate |
 |---|---|---|---|
-| M1.1 | Projektek, szekciók, taskok, `project_tasks`, tört indexű `position`, lomtár | — | coderabbit |
+| M1.1 | Projektek, szekciók, taskok, `project_tasks`, tört indexű `position`, lomtár | — | venture-reviewer |
 | M1.2 | Lista és Board (húzás, tömeges sáv, WIP, szűrő/rendezés) | 113:1488, 113:2009, 113:2662, 113:3350 | Playwright |
 | M1.3 | Task-panel, választók | 114:3248, 114:5098 | Playwright |
 | M1.4 | Saját napom (átívelő), gyors felvétel, QuickAddParser öt nyelven | 112:736, 112:1686, 112:1916 | venture-security (átívelő izoláció) |
-| M1.5 | UndoToken mindenhol, Reverb, jelenlét, offline sor | 121:9510 | coderabbit |
+| M1.5 | UndoToken mindenhol, Reverb, jelenlét, offline sor | 121:9510 | venture-reviewer |
 
 ## M2 — Együttműködés
 | # | Csomag | Figma |
