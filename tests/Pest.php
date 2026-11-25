@@ -1,5 +1,6 @@
 <?php
 
 declare(strict_types=1);
+use Tests\TestCase;
 
-pest()->extend(Tests\TestCase::class)->in('Feature', 'Contract', 'Permission', '../app/Modules');
+pest()->extend(TestCase::class)->in('Feature', 'Contract', 'Permission', '../app/Modules');

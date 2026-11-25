@@ -1,25 +1,40 @@
 <?php
 
 declare(strict_types=1);
+use App\Modules\Accounts\Providers\AccountsServiceProvider;
+use App\Modules\Billing\Providers\BillingServiceProvider;
+use App\Modules\Collaboration\Providers\CollaborationServiceProvider;
+use App\Modules\Export\Providers\ExportServiceProvider;
+use App\Modules\Fields\Providers\FieldsServiceProvider;
+use App\Modules\Files\Providers\FilesServiceProvider;
+use App\Modules\Import\Providers\ImportServiceProvider;
+use App\Modules\Localization\Providers\LocalizationServiceProvider;
+use App\Modules\Notifications\Providers\NotificationsServiceProvider;
+use App\Modules\Platform\Providers\PlatformServiceProvider;
+use App\Modules\Projects\Providers\ProjectsServiceProvider;
+use App\Modules\Realtime\Providers\RealtimeServiceProvider;
+use App\Modules\Search\Providers\SearchServiceProvider;
+use App\Modules\Tasks\Providers\TasksServiceProvider;
+use App\Modules\Tenancy\Providers\TenancyServiceProvider;
 
 return [
 
     'modules' => [
-        App\Modules\Platform\Providers\PlatformServiceProvider::class,
-        App\Modules\Tenancy\Providers\TenancyServiceProvider::class,
-        App\Modules\Accounts\Providers\AccountsServiceProvider::class,
-        App\Modules\Projects\Providers\ProjectsServiceProvider::class,
-        App\Modules\Tasks\Providers\TasksServiceProvider::class,
-        App\Modules\Fields\Providers\FieldsServiceProvider::class,
-        App\Modules\Collaboration\Providers\CollaborationServiceProvider::class,
-        App\Modules\Files\Providers\FilesServiceProvider::class,
-        App\Modules\Notifications\Providers\NotificationsServiceProvider::class,
-        App\Modules\Search\Providers\SearchServiceProvider::class,
-        App\Modules\Import\Providers\ImportServiceProvider::class,
-        App\Modules\Export\Providers\ExportServiceProvider::class,
-        App\Modules\Billing\Providers\BillingServiceProvider::class,
-        App\Modules\Localization\Providers\LocalizationServiceProvider::class,
-        App\Modules\Realtime\Providers\RealtimeServiceProvider::class,
+        PlatformServiceProvider::class,
+        TenancyServiceProvider::class,
+        AccountsServiceProvider::class,
+        ProjectsServiceProvider::class,
+        TasksServiceProvider::class,
+        FieldsServiceProvider::class,
+        CollaborationServiceProvider::class,
+        FilesServiceProvider::class,
+        NotificationsServiceProvider::class,
+        SearchServiceProvider::class,
+        ImportServiceProvider::class,
+        ExportServiceProvider::class,
+        BillingServiceProvider::class,
+        LocalizationServiceProvider::class,
+        RealtimeServiceProvider::class,
     ],
 
     'locales' => ['en', 'hu', 'de', 'ru', 'es'],
