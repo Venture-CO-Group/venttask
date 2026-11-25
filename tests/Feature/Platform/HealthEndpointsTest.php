@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-const OPS_TOKEN = 'test-ops-token-0123456789';
+const OPS_TOKEN = 'test-ops-token-0123456789abcdef0123456789';
 
 beforeEach(function () {
     config(['venttask.ops.integrations_token' => OPS_TOKEN]);
@@ -35,6 +35,12 @@ it('refuses every request when the ops token is an empty string, as in .env.exam
     $this->getJson('/up/integrations', ['Authorization' => 'Bearer '])->assertUnauthorized();
     $this->getJson('/up/integrations', ['Authorization' => 'Bearer ,'])->assertUnauthorized();
     $this->getJson('/up/integrations')->assertUnauthorized();
+});
+
+it('stays locked when the configured token is shorter than 32 characters', function () {
+    config(['venttask.ops.integrations_token' => 'changeme']);
+
+    $this->getJson('/up/integrations', ['Authorization' => 'Bearer changeme'])->assertUnauthorized();
 });
 
 it('rate-limits token guessing', function () {

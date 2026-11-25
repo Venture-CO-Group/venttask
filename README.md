@@ -24,7 +24,8 @@ hiányzókat pótolja.
 
 Előfeltétel: Docker Desktop fut, Node 22+, `gh` bejelentkezve (a privát Venture-csomagokhoz:
 a `@venture-co-group/*` npm-csomagok a GitHub Packagesből jönnek, a token a `NODE_AUTH_TOKEN`-ből
-vagy a `gh auth token`-ből — fájlba soha).
+vagy a `gh auth token`-ből — fájlba soha). Ajánlott egy külön, csak `read:packages` jogú token
+`NODE_AUTH_TOKEN`-ként; a `gh` teljes jogú tokenje csak végső tartalék.
 
 ```bash
 make init     # .env, image, függőségek, kulcs, build, 8 konténer egészségesen, migráció, /up

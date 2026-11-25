@@ -25,6 +25,12 @@ it('answers 403 on the Horizon dashboard outside local', function () {
     $this->get('/horizon/api/stats')->assertForbidden();
 });
 
+it('keeps Horizon closed even when APP_ENV is local', function () {
+    app()->detectEnvironment(fn () => 'local');
+
+    $this->get('/horizon')->assertForbidden();
+});
+
 it('defines the queues of spec section 19 in Horizon', function () {
     $queues = collect(config('horizon.defaults'))->pluck('queue')->flatten()->all();
 

@@ -15,12 +15,16 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class RequireOpsToken
 {
+    /** Shorter configured tokens are treated as "not configured": the endpoint stays locked. */
+    private const MIN_TOKEN_LENGTH = 32;
+
     public function handle(Request $request, Closure $next): Response
     {
         $expected = config('venttask.ops.integrations_token');
         $given = $request->bearerToken();
 
-        if (! is_string($expected) || $expected === '' || ! is_string($given) || ! hash_equals($expected, $given)) {
+        if (! is_string($expected) || strlen($expected) < self::MIN_TOKEN_LENGTH || ! is_string($given)
+            || ! hash_equals(hash('sha256', $expected), hash('sha256', $given))) {
             return new JsonResponse([
                 'message' => 'Unauthenticated.',
                 'errors' => (object) [],
