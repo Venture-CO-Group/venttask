@@ -28,3 +28,4 @@ yarn-error.log
 /test-results
 /coverage
 .claude/settings.local.json
+.claude/state/
