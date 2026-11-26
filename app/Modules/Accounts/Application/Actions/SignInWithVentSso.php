@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Accounts\Application\Actions;
 
-use App\Modules\Accounts\Domain\UserProfile;
+use App\Modules\Accounts\Domain\Models\UserProfile;
 use App\Modules\Tenancy\Domain\Contracts\MembershipMirror;
 use Laravel\Socialite\AbstractUser;
 use Laravel\Socialite\Contracts\User as SocialiteUser;

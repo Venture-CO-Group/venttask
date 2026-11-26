@@ -13,6 +13,10 @@ use InvalidArgumentException;
  * Stand-in for the ventSSO organisation API while VENTSSO_ORG_API_LIVE=false. With a cache
  * store it keeps its state between requests, so sign-in, workspace creation and switching
  * work end to end locally; without one it lives for a single test.
+ *
+ * Local only (refused in production): the state is one cache entry written read-modify-write,
+ * so concurrent writes can lose each other, and a cache:clear makes the next sign-in mirror
+ * every membership away.
  */
 class FakeIdentityDirectory implements IdentityDirectory
 {

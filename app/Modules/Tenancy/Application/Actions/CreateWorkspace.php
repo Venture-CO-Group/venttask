@@ -11,6 +11,7 @@ use App\Modules\Tenancy\Domain\Membership;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use App\Modules\Tenancy\Domain\WorkspaceLimitReached;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 /** A workspace is a ventSSO organisation: ventSSO creates it, ventTask mirrors it. */
@@ -35,6 +36,9 @@ final class CreateWorkspace
             }
 
             $orgId = $this->directory->createOrganization($sub, $name, $locale);
+            // TODO M0.6: audit entry (workspace.created). If the mirror below fails, the organisation
+            // stays in ventSSO without created_by_sub here; log it so it can be reconciled.
+            Log::info('workspace_organisation_created', ['event' => 'workspace_organisation_created', 'org_id' => $orgId]);
 
             foreach ($this->mirror->syncFor($sub) as $membership) {
                 if ($membership->orgId === $orgId) {

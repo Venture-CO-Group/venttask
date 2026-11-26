@@ -2,13 +2,15 @@
 
 declare(strict_types=1);
 
-use App\Modules\Accounts\Domain\UserProfile;
+use App\Modules\Accounts\Domain\Models\UserProfile;
 use App\Modules\Tenancy\Application\Queries\WorkspaceContextResolver;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceAware;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
 use App\Modules\Tenancy\Domain\MissingWorkspaceContext;
 use App\Modules\Tenancy\Domain\Queue\WithWorkspaceContext;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
+use App\Modules\Tenancy\Http\Middleware\ScopeToMyWorkspaces;
+use App\Modules\Tenancy\Http\Middleware\ScopeToWorkspace;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -30,7 +32,8 @@ function tenantTables(): array
 {
     $tables = DB::select(
         "select table_name from information_schema.columns
-         where table_schema = 'public' and column_name = 'workspace_id' order by table_name"
+         where table_schema = 'public' and column_name = 'workspace_id' and table_name not like 'zz_probe_%'
+         order by table_name"
     );
 
     return array_merge(['workspaces'], array_map(fn ($t) => $t->table_name, $tables));
@@ -71,6 +74,13 @@ describe('tenant isolation (ADR-0002) — M0.3', function () {
         $visible = foreignRowsVisible($context, $this->b['id']);
 
         expect(array_keys($visible))->toContain('workspaces', 'workspace_members');
+
+        // A table without workspace-B rows would pass vacuously: every tenant table needs a fixture.
+        $bContext = app(WorkspaceContextResolver::class)->forWorkspace($this->other, $this->b['slug']);
+        foreach (foreignRowsVisible($bContext, $this->b['id']) as $table => $counts) {
+            expect($counts['foreign'])->toBeGreaterThan(0, "{$table} has no workspace-B fixture in this test");
+        }
+
         foreach ($visible as $table => $counts) {
             expect($counts['foreign'])->toBe(0, "{$table} leaks workspace B rows");
         }
@@ -105,6 +115,28 @@ describe('tenant isolation (ADR-0002) — M0.3', function () {
 
         $response->assertOk();
         expect(collect($response->json('workspaces'))->pluck('id')->all())->toBe([$this->a['id']]);
+    });
+
+    it('sets app.workspace_ids to exactly the server-computed list, whatever the client sends', function () {
+        $probe = fn () => response()->json([
+            'setting' => DB::selectOne("select current_setting('app.workspace_ids', true) as v")->v,
+            'visible' => array_map(fn ($r) => $r->id, DB::select('select id from workspaces order by id')),
+        ]);
+        Route::middleware(['web', 'auth', ScopeToMyWorkspaces::class])->match(['GET', 'POST'], '/me/probe-scope', $probe);
+        Route::middleware(['web', 'auth', ScopeToWorkspace::class])->match(['GET', 'POST'], '/w/{slug}/probe-scope', $probe);
+        $this->actingAs(UserProfile::query()->findOrFail($this->u));
+
+        $hostile = ['workspace_ids' => [$this->b['id']], 'workspace_id' => $this->b['id'], 'app.workspace_ids' => '{'.$this->b['id'].'}'];
+        $headers = ['X-Workspace-Ids' => $this->b['id'], 'X-Workspace-Id' => $this->b['id']];
+        $query = '?'.http_build_query($hostile);
+
+        foreach (['/me/probe-scope', '/w/'.$this->a['slug'].'/probe-scope'] as $uri) {
+            foreach (['GET', 'POST'] as $method) {
+                $this->json($method, $uri.$query, $hostile, $headers)
+                    ->assertOk()
+                    ->assertExactJson(['setting' => '{'.$this->a['id'].'}', 'visible' => [$this->a['id']]]);
+            }
+        }
     });
 
     it('cannot widen the scope by setting app.workspace_ids from a client-controlled value', function () {
@@ -174,9 +206,14 @@ describe('tenant isolation (ADR-0002) — M0.3', function () {
         $this->actingAs(UserProfile::query()->findOrFail($this->u));
 
         $routes = collect(Route::getRoutes()->getRoutes())
-            ->filter(fn ($route) => str_starts_with($route->uri(), 'w/{slug}'));
+            ->filter(fn ($route) => str_starts_with($route->uri(), 'w/{slug}') || str_starts_with($route->uri(), 'api/v1/w/{slug}'));
 
         expect($routes)->not->toBeEmpty();
+        foreach ($routes as $route) {
+            // A 404 from a missing child resource would hide a missing scope: assert the middleware itself.
+            expect(in_array(ScopeToWorkspace::class, $route->gatherMiddleware(), true))->toBeTrue("{$route->uri()} is not workspace-scoped");
+        }
+
         foreach ($routes as $route) {
             foreach (array_diff($route->methods(), ['HEAD']) as $method) {
                 $uri = str_replace('{slug}', $this->b['slug'], $route->uri());

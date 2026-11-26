@@ -23,7 +23,9 @@ final class Rls
             }
         }
 
-        $predicate = "{$column}::text = ANY (venttask_workspace_ids())";
+        // Compare in the column's own type (ULIDs are char(26)) so the workspace_id index is usable;
+        // casting the column to text would force a sequential scan on every tenant table.
+        $predicate = "{$column} = ANY (venttask_workspace_ids()::bpchar[])";
 
         $connection->statement("ALTER TABLE {$table} ENABLE ROW LEVEL SECURITY");
         $connection->statement("DROP POLICY IF EXISTS {$table}_workspace_isolation ON {$table}");

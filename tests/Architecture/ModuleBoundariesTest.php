@@ -17,6 +17,8 @@ foreach ($modules as $from) {
                 "App\\Modules\\{$to}\\Http",
                 "App\\Modules\\{$to}\\Application\\Actions",
                 "App\\Modules\\{$to}\\Database",
+                // Eloquent models are internal too: other modules read through Application\Queries.
+                "App\\Modules\\{$to}\\Domain\\Models",
             ]);
     }
 }

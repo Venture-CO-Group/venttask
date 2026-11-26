@@ -8,6 +8,9 @@ use App\Modules\Tenancy\Domain\Membership;
 
 interface MembershipMirror
 {
+    /** Cache key prefix (+ sub) holding the unix time of the account's last successful sync. */
+    public const SYNCED_AT_KEY = 'tenancy:memberships-synced-at:';
+
     /**
      * Copies the account's ventSSO organisations and roles into workspaces / workspace_members:
      * new organisations become workspaces, changed roles are updated, lost memberships removed.

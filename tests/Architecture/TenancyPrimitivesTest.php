@@ -1,0 +1,99 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
+use App\Modules\Tenancy\Domain\WorkspaceContext;
+use Illuminate\Database\QueryException;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use Symfony\Component\Finder\Finder;
+use Tests\Support\Tenancy;
+use Tests\TestCase;
+
+uses(TestCase::class, DatabaseTransactions::class);
+
+it('builds a tenant table with workspace_id, FK, index and a working RLS policy via Schema::workspaceTable()', function () {
+    $table = 'zz_probe_'.Str::lower(Str::random(10));
+    $owner = DB::connection('pgsql_owner');
+
+    // The FK DDL locks `workspaces`, so it runs before this test's own transaction writes there.
+    // DDL is transactional: parallel workers see the table only with its policy in place.
+    $owner->transaction(fn () => Schema::connection('pgsql_owner')->workspaceTable($table, function (Blueprint $t): void {
+        $t->ulid('id')->primary();
+        $t->string('label');
+    }));
+
+    try {
+        $sub = Tenancy::sub();
+        Tenancy::profile($sub);
+        $a = Tenancy::workspace('Alpha', [$sub => 'owner']);
+        $b = Tenancy::workspace('Bravo', [$sub => 'owner']);
+
+        $meta = DB::selectOne(
+            "select c.relrowsecurity,
+                    (select count(*) from pg_policies p where p.tablename = c.relname) as policies,
+                    (select count(*) from pg_constraint k where k.conrelid = c.oid and k.contype = 'f'
+                        and k.confrelid = 'workspaces'::regclass) as fks,
+                    (select count(*) from pg_indexes i where i.tablename = c.relname and i.indexdef like '%(workspace_id)%') as indexes
+             from pg_class c where c.relname = ?",
+            [$table],
+        );
+        expect([$meta->relrowsecurity, $meta->policies, $meta->fks, $meta->indexes])->toBe([true, 1, 1, 1]);
+
+        $scope = app(WorkspaceScope::class);
+        $inA = WorkspaceContext::scoped($sub, $a['id'], 'owner');
+        $inB = WorkspaceContext::scoped($sub, $b['id'], 'owner');
+
+        $scope->run($inA, fn () => DB::table($table)->insert(['id' => (string) Str::ulid(), 'workspace_id' => $a['id'], 'label' => 'a']));
+        $scope->run($inB, fn () => DB::table($table)->insert(['id' => (string) Str::ulid(), 'workspace_id' => $b['id'], 'label' => 'b']));
+
+        expect($scope->run($inA, fn () => DB::table($table)->pluck('label')->all()))->toBe(['a']);
+        expect(fn () => $scope->run($inA, fn () => DB::table($table)->insert(['id' => (string) Str::ulid(), 'workspace_id' => $b['id'], 'label' => 'x'])))
+            ->toThrow(QueryException::class, 'row-level security');
+    } finally {
+        // Dropping the FK needs a lock our open test transaction would block: end it first,
+        // then reopen one for DatabaseTransactions to roll back.
+        while (DB::transactionLevel() > 0) {
+            DB::rollBack();
+        }
+        $owner->statement("DROP TABLE IF EXISTS {$table}");
+        DB::beginTransaction();
+    }
+});
+
+it('lets the RLS predicate use the workspace_id index (no cast on the column)', function () {
+    $sub = Tenancy::sub();
+    Tenancy::profile($sub);
+    $a = Tenancy::workspace('Alpha', [$sub => 'owner']);
+
+    $plan = app(WorkspaceScope::class)->run(WorkspaceContext::scoped($sub, $a['id'], 'owner'), function (): string {
+        DB::statement('set local enable_seqscan = off');
+
+        return implode("\n", array_map(fn ($r) => $r->{'QUERY PLAN'}, DB::select('explain select * from workspace_members')));
+    });
+
+    expect($plan)->toContain('Index')->not->toContain('Seq Scan');
+    expect(DB::selectOne("select qual from pg_policies where tablename = 'workspace_members'")->qual)->not->toContain('::text =');
+});
+
+it('calls the SECURITY DEFINER lookups only from Tenancy application and infrastructure code', function () {
+    $allowed = ['Modules/Tenancy/Application/', 'Modules/Tenancy/Infrastructure/', 'Modules/Tenancy/Database/'];
+    $offenders = [];
+
+    foreach ((new Finder)->files()->in(app_path())->name('*.php') as $file) {
+        if (preg_match('/venttask_(member_workspaces|workspaces_for_orgs|free_workspaces_created_by)\s*\(/', $file->getContents()) !== 1) {
+            continue;
+        }
+
+        $path = str_replace('\\', '/', $file->getRealPath());
+        if (! collect($allowed)->contains(fn ($prefix) => str_contains($path, $prefix))) {
+            $offenders[] = $path;
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});

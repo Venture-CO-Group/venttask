@@ -65,6 +65,11 @@ return [
         'wasabi' => null,
     ],
 
+    'tenancy' => [
+        // A membership revoked in ventSSO stops working within this window, without a new sign-in.
+        'membership_resync_seconds' => 300,
+    ],
+
     'ops' => [
         // Bearer token for /up/integrations until ventSSO login lands (M0.3). Empty = always 401.
         'integrations_token' => env('UP_INTEGRATIONS_TOKEN'),

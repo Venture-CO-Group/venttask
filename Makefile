@@ -77,15 +77,20 @@ pint-fix: ## Kódstílus javítás
 stan: ## Larastan level 6
 	$(RUN) vendor/bin/phpstan analyse --memory-limit=1G
 
-test: test-db ## Pest (párhuzamos, valódi PostgreSQL; architektúra-tesztekkel)
-	$(APP) vendor/bin/pest --parallel
+# The shared venttask_test schema is rebuilt and then tested under one lock inside the app
+# container, so two parallel runs (sessions, agents, the commit gate) cannot drop each other's tables.
+TEST_LOCK := flock /tmp/venttask-test.lock
+TEST_DB := DB_DATABASE=venttask_test php artisan migrate:fresh --database=pgsql_owner --force
+
+test: ## Pest (párhuzamos, valódi PostgreSQL; architektúra-tesztekkel)
+	$(APP) php artisan config:clear --ansi
+	$(DC) exec -T app $(TEST_LOCK) sh -c '$(TEST_DB) && vendor/bin/pest --parallel'
 
 test-db: ## A venttask_test séma újraépítése az owner szereppel (a tesztek az app szereppel, tranzakcióban futnak)
-	$(APP) php artisan config:clear --ansi
-	$(DC) exec -T -e DB_DATABASE=venttask_test app php artisan migrate:fresh --database=pgsql_owner --force
+	$(DC) exec -T app $(TEST_LOCK) sh -c '$(TEST_DB)'
 
-test-arch: test-db ## Csak architektúra-tesztek
-	$(APP) vendor/bin/pest --testsuite=Architecture
+test-arch: ## Csak architektúra-tesztek
+	$(DC) exec -T app $(TEST_LOCK) sh -c '$(TEST_DB) && vendor/bin/pest --testsuite=Architecture'
 
 typecheck: ## vue-tsc
 	npx vue-tsc --noEmit

@@ -54,7 +54,7 @@ return new class extends Migration
         DB::statement(<<<'SQL'
             CREATE OR REPLACE FUNCTION venttask_member_workspaces(p_sub text)
             RETURNS TABLE (workspace_id text, slug text, role text)
-            LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public
+            LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp
             AS $$
                 SELECT w.id::text, w.slug::text, m.role::text
                 FROM workspace_members m JOIN workspaces w ON w.id = m.workspace_id
@@ -66,14 +66,14 @@ return new class extends Migration
         DB::statement(<<<'SQL'
             CREATE OR REPLACE FUNCTION venttask_workspaces_for_orgs(p_org_ids text[])
             RETURNS TABLE (org_id text, id text, slug text)
-            LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public
+            LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp
             AS $$ SELECT w.org_id::text, w.id::text, w.slug::text FROM workspaces w WHERE w.org_id = ANY (p_org_ids) $$
         SQL);
 
         DB::statement(<<<'SQL'
             CREATE OR REPLACE FUNCTION venttask_free_workspaces_created_by(p_sub text)
             RETURNS integer
-            LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public
+            LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp
             AS $$ SELECT count(*)::integer FROM workspaces WHERE created_by_sub = p_sub AND plan = 'free' $$
         SQL);
 

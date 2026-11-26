@@ -9,6 +9,9 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Platform-level (not tenant) table: one row per ventSSO account, keyed by `sub`.
  * There is deliberately no users table and no password column — ventSSO owns identity.
+ *
+ * TODO ventSSO (GDPR): name and e-mail are personal data — anonymise the row when ventSSO reports
+ * the account deleted (spec 18); retention rule to be fixed with the account-deletion event.
  */
 return new class extends Migration
 {

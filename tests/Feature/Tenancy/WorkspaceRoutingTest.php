@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Modules\Accounts\Domain\UserProfile;
+use App\Modules\Accounts\Domain\Models\UserProfile;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;

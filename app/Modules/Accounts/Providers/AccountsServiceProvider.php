@@ -21,7 +21,10 @@ class AccountsServiceProvider extends ServiceProvider
     {
         $this->app->singleton(IdentityDirectory::class, function ($app): IdentityDirectory {
             return match (config('venttask.drivers.identity')) {
-                'fake' => new FakeIdentityDirectory($app['cache']->store()),
+                // The Fake keeps memberships in the cache: a cache flush would lock everyone out.
+                'fake' => $app->isProduction()
+                    ? throw new RuntimeException('FakeIdentityDirectory must not run in production; switch VENTSSO_ORG_API_LIVE on (HUMAN-QUEUE H2).')
+                    : new FakeIdentityDirectory($app['cache']->store()),
                 // Only reachable with VENTSSO_ORG_API_LIVE=true, a human decision (HUMAN-QUEUE H2).
                 'ventsso' => $app->make(VentSsoIdentityDirectory::class),
                 default => throw new RuntimeException('Unknown identity driver: '.config('venttask.drivers.identity')),

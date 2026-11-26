@@ -9,6 +9,7 @@ use App\Modules\Tenancy\Domain\Contracts\MembershipMirror;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
 use App\Modules\Tenancy\Domain\Membership;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
+use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -19,6 +20,7 @@ final class DirectoryMembershipMirror implements MembershipMirror
         private readonly IdentityDirectory $directory,
         private readonly WorkspaceScope $scope,
         private readonly ConnectionInterface $db,
+        private readonly Repository $cache,
     ) {}
 
     public function syncFor(string $sub): array
@@ -33,20 +35,18 @@ final class DirectoryMembershipMirror implements MembershipMirror
             $organisations[$membership['org_id']] = $membership;
         }
 
-        $known = [];
-        if ($organisations !== []) {
-            foreach ($this->db->select('select org_id, id, slug from venttask_workspaces_for_orgs(?::text[])', [self::pgArray(array_keys($organisations))]) as $row) {
-                $known[(string) $row->org_id] = ['id' => (string) $row->id, 'slug' => (string) $row->slug];
-            }
+        $known = $this->workspacesFor(array_keys($organisations));
+
+        $missing = array_diff_key($organisations, $known);
+        if ($missing !== []) {
+            $this->createWorkspaces($sub, $missing);
+            // Re-read: a concurrent first sign-in of another member may have created some of them.
+            $known = $this->workspacesFor(array_keys($organisations));
         }
 
         $memberships = [];
-        $new = [];
         foreach ($organisations as $orgId => $organisation) {
-            if (! isset($known[$orgId])) {
-                $new[$orgId] = ['id' => (string) Str::ulid(), 'slug' => self::slugFor($organisation['name'])];
-            }
-            $workspace = $known[$orgId] ?? $new[$orgId];
+            $workspace = $known[$orgId];
             $memberships[] = new Membership($workspace['id'], (string) $orgId, $workspace['slug'], $organisation['name'], $organisation['role']);
         }
 
@@ -56,49 +56,78 @@ final class DirectoryMembershipMirror implements MembershipMirror
         );
         $kept = array_map(fn (Membership $m): string => $m->workspaceId, $memberships);
         $lost = array_values(array_diff($current, $kept));
-
         $touched = array_values(array_unique([...$kept, ...$lost]));
-        if ($touched === []) {
-            return [];
-        }
 
-        // The scope is the set of workspaces ventSSO just told the server about (plus the ones
-        // this account lost) — computed here, never taken from the client.
-        $this->scope->run(WorkspaceContext::personal($sub, $touched), function () use ($sub, $memberships, $new, $lost): void {
-            $now = now();
+        if ($touched !== []) {
+            // The scope is the set of workspaces ventSSO just reported for this account (plus the
+            // ones it lost) — computed here on the server, never taken from the client.
+            $this->scope->run(WorkspaceContext::personal($sub, $touched), function () use ($sub, $memberships, $lost): void {
+                $now = now();
 
-            foreach ($memberships as $membership) {
-                if (isset($new[$membership->orgId])) {
-                    $this->db->table('workspaces')->insert([
-                        'id' => $membership->workspaceId,
-                        'org_id' => $membership->orgId,
-                        'slug' => $membership->slug,
-                        'name' => $membership->name,
-                        'created_at' => $now,
-                        'updated_at' => $now,
-                    ]);
-                } else {
+                foreach ($memberships as $membership) {
                     $this->db->table('workspaces')->where('id', $membership->workspaceId)
                         ->where('name', '!=', $membership->name)
                         ->update(['name' => $membership->name, 'updated_at' => $now]);
+
+                    $this->db->table('workspace_members')->upsert([[
+                        'id' => (string) Str::ulid(),
+                        'workspace_id' => $membership->workspaceId,
+                        'sub' => $sub,
+                        'role' => $membership->role,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ]], ['workspace_id', 'sub'], ['role', 'updated_at']);
                 }
 
-                $this->db->table('workspace_members')->upsert([[
-                    'id' => (string) Str::ulid(),
-                    'workspace_id' => $membership->workspaceId,
-                    'sub' => $sub,
-                    'role' => $membership->role,
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ]], ['workspace_id', 'sub'], ['role', 'updated_at']);
-            }
+                // TODO M0.6: audit entries for role changes and removed memberships.
+                if ($lost !== []) {
+                    $this->db->table('workspace_members')->where('sub', $sub)->whereIn('workspace_id', $lost)->delete();
+                }
+            });
+        }
 
-            if ($lost !== []) {
-                $this->db->table('workspace_members')->where('sub', $sub)->whereIn('workspace_id', $lost)->delete();
-            }
-        });
+        $this->cache->forever(MembershipMirror::SYNCED_AT_KEY.$sub, now()->getTimestamp());
 
         return $memberships;
+    }
+
+    /**
+     * @param  list<string|int>  $orgIds
+     * @return array<string, array{id: string, slug: string}>
+     */
+    private function workspacesFor(array $orgIds): array
+    {
+        if ($orgIds === []) {
+            return [];
+        }
+
+        $known = [];
+        foreach ($this->db->select('select org_id, id, slug from venttask_workspaces_for_orgs(?::text[])', [self::pgArray(array_map('strval', $orgIds))]) as $row) {
+            $known[(string) $row->org_id] = ['id' => (string) $row->id, 'slug' => (string) $row->slug];
+        }
+
+        return $known;
+    }
+
+    /** @param array<string|int, array{org_id: string, name: string, role: string}> $organisations */
+    private function createWorkspaces(string $sub, array $organisations): void
+    {
+        $rows = [];
+        foreach ($organisations as $orgId => $organisation) {
+            $rows[] = [
+                'id' => (string) Str::ulid(),
+                'org_id' => (string) $orgId,
+                'slug' => self::slugFor($organisation['name']),
+                'name' => $organisation['name'],
+                'created_at' => now(),
+                'updated_at' => now(),
+            ];
+        }
+
+        $this->scope->run(WorkspaceContext::personal($sub, array_column($rows, 'id')), function () use ($rows): void {
+            // ON CONFLICT DO NOTHING: losing a race to another member's first sign-in is fine.
+            $this->db->table('workspaces')->insertOrIgnore($rows);
+        });
     }
 
     private static function slugFor(string $name): string

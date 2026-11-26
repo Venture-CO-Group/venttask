@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Modules\Accounts\Domain\UserProfile;
+use App\Modules\Accounts\Domain\Models\UserProfile;
 
 /*
  * Identity is ventSSO's (CLAUDE.md rule 3): no users table, no passwords, no password brokers.

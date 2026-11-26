@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3'
-import { VtButton } from '@venture-co-group/ui'
+import { VtButton, VtField, VtInput } from '@venture-co-group/ui'
 import { useI18n } from '../../i18n'
 
 const { t } = useI18n()
@@ -24,9 +24,9 @@ function submit(): void {
     <h1>{{ t('workspace.create.title') }}</h1>
     <p>{{ t('workspace.create.intro') }}</p>
     <form @submit.prevent="submit">
-      <label for="workspace-name">{{ t('workspace.create.name') }}</label>
-      <input id="workspace-name" v-model="form.name" name="name" autocomplete="organization" required maxlength="80" />
-      <p v-if="form.errors.name" role="alert">{{ errorText(form.errors.name) }}</p>
+      <VtField :label="t('workspace.create.name')" :error="errorText(form.errors.name) || undefined" required>
+        <VtInput id="workspace-name" v-model="form.name" :invalid="Boolean(form.errors.name)" />
+      </VtField>
       <VtButton type="submit" :disabled="form.processing">{{ t('workspace.create.submit') }}</VtButton>
     </form>
   </main>

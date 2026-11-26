@@ -10,3 +10,8 @@ parameters:
     excludePaths:
         - app/Modules/*/Tests/*
     treatPhpDocTypesAsCertain: false
+    ignoreErrors:
+        # Used by tenant models from M1 on (projects, tasks …); covered by ScopeHardeningTest until then.
+        -
+            identifier: trait.unused
+            path: app/Modules/Tenancy/Domain/BelongsToWorkspace.php

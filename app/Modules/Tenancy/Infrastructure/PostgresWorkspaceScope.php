@@ -15,16 +15,24 @@ final class PostgresWorkspaceScope implements WorkspaceScope
 
     public function run(WorkspaceContext $context, Closure $callback): mixed
     {
-        return $this->db->transaction(function () use ($context, $callback): mixed {
-            $previous = (string) ($this->db->selectOne("select current_setting('app.workspace_ids', true) as v")->v ?? '');
+        $nested = $this->db->transactionLevel() > 0;
+        $previous = $nested
+            ? (string) ($this->db->selectOne("select current_setting('app.workspace_ids', true) as v")->v ?? '')
+            : '';
+
+        return $this->db->transaction(function () use ($context, $callback, $nested, $previous): mixed {
             $this->set('{'.implode(',', $context->workspaceIds).'}');
 
-            try {
-                return $callback();
-            } finally {
-                // Inside an outer transaction (nested scope, tests) SET LOCAL would outlive us.
+            $result = $callback();
+
+            // On failure there is nothing to restore: the rollback (to the savepoint) reverts
+            // set_config. On success at the outermost level, COMMIT clears it. Only a nested
+            // success inherits our value, so hand the outer scope its own list back.
+            if ($nested) {
                 $this->set($previous);
             }
+
+            return $result;
         });
     }
 
