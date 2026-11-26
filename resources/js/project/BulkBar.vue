@@ -54,7 +54,8 @@ function due(iso: string | null) {
 .bulk {
   position: fixed;
   z-index: var(--vt-z-sticky);
-  bottom: var(--vt-space-6);
+  /* Above the phone tab bar (AppShell sets the inset; 0 elsewhere). */
+  bottom: calc(var(--vt-space-6) + var(--shell-bottom-inset, 0px));
   left: 50%;
   display: flex;
   align-items: center;

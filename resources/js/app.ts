@@ -4,6 +4,10 @@ import '../css/app.css'
 import { createApp, h, type DefineComponent } from 'vue'
 import { createInertiaApp, router } from '@inertiajs/vue3'
 import { createI18n, installI18n, installLocaleSync } from './i18n'
+import { installHistoryGate } from './historyGate'
+
+// Before Inertia's router adds its own popstate listener (see historyGate.ts).
+installHistoryGate()
 
 createInertiaApp({
   title: (title) => (title ? `${title} · ventTask` : 'ventTask'),

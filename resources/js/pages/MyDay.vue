@@ -539,8 +539,9 @@ const panelApi = computed(() => projectApi(openSlug.value))
   white-space: nowrap;
 }
 @media (max-width: 767.98px) {
+  /* The workspace and project names make room on a phone; "from yesterday" is information and stays. */
   .row__project,
-  .tag {
+  .tag:not(.tag--carried) {
     display: none;
   }
 }

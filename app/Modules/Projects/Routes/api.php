@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Route;
 // /api/v1/w/{slug}: workspace-scoped (every route is walked by the 404 test, TenantIsolationTest).
 Route::prefix('/api/v1/w/{slug}')
     ->where(['slug' => '[a-z0-9-]{1,64}', 'project' => '[0-9A-HJKMNP-TV-Z]{26}', 'section' => '[0-9A-HJKMNP-TV-Z]{26}'])
-    ->middleware(['web', 'auth', 'throttle:600,1', 'workspace.scoped'])
+    ->middleware(['web', 'auth', 'throttle:600,1,api', 'workspace.scoped'])
     ->group(function (): void {
         Route::get('/templates', TemplateController::class)->name('projects.templates');
 

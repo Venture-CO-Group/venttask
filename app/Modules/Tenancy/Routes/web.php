@@ -21,7 +21,7 @@ Route::middleware(['web', 'auth'])->group(function (): void {
     });
 
     Route::post('/workspaces', CreateWorkspaceController::class)
-        ->middleware(['throttle:10,1', 'idempotent'])
+        ->middleware(['throttle:10,1,create-workspace', 'idempotent'])
         ->name('workspaces.store');
 
     // Workspace-scoped context. Every route here is walked by the 404 test (TenantIsolationTest).
@@ -34,6 +34,6 @@ Route::middleware(['web', 'auth'])->group(function (): void {
 
     Route::get('/api/v1/w/{slug}/members', WorkspaceMembersController::class)
         ->where(['slug' => '[a-z0-9-]{1,64}'])
-        ->middleware(['throttle:600,1', ScopeToWorkspace::class])
+        ->middleware(['throttle:600,1,api', ScopeToWorkspace::class])
         ->name('workspace.members');
 });

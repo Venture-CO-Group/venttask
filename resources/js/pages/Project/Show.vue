@@ -6,6 +6,7 @@ import { useI18n, PSEUDO_LOCALE } from '@/i18n'
 import { defaultWeekStart } from '@/i18n/format'
 import { HttpError } from '@/http'
 import { useUndo } from '@/composables/useUndo'
+import { onOwnHistory } from '@/historyGate'
 import AppShell from '@/layouts/AppShell.vue'
 import TaskList from '@/project/TaskList.vue'
 import TaskBoard from '@/project/TaskBoard.vue'
@@ -70,7 +71,8 @@ onMounted(async () => {
   // "Done" starts collapsed in the list until the person decides (UI/UX 5.3) — a default, not saved.
   const initial = loaded.collapsed === undefined ? { ...loaded, collapsed: board.sections.value.filter((s) => s.is_done_column).map((s) => s.id) } : loaded
   lastSaved = JSON.stringify(initial)
-  prefs.value = initial
+  // A choice made while the settings were loading wins over them (and is saved by the watcher).
+  prefs.value = { ...initial, ...prefs.value }
   await nextTick()
   if (props.view === 'board' && initial.board_scroll) boardRef.value?.scroller?.scrollTo({ left: initial.board_scroll })
 })
@@ -145,21 +147,22 @@ function closeTask() {
 /*
  * Back / Forward between this page's own entries (only ?task= differs) is the panel's business:
  * handled here and kept from Inertia, which would otherwise re-mount the page (lost scroll,
- * selection, drafts). Registered in the capture phase so it runs before Inertia's listener.
+ * selection, drafts, focus). The history gate (historyGate.ts) runs ahead of Inertia's listener.
  */
 const pagePath = typeof window !== 'undefined' ? window.location.pathname : ''
-function onPopState(event: PopStateEvent) {
-  if (window.location.pathname !== pagePath) return
-  event.stopImmediatePropagation()
+function onPopState(event: PopStateEvent): boolean {
+  if (window.location.pathname !== pagePath) return false
   // Back and Forward alike: the entry says how deep into the panel it is.
   pushed = typeof event.state?.vtPanelDepth === 'number' ? event.state.vtPanelDepth : 0
   readTaskFromUrl()
+  return true
 }
+let releaseHistory: (() => void) | null = null
 onMounted(() => {
   readTaskFromUrl()
-  window.addEventListener('popstate', onPopState, { capture: true })
+  releaseHistory = onOwnHistory(onPopState)
 })
-onBeforeUnmount(() => window.removeEventListener('popstate', onPopState, { capture: true }))
+onBeforeUnmount(() => releaseHistory?.())
 const sidebarProjects = computed(() => (page.props.shell?.projects ?? []).map((p) => ({ id: p.id, name: p.name })))
 
 // ---- selection ------------------------------------------------------------------------------
@@ -193,6 +196,10 @@ async function runBulk(action: string, value?: Record<string, unknown>) {
 const announcement = ref('')
 const listRef = ref<InstanceType<typeof TaskList>>()
 const boardRef = ref<InstanceType<typeof TaskBoard>>()
+// Closing the panel (Esc, ×, Back) hands focus back to the task's row or card (UI/UX 5.3).
+watch(openTask, (now, before) => {
+  if (before && !now) void (props.view === 'board' ? boardRef.value?.focusTask(before) : listRef.value?.focusTask(before))
+})
 
 async function announce(text: string) {
   // Cleared first, so the same sentence twice is read twice.

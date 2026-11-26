@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { Link, router, usePage } from '@inertiajs/vue3'
 import { VtAppIcon, VtAvatar, VtDrawer, VtGlowLine, VtIcon, VtModal, VtToast } from '@venture-co-group/ui'
 import { useI18n, PSEUDO_LOCALE } from '@/i18n'
@@ -34,6 +34,24 @@ const workspaces = computed(() => shell.value?.workspaces ?? [props.workspace])
 const isGuest = computed(() => props.workspace.role === 'guest')
 
 const isPhone = useMediaQuery('(max-width: 767.98px)')
+
+// The phone tab bar's height, for bars that float above it (the bulk bar): --shell-bottom-inset.
+const tabbar = ref<InstanceType<typeof MobileTabBar>>()
+let tabbarObserver: ResizeObserver | null = null
+function setBottomInset(px: number) {
+  document.documentElement.style.setProperty('--shell-bottom-inset', `${Math.round(px)}px`)
+}
+watch(tabbar, (bar) => {
+  tabbarObserver?.disconnect()
+  const el = bar?.$el as HTMLElement | undefined
+  if (!el || typeof ResizeObserver === 'undefined') return setBottomInset(el?.offsetHeight ?? 0)
+  tabbarObserver = new ResizeObserver(() => setBottomInset(el.offsetHeight))
+  tabbarObserver.observe(el)
+}, { flush: 'post' })
+onBeforeUnmount(() => {
+  tabbarObserver?.disconnect()
+  document.documentElement.style.removeProperty('--shell-bottom-inset')
+})
 const isRail = useMediaQuery('(min-width: 768px) and (max-width: 1023.98px)')
 
 const switcherOpen = ref(false)
@@ -195,7 +213,7 @@ function signOut() {
       />
     </VtDrawer>
 
-    <MobileTabBar v-if="isPhone" class="shell__tabbar" :slug="workspace.slug" :active="active" @me="switcherOpen = true" />
+    <MobileTabBar v-if="isPhone" ref="tabbar" class="shell__tabbar" :slug="workspace.slug" :active="active" @me="switcherOpen = true" />
 
     <VtModal :open="quickOpen" :title="t('myDay.quickAdd.title')" :close-label="t('shell.dismiss')" @update:open="(v) => (quickOpen = v)">
       <QuickAdd v-if="quickOpen" :slug="workspace.slug" :locale="quickLocale" :today="quickToday" :people="{}" :projects="quickProjects" autofocus @added="onQuickAdded" @close="quickOpen = false" />
@@ -253,6 +271,7 @@ function signOut() {
 .shell__sidebar {
   position: sticky;
   top: 0;
+  box-sizing: border-box; /* 100vh includes its padding: the user row stays on screen */
   display: flex;
   flex-direction: column;
   gap: var(--vt-space-4);
