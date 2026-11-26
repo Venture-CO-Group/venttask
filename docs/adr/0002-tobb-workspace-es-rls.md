@@ -1,6 +1,6 @@
 # ADR-0002 — Több workspace és RLS
 
-**Státusz:** javasolt — Tamás jóváhagyása kell
+**Státusz:** elfogadva (Tamás, 2026-11-26, az M0 lezárásával)
 **Dátum:** 2026-11-25
 
 ## Kontextus

@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { VtPopover } from '@venture-co-group/ui'
+import { VtKbd, VtPopover } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 import WorkspaceList from './WorkspaceList.vue'
 import type { InvitationItem, WorkspaceItem } from '@/shell'
 
 /**
  * Workspace switcher on desktop and tablet (Figma 112:1176, UI/UX plan §4): the current workspace
- * on the trigger, the WorkspaceList in a popover. The shell toggles it with ⌘⇧W; closing it from
+ * on the trigger, the WorkspaceList in a popover. The shell toggles it with G then W (H16); closing it from
  * the keyboard returns focus to the trigger (§9).
  */
 const props = withDefaults(
@@ -33,7 +33,7 @@ const isOpen = computed({
 const root = ref<{ $el: HTMLElement }>()
 const initial = (name: string) => Array.from(name.trim())[0]?.toUpperCase() ?? '?'
 
-// Closed from outside (⌘⇧W) while focus was in the panel: the panel is gone, so focus would drop
+// Closed from outside (G W) while focus was in the panel: the panel is gone, so focus would drop
 // to <body>. Put it back on the trigger.
 watch(
   () => props.open,
@@ -60,6 +60,8 @@ watch(
           <span class="switcher__role">{{ t(`workspace.role.${current.role}`) }}</span>
         </span>
         <span v-else class="switcher__sr">{{ t('shell.switcher.label', { name: current.name }) }}</span>
+        <!-- A visual hint: G then W (H16). VtKbd's spoken key names are English, so it is hidden from AT. -->
+        <span v-if="!compact" class="switcher__kbd" aria-hidden="true"><VtKbd :keys="['G', 'W']" /></span>
       </span>
     </template>
 

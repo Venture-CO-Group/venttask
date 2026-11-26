@@ -13,8 +13,8 @@ import type { NavItem, ShellProps, WorkspaceItem } from '@/shell'
 
 /**
  * The app shell (UI/UX plan §4, Figma 112:736): 248 px sidebar + 60 px topbar + content with the
- * task GlowLine on top; a 64 px icon rail on tablets; a bottom tab bar on phones. ⌘⇧W toggles the
- * workspace switcher, ⌘Z undoes the latest change while its toast is on screen.
+ * task GlowLine on top; a 64 px icon rail on tablets; a bottom tab bar on phones. G then W toggles the
+ * workspace switcher (G then W), ⌘Z undoes the latest change while its toast is on screen.
  */
 const props = defineProps<{ workspace: WorkspaceItem; title: string; active?: string }>()
 const { t } = useI18n()
@@ -29,7 +29,8 @@ const isRail = useMediaQuery('(min-width: 768px) and (max-width: 1023.98px)')
 const switcherOpen = ref(false)
 const undo = useUndo()
 useHotkeys({
-  'mod+shift+w': () => (switcherOpen.value = !switcherOpen.value),
+  // H16: browsers keep ⌘⇧W (close window) for themselves — "g w" ("go to workspace") instead.
+  'g w': () => (switcherOpen.value = !switcherOpen.value),
   'mod+z': { handler: () => undo.undoLatest(), inInputs: false },
 })
 

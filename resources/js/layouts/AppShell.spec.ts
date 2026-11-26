@@ -101,15 +101,21 @@ describe('AppShell (Figma 112:736)', () => {
     expect(guest.get('[data-testid="guest-card"]').text()).toContain('You are a guest')
   })
 
-  it('toggles the workspace switcher with ⌘⇧W (Ctrl+Shift+W off macOS)', async () => {
+  it('toggles the workspace switcher with G then W (H16: browsers keep ⌘⇧W)', async () => {
     const w = render()
     expect(document.querySelector('.vt-popover__panel')).toBeNull()
     press({ key: 'W', code: 'KeyW', ctrlKey: true, shiftKey: true })
     await nextTick()
+    expect(document.querySelector('.vt-popover__panel')).toBeNull()
+    press({ key: 'g', code: 'KeyG' })
+    press({ key: 'w', code: 'KeyW' })
+    await nextTick()
     await nextTick()
     expect(document.querySelector('.vt-popover__panel')).not.toBeNull()
     expect(w.findAll('[data-switcher-item]').length).toBe(3)
-    press({ key: 'W', code: 'KeyW', ctrlKey: true, shiftKey: true })
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    press({ key: 'g', code: 'KeyG' })
+    press({ key: 'w', code: 'KeyW' })
     await nextTick()
     await nextTick()
     expect(document.querySelector('.vt-popover__panel')).toBeNull()
