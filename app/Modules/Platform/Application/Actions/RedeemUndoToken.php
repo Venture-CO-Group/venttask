@@ -7,6 +7,7 @@ namespace App\Modules\Platform\Application\Actions;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Platform\Domain\Contracts\Undoable;
 use App\Modules\Platform\Domain\UndoExpired;
+use App\Modules\Tenancy\Application\Queries\MembershipRole;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Contracts\Container\Container;
@@ -25,6 +26,7 @@ final class RedeemUndoToken
         private readonly WorkspaceScope $scope,
         private readonly AuditLog $audit,
         private readonly Container $container,
+        private readonly MembershipRole $roles,
     ) {}
 
     public function handle(string $sub, string $token): void
@@ -43,11 +45,18 @@ final class RedeemUndoToken
             throw new NotFoundHttpException;
         }
 
-        $workspace = WorkspaceContext::personal($sub, [(string) $row->workspace_id]);
-        $this->scope->run($workspace, function () use ($row, $undoable): void {
+        // Re-authorise: the handler runs scoped to the token's workspace with the role the user
+        // has now (RLS already proved the membership; the role may have changed since issue).
+        $role = $this->roles->of($sub, (string) $row->workspace_id);
+        if ($role === null) {
+            throw new NotFoundHttpException;
+        }
+
+        $workspace = WorkspaceContext::scoped($sub, (string) $row->workspace_id, $role);
+        $this->scope->run($workspace, function () use ($row, $undoable, $workspace): void {
             /** @var Undoable $handler */
             $handler = $this->container->make($undoable);
-            $handler->undo((array) json_decode((string) $row->payload, true, flags: JSON_THROW_ON_ERROR));
+            $handler->undo((array) json_decode((string) $row->payload, true, flags: JSON_THROW_ON_ERROR), $workspace);
 
             $this->db->table('undo_tokens')->where('id', $row->id)->update(['used_at' => now()]);
             $this->audit->record('undo.redeemed', (string) $row->workspace_id, 'undo_token', (string) $row->id, null, ['undoable' => $undoable]);

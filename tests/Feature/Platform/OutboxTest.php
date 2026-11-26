@@ -76,7 +76,7 @@ it('retries a failing delivery later with backoff and keeps the error', function
     $row = DB::table('outbox')->where('payload->label', 'explodes')->first();
     expect($row->dispatched_at)->toBeNull()
         ->and($row->attempts)->toBe(1)
-        ->and($row->last_error)->toContain('listener down')
+        ->and($row->last_error)->toBe('RuntimeException (code 0)')
         ->and(strtotime($row->available_at))->toBeGreaterThan(time());
 });
 
@@ -89,5 +89,36 @@ it('never instantiates a class from the outbox that is not an OutboxEvent', func
     Artisan::call('outbox:drain');
 
     $row = DB::table('outbox')->where('event', SplFileObject::class)->first();
-    expect($row->dispatched_at)->toBeNull()->and($row->last_error)->toContain('not an OutboxEvent');
+    expect($row->dispatched_at)->toBeNull()
+        ->and($row->attempts)->toBe(1)
+        ->and($row->last_error)->toBe('RuntimeException (code 0)');
+});
+
+it('stores only the exception class and code as last_error, never the message with bound values', function () {
+    Event::listen(ProbeHappened::class, function (ProbeHappened $e): void {
+        if ($e->label === 'leaks') {
+            throw new RuntimeException('connect to https://user:secret-token@api.example.test failed', 42);
+        }
+    });
+    DB::transaction(fn () => app(Outbox::class)->record(ProbeHappened::make('leaks')));
+
+    Artisan::call('outbox:drain');
+
+    $error = (string) DB::table('outbox')->where('payload->label', 'leaks')->value('last_error');
+    expect($error)->toContain('RuntimeException')->not->toContain('secret-token');
+});
+
+it('parks an event as failed after the attempt limit instead of retrying forever', function () {
+    Event::listen(ProbeHappened::class, function (ProbeHappened $e): void {
+        if ($e->label === 'poison') {
+            throw new RuntimeException('always');
+        }
+    });
+    DB::transaction(fn () => app(Outbox::class)->record(ProbeHappened::make('poison')));
+    DB::table('outbox')->where('payload->label', 'poison')->update(['attempts' => 9]);
+
+    Artisan::call('outbox:drain');
+
+    $row = DB::table('outbox')->where('payload->label', 'poison')->first();
+    expect($row->attempts)->toBe(10)->and($row->failed_at)->not->toBeNull();
 });

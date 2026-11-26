@@ -37,6 +37,7 @@ return new class extends Migration
             $table->timestampTz('available_at');
             $table->unsignedInteger('attempts')->default(0);
             $table->timestampTz('dispatched_at')->nullable();
+            $table->timestampTz('failed_at')->nullable(); // parked after the attempt limit
             $table->text('last_error')->nullable();
             $table->index(['dispatched_at', 'available_at']);
         });

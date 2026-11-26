@@ -17,6 +17,10 @@ return new class extends Migration
          * audit_logs — append-only. A row belongs to a workspace (read by its members' scope) or,
          * with workspace_id NULL, to an account (read only by that account: app.sub). The app role
          * may only INSERT and SELECT; a trigger refuses UPDATE / DELETE for every role.
+         * The policies are defence in depth against forgotten scopes, not against application code
+         * that names a wrong actor (the scope sets app.sub from the actor it writes). Which roles
+         * may *view* audit rows (admins) is an application Policy for the audit screen.
+         * Retention (24 months, spec 18) is an owner-level procedure: HUMAN-QUEUE H15.
          */
         Schema::create('audit_logs', function (Blueprint $table): void {
             $table->ulid('id')->primary();
@@ -29,7 +33,7 @@ return new class extends Migration
             $table->jsonb('after')->nullable();
             $table->string('request_id', 64)->nullable();
             $table->timestampTz('created_at');
-            $table->foreign('workspace_id')->references('id')->on('workspaces');
+            // No FK to workspaces: the audit trail outlives a deleted workspace (spec 18 retention).
             $table->index(['actor_sub', 'created_at']);
         });
 
@@ -37,13 +41,15 @@ return new class extends Migration
         DB::statement(<<<'SQL'
             CREATE POLICY audit_logs_read ON audit_logs FOR SELECT USING (
                 workspace_id = ANY (venttask_workspace_ids()::bpchar[])
-                OR (workspace_id IS NULL AND actor_sub = current_setting('app.sub', true))
+                OR (workspace_id IS NULL AND nullif(current_setting('app.sub', true), '') IS NOT NULL
+                    AND actor_sub = current_setting('app.sub', true))
             )
         SQL);
         DB::statement(<<<'SQL'
             CREATE POLICY audit_logs_append ON audit_logs FOR INSERT WITH CHECK (
                 workspace_id = ANY (venttask_workspace_ids()::bpchar[])
-                OR (workspace_id IS NULL AND actor_sub = current_setting('app.sub', true))
+                OR (workspace_id IS NULL AND nullif(current_setting('app.sub', true), '') IS NOT NULL
+                    AND actor_sub = current_setting('app.sub', true))
             )
         SQL);
         DB::statement("REVOKE UPDATE, DELETE, TRUNCATE ON audit_logs FROM \"{$app}\"");

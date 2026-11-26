@@ -12,3 +12,6 @@ Artisan::command('inspire', function () {
 
 // Transactional outbox (M0.6): committed domain events reach their listeners within a minute.
 Schedule::command('outbox:drain')->everyMinute()->withoutOverlapping()->onOneServer();
+
+// Retention of idempotency keys, undo tokens, delivered outbox rows, consumer markers (spec 18).
+Schedule::command('platform:prune')->dailyAt('03:30')->onOneServer();

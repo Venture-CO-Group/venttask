@@ -11,21 +11,24 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
-/** One request id per request: taken from a well-formed X-Request-Id, else generated; logged and echoed. */
+/**
+ * One server-made request id per request (a ULID): logged, written to the audit trail, echoed.
+ * A caller's well-formed X-Request-Id is only logged next to it as client_request_id, so a client
+ * cannot make its request look like another one in the audit trail.
+ */
 final class AssignRequestId
 {
     public function __construct(private readonly RequestId $requestId) {}
 
     public function handle(Request $request, Closure $next): Response
     {
-        $incoming = (string) $request->header('X-Request-Id', '');
-        if (RequestId::isWellFormed($incoming)) {
-            $this->requestId->set($incoming);
-        } else {
-            $this->requestId->set((string) Str::ulid());
-        }
+        $this->requestId->set((string) Str::ulid());
 
-        Log::withContext(['request_id' => $this->requestId->current()]);
+        $incoming = (string) $request->header('X-Request-Id', '');
+        Log::withContext(array_filter([
+            'request_id' => $this->requestId->current(),
+            'client_request_id' => RequestId::isWellFormed($incoming) ? $incoming : null,
+        ]));
 
         $response = $next($request);
         $response->headers->set('X-Request-Id', $this->requestId->current());

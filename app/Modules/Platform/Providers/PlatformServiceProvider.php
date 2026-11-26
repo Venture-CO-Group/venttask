@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Platform\Providers;
 
 use App\Modules\Platform\Console\DrainOutboxCommand;
+use App\Modules\Platform\Console\PruneCommand;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Platform\Domain\Contracts\Outbox;
 use App\Modules\Platform\Domain\Contracts\ProcessedEvents;
@@ -34,7 +35,7 @@ class PlatformServiceProvider extends ServiceProvider
         $this->app['router']->aliasMiddleware('idempotent', Idempotent::class);
 
         if ($this->app->runningInConsole()) {
-            $this->commands([DrainOutboxCommand::class]);
+            $this->commands([DrainOutboxCommand::class, PruneCommand::class]);
         }
 
         self::assertSafeTrustedProxies(config('trustedproxy.proxies'));

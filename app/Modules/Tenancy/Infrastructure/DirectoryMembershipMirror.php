@@ -17,6 +17,9 @@ use Illuminate\Support\Str;
 
 final class DirectoryMembershipMirror implements MembershipMirror
 {
+    /** Membership changes are made in ventSSO; the member is the subject, not the actor. */
+    private const ACTOR = 'system:ventsso';
+
     public function __construct(
         private readonly IdentityDirectory $directory,
         private readonly WorkspaceScope $scope,
@@ -83,16 +86,16 @@ final class DirectoryMembershipMirror implements MembershipMirror
 
                     $previous = $roles[$membership->workspaceId] ?? null;
                     if ($previous === null) {
-                        $this->audit->record('membership.added', $membership->workspaceId, 'member', $sub, null, ['role' => $membership->role], $sub);
+                        $this->audit->record('membership.added', $membership->workspaceId, 'member', $sub, null, ['role' => $membership->role], self::ACTOR);
                     } elseif ($previous !== $membership->role) {
-                        $this->audit->record('membership.role_changed', $membership->workspaceId, 'member', $sub, ['role' => $previous], ['role' => $membership->role], $sub);
+                        $this->audit->record('membership.role_changed', $membership->workspaceId, 'member', $sub, ['role' => $previous], ['role' => $membership->role], self::ACTOR);
                     }
                 }
 
                 if ($lost !== []) {
                     $this->db->table('workspace_members')->where('sub', $sub)->whereIn('workspace_id', $lost)->delete();
                     foreach ($lost as $workspaceId) {
-                        $this->audit->record('membership.removed', $workspaceId, 'member', $sub, ['role' => $roles[$workspaceId] ?? null], null, $sub);
+                        $this->audit->record('membership.removed', $workspaceId, 'member', $sub, ['role' => $roles[$workspaceId] ?? null], null, self::ACTOR);
                     }
                 }
             });

@@ -6,6 +6,7 @@ namespace Tests\Feature\Platform;
 
 use App\Modules\Platform\Domain\Contracts\OutboxEvent;
 use App\Modules\Platform\Domain\Contracts\Undoable;
+use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Support\Facades\DB;
 
 /** Probe event for the outbox tests. */
@@ -34,9 +35,13 @@ final class ProbeRename implements Undoable
 {
     public static array $undone = [];
 
-    public function undo(array $payload): void
+    /** @var list<WorkspaceContext> */
+    public static array $contexts = [];
+
+    public function undo(array $payload, WorkspaceContext $context): void
     {
         self::$undone[] = $payload;
+        self::$contexts[] = $context;
         DB::table('workspaces')->where('id', $payload['workspace_id'])->update(['name' => $payload['previous_name']]);
     }
 }

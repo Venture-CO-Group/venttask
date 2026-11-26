@@ -18,6 +18,7 @@ require_once __DIR__.'/PrimitivesSupport.php';
 
 beforeEach(function () {
     ProbeRename::$undone = [];
+    ProbeRename::$contexts = [];
     $this->sub = Tenancy::sub();
     Tenancy::profile($this->sub);
     $this->ws = Tenancy::workspace('Alpha', [$this->sub => 'owner']);
@@ -96,4 +97,15 @@ it('issues tokens only inside a workspace-scoped context', function () {
 it('refuses an undo handler that is not Undoable', function () {
     expect(fn () => app(WorkspaceScope::class)->run($this->ctx, fn () => app(UndoTokens::class)->issue(stdClass::class, [])))
         ->toThrow(InvalidArgumentException::class);
+});
+
+it('re-authorises on redemption: the handler runs in a scoped context with the current role', function () {
+    $token = renameWithUndo($this->ctx, $this->ws['id']);
+    Tenancy::directory()->changeRole($this->ws['org_id'], $this->sub, 'guest');
+    app(MembershipMirror::class)->syncFor($this->sub);
+
+    $this->actingAs(UserProfile::query()->findOrFail($this->sub))->postJson("/api/v1/undo/{$token}")->assertOk();
+
+    expect(ProbeRename::$contexts[0]->workspaceId)->toBe($this->ws['id'])
+        ->and(ProbeRename::$contexts[0]->role)->toBe('guest');
 });

@@ -302,5 +302,5 @@ final class IsolationProbeMember extends Model
 
 final class IsolationProbeUndo implements Undoable
 {
-    public function undo(array $payload): void {}
+    public function undo(array $payload, WorkspaceContext $context): void {}
 }

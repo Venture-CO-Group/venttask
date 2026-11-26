@@ -6,6 +6,7 @@ use App\Modules\Accounts\Domain\Models\UserProfile;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Platform\Domain\RequestId;
 use App\Modules\Tenancy\Application\Queries\WorkspaceContextResolver;
+use App\Modules\Tenancy\Domain\Contracts\MembershipMirror;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Database\QueryException;
@@ -73,7 +74,7 @@ it('audits workspace creation, membership changes and profile updates', function
     $this->patchJson('/me/profile', ['locale' => 'de'])->assertOk();
 
     $ctx = app(WorkspaceContextResolver::class)->personal($this->sub);
-    $rows = app(WorkspaceScope::class)->run($ctx, fn () => DB::table('audit_logs')->where('actor_sub', $this->sub)->get());
+    $rows = app(WorkspaceScope::class)->run($ctx, fn () => DB::table('audit_logs')->whereIn('actor_sub', [$this->sub, 'system:ventsso'])->get());
 
     expect($rows->pluck('action')->all())->toContain('workspace.created', 'membership.added', 'profile.updated');
 
@@ -93,6 +94,25 @@ it('shows account-level audit rows to their own account only', function () {
     expect($mine)->toBeGreaterThan(0)->and($theirs)->toBe(0);
 });
 
+it('records membership changes made in ventSSO with ventSSO as the actor, the member as subject', function () {
+    Tenancy::directory()->changeRole($this->ws['org_id'], $this->sub, 'admin');
+    app(MembershipMirror::class)->syncFor($this->sub);
+
+    $row = auditRows($this->ctx, 'membership.role_changed')[0];
+    expect($row->actor_sub)->toBe('system:ventsso')->and($row->subject_id)->toBe($this->sub);
+});
+
+it('refuses an account-level row without an account (empty app.sub)', function () {
+    expect(fn () => DB::transaction(fn () => DB::table('audit_logs')->insert([
+        'id' => (string) Str::ulid(), 'workspace_id' => null, 'actor_sub' => '', 'action' => 'probe.empty', 'created_at' => now(),
+    ])))->toThrow(QueryException::class, 'row-level security');
+});
+
+it('keeps audit rows when a workspace is deleted (no foreign key to workspaces)', function () {
+    $fks = DB::selectOne("select count(*) as c from pg_constraint where conrelid = 'audit_logs'::regclass and contype = 'f'")->c;
+    expect($fks)->toBe(0);
+});
+
 it('hides another workspace audit rows', function () {
     $other = Tenancy::sub();
     Tenancy::profile($other);
@@ -102,9 +122,8 @@ it('hides another workspace audit rows', function () {
     expect($visible)->toBe(0);
 });
 
-it('takes a well-formed X-Request-Id from the caller, otherwise makes one, and echoes it', function () {
-    $this->get('/up', ['X-Request-Id' => 'abc-12345678'])->assertHeader('X-Request-Id', 'abc-12345678');
+it('makes its own request id, never the caller id, and echoes it', function () {
+    $id = $this->get('/up', ['X-Request-Id' => 'abc-12345678'])->headers->get('X-Request-Id');
 
-    $generated = $this->get('/up', ['X-Request-Id' => "bad id\r\nx"])->headers->get('X-Request-Id');
-    expect($generated)->toMatch('/^[0-9A-Z]{26}$/');
+    expect($id)->toMatch('/^[0-9A-Z]{26}$/')->not->toBe('abc-12345678');
 });

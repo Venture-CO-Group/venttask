@@ -99,3 +99,25 @@ it('derives server-side keys deterministically, never at random', function () {
     expect($key)->toBe(IdempotencyKey::for('notify', 'user-1', 'task-9', 'email'))
         ->and($key)->not->toBe(IdempotencyKey::for('notify', 'user-1', 'task-9', 'push'));
 });
+
+it('treats an expired key as new: the effect runs again after the 24 h window', function () {
+    $this->postJson('/probe/create', ['name' => 'A'], ['Idempotency-Key' => 'old'])->assertCreated();
+    $this->travel(25)->hours();
+
+    $this->postJson('/probe/create', ['name' => 'B'], ['Idempotency-Key' => 'old'])->assertCreated()->assertJsonPath('id', 'thing-2');
+});
+
+it('frees a key left "running" by a crashed process once it expires', function () {
+    DB::table('idempotency_keys')->insert([
+        'id' => (string) Str::ulid(), 'sub' => $this->sub, 'key' => 'crashed', 'method' => 'POST', 'path' => 'probe/create',
+        'request_hash' => hash('sha256', 'x'), 'status' => null, 'created_at' => now()->subDays(2), 'expires_at' => now()->subDay(),
+    ]);
+
+    $this->postJson('/probe/create', ['name' => 'A'], ['Idempotency-Key' => 'crashed'])->assertCreated();
+});
+
+it('hashes the raw body: the same fields in another order are a different request', function () {
+    $this->call('POST', '/probe/create', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json', 'HTTP_IDEMPOTENCY_KEY' => 'raw'], '{"a":1,"b":2}')->assertCreated();
+    $this->call('POST', '/probe/create', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json', 'HTTP_IDEMPOTENCY_KEY' => 'raw'], '{"b":2,"a":1}')
+        ->assertStatus(409)->assertJsonPath('code', 'idempotency_key_reused');
+});

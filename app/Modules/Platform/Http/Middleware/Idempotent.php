@@ -39,17 +39,18 @@ final class Idempotent
             return $next($request);
         }
 
-        $hash = hash('sha256', $request->method()."\n".$request->path()."\n".json_encode($request->all()));
+        $hash = self::requestHash($request);
+        $this->releaseIfExpired($sub, $key);
         $id = (string) Str::ulid();
         $claimed = $this->db->affectingStatement(
             'insert into idempotency_keys (id, sub, key, method, path, request_hash, created_at, expires_at)
-             values (?, ?, ?, ?, ?, ?, now(), now() + interval \''.self::TTL_HOURS.' hours\')
+             values (?, ?, ?, ?, ?, ?, ?, ?)
              on conflict (sub, key) do nothing',
-            [$id, $sub, $key, $request->method(), mb_substr($request->path(), 0, 255), $hash],
+            [$id, $sub, $key, $request->method(), mb_substr($request->path(), 0, 255), $hash, now(), now()->addHours(self::TTL_HOURS)],
         ) === 1;
 
         if (! $claimed) {
-            $existing = $this->db->table('idempotency_keys')->where('sub', $sub)->where('key', $key)->first();
+            $existing = $this->db->table('idempotency_keys')->where('sub', $sub)->where('key', $key)->where('expires_at', '>', now())->first();
             if ($existing === null) {
                 return self::error(409, 'idempotency_in_progress', 'A request with this Idempotency-Key is still running.');
             }
@@ -84,6 +85,25 @@ final class Idempotent
         ]);
 
         return $response;
+    }
+
+    /** The exact request: method, path, raw body and uploaded files (a re-ordered body is another request). */
+    private static function requestHash(Request $request): string
+    {
+        $files = [];
+        foreach ($request->allFiles() as $name => $file) {
+            foreach (is_array($file) ? $file : [$file] as $i => $one) {
+                $files[] = $name.'.'.$i.':'.hash_file('sha256', $one->getRealPath());
+            }
+        }
+
+        return hash('sha256', implode("\n", [$request->method(), $request->path(), $request->getContent(), ...$files]));
+    }
+
+    /** Keys live 24 h: an expired row (also one a crashed process left "running") is freed. */
+    private function releaseIfExpired(string $sub, string $key): void
+    {
+        $this->db->table('idempotency_keys')->where('sub', $sub)->where('key', $key)->where('expires_at', '<=', now())->delete();
     }
 
     private static function error(int $status, string $code, string $message): JsonResponse
