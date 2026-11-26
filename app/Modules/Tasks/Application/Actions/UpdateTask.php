@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Tasks\Application\Actions;
+
+use App\Modules\Platform\Domain\Forbidden;
+use App\Modules\Platform\Domain\VersionConflict;
+use App\Modules\Tasks\Application\Queries\TaskAccess;
+use App\Modules\Tasks\Application\Queries\TaskView;
+use App\Modules\Tasks\Domain\Models\Task;
+use App\Modules\Tenancy\Domain\WorkspaceContext;
+
+/** Changes a task's fields with If-Match (rule 7): a stale version gets 409 with the current task. */
+final class UpdateTask
+{
+    private const FIELDS = ['title', 'assignee_sub', 'priority', 'start_on', 'due_on', 'due_at'];
+
+    public function __construct(
+        private readonly TaskWrites $writes,
+        private readonly TaskView $view,
+        private readonly CreateTask $create,
+    ) {}
+
+    /** @param  array<string, mixed>  $changes  validated UpdateTaskRequest */
+    public function handle(WorkspaceContext $context, string $taskId, int $expectedVersion, array $changes): Task
+    {
+        return $this->writes->db->transaction(function () use ($context, $taskId, $expectedVersion, $changes): Task {
+            [$task, $role] = $this->writes->find($context, $taskId);
+
+            // Only completing / reopening: a commenter may do that on a task assigned to them.
+            $onlyCompletion = array_keys($changes) === ['completed'];
+            if ($onlyCompletion ? ! TaskAccess::canComplete($role, $task, $context) : ! $role->canEditTasks()) {
+                throw new Forbidden;
+            }
+            if ($task->version !== $expectedVersion) {
+                throw new VersionConflict($this->view->of($task, $role, $context), $task->version);
+            }
+            if (array_key_exists('assignee_sub', $changes)) {
+                $this->create->checkAssignee($context, $changes['assignee_sub'], $this->create->projectsOfRoot($task->root_id));
+            }
+
+            $before = TaskView::fields($task);
+            $task->fill(array_intersect_key($changes, array_flip(self::FIELDS)));
+            // One kind of due date at a time: setting one clears the other.
+            if (array_key_exists('due_on', $changes) && $changes['due_on'] !== null) {
+                $task->due_at = null;
+            }
+            if (array_key_exists('due_at', $changes) && $changes['due_at'] !== null) {
+                $task->due_on = null;
+            }
+            if (array_key_exists('completed', $changes)) {
+                $done = (bool) $changes['completed'];
+                if ($done && $task->completed_at === null) {
+                    $task->completed_at = now();
+                    $task->completed_by = $context->sub;
+                } elseif (! $done) {
+                    $task->completed_at = null;
+                    $task->completed_by = null;
+                }
+            }
+            $task->version++;
+            $task->save();
+
+            $after = TaskView::fields($task);
+            $changed = array_diff(array_keys(array_diff_assoc(array_map('json_encode', $after), array_map('json_encode', $before))), ['version', 'updated_at']);
+            $this->writes->record($context, 'updated', $task->id, array_intersect_key($before, array_flip($changed)), array_intersect_key($after, array_flip($changed)));
+
+            return $task;
+        });
+    }
+}

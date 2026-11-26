@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Tasks\Application\Queries;
+
+use App\Modules\Projects\Application\Queries\ProjectAccess;
+use App\Modules\Projects\Domain\ProjectRole;
+use App\Modules\Tasks\Domain\Models\Task;
+use App\Modules\Tenancy\Domain\WorkspaceContext;
+use Illuminate\Database\ConnectionInterface;
+
+/**
+ * Task visibility (ADR-0003): a task follows its root (top-level ancestor).
+ * - The root is in projects: visible when one of them is visible; the strongest project role wins.
+ * - The root is in no project: a private task — its creator (editor rights) and its assignee
+ *   (may complete it) only; workspace admins do not see others' private tasks (spec 4).
+ */
+final class TaskAccess
+{
+    public function __construct(
+        private readonly ConnectionInterface $db,
+        private readonly ProjectAccess $projects,
+    ) {}
+
+    /** @return array{0: string, 1: list<string>} SQL condition "task {$alias} is visible" + bindings */
+    public function visibleSql(WorkspaceContext $context, string $alias = 'tasks'): array
+    {
+        [$projectSql, $projectBindings] = $this->projects->visibleSql($context, 'vp');
+
+        return [
+            "(exists (select 1 from project_tasks vpt join projects vp on vp.id = vpt.project_id where vpt.task_id = {$alias}.root_id and {$projectSql})
+              or (not exists (select 1 from project_tasks vpt2 where vpt2.task_id = {$alias}.root_id)
+                  and exists (select 1 from tasks vr where vr.id = {$alias}.root_id and (vr.created_by = ? or vr.assignee_sub = ?))))",
+            [...$projectBindings, $context->sub, $context->sub],
+        ];
+    }
+
+    /** The user's role on the task, or null when they cannot see it (→ 404). */
+    public function roleFor(WorkspaceContext $context, Task $task): ?ProjectRole
+    {
+        $root = $task->root_id === $task->id
+            ? $task
+            : Task::withTrashed()->whereKey($task->root_id)->first(['id', 'created_by', 'assignee_sub']);
+        if ($root === null) {
+            return null;
+        }
+
+        $projectIds = $this->db->table('project_tasks')->where('task_id', $root->id)->pluck('project_id')->all();
+        if ($projectIds !== []) {
+            $best = null;
+            foreach ($this->projects->rolesFor($context, array_map('strval', $projectIds)) as $role) {
+                $best = ProjectRole::strongest($best, $role);
+            }
+
+            return $best;
+        }
+
+        return match ($context->sub) {
+            $root->created_by => ProjectRole::Editor,
+            $root->assignee_sub => ProjectRole::Commenter,
+            default => null,
+        };
+    }
+
+    /** Complete / reopen: editors, and a commenter on a task assigned to them (spec 5.2). */
+    public static function canComplete(?ProjectRole $role, Task $task, WorkspaceContext $context): bool
+    {
+        return ($role?->canEditTasks() ?? false)
+            || ($role === ProjectRole::Commenter && $task->assignee_sub === $context->sub);
+    }
+}

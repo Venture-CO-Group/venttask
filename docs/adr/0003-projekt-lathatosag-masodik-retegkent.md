@@ -14,3 +14,7 @@ Policy osztályok + globális Eloquent scope; route-bejáró kontrakt-teszt. Má
 ## Következmények
 
 Minden új route bekerül a bejáró tesztbe.
+
+## Megvalósítás (M1.1, jóváhagyásra vár — HUMAN-QUEUE H18)
+
+A „Policy” szerepét a `Projects\Application\Queries\ProjectAccess` és a `Tasks\Application\Queries\TaskAccess` tölti be (szerep és láthatósági SQL egy helyen), az akciók ezeken át döntenek 404 / 403 között. Alapértelmezett global scope (`VisibleProjectsScope`, `VisibleTasksScope`) szűr minden modell-lekérdezést; kikapcsolni csak névvel, indoklással lehet. A task láthatósága a gyökér-taskét követi. Kontrakt-teszt: `tests/Architecture/ProjectVisibilityWalkerTest.php` minden `{project}`/`{task}`/`{section}` route-ra.

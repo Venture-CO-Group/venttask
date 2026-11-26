@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Accounts\Domain\Models\UserProfile;
 use App\Modules\Platform\Domain\Contracts\Undoable;
 use App\Modules\Platform\Domain\Contracts\UndoTokens;
+use App\Modules\Projects\Application\Actions\CreateProject;
 use App\Modules\Tenancy\Application\Queries\WorkspaceContextResolver;
 use App\Modules\Tenancy\Domain\BelongsToWorkspace;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceAware;
@@ -74,6 +75,8 @@ beforeEach(function () {
     // Workspace-B fixtures for the tenant tables that the mirror does not fill.
     app(WorkspaceScope::class)->run(WorkspaceContext::scoped($this->other, $this->b['id'], 'owner'), function (): void {
         app(UndoTokens::class)->issue(IsolationProbeUndo::class, ['probe' => true]);
+        // projects, project_members, sections, tasks, project_tasks (a template writes them all).
+        app(CreateProject::class)->handle(app(WorkspaceContext::class), ['name' => 'Bravo board', 'template' => 'kanban'], 'en');
     });
 });
 
@@ -239,7 +242,9 @@ describe('tenant isolation (ADR-0002) — M0.3', function () {
         expect($routes)->not->toBeEmpty();
         foreach ($routes as $route) {
             // A 404 from a missing child resource would hide a missing scope: assert the middleware itself.
-            expect(in_array(ScopeToWorkspace::class, $route->gatherMiddleware(), true))->toBeTrue("{$route->uri()} is not workspace-scoped");
+            // Aliases (workspace.scoped) resolved: other modules may not import Tenancy\Http.
+            $middleware = app('router')->gatherRouteMiddleware($route);
+            expect(in_array(ScopeToWorkspace::class, $middleware, true))->toBeTrue("{$route->uri()} is not workspace-scoped");
         }
 
         foreach ($routes as $route) {

@@ -88,5 +88,42 @@
     "newTask": "Nueva tarea",
     "toastMore": "{count, plural, one {# más} other {# más}}",
     "dismiss": "Descartar"
+  },
+  "templates": {
+    "name": {
+      "blank": "En blanco",
+      "kanban": "Kanban",
+      "weekly": "Plan semanal",
+      "client": "Proyecto de cliente",
+      "grant": "Subvención"
+    },
+    "section": {
+      "todo": "Por hacer",
+      "doing": "En curso",
+      "done": "Hecho",
+      "mon": "Lunes",
+      "tue": "Martes",
+      "wed": "Miércoles",
+      "thu": "Jueves",
+      "fri": "Viernes",
+      "incoming": "Entrada",
+      "planning": "Planificación",
+      "production": "Producción",
+      "approval": "Aprobación",
+      "prep": "Preparación",
+      "submission": "Presentación",
+      "implementation": "Ejecución",
+      "settlement": "Justificación"
+    },
+    "task": {
+      "kanban1": "Arrástrame a En curso",
+      "kanban2": "Añade tu primera tarea real",
+      "weekly1": "Planificar la semana",
+      "weekly2": "Revisión semanal",
+      "client1": "Recoger el briefing",
+      "client2": "Enviar el primer borrador para aprobación",
+      "grant1": "Revisar los requisitos",
+      "grant2": "Preparar el presupuesto"
+    }
   }
 }

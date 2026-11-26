@@ -1,11 +1,12 @@
 openapi: 3.1.0
 info:
   title: ventTask API
-  version: 0.1.0
+  version: 0.2.0
   description: Kontraktus-váz. A végpontok a csomagokkal együtt töltődnek fel (spec 17. fejezet).
 servers:
   - url: https://task.ventureco.app/api/v1
   - url: http://localhost:8070/api/v1
+# Hitelesítés: a ventSSO-belépéssel kapott munkamenet (cookie + X-XSRF-TOKEN); API-token v1.1.
 security:
   - ventsso: []
 paths:
@@ -23,31 +24,159 @@ paths:
           schema: { type: string, description: "all vagy workspace ULID" }
       responses:
         "200": { description: OK }
+  /undo/{token}:
+    post:
+      summary: Visszavonás (ADR-0005) — 60 s, egyszer használható, idegen token 404
+      parameters:
+        - { in: path, name: token, required: true, schema: { type: string } }
+      responses:
+        "200": { description: Visszavonva }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "410": { $ref: "#/components/responses/Error" }
+  /w/{workspace}/templates:
+    get:
+      summary: Projekt-sablonok (5) a felhasználó nyelvén, szekciónevekkel
+      parameters: [{ $ref: "#/components/parameters/Workspace" }]
+      responses: { "200": { description: OK } }
+  /w/{workspace}/projects:
+    get:
+      summary: Látható projektek (cursor-lapozás, next_cursor); ?archived=1
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Cursor" }]
+      responses: { "200": { description: "{ data: Project[], next_cursor }" } }
+    post:
+      summary: Projekt létrehozása (owner/admin/member; vendég 403), opcionálisan sablonból
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, maxLength: 120 }
+                visibility: { enum: [workspace, private] }
+                default_view: { enum: [list, board, calendar] }
+                color: { type: [string, "null"] }
+                icon: { type: [string, "null"] }
+                template: { enum: [blank, kanban, weekly, client, grant] }
+      responses:
+        "201": { description: "{ data: Project }", headers: { ETag: { schema: { type: string } } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /w/{workspace}/projects/{project}:
+    get:
+      summary: Egy projekt (a felhasználó projekt-szerepével)
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
+      responses: { "200": { description: "{ data: Project }" }, "404": { $ref: "#/components/responses/NotFound" } }
+    patch:
+      summary: Beállítások, archiválás (projekt-admin; If-Match)
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }, { $ref: "#/components/parameters/IfMatch" }]
+      responses:
+        "200": { description: "{ data: Project }" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "428": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Lomtárba (30 nap) + undo_token
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
+      responses: { "200": { $ref: "#/components/responses/Undo" } }
+  /w/{workspace}/projects/{project}/restore:
+    post:
+      summary: Visszaállítás a lomtárból (projekt-admin)
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      responses: { "200": { description: "{ data: Project }" } }
+  /w/{workspace}/projects/{project}/sections:
+    post:
+      summary: Szekció (projekt-admin); after_id / before_id
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      responses: { "201": { description: "{ data: Section }" } }
+  /w/{workspace}/sections/{section}:
+    patch:
+      summary: Átnevezés, kész-oszlop, áthelyezés (after_id / before_id)
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { in: path, name: section, required: true, schema: { type: string } }]
+      responses: { "200": { description: "{ data: Section }" } }
+    delete:
+      summary: Üres szekció törlése; taskkal 422 section_not_empty
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { in: path, name: section, required: true, schema: { type: string } }]
+      responses: { "204": { description: Törölve }, "422": { $ref: "#/components/responses/Error" } }
+  /w/{workspace}/projects/{project}/tasks:
+    get:
+      summary: "Lista és board: { role, sections[], data: Task[] (section_id, position, subtasks), next_cursor }"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }, { $ref: "#/components/parameters/Cursor" }]
+      responses: { "200": { description: OK }, "404": { $ref: "#/components/responses/NotFound" } }
+  /w/{workspace}/trash:
+    get:
+      summary: "Lomtár: { projects[] (projekt-admin), tasks[] (törlésenként egy sor) }"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }]
+      responses: { "200": { description: OK } }
   /w/{workspace}/tasks:
     post:
-      summary: Task létrehozása
-      parameters:
-        - $ref: "#/components/parameters/Workspace"
-        - $ref: "#/components/parameters/IdempotencyKey"
+      summary: Task létrehozása — projektben (project_id, section_id), altaskként (parent_id) vagy privátként
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title: { type: string, maxLength: 500 }
+                project_id: { type: string }
+                section_id: { type: string }
+                parent_id: { type: string }
+                after_id: { type: string }
+                before_id: { type: string }
+                assignee_sub: { type: string }
+                priority: { enum: [none, low, medium, high, urgent] }
+                start_on: { type: string, format: date }
+                due_on: { type: string, format: date, description: "egész napos (DATE); kizárja a due_at-et" }
+                due_at: { type: string, format: date-time, description: "időpontos, eltolással; UTC-ben tárolva" }
       responses:
-        "201": { description: Created }
+        "201": { description: "{ data: Task }" }
+        "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Error" }
   /w/{workspace}/tasks/{task}:
+    get:
+      summary: Egy task (projektjei, altask-számláló, szerep); ETag = verzió
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }]
+      responses: { "200": { description: "{ data: Task }" }, "404": { $ref: "#/components/responses/NotFound" } }
     patch:
-      summary: Task módosítása (If-Match)
-      parameters:
-        - $ref: "#/components/parameters/Workspace"
-        - in: path
-          name: task
-          required: true
-          schema: { type: string }
-        - in: header
-          name: If-Match
-          required: true
-          schema: { type: string }
+      summary: Task módosítása (If-Match); completed true/false; a hozzászóló a saját taskját kipipálhatja
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }, { $ref: "#/components/parameters/IfMatch" }]
       responses:
-        "200": { description: OK }
-        "409": { description: Verzió-ütközés, a válasz az aktuális állapot }
+        "200": { description: "{ data: Task }" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "428": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Lomtárba az altaskokkal együtt + undo_token
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }]
+      responses: { "200": { $ref: "#/components/responses/Undo" } }
+  /w/{workspace}/tasks/{task}/restore:
+    post:
+      summary: Visszaállítás a lomtárból (a törlési köteg); törölt szülőnél 422 parent_deleted
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      responses: { "200": { description: "{ data: Task }" } }
+  /w/{workspace}/tasks/{task}/move:
+    post:
+      summary: "Áthelyezés: project_id + section_id + after_id/before_id; altasknál csak after_id/before_id. Kész-oszlopba húzva a task kész."
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }]
+      responses: { "200": { description: "{ data: Task }" } }
+  /w/{workspace}/tasks/{task}/subtasks:
+    get:
+      summary: Altaskok sorrendben
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }]
+      responses: { "200": { description: "{ data: Task[] }" } }
+  /w/{workspace}/tasks/{task}/projects:
+    post:
+      summary: Hozzáadás másik projekthez (saját szekció és sorrend)
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      responses: { "200": { description: "{ data: Task }" }, "422": { $ref: "#/components/responses/Error" } }
+  /w/{workspace}/tasks/{task}/projects/{project}:
+    delete:
+      summary: Eltávolítás egy projektből; az utolsóból 422 last_project
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }, { $ref: "#/components/parameters/Project" }]
+      responses: { "200": { description: "{ data: Task }" } }
 components:
   securitySchemes:
     ventsso:
@@ -69,11 +198,41 @@ components:
     IdempotencyKey:
       in: header
       name: Idempotency-Key
+      required: false
+      description: Erőforrást létrehozó POST-on ajánlott; azonos kulcs + más törzs 409.
+      schema: { type: string }
+    IfMatch:
+      in: header
+      name: If-Match
       required: true
+      description: 'A szerkesztett verzió ("3"); hiányzik: 428 if_match_required'
+      schema: { type: string }
+    Project:
+      in: path
+      name: project
+      required: true
+      schema: { type: string, description: ULID }
+    Task:
+      in: path
+      name: task
+      required: true
+      schema: { type: string, description: ULID }
+    Cursor:
+      in: query
+      name: cursor
       schema: { type: string }
   responses:
     NotFound:
-      description: Nem található — más workspace erőforrása is ezt adja, soha nem 403.
+      description: Nem található — más workspace vagy nem látható erőforrás is ezt adja, soha nem 403.
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    Error:
+      description: "{ message, errors, code }"
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    Conflict:
+      description: "409 version_conflict — a törzs `current` mezője az aktuális állapot, ETag az aktuális verzió"
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    Undo:
+      description: "{ undo_token, undo_expires_at } — POST /undo/{token} 60 s-ig"
   schemas:
     Error:
       type: object

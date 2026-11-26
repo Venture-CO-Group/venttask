@@ -88,5 +88,42 @@
     "newTask": "New task",
     "toastMore": "{count, plural, one {+# more} other {+# more}}",
     "dismiss": "Dismiss"
+  },
+  "templates": {
+    "name": {
+      "blank": "Blank",
+      "kanban": "Kanban",
+      "weekly": "Weekly plan",
+      "client": "Client project",
+      "grant": "Grant"
+    },
+    "section": {
+      "todo": "To do",
+      "doing": "In progress",
+      "done": "Done",
+      "mon": "Monday",
+      "tue": "Tuesday",
+      "wed": "Wednesday",
+      "thu": "Thursday",
+      "fri": "Friday",
+      "incoming": "Incoming",
+      "planning": "Planning",
+      "production": "Production",
+      "approval": "Approval",
+      "prep": "Preparation",
+      "submission": "Submission",
+      "implementation": "Implementation",
+      "settlement": "Settlement"
+    },
+    "task": {
+      "kanban1": "Drag me to In progress",
+      "kanban2": "Add your first real task",
+      "weekly1": "Plan the week",
+      "weekly2": "Weekly review",
+      "client1": "Collect the brief",
+      "client2": "Send the first draft for approval",
+      "grant1": "Check the eligibility criteria",
+      "grant2": "Prepare the budget"
+    }
   }
 }

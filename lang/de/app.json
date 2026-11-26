@@ -88,5 +88,42 @@
     "newTask": "Neue Aufgabe",
     "toastMore": "{count, plural, one {+# weitere} other {+# weitere}}",
     "dismiss": "Schließen"
+  },
+  "templates": {
+    "name": {
+      "blank": "Leer",
+      "kanban": "Kanban",
+      "weekly": "Wochenplan",
+      "client": "Kundenprojekt",
+      "grant": "Förderantrag"
+    },
+    "section": {
+      "todo": "Zu erledigen",
+      "doing": "In Arbeit",
+      "done": "Erledigt",
+      "mon": "Montag",
+      "tue": "Dienstag",
+      "wed": "Mittwoch",
+      "thu": "Donnerstag",
+      "fri": "Freitag",
+      "incoming": "Eingang",
+      "planning": "Planung",
+      "production": "Produktion",
+      "approval": "Freigabe",
+      "prep": "Vorbereitung",
+      "submission": "Einreichung",
+      "implementation": "Umsetzung",
+      "settlement": "Abrechnung"
+    },
+    "task": {
+      "kanban1": "Zieh mich nach „In Arbeit“",
+      "kanban2": "Lege deine erste echte Aufgabe an",
+      "weekly1": "Woche planen",
+      "weekly2": "Wochenrückblick",
+      "client1": "Briefing einholen",
+      "client2": "Ersten Entwurf zur Freigabe senden",
+      "grant1": "Förderkriterien prüfen",
+      "grant2": "Budget vorbereiten"
+    }
   }
 }

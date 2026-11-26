@@ -88,5 +88,42 @@
     "newTask": "Új feladat",
     "toastMore": "{count, plural, one {még #} other {még #}}",
     "dismiss": "Elvetés"
+  },
+  "templates": {
+    "name": {
+      "blank": "Üres",
+      "kanban": "Kanban",
+      "weekly": "Heti terv",
+      "client": "Ügyfélprojekt",
+      "grant": "Pályázat"
+    },
+    "section": {
+      "todo": "Teendő",
+      "doing": "Folyamatban",
+      "done": "Kész",
+      "mon": "Hétfő",
+      "tue": "Kedd",
+      "wed": "Szerda",
+      "thu": "Csütörtök",
+      "fri": "Péntek",
+      "incoming": "Bejövő",
+      "planning": "Tervezés",
+      "production": "Gyártás",
+      "approval": "Jóváhagyás",
+      "prep": "Előkészítés",
+      "submission": "Beadás",
+      "implementation": "Megvalósítás",
+      "settlement": "Elszámolás"
+    },
+    "task": {
+      "kanban1": "Húzz át a Folyamatban oszlopba",
+      "kanban2": "Vedd fel az első valódi feladatod",
+      "weekly1": "Tervezd meg a hetet",
+      "weekly2": "Heti áttekintés",
+      "client1": "Gyűjtsd össze a briefet",
+      "client2": "Küldd el az első vázlatot jóváhagyásra",
+      "grant1": "Nézd át a jogosultsági feltételeket",
+      "grant2": "Készítsd el a költségvetést"
+    }
   }
 }

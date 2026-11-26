@@ -22,6 +22,7 @@ hitelesítő adathoz ütközik — és nem kerüli meg.
 | H15 | Audit-megőrzés (spec 18: 24 hónap): az `audit_logs` append-only (trigger minden szerepnek tilt), ezért a lejárt sorok törlése / archiválása (ventSec-továbbítás?) owner-szintű, dokumentált eljárás kell; döntés: archív hely és módszer | M5.6 előtt | nyitott |
 | H16 | Workspace-váltó gyorsbillentyűje: a spec `⌘⇧W`-t ír (uiux §4, §9), de ezt Chrome / Firefox / Safari lefoglalja (ablak bezárása), az oldal nem kapja meg. Az M0.5 bekötötte (működik, ahol eljut), de a jelzést levette a triggerről. Döntés kell egy másik kombinációról (pl. `⌘K`-ból „Switch workspace”, vagy `mod+shift+o`), ADR-0008/spec 13.4 frissítéssel | M1.4 előtt | nyitott |
 | H17 | M0.5 eltérés a uiux §4-től: a tablet ikonsáv (64 px) hoverre nem nyílik ki (a címkék rejtve, képernyőolvasónak megvannak). A /mockup-verify (H2) után döntendő, kell-e | M1.2 előtt | nyitott |
+| H18 | M1.1 láthatósági döntések jóváhagyása: (1) a privát (projekt nélküli) task felelőse látja és kipipálhatja (commenter) — a spec 4 szerint a privát listát „más nem látja”; (2) ADR-0003 „Policy osztályok” helyett `ProjectAccess` / `TaskAccess` (Application\Queries) + alapértelmezett láthatósági global scope a Project és Task modellen, route-bejáró teszttel (`tests/Architecture/ProjectVisibilityWalkerTest.php`). Ha rendben, az ADR-0003 és a spec 4 frissítendő | M1.4 előtt | nyitott |
 
 ## Szabály
 

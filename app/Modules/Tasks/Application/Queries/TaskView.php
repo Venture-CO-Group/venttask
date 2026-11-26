@@ -1,0 +1,74 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Tasks\Application\Queries;
+
+use App\Modules\Projects\Application\Queries\ProjectAccess;
+use App\Modules\Projects\Domain\ProjectRole;
+use App\Modules\Tasks\Domain\Models\Task;
+use App\Modules\Tenancy\Domain\WorkspaceContext;
+use Illuminate\Database\ConnectionInterface;
+
+/** The /v1 shape of a task — the API resource and the 409 `current` body share it. */
+final class TaskView
+{
+    public function __construct(
+        private readonly ConnectionInterface $db,
+        private readonly ProjectAccess $access,
+    ) {}
+
+    /**
+     * One task with its subtask counter and the projects it is in — only those this user can see:
+     * a private project's existence is not told to anyone outside it (ADR-0003).
+     *
+     * @return array<string, mixed>
+     */
+    public function of(Task $task, ?ProjectRole $role, WorkspaceContext $context): array
+    {
+        $counts = $this->db->selectOne(
+            'select count(*) as total, count(completed_at) as done from tasks where parent_id = ? and deleted_at is null',
+            [$task->id],
+        );
+        $placements = $this->db->table('project_tasks')->where('task_id', $task->id)
+            ->orderBy('created_at')->orderBy('id')->get(['project_id', 'section_id', 'position'])->all();
+        $visible = $this->access->rolesFor($context, array_map(fn (object $p): string => (string) $p->project_id, $placements));
+        $projects = [];
+        foreach ($placements as $p) {
+            if (isset($visible[(string) $p->project_id])) {
+                $projects[] = ['project_id' => $p->project_id, 'section_id' => $p->section_id, 'position' => $p->position];
+            }
+        }
+
+        return [
+            ...self::fields($task),
+            'subtasks' => ['total' => (int) ($counts->total ?? 0), 'done' => (int) ($counts->done ?? 0)],
+            'projects' => $projects,
+            'role' => $role?->value,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function fields(Task $task): array
+    {
+        return [
+            'id' => $task->id,
+            'parent_id' => $task->parent_id,
+            'title' => $task->title,
+            'assignee_sub' => $task->assignee_sub,
+            'priority' => $task->priority,
+            'start_on' => $task->start_on?->format('Y-m-d'),
+            // All-day due dates are plain dates: no time zone can move them (spec 15.2).
+            'due_on' => $task->due_on?->format('Y-m-d'),
+            'due_at' => $task->due_at?->utc()->toIso8601ZuluString(),
+            'position' => $task->position,
+            'completed' => $task->completed_at !== null,
+            'completed_at' => $task->completed_at?->utc()->toIso8601ZuluString(),
+            'completed_by' => $task->completed_by,
+            'created_by' => $task->created_by,
+            'version' => $task->version,
+            'created_at' => $task->created_at?->utc()->toIso8601ZuluString(),
+            'updated_at' => $task->updated_at?->utc()->toIso8601ZuluString(),
+        ];
+    }
+}

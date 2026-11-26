@@ -15,7 +15,7 @@ számlázás. Ha egy feladat ezekbe nyúlna, állj meg és kérdezz.
 | M0.2 | Repó, konténerek, CI | `docs/prompts/M0.2-skeleton.md` | venture-reviewer | ✅ kész (PR #1, 2026-11-26) |
 | M0.3 | ventSSO, több workspace, RLS | `docs/prompts/M0.3-identity-tenancy.md` | venture-security | ✅ kész (PR #2, 2026-11-26) |
 | M0.4 | i18n-váz öt nyelvvel | `docs/prompts/M0.4-i18n.md` | venture-reviewer | ✅ kész (PR #3, 2026-11-27) |
-| M0.5 | Design-alap és shell (+ PR a venture-design / venture-ui repóban) | `docs/prompts/M0.5-design-shell.md` | /mockup-verify | — |
+| M0.5 | Design-alap és shell (+ PR a venture-design / venture-ui repóban) | `docs/prompts/M0.5-design-shell.md` | /mockup-verify | ✅ kész (PR #5, design#12–13, ui#21, 2026-11-26); a Figma /mockup-verify H2-re vár |
 | M0.6 | Primitívek: ULID, idempotencia, outbox, audit, UndoToken | `docs/prompts/M0.6-primitives.md` | venture-security | ✅ kész (PR #4, 2026-11-27) |
 
 ## Definition of Done (M0)
@@ -29,3 +29,7 @@ számlázás. Ha egy feladat ezekbe nyúlna, állj meg és kérdezz.
 - [ ] ADR-0001…0013 a `docs/adr/` alatt, a 0002 / 0005 / 0008 elfogadva
 
 A fázis végén: tag `m0`, ez a fájl átáll **M1**-re a `BACKLOG.md` alapján.
+
+**Állapot (2026-11-26):** minden kódcsomag kész. A `m0` tag a tulajdonosra vár: ADR-0002 és
+0008 jóváhagyása, H2 (ventSSO OIDC kliens → böngészős belépés, /mockup-verify, pszeudo-bejárás).
+A tulajdonos utasítására (HUMAN-QUEUE nem blokkol) az M1.1 közben elindult.
