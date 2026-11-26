@@ -18,8 +18,8 @@ final class PostgresWorkspaceScope implements WorkspaceScope
     {
         $nested = $this->db->transactionLevel() > 0;
         $previous = $nested
-            ? (string) ($this->db->selectOne("select current_setting('app.workspace_ids', true) as v")->v ?? '')
-            : '';
+            ? $this->db->selectOne("select coalesce(current_setting('app.workspace_ids', true), '') as ids, coalesce(current_setting('app.sub', true), '') as sub")
+            : null;
 
         // The same context feeds the BelongsToWorkspace Eloquent scope (second line) for the run —
         // in requests and in queued jobs alike — and is released afterwards, so a long-running
@@ -29,7 +29,7 @@ final class PostgresWorkspaceScope implements WorkspaceScope
         $container->instance(WorkspaceContext::class, $context);
 
         try {
-            return $this->transactional($context, $callback, $nested, $previous);
+            return $this->transactional($context, $callback, $previous);
         } finally {
             $outerContext instanceof WorkspaceContext
                 ? $container->instance(WorkspaceContext::class, $outerContext)
@@ -43,26 +43,27 @@ final class PostgresWorkspaceScope implements WorkspaceScope
      * @param  Closure(): T  $callback
      * @return T
      */
-    private function transactional(WorkspaceContext $context, Closure $callback, bool $nested, string $previous): mixed
+    private function transactional(WorkspaceContext $context, Closure $callback, ?object $previous): mixed
     {
-        return $this->db->transaction(function () use ($context, $callback, $nested, $previous): mixed {
-            $this->set('{'.implode(',', $context->workspaceIds).'}');
+        return $this->db->transaction(function () use ($context, $callback, $previous): mixed {
+            $this->set('{'.implode(',', $context->workspaceIds).'}', $context->sub);
 
             $result = $callback();
 
             // On failure there is nothing to restore: the rollback (to the savepoint) reverts
             // set_config. On success at the outermost level, COMMIT clears it. Only a nested
             // success inherits our value, so hand the outer scope its own list back.
-            if ($nested) {
-                $this->set($previous);
+            if ($previous !== null) {
+                $this->set((string) $previous->ids, (string) $previous->sub);
             }
 
             return $result;
         });
     }
 
-    private function set(string $value): void
+    /** app.sub: the account the scope runs for (account-level audit rows are readable by it only). */
+    private function set(string $workspaceIds, string $sub): void
     {
-        $this->db->select("select set_config('app.workspace_ids', ?, true)", [$value]);
+        $this->db->select("select set_config('app.workspace_ids', ?, true), set_config('app.sub', ?, true)", [$workspaceIds, $sub]);
     }
 }

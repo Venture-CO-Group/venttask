@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tenancy\Domain;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
 
 /**
  * Second line behind RLS (ADR-0002): every Eloquent query on a tenant model is limited to the
@@ -12,6 +13,9 @@ use Illuminate\Database\Eloquent\Builder;
  */
 trait BelongsToWorkspace
 {
+    // Every tenant model is keyed by a ULID: sortable, not guessable (M0.6).
+    use HasUlids;
+
     public static function bootBelongsToWorkspace(): void
     {
         static::addGlobalScope('workspace', function (Builder $query): void {

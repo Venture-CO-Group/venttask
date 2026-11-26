@@ -4,13 +4,39 @@ declare(strict_types=1);
 
 namespace App\Modules\Platform\Providers;
 
+use App\Modules\Platform\Console\DrainOutboxCommand;
+use App\Modules\Platform\Domain\Contracts\AuditLog;
+use App\Modules\Platform\Domain\Contracts\Outbox;
+use App\Modules\Platform\Domain\Contracts\ProcessedEvents;
+use App\Modules\Platform\Domain\Contracts\UndoTokens;
+use App\Modules\Platform\Domain\RequestId;
+use App\Modules\Platform\Http\Middleware\Idempotent;
+use App\Modules\Platform\Infrastructure\DatabaseAuditLog;
+use App\Modules\Platform\Infrastructure\DatabaseOutbox;
+use App\Modules\Platform\Infrastructure\DatabaseProcessedEvents;
+use App\Modules\Platform\Infrastructure\DatabaseUndoTokens;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
 
 class PlatformServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        $this->app->scoped(RequestId::class);
+        $this->app->bind(AuditLog::class, DatabaseAuditLog::class);
+        $this->app->bind(Outbox::class, DatabaseOutbox::class);
+        $this->app->bind(ProcessedEvents::class, DatabaseProcessedEvents::class);
+        $this->app->bind(UndoTokens::class, DatabaseUndoTokens::class);
+    }
+
     public function boot(): void
     {
+        $this->app['router']->aliasMiddleware('idempotent', Idempotent::class);
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([DrainOutboxCommand::class]);
+        }
+
         self::assertSafeTrustedProxies(config('trustedproxy.proxies'));
 
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');

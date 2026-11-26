@@ -18,7 +18,7 @@ Route::middleware(['web', 'auth'])->group(function (): void {
     });
 
     Route::post('/workspaces', CreateWorkspaceController::class)
-        ->middleware('throttle:10,1')
+        ->middleware(['throttle:10,1', 'idempotent'])
         ->name('workspaces.store');
 
     // Workspace-scoped context. Every route here is walked by the 404 test (TenantIsolationTest).

@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Modules\Accounts\Domain\Models\UserProfile;
+use App\Modules\Platform\Domain\Contracts\Undoable;
+use App\Modules\Platform\Domain\Contracts\UndoTokens;
 use App\Modules\Tenancy\Application\Queries\WorkspaceContextResolver;
 use App\Modules\Tenancy\Domain\BelongsToWorkspace;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceAware;
@@ -27,6 +29,8 @@ uses(TestCase::class, DatabaseTransactions::class);
 /** Tables that hold no tenant data and therefore carry no RLS policy. */
 const PLATFORM_TABLES = [
     'migrations', 'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs', 'user_profiles',
+    // M0.6 primitives: keyed by account or by event, never by workspace (payloads stay server-side).
+    'idempotency_keys', 'outbox', 'processed_events',
 ];
 
 /** @return list<string> every public table that carries a workspace_id column, plus workspaces itself */
@@ -66,6 +70,11 @@ beforeEach(function () {
 
     $this->a = Tenancy::workspace('Alpha', [$this->u => 'member', $this->other => 'owner']);
     $this->b = Tenancy::workspace('Bravo', [$this->other => 'owner']);
+
+    // Workspace-B fixtures for the tenant tables that the mirror does not fill.
+    app(WorkspaceScope::class)->run(WorkspaceContext::scoped($this->other, $this->b['id'], 'owner'), function (): void {
+        app(UndoTokens::class)->issue(IsolationProbeUndo::class, ['probe' => true]);
+    });
 });
 
 describe('tenant isolation (ADR-0002) — M0.3', function () {
@@ -289,4 +298,9 @@ final class IsolationProbeMember extends Model
     use BelongsToWorkspace;
 
     protected $table = 'workspace_members';
+}
+
+final class IsolationProbeUndo implements Undoable
+{
+    public function undo(array $payload): void {}
 }

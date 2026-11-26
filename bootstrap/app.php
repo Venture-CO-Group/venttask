@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Modules\Localization\Http\Middleware\SetLocale;
 use App\Modules\Platform\Domain\Contracts\HasErrorCode;
+use App\Modules\Platform\Http\Middleware\AssignRequestId;
+use App\Modules\Platform\Http\Middleware\Idempotent;
 use App\Modules\Tenancy\Http\Middleware\ScopeToMyWorkspaces;
 use App\Modules\Tenancy\Http\Middleware\ScopeToWorkspace;
 use Illuminate\Foundation\Application;
@@ -15,6 +17,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -28,7 +31,11 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
         ]);
 
-        // Route-model bindings resolve inside the workspace scope (RLS set), not before it.
+        $middleware->prepend(AssignRequestId::class);
+
+        // Idempotency outside the scope transaction (its key rows commit on their own); route-model
+        // bindings inside the workspace scope (RLS set), not before it.
+        $middleware->prependToPriorityList(before: ScopeToWorkspace::class, prepend: Idempotent::class);
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: ScopeToWorkspace::class);
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: ScopeToMyWorkspaces::class);
 
@@ -46,6 +53,18 @@ return Application::configure(basePath: dirname(__DIR__))
                 'message' => 'Too Many Attempts.',
                 'errors' => (object) [],
                 'code' => 'too_many_requests',
+            ], $e->getStatusCode(), $e->getHeaders());
+        });
+
+        $exceptions->render(function (HttpExceptionInterface $e, Request $request): ?JsonResponse {
+            if (! $e instanceof HasErrorCode || (! $request->expectsJson() && ! $request->is('api/*'))) {
+                return null;
+            }
+
+            return new JsonResponse([
+                'message' => $e->getMessage(),
+                'errors' => (object) [],
+                'code' => $e->errorCode(),
             ], $e->getStatusCode(), $e->getHeaders());
         });
 

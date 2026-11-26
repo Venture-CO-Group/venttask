@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tenancy\Application\Actions;
 
 use App\Modules\Accounts\Domain\Contracts\IdentityDirectory;
+use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Tenancy\Domain\Contracts\MembershipMirror;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
 use App\Modules\Tenancy\Domain\Membership;
@@ -22,6 +23,7 @@ final class CreateWorkspace
         private readonly MembershipMirror $mirror,
         private readonly WorkspaceScope $scope,
         private readonly ConnectionInterface $db,
+        private readonly AuditLog $audit,
     ) {}
 
     public function handle(string $sub, string $name, string $locale): Membership
@@ -36,8 +38,8 @@ final class CreateWorkspace
             }
 
             $orgId = $this->directory->createOrganization($sub, $name, $locale);
-            // TODO M0.6: audit entry (workspace.created). If the mirror below fails, the organisation
-            // stays in ventSSO without created_by_sub here; log it so it can be reconciled.
+            // If the mirror below fails, the organisation stays in ventSSO without created_by_sub
+            // here; the log line lets it be reconciled.
             Log::info('workspace_organisation_created', ['event' => 'workspace_organisation_created', 'org_id' => $orgId]);
 
             foreach ($this->mirror->syncFor($sub) as $membership) {
@@ -45,6 +47,9 @@ final class CreateWorkspace
                     $this->scope->run(WorkspaceContext::scoped($sub, $membership->workspaceId, $membership->role), function () use ($membership, $sub, $locale): void {
                         $this->db->table('workspaces')->where('id', $membership->workspaceId)
                             ->update(['created_by_sub' => $sub, 'default_locale' => $locale]);
+                        $this->audit->record('workspace.created', $membership->workspaceId, 'workspace', $membership->workspaceId, null, [
+                            'name' => $membership->name, 'org_id' => $membership->orgId, 'default_locale' => $locale,
+                        ], $sub);
                     });
 
                     return $membership;

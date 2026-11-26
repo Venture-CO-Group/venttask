@@ -11,7 +11,6 @@ use Illuminate\Http\RedirectResponse;
 
 final class CreateWorkspaceController
 {
-    // TODO M0.6: accept an Idempotency-Key (resource-creating POST, CLAUDE.md conventions).
     public function __invoke(CreateWorkspaceRequest $request, CreateWorkspace $create, AccountSettings $settings): RedirectResponse
     {
         $sub = (string) $request->user()?->getAuthIdentifier();

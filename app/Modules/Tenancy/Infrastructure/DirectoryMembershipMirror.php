@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tenancy\Infrastructure;
 
 use App\Modules\Accounts\Domain\Contracts\IdentityDirectory;
+use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Tenancy\Domain\Contracts\MembershipMirror;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
 use App\Modules\Tenancy\Domain\Membership;
@@ -21,6 +22,7 @@ final class DirectoryMembershipMirror implements MembershipMirror
         private readonly WorkspaceScope $scope,
         private readonly ConnectionInterface $db,
         private readonly Repository $cache,
+        private readonly AuditLog $audit,
     ) {}
 
     public function syncFor(string $sub): array
@@ -63,6 +65,7 @@ final class DirectoryMembershipMirror implements MembershipMirror
             // ones it lost) — computed here on the server, never taken from the client.
             $this->scope->run(WorkspaceContext::personal($sub, $touched), function () use ($sub, $memberships, $lost): void {
                 $now = now();
+                $roles = $this->db->table('workspace_members')->where('sub', $sub)->pluck('role', 'workspace_id')->all();
 
                 foreach ($memberships as $membership) {
                     $this->db->table('workspaces')->where('id', $membership->workspaceId)
@@ -77,11 +80,20 @@ final class DirectoryMembershipMirror implements MembershipMirror
                         'created_at' => $now,
                         'updated_at' => $now,
                     ]], ['workspace_id', 'sub'], ['role', 'updated_at']);
+
+                    $previous = $roles[$membership->workspaceId] ?? null;
+                    if ($previous === null) {
+                        $this->audit->record('membership.added', $membership->workspaceId, 'member', $sub, null, ['role' => $membership->role], $sub);
+                    } elseif ($previous !== $membership->role) {
+                        $this->audit->record('membership.role_changed', $membership->workspaceId, 'member', $sub, ['role' => $previous], ['role' => $membership->role], $sub);
+                    }
                 }
 
-                // TODO M0.6: audit entries for role changes and removed memberships.
                 if ($lost !== []) {
                     $this->db->table('workspace_members')->where('sub', $sub)->whereIn('workspace_id', $lost)->delete();
+                    foreach ($lost as $workspaceId) {
+                        $this->audit->record('membership.removed', $workspaceId, 'member', $sub, ['role' => $roles[$workspaceId] ?? null], null, $sub);
+                    }
                 }
             });
         }

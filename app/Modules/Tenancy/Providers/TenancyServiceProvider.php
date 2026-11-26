@@ -7,6 +7,8 @@ namespace App\Modules\Tenancy\Providers;
 use App\Modules\Tenancy\Database\Rls;
 use App\Modules\Tenancy\Domain\Contracts\MembershipMirror;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
+use App\Modules\Tenancy\Http\Middleware\ScopeToMyWorkspaces;
+use App\Modules\Tenancy\Http\Middleware\ScopeToWorkspace;
 use App\Modules\Tenancy\Infrastructure\DirectoryMembershipMirror;
 use App\Modules\Tenancy\Infrastructure\PostgresWorkspaceScope;
 use Closure;
@@ -25,6 +27,10 @@ class TenancyServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
+
+        // Aliases let other modules' routes use the scopes without importing Tenancy\Http.
+        $this->app['router']->aliasMiddleware('workspace.scoped', ScopeToWorkspace::class);
+        $this->app['router']->aliasMiddleware('workspace.personal', ScopeToMyWorkspaces::class);
 
         if (! $this->app->routesAreCached()) {
             $this->loadRoutesFrom(__DIR__.'/../Routes/web.php');
