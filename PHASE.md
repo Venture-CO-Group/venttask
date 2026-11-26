@@ -12,7 +12,7 @@ számlázás, tagkezelés. Ha egy feladat ezekbe nyúlna, állj meg és kérdezz
 | M1.1 | Projektek, szekciók, taskok, `project_tasks`, tört indexű `position`, lomtár | `docs/prompts/M1.1-projects-tasks.md` | venture-reviewer | ✅ kész (PR #6, 2026-11-26) |
 | M1.2 | Lista és Board (húzás, tömeges sáv, WIP, szűrő/rendezés) | `docs/prompts/M1.2-list-board.md` | Playwright + Figma | ✅ kód kész (2026-11-26); a Playwright-kapu és a Figma-összevetés a böngészős belépésre vár (H2a: a kliens él, `.env` kell) |
 | M1.3 | Task-panel, választók | `docs/venttask-fejlesztesi-terv.md` 7. fejezet | Playwright | ✅ kód kész (2026-11-26); leírás/komment/fájl/aktivitás M2, jelenlét M1.5; Playwright a belépésre vár |
-| M1.4 | Saját napom (átívelő), gyors felvétel, QuickAddParser öt nyelven | `docs/prompts/M1.4-my-day-quick-add.md` | venture-security | — |
+| M1.4 | Saját napom (átívelő), gyors felvétel, QuickAddParser öt nyelven | `docs/prompts/M1.4-my-day-quick-add.md` | venture-security | ✅ kód kész (2026-11-26); napi összefoglaló e-mail (ventMail) M2.4; Playwright a belépésre vár |
 | M1.5 | UndoToken mindenhol, Reverb, jelenlét, offline sor | `docs/venttask-fejlesztesi-terv.md` 7. fejezet | venture-reviewer | — |
 
 ## Definition of Done (M1)

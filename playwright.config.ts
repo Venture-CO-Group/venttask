@@ -5,11 +5,15 @@ export default defineConfig({
   fullyParallel: true,
   retries: process.env.CI ? 2 : 0,
   use: {
-    baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:8070',
+    // https: ventSSO only hands sign-in back to an https redirect URI (Caddy's internal certificate locally).
+    baseURL: process.env.E2E_BASE_URL ?? 'https://localhost:8443',
+    ignoreHTTPSErrors: true,
     trace: 'on-first-retry',
   },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
-    { name: 'mobile', use: { ...devices['iPhone 14'], viewport: { width: 390, height: 844 } } },
+    // Signs the e2e account in through ventSSO once (tests/e2e/auth.setup.ts); the rest reuse the session.
+    { name: 'setup', testMatch: /auth\.setup\.ts/ },
+    { name: 'desktop', dependencies: ['setup'], use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, storageState: 'tests/e2e/.auth/user.json' } },
+    { name: 'mobile', dependencies: ['setup'], use: { ...devices['iPhone 14'], viewport: { width: 390, height: 844 }, storageState: 'tests/e2e/.auth/user.json' } },
   ],
 })

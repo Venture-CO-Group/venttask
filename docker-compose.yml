@@ -65,6 +65,7 @@ services:
     image: caddy:2.11-alpine
     ports:
       - "127.0.0.1:${HOST_PORT_HTTP:-8070}:80"
+      - "127.0.0.1:${HOST_PORT_HTTPS:-8443}:443"
     volumes:
       - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - .:/var/www/html:ro

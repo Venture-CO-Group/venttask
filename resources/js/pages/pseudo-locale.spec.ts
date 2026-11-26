@@ -27,8 +27,7 @@ const modules = import.meta.glob<{ default: Component }>('./**/*.vue', { eager: 
  */
 /** Props per page. A new page without an entry here fails the suite, so none escapes the crawl. */
 const fixtures: Record<string, Record<string, unknown>> = {
-  MyDay: { name: 'Ada', done: 2, total: 5 },
-  'Workspace/Home': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
+  MyDay: { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
   'Workspace/Create': {},
   'Project/Show': {
     workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' },

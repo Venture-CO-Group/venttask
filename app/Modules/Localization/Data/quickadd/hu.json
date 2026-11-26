@@ -1,0 +1,128 @@
+{
+  "_comment": "Gyors felvétel szókincse (spec 6). A „hét” és a „vas” rövidítés kimarad (szám / week, Vas megye). A nap után álló rag („dec. 3-án”, „3-ig”) a dátumhoz tartozik.",
+  "today": [
+    "ma"
+  ],
+  "tomorrow": [
+    "holnap"
+  ],
+  "day_after_tomorrow": [
+    "holnapután"
+  ],
+  "next_week": [
+    "jövő hét",
+    "jövő héten",
+    "jövőhéten",
+    "jövő hétre"
+  ],
+  "prefixes": [],
+  "weekdays": [
+    [
+      "hétfő",
+      "hétfőn",
+      "hétfőre"
+    ],
+    [
+      "kedd",
+      "kedden",
+      "keddre"
+    ],
+    [
+      "szerda",
+      "szerdán",
+      "szerdára"
+    ],
+    [
+      "csütörtök",
+      "csütörtökön",
+      "csütörtökre",
+      "csüt"
+    ],
+    [
+      "péntek",
+      "pénteken",
+      "péntekre",
+      "pént"
+    ],
+    [
+      "szombat",
+      "szombaton",
+      "szombatra",
+      "szomb"
+    ],
+    [
+      "vasárnap",
+      "vasárnapra"
+    ]
+  ],
+  "months": [
+    [
+      "január",
+      "jan"
+    ],
+    [
+      "február",
+      "febr",
+      "feb"
+    ],
+    [
+      "március",
+      "márc",
+      "mar"
+    ],
+    [
+      "április",
+      "ápr"
+    ],
+    [
+      "május",
+      "máj"
+    ],
+    [
+      "június",
+      "jún"
+    ],
+    [
+      "július",
+      "júl"
+    ],
+    [
+      "augusztus",
+      "aug"
+    ],
+    [
+      "szeptember",
+      "szept",
+      "szep"
+    ],
+    [
+      "október",
+      "okt"
+    ],
+    [
+      "november",
+      "nov"
+    ],
+    [
+      "december",
+      "dec"
+    ]
+  ],
+  "date_order": [
+    "month_day",
+    "day_month"
+  ],
+  "day_suffixes": [
+    "án",
+    "én",
+    "ig",
+    "ra",
+    "re",
+    "tól",
+    "től",
+    "a",
+    "e",
+    "ai",
+    "ei"
+  ]
+}

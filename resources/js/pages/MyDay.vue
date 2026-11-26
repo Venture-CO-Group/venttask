@@ -1,17 +1,547 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3'
-import { useI18n } from '@/i18n'
+import { computed, onMounted, ref } from 'vue'
+import { Head, usePage } from '@inertiajs/vue3'
+import { VtButton, VtIcon, VtMenu, useToast, type VtMenuItem } from '@venture-co-group/ui'
+import { useI18n, PSEUDO_LOCALE } from '@/i18n'
+import { defaultWeekStart } from '@/i18n/format'
+import AppShell from '@/layouts/AppShell.vue'
 import MomentumLine from '@/components/MomentumLine.vue'
+import QuickAdd from '@/myday/QuickAdd.vue'
+import TaskPanel from '@/project/TaskPanel.vue'
+import { myDayApi, type DayItem, type MyDayAnswer } from '@/myday/api'
+import { projectApi, type TaskPayload } from '@/project/api'
+import { shortDate, todayIn } from '@/project/dates'
+import type { Member } from '@/project/types'
+import type { ShellProps, WorkspaceItem } from '@/shell'
 
-defineProps<{ name: string; done: number; total: number }>()
-const { t } = useI18n()
+/**
+ * My Day (spec 6, UI/UX 5.1; Figma 112:736): across all my workspaces (or one), in four blocks —
+ * Overdue, Today (with what I finished today), Next 7 days, Later. "Do today" plans a task for
+ * today without touching its due date; Today keeps my own order (drag, or ⌘↑↓).
+ */
+const props = defineProps<{ workspace: WorkspaceItem }>()
+const { t, locale: displayLocale } = useI18n()
+const { toast } = useToast()
+const page = usePage<{ shell: ShellProps | null; preferences: { weekStart: 0 | 1 | null; timezone: string } | null }>()
+
+const locale = computed(() => (displayLocale.value === PSEUDO_LOCALE ? 'en' : displayLocale.value))
+const timeZone = computed(() => page.props.preferences?.timezone)
+const me = computed(() => page.props.shell?.user.sub ?? '')
+const myName = computed(() => (page.props.shell?.user.name ?? '').split(' ')[0] ?? '')
+const weekStart = computed(() => page.props.preferences?.weekStart ?? defaultWeekStart(locale.value))
+
+const filter = ref<string>('all')
+const data = ref<MyDayAnswer | null>(null)
+const loading = ref(true)
+const today = computed(() => data.value?.today ?? todayIn(timeZone.value))
+const many = computed(() => (data.value?.workspaces.length ?? 0) > 1)
+
+async function load() {
+  try {
+    data.value = await myDayApi.day(filter.value)
+  } catch {
+    toast({ variant: 'error', title: t('project.toast.loadFailed') })
+  } finally {
+    loading.value = false
+  }
+}
+
+const members = ref<Member[]>([])
+onMounted(async () => {
+  // A link with ?task= (e.g. ⌘Enter in the quick add modal) opens that task here.
+  const linked = new URL(window.location.href).searchParams.get('task')
+  if (linked && /^[0-9A-HJKMNP-TV-Z]{26}$/.test(linked)) open.value = { id: linked } as TaskPayload
+  await load()
+  try {
+    members.value = (await projectApi(props.workspace.slug).members()).data
+  } catch {
+    members.value = []
+  }
+})
+
+// ---- header -----------------------------------------------------------------------------------
+const dateLine = computed(() => t('myDay.dateLine', { date: new Intl.DateTimeFormat(locale.value, { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${today.value}T00:00:00Z`)) }))
+const scopeName = computed(() => (filter.value === 'all' ? t('myDay.allWorkspaces') : (data.value?.workspaces.find((w) => w.id === filter.value)?.name ?? '')))
+const hour = computed(() => Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: timeZone.value }).format(new Date())))
+const greeting = computed(() => t(hour.value < 12 ? 'myDay.morning' : hour.value < 18 ? 'myDay.afternoon' : 'myDay.evening', { name: myName.value }))
+const filterItems = computed<VtMenuItem[]>(() => [{ key: 'all', label: t('myDay.allWorkspaces') }, ...(data.value?.workspaces ?? []).map((w) => ({ key: w.id, label: w.name }))])
+function setFilter(key: string) {
+  filter.value = key
+  void load()
+}
+
+// ---- blocks -----------------------------------------------------------------------------------
+type BlockKey = 'overdue' | 'today' | 'next' | 'later'
+const COLLAPSE = 'vt-myday-collapsed'
+const readCollapsed = (): BlockKey[] => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(COLLAPSE) ?? 'null')
+    return Array.isArray(saved) ? saved : ['next', 'later']
+  } catch {
+    return ['next', 'later']
+  }
+}
+const collapsed = ref<BlockKey[]>(readCollapsed())
+function toggle(block: BlockKey) {
+  collapsed.value = collapsed.value.includes(block) ? collapsed.value.filter((b) => b !== block) : [...collapsed.value, block]
+  try {
+    localStorage.setItem(COLLAPSE, JSON.stringify(collapsed.value))
+  } catch {
+    // a per-viewer convenience only
+  }
+}
+const blocks = computed(() => {
+  const b = data.value?.blocks
+  if (!b) return []
+  return ([
+    ...(b.overdue.length ? [{ key: 'overdue', items: b.overdue }] : []),
+    { key: 'today', items: [...b.today, ...b.done] },
+    { key: 'next', items: b.next },
+    { key: 'later', items: b.later },
+  ] as { key: BlockKey; items: DayItem[] }[])
+})
+const nextDays = computed(() => {
+  const counts = new Map<string, number>()
+  for (const item of data.value?.blocks.next ?? []) counts.set(item.day ?? '', (counts.get(item.day ?? '') ?? 0) + 1)
+  return [...counts].map(([day, n]) => `${new Intl.DateTimeFormat(locale.value, { weekday: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`))} · ${n}`).join(' · ')
+})
+
+function dueLabel(item: DayItem): string {
+  if (!item.due_date) return ''
+  const time = item.due_at ? new Intl.DateTimeFormat(locale.value, { hour: 'numeric', minute: '2-digit', timeZone: timeZone.value }).format(new Date(item.due_at)) : null
+  const day = item.due_date === today.value ? t('project.due.today') : shortDate(item.due_date, locale.value)
+  return time ? t('project.panel.dateAt', { date: day, time }) : day
+}
+const overdue = (item: DayItem) => !item.completed && item.due_date !== null && item.due_date < today.value
+const APP_HUES = ['hub', 'pay', 'sso', 'sec', 'mail', 'cookie', 'vault', 'sign', 'support', 'url', 'docs', 'studio', 'pass', 'os', 'post', 'engh', 'task']
+const dot = (color: string | null) => `var(--vt-app-${color && APP_HUES.includes(color) ? color : 'task'})`
+
+// ---- actions (optimistic, never silent) -------------------------------------------------------
+async function complete(item: DayItem) {
+  const before = item.completed
+  item.completed = !before
+  try {
+    await projectApi(item.workspace.slug).updateTask(item.id, item.version, { completed: !before })
+    // The row slides to the done group after the tick has been seen (UI/UX 5.1: 320 ms).
+    setTimeout(() => void load(), 320)
+  } catch {
+    item.completed = before
+    toast({ variant: 'error', title: t('toast.saveFailed') })
+  }
+}
+type Blocks = MyDayAnswer['blocks']
+const snapshot = (): Blocks | null => (data.value ? (JSON.parse(JSON.stringify(data.value.blocks)) as Blocks) : null)
+function restore(saved: Blocks | null) {
+  if (data.value && saved) data.value.blocks = saved
+  toast({ variant: 'error', title: t('toast.saveFailed') })
+}
+/** Shows Today in the given order at once (pulling rows in from other blocks); the server confirms. */
+function showToday(ids: string[]) {
+  const b = data.value?.blocks
+  if (!b) return
+  const all = [...b.overdue, ...b.today, ...b.next, ...b.later]
+  const moved = ids.map((id) => all.find((x) => x.id === id)).filter((x): x is DayItem => x !== undefined)
+  const keep = (list: DayItem[]) => list.filter((x) => !ids.includes(x.id))
+  b.overdue = keep(b.overdue)
+  b.next = keep(b.next)
+  b.later = keep(b.later)
+  b.today = moved.map((x) => ({ ...x, my_day: { date: today.value, carried: false, position: x.my_day?.position ?? '' } }))
+}
+const openToday = () => (data.value?.blocks.today ?? []).map((x) => x.id)
+
+async function reorder(ids: string[]) {
+  const saved = snapshot()
+  showToday(ids)
+  try {
+    await myDayApi.order(ids)
+    await load()
+  } catch {
+    restore(saved)
+  }
+}
+async function planToday(item: DayItem) {
+  const saved = snapshot()
+  showToday([...openToday().filter((id) => id !== item.id), item.id])
+  announcement.value = t('myDay.planned', { title: item.title })
+  try {
+    await myDayApi.plan(item.workspace.slug, item.id)
+    await load()
+  } catch {
+    restore(saved)
+  }
+}
+async function unplan(item: DayItem) {
+  const saved = snapshot()
+  if (data.value && item.due_date !== today.value) data.value.blocks.today = data.value.blocks.today.filter((x) => x.id !== item.id)
+  try {
+    await myDayApi.unplan(item.workspace.slug, item.id)
+    await load()
+  } catch {
+    restore(saved)
+  }
+}
+
+// Drag within / into Today (anywhere else a drop does nothing); ⌘↑↓ for the keyboard. Both send the
+// whole open Today list — the same set the block shows — so mixed planned / due-today rows stay put.
+const dragging = ref<DayItem | null>(null)
+function onDrop(target: DayItem | null) {
+  const item = dragging.value
+  dragging.value = null
+  if (!item || item.completed || item.id === target?.id || target?.completed) return
+  const ids = openToday().filter((id) => id !== item.id)
+  const at = target ? ids.indexOf(target.id) : -1
+  ids.splice(at < 0 ? ids.length : at, 0, item.id)
+  void reorder(ids)
+}
+async function onRowKey(event: KeyboardEvent, item: DayItem, block: BlockKey) {
+  if (block !== 'today' || item.completed || !(event.metaKey || event.ctrlKey) || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return
+  event.preventDefault()
+  const ids = openToday()
+  const index = ids.indexOf(item.id)
+  const to = index + (event.key === 'ArrowUp' ? -1 : 1)
+  if (index < 0 || to < 0 || to >= ids.length) return
+  ;[ids[index], ids[to]] = [ids[to] as string, ids[index] as string]
+  await reorder(ids)
+}
+const announcement = ref('')
+
+// ---- quick add and the panel -----------------------------------------------------------------
+const quick = ref<InstanceType<typeof QuickAdd>>()
+const people = computed(() => Object.fromEntries(members.value.map((m) => [m.sub, m.name])))
+const projectNames = computed(() => Object.fromEntries((page.props.shell?.projects ?? []).map((p) => [p.id, p.name])))
+const open = ref<DayItem | TaskPayload | null>(null)
+const openSlug = ref(props.workspace.slug)
+function onAdded(task: TaskPayload, openIt: boolean) {
+  void load()
+  if (openIt) {
+    openSlug.value = props.workspace.slug
+    open.value = task
+  }
+}
+function openItem(item: DayItem) {
+  openSlug.value = item.workspace.slug
+  open.value = item
+}
+const panelApi = computed(() => projectApi(openSlug.value))
 </script>
 
 <template>
   <Head :title="t('nav.myDay')" />
-  <main>
-    <h1>{{ t('myDay.greeting', { name }) }}</h1>
-    <p>{{ t('myDay.summary', { done, total }) }}</p>
-    <MomentumLine :done="done" :total="total" />
-  </main>
+  <AppShell :workspace="workspace" :title="t('nav.myDay')" active="myDay" :quick-add="() => quick?.focus()">
+    <header class="day__head">
+      <div class="day__intro">
+        <p class="day__date">{{ dateLine }}<template v-if="many"> · {{ scopeName }}</template></p>
+        <h2 class="day__greeting">{{ greeting }}</h2>
+        <p class="day__summary">
+          {{ t('myDay.summary', { done: data?.summary.done ?? 0, total: data?.summary.total ?? 0 }) }}<template v-if="(data?.blocks.overdue.length ?? 0) > 0"> · {{ t('myDay.overdueCount', { count: data?.blocks.overdue.length ?? 0 }) }}</template>
+        </p>
+      </div>
+      <VtMenu v-if="many" :items="filterItems" :label="t('myDay.filter')" align="end" @select="(item) => setFilter(item.key)">
+        <template #trigger="slot"><button type="button" class="tool" v-bind="slot"><VtIcon name="filter" :size="16" />{{ scopeName }}</button></template>
+      </VtMenu>
+      <VtButton icon="plus" @click="quick?.focus()">{{ t('project.newTask') }}</VtButton>
+    </header>
+    <div class="day__momentum">
+      <MomentumLine :done="data?.summary.done ?? 0" :total="data?.summary.total ?? 0" />
+      <span class="day__ratio" aria-hidden="true">{{ data?.summary.done ?? 0 }} / {{ data?.summary.total ?? 0 }}</span>
+    </div>
+
+    <QuickAdd ref="quick" :slug="workspace.slug" :locale="locale" :today="today" :people="people" :projects="projectNames" autofocus @added="onAdded" />
+
+    <p v-if="loading" class="day__state">{{ t('project.loading') }}</p>
+    <section v-for="block in blocks" v-else :key="block.key" class="block" :data-block="block.key" :aria-label="t(`myDay.blocks.${block.key}`)" @dragover.prevent @drop.prevent="block.key === 'today' && onDrop(null)">
+      <header class="block__head">
+        <button type="button" class="block__toggle" :aria-expanded="!collapsed.includes(block.key)" @click="toggle(block.key)">
+          <VtIcon :name="collapsed.includes(block.key) ? 'chevron-right' : 'chevron-down'" :size="14" />
+          <span class="block__name">{{ t(`myDay.blocks.${block.key}`) }}</span>
+        </button>
+        <span class="count">{{ block.items.length }}</span>
+        <span class="block__hint">{{ block.key === 'today' ? t('myDay.dragHint') : block.key === 'next' ? nextDays : '' }}</span>
+      </header>
+      <ul v-if="!collapsed.includes(block.key)" class="rows">
+        <li
+          v-for="item in block.items"
+          :key="item.id"
+          class="row"
+          tabindex="0"
+          draggable="true"
+          :class="{ 'is-done': item.completed }"
+          @dragstart="dragging = item"
+          @dragend="dragging = null"
+          @dragover.prevent
+          @drop.prevent.stop="block.key === 'today' ? onDrop(item) : (dragging = null)"
+          @keydown="onRowKey($event, item, block.key)"
+        >
+          <button type="button" class="check" role="checkbox" :aria-checked="item.completed" :aria-label="t('project.complete', { title: item.title })" @click="complete(item)">
+            <VtIcon v-if="item.completed" name="check" :size="12" />
+          </button>
+          <button type="button" class="row__title" @click="openItem(item)">{{ item.title }}</button>
+          <span v-if="item.my_day?.carried && !item.completed" class="tag tag--carried">{{ t('myDay.fromYesterday') }}</span>
+          <span v-if="many" class="tag">{{ item.workspace.name }}</span>
+          <span class="row__project"><template v-if="item.project"><span class="dot" :style="{ background: dot(item.project.color) }" aria-hidden="true" />{{ item.project.name }}</template></span>
+          <span class="row__due" :class="{ 'is-overdue': overdue(item), 'is-today': item.due_date === today }">{{ dueLabel(item) }}</span>
+          <span class="row__prio" :data-priority="item.priority" :title="t(`project.priority.${item.priority}`)"><VtIcon v-if="item.priority !== 'none'" name="flag" :size="14" /><span class="sr">{{ t(`project.priority.${item.priority}`) }}</span></span>
+          <button v-if="block.key !== 'today' && !item.completed" type="button" class="icon" :title="t('myDay.doToday')" :aria-label="t('myDay.doTodayTask', { title: item.title })" @click="planToday(item)"><VtIcon name="target" :size="14" /></button>
+          <button v-else-if="item.my_day && !item.completed" type="button" class="icon" :title="t('myDay.removeToday')" :aria-label="t('myDay.removeTodayTask', { title: item.title })" @click="unplan(item)"><VtIcon name="x" :size="14" /></button>
+          <span v-else class="icon" aria-hidden="true" />
+        </li>
+      </ul>
+    </section>
+
+    <p class="sr" aria-live="polite">{{ announcement }}</p>
+
+    <TaskPanel
+      v-if="open"
+      :key="open.id"
+      :task-id="open.id"
+      :api="panelApi"
+      :me="me"
+      :members="members"
+      :project-id="'project' in open && open.project ? open.project.id : ''"
+      :sections="[]"
+      :projects="[]"
+      :today="today"
+      :locale="locale"
+      :week-start="weekStart"
+      :time-zone="timeZone"
+      @close="open = null"
+      @open="(id) => (open = { ...(open as TaskPayload), id })"
+      @changed="load"
+      @reload="load"
+    />
+  </AppShell>
 </template>
+
+<style scoped>
+.day__head {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--vt-space-3);
+}
+.day__intro {
+  flex: 1;
+  min-width: 0;
+}
+.day__date {
+  margin: 0;
+  color: var(--vt-text-tertiary);
+  font: var(--vt-type-overline);
+  text-transform: uppercase;
+}
+.day__greeting {
+  margin: var(--vt-space-1) 0 0;
+  font: var(--vt-type-heading-h1);
+  font-family: var(--vt-font-display);
+}
+.day__summary {
+  margin: var(--vt-space-1) 0 0;
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-body-s);
+}
+.day__momentum {
+  display: flex;
+  align-items: center;
+  gap: var(--vt-space-3);
+}
+.day__momentum > :first-child {
+  flex: 1;
+}
+.day__ratio {
+  color: var(--vt-app-task);
+  font: var(--vt-type-mono-s);
+}
+.day__state {
+  color: var(--vt-text-secondary);
+}
+.tool {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vt-space-2);
+  height: var(--vt-space-10);
+  padding: 0 var(--vt-space-4);
+  border: 1px solid var(--vt-border);
+  border-radius: var(--vt-radius-md);
+  color: var(--vt-text-primary);
+  font: var(--vt-type-body-s-medium);
+  cursor: pointer;
+}
+.block {
+  overflow: hidden;
+  border: 1px solid var(--vt-border-subtle);
+  border-radius: var(--vt-radius-lg);
+  background: var(--vt-surface-1);
+}
+.block__head {
+  display: flex;
+  align-items: center;
+  gap: var(--vt-space-2);
+  padding: var(--vt-space-2) var(--vt-space-4);
+}
+.block__toggle {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vt-space-2);
+  color: var(--vt-text-primary);
+  font: var(--vt-type-body-s-medium);
+  cursor: pointer;
+}
+[data-block='overdue'] .block__name {
+  color: var(--vt-status-danger);
+}
+.block__hint {
+  margin-left: auto;
+  color: var(--vt-text-tertiary);
+  font: var(--vt-type-caption);
+}
+.count {
+  padding: calc(var(--vt-space-1) / 4) calc(var(--vt-space-2) - var(--vt-space-1) / 4);
+  border-radius: var(--vt-radius-full);
+  background: var(--vt-surface-3);
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-caption);
+}
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--vt-space-3);
+  min-height: calc(var(--vt-space-10) + var(--vt-space-1));
+  padding: 0 var(--vt-space-4);
+  border-top: 1px solid var(--vt-border-subtle);
+  transition: background var(--vt-motion-instant-duration) var(--vt-motion-instant-easing);
+}
+.row:hover {
+  background: var(--vt-surface-hover);
+}
+.row.is-done .row__title {
+  color: var(--vt-text-tertiary);
+  text-decoration: line-through;
+}
+.row:focus-visible,
+.check:focus-visible,
+.row__title:focus-visible,
+.icon:focus-visible,
+.block__toggle:focus-visible,
+.tool:focus-visible {
+  outline: 2px solid var(--vt-accent);
+  outline-offset: 2px;
+}
+.check {
+  all: unset;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: calc(var(--vt-space-4) + var(--vt-space-1) / 2);
+  height: calc(var(--vt-space-4) + var(--vt-space-1) / 2);
+  box-sizing: border-box;
+  border: 1.5px solid var(--vt-border-strong);
+  border-radius: var(--vt-radius-full);
+  color: var(--vt-text-on-accent);
+  cursor: pointer;
+}
+.check[aria-checked='true'] {
+  border-color: var(--vt-status-success);
+  background: var(--vt-status-success);
+}
+.row__title {
+  all: unset;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--vt-text-primary);
+  font: var(--vt-type-body-m);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tag {
+  flex: none;
+  padding: calc(var(--vt-space-1) / 2) var(--vt-space-2);
+  border-radius: var(--vt-radius-full);
+  background: var(--vt-accent-soft);
+  color: var(--vt-accent-hover);
+  font: var(--vt-type-caption);
+}
+.tag--carried {
+  background: var(--vt-status-warning-soft);
+  color: var(--vt-status-warning);
+}
+.row__project {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--vt-space-2);
+  width: calc(var(--vt-space-14) * 2.5);
+  overflow: hidden;
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-caption);
+  white-space: nowrap;
+}
+.dot {
+  width: var(--vt-space-2);
+  height: var(--vt-space-2);
+  flex: none;
+  border-radius: var(--vt-radius-full);
+}
+.row__due {
+  flex: none;
+  width: calc(var(--vt-space-14) * 2);
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-body-s);
+}
+.row__due.is-today {
+  color: var(--vt-status-warning);
+}
+.row__due.is-overdue {
+  color: var(--vt-status-danger);
+}
+.row__prio {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--vt-space-5);
+  color: var(--vt-text-tertiary);
+}
+.row__prio[data-priority='high'],
+.row__prio[data-priority='medium'] {
+  color: var(--vt-status-warning);
+}
+.row__prio[data-priority='urgent'] {
+  color: var(--vt-status-danger);
+}
+.icon {
+  all: unset;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--vt-space-6);
+  height: var(--vt-space-6);
+  border-radius: var(--vt-radius-sm);
+  color: var(--vt-text-tertiary);
+  cursor: pointer;
+}
+.icon:hover {
+  background: var(--vt-surface-hover);
+  color: var(--vt-text-primary);
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 767.98px) {
+  .row__project,
+  .tag {
+    display: none;
+  }
+}
+</style>

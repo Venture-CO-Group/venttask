@@ -1,0 +1,108 @@
+{
+  "_comment": "Quick add vocabulary (spec 6). Whole words only, case-insensitive. Weekdays Monday first. A word that is also an everyday noun or verb is left out (\"sun\", \"sat\", \"may\" without a day number).",
+  "today": [
+    "today",
+    "tdy"
+  ],
+  "tomorrow": [
+    "tomorrow",
+    "tmr",
+    "tmrw"
+  ],
+  "day_after_tomorrow": [
+    "day after tomorrow"
+  ],
+  "next_week": [
+    "next week"
+  ],
+  "prefixes": [
+    "on",
+    "by",
+    "due"
+  ],
+  "weekdays": [
+    [
+      "monday",
+      "mon"
+    ],
+    [
+      "tuesday",
+      "tue",
+      "tues"
+    ],
+    [
+      "wednesday",
+      "wed"
+    ],
+    [
+      "thursday",
+      "thu",
+      "thur",
+      "thurs"
+    ],
+    [
+      "friday",
+      "fri"
+    ],
+    [
+      "saturday"
+    ],
+    [
+      "sunday"
+    ]
+  ],
+  "months": [
+    [
+      "january",
+      "jan"
+    ],
+    [
+      "february",
+      "feb"
+    ],
+    [
+      "march",
+      "mar"
+    ],
+    [
+      "april",
+      "apr"
+    ],
+    [
+      "may"
+    ],
+    [
+      "june",
+      "jun"
+    ],
+    [
+      "july",
+      "jul"
+    ],
+    [
+      "august",
+      "aug"
+    ],
+    [
+      "september",
+      "sep",
+      "sept"
+    ],
+    [
+      "october",
+      "oct"
+    ],
+    [
+      "november",
+      "nov"
+    ],
+    [
+      "december",
+      "dec"
+    ]
+  ],
+  "date_order": [
+    "month_day",
+    "day_month"
+  ]
+}

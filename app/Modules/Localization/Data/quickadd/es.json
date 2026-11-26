@@ -1,0 +1,118 @@
+{
+  "_comment": "Añadir rápido (spec 6). «mar» (martes) se omite: también es «mar» (sea) y «marzo».",
+  "today": [
+    "hoy"
+  ],
+  "tomorrow": [
+    "mañana",
+    "manana"
+  ],
+  "day_after_tomorrow": [
+    "pasado mañana",
+    "pasado manana"
+  ],
+  "next_week": [
+    "la próxima semana",
+    "próxima semana",
+    "proxima semana",
+    "la semana que viene",
+    "semana que viene"
+  ],
+  "prefixes": [
+    "el",
+    "para el",
+    "para"
+  ],
+  "weekdays": [
+    [
+      "lunes",
+      "lun"
+    ],
+    [
+      "martes"
+    ],
+    [
+      "miércoles",
+      "miercoles",
+      "mié",
+      "mie"
+    ],
+    [
+      "jueves",
+      "jue"
+    ],
+    [
+      "viernes",
+      "vie"
+    ],
+    [
+      "sábado",
+      "sabado",
+      "sáb",
+      "sab"
+    ],
+    [
+      "domingo",
+      "dom"
+    ]
+  ],
+  "months": [
+    [
+      "enero",
+      "ene"
+    ],
+    [
+      "febrero",
+      "feb"
+    ],
+    [
+      "marzo",
+      "mar"
+    ],
+    [
+      "abril",
+      "abr"
+    ],
+    [
+      "mayo",
+      "may"
+    ],
+    [
+      "junio",
+      "jun"
+    ],
+    [
+      "julio",
+      "jul"
+    ],
+    [
+      "agosto",
+      "ago"
+    ],
+    [
+      "septiembre",
+      "setiembre",
+      "sep",
+      "sept"
+    ],
+    [
+      "octubre",
+      "oct"
+    ],
+    [
+      "noviembre",
+      "nov"
+    ],
+    [
+      "diciembre",
+      "dic"
+    ]
+  ],
+  "date_order": [
+    "day_month",
+    "month_day"
+  ],
+  "connectors": [
+    "de"
+  ]
+}

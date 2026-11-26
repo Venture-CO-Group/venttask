@@ -16,15 +16,39 @@
     "openTasks": "{count, plural, one {# offene Aufgabe} other {# offene Aufgaben}}"
   },
   "myDay": {
-    "greeting": "Guten Abend, {name}",
     "summary": "{done} von {total} Aufgaben heute erledigt",
-    "overdue": "Überfällig",
-    "today": "Heute",
-    "next7": "Nächste 7 Tage",
-    "later": "Später & ohne Datum",
     "allWorkspaces": "Alle Arbeitsbereiche",
-    "quickAddPlaceholder": "Aufgabe hinzufügen…",
-    "momentum": "{done} von {total} Aufgaben erledigt"
+    "momentum": "{done} von {total} Aufgaben erledigt",
+    "morning": "Guten Morgen, {name}",
+    "afternoon": "Guten Tag, {name}",
+    "evening": "Guten Abend, {name}",
+    "overdueCount": "{count, plural, one {# überfällig} other {# überfällig}}",
+    "filter": "Angezeigte Workspaces",
+    "blocks": {
+      "overdue": "Überfällig",
+      "today": "Heute",
+      "next": "Nächste 7 Tage",
+      "later": "Später & ohne Datum"
+    },
+    "dragHint": "Zieh Aufgaben hierher, um deinen Tag zu planen",
+    "fromYesterday": "Von gestern",
+    "doToday": "Heute erledigen",
+    "doTodayTask": "{title} heute erledigen",
+    "removeToday": "Aus heute entfernen",
+    "removeTodayTask": "{title} aus heute entfernen",
+    "planned": "{title} steht auf der heutigen Liste",
+    "quickAdd": {
+      "placeholder": "Aufgabe hinzufügen — probier „morgen“, „#projekt“, „@name“, „!!“",
+      "label": "Aufgabe schnell erfassen",
+      "hint": "Enter: hinzufügen · ⌘Enter: hinzufügen und öffnen · Esc: schließen",
+      "recognised": "Erkannt",
+      "revert": "„{text}“ als Text behalten",
+      "added": "Hinzugefügt: {title}",
+      "needsTitle": "Die Aufgabe braucht neben Datum, Projekt, Person oder Priorität auch einen Titel.",
+      "title": "Schnell erfassen",
+      "recognisedCount": "{count, plural, one {# Wort erkannt} other {# Wörter erkannt}}"
+    },
+    "dateLine": "{date}"
   },
   "actions": {
     "newTask": "Neue Aufgabe",
@@ -64,7 +88,8 @@
   },
   "errors": {
     "workspace_limit_reached": "Du kannst höchstens {max} kostenlose Workspaces erstellen.",
-    "validation_failed": "Bitte prüfe die markierten Felder."
+    "validation_failed": "Bitte prüfe die markierten Felder.",
+    "quick_add_needs_title": "Die Aufgabe braucht neben Datum, Projekt, Person oder Priorität auch einen Titel."
   },
   "shell": {
     "switcher": {

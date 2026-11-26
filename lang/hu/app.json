@@ -16,15 +16,39 @@
     "openTasks": "{count, plural, one {# nyitott feladat} other {# nyitott feladat}}"
   },
   "myDay": {
-    "greeting": "Jó estét, {name}",
     "summary": "Ma {total} feladatból {done} kész",
-    "overdue": "Lejárt",
-    "today": "Ma",
-    "next7": "Következő 7 nap",
-    "later": "Később és határidő nélkül",
     "allWorkspaces": "Minden munkaterület",
-    "quickAddPlaceholder": "Feladat hozzáadása…",
-    "momentum": "{total} feladatból {done} kész"
+    "momentum": "{total} feladatból {done} kész",
+    "morning": "Jó reggelt, {name}",
+    "afternoon": "Jó napot, {name}",
+    "evening": "Jó estét, {name}",
+    "overdueCount": "{count, plural, one {# lejárt} other {# lejárt}}",
+    "filter": "Megjelenített workspace-ek",
+    "blocks": {
+      "overdue": "Lejárt",
+      "today": "Ma",
+      "next": "Következő 7 nap",
+      "later": "Később és határidő nélkül"
+    },
+    "dragHint": "Húzd ide, amit ma csinálsz",
+    "fromYesterday": "Tegnapról",
+    "doToday": "Ma csinálom",
+    "doTodayTask": "Ma csinálom: {title}",
+    "removeToday": "Kiveszem a mából",
+    "removeTodayTask": "Kiveszem a mából: {title}",
+    "planned": "{title} a mai listán van",
+    "quickAdd": {
+      "placeholder": "Új feladat — próbáld: „holnap”, „#projekt”, „@név”, „!!”",
+      "label": "Feladat gyors felvétele",
+      "hint": "Enter: hozzáad · ⌘Enter: hozzáad és megnyit · Esc: bezár",
+      "recognised": "Felismerve",
+      "revert": "„{text}” maradjon szöveg",
+      "added": "Hozzáadva: {title}",
+      "needsTitle": "A feladatnak kell cím is a dátumon, projekten, személyen vagy prioritáson túl.",
+      "title": "Gyors felvétel",
+      "recognisedCount": "{count, plural, one {# felismert szó} other {# felismert szó}}"
+    },
+    "dateLine": "{date}"
   },
   "actions": {
     "newTask": "Új feladat",
@@ -64,7 +88,8 @@
   },
   "errors": {
     "workspace_limit_reached": "Legfeljebb {max} ingyenes workspace-t hozhatsz létre.",
-    "validation_failed": "Ellenőrizd a megjelölt mezőket."
+    "validation_failed": "Ellenőrizd a megjelölt mezőket.",
+    "quick_add_needs_title": "A feladatnak kell cím is a dátumon, projekten, személyen vagy prioritáson túl."
   },
   "shell": {
     "switcher": {

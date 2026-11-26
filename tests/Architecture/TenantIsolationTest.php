@@ -7,6 +7,7 @@ use App\Modules\Platform\Domain\Contracts\Undoable;
 use App\Modules\Platform\Domain\Contracts\UndoTokens;
 use App\Modules\Projects\Application\Actions\CreateProject;
 use App\Modules\Projects\Application\Actions\SaveViewPreferences;
+use App\Modules\Tasks\Application\Actions\PlanMyDay;
 use App\Modules\Tenancy\Application\Queries\WorkspaceContextResolver;
 use App\Modules\Tenancy\Domain\BelongsToWorkspace;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceAware;
@@ -79,6 +80,8 @@ beforeEach(function () {
         // projects, project_members, sections, tasks, project_tasks (a template writes them all).
         $project = app(CreateProject::class)->handle(app(WorkspaceContext::class), ['name' => 'Bravo board', 'template' => 'kanban'], 'en');
         app(SaveViewPreferences::class)->handle(app(WorkspaceContext::class), $project->id, ['group' => 'section']);
+        $task = DB::table('tasks')->where('workspace_id', $this->b['id'])->value('id');
+        app(PlanMyDay::class)->plan(app(WorkspaceContext::class), (string) $task);
     });
 });
 
