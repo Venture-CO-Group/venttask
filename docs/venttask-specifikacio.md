@@ -151,7 +151,7 @@ Workspace (= ventSSO szervezet)
 | **Szekció** | a projekt taskjainak csoportja; a Board nézetben oszlop, a Listában összecsukható csoport. Egy szekció megjelölhető „kész-oszlopnak": ide húzva a task kész lesz |
 | **Task** | a munka egysége. Lehet projekt nélkül is (privát task) |
 | **Altask** | task, aminek szülője van. Saját felelőse és határideje lehet |
-| **Privát lista** | minden felhasználó saját, projekt nélküli taskjai; más nem látja |
+| **Privát lista** | minden felhasználó saját, projekt nélküli taskjai; más nem látja — kivéve, akit felelősnek jelöl: ő látja és kipipálhatja (H18) |
 | **Címke** | workspace-szintű, színes; több is lehet egy taskon |
 | **Egyedi mező** | projekt-szintű extra mező (8.3) |
 
@@ -236,7 +236,7 @@ ventSSO-szervezet; a tagságot, a szerepet és a számlázást mind workspace-en
 | Téma | Szabály |
 |---|---|
 | **Aktív workspace** | az URL hordozza: `task.ventureco.app/w/{slug}/…`. Két böngészőfülön két workspace egyszerre nyitva lehet, nem írják felül egymást. Belépéskor az utoljára használt nyílik meg |
-| **Váltó** | az oldalsáv tetején: workspace-ek listája (logó, név, a szerepem, olvasatlan-számláló), `⌘⇧W` / `Ctrl+Shift+W`, **+ Új workspace**, **Csatlakozás meghívó-linkkel**. A függő meghívók itt is megjelennek elfogadás/elutasítás gombbal |
+| **Váltó** | az oldalsáv tetején: workspace-ek listája (logó, név, a szerepem, olvasatlan-számláló), `G` majd `W` (a `⌘⇧W`-t a böngészők lefoglalják — H16), **+ Új workspace**, **Csatlakozás meghívó-linkkel**. A függő meghívók itt is megjelennek elfogadás/elutasítás gombbal |
 | **Workspace-eken átívelő nézetek** | a **Saját napom** és az **Inbox** alapból **minden** workspace-em taskjait/értesítéseit mutatja, workspace-címkével (szín + rövid név); szűrővel egy workspace-re szűkíthető. A **kereső** alapból az aktív workspace-ben keres, egy kapcsolóval mindegyikben |
 | **Minden más** | projekt, board, tagok, címkék, egyedi mezők, import, beállítások, számlázás — **mindig egy** workspace-hez tartozik; workspace-ek között nincs közös projekt, task nem mozgatható át (másolni lehet, v1.1) |
 | **Elválasztás** | más workspace adata soha nem szivárog át: az átívelő nézetek csak azokból a workspace-ekből olvasnak, amelyeknek a felhasználó **aktív tagja**; vendégként csak a megosztott projektekből. A tag más workspace-eiről a többi tag semmit nem lát |
@@ -572,7 +572,7 @@ lendületvonal-impulzus, skeleton-betöltés. Minden mozgás csak `transform` é
 
 `Q` gyors felvétel · `⌘K` paletta · `G` majd `M` Saját napom / `I` Inbox · `Space` kipipálás ·
 `Enter` megnyitás · `Esc` bezárás · `A` felelős · `D` határidő · `L` címke · `T` Saját napomhoz · `1–3` nézetváltás (ha nincs task
-fókuszban) · `1–4` prioritás (fókuszált tasknál) · `⌘⇧W` workspace-váltás ·
+fókuszban) · `1–4` prioritás (fókuszált tasknál) · `G` `W` workspace-váltás ·
 `?` súgó.
 
 ### 13.5 Akadálymentesség

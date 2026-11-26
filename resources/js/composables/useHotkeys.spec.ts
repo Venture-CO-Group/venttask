@@ -93,4 +93,34 @@ describe('useHotkeys', () => {
     press({ key: 'q', code: 'KeyQ' })
     expect(run).not.toHaveBeenCalled()
   })
+
+  it('runs a two-key sequence (g then w) typed within a second, outside text fields', () => {
+    vi.useFakeTimers()
+    const run = vi.fn()
+    host({ 'g w': run })
+    press({ key: 'g', code: 'KeyG' })
+    press({ key: 'w', code: 'KeyW' })
+    expect(run).toHaveBeenCalledOnce()
+
+    press({ key: 'g', code: 'KeyG' })
+    vi.advanceTimersByTime(1500)
+    press({ key: 'w', code: 'KeyW' })
+    expect(run).toHaveBeenCalledOnce()
+
+    const input = document.body.appendChild(document.createElement('input'))
+    press({ key: 'g', code: 'KeyG' }, input)
+    press({ key: 'w', code: 'KeyW' }, input)
+    expect(run).toHaveBeenCalledOnce()
+    vi.useRealTimers()
+  })
+
+  it('does not let a plain w fire the sequence, nor g followed by another key', () => {
+    const run = vi.fn()
+    host({ 'g w': run })
+    press({ key: 'w', code: 'KeyW' })
+    press({ key: 'g', code: 'KeyG' })
+    press({ key: 'x', code: 'KeyX' })
+    press({ key: 'w', code: 'KeyW' })
+    expect(run).not.toHaveBeenCalled()
+  })
 })

@@ -23,7 +23,7 @@
 2. **Egy mozdulat, nem egy űrlap.** Felvétel: cím + Enter. Minden más mező chipként, utólag.
 3. **Visszavonás megerősítés helyett.** Törlés, áthelyezés, tömeges művelet → toast, 8 mp Undo.
 4. **A workspace mindig látszik.** Átívelő nézetben minden sor workspace-címkét kap; a váltó egy
-   kattintás vagy `⌘⇧W`.
+   kattintás vagy `G` majd `W` (H16: a `⌘⇧W`-t a böngészők lefoglalják).
 5. **Egy család, egy nyelv.** Unified UI v2 shell, tokenek, komponensek. App-szín: **napsárga
    `#FFE14D`** (`app/task`). Csak sötét téma.
 6. **Öt nyelv, nulla csonkolás.** Minden komponens bírja a német és az orosz hosszt.
@@ -186,7 +186,7 @@ marad: `TaskRow`, `TaskCard`, `MomentumLine`, `QuickAdd`, `WorkspaceSwitcher`.
 - **Vendég:** csak a megosztott projektek; nincs Members / Import / Settings; borostyán
   „You are a guest" kártya; a tiltott gombok nem halványak, hanem **nincsenek** (a Figmában a
   halvány állapot csak a különbséget jelzi).
-- **Tablet (768–1023 px):** az oldalsáv ikonsávvá csukódik (64 px), hoverre kinyílik.
+- **Tablet (768–1023 px):** az oldalsáv ikonsávvá csukódik (64 px); a címkék képernyőolvasónak megmaradnak (H17: hoverre nem nyílik ki).
 - **Mobil (< 768 px):** alsó fülsáv (My Day · Projects · **+** · Inbox · Me); a task-részlet teljes
   képernyő; a Board oszlopai vízszintesen, snap-görgetéssel; a workspace-váltó alsó lap.
 - **URL:** `/w/{workspace}/…`; a task-panel a nézet URL-jéhez fűzve (`?task={id}`), így a Vissza

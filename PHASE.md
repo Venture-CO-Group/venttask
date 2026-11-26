@@ -1,35 +1,34 @@
-# PHASE — M0 · Alap
+# PHASE — M1 · A mag
 
-**Cél:** be lehet lépni ventSSO-val, workspace-t létrehozni és váltani; az adatbázis bizonyíthatóan
-izolál; a felület öt nyelven tud megszólalni; a shell a Figma szerint renderel. Üzleti funkció még
-nincs.
+**Cél:** egy csapat felvesz, rendez, kipipál; a Saját napom él. Komment, fájl, értesítés még nincs.
 
-**Scope-on kívül ebben a fázisban:** projekt, task, board, komment, fájl, értesítés, import,
-számlázás. Ha egy feladat ezekbe nyúlna, állj meg és kérdezz.
+**Scope-on kívül ebben a fázisban:** komment, fájl, értesítés, keresés (⌘K), import, export,
+számlázás, tagkezelés. Ha egy feladat ezekbe nyúlna, állj meg és kérdezz.
 
 ## Csomagok
 
 | # | Csomag | Prompt | Gate | Állapot |
 |---|---|---|---|---|
-| M0.1 | Tények és előfeltételek (nem kód) | — | Tamás | ⏳ HUMAN-QUEUE H1–H6 |
-| M0.2 | Repó, konténerek, CI | `docs/prompts/M0.2-skeleton.md` | venture-reviewer | ✅ kész (PR #1, 2026-11-26) |
-| M0.3 | ventSSO, több workspace, RLS | `docs/prompts/M0.3-identity-tenancy.md` | venture-security | ✅ kész (PR #2, 2026-11-26) |
-| M0.4 | i18n-váz öt nyelvvel | `docs/prompts/M0.4-i18n.md` | venture-reviewer | ✅ kész (PR #3, 2026-11-27) |
-| M0.5 | Design-alap és shell (+ PR a venture-design / venture-ui repóban) | `docs/prompts/M0.5-design-shell.md` | /mockup-verify | ✅ kész (PR #5, design#12–13, ui#21, 2026-11-26); a Figma /mockup-verify H2-re vár |
-| M0.6 | Primitívek: ULID, idempotencia, outbox, audit, UndoToken | `docs/prompts/M0.6-primitives.md` | venture-security | ✅ kész (PR #4, 2026-11-27) |
+| M1.1 | Projektek, szekciók, taskok, `project_tasks`, tört indexű `position`, lomtár | `docs/prompts/M1.1-projects-tasks.md` | venture-reviewer | ✅ kész (PR #6, 2026-11-26) |
+| M1.2 | Lista és Board (húzás, tömeges sáv, WIP, szűrő/rendezés) | `docs/prompts/M1.2-list-board.md` | Playwright + Figma | — |
+| M1.3 | Task-panel, választók | `docs/venttask-fejlesztesi-terv.md` 7. fejezet | Playwright | — |
+| M1.4 | Saját napom (átívelő), gyors felvétel, QuickAddParser öt nyelven | `docs/prompts/M1.4-my-day-quick-add.md` | venture-security | — |
+| M1.5 | UndoToken mindenhol, Reverb, jelenlét, offline sor | `docs/venttask-fejlesztesi-terv.md` 7. fejezet | venture-reviewer | — |
 
-## Definition of Done (M0)
+## Definition of Done (M1)
 
-- [ ] `make init` tiszta gépen végigfut; minden konténer egészséges
-- [ ] CI blokkol pirosra (pint, larastan 6, pest, vue-tsc, vitest, check:i18n)
-- [ ] RLS-izoláció nyers SQL-lel bizonyítva — workspace-scoped és személyes-átívelő kontextusban is
-- [ ] ventSSO-login és workspace-váltás végig megy (FakeIdentityDirectory-val is)
-- [ ] `check:i18n` zöld mind az öt nyelven
-- [ ] a shell és a toast a Figma szerint (1440×900, 390×844; en + de + ru)
-- [ ] ADR-0001…0013 a `docs/adr/` alatt, a 0002 / 0005 / 0008 elfogadva
+- [ ] első task medián ≤ 60 s (5 fős moderált teszt — HUMAN-QUEUE)
+- [ ] Lista / Board / task-panel a Figma szerint
+- [ ] Undo minden destruktív műveleten
+- [ ] két kliens között élő szinkron
+- [ ] az átívelő Saját napom izolációs tesztje zöld
+- [ ] a gyors felvétel öt nyelven
+- [ ] `make check` zöld
 
-A fázis végén: tag `m0`, ez a fájl átáll **M1**-re a `BACKLOG.md` alapján.
+A fázis végén: tag `m1`, ez a fájl átáll **M2**-re a `BACKLOG.md` alapján.
 
-**Állapot (2026-11-26):** minden kódcsomag kész. A `m0` tag a tulajdonosra vár: ADR-0002 és
-0008 jóváhagyása, H2 (ventSSO OIDC kliens → böngészős belépés, /mockup-verify, pszeudo-bejárás).
-A tulajdonos utasítására (HUMAN-QUEUE nem blokkol) az M1.1 közben elindult.
+## Előző fázis
+
+**M0 · Alap — lezárva (tag `m0`, 2026-11-26, Tamás jóváhagyásával).** PR #1–#5; ADR-0002, 0003,
+0005, 0008 elfogadva. Nyitva maradt a HUMAN-QUEUE H2 (ventSSO OIDC kliens és szervezeti API):
+amíg nincs, a böngészős belépés, a shell /mockup-verify-a és a Playwright-bejárások `test.fixme`.
