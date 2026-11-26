@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Route;
 // /api/v1/w/{slug}: workspace-scoped (every route is walked by the 404 test, TenantIsolationTest).
 Route::prefix('/api/v1/w/{slug}')
     ->where(['slug' => '[a-z0-9-]{1,64}', 'project' => '[0-9A-HJKMNP-TV-Z]{26}', 'task' => '[0-9A-HJKMNP-TV-Z]{26}'])
-    ->middleware(['web', 'auth', 'throttle:600,1', 'workspace.scoped'])
+    ->middleware(['web', 'auth', 'throttle:600,1,api', 'workspace.scoped'])
     ->group(function (): void {
         Route::get('/projects/{project}/tasks', BoardController::class)->name('projects.board');
         Route::get('/trash', TrashController::class)->name('trash.index');
@@ -34,7 +34,7 @@ Route::prefix('/api/v1/w/{slug}')
     });
 
 // The personal, cross-workspace My Day (spec 6, 5.5): RLS shows only the account's workspaces.
-Route::middleware(['web', 'auth', 'throttle:600,1', 'workspace.personal'])->group(function (): void {
+Route::middleware(['web', 'auth', 'throttle:600,1,api', 'workspace.personal'])->group(function (): void {
     Route::get('/api/v1/me/day', [MyDayController::class, 'show'])->name('me.day');
     Route::put('/api/v1/me/day/order', [MyDayController::class, 'order'])->name('me.day.order');
 });

@@ -1,5 +1,15 @@
 # E2E (Playwright)
 
-A fő folyamatok mind az öt nyelven futnak (`?locale=` vagy a profil nyelve). Képernyőképek
-1440×900 és 390×844 felbontáson, a Figma node-térkép szerinti képernyőkre (`/mockup-verify`).
-Az első tesztek az M0.5-ben készülnek (shell, workspace-váltó, toast).
+Valódi böngésző, valódi ventSSO-belépés (`auth.setup.ts`) a helyi `https://localhost:8443` címen.
+
+- **Futtatás:** `npx playwright test` (a stack fusson: `docker compose up -d`, előtte `npx vite build`).
+- **Fiók:** a teszt-fiók adatai a gitignore-olt `.env.e2e`-ben (`E2E_SSO_EMAIL`, `E2E_SSO_PASSWORD`),
+  vagy ugyanezek környezeti változóként. A jelszó soha nem kerül a repóba vagy logba.
+- **Sorban fut** (`workers: 1`): egy fiók, a nyelve profilbeállítás.
+- **Nyelvek:** a fő folyamatok en, hu, de, ru és es nyelven; a shell en, de, ru nyelven 1440×900 és
+  390×844 felbontáson (képernyőképek: `test-results/shell/`, a Figma-összevetéshez).
+- **Adat:** a fiók meglévő workspace-eit használja újra (ingyenes fiók: legfeljebb 3); minden
+  folyamat a saját projektjét és taskjait a végén lomtárba teszi (`support/app.ts` → `cleanUp`).
+- **Pszeudo-nyelv:** `pseudo-locale.spec.ts` minden oldalt `?locale=xx`-szel bejár.
+- **Artefaktok:** a `test-results/`, `playwright-report/` és `tests/e2e/.auth/` soha nem tölthető fel CI-artefaktként
+  (session-süti, a fiók neve a képernyőképeken). A setup lépésről nincs trace / képernyőkép.

@@ -3,6 +3,10 @@ import { defineComponent, h, nextTick } from 'vue'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { useToast } from '@venture-co-group/ui'
 import { createI18n, I18N_KEY } from '@/i18n'
+import { installHistoryGate } from '@/historyGate'
+
+// As in app.ts: the gate goes in before Inertia's popstate listener (registered in a test below).
+installHistoryGate()
 
 vi.mock('@inertiajs/vue3', async (original) => {
   const vue = await import('vue')
@@ -30,6 +34,7 @@ const task = (id: string, position: string, sectionId = 'S1') => ({
 let saved: unknown[] = []
 let prefsFail = false
 let savedPrefs: Record<string, unknown> = {}
+let holdPrefs: Promise<void> | null = null
 function stubApi() {
   saved = []
   vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
@@ -40,6 +45,7 @@ function stubApi() {
       saved.push(JSON.parse(String(init.body)))
       return json({ data: JSON.parse(String(init.body)) })
     }
+    if (url.endsWith('/view-preferences') && holdPrefs) await holdPrefs
     if (url.endsWith('/view-preferences')) return prefsFail ? new Response('{}', { status: 500 }) : json({ data: savedPrefs })
     if (/\/tasks\/[A-Za-z]+\/subtasks$/.test(url)) return json({ data: [], next_cursor: null })
     if (/\/tasks\/[A-Za-z]+$/.test(url) && (!init || !init.method || init.method === 'GET')) return json({ data: { ...task('a', 'F'), role: 'editor', projects: [] } })
@@ -108,6 +114,25 @@ describe('Project page (M1.2)', () => {
     await flushPromises()
     expect(saved.at(-1)).toMatchObject({ filter: { mine: true } })
     expect(w.findAll('.row')).toHaveLength(0)
+    vi.useRealTimers()
+  })
+
+  it('keeps — and saves — a choice made while the saved settings were still loading', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    savedPrefs = { sort: { field: 'due', dir: 'asc' } }
+    let release = () => {}
+    holdPrefs = new Promise((r) => (release = r))
+    const w = render()
+    await flushPromises()
+    const mine = w.findAll('.vt-chip').find((c) => c.text() === 'Only mine')!
+    await mine.trigger('click')
+    release()
+    await flushPromises()
+    vi.advanceTimersByTime(600)
+    await flushPromises()
+    expect(saved.at(-1)).toMatchObject({ filter: { mine: true }, sort: { field: 'due', dir: 'asc' } })
+    holdPrefs = null
+    savedPrefs = {}
     vi.useRealTimers()
   })
 
