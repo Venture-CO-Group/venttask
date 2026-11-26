@@ -1,0 +1,108 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Tasks\Http\Controllers;
+
+use App\Modules\Platform\Domain\IfMatchRequired;
+use App\Modules\Platform\Domain\ResourceNotFound;
+use App\Modules\Tasks\Application\Actions\CreateTask;
+use App\Modules\Tasks\Application\Actions\DeleteTask;
+use App\Modules\Tasks\Application\Actions\PlaceTask;
+use App\Modules\Tasks\Application\Actions\RestoreTask;
+use App\Modules\Tasks\Application\Actions\UpdateTask;
+use App\Modules\Tasks\Application\Queries\Subtasks;
+use App\Modules\Tasks\Application\Queries\TaskAccess;
+use App\Modules\Tasks\Application\Queries\TaskView;
+use App\Modules\Tasks\Domain\Models\Task;
+use App\Modules\Tasks\Http\Requests\PlaceTaskRequest;
+use App\Modules\Tasks\Http\Requests\TaskRequest;
+use App\Modules\Tenancy\Domain\WorkspaceContext;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+final class TaskController
+{
+    public function __construct(
+        private readonly TaskAccess $access,
+        private readonly TaskView $view,
+    ) {}
+
+    public function store(TaskRequest $request, WorkspaceContext $context, CreateTask $create): JsonResponse
+    {
+        return $this->respond($context, $create->handle($context, $request->taskData()), 201);
+    }
+
+    public function show(string $slug, string $task, WorkspaceContext $context): JsonResponse
+    {
+        $model = Task::query()->find($task);
+        if ($model === null) {
+            throw new ResourceNotFound;
+        }
+
+        return $this->respond($context, $model);
+    }
+
+    public function update(TaskRequest $request, string $slug, string $task, WorkspaceContext $context, UpdateTask $update): JsonResponse
+    {
+        $version = IfMatchRequired::versionFrom($request->header('If-Match'));
+
+        return $this->respond($context, $update->handle($context, $task, $version, $request->taskData()));
+    }
+
+    public function destroy(string $slug, string $task, WorkspaceContext $context, DeleteTask $delete): JsonResponse
+    {
+        $undo = $delete->handle($context, $task);
+
+        return new JsonResponse(['undo_token' => $undo->token, 'undo_expires_at' => $undo->expiresAt->format(DATE_ATOM)]);
+    }
+
+    public function restore(string $slug, string $task, WorkspaceContext $context, RestoreTask $restore): JsonResponse
+    {
+        return $this->respond($context, $restore->handle($context, $task));
+    }
+
+    public function move(PlaceTaskRequest $request, string $slug, string $task, WorkspaceContext $context, PlaceTask $place): JsonResponse
+    {
+        /** @var array{project_id?: string|null, section_id?: string|null, after_id?: string|null, before_id?: string|null} $to */
+        $to = $request->validated();
+
+        return $this->respond($context, $place->move($context, $task, $to));
+    }
+
+    public function addProject(PlaceTaskRequest $request, string $slug, string $task, WorkspaceContext $context, PlaceTask $place): JsonResponse
+    {
+        $model = $place->addToProject($context, $task, (string) $request->validated('project_id'), $request->validated('section_id'));
+
+        return $this->respond($context, $model);
+    }
+
+    public function removeProject(string $slug, string $task, string $project, WorkspaceContext $context, PlaceTask $place): JsonResponse
+    {
+        [$model, $undo] = $place->removeFromProject($context, $task, $project);
+        $response = $this->respond($context, $model);
+        $response->setData([...(array) $response->getData(true), 'undo_token' => $undo->token, 'undo_expires_at' => $undo->expiresAt->format(DATE_ATOM)]);
+
+        return $response;
+    }
+
+    public function subtasks(Request $request, string $slug, string $task, WorkspaceContext $context, Subtasks $subtasks): JsonResponse
+    {
+        $page = $subtasks->handle($context, $task, $request->query('cursor') !== null ? (string) $request->query('cursor') : null);
+
+        return new JsonResponse([
+            'data' => array_map(fn (Task $t): array => TaskView::fields($t), $page['tasks']),
+            'next_cursor' => $page['next_cursor'],
+        ]);
+    }
+
+    private function respond(WorkspaceContext $context, Task $task, int $status = 200): JsonResponse
+    {
+        $role = $this->access->roleFor($context, $task);
+        if ($role === null) {
+            throw new ResourceNotFound;
+        }
+
+        return new JsonResponse(['data' => $this->view->of($task, $role, $context)], $status, ['ETag' => '"'.$task->version.'"']);
+    }
+}

@@ -72,4 +72,11 @@ final class Tenancy
 
         throw new \RuntimeException('Workspace was not mirrored.');
     }
+
+    /** Adds an account to an existing workspace in ventSSO and mirrors it. */
+    public static function join(array $workspace, string $sub, string $role): void
+    {
+        self::directory()->changeRole($workspace['org_id'], $sub, $role);
+        app(MembershipMirror::class)->syncFor($sub);
+    }
 }

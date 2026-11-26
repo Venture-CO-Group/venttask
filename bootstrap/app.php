@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Modules\Localization\Http\Middleware\SetLocale;
 use App\Modules\Platform\Domain\Contracts\HasErrorCode;
+use App\Modules\Platform\Domain\Contracts\HasErrorContext;
 use App\Modules\Platform\Http\Middleware\AssignRequestId;
 use App\Modules\Platform\Http\Middleware\Idempotent;
 use App\Modules\Tenancy\Http\Middleware\ScopeToMyWorkspaces;
@@ -63,6 +64,7 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             return new JsonResponse([
+                ...($e instanceof HasErrorContext ? $e->errorContext() : []),
                 'message' => $e->getMessage(),
                 'errors' => (object) [],
                 'code' => $e->errorCode(),

@@ -15,3 +15,6 @@ Schedule::command('outbox:drain')->everyMinute()->withoutOverlapping()->onOneSer
 
 // Retention of idempotency keys, undo tokens, delivered outbox rows, consumer markers (spec 18).
 Schedule::command('platform:prune')->dailyAt('03:30')->onOneServer();
+
+// The trash keeps deleted tasks and projects 30 days (spec 8.5).
+Schedule::command('tasks:purge-trash')->dailyAt('03:45')->onOneServer();

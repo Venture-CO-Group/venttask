@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Tasks\Domain\Models;
+
+use App\Modules\Tenancy\Domain\BelongsToWorkspace;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
+
+/**
+ * @property string $id
+ * @property string $workspace_id
+ * @property string|null $parent_id
+ * @property string $root_id
+ * @property string $title
+ * @property string|null $assignee_sub
+ * @property string $priority
+ * @property Carbon|null $start_on
+ * @property Carbon|null $due_on
+ * @property Carbon|null $due_at
+ * @property string $position
+ * @property Carbon|null $completed_at
+ * @property string|null $completed_by
+ * @property string $created_by
+ * @property int $version
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property Carbon|null $deleted_at
+ * @property string|null $deleted_by
+ * @property string|null $deleted_batch
+ */
+final class Task extends Model
+{
+    use BelongsToWorkspace;
+    use SoftDeletes;
+
+    protected $guarded = [];
+
+    protected $casts = [
+        'start_on' => 'date:Y-m-d',
+        'due_on' => 'date:Y-m-d',
+        'due_at' => 'datetime',
+        'completed_at' => 'datetime',
+        'version' => 'integer',
+    ];
+}
