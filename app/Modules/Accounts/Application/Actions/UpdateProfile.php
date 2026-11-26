@@ -16,6 +16,7 @@ final class UpdateProfile
     public function handle(string $sub, array $changes): array
     {
         $profile = UserProfile::query()->findOrFail($sub);
+        // TODO M0.6: audit entry (profile.updated) with before/after.
         $profile->forceFill(array_intersect_key($changes, array_flip(['locale', 'timezone', 'week_start'])))->save();
 
         return [

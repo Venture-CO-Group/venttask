@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createI18n, SUPPORTED_LOCALES, syncLocaleFromPage } from './index'
+import { createI18n, installLocaleSync, SUPPORTED_LOCALES, syncLocaleFromPage } from './index'
 
 describe('i18n', () => {
   it('supports exactly five languages', () => {
@@ -41,7 +41,21 @@ describe('i18n', () => {
 
   it('keeps ICU variables working in pseudo-localisation', () => {
     expect(createI18n('xx').t('myDay.greeting', { name: 'Ada' })).toContain('Ada')
-    expect(createI18n('xx').t('toast.tasksMoved', { count: 3 })).toContain('3')
+    const moved = createI18n('xx').t('toast.tasksMoved', { count: 3 })
+    expect(moved).toContain('3')
+    // plural branch text is accented too, not only the outer frame
+    expect(moved).not.toMatch(/tasks/)
+    expect(moved).toMatch(/ţášķš/)
+  })
+
+  it('switches on the same-URL redirect after PATCH /me/profile (Inertia success event)', () => {
+    const i18n = createI18n('en')
+    const listeners: Record<string, (event: { detail: { page: { props: Record<string, unknown> } } }) => void> = {}
+    installLocaleSync({ on: (name, callback) => (listeners[name] = callback) }, i18n)
+
+    expect(Object.keys(listeners)).toEqual(['success'])
+    listeners.success({ detail: { page: { props: { locale: 'de' } } } })
+    expect(i18n.t('nav.myDay')).toBe('Mein Tag')
   })
 
   it('follows the locale of each Inertia page, without reload', () => {

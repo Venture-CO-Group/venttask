@@ -32,7 +32,6 @@ function intlLocale(locale: string): string {
 export function createFormatter(locale: string, options: FormatOptions = {}): Formatter {
   const tag = intlLocale(locale)
   const timeZone = options.timeZone
-  const dateFormat = new Intl.DateTimeFormat(tag, { dateStyle: 'short', timeZone })
   const dateFormatFourDigitYear = new Intl.DateTimeFormat(tag, { year: 'numeric', month: '2-digit', day: '2-digit', timeZone })
   const timeFormat = new Intl.DateTimeFormat(tag, { hour: 'numeric', minute: '2-digit', hour12: locale === 'en', timeZone })
   const numberFormat = new Intl.NumberFormat(tag)
@@ -42,7 +41,7 @@ export function createFormatter(locale: string, options: FormatOptions = {}): Fo
     locale,
     weekStart: options.weekStart ?? defaultWeekStart(locale),
     // A four-digit year everywhere; the short style alone would give "11/26/26" in English.
-    date: (value) => (dateFormat.resolvedOptions().locale ? dateFormatFourDigitYear.format(value) : ''),
+    date: (value) => dateFormatFourDigitYear.format(value),
     time: (value) => timeFormat.format(value),
     number: (value) => numberFormat.format(value),
     relative: (value, unit) => relativeFormat.format(value, unit),

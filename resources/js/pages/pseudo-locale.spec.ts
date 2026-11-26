@@ -2,26 +2,38 @@ import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { defineComponent, h, type Component } from 'vue'
 import { I18N_KEY, createI18n } from '../i18n'
+const titles = vi.hoisted((): string[] => [])
+
 vi.mock('@inertiajs/vue3', async (original) => ({
   ...(await original<typeof import('@inertiajs/vue3')>()),
-  // <Head> needs a running Inertia app; the title is checked separately as a t() call.
-  Head: defineComponent({ render: () => null }),
+  // <Head> needs a running Inertia app: record its title so it is checked like any other text.
+  Head: (await import('vue')).defineComponent({
+    props: { title: { type: String, default: '' } },
+    setup: (props) => () => {
+      titles.push(props.title)
+      return null
+    },
+  }),
 }))
 
-import MyDay from './MyDay.vue'
-import WorkspaceHome from './Workspace/Home.vue'
-import WorkspaceCreate from './Workspace/Create.vue'
+const modules = import.meta.glob<{ default: Component }>('./**/*.vue', { eager: true })
 
 /**
  * Pseudo-localisation crawl at component level: with ?locale=xx every visible string must come
  * out pseudo-localised. A string that is not wrapped in ⟦…⟧ did not come from a message key.
  * (The browser crawl with Playwright needs a signed-in session — blocked by HUMAN-QUEUE H2.)
  */
-const pages: [string, Component, Record<string, unknown>][] = [
-  ['MyDay', MyDay, { name: 'Ada', done: 2, total: 5 }],
-  ['Workspace/Home', WorkspaceHome, { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } }],
-  ['Workspace/Create', WorkspaceCreate, {}],
-]
+/** Props per page. A new page without an entry here fails the suite, so none escapes the crawl. */
+const fixtures: Record<string, Record<string, unknown>> = {
+  MyDay: { name: 'Ada', done: 2, total: 5 },
+  'Workspace/Home': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
+  'Workspace/Create': {},
+}
+
+const pages: [string, Component, Record<string, unknown>][] = Object.entries(modules).map(([path, module]) => {
+  const name = path.replace(/^\.\//, '').replace(/\.vue$/, '')
+  return [name, module.default, fixtures[name]]
+})
 
 const userContent = ['Ada', 'Alpha']
 
@@ -42,7 +54,9 @@ function visibleStrings(root: Element): string[] {
 }
 
 describe('pseudo-localisation (?locale=xx)', () => {
-  it.each(pages)('%s shows only pseudo-localised text', (_name, page, props) => {
+  it.each(pages)('%s shows only pseudo-localised text', (name, page, props) => {
+    expect(props, `add ${name} to the fixtures of this crawl`).toBeDefined()
+    titles.length = 0
     const wrapper = mount(page, {
       props,
       global: {
@@ -51,7 +65,7 @@ describe('pseudo-localisation (?locale=xx)', () => {
       attachTo: document.body,
     })
 
-    const offenders = visibleStrings(wrapper.element.parentElement ?? wrapper.element)
+    const offenders = [...visibleStrings(wrapper.element.parentElement ?? wrapper.element), ...titles]
       .map((s) => userContent.reduce((acc, c) => acc.replaceAll(c, ''), s).trim())
       .filter((s) => /\p{L}/u.test(s) && !(s.includes('⟦') && s.includes('⟧')))
 

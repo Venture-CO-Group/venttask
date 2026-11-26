@@ -106,6 +106,20 @@ export function syncLocaleFromPage(i18n: I18n, page: { props: Record<string, unk
   if ((isLocale(next) || next === PSEUDO_LOCALE) && next !== i18n.locale.value) i18n.setLocale(next)
 }
 
+interface PageEventRouter {
+  on(event: 'success', callback: (event: { detail: { page: { props: Record<string, unknown> } } }) => void): unknown
+}
+
+/**
+ * Follows the account language on every completed visit. `success` (not `navigate`): a language
+ * switch redirects back to the same URL, which Inertia treats as a replace and does not announce
+ * as a navigation; history (back/forward) restores are not visits, so a stale cached page cannot
+ * switch the language back.
+ */
+export function installLocaleSync(router: PageEventRouter, i18n: I18n): void {
+  router.on('success', (event) => syncLocaleFromPage(i18n, event.detail.page))
+}
+
 export const I18N_KEY: InjectionKey<I18n> = Symbol('i18n')
 
 export function installI18n(app: App, i18n: I18n): void {

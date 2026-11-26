@@ -3,7 +3,7 @@ import '@venture-co-group/ui/style.css'
 import '../css/app.css'
 import { createApp, h, type DefineComponent } from 'vue'
 import { createInertiaApp, router } from '@inertiajs/vue3'
-import { createI18n, installI18n, syncLocaleFromPage } from './i18n'
+import { createI18n, installI18n, installLocaleSync } from './i18n'
 
 createInertiaApp({
   title: (title) => (title ? `${title} · ventTask` : 'ventTask'),
@@ -19,7 +19,7 @@ createInertiaApp({
     const i18n = createI18n(locale ?? document.documentElement.lang)
     installI18n(app, i18n)
     // A language switch (PATCH /me/profile) takes effect on the next page visit, without reload.
-    router.on('navigate', (event) => syncLocaleFromPage(i18n, event.detail.page))
+    installLocaleSync(router, i18n)
     app.use(plugin).mount(el)
   },
   progress: { color: '#FFE14D' },
