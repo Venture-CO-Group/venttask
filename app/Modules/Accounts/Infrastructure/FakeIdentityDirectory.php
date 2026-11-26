@@ -31,13 +31,17 @@ class FakeIdentityDirectory implements IdentityDirectory
     /** @var array<string, array{org_id: string, email: string, role: string, locale: string}> */
     private array $invitations = [];
 
+    /** @var array<string, string> idempotency key => org id */
+    private array $createdByKey = [];
+
     public function __construct(private readonly ?Repository $store = null)
     {
-        /** @var array{organizations?: array<string, string>, members?: array<string, array<string, string>>, invitations?: array<string, array{org_id: string, email: string, role: string, locale: string}>}|null $state */
+        /** @var array{organizations?: array<string, string>, members?: array<string, array<string, string>>, invitations?: array<string, array{org_id: string, email: string, role: string, locale: string}>, created_by_key?: array<string, string>}|null $state */
         $state = $this->store?->get(self::STATE_KEY);
         $this->organizations = $state['organizations'] ?? [];
         $this->members = $state['members'] ?? [];
         $this->invitations = $state['invitations'] ?? [];
+        $this->createdByKey = $state['created_by_key'] ?? [];
     }
 
     private function persist(): void
@@ -46,6 +50,7 @@ class FakeIdentityDirectory implements IdentityDirectory
             'organizations' => $this->organizations,
             'members' => $this->members,
             'invitations' => $this->invitations,
+            'created_by_key' => $this->createdByKey,
         ]);
     }
 
@@ -62,9 +67,16 @@ class FakeIdentityDirectory implements IdentityDirectory
         return $result;
     }
 
-    public function createOrganization(string $ownerSub, string $name, string $locale): string
+    public function createOrganization(string $ownerSub, string $name, string $locale, ?string $idempotencyKey = null): string
     {
+        if ($idempotencyKey !== null && isset($this->createdByKey[$idempotencyKey])) {
+            return $this->createdByKey[$idempotencyKey];
+        }
+
         $orgId = (string) Str::ulid();
+        if ($idempotencyKey !== null) {
+            $this->createdByKey[$idempotencyKey] = $orgId;
+        }
         $this->organizations[$orgId] = $name;
         $this->members[$orgId] = [$ownerSub => 'owner'];
         $this->persist();

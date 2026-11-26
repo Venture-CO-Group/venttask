@@ -20,6 +20,9 @@ final class Idempotent
 {
     private const TTL_HOURS = 24;
 
+    /** Longer than any request may run (php-fpm request_terminate_timeout is shorter). */
+    private const LEASE_MINUTES = 10;
+
     public function __construct(private readonly ConnectionInterface $db) {}
 
     public function handle(Request $request, Closure $next, ?string $mode = null): Response
@@ -100,10 +103,13 @@ final class Idempotent
         return hash('sha256', implode("\n", [$request->method(), $request->path(), $request->getContent(), ...$files]));
     }
 
-    /** Keys live 24 h: an expired row (also one a crashed process left "running") is freed. */
+    /** Keys live 24 h; a claim still "running" after the lease belonged to a crashed process. */
     private function releaseIfExpired(string $sub, string $key): void
     {
-        $this->db->table('idempotency_keys')->where('sub', $sub)->where('key', $key)->where('expires_at', '<=', now())->delete();
+        $this->db->table('idempotency_keys')->where('sub', $sub)->where('key', $key)
+            ->where(fn ($q) => $q->where('expires_at', '<=', now())
+                ->orWhere(fn ($q) => $q->whereNull('status')->where('created_at', '<=', now()->subMinutes(self::LEASE_MINUTES))))
+            ->delete();
     }
 
     private static function error(int $status, string $code, string $message): JsonResponse

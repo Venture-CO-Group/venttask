@@ -33,9 +33,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->prepend(AssignRequestId::class);
 
-        // Idempotency outside the scope transaction (its key rows commit on their own); route-model
-        // bindings inside the workspace scope (RLS set), not before it.
-        $middleware->prependToPriorityList(before: ScopeToWorkspace::class, prepend: Idempotent::class);
+        // Each entry lands right before SubstituteBindings, in this order: Idempotent claims its key
+        // outside the scope transaction (its rows commit on their own), then the scopes, then
+        // route-model bindings — inside the workspace scope (RLS set), never before it.
+        $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: Idempotent::class);
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: ScopeToWorkspace::class);
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: ScopeToMyWorkspaces::class);
 

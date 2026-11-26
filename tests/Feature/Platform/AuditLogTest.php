@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Accounts\Domain\Models\UserProfile;
+use App\Modules\Platform\Domain\AuditRequiresTransaction;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Platform\Domain\RequestId;
 use App\Modules\Tenancy\Application\Queries\WorkspaceContextResolver;
@@ -48,6 +49,15 @@ it('is append-only for the app role: no UPDATE or DELETE privilege', function ()
     $privileges = DB::selectOne("select has_table_privilege('audit_logs', 'UPDATE') as u, has_table_privilege('audit_logs', 'DELETE') as d, has_table_privilege('audit_logs', 'TRUNCATE') as t");
 
     expect([$privileges->u, $privileges->d, $privileges->t])->toBe([false, false, false]);
+});
+
+it('records the role change with before and after', function () {
+    Tenancy::directory()->changeRole($this->ws['org_id'], $this->sub, 'admin');
+    app(MembershipMirror::class)->syncFor($this->sub);
+
+    $row = auditRows($this->ctx, 'membership.role_changed')[0];
+    expect(json_decode($row->before, true))->toBe(['role' => 'owner'])
+        ->and(json_decode($row->after, true))->toBe(['role' => 'admin']);
 });
 
 it('is append-only even for the owner role: a trigger refuses UPDATE, DELETE and TRUNCATE', function () {
@@ -100,6 +110,30 @@ it('records membership changes made in ventSSO with ventSSO as the actor, the me
 
     $row = auditRows($this->ctx, 'membership.role_changed')[0];
     expect($row->actor_sub)->toBe('system:ventsso')->and($row->subject_id)->toBe($this->sub);
+});
+
+it('records a membership removed in ventSSO, with the old role', function () {
+    $other = Tenancy::sub();
+    Tenancy::profile($other);
+    Tenancy::directory()->changeRole($this->ws['org_id'], $other, 'member');
+    app(MembershipMirror::class)->syncFor($other);
+    Tenancy::directory()->removeMember($this->ws['org_id'], $other);
+    app(MembershipMirror::class)->syncFor($other);
+
+    $row = collect(auditRows($this->ctx, 'membership.removed'))->firstWhere('subject_id', $other);
+    expect($row->actor_sub)->toBe('system:ventsso')
+        ->and(json_decode($row->before, true))->toBe(['role' => 'member'])
+        ->and($row->after)->toBeNull();
+});
+
+it('writes audit rows only inside a transaction, atomically with the change', function () {
+    DB::rollBack();
+    try {
+        expect(fn () => app(AuditLog::class)->record('probe.loose', null, actorSub: $this->sub))
+            ->toThrow(AuditRequiresTransaction::class);
+    } finally {
+        DB::beginTransaction();
+    }
 });
 
 it('refuses an account-level row without an account (empty app.sub)', function () {

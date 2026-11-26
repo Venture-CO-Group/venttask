@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 use App\Modules\Accounts\Domain\Models\UserProfile;
 use App\Modules\Platform\Domain\IdempotencyKey;
+use App\Modules\Platform\Http\Middleware\Idempotent;
+use App\Modules\Tenancy\Http\Middleware\ScopeToMyWorkspaces;
+use App\Modules\Tenancy\Http\Middleware\ScopeToWorkspace;
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -120,4 +124,30 @@ it('hashes the raw body: the same fields in another order are a different reques
     $this->call('POST', '/probe/create', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json', 'HTTP_IDEMPOTENCY_KEY' => 'raw'], '{"a":1,"b":2}')->assertCreated();
     $this->call('POST', '/probe/create', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json', 'HTTP_IDEMPOTENCY_KEY' => 'raw'], '{"b":2,"a":1}')
         ->assertStatus(409)->assertJsonPath('code', 'idempotency_key_reused');
+});
+
+it('frees a claim left running by a crashed process after a short lease, not after 24 h', function () {
+    DB::table('idempotency_keys')->insert([
+        'id' => (string) Str::ulid(), 'sub' => $this->sub, 'key' => 'stuck', 'method' => 'POST', 'path' => 'probe/create',
+        'request_hash' => hash('sha256', 'x'), 'status' => null, 'created_at' => now()->subMinutes(11), 'expires_at' => now()->addHours(23),
+    ]);
+
+    $this->postJson('/probe/create', ['name' => 'A'], ['Idempotency-Key' => 'stuck'])->assertCreated();
+});
+
+it('claims the key outside the scope transaction (Idempotent runs before the scope middlewares)', function () {
+    $priority = app(Kernel::class)->getMiddlewarePriority();
+    $idempotent = array_search(Idempotent::class, $priority, true);
+
+    expect($idempotent)->toBeInt()
+        ->toBeLessThan(array_search(ScopeToWorkspace::class, $priority, true))
+        ->toBeLessThan(array_search(ScopeToMyWorkspaces::class, $priority, true));
+});
+
+it('creates the ventSSO organisation once for a retried key even if the first attempt failed after it', function () {
+    $directory = Tenancy::directory();
+    $first = $directory->createOrganization($this->sub, 'Retry', 'en', 'workspace.create:k1');
+    $second = $directory->createOrganization($this->sub, 'Retry', 'en', 'workspace.create:k1');
+
+    expect($second)->toBe($first);
 });

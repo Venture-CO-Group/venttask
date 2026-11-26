@@ -6,6 +6,7 @@ namespace App\Modules\Tenancy\Application\Actions;
 
 use App\Modules\Accounts\Domain\Contracts\IdentityDirectory;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
+use App\Modules\Platform\Domain\IdempotencyKey;
 use App\Modules\Tenancy\Domain\Contracts\MembershipMirror;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
 use App\Modules\Tenancy\Domain\Membership;
@@ -26,9 +27,10 @@ final class CreateWorkspace
         private readonly AuditLog $audit,
     ) {}
 
-    public function handle(string $sub, string $name, string $locale): Membership
+    /** @param  string|null  $clientKey  the request's Idempotency-Key, if any */
+    public function handle(string $sub, string $name, string $locale, ?string $clientKey = null): Membership
     {
-        return $this->db->transaction(function () use ($sub, $name, $locale): Membership {
+        return $this->db->transaction(function () use ($sub, $name, $locale, $clientKey): Membership {
             // Serialises concurrent creations by the same account so the cap cannot be raced.
             $this->db->select('select pg_advisory_xact_lock(hashtext(?))', ['venttask:create-workspace:'.$sub]);
 
@@ -37,7 +39,12 @@ final class CreateWorkspace
                 throw WorkspaceLimitReached::make();
             }
 
-            $orgId = $this->directory->createOrganization($sub, $name, $locale);
+            // A retry with the same client key reaches the same ventSSO organisation, even when the
+            // first attempt failed after ventSSO created it (the HTTP key is released on 5xx).
+            $orgId = $this->directory->createOrganization(
+                $sub, $name, $locale,
+                $clientKey === null ? null : IdempotencyKey::for('workspace.create', $sub, $clientKey),
+            );
             // If the mirror below fails, the organisation stays in ventSSO without created_by_sub
             // here; the log line lets it be reconciled.
             Log::info('workspace_organisation_created', ['event' => 'workspace_organisation_created', 'org_id' => $orgId]);

@@ -16,7 +16,7 @@ számlázás. Ha egy feladat ezekbe nyúlna, állj meg és kérdezz.
 | M0.3 | ventSSO, több workspace, RLS | `docs/prompts/M0.3-identity-tenancy.md` | venture-security | ✅ kész (PR #2, 2026-11-26) |
 | M0.4 | i18n-váz öt nyelvvel | `docs/prompts/M0.4-i18n.md` | venture-reviewer | ✅ kész (PR #3, 2026-11-27) |
 | M0.5 | Design-alap és shell (+ PR a venture-design / venture-ui repóban) | `docs/prompts/M0.5-design-shell.md` | /mockup-verify | — |
-| M0.6 | Primitívek: ULID, idempotencia, outbox, audit, UndoToken | `docs/prompts/M0.6-primitives.md` | venture-security | ▶ review |
+| M0.6 | Primitívek: ULID, idempotencia, outbox, audit, UndoToken | `docs/prompts/M0.6-primitives.md` | venture-security | ✅ kész (PR #4, 2026-11-27) |
 
 ## Definition of Done (M0)
 

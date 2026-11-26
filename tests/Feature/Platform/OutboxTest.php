@@ -122,3 +122,20 @@ it('parks an event as failed after the attempt limit instead of retrying forever
     $row = DB::table('outbox')->where('payload->label', 'poison')->first();
     expect($row->attempts)->toBe(10)->and($row->failed_at)->not->toBeNull();
 });
+
+it('isolates rows: a database error in one listener does not undo the deliveries around it', function () {
+    Event::listen(ProbeHappened::class, function (ProbeHappened $e): void {
+        if ($e->label === 'db-error') {
+            DB::select('select * from no_such_table_for_outbox');
+        }
+    });
+    DB::transaction(function (): void {
+        app(Outbox::class)->record(ProbeHappened::make('db-error'));
+        app(Outbox::class)->record(ProbeHappened::make('after-it'));
+    });
+
+    Artisan::call('outbox:drain');
+
+    expect(DB::table('outbox')->where('payload->label', 'after-it')->whereNotNull('dispatched_at')->exists())->toBeTrue()
+        ->and(DB::table('outbox')->where('payload->label', 'db-error')->value('attempts'))->toBe(1);
+});

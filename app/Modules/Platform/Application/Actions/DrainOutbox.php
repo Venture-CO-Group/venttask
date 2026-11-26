@@ -33,57 +33,92 @@ final class DrainOutbox
     /** @return int delivered rows */
     public function handle(int $limit = 100): int
     {
-        return $this->db->transaction(function () use ($limit): int {
-            $rows = $this->db->table('outbox')
-                ->whereNull('dispatched_at')
-                ->whereNull('failed_at')
-                ->where('available_at', '<=', now())
-                ->orderBy('id')
-                ->limit($limit)
-                ->lock('for update skip locked')
-                ->get();
+        $delivered = 0;
 
-            $delivered = 0;
-            foreach ($rows as $row) {
-                try {
-                    $this->deliver((string) $row->id, (string) $row->event, (string) $row->payload);
-                    $this->db->table('outbox')->where('id', $row->id)->update(['dispatched_at' => now(), 'last_error' => null]);
-                    $delivered++;
-                } catch (Throwable $e) {
-                    $attempts = (int) $row->attempts + 1;
-                    // Messages can carry SQL bindings, URLs with credentials, personal data: the
-                    // row keeps class and code only; the full exception goes to the log by id.
-                    $this->db->table('outbox')->where('id', $row->id)->update([
-                        'attempts' => $attempts,
-                        'available_at' => now()->addSeconds(min(self::MAX_BACKOFF_SECONDS, 2 ** $attempts * 15)),
-                        'last_error' => $e::class.' (code '.$e->getCode().')',
-                        'failed_at' => $attempts >= self::MAX_ATTEMPTS ? now() : null,
-                    ]);
-                    Log::error('outbox_delivery_failed', [
-                        'event' => 'outbox_delivery_failed',
-                        'outbox_id' => (string) $row->id,
-                        'attempts' => $attempts,
-                        'parked' => $attempts >= self::MAX_ATTEMPTS,
-                        'exception' => $e,
-                    ]);
-                }
+        // One short transaction per row: claim (skip rows another worker holds), deliver, mark.
+        // A failure — even one that aborts the database transaction — touches only its own row.
+        for ($i = 0; $i < $limit; $i++) {
+            $outcome = $this->deliverNext();
+            if ($outcome === null) {
+                break;
             }
+            $delivered += $outcome ? 1 : 0;
+        }
 
-            return $delivered;
+        return $delivered;
+    }
+
+    /** @return bool|null true delivered, false failed, null nothing left */
+    private function deliverNext(): ?bool
+    {
+        $failed = null;
+
+        try {
+            $id = $this->db->transaction(function (): ?string {
+                $row = $this->db->table('outbox')
+                    ->whereNull('dispatched_at')
+                    ->whereNull('failed_at')
+                    ->where('available_at', '<=', now())
+                    ->orderBy('id')
+                    ->limit(1)
+                    ->lock('for update skip locked')
+                    ->first();
+
+                if ($row === null) {
+                    return null;
+                }
+
+                $this->deliver((string) $row->id, (string) $row->event, (string) $row->payload);
+                $this->db->table('outbox')->where('id', $row->id)->update(['dispatched_at' => now(), 'last_error' => null]);
+
+                return (string) $row->id;
+            });
+        } catch (OutboxDeliveryFailed $e) {
+            $failed = $e;
+            $id = $e->outboxId;
+        }
+
+        if ($failed === null) {
+            return $id === null ? null : true;
+        }
+
+        // The delivery's transaction is rolled back; record the failure in a fresh one.
+        $this->db->transaction(function () use ($failed): void {
+            $attempts = (int) $this->db->table('outbox')->where('id', $failed->outboxId)->value('attempts') + 1;
+            $cause = $failed->getPrevious() ?? $failed;
+            // Messages can carry SQL bindings, URLs with credentials, personal data: the row keeps
+            // class and code only; the full exception goes to the log by id.
+            $this->db->table('outbox')->where('id', $failed->outboxId)->update([
+                'attempts' => $attempts,
+                'available_at' => now()->addSeconds(min(self::MAX_BACKOFF_SECONDS, 2 ** $attempts * 15)),
+                'last_error' => $cause::class.' (code '.$cause->getCode().')',
+                'failed_at' => $attempts >= self::MAX_ATTEMPTS ? now() : null,
+            ]);
+            Log::error('outbox_delivery_failed', [
+                'event' => 'outbox_delivery_failed',
+                'outbox_id' => $failed->outboxId,
+                'attempts' => $attempts,
+                'parked' => $attempts >= self::MAX_ATTEMPTS,
+                'exception' => $cause,
+            ]);
         });
+
+        return false;
     }
 
     private function deliver(string $id, string $class, string $payload): void
     {
-        // Never instantiate an arbitrary class named in a database row.
-        if (! is_subclass_of($class, OutboxEvent::class)) {
-            throw new RuntimeException("{$class} is not an OutboxEvent.");
+        try {
+            // Never instantiate an arbitrary class named in a database row.
+            if (! is_subclass_of($class, OutboxEvent::class)) {
+                throw new RuntimeException("{$class} is not an OutboxEvent.");
+            }
+
+            /** @var array<string, mixed> $data */
+            $data = json_decode($payload, true, flags: JSON_THROW_ON_ERROR);
+            $this->events->dispatch($class::fromOutbox($id, $data));
+        } catch (Throwable $e) {
+            throw new OutboxDeliveryFailed($id, $e);
         }
-
-        /** @var array<string, mixed> $data */
-        $data = json_decode($payload, true, flags: JSON_THROW_ON_ERROR);
-
-        // Each delivery in its own savepoint: a failing listener cannot poison the batch.
-        $this->db->transaction(fn () => $this->events->dispatch($class::fromOutbox($id, $data)));
     }
 }

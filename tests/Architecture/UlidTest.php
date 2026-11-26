@@ -25,12 +25,23 @@ it('generates sortable ULIDs: later ones sort after earlier ones', function () {
     expect($sorted)->toBe($ids);
 });
 
-it('generates ULIDs that are not guessable: 80 random bits, not a counter', function () {
-    $a = (string) Str::ulid();
-    usleep(2000);
-    $b = (string) Str::ulid();
+it('generates ULIDs whose random part is not guessable across milliseconds', function () {
+    // Within one millisecond the generator increments (monotonic) — guessing a neighbour gains
+    // nothing there: RLS and 404 protect every id. Across milliseconds the 80 bits are fresh.
+    $first = (string) Str::ulid();
+    do {
+        $next = (string) Str::ulid();
+    } while (substr($next, 0, 10) === substr($first, 0, 10));
 
-    // Different milliseconds: the random parts (last 16 chars) must not be neighbours.
-    expect(substr($a, 10))->not->toBe(substr($b, 10));
-    expect(levenshtein(substr($a, 10), substr($b, 10)))->toBeGreaterThan(4);
+    expect(levenshtein(substr($first, 10), substr($next, 10)))->toBeGreaterThan(4);
+});
+
+it('writes the same upper-case ULIDs from Eloquent as from the query builder', function () {
+    $model = new class extends Model
+    {
+        use BelongsToWorkspace;
+    };
+
+    $id = $model->newUniqueId();
+    expect($id)->toMatch('/^[0-9A-HJKMNP-TV-Z]{26}$/');
 });

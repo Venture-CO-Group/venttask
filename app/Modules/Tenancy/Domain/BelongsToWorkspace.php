@@ -6,6 +6,7 @@ namespace App\Modules\Tenancy\Domain;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Support\Str;
 
 /**
  * Second line behind RLS (ADR-0002): every Eloquent query on a tenant model is limited to the
@@ -15,6 +16,12 @@ trait BelongsToWorkspace
 {
     // Every tenant model is keyed by a ULID: sortable, not guessable (M0.6).
     use HasUlids;
+
+    /** Upper case like every Str::ulid() insert: char(26) comparison is case-sensitive. */
+    public function newUniqueId(): string
+    {
+        return (string) Str::ulid();
+    }
 
     public static function bootBelongsToWorkspace(): void
     {

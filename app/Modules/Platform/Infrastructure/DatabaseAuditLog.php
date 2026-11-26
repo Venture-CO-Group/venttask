@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Platform\Infrastructure;
 
+use App\Modules\Platform\Domain\AuditRequiresTransaction;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Platform\Domain\RequestId;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
@@ -23,6 +24,11 @@ final class DatabaseAuditLog implements AuditLog
 
     public function record(string $action, ?string $workspaceId, ?string $subjectType = null, ?string $subjectId = null, ?array $before = null, ?array $after = null, ?string $actorSub = null): void
     {
+        // Atomic with the audited change: no committed change without its audit row (and back).
+        if ($this->db->transactionLevel() === 0) {
+            throw new AuditRequiresTransaction;
+        }
+
         $actor = $actorSub ?? $this->actor();
         $row = [
             'id' => (string) Str::ulid(),

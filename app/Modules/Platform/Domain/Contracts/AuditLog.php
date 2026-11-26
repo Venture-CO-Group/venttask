@@ -8,6 +8,8 @@ namespace App\Modules\Platform\Domain\Contracts;
 interface AuditLog
 {
     /**
+     * Must run inside the transaction of the audited change (throws otherwise).
+     *
      * @param  string|null  $workspaceId  null = an account-level change (visible to that account only)
      * @param  array<string, mixed>|null  $before
      * @param  array<string, mixed>|null  $after
