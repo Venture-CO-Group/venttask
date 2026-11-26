@@ -16,7 +16,18 @@ export interface TaskPayload {
   created_at: string | null
   position: string
   subtasks?: { total: number; done: number }
-  projects?: { project_id: string; section_id: string | null; position: string }[]
+  projects?: TaskPlacement[]
+  parent_id?: string | null
+  role?: string | null
+}
+
+export interface TaskPlacement {
+  project_id: string
+  project_name?: string
+  project_color?: string | null
+  section_id: string | null
+  section_name?: string | null
+  position: string
 }
 
 export interface UndoAnswer {
@@ -50,6 +61,11 @@ export function projectApi(slug: string) {
       requestJson<{ data: TaskPayload }>('POST', `${base}/tasks/${id}/move`, body, idempotencyKey()),
     createTask: (body: Record<string, unknown>) => requestJson<{ data: TaskPayload }>('POST', `${base}/tasks`, body, idempotencyKey()),
     deleteTask: (id: string) => requestJson<UndoAnswer>('DELETE', `${base}/tasks/${id}`),
+    getTask: (id: string) => requestJson<{ data: TaskPayload }>('GET', `${base}/tasks/${id}`),
+    subtasks: (id: string) => requestJson<{ data: TaskPayload[]; next_cursor: string | null }>('GET', `${base}/tasks/${id}/subtasks`),
+    addToProject: (id: string, projectId: string, sectionId: string | null) =>
+      requestJson<{ data: TaskPayload }>('POST', `${base}/tasks/${id}/projects`, { project_id: projectId, section_id: sectionId }, idempotencyKey()),
+    removeFromProject: (id: string, projectId: string) => requestJson<{ data: TaskPayload } & UndoAnswer>('DELETE', `${base}/tasks/${id}/projects/${projectId}`),
     bulk: (action: string, taskIds: string[], value?: Record<string, unknown>) =>
       requestJson<{ data: { count: number } } & UndoAnswer>('POST', `${base}/tasks/bulk`, { action, task_ids: taskIds, ...(value ? { value } : {}) }, idempotencyKey()),
     createSection: (projectId: string, body: Record<string, unknown>) =>

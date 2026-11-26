@@ -136,7 +136,8 @@
       "sectionDeleted": "Sección eliminada",
       "sectionNotEmpty": "Primero saca las tareas de esta sección.",
       "prefsFailed": "No se pudo guardar la configuración de la vista.",
-      "membersFailed": "No se pudieron cargar las personas de este espacio de trabajo."
+      "membersFailed": "No se pudieron cargar las personas de este espacio de trabajo.",
+      "removedFromProject": "Quitada del proyecto"
     },
     "views": {
       "label": "Vistas",
@@ -255,6 +256,41 @@
     "loading": "Cargando tareas…",
     "save": "Guardar",
     "manualOrderOnly": "Mover con el teclado solo funciona en orden manual, agrupado por sección.",
-    "keyboardHint": "Usa ⌘ o Ctrl con las flechas para mover una tarea: arriba y abajo dentro de su sección, a izquierda y derecha a la sección vecina."
+    "keyboardHint": "Usa ⌘ o Ctrl con las flechas para mover una tarea: arriba y abajo dentro de su sección, a izquierda y derecha a la sección vecina.",
+    "panel": {
+      "subtaskNoProject": "Una subtarea vive bajo su tarea, no en un proyecto.",
+      "lastProject": "Una tarea sigue en al menos un proyecto que ves. Elimínala en su lugar.",
+      "label": "Detalles de la tarea",
+      "markComplete": "Marcar como completada",
+      "completed": "Completada",
+      "more": "Más acciones",
+      "close": "Cerrar",
+      "missing": "Esta tarea se eliminó o no la puedes ver.",
+      "title": "Título de la tarea",
+      "labels": "Etiquetas",
+      "noLabels": "Sin etiquetas",
+      "projects": "Proyectos",
+      "removeFrom": "Quitar de {project}",
+      "addToProject": "Añadir a otro proyecto",
+      "subtasks": "Subtareas",
+      "subtaskCount": "{done} / {total}",
+      "addSubtask": "Añadir subtarea",
+      "copyLink": "Copiar enlace",
+      "linkCopied": "Enlace copiado",
+      "linkNotCopied": "No se pudo copiar el enlace.",
+      "moveTo": "Mover a {section}",
+      "searchPeople": "Buscar personas…",
+      "me": "{name} (yo)",
+      "noPeople": "No se encontró a nadie",
+      "tomorrow": "Mañana",
+      "nextWeek": "La próxima semana",
+      "time": "Hora",
+      "startDate": "Fecha de inicio",
+      "startsOn": "Empieza el {date}",
+      "todayWith": "Hoy · {date}",
+      "dateAt": "{date} a las {time}",
+      "todayAt": "Hoy · {date} a las {time}",
+      "movedTo": "Movida a {section}"
+    }
   }
 }

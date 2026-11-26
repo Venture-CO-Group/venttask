@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Head, Link, usePage } from '@inertiajs/vue3'
 import { VtButton, VtChip, VtIcon, VtInput, VtMenu, VtModal, VtPopover, VtSelect, useToast, type VtMenuItem } from '@venture-co-group/ui'
 import { useI18n, PSEUDO_LOCALE } from '@/i18n'
@@ -10,6 +10,7 @@ import AppShell from '@/layouts/AppShell.vue'
 import TaskList from '@/project/TaskList.vue'
 import TaskBoard from '@/project/TaskBoard.vue'
 import BulkBar from '@/project/BulkBar.vue'
+import TaskPanel from '@/project/TaskPanel.vue'
 import { projectApi } from '@/project/api'
 import { todayIn } from '@/project/dates'
 import { useProjectBoard } from '@/project/useProjectBoard'
@@ -113,6 +114,53 @@ function toggleAssignee(sub: string, event: Event) {
   setFilter({ assignees: on ? [...current, sub] : current.filter((s) => s !== sub) })
 }
 const activeFilters = computed(() => [filter.value.mine, filter.value.week, filter.value.overdue, (filter.value.assignees?.length ?? 0) > 0, filter.value.status && filter.value.status !== 'all'].filter(Boolean).length)
+
+// ---- detail panel: its own URL (?task=), the Back button closes it (UI/UX 4) ------------------
+const openTask = ref<string | null>(null)
+const taskIdPattern = /^[0-9A-HJKMNP-TV-Z]{26}$/
+function readTaskFromUrl() {
+  const id = new URL(window.location.href).searchParams.get('task')
+  openTask.value = id && taskIdPattern.test(id) ? id : null
+}
+// Entries this page pushed for the panel: closing steps back through them instead of adding more.
+let pushed = 0
+function showTask(id: string) {
+  if (id.startsWith('tmp-') || id === openTask.value) return
+  const url = new URL(window.location.href)
+  url.searchParams.set('task', id)
+  pushed++
+  window.history.pushState({ ...(window.history.state ?? {}), vtPanelDepth: pushed }, '', url)
+  openTask.value = id
+}
+function closeTask() {
+  if (pushed > 0) {
+    window.history.go(-pushed) // back to the view as it was before the panel; popstate closes it
+    return
+  }
+  const url = new URL(window.location.href) // opened from a shared link: drop ?task= in place
+  url.searchParams.delete('task')
+  window.history.replaceState(window.history.state, '', url)
+  openTask.value = null
+}
+/*
+ * Back / Forward between this page's own entries (only ?task= differs) is the panel's business:
+ * handled here and kept from Inertia, which would otherwise re-mount the page (lost scroll,
+ * selection, drafts). Registered in the capture phase so it runs before Inertia's listener.
+ */
+const pagePath = typeof window !== 'undefined' ? window.location.pathname : ''
+function onPopState(event: PopStateEvent) {
+  if (window.location.pathname !== pagePath) return
+  event.stopImmediatePropagation()
+  // Back and Forward alike: the entry says how deep into the panel it is.
+  pushed = typeof event.state?.vtPanelDepth === 'number' ? event.state.vtPanelDepth : 0
+  readTaskFromUrl()
+}
+onMounted(() => {
+  readTaskFromUrl()
+  window.addEventListener('popstate', onPopState, { capture: true })
+})
+onBeforeUnmount(() => window.removeEventListener('popstate', onPopState, { capture: true }))
+const sidebarProjects = computed(() => (page.props.shell?.projects ?? []).map((p) => ({ id: p.id, name: p.name })))
 
 // ---- selection ------------------------------------------------------------------------------
 const selected = ref<string[]>([])
@@ -325,6 +373,7 @@ function newTask() {
       @update="(id, changes) => board.update(id, changes)"
       @create="createIn"
       @move-key="moveKey"
+      @open="showTask"
     />
     <TaskBoard
       v-else
@@ -345,6 +394,27 @@ function newTask() {
       @move-key="moveKey"
       @column="columnAction"
       @add-section="addSection"
+      @open="showTask"
+    />
+
+    <TaskPanel
+      v-if="openTask"
+      :key="openTask"
+      :task-id="openTask"
+      :api="api"
+      :me="me"
+      :members="members"
+      :project-id="project.id"
+      :sections="board.sections.value"
+      :projects="sidebarProjects"
+      :today="today"
+      :locale="locale"
+      :week-start="weekStart"
+      :time-zone="timeZone"
+      @close="closeTask"
+      @open="showTask"
+      @changed="board.applyServer"
+      @reload="board.load"
     />
 
     <p class="sr" aria-live="polite">{{ announcement }}</p>

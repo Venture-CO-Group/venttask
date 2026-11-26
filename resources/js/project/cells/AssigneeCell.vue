@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { VtPopover } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
+import AssigneePicker from './AssigneePicker.vue'
 import type { Member } from '../types'
 
 /** The assignee picker of a row or card (UI/UX 5.3: a cell opens its picker, not the panel). */
@@ -31,14 +32,7 @@ function choose(sub: string | null) {
         <span class="sr">{{ current ? t('project.assignee.is', { name: current.name }) : t('project.assignee.none') }}</span>
       </span>
     </template>
-    <ul class="pick">
-      <li><button type="button" class="pick__item" @click="choose(null)">{{ t('project.assignee.none') }}</button></li>
-      <li v-for="m in members" :key="m.sub">
-        <button type="button" class="pick__item" :aria-pressed="m.sub === assignee" @click="choose(m.sub)">
-          <span class="avatar" aria-hidden="true">{{ initials(m.name) }}</span>{{ m.name }}
-        </button>
-      </li>
-    </ul>
+    <AssigneePicker :assignee="assignee" :members="members" @choose="choose" />
   </VtPopover>
 </template>
 
@@ -56,33 +50,6 @@ function choose(sub: string | null) {
 .avatar.is-empty {
   border: 1px dashed var(--vt-border-strong);
   background: transparent;
-}
-.pick {
-  display: flex;
-  flex-direction: column;
-  max-height: calc(var(--vt-space-14) * 5);
-  margin: 0;
-  padding: 0;
-  overflow: auto;
-  list-style: none;
-}
-.pick__item {
-  all: unset;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: var(--vt-space-2);
-  width: 100%;
-  padding: var(--vt-space-2);
-  border-radius: var(--vt-radius-md);
-  color: var(--vt-text-primary);
-  font: var(--vt-type-body-s);
-  cursor: pointer;
-}
-.pick__item:hover,
-.pick__item:focus-visible,
-.pick__item[aria-pressed='true'] {
-  background: var(--vt-surface-hover);
 }
 .sr {
   position: absolute;

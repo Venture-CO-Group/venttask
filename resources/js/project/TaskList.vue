@@ -32,6 +32,7 @@ const emit = defineEmits<{
   update: [id: string, changes: Record<string, unknown>]
   create: [groupKey: string, title: string]
   moveKey: [id: string, direction: 'up' | 'down' | 'prev' | 'next']
+  open: [id: string]
 }>()
 const { t } = useI18n()
 const hintId = `list-hint-${Math.random().toString(36).slice(2)}`
@@ -104,6 +105,13 @@ function commitAdd(key: string, keepOpen: boolean) {
   if (title !== '') emit('create', key, title)
   newTitle.value = ''
   if (!keepOpen) adding.value = null
+}
+
+/** The title opens the panel; with ⌘/Ctrl or Shift it selects, like the rest of the row. Enter edits inline. */
+function onTitleClick(event: MouseEvent, task: BoardTask) {
+  if (event.metaKey || event.ctrlKey) emit('select', task.id, 'toggle')
+  else if (event.shiftKey) emit('select', task.id, 'range')
+  else emit('open', task.id)
 }
 
 function onRowClick(event: MouseEvent, task: BoardTask) {
@@ -213,7 +221,7 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
                 @keydown.esc.prevent="editing = null; focusTask(row.task.id)"
                 @blur="commitEdit(row.task)"
                />
-              <span v-else class="row__text" @dblclick="startEdit(row.task)">{{ row.task.title }}</span>
+              <button v-else type="button" class="row__text" @click="onTitleClick($event, row.task)">{{ row.task.title }}</button>
               <span v-if="row.task.subtasks.total > 0" class="row__sub" :title="t('project.subtasks', { done: row.task.subtasks.done, total: row.task.subtasks.total })">
                 <VtIcon name="branch" :size="12" /><span aria-hidden="true">{{ row.task.subtasks.done }}/{{ row.task.subtasks.total }}</span>
                 <span class="sr">{{ t('project.subtasks', { done: row.task.subtasks.done, total: row.task.subtasks.total }) }}</span>
@@ -413,7 +421,10 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
   cursor: default;
 }
 .row__text {
+  all: unset;
+  min-width: 0;
   overflow: hidden;
+  cursor: pointer;
   color: var(--vt-text-primary);
   font: var(--vt-type-body-m);
   text-overflow: ellipsis;
