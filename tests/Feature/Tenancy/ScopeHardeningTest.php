@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Accounts\Domain\Contracts\IdentityDirectory;
 use App\Modules\Accounts\Domain\Models\UserProfile;
+use App\Modules\Accounts\Infrastructure\FakeIdentityDirectory;
 use App\Modules\Tenancy\Application\Queries\WorkspaceContextResolver;
 use App\Modules\Tenancy\Domain\BelongsToWorkspace;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
@@ -15,6 +16,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Tests\Support\Tenancy;
 
@@ -77,6 +79,33 @@ it('drops a membership revoked in ventSSO within the resync window, without a ne
 
     $this->travel((int) config('venttask.tenancy.membership_resync_seconds') + 1)->seconds();
     $this->get('/w/'.$this->a['slug'])->assertNotFound();
+});
+
+it('keeps serving the last mirror when ventSSO is down, and backs off before retrying', function () {
+    $this->actingAs(UserProfile::query()->findOrFail($this->sub));
+    $this->travel((int) config('venttask.tenancy.membership_resync_seconds') + 1)->seconds();
+
+    $calls = 0;
+    app()->instance(IdentityDirectory::class, new class($calls) extends FakeIdentityDirectory
+    {
+        public function __construct(private int &$calls)
+        {
+            parent::__construct();
+        }
+
+        public function membershipsFor(string $sub): array
+        {
+            $this->calls++;
+            throw new RuntimeException('ventSSO unreachable');
+        }
+    });
+    Log::spy();
+
+    $this->get('/w/'.$this->a['slug'])->assertOk();
+    $this->get('/w/'.$this->a['slug'])->assertOk();
+
+    expect($calls)->toBe(1);
+    Log::shouldHaveReceived('warning')->withArgs(fn ($m, $c) => $m === 'membership_resync_failed')->once();
 });
 
 it('refuses the Fake identity directory in production', function () {

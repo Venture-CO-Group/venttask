@@ -13,6 +13,9 @@ final class WorkspaceHomeController
 {
     public function __invoke(WorkspaceContext $context, WorkspaceSummary $summary): Response
     {
-        return Inertia::render('Workspace/Home', ['workspace' => $summary->handle($context)]);
+        $workspace = $summary->handle($context);
+        abort_if($workspace === null, 404);
+
+        return Inertia::render('Workspace/Home', ['workspace' => $workspace]);
     }
 }

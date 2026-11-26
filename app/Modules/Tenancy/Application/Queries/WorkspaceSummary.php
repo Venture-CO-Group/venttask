@@ -11,11 +11,13 @@ final class WorkspaceSummary
 {
     public function __construct(private readonly ConnectionInterface $db) {}
 
-    /** @return array{id: string, slug: string, name: string, role: string|null} */
-    public function handle(WorkspaceContext $context): array
+    /** @return array{id: string, slug: string, name: string, role: string|null}|null */
+    public function handle(WorkspaceContext $context): ?array
     {
         $workspace = $this->db->table('workspaces')->where('id', $context->workspaceId)->first(['id', 'slug', 'name']);
-        abort_if($workspace === null, 404);
+        if ($workspace === null) {
+            return null;
+        }
 
         return [
             'id' => (string) $workspace->id,

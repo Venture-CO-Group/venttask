@@ -6,6 +6,8 @@ namespace App\Modules\Tenancy\Application\Actions;
 
 use App\Modules\Tenancy\Domain\Contracts\MembershipMirror;
 use Illuminate\Contracts\Cache\Repository;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * A membership revoked in ventSSO must not live on in an open session until the next sign-in.
@@ -19,16 +21,35 @@ final class ResyncMembershipsIfStale
         private readonly Repository $cache,
     ) {}
 
+    /** After a failed sync (ventSSO down) wait this long before asking again. */
+    private const FAILURE_BACKOFF_SECONDS = 60;
+
     public function handle(string $sub): void
     {
-        $key = MembershipMirror::SYNCED_AT_KEY.$sub;
-        $syncedAt = $this->cache->get($key);
+        $now = now()->getTimestamp();
+        $syncedAt = $this->cache->get(MembershipMirror::SYNCED_AT_KEY.$sub);
+        $failedAt = $this->cache->get('tenancy:memberships-sync-failed-at:'.$sub);
         $window = (int) config('venttask.tenancy.membership_resync_seconds');
 
-        if (is_int($syncedAt) && now()->getTimestamp() - $syncedAt <= $window) {
+        if (is_int($syncedAt) && $now - $syncedAt <= $window) {
+            return;
+        }
+        if (is_int($failedAt) && $now - $failedAt <= self::FAILURE_BACKOFF_SECONDS) {
             return;
         }
 
-        $this->mirror->syncFor($sub); // records the new sync time itself
+        try {
+            $this->mirror->syncFor($sub); // records the new sync time itself
+        } catch (Throwable $e) {
+            // Decision: an outage of ventSSO must not take ventTask down. The last mirrored
+            // memberships keep serving (revocations wait for the next successful sync) and the
+            // failure is logged; the backoff keeps us from hammering ventSSO on every request.
+            $this->cache->put('tenancy:memberships-sync-failed-at:'.$sub, $now, self::FAILURE_BACKOFF_SECONDS * 2);
+            Log::warning('membership_resync_failed', [
+                'event' => 'membership_resync_failed',
+                'sub' => $sub,
+                'exception' => $e::class,
+            ]);
+        }
     }
 }

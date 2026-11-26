@@ -79,7 +79,7 @@ stan: ## Larastan level 6
 
 # The shared venttask_test schema is rebuilt and then tested under one lock inside the app
 # container, so two parallel runs (sessions, agents, the commit gate) cannot drop each other's tables.
-TEST_LOCK := flock /tmp/venttask-test.lock
+TEST_LOCK := flock -w 600 /tmp/venttask-test.lock
 TEST_DB := DB_DATABASE=venttask_test php artisan migrate:fresh --database=pgsql_owner --force
 
 test: ## Pest (párhuzamos, valódi PostgreSQL; architektúra-tesztekkel)

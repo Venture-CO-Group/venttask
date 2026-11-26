@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Accounts\Domain\Models\UserProfile;
 use App\Modules\Tenancy\Application\Queries\WorkspaceContextResolver;
+use App\Modules\Tenancy\Domain\BelongsToWorkspace;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceAware;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
 use App\Modules\Tenancy\Domain\MissingWorkspaceContext;
@@ -13,6 +14,7 @@ use App\Modules\Tenancy\Http\Middleware\ScopeToMyWorkspaces;
 use App\Modules\Tenancy\Http\Middleware\ScopeToWorkspace;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -170,6 +172,13 @@ describe('tenant isolation (ADR-0002) — M0.3', function () {
                 continue;
             }
 
+            $type = DB::selectOne(
+                "select data_type, character_maximum_length as len from information_schema.columns
+                 where table_schema = 'public' and table_name = ? and column_name = ?",
+                [$table->relname, $table->relname === 'workspaces' ? 'id' : 'workspace_id'],
+            );
+            expect([$type->data_type, $type->len])->toBe(['character', 26], "{$table->relname}: the bpchar[] policy assumes char(26) ULIDs");
+
             expect($table->relrowsecurity)->toBeTrue("{$table->relname} has RLS disabled")
                 ->and($table->policies)->toBeGreaterThan(0, "{$table->relname} has no policy");
         }
@@ -190,6 +199,16 @@ describe('tenant isolation (ADR-0002) — M0.3', function () {
 
         expect(fn () => IsolationProbeJob::dispatchSync(null))->toThrow(MissingWorkspaceContext::class);
         expect(IsolationProbeJob::$ran)->toBeFalse();
+    });
+
+    it('gives a queued job its WorkspaceContext for Eloquent too, and releases it afterwards', function () {
+        $context = app(WorkspaceContextResolver::class)->forWorkspace($this->u, $this->a['slug']);
+        IsolationProbeJob::$models = [];
+
+        IsolationProbeJob::dispatchSync($context);
+
+        expect(IsolationProbeJob::$models)->toBe([$this->a['id']])
+            ->and(app()->bound(WorkspaceContext::class))->toBeFalse();
     });
 
     it('runs a queued job inside the WorkspaceContext it carries', function () {
@@ -241,6 +260,9 @@ final class IsolationProbeJob implements ShouldQueue, WorkspaceAware
     /** @var list<string> */
     public static array $seen = [];
 
+    /** @var list<string> */
+    public static array $models = [];
+
     public function __construct(private readonly ?WorkspaceContext $context) {}
 
     public function workspaceContext(): ?WorkspaceContext
@@ -258,5 +280,13 @@ final class IsolationProbeJob implements ShouldQueue, WorkspaceAware
     {
         self::$ran = true;
         self::$seen = array_map(fn ($r) => $r->id, DB::select('select id from workspaces'));
+        self::$models = IsolationProbeMember::query()->distinct()->pluck('workspace_id')->all();
     }
+}
+
+final class IsolationProbeMember extends Model
+{
+    use BelongsToWorkspace;
+
+    protected $table = 'workspace_members';
 }

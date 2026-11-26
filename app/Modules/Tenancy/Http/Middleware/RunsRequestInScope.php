@@ -19,8 +19,6 @@ trait RunsRequestInScope
 {
     private function runInScope(WorkspaceScope $scope, WorkspaceContext $context, Request $request, Closure $next): Response
     {
-        app()->instance(WorkspaceContext::class, $context);
-
         try {
             return $scope->run($context, function () use ($request, $next): Response {
                 $response = $next($request);

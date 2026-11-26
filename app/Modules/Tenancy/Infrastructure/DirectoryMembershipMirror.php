@@ -125,8 +125,15 @@ final class DirectoryMembershipMirror implements MembershipMirror
         }
 
         $this->scope->run(WorkspaceContext::personal($sub, array_column($rows, 'id')), function () use ($rows): void {
-            // ON CONFLICT DO NOTHING: losing a race to another member's first sign-in is fine.
-            $this->db->table('workspaces')->insertOrIgnore($rows);
+            // Losing the race to another member's first sign-in is fine (same org); any other
+            // conflict, e.g. a slug collision, still fails loudly.
+            foreach ($rows as $row) {
+                $this->db->insert(
+                    'insert into workspaces (id, org_id, slug, name, created_at, updated_at) values (?, ?, ?, ?, ?, ?)
+                     on conflict (org_id) do nothing',
+                    [$row['id'], $row['org_id'], $row['slug'], $row['name'], $row['created_at'], $row['updated_at']],
+                );
+            }
         });
     }
 

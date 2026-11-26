@@ -17,6 +17,8 @@ use Tests\TestCase;
 uses(TestCase::class, DatabaseTransactions::class);
 
 it('builds a tenant table with workspace_id, FK, index and a working RLS policy via Schema::workspaceTable()', function () {
+    // Commits real DDL on the shared test schema (zz_probe_* tables are ignored by the isolation
+    // tests); if the process dies before the DROP, the next `make test-db` removes it.
     $table = 'zz_probe_'.Str::lower(Str::random(10));
     $owner = DB::connection('pgsql_owner');
 

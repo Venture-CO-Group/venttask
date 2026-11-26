@@ -22,3 +22,7 @@ foreach ($modules as $from) {
             ]);
     }
 }
+
+arch('only Tenancy turns a sub into a workspace context (the lookups bypass RLS by design)')
+    ->expect('App\\Modules\\Tenancy\\Application\\Queries\\WorkspaceContextResolver')
+    ->toOnlyBeUsedIn('App\\Modules\\Tenancy');
