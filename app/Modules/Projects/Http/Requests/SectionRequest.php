@@ -16,6 +16,7 @@ final class SectionRequest extends FormRequest
         return [
             'name' => [$this->isMethod('POST') ? 'required' : 'sometimes', 'string', 'min:1', 'max:120'],
             'is_done_column' => ['sometimes', 'boolean'],
+            'wip_limit' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:999'],
             'after_id' => ['sometimes', 'nullable', 'string', $ulid],
             'before_id' => ['sometimes', 'nullable', 'string', $ulid],
         ];

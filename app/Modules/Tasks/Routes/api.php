@@ -16,6 +16,7 @@ Route::prefix('/api/v1/w/{slug}')
         Route::get('/trash', TrashController::class)->name('trash.index');
 
         Route::post('/tasks', [TaskController::class, 'store'])->middleware('idempotent')->name('tasks.store');
+        Route::post('/tasks/bulk', [TaskController::class, 'bulk'])->middleware('idempotent')->name('tasks.bulk');
         Route::get('/tasks/{task}', [TaskController::class, 'show'])->name('tasks.show');
         Route::patch('/tasks/{task}', [TaskController::class, 'update'])->name('tasks.update');
         Route::delete('/tasks/{task}', [TaskController::class, 'destroy'])->name('tasks.destroy');

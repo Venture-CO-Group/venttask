@@ -12,7 +12,8 @@
     "members": "Mitglieder",
     "import": "Import",
     "settings": "Einstellungen",
-    "workspaceCount": "{count, plural, one {# Arbeitsbereich} other {# Arbeitsbereiche}}"
+    "workspaceCount": "{count, plural, one {# Arbeitsbereich} other {# Arbeitsbereiche}}",
+    "openTasks": "{count, plural, one {# offene Aufgabe} other {# offene Aufgaben}}"
   },
   "myDay": {
     "greeting": "Guten Abend, {name}",
@@ -39,7 +40,8 @@
     "saveFailed": "Speichern fehlgeschlagen. Deine Änderung wurde zurückgesetzt.",
     "undoExpired": "Zu spät zum Rückgängigmachen. Die Änderung bleibt bestehen.",
     "undoFailed": "Rückgängigmachen fehlgeschlagen. Prüfe deine Verbindung und versuche es erneut.",
-    "sessionExpired": "Deine Sitzung ist abgelaufen. Lade die Seite neu, um fortzufahren."
+    "sessionExpired": "Deine Sitzung ist abgelaufen. Lade die Seite neu, um fortzufahren.",
+    "undoConflict": "Rückgängig nicht möglich: Jemand hat diese Aufgaben inzwischen geändert. Nichts wurde geändert."
   },
   "workspace": {
     "create": {
@@ -125,5 +127,134 @@
       "grant1": "Förderkriterien prüfen",
       "grant2": "Budget vorbereiten"
     }
+  },
+  "project": {
+    "toast": {
+      "loadFailed": "Die Aufgaben konnten nicht geladen werden. Lade die Seite neu.",
+      "conflict": "Jemand anderes hat diese Aufgabe geändert. Du siehst die neueste Version.",
+      "bulkChanged": "{count, plural, one {# Aufgabe geändert} other {# Aufgaben geändert}}",
+      "sectionDeleted": "Abschnitt gelöscht",
+      "sectionNotEmpty": "Verschiebe zuerst die Aufgaben aus diesem Abschnitt.",
+      "prefsFailed": "Die Ansichtseinstellungen konnten nicht gespeichert werden.",
+      "membersFailed": "Die Personen dieses Workspace konnten nicht geladen werden."
+    },
+    "views": {
+      "label": "Ansichten",
+      "list": "Liste",
+      "board": "Board",
+      "calendar": "Kalender"
+    },
+    "chips": {
+      "mine": "Nur meine",
+      "week": "Diese Woche",
+      "overdue": "Überfällig"
+    },
+    "filter": {
+      "title": "Filter",
+      "clear": "Alle entfernen",
+      "assignee": "Zuständig",
+      "status": "Status",
+      "status_all": "Alle Aufgaben",
+      "status_open": "Offene Aufgaben",
+      "status_done": "Erledigte Aufgaben",
+      "match": "{shown} von {total} Aufgaben passen",
+      "saved": "Pro Person und Projekt gespeichert"
+    },
+    "sort": {
+      "title": "Sortieren",
+      "position": "Manuelle Reihenfolge",
+      "due_asc": "Fälligkeit, früheste zuerst",
+      "due_desc": "Fälligkeit, späteste zuerst",
+      "priority_asc": "Priorität, niedrigste zuerst",
+      "priority_desc": "Priorität, höchste zuerst",
+      "title_asc": "Titel, A–Z",
+      "title_desc": "Titel, Z–A",
+      "created_asc": "Erstellt, älteste zuerst",
+      "created_desc": "Erstellt, neueste zuerst"
+    },
+    "group": {
+      "title": "Gruppieren",
+      "section": "Nach Abschnitt",
+      "assignee": "Nach Zuständigkeit",
+      "priority": "Nach Priorität",
+      "due": "Nach Fälligkeit"
+    },
+    "column": {
+      "task": "Aufgabe",
+      "due": "Fällig",
+      "priority": "Priorität",
+      "assignee": "Zuständig"
+    },
+    "columnMenu": {
+      "label": "Optionen für {section}",
+      "rename": "Abschnitt umbenennen",
+      "markDone": "Als „Erledigt“-Spalte markieren",
+      "unmarkDone": "„Erledigt“-Markierung entfernen",
+      "wip": "WIP-Limit festlegen",
+      "moveLeft": "Nach links",
+      "moveRight": "Nach rechts",
+      "completeAll": "Alle Aufgaben erledigen",
+      "delete": "Abschnitt löschen"
+    },
+    "wip": {
+      "badge": "WIP-Limit {limit} · {count} offene Aufgaben",
+      "over": "Über dem WIP-Limit von {limit}",
+      "input": "WIP-Limit (leer für keines)",
+      "hint": "Nur ein Hinweis: Über dem Limit wird die Zahl bernsteinfarben; nichts wird blockiert."
+    },
+    "assignee": {
+      "is": "Zuständig: {name}",
+      "none": "Niemand zuständig",
+      "pick": "Zuständig für {title}"
+    },
+    "due": {
+      "today": "Heute",
+      "none": "Kein Fälligkeitsdatum",
+      "pick": "Fälligkeit von {title}",
+      "clear": "Fälligkeit entfernen"
+    },
+    "dueBucket": {
+      "overdue": "Überfällig",
+      "today": "Heute",
+      "later": "Später",
+      "none": "Kein Fälligkeitsdatum"
+    },
+    "priority": {
+      "none": "Keine Priorität",
+      "low": "Niedrig",
+      "medium": "Mittel",
+      "high": "Hoch",
+      "urgent": "Dringend",
+      "pick": "Priorität von {title}"
+    },
+    "bulk": {
+      "label": "Ausgewählte Aufgaben",
+      "selected": "{count} ausgewählt",
+      "assign": "Zuweisen",
+      "due": "Fälligkeit",
+      "move": "Verschieben",
+      "priority": "Priorität",
+      "complete": "Erledigen",
+      "delete": "Löschen",
+      "clear": "Auswahl aufheben"
+    },
+    "addTask": "Aufgabe hinzufügen",
+    "addTaskPlaceholder": "Aufgabenname, dann Enter",
+    "addTaskIn": "Aufgabe zu {section} hinzufügen",
+    "addSection": "Abschnitt hinzufügen",
+    "newTask": "Neue Aufgabe",
+    "untitled": "Neue Aufgabe",
+    "noSection": "Ohne Abschnitt",
+    "complete": "{title} erledigen",
+    "select": "{title} auswählen",
+    "rename": "{title} umbenennen",
+    "subtasks": "{done} von {total} Unteraufgaben erledigt",
+    "doneHint": "Markiert Aufgaben als erledigt",
+    "moved": "Verschoben nach {section}, Position {position} von {total}",
+    "progress": "{done} von {total} erledigt",
+    "loading": "Aufgaben werden geladen…",
+    "save": "Speichern",
+    "manualOrderOnly": "Verschieben per Tastatur geht nur in manueller Reihenfolge, nach Abschnitt gruppiert.",
+    "keyboardHint": "Mit ⌘ oder Strg und den Pfeiltasten verschiebst du eine Aufgabe: hoch und runter im Abschnitt, links und rechts in den Nachbarabschnitt."
   }
 }

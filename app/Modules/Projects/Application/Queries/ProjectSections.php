@@ -9,11 +9,11 @@ use App\Modules\Projects\Domain\Models\Section;
 /** Sections as plain data for other modules (Tasks places tasks in them). Visibility is the caller's check. */
 final class ProjectSections
 {
-    /** @return list<array{id: string, name: string, position: string, is_done_column: bool}> */
+    /** @return list<array{id: string, name: string, position: string, is_done_column: bool, wip_limit: int|null}> */
     public function ofProject(string $projectId): array
     {
         return Section::query()->where('project_id', $projectId)->orderBy('position')->get()
-            ->map(fn (Section $s): array => ['id' => $s->id, 'name' => $s->name, 'position' => $s->position, 'is_done_column' => $s->is_done_column])
+            ->map(fn (Section $s): array => ['id' => $s->id, 'name' => $s->name, 'position' => $s->position, 'is_done_column' => $s->is_done_column, 'wip_limit' => $s->wip_limit])
             ->values()->all();
     }
 

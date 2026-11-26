@@ -6,6 +6,7 @@ use App\Modules\Accounts\Domain\Models\UserProfile;
 use App\Modules\Platform\Domain\Contracts\Undoable;
 use App\Modules\Platform\Domain\Contracts\UndoTokens;
 use App\Modules\Projects\Application\Actions\CreateProject;
+use App\Modules\Projects\Application\Actions\SaveViewPreferences;
 use App\Modules\Tenancy\Application\Queries\WorkspaceContextResolver;
 use App\Modules\Tenancy\Domain\BelongsToWorkspace;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceAware;
@@ -76,7 +77,8 @@ beforeEach(function () {
     app(WorkspaceScope::class)->run(WorkspaceContext::scoped($this->other, $this->b['id'], 'owner'), function (): void {
         app(UndoTokens::class)->issue(IsolationProbeUndo::class, ['probe' => true]);
         // projects, project_members, sections, tasks, project_tasks (a template writes them all).
-        app(CreateProject::class)->handle(app(WorkspaceContext::class), ['name' => 'Bravo board', 'template' => 'kanban'], 'en');
+        $project = app(CreateProject::class)->handle(app(WorkspaceContext::class), ['name' => 'Bravo board', 'template' => 'kanban'], 'en');
+        app(SaveViewPreferences::class)->handle(app(WorkspaceContext::class), $project->id, ['group' => 'section']);
     });
 });
 

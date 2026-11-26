@@ -32,7 +32,7 @@ final class ManageSections
         private readonly UndoTokens $undo,
     ) {}
 
-    /** @param  array{name: string, is_done_column?: bool, after_id?: string|null, before_id?: string|null}  $data */
+    /** @param  array{name: string, is_done_column?: bool, wip_limit?: int|null, after_id?: string|null, before_id?: string|null}  $data */
     public function create(WorkspaceContext $context, string $projectId, array $data): Section
     {
         return $this->db->transaction(function () use ($context, $projectId, $data): Section {
@@ -44,6 +44,7 @@ final class ManageSections
                 'project_id' => $projectId,
                 'name' => $data['name'],
                 'is_done_column' => $data['is_done_column'] ?? false,
+                'wip_limit' => $data['wip_limit'] ?? null,
                 'position' => Positions::place($this->siblings($projectId), $data['after_id'] ?? null, $data['before_id'] ?? null),
             ]);
             $this->record($context, 'section.created', $section, null, $section->only(['name', 'is_done_column']));
@@ -52,15 +53,15 @@ final class ManageSections
         });
     }
 
-    /** @param  array{name?: string, is_done_column?: bool, after_id?: string|null, before_id?: string|null}  $data */
+    /** @param  array{name?: string, is_done_column?: bool, wip_limit?: int|null, after_id?: string|null, before_id?: string|null}  $data */
     public function update(WorkspaceContext $context, string $sectionId, array $data): Section
     {
         return $this->db->transaction(function () use ($context, $sectionId, $data): Section {
             $section = $this->find($context, $sectionId);
             $this->lock($section->project_id);
-            $before = $section->only(['name', 'is_done_column', 'position']);
+            $before = $section->only(['name', 'is_done_column', 'wip_limit', 'position']);
 
-            $section->fill(array_intersect_key($data, array_flip(['name', 'is_done_column'])));
+            $section->fill(array_intersect_key($data, array_flip(['name', 'is_done_column', 'wip_limit'])));
             if (array_key_exists('after_id', $data) || array_key_exists('before_id', $data)) {
                 $section->position = Positions::place(
                     $this->siblings($section->project_id)->where('id', '<>', $section->id),
@@ -69,7 +70,7 @@ final class ManageSections
                 );
             }
             $section->save();
-            $this->record($context, 'section.updated', $section, $before, $section->only(['name', 'is_done_column', 'position']));
+            $this->record($context, 'section.updated', $section, $before, $section->only(['name', 'is_done_column', 'wip_limit', 'position']));
 
             return $section;
         });
@@ -83,7 +84,7 @@ final class ManageSections
             if ($this->contents->hasTasks($section->id)) {
                 throw new SectionNotEmpty;
             }
-            $snapshot = $section->only(['id', 'project_id', 'name', 'position', 'is_done_column']);
+            $snapshot = $section->only(['id', 'project_id', 'name', 'position', 'is_done_column', 'wip_limit']);
             $section->delete();
             $this->record($context, 'section.deleted', $section, $snapshot, null);
 
@@ -91,7 +92,7 @@ final class ManageSections
         });
     }
 
-    /** @param  array{id: string, project_id: string, name: string, position: string, is_done_column: bool}  $snapshot */
+    /** @param  array{id: string, project_id: string, name: string, position: string, is_done_column: bool, wip_limit: int|null}  $snapshot */
     public function restore(WorkspaceContext $context, array $snapshot): Section
     {
         return $this->db->transaction(function () use ($context, $snapshot): Section {

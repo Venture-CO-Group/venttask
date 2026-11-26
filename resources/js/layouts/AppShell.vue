@@ -16,7 +16,7 @@ import type { NavItem, ShellProps, WorkspaceItem } from '@/shell'
  * task GlowLine on top; a 64 px icon rail on tablets; a bottom tab bar on phones. G then W toggles the
  * workspace switcher (G then W), ⌘Z undoes the latest change while its toast is on screen.
  */
-const props = defineProps<{ workspace: WorkspaceItem; title: string; active?: string }>()
+const props = defineProps<{ workspace: WorkspaceItem; title: string; active?: string; activeProject?: string }>()
 const { t } = useI18n()
 const page = usePage()
 const shell = computed(() => (page?.props?.shell ?? null) as ShellProps | null)
@@ -49,6 +49,11 @@ const workspaceNav = computed<NavItem[]>(() =>
         { key: 'settings', icon: 'sliders', href: null },
       ],
 )
+
+const projects = computed(() => shell.value?.projects ?? [])
+// A project's colour is an app identity hue name (spec 7.1); unknown names fall back to ventTask's.
+const APP_HUES = ['hub', 'pay', 'sso', 'sec', 'mail', 'cookie', 'vault', 'sign', 'support', 'url', 'docs', 'studio', 'pass', 'os', 'post', 'engh', 'task']
+const dotColor = (color: string | null) => `var(--vt-app-${color && APP_HUES.includes(color) ? color : 'task'})`
 
 const initial = (name: string) => Array.from(name.trim())[0]?.toUpperCase() ?? '?'
 
@@ -91,6 +96,19 @@ function signOut() {
         </ul>
 
         <p class="shell__section">{{ t('nav.projects') }}</p>
+        <ul v-if="projects.length > 0" class="shell__list">
+          <li v-for="project in projects" :key="project.id">
+            <Link
+              :href="`/w/${workspace.slug}/p/${project.id}`"
+              class="shell__item shell__project"
+              :aria-current="activeProject === project.id ? 'page' : undefined"
+            >
+              <span class="shell__dot" :style="{ background: dotColor(project.color) }" aria-hidden="true" />
+              <span class="shell__label">{{ project.name }}</span>
+              <span v-if="!isRail" class="shell__open" :title="t('nav.openTasks', { count: project.open })">{{ project.open }}</span>
+            </Link>
+          </li>
+        </ul>
 
         <template v-if="workspaceNav.length > 0">
           <p class="shell__section">{{ t('nav.workspace') }}</p>
@@ -285,6 +303,18 @@ function signOut() {
 }
 .is-rail .shell__item {
   justify-content: center;
+}
+.shell__dot {
+  width: var(--vt-space-2);
+  height: var(--vt-space-2);
+  flex: none;
+  margin: 0 var(--vt-space-1);
+  border-radius: var(--vt-radius-full);
+}
+.shell__open {
+  margin-left: auto;
+  color: var(--vt-text-tertiary);
+  font: var(--vt-type-caption);
 }
 .shell__section {
   margin: var(--vt-space-3) var(--vt-space-2) 0;

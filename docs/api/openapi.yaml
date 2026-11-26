@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ventTask API
-  version: 0.2.0
+  version: 0.3.0
   description: Kontraktus-váz. A végpontok a csomagokkal együtt töltődnek fel (spec 17. fejezet).
 servers:
   - url: https://task.ventureco.app/api/v1
@@ -91,7 +91,7 @@ paths:
       responses: { "201": { description: "{ data: Section }" } }
   /w/{workspace}/sections/{section}:
     patch:
-      summary: Átnevezés, kész-oszlop, áthelyezés (after_id / before_id)
+      summary: Átnevezés, kész-oszlop, WIP-limit (wip_limit, csak jelzés), áthelyezés (after_id / before_id)
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { in: path, name: section, required: true, schema: { type: string } }]
       responses: { "200": { description: "{ data: Section }" } }
     delete:
@@ -135,6 +135,38 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/Error" }
+  /w/{workspace}/tasks/bulk:
+    post:
+      summary: "Tömeges művelet (assign | due | priority | complete | move | delete), max. 200 task; minden vagy semmi; egy undo_token mindet visszaállítja. If-Match nélkül: a szerver a zárolt sor aktuális verzióján dolgozik (a kliens nem szerkesztett tartalmat ír felül, csak egy mezőt állít); az Undo viszont csak akkor fut, ha azóta senki nem módosította a taskokat (különben 409 undo_conflict, semmi nem változik)."
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action, task_ids]
+              properties:
+                action: { enum: [assign, due, priority, complete, move, delete] }
+                task_ids: { type: array, items: { type: string }, maxItems: 200 }
+                value: { type: object, description: "assignee_sub | due_on / due_at | priority | completed | project_id + section_id" }
+      responses:
+        "200": { description: "{ data: { count }, undo_token, undo_expires_at }" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Error" }
+  /w/{workspace}/projects/{project}/view-preferences:
+    get:
+      summary: Szűrő / rendezés / csoportosítás / csukott szekciók / board-görgetés — személyenként és projektenként
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
+      responses: { "200": { description: "{ data: ViewPreferences }" } }
+    put:
+      summary: Mentés (zárt séma, max. 4 KB)
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
+      responses: { "200": { description: "{ data: ViewPreferences }" }, "422": { $ref: "#/components/responses/Error" } }
+  /w/{workspace}/members:
+    get:
+      summary: "A workspace tagjai a választókhoz ({ sub, name, role }); vendég csak önmagát látja"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }]
+      responses: { "200": { description: "{ data: Member[] }" } }
   /w/{workspace}/tasks/{task}:
     get:
       summary: Egy task (projektjei, altask-számláló, szerep); ETag = verzió
@@ -159,7 +191,7 @@ paths:
       responses: { "200": { description: "{ data: Task }" } }
   /w/{workspace}/tasks/{task}/move:
     post:
-      summary: "Áthelyezés: project_id + section_id + after_id/before_id; altasknál csak after_id/before_id. Kész-oszlopba húzva a task kész."
+      summary: "Áthelyezés: project_id + section_id + after_id/before_id; altasknál csak after_id/before_id. Kész-oszlopba húzva a task kész, onnan kihúzva újranyílik."
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }]
       responses: { "200": { description: "{ data: Task }" } }
   /w/{workspace}/tasks/{task}/subtasks:

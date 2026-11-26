@@ -1,0 +1,90 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { createI18n, I18N_KEY } from '@/i18n'
+import TaskBoard from './TaskBoard.vue'
+import type { TaskGroup } from './view'
+import type { BoardTask, Section } from './types'
+
+enableAutoUnmount(afterEach)
+
+const section = (id: string, name: string, over: Partial<Section> = {}): Section => ({ id, name, position: id, is_done_column: false, wip_limit: null, ...over })
+const task = (id: string, sectionId = 'S1'): BoardTask => ({
+  id, title: `Task ${id}`, assignee_sub: null, priority: 'none', start_on: null, due_on: null, due_at: null, completed: false,
+  completed_at: null, version: 1, created_at: null, section_id: sectionId, position: id, subtasks: { total: 0, done: 0 },
+})
+
+function render(columns: TaskGroup[], props: Record<string, unknown> = {}) {
+  return mount(TaskBoard, {
+    attachTo: document.body,
+    props: { columns, members: [], canEdit: true, canManage: true, today: '2026-11-26', locale: 'en', weekStart: 1, overLimit: () => false, ...props },
+    global: { provide: { [I18N_KEY as symbol]: createI18n('en') } },
+  })
+}
+
+/** jsdom has no layout: give columns and cards their rectangles. */
+function layout(el: Element, rect: Partial<DOMRect>) {
+  ;(el as HTMLElement).getBoundingClientRect = () => ({ top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({}), ...rect }) as DOMRect
+}
+
+const todo = section('S1', 'To do')
+const doing = section('S2', 'In progress', { wip_limit: 1 })
+
+describe('TaskBoard (Figma 113:2662, 113:3350)', () => {
+  it('shows a column per section with its cards and counts', () => {
+    const w = render([{ key: 'S1', section: todo, tasks: [task('a'), task('b')] }, { key: 'S2', section: doing, tasks: [task('c', 'S2')] }])
+    expect(w.findAll('.column__name').map((c) => c.text())).toEqual(['To do', 'In progress'])
+    expect(w.findAll('[data-column-id="S1"] .card__title').map((c) => c.text())).toEqual(['Task a', 'Task b'])
+  })
+
+  it('turns the count amber over the WIP limit, with a spoken note — and blocks nothing', () => {
+    const w = render([{ key: 'S2', section: doing, tasks: [task('c', 'S2'), task('d', 'S2')] }], { overLimit: (id: string) => id === 'S2' })
+    const count = w.get('[data-column-id="S2"] .count')
+    expect(count.classes()).toContain('is-over')
+    expect(count.text()).toContain('Over the WIP limit of 1')
+    expect(w.find('[data-column-id="S2"] .column__addbtn').exists()).toBe(true)
+  })
+
+  it('drags a card into another column after the card under the pointer', async () => {
+    const w = render([{ key: 'S1', section: todo, tasks: [task('a')] }, { key: 'S2', section: doing, tasks: [task('c', 'S2'), task('d', 'S2')] }])
+    layout(w.get('[data-column-id="S1"]').element, { left: 0, right: 200 })
+    layout(w.get('[data-column-id="S2"]').element, { left: 220, right: 420 })
+    layout(w.get('[data-card-id="c"]').element, { top: 100, height: 60 })
+    layout(w.get('[data-card-id="d"]').element, { top: 170, height: 60 })
+
+    await w.get('[data-card-id="a"]').trigger('pointerdown', { button: 0, clientX: 50, clientY: 120 })
+    window.dispatchEvent(new PointerEvent('pointermove', { clientX: 300, clientY: 165 }))
+    await w.vm.$nextTick()
+    expect(w.get('[data-column-id="S2"]').classes()).toContain('is-target')
+    expect(w.find('[data-column-id="S2"] .gap').exists()).toBe(true)
+    expect(w.get('[data-card-id="a"]').classes()).toContain('is-lifted')
+
+    window.dispatchEvent(new PointerEvent('pointerup'))
+    expect(w.emitted('drop')?.[0]).toEqual(['a', 'S2', { afterId: 'c' }])
+  })
+
+  it('cancels a drag with Escape', async () => {
+    const w = render([{ key: 'S1', section: todo, tasks: [task('a')] }])
+    layout(w.get('[data-column-id="S1"]').element, { left: 0, right: 200 })
+    await w.get('[data-card-id="a"]').trigger('pointerdown', { button: 0, clientX: 10, clientY: 10 })
+    window.dispatchEvent(new PointerEvent('pointermove', { clientX: 60, clientY: 60 }))
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    window.dispatchEvent(new PointerEvent('pointerup'))
+    expect(w.emitted('drop')).toBeUndefined()
+  })
+
+  it('moves a focused card with ⌘ + arrows', async () => {
+    const w = render([{ key: 'S1', section: todo, tasks: [task('a')] }])
+    await w.get('[data-card-id="a"]').trigger('keydown', { key: 'ArrowRight', metaKey: true })
+    expect(w.emitted('moveKey')?.[0]).toEqual(['a', 'next'])
+  })
+
+  it('offers no drag, add or menu without edit rights', async () => {
+    const w = render([{ key: 'S1', section: todo, tasks: [task('a')] }], { canEdit: false, canManage: false })
+    await w.get('[data-card-id="a"]').trigger('pointerdown', { button: 0, clientX: 10, clientY: 10 })
+    window.dispatchEvent(new PointerEvent('pointermove', { clientX: 90, clientY: 90 }))
+    await w.vm.$nextTick()
+    expect(w.find('.ghost').exists()).toBe(false)
+    expect(w.find('.column__addbtn').exists()).toBe(false)
+    expect(w.find('.column--new').exists()).toBe(false)
+  })
+})

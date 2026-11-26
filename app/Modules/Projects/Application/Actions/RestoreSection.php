@@ -20,6 +20,7 @@ final class RestoreSection implements Undoable
             'name' => (string) $payload['name'],
             'position' => (string) $payload['position'],
             'is_done_column' => (bool) $payload['is_done_column'],
+            'wip_limit' => isset($payload['wip_limit']) ? (int) $payload['wip_limit'] : null,
         ]);
     }
 }

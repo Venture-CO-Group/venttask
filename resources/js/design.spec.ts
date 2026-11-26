@@ -31,6 +31,14 @@ describe('token contract', () => {
     expect(used.filter((name) => !vars.has(name))).toEqual([])
   })
 
+  it.each(styles)('$path writes spacing and sizes with tokens, not raw pixels (frontend-tokens rule)', ({ css }) => {
+    // Hairlines (1–2 px borders, the sr-only 1 px box) are not spacing; everything else uses --vt-space-*.
+    const raw = [...css.matchAll(/^\s*((?:padding|margin|gap|width|height|min-width|min-height|max-width|max-height|top|left|right|bottom|inset)[a-z-]*)\s*:([^;]*);/gm)]
+      .filter((m) => /(?<![\d.])(?:[3-9]|[1-9]\d+)px/.test(m[2]!))
+      .map((m) => `${m[1]}:${m[2]}`)
+    expect(raw).toEqual([])
+  })
+
   it.each(styles)('$path overrides no design token and writes no hex colour', ({ css }) => {
     // Setting a venture-ui component knob (--vt-toast-offset-bottom) is fine; redefining a token is not.
     const defined = [...css.matchAll(/^\s*(--vt-[a-z0-9-]+)\s*:/gm)].map((m) => m[1]!)

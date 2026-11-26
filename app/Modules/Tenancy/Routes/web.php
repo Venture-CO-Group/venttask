@@ -6,6 +6,7 @@ use App\Modules\Tenancy\Http\Controllers\CreateWorkspaceController;
 use App\Modules\Tenancy\Http\Controllers\HomeController;
 use App\Modules\Tenancy\Http\Controllers\MyWorkspacesController;
 use App\Modules\Tenancy\Http\Controllers\WorkspaceHomeController;
+use App\Modules\Tenancy\Http\Controllers\WorkspaceMembersController;
 use App\Modules\Tenancy\Http\Middleware\ScopeToMyWorkspaces;
 use App\Modules\Tenancy\Http\Middleware\ScopeToWorkspace;
 use Illuminate\Support\Facades\Route;
@@ -30,4 +31,9 @@ Route::middleware(['web', 'auth'])->group(function (): void {
         ->group(function (): void {
             Route::get('/', WorkspaceHomeController::class)->name('workspace.home');
         });
+
+    Route::get('/api/v1/w/{slug}/members', WorkspaceMembersController::class)
+        ->where(['slug' => '[a-z0-9-]{1,64}'])
+        ->middleware(['throttle:600,1', ScopeToWorkspace::class])
+        ->name('workspace.members');
 });

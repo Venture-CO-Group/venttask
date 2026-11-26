@@ -12,7 +12,8 @@
     "members": "Tagok",
     "import": "Importálás",
     "settings": "Beállítások",
-    "workspaceCount": "{count, plural, one {# munkaterület} other {# munkaterület}}"
+    "workspaceCount": "{count, plural, one {# munkaterület} other {# munkaterület}}",
+    "openTasks": "{count, plural, one {# nyitott feladat} other {# nyitott feladat}}"
   },
   "myDay": {
     "greeting": "Jó estét, {name}",
@@ -39,7 +40,8 @@
     "saveFailed": "Nem sikerült menteni. A módosítás visszaállt.",
     "undoExpired": "Ezt már nem lehet visszavonni. A változás megmarad.",
     "undoFailed": "Nem sikerült visszavonni. Ellenőrizd a kapcsolatot, és próbáld újra.",
-    "sessionExpired": "A munkameneted lejárt. A folytatáshoz töltsd újra az oldalt."
+    "sessionExpired": "A munkameneted lejárt. A folytatáshoz töltsd újra az oldalt.",
+    "undoConflict": "Nem lehet visszavonni: valaki közben módosította ezeket a feladatokat. Semmi nem változott."
   },
   "workspace": {
     "create": {
@@ -125,5 +127,134 @@
       "grant1": "Nézd át a jogosultsági feltételeket",
       "grant2": "Készítsd el a költségvetést"
     }
+  },
+  "project": {
+    "toast": {
+      "loadFailed": "Nem sikerült betölteni a feladatokat. Töltsd újra az oldalt.",
+      "conflict": "Valaki más módosította ezt a feladatot. A legfrissebb változatot látod.",
+      "bulkChanged": "{count, plural, one {# feladat módosult} other {# feladat módosult}}",
+      "sectionDeleted": "Szekció törölve",
+      "sectionNotEmpty": "Előbb vidd ki a feladatokat ebből a szekcióból.",
+      "prefsFailed": "Nem sikerült menteni a nézet beállításait.",
+      "membersFailed": "Nem sikerült betölteni a workspace tagjait."
+    },
+    "views": {
+      "label": "Nézetek",
+      "list": "Lista",
+      "board": "Board",
+      "calendar": "Naptár"
+    },
+    "chips": {
+      "mine": "Csak az enyém",
+      "week": "Ezen a héten",
+      "overdue": "Lejárt"
+    },
+    "filter": {
+      "title": "Szűrő",
+      "clear": "Összes törlése",
+      "assignee": "Felelős",
+      "status": "Állapot",
+      "status_all": "Minden feladat",
+      "status_open": "Nyitott feladatok",
+      "status_done": "Kész feladatok",
+      "match": "{total} feladatból {shown} felel meg",
+      "saved": "Személyenként és projektenként mentve"
+    },
+    "sort": {
+      "title": "Rendezés",
+      "position": "Kézi sorrend",
+      "due_asc": "Határidő, legkorábbi elöl",
+      "due_desc": "Határidő, legkésőbbi elöl",
+      "priority_asc": "Prioritás, legalacsonyabb elöl",
+      "priority_desc": "Prioritás, legmagasabb elöl",
+      "title_asc": "Cím, A–Z",
+      "title_desc": "Cím, Z–A",
+      "created_asc": "Létrehozás, legrégebbi elöl",
+      "created_desc": "Létrehozás, legújabb elöl"
+    },
+    "group": {
+      "title": "Csoportosítás",
+      "section": "Szekció szerint",
+      "assignee": "Felelős szerint",
+      "priority": "Prioritás szerint",
+      "due": "Határidő szerint"
+    },
+    "column": {
+      "task": "Feladat",
+      "due": "Határidő",
+      "priority": "Prioritás",
+      "assignee": "Felelős"
+    },
+    "columnMenu": {
+      "label": "{section} beállításai",
+      "rename": "Szekció átnevezése",
+      "markDone": "Megjelölés „kész” oszlopként",
+      "unmarkDone": "„Kész” jelölés levétele",
+      "wip": "WIP-limit beállítása",
+      "moveLeft": "Mozgatás balra",
+      "moveRight": "Mozgatás jobbra",
+      "completeAll": "Minden feladat kész",
+      "delete": "Szekció törlése"
+    },
+    "wip": {
+      "badge": "WIP-limit {limit} · {count} nyitott feladat",
+      "over": "A {limit} feladatos WIP-limit fölött",
+      "input": "WIP-limit (üresen nincs)",
+      "hint": "Csak jelzés: a limit fölött a számláló borostyán lesz, semmit nem tilt."
+    },
+    "assignee": {
+      "is": "Felelős: {name}",
+      "none": "Nincs felelős",
+      "pick": "{title} felelőse"
+    },
+    "due": {
+      "today": "Ma",
+      "none": "Nincs határidő",
+      "pick": "{title} határideje",
+      "clear": "Határidő törlése"
+    },
+    "dueBucket": {
+      "overdue": "Lejárt",
+      "today": "Ma",
+      "later": "Később",
+      "none": "Nincs határidő"
+    },
+    "priority": {
+      "none": "Nincs prioritás",
+      "low": "Alacsony",
+      "medium": "Közepes",
+      "high": "Magas",
+      "urgent": "Sürgős",
+      "pick": "{title} prioritása"
+    },
+    "bulk": {
+      "label": "Kijelölt feladatok",
+      "selected": "{count} kijelölve",
+      "assign": "Felelős",
+      "due": "Határidő",
+      "move": "Áthelyezés",
+      "priority": "Prioritás",
+      "complete": "Kész",
+      "delete": "Törlés",
+      "clear": "Kijelölés megszüntetése"
+    },
+    "addTask": "Feladat hozzáadása",
+    "addTaskPlaceholder": "Feladat neve, majd Enter",
+    "addTaskIn": "Feladat hozzáadása ide: {section}",
+    "addSection": "Szekció hozzáadása",
+    "newTask": "Új feladat",
+    "untitled": "Új feladat",
+    "noSection": "Szekció nélkül",
+    "complete": "{title} kész",
+    "select": "{title} kijelölése",
+    "rename": "{title} átnevezése",
+    "subtasks": "{total} alfeladatból {done} kész",
+    "doneHint": "Késznek jelöli a feladatokat",
+    "moved": "Áthelyezve ide: {section}, {total} közül a(z) {position}. helyre",
+    "progress": "{total} feladatból {done} kész",
+    "loading": "Feladatok betöltése…",
+    "save": "Mentés",
+    "manualOrderOnly": "Billentyűvel csak kézi sorrendben, szekciók szerint csoportosítva lehet mozgatni.",
+    "keyboardHint": "A ⌘ vagy Ctrl és a nyilak mozgatják a feladatot: fel-le a szekción belül, balra-jobbra a szomszéd szekcióba."
   }
 }

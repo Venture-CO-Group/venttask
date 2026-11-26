@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Projects\Http\Controllers\ProjectController;
 use App\Modules\Projects\Http\Controllers\SectionController;
 use App\Modules\Projects\Http\Controllers\TemplateController;
+use App\Modules\Projects\Http\Controllers\ViewPreferencesController;
 use Illuminate\Support\Facades\Route;
 
 // /api/v1/w/{slug}: workspace-scoped (every route is walked by the 404 test, TenantIsolationTest).
@@ -20,6 +21,9 @@ Route::prefix('/api/v1/w/{slug}')
         Route::patch('/projects/{project}', [ProjectController::class, 'update'])->name('projects.update');
         Route::delete('/projects/{project}', [ProjectController::class, 'destroy'])->name('projects.destroy');
         Route::post('/projects/{project}/restore', [ProjectController::class, 'restore'])->middleware('idempotent')->name('projects.restore');
+
+        Route::get('/projects/{project}/view-preferences', [ViewPreferencesController::class, 'show'])->name('projects.view-preferences.show');
+        Route::put('/projects/{project}/view-preferences', [ViewPreferencesController::class, 'update'])->name('projects.view-preferences.update');
 
         Route::post('/projects/{project}/sections', [SectionController::class, 'store'])->middleware('idempotent')->name('sections.store');
         Route::patch('/sections/{section}', [SectionController::class, 'update'])->name('sections.update');

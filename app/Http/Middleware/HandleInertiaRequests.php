@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Modules\Accounts\Application\Queries\AccountSettings;
+use App\Modules\Projects\Application\Queries\ListProjects;
+use App\Modules\Tasks\Application\Queries\OpenTaskCounts;
 use App\Modules\Tenancy\Application\Queries\ShellWorkspaces;
+use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -54,10 +57,32 @@ class HandleInertiaRequests extends Middleware
                 }
 
                 return [
-                    'user' => ['name' => (string) $user->getAttribute('name')],
+                    'user' => ['sub' => $sub, 'name' => (string) $user->getAttribute('name')],
                     'workspaces' => app(ShellWorkspaces::class)->handle($sub),
+                    'projects' => $this->projects(),
                 ];
             },
         ];
+    }
+
+    /**
+     * The open workspace's projects for the sidebar (visible ones, with their open-task counter);
+     * empty outside a workspace-scoped page.
+     *
+     * @return list<array{id: string, name: string, color: string|null, open: int}>
+     */
+    private function projects(): array
+    {
+        $context = app()->bound(WorkspaceContext::class) ? app(WorkspaceContext::class) : null;
+        if (! $context instanceof WorkspaceContext || ! $context->isScoped()) {
+            return [];
+        }
+
+        $projects = app(ListProjects::class)->handle($context, 100)->items();
+        $counts = app(OpenTaskCounts::class)->forProjects(array_map(fn ($p): string => (string) $p->id, $projects));
+
+        return array_map(fn ($p): array => [
+            'id' => (string) $p->id, 'name' => (string) $p->name, 'color' => $p->color, 'open' => $counts[(string) $p->id] ?? 0,
+        ], $projects);
     }
 }
