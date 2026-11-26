@@ -1,0 +1,29 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Tenancy\Domain;
+
+use Illuminate\Database\Eloquent\Builder;
+
+/**
+ * Second line behind RLS (ADR-0002): every Eloquent query on a tenant model is limited to the
+ * current WorkspaceContext. No context bound → no rows, never "all rows".
+ */
+trait BelongsToWorkspace
+{
+    public static function bootBelongsToWorkspace(): void
+    {
+        static::addGlobalScope('workspace', function (Builder $query): void {
+            $context = app()->bound(WorkspaceContext::class) ? app(WorkspaceContext::class) : null;
+
+            if (! $context instanceof WorkspaceContext || $context->workspaceIds === []) {
+                $query->whereRaw('0 = 1');
+
+                return;
+            }
+
+            $query->whereIn($query->getModel()->qualifyColumn('workspace_id'), $context->workspaceIds);
+        });
+    }
+}

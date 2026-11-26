@@ -2,13 +2,291 @@
 
 declare(strict_types=1);
 
-describe('tenant isolation (ADR-0002) — M0.3', function () {
-    it('lets a member of workspace A see none of workspace B rows with raw SQL in workspace context')->todo();
-    it('lets a member of A see none of B rows in the personal cross-workspace context')->todo();
-    it('ignores any client-supplied workspace list (header, query, body)')->todo();
-    it('runs the app role without BYPASSRLS and not as table owner')->todo();
-    it('has an RLS policy on every table outside the platform allowlist')->todo();
-    it('refuses to run a queued job without a WorkspaceContext')->todo();
-    it('returns 404, never 403, for another workspace resource on every route')->todo();
-    it('has no users table and no password column')->todo();
+use App\Modules\Accounts\Domain\Models\UserProfile;
+use App\Modules\Tenancy\Application\Queries\WorkspaceContextResolver;
+use App\Modules\Tenancy\Domain\BelongsToWorkspace;
+use App\Modules\Tenancy\Domain\Contracts\WorkspaceAware;
+use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
+use App\Modules\Tenancy\Domain\MissingWorkspaceContext;
+use App\Modules\Tenancy\Domain\Queue\WithWorkspaceContext;
+use App\Modules\Tenancy\Domain\WorkspaceContext;
+use App\Modules\Tenancy\Http\Middleware\ScopeToMyWorkspaces;
+use App\Modules\Tenancy\Http\Middleware\ScopeToWorkspace;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
+use Tests\Support\Tenancy;
+use Tests\TestCase;
+
+uses(TestCase::class, DatabaseTransactions::class);
+
+/** Tables that hold no tenant data and therefore carry no RLS policy. */
+const PLATFORM_TABLES = [
+    'migrations', 'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs', 'user_profiles',
+];
+
+/** @return list<string> every public table that carries a workspace_id column, plus workspaces itself */
+function tenantTables(): array
+{
+    $tables = DB::select(
+        "select table_name from information_schema.columns
+         where table_schema = 'public' and column_name = 'workspace_id' and table_name not like 'zz_probe_%'
+         order by table_name"
+    );
+
+    return array_merge(['workspaces'], array_map(fn ($t) => $t->table_name, $tables));
+}
+
+/** Counts rows of workspace $foreign visible through raw SQL inside the given context. */
+function foreignRowsVisible(WorkspaceContext $context, string $foreign): array
+{
+    return app(WorkspaceScope::class)->run($context, function () use ($foreign): array {
+        $visible = [];
+
+        foreach (tenantTables() as $table) {
+            $column = $table === 'workspaces' ? 'id' : 'workspace_id';
+            $count = DB::selectOne("select count(*) as c from {$table} where {$column} = ?", [$foreign])->c;
+            $total = DB::selectOne("select count(*) as c from {$table}")->c;
+            $visible[$table] = ['foreign' => (int) $count, 'total' => (int) $total];
+        }
+
+        return $visible;
+    });
+}
+
+beforeEach(function () {
+    $this->u = Tenancy::sub();
+    $this->other = Tenancy::sub();
+    Tenancy::profile($this->u);
+    Tenancy::profile($this->other);
+
+    $this->a = Tenancy::workspace('Alpha', [$this->u => 'member', $this->other => 'owner']);
+    $this->b = Tenancy::workspace('Bravo', [$this->other => 'owner']);
 });
+
+describe('tenant isolation (ADR-0002) — M0.3', function () {
+    it('lets a member of workspace A see none of workspace B rows with raw SQL in workspace context', function () {
+        $context = app(WorkspaceContextResolver::class)->forWorkspace($this->u, $this->a['slug']);
+
+        expect($context)->not->toBeNull();
+        $visible = foreignRowsVisible($context, $this->b['id']);
+
+        expect(array_keys($visible))->toContain('workspaces', 'workspace_members');
+
+        // A table without workspace-B rows would pass vacuously: every tenant table needs a fixture.
+        $bContext = app(WorkspaceContextResolver::class)->forWorkspace($this->other, $this->b['slug']);
+        foreach (foreignRowsVisible($bContext, $this->b['id']) as $table => $counts) {
+            expect($counts['foreign'])->toBeGreaterThan(0, "{$table} has no workspace-B fixture in this test");
+        }
+
+        foreach ($visible as $table => $counts) {
+            expect($counts['foreign'])->toBe(0, "{$table} leaks workspace B rows");
+        }
+        expect($visible['workspace_members']['total'])->toBeGreaterThan(0);
+    });
+
+    it('lets a member of A see none of B rows in the personal cross-workspace context', function () {
+        $context = app(WorkspaceContextResolver::class)->personal($this->u);
+
+        expect($context->workspaceIds)->toBe([$this->a['id']]);
+        foreach (foreignRowsVisible($context, $this->b['id']) as $table => $counts) {
+            expect($counts['foreign'])->toBe(0, "{$table} leaks workspace B rows");
+        }
+    });
+
+    it('sees nothing at all when no context is set', function () {
+        foreach (tenantTables() as $table) {
+            expect(DB::selectOne("select count(*) as c from {$table}")->c)->toBe(0, "{$table} is readable without context");
+        }
+    });
+
+    it('ignores any client-supplied workspace list (header, query, body)', function () {
+        $this->actingAs(UserProfile::query()->findOrFail($this->u));
+
+        $response = $this->json('GET', '/me/workspaces?workspace_ids[]='.$this->b['id'].'&workspace_id='.$this->b['id'], [
+            'workspace_ids' => [$this->b['id']],
+            'workspace_id' => $this->b['id'],
+        ], [
+            'X-Workspace-Ids' => $this->b['id'],
+            'X-Workspace-Id' => $this->b['id'],
+        ]);
+
+        $response->assertOk();
+        expect(collect($response->json('workspaces'))->pluck('id')->all())->toBe([$this->a['id']]);
+    });
+
+    it('sets app.workspace_ids to exactly the server-computed list, whatever the client sends', function () {
+        $probe = fn () => response()->json([
+            'setting' => DB::selectOne("select current_setting('app.workspace_ids', true) as v")->v,
+            'visible' => array_map(fn ($r) => $r->id, DB::select('select id from workspaces order by id')),
+        ]);
+        Route::middleware(['web', 'auth', ScopeToMyWorkspaces::class])->match(['GET', 'POST'], '/me/probe-scope', $probe);
+        Route::middleware(['web', 'auth', ScopeToWorkspace::class])->match(['GET', 'POST'], '/w/{slug}/probe-scope', $probe);
+        $this->actingAs(UserProfile::query()->findOrFail($this->u));
+
+        $hostile = ['workspace_ids' => [$this->b['id']], 'workspace_id' => $this->b['id'], 'app.workspace_ids' => '{'.$this->b['id'].'}'];
+        $headers = ['X-Workspace-Ids' => $this->b['id'], 'X-Workspace-Id' => $this->b['id']];
+        $query = '?'.http_build_query($hostile);
+
+        foreach (['/me/probe-scope', '/w/'.$this->a['slug'].'/probe-scope'] as $uri) {
+            foreach (['GET', 'POST'] as $method) {
+                $this->json($method, $uri.$query, $hostile, $headers)
+                    ->assertOk()
+                    ->assertExactJson(['setting' => '{'.$this->a['id'].'}', 'visible' => [$this->a['id']]]);
+            }
+        }
+    });
+
+    it('cannot widen the scope by setting app.workspace_ids from a client-controlled value', function () {
+        $this->actingAs(UserProfile::query()->findOrFail($this->u));
+
+        $this->get('/w/'.$this->b['slug'].'?app.workspace_ids={'.$this->b['id'].'}')->assertNotFound();
+    });
+
+    it('runs the app role without BYPASSRLS and not as table owner', function () {
+        $role = DB::selectOne('select rolname, rolbypassrls, rolsuper from pg_roles where rolname = current_user');
+
+        expect($role->rolname)->toBe('venttask_app')
+            ->and($role->rolbypassrls)->toBeFalse()
+            ->and($role->rolsuper)->toBeFalse();
+
+        $owned = DB::selectOne("select count(*) as c from pg_tables where schemaname = 'public' and tableowner = current_user")->c;
+        expect($owned)->toBe(0);
+    });
+
+    it('has an RLS policy on every table outside the platform allowlist', function () {
+        $tables = DB::select(
+            "select c.relname, c.relrowsecurity,
+                    (select count(*) from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname) as policies
+             from pg_class c join pg_namespace n on n.oid = c.relnamespace
+             where n.nspname = 'public' and c.relkind = 'r'"
+        );
+
+        expect($tables)->not->toBeEmpty();
+        foreach ($tables as $table) {
+            if (in_array($table->relname, PLATFORM_TABLES, true)) {
+                continue;
+            }
+
+            $type = DB::selectOne(
+                "select data_type, character_maximum_length as len from information_schema.columns
+                 where table_schema = 'public' and table_name = ? and column_name = ?",
+                [$table->relname, $table->relname === 'workspaces' ? 'id' : 'workspace_id'],
+            );
+            expect([$type->data_type, $type->len])->toBe(['character', 26], "{$table->relname}: the bpchar[] policy assumes char(26) ULIDs");
+
+            expect($table->relrowsecurity)->toBeTrue("{$table->relname} has RLS disabled")
+                ->and($table->policies)->toBeGreaterThan(0, "{$table->relname} has no policy");
+        }
+    });
+
+    it('keeps the platform allowlist free of tenant data', function () {
+        foreach (PLATFORM_TABLES as $table) {
+            $hasWorkspaceColumn = DB::selectOne(
+                "select count(*) as c from information_schema.columns where table_schema = 'public' and table_name = ? and column_name = 'workspace_id'",
+                [$table]
+            )->c;
+            expect($hasWorkspaceColumn)->toBe(0, "{$table} is allowlisted but carries workspace_id");
+        }
+    });
+
+    it('refuses to run a queued job without a WorkspaceContext', function () {
+        IsolationProbeJob::$ran = false;
+
+        expect(fn () => IsolationProbeJob::dispatchSync(null))->toThrow(MissingWorkspaceContext::class);
+        expect(IsolationProbeJob::$ran)->toBeFalse();
+    });
+
+    it('gives a queued job its WorkspaceContext for Eloquent too, and releases it afterwards', function () {
+        $context = app(WorkspaceContextResolver::class)->forWorkspace($this->u, $this->a['slug']);
+        IsolationProbeJob::$models = [];
+
+        IsolationProbeJob::dispatchSync($context);
+
+        expect(IsolationProbeJob::$models)->toBe([$this->a['id']])
+            ->and(app()->bound(WorkspaceContext::class))->toBeFalse();
+    });
+
+    it('runs a queued job inside the WorkspaceContext it carries', function () {
+        $context = app(WorkspaceContextResolver::class)->forWorkspace($this->u, $this->a['slug']);
+        IsolationProbeJob::$seen = [];
+
+        IsolationProbeJob::dispatchSync($context);
+
+        expect(IsolationProbeJob::$ran)->toBeTrue()
+            ->and(IsolationProbeJob::$seen)->toBe([$this->a['id']]);
+    });
+
+    it('returns 404, never 403, for another workspace resource on every route', function () {
+        $this->actingAs(UserProfile::query()->findOrFail($this->u));
+
+        $routes = collect(Route::getRoutes()->getRoutes())
+            ->filter(fn ($route) => str_starts_with($route->uri(), 'w/{slug}') || str_starts_with($route->uri(), 'api/v1/w/{slug}'));
+
+        expect($routes)->not->toBeEmpty();
+        foreach ($routes as $route) {
+            // A 404 from a missing child resource would hide a missing scope: assert the middleware itself.
+            expect(in_array(ScopeToWorkspace::class, $route->gatherMiddleware(), true))->toBeTrue("{$route->uri()} is not workspace-scoped");
+        }
+
+        foreach ($routes as $route) {
+            foreach (array_diff($route->methods(), ['HEAD']) as $method) {
+                $uri = str_replace('{slug}', $this->b['slug'], $route->uri());
+                $uri = preg_replace('/\{[^}]+\}/', '01JAAAAAAAAAAAAAAAAAAAAAAA', $uri);
+
+                $this->json($method, '/'.$uri)->assertNotFound();
+                $this->json($method, '/'.str_replace($this->b['slug'], 'no-such-workspace', $uri))->assertNotFound();
+            }
+        }
+    });
+
+    it('has no users table and no password column', function () {
+        expect(DB::selectOne("select count(*) as c from information_schema.tables where table_schema = 'public' and table_name = 'users'")->c)->toBe(0);
+        expect(DB::selectOne("select count(*) as c from information_schema.columns where table_schema = 'public' and column_name ilike '%password%'")->c)->toBe(0);
+        expect(class_exists('App\\Models\\User'))->toBeFalse();
+    });
+});
+
+final class IsolationProbeJob implements ShouldQueue, WorkspaceAware
+{
+    use Dispatchable, Queueable;
+
+    public static bool $ran = false;
+
+    /** @var list<string> */
+    public static array $seen = [];
+
+    /** @var list<string> */
+    public static array $models = [];
+
+    public function __construct(private readonly ?WorkspaceContext $context) {}
+
+    public function workspaceContext(): ?WorkspaceContext
+    {
+        return $this->context;
+    }
+
+    /** @return list<object> */
+    public function middleware(): array
+    {
+        return [new WithWorkspaceContext];
+    }
+
+    public function handle(): void
+    {
+        self::$ran = true;
+        self::$seen = array_map(fn ($r) => $r->id, DB::select('select id from workspaces'));
+        self::$models = IsolationProbeMember::query()->distinct()->pluck('workspace_id')->all();
+    }
+}
+
+final class IsolationProbeMember extends Model
+{
+    use BelongsToWorkspace;
+
+    protected $table = 'workspace_members';
+}

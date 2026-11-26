@@ -11,7 +11,7 @@ WITH_COMPOSER_AUTH := COMPOSER_AUTH="$${COMPOSER_AUTH:-{\"github-oauth\":{\"gith
 WITH_NODE_AUTH := NODE_AUTH_TOKEN="$${NODE_AUTH_TOKEN:-$$($(GH_TOKEN_CMD))}"
 
 .PHONY: help bootstrap init deps up down restart ps logs sh tinker migrate fresh seed \
-        check pint pint-fix stan test test-arch typecheck vitest i18n e2e horizon build smoke
+        check pint pint-fix stan test test-db test-arch typecheck vitest i18n e2e horizon build smoke
 
 help:
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[33m%-14s\033[0m %s\n", $$1, $$2}'
@@ -77,12 +77,20 @@ pint-fix: ## Kódstílus javítás
 stan: ## Larastan level 6
 	$(RUN) vendor/bin/phpstan analyse --memory-limit=1G
 
+# The shared venttask_test schema is rebuilt and then tested under one lock inside the app
+# container, so two parallel runs (sessions, agents, the commit gate) cannot drop each other's tables.
+TEST_LOCK := flock -w 600 /tmp/venttask-test.lock
+TEST_DB := DB_DATABASE=venttask_test php artisan migrate:fresh --database=pgsql_owner --force
+
 test: ## Pest (párhuzamos, valódi PostgreSQL; architektúra-tesztekkel)
 	$(APP) php artisan config:clear --ansi
-	$(APP) vendor/bin/pest --parallel
+	$(DC) exec -T app $(TEST_LOCK) sh -c '$(TEST_DB) && vendor/bin/pest --parallel'
+
+test-db: ## A venttask_test séma újraépítése az owner szereppel (a tesztek az app szereppel, tranzakcióban futnak)
+	$(DC) exec -T app $(TEST_LOCK) sh -c '$(TEST_DB)'
 
 test-arch: ## Csak architektúra-tesztek
-	$(APP) vendor/bin/pest --testsuite=Architecture
+	$(DC) exec -T app $(TEST_LOCK) sh -c '$(TEST_DB) && vendor/bin/pest --testsuite=Architecture'
 
 typecheck: ## vue-tsc
 	npx vue-tsc --noEmit

@@ -3,12 +3,17 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Modules\Platform\Domain\Contracts\HasErrorCode;
+use App\Modules\Tenancy\Http\Middleware\ScopeToMyWorkspaces;
+use App\Modules\Tenancy\Http\Middleware\ScopeToWorkspace;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Validation\ValidationException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -20,6 +25,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             HandleInertiaRequests::class,
         ]);
+
+        // Route-model bindings resolve inside the workspace scope (RLS set), not before it.
+        $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: ScopeToWorkspace::class);
+        $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: ScopeToMyWorkspaces::class);
+
+        // Only APP_URL's host (and subdomains) may build absolute URLs such as url.intended.
+        $middleware->trustHosts();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Project error format { message, errors, code } for API and ops callers, Accept header or not.
@@ -33,5 +45,17 @@ return Application::configure(basePath: dirname(__DIR__))
                 'errors' => (object) [],
                 'code' => 'too_many_requests',
             ], $e->getStatusCode(), $e->getHeaders());
+        });
+
+        $exceptions->render(function (ValidationException $e, Request $request): ?JsonResponse {
+            if (! $request->expectsJson()) {
+                return null;
+            }
+
+            return new JsonResponse([
+                'message' => $e->getMessage(),
+                'errors' => $e->errors(),
+                'code' => $e instanceof HasErrorCode ? $e->errorCode() : 'validation_failed',
+            ], $e->status);
         });
     })->create();

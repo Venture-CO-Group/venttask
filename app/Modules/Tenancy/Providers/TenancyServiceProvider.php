@@ -4,12 +4,45 @@ declare(strict_types=1);
 
 namespace App\Modules\Tenancy\Providers;
 
+use App\Modules\Tenancy\Database\Rls;
+use App\Modules\Tenancy\Domain\Contracts\MembershipMirror;
+use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
+use App\Modules\Tenancy\Infrastructure\DirectoryMembershipMirror;
+use App\Modules\Tenancy\Infrastructure\PostgresWorkspaceScope;
+use Closure;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Database\Schema\Builder;
 use Illuminate\Support\ServiceProvider;
 
 class TenancyServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        $this->app->bind(WorkspaceScope::class, fn ($app): WorkspaceScope => new PostgresWorkspaceScope($app['db']->connection()));
+        $this->app->bind(MembershipMirror::class, DirectoryMembershipMirror::class);
+    }
+
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
+
+        if (! $this->app->routesAreCached()) {
+            $this->loadRoutesFrom(__DIR__.'/../Routes/web.php');
+        }
+
+        /*
+         * Schema::workspaceTable('projects', fn (Blueprint $t) => …): the only way to create a
+         * tenant table — workspace_id + FK + index + the RLS policy (ADR-0002).
+         */
+        Builder::macro('workspaceTable', function (string $table, Closure $callback): void {
+            /** @var Builder $this */
+            $this->create($table, function (Blueprint $blueprint) use ($callback): void {
+                $blueprint->foreignUlid('workspace_id')->constrained('workspaces')->cascadeOnDelete();
+                $blueprint->index('workspace_id');
+                $callback($blueprint);
+            });
+
+            Rls::enable($this->getConnection(), $table);
+        });
     }
 }

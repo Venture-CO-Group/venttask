@@ -36,5 +36,27 @@
     "taskDeleted": "Task deleted",
     "tasksMoved": "{count, plural, one {# task moved} other {# tasks moved}}",
     "saveFailed": "Could not save. Your change was rolled back."
+  },
+  "workspace": {
+    "create": {
+      "title": "Create a workspace",
+      "name": "Workspace name",
+      "submit": "Create workspace",
+      "intro": "A workspace holds your team’s projects and tasks."
+    },
+    "home": {
+      "title": "{name}",
+      "yourRole": "Your role: {role}"
+    },
+    "role": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "member": "Member",
+      "guest": "Guest"
+    }
+  },
+  "errors": {
+    "workspace_limit_reached": "You can create at most {max} free workspaces.",
+    "validation_failed": "Please check the highlighted fields."
   }
 }

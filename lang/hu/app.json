@@ -36,5 +36,27 @@
     "taskDeleted": "Feladat törölve",
     "tasksMoved": "{count, plural, one {# feladat áthelyezve} other {# feladat áthelyezve}}",
     "saveFailed": "Nem sikerült menteni. A módosítás visszaállt."
+  },
+  "workspace": {
+    "create": {
+      "title": "Workspace létrehozása",
+      "name": "A workspace neve",
+      "submit": "Workspace létrehozása",
+      "intro": "A workspace a csapatod projektjeit és feladatait fogja össze."
+    },
+    "home": {
+      "title": "{name}",
+      "yourRole": "A szereped: {role}"
+    },
+    "role": {
+      "owner": "Tulajdonos",
+      "admin": "Admin",
+      "member": "Tag",
+      "guest": "Vendég"
+    }
+  },
+  "errors": {
+    "workspace_limit_reached": "Legfeljebb {max} ingyenes workspace-t hozhatsz létre.",
+    "validation_failed": "Ellenőrizd a megjelölt mezőket."
   }
 }

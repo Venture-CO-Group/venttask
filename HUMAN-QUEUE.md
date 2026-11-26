@@ -6,7 +6,7 @@ hitelesítő adathoz ütközik — és nem kerüli meg.
 | # | Tétel | Blokkol | Állapot |
 |---|---|---|---|
 | H1 | 2–3 valódi Asana-export (CSV **és** JSON) → `docs/fixtures/asana/` (személyes adat kitakarva) | M0.1, M4 | nyitott |
-| H2 | ventSSO: `venttask` OIDC kliens (dev + prod redirect URI), szervezeti API állapota (létrehozás, meghívó, `membership.changed`, `locale` claim) | M0.3, M3.1 | nyitott |
+| H2 | ventSSO: `venttask` OIDC kliens (dev + prod redirect URI), szervezeti API állapota (létrehozás, meghívó, `membership.changed`, `locale` claim) | M0.3, M3.1 | nyitott — az M0.3 Fake-kel kész; amíg nincs OIDC kliens, a helyi böngészős belépés nem megy végig (a tesztek Socialite-mockkal futnak). A `VentSsoIdentityDirectory` végpontjai feltételezettek, élesítés előtt egyeztetendők. Eltérés a spec 5.1-től: a szerepet most az org API-ból tükrözzük (belépéskor + 5 percenként), nem a `resource_access.venttask.roles` claimből; a `membership.changed` webhook M3.1 |
 | H3 | Wasabi bucket `venttask-dev` / `venttask-prod`, CORS, kulcspár | M2.2 | nyitott |
 | H4 | ventMail: ventTask-sablonok öt nyelven, API-kulcs, `VENTMAIL_LIVE` | M2.4 | nyitott |
 | H5 | DE / RU / ES szövegek anyanyelvi lektorálása | M5 előtt | nyitott |
@@ -18,6 +18,7 @@ hitelesítő adathoz ütközik — és nem kerüli meg.
 | H11 | `socialite-ventsso` és `@venture/*` csomagok elérése (GitHub-jogosultság a Mac minin) | bootstrap | kész helyben (2026-11-25): a socialite-ventsso publikus; a `@venture-co-group/design` + `ui` a GitHub Packagesből `gh auth token`-nel települ |
 | H12 | CI-olvasás a privát npm-csomagokra: GitHub → Packages → `design` és `ui` → *Package settings* → *Manage Actions access* → **Add repository: `venttask`, Read**. Enélkül a CI `npm ci` lépése 403 | M0.2 CI zöld, GHCR image | kész (2026-11-25, Tamás) |
 | H13 | Éles topológia: mi ül a Caddy előtt (LB / tunnel)? Ha van, a Caddyben `trusted_proxies` + `php_fastcgi { env REMOTE_ADDR {client_ip} }`, és élőben ellenőrizni, hogy a throttle a valódi kliensre kulcsol | éles deploy | nyitott |
+| H14 | Döntés megerősítése: ventSSO-kiesésnél az utolsó tagság-tükör legfeljebb 60 percig szolgál (utána 503, `venttask.tenancy.membership_max_staleness_seconds`); szinkron 5 percenként. Rendelkezésre állás vs. visszavonás késése | M0.3 (beállítva, módosítható) | megerősítésre vár |
 
 ## Szabály
 

@@ -30,6 +30,14 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // ventSSO OIDC login (venture/socialite-ventsso). Public PKCE client: the secret may stay empty.
+    'ventsso' => [
+        'client_id' => env('VENTSSO_CLIENT_ID', 'venttask'),
+        'client_secret' => env('VENTSSO_CLIENT_SECRET', ''),
+        'redirect' => env('VENTSSO_REDIRECT_URI'),
+        'base_url' => env('VENTSSO_BASE_URL', 'https://sso.ventureco.app'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

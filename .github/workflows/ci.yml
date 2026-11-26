@@ -89,8 +89,10 @@ jobs:
         run: npx vue-tsc --noEmit
       - name: Vitest
         run: npx vitest run
-      - name: Migrate (owner role)
-        run: php artisan migrate --database=pgsql_owner --force
+      - name: Migrate the test database (owner role)
+        env:
+          DB_DATABASE: venttask_test
+        run: php artisan migrate:fresh --database=pgsql_owner --force
       - name: Pest (architecture, unit, feature, contract, modules)
         run: vendor/bin/pest --parallel
 

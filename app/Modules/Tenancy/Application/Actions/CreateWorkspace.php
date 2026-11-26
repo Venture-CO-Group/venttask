@@ -1,0 +1,57 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Tenancy\Application\Actions;
+
+use App\Modules\Accounts\Domain\Contracts\IdentityDirectory;
+use App\Modules\Tenancy\Domain\Contracts\MembershipMirror;
+use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
+use App\Modules\Tenancy\Domain\Membership;
+use App\Modules\Tenancy\Domain\WorkspaceContext;
+use App\Modules\Tenancy\Domain\WorkspaceLimitReached;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Support\Facades\Log;
+use RuntimeException;
+
+/** A workspace is a ventSSO organisation: ventSSO creates it, ventTask mirrors it. */
+final class CreateWorkspace
+{
+    public function __construct(
+        private readonly IdentityDirectory $directory,
+        private readonly MembershipMirror $mirror,
+        private readonly WorkspaceScope $scope,
+        private readonly ConnectionInterface $db,
+    ) {}
+
+    public function handle(string $sub, string $name, string $locale): Membership
+    {
+        return $this->db->transaction(function () use ($sub, $name, $locale): Membership {
+            // Serialises concurrent creations by the same account so the cap cannot be raced.
+            $this->db->select('select pg_advisory_xact_lock(hashtext(?))', ['venttask:create-workspace:'.$sub]);
+
+            $created = (int) $this->db->selectOne('select venttask_free_workspaces_created_by(?) as c', [$sub])->c;
+            if ($created >= WorkspaceLimitReached::FREE_WORKSPACES_PER_ACCOUNT) {
+                throw WorkspaceLimitReached::make();
+            }
+
+            $orgId = $this->directory->createOrganization($sub, $name, $locale);
+            // TODO M0.6: audit entry (workspace.created). If the mirror below fails, the organisation
+            // stays in ventSSO without created_by_sub here; log it so it can be reconciled.
+            Log::info('workspace_organisation_created', ['event' => 'workspace_organisation_created', 'org_id' => $orgId]);
+
+            foreach ($this->mirror->syncFor($sub) as $membership) {
+                if ($membership->orgId === $orgId) {
+                    $this->scope->run(WorkspaceContext::scoped($sub, $membership->workspaceId, $membership->role), function () use ($membership, $sub, $locale): void {
+                        $this->db->table('workspaces')->where('id', $membership->workspaceId)
+                            ->update(['created_by_sub' => $sub, 'default_locale' => $locale]);
+                    });
+
+                    return $membership;
+                }
+            }
+
+            throw new RuntimeException('The new organisation was not mirrored as a workspace.');
+        });
+    }
+}

@@ -65,6 +65,14 @@ return [
         'wasabi' => null,
     ],
 
+    'tenancy' => [
+        // A membership revoked in ventSSO stops working within this window, without a new sign-in.
+        'membership_resync_seconds' => 300,
+        // While ventSSO is unreachable the last mirror keeps serving, but never longer than this
+        // after the last successful sync: then scoped requests answer 503 (HUMAN-QUEUE H14).
+        'membership_max_staleness_seconds' => 3600,
+    ],
+
     'ops' => [
         // Bearer token for /up/integrations until ventSSO login lands (M0.3). Empty = always 401.
         'integrations_token' => env('UP_INTEGRATIONS_TOKEN'),

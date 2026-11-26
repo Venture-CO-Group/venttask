@@ -17,6 +17,12 @@ foreach ($modules as $from) {
                 "App\\Modules\\{$to}\\Http",
                 "App\\Modules\\{$to}\\Application\\Actions",
                 "App\\Modules\\{$to}\\Database",
+                // Eloquent models are internal too: other modules read through Application\Queries.
+                "App\\Modules\\{$to}\\Domain\\Models",
             ]);
     }
 }
+
+arch('only Tenancy turns a sub into a workspace context (the lookups bypass RLS by design)')
+    ->expect('App\\Modules\\Tenancy\\Application\\Queries\\WorkspaceContextResolver')
+    ->toOnlyBeUsedIn('App\\Modules\\Tenancy');
