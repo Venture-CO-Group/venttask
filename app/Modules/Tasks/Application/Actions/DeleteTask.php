@@ -20,6 +20,16 @@ final class DeleteTask
     public function handle(WorkspaceContext $context, string $taskId): IssuedUndo
     {
         return $this->writes->db->transaction(function () use ($context, $taskId): IssuedUndo {
+            $batch = $this->trash($context, $taskId);
+
+            return $this->undo->issue(RestoreTask::class, ['task_id' => $taskId, 'batch' => $batch]);
+        });
+    }
+
+    /** Moves the task and its live subtasks to the trash; returns the deletion batch (no Undo of its own). */
+    public function trash(WorkspaceContext $context, string $taskId): string
+    {
+        return $this->writes->db->transaction(function () use ($context, $taskId): string {
             [$task, $role] = $this->writes->find($context, $taskId);
             $this->writes->requireEdit($role);
 
@@ -38,7 +48,7 @@ final class DeleteTask
 
             $this->writes->record($context, 'deleted', $task->id, ['title' => $task->title], ['batch' => $batch, 'with_subtasks' => $count - 1]);
 
-            return $this->undo->issue(RestoreTask::class, ['task_id' => $task->id, 'batch' => $batch]);
+            return $batch;
         });
     }
 }

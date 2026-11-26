@@ -6,6 +6,7 @@ namespace App\Modules\Tasks\Http\Controllers;
 
 use App\Modules\Platform\Domain\IfMatchRequired;
 use App\Modules\Platform\Domain\ResourceNotFound;
+use App\Modules\Tasks\Application\Actions\BulkTasks;
 use App\Modules\Tasks\Application\Actions\CreateTask;
 use App\Modules\Tasks\Application\Actions\DeleteTask;
 use App\Modules\Tasks\Application\Actions\PlaceTask;
@@ -15,6 +16,7 @@ use App\Modules\Tasks\Application\Queries\Subtasks;
 use App\Modules\Tasks\Application\Queries\TaskAccess;
 use App\Modules\Tasks\Application\Queries\TaskView;
 use App\Modules\Tasks\Domain\Models\Task;
+use App\Modules\Tasks\Http\Requests\BulkTaskRequest;
 use App\Modules\Tasks\Http\Requests\PlaceTaskRequest;
 use App\Modules\Tasks\Http\Requests\TaskRequest;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
@@ -31,6 +33,19 @@ final class TaskController
     public function store(TaskRequest $request, WorkspaceContext $context, CreateTask $create): JsonResponse
     {
         return $this->respond($context, $create->handle($context, $request->taskData()), 201);
+    }
+
+    public function bulk(BulkTaskRequest $request, WorkspaceContext $context, BulkTasks $bulk): JsonResponse
+    {
+        /** @var list<string> $ids */
+        $ids = $request->validated('task_ids');
+        $result = $bulk->handle($context, (string) $request->validated('action'), $ids, $request->value());
+
+        return new JsonResponse([
+            'data' => ['count' => $result['count']],
+            'undo_token' => $result['undo']->token,
+            'undo_expires_at' => $result['undo']->expiresAt->format(DATE_ATOM),
+        ]);
     }
 
     public function show(string $slug, string $task, WorkspaceContext $context): JsonResponse

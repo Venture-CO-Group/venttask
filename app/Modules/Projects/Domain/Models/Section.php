@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $name
  * @property string $position
  * @property bool $is_done_column
+ * @property int|null $wip_limit
  */
 final class Section extends Model
 {
@@ -21,5 +22,5 @@ final class Section extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['is_done_column' => 'boolean'];
+    protected $casts = ['is_done_column' => 'boolean', 'wip_limit' => 'integer'];
 }

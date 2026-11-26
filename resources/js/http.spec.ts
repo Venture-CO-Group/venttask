@@ -7,7 +7,7 @@ describe('postJson', () => {
   it('sends the CSRF token only to a same-origin path', async () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
-    await expect(postJson('https://evil.example/x')).rejects.toThrow('same-origin')
+    await expect(postJson('https://evil.example/x')).rejects.toThrow('same-origin path')
     await expect(postJson('//evil.example/x')).rejects.toThrow('same-origin')
     expect(fetchMock).not.toHaveBeenCalled()
   })
@@ -24,6 +24,6 @@ describe('postJson', () => {
 
   it('throws HttpError with the API error code', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{"message":"x","code":"undo_expired"}', { status: 410 })))
-    await expect(postJson('/api/v1/undo/t')).rejects.toEqual(new HttpError(410, 'undo_expired'))
+    await expect(postJson('/api/v1/undo/t')).rejects.toMatchObject({ status: 410, code: 'undo_expired', body: { message: 'x', code: 'undo_expired' } })
   })
 })

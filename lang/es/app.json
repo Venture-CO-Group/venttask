@@ -12,7 +12,8 @@
     "members": "Miembros",
     "import": "Importar",
     "settings": "Ajustes",
-    "workspaceCount": "{count, plural, one {# espacio de trabajo} other {# espacios de trabajo}}"
+    "workspaceCount": "{count, plural, one {# espacio de trabajo} other {# espacios de trabajo}}",
+    "openTasks": "{count, plural, one {# tarea abierta} other {# tareas abiertas}}"
   },
   "myDay": {
     "greeting": "Buenas noches, {name}",
@@ -39,7 +40,8 @@
     "saveFailed": "No se pudo guardar. Tu cambio se deshizo.",
     "undoExpired": "Ya no se puede deshacer. El cambio se mantiene.",
     "undoFailed": "No se pudo deshacer. Comprueba tu conexión e inténtalo de nuevo.",
-    "sessionExpired": "Tu sesión ha caducado. Recarga la página para continuar."
+    "sessionExpired": "Tu sesión ha caducado. Recarga la página para continuar.",
+    "undoConflict": "No se puede deshacer: alguien cambió estas tareas mientras tanto. No se cambió nada."
   },
   "workspace": {
     "create": {
@@ -125,5 +127,134 @@
       "grant1": "Revisar los requisitos",
       "grant2": "Preparar el presupuesto"
     }
+  },
+  "project": {
+    "toast": {
+      "loadFailed": "No se pudieron cargar las tareas. Recarga la página.",
+      "conflict": "Otra persona cambió esta tarea. Ves la versión más reciente.",
+      "bulkChanged": "{count, plural, one {# tarea cambiada} other {# tareas cambiadas}}",
+      "sectionDeleted": "Sección eliminada",
+      "sectionNotEmpty": "Primero saca las tareas de esta sección.",
+      "prefsFailed": "No se pudo guardar la configuración de la vista.",
+      "membersFailed": "No se pudieron cargar las personas de este espacio de trabajo."
+    },
+    "views": {
+      "label": "Vistas",
+      "list": "Lista",
+      "board": "Tablero",
+      "calendar": "Calendario"
+    },
+    "chips": {
+      "mine": "Solo mías",
+      "week": "Esta semana",
+      "overdue": "Vencidas"
+    },
+    "filter": {
+      "title": "Filtro",
+      "clear": "Quitar todo",
+      "assignee": "Responsable",
+      "status": "Estado",
+      "status_all": "Todas las tareas",
+      "status_open": "Tareas abiertas",
+      "status_done": "Tareas completadas",
+      "match": "{shown} de {total} tareas coinciden",
+      "saved": "Guardado por persona y por proyecto"
+    },
+    "sort": {
+      "title": "Ordenar",
+      "position": "Orden manual",
+      "due_asc": "Fecha límite, primero la más cercana",
+      "due_desc": "Fecha límite, primero la más lejana",
+      "priority_asc": "Prioridad, primero la más baja",
+      "priority_desc": "Prioridad, primero la más alta",
+      "title_asc": "Título, A–Z",
+      "title_desc": "Título, Z–A",
+      "created_asc": "Creación, primero las antiguas",
+      "created_desc": "Creación, primero las nuevas"
+    },
+    "group": {
+      "title": "Agrupar",
+      "section": "Por sección",
+      "assignee": "Por responsable",
+      "priority": "Por prioridad",
+      "due": "Por fecha límite"
+    },
+    "column": {
+      "task": "Tarea",
+      "due": "Vence",
+      "priority": "Prioridad",
+      "assignee": "Responsable"
+    },
+    "columnMenu": {
+      "label": "Opciones de {section}",
+      "rename": "Renombrar sección",
+      "markDone": "Marcar como columna «hecho»",
+      "unmarkDone": "Quitar la marca «hecho»",
+      "wip": "Fijar límite WIP",
+      "moveLeft": "Mover a la izquierda",
+      "moveRight": "Mover a la derecha",
+      "completeAll": "Completar todas las tareas",
+      "delete": "Eliminar sección"
+    },
+    "wip": {
+      "badge": "Límite WIP {limit} · {count} tareas abiertas",
+      "over": "Por encima del límite WIP de {limit}",
+      "input": "Límite WIP (vacío para ninguno)",
+      "hint": "Solo una señal: por encima del límite el contador se vuelve ámbar; nada se bloquea."
+    },
+    "assignee": {
+      "is": "Responsable: {name}",
+      "none": "Sin responsable",
+      "pick": "Responsable de {title}"
+    },
+    "due": {
+      "today": "Hoy",
+      "none": "Sin fecha límite",
+      "pick": "Fecha límite de {title}",
+      "clear": "Quitar fecha límite"
+    },
+    "dueBucket": {
+      "overdue": "Vencidas",
+      "today": "Hoy",
+      "later": "Más tarde",
+      "none": "Sin fecha límite"
+    },
+    "priority": {
+      "none": "Sin prioridad",
+      "low": "Baja",
+      "medium": "Media",
+      "high": "Alta",
+      "urgent": "Urgente",
+      "pick": "Prioridad de {title}"
+    },
+    "bulk": {
+      "label": "Tareas seleccionadas",
+      "selected": "{count} seleccionadas",
+      "assign": "Asignar",
+      "due": "Fecha límite",
+      "move": "Mover",
+      "priority": "Prioridad",
+      "complete": "Completar",
+      "delete": "Eliminar",
+      "clear": "Quitar selección"
+    },
+    "addTask": "Añadir tarea",
+    "addTaskPlaceholder": "Nombre de la tarea y Enter",
+    "addTaskIn": "Añadir una tarea a {section}",
+    "addSection": "Añadir sección",
+    "newTask": "Nueva tarea",
+    "untitled": "Nueva tarea",
+    "noSection": "Sin sección",
+    "complete": "Completar {title}",
+    "select": "Seleccionar {title}",
+    "rename": "Renombrar {title}",
+    "subtasks": "{done} de {total} subtareas hechas",
+    "doneHint": "Marca las tareas como completadas",
+    "moved": "Movida a {section}, posición {position} de {total}",
+    "progress": "{done} de {total} hechas",
+    "loading": "Cargando tareas…",
+    "save": "Guardar",
+    "manualOrderOnly": "Mover con el teclado solo funciona en orden manual, agrupado por sección.",
+    "keyboardHint": "Usa ⌘ o Ctrl con las flechas para mover una tarea: arriba y abajo dentro de su sección, a izquierda y derecha a la sección vecina."
   }
 }

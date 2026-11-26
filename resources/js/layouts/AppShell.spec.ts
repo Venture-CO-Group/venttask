@@ -51,7 +51,7 @@ enableAutoUnmount(afterEach)
 
 beforeEach(() => {
   vi.spyOn(navigator, 'platform', 'get').mockReturnValue('Linux x86_64')
-  shell.value = { user: { name: 'Ada Lovelace' }, workspaces: [alpha, bravo] }
+  shell.value = { user: { sub: 'sub-ada', name: 'Ada Lovelace' }, workspaces: [alpha, bravo] }
   setViewport(1440)
   useToast().clear()
 })

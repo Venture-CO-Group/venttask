@@ -7,7 +7,7 @@ const titles = vi.hoisted((): string[] => [])
 vi.mock('@inertiajs/vue3', async (original) => ({
   ...(await original<typeof import('@inertiajs/vue3')>()),
   // The shell reads the shared `shell` prop; its user content is listed in userContent below.
-  usePage: () => ({ props: { shell: { user: { name: 'Ada' }, workspaces: [{ id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' }] } } }),
+  usePage: () => ({ props: { shell: { user: { sub: 'sub-ada', name: 'Ada' }, workspaces: [{ id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' }] } } }),
   // <Head> needs a running Inertia app: record its title so it is checked like any other text.
   Head: (await import('vue')).defineComponent({
     props: { title: { type: String, default: '' } },
@@ -30,6 +30,11 @@ const fixtures: Record<string, Record<string, unknown>> = {
   MyDay: { name: 'Ada', done: 2, total: 5 },
   'Workspace/Home': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
   'Workspace/Create': {},
+  'Project/Show': {
+    workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' },
+    project: { id: '01P', name: 'Alpha', color: null, icon: null, visibility: 'workspace', default_view: 'list', archived: false, role: 'admin', version: 1 },
+    view: 'list',
+  },
 }
 
 const pages: [string, Component, Record<string, unknown>][] = Object.entries(modules).map(([path, module]) => {

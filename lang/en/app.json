@@ -12,7 +12,8 @@
     "members": "Members",
     "import": "Import",
     "settings": "Settings",
-    "workspaceCount": "{count, plural, one {# workspace} other {# workspaces}}"
+    "workspaceCount": "{count, plural, one {# workspace} other {# workspaces}}",
+    "openTasks": "{count, plural, one {# open task} other {# open tasks}}"
   },
   "myDay": {
     "greeting": "Good evening, {name}",
@@ -39,7 +40,8 @@
     "saveFailed": "Could not save. Your change was rolled back.",
     "undoExpired": "Too late to undo. The change is kept.",
     "undoFailed": "Could not undo. Check your connection and try again.",
-    "sessionExpired": "Your session expired. Reload the page to continue."
+    "sessionExpired": "Your session expired. Reload the page to continue.",
+    "undoConflict": "Could not undo: someone changed these tasks in the meantime. Nothing was changed."
   },
   "workspace": {
     "create": {
@@ -125,5 +127,134 @@
       "grant1": "Check the eligibility criteria",
       "grant2": "Prepare the budget"
     }
+  },
+  "project": {
+    "toast": {
+      "loadFailed": "Could not load the tasks. Reload the page to try again.",
+      "conflict": "Someone else changed this task. You see the latest version.",
+      "bulkChanged": "{count, plural, one {# task changed} other {# tasks changed}}",
+      "sectionDeleted": "Section deleted",
+      "sectionNotEmpty": "Move the tasks out of this section first.",
+      "prefsFailed": "Could not save your view settings.",
+      "membersFailed": "Could not load the people of this workspace."
+    },
+    "views": {
+      "label": "Views",
+      "list": "List",
+      "board": "Board",
+      "calendar": "Calendar"
+    },
+    "chips": {
+      "mine": "Only mine",
+      "week": "This week",
+      "overdue": "Overdue"
+    },
+    "filter": {
+      "title": "Filter",
+      "clear": "Clear all",
+      "assignee": "Assignee",
+      "status": "Status",
+      "status_all": "All tasks",
+      "status_open": "Open tasks",
+      "status_done": "Completed tasks",
+      "match": "{shown} of {total} tasks match",
+      "saved": "Saved per person, per project"
+    },
+    "sort": {
+      "title": "Sort",
+      "position": "Manual order",
+      "due_asc": "Due date, earliest first",
+      "due_desc": "Due date, latest first",
+      "priority_asc": "Priority, lowest first",
+      "priority_desc": "Priority, highest first",
+      "title_asc": "Title, A to Z",
+      "title_desc": "Title, Z to A",
+      "created_asc": "Created, oldest first",
+      "created_desc": "Created, newest first"
+    },
+    "group": {
+      "title": "Group",
+      "section": "By section",
+      "assignee": "By assignee",
+      "priority": "By priority",
+      "due": "By due date"
+    },
+    "column": {
+      "task": "Task",
+      "due": "Due",
+      "priority": "Priority",
+      "assignee": "Assignee"
+    },
+    "columnMenu": {
+      "label": "Options for {section}",
+      "rename": "Rename section",
+      "markDone": "Mark as \"done\" column",
+      "unmarkDone": "Unmark \"done\" column",
+      "wip": "Set WIP limit",
+      "moveLeft": "Move left",
+      "moveRight": "Move right",
+      "completeAll": "Complete all tasks",
+      "delete": "Delete section"
+    },
+    "wip": {
+      "badge": "WIP limit {limit} · {count} open tasks",
+      "over": "Over the WIP limit of {limit}",
+      "input": "WIP limit (empty for none)",
+      "hint": "Only a signal: the count turns amber above the limit; nothing is blocked."
+    },
+    "assignee": {
+      "is": "Assigned to {name}",
+      "none": "Unassigned",
+      "pick": "Assignee of {title}"
+    },
+    "due": {
+      "today": "Today",
+      "none": "No due date",
+      "pick": "Due date of {title}",
+      "clear": "Remove due date"
+    },
+    "dueBucket": {
+      "overdue": "Overdue",
+      "today": "Today",
+      "later": "Later",
+      "none": "No due date"
+    },
+    "priority": {
+      "none": "No priority",
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "urgent": "Urgent",
+      "pick": "Priority of {title}"
+    },
+    "bulk": {
+      "label": "Selected tasks",
+      "selected": "{count} selected",
+      "assign": "Assign",
+      "due": "Due date",
+      "move": "Move",
+      "priority": "Priority",
+      "complete": "Complete",
+      "delete": "Delete",
+      "clear": "Clear selection"
+    },
+    "addTask": "Add task",
+    "addTaskPlaceholder": "Task name, then Enter",
+    "addTaskIn": "Add a task to {section}",
+    "addSection": "Add section",
+    "newTask": "New task",
+    "untitled": "New task",
+    "noSection": "No section",
+    "complete": "Complete {title}",
+    "select": "Select {title}",
+    "rename": "Rename {title}",
+    "subtasks": "{done} of {total} subtasks done",
+    "doneHint": "Marks tasks complete",
+    "moved": "Moved to {section}, position {position} of {total}",
+    "progress": "{done} of {total} done",
+    "loading": "Loading tasks…",
+    "save": "Save",
+    "manualOrderOnly": "Keyboard moves work in manual order, grouped by section.",
+    "keyboardHint": "Use ⌘ or Ctrl with the arrow keys to move a task: up and down within its section, left and right to the neighbouring section."
   }
 }

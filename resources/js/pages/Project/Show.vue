@@ -1,0 +1,533 @@
+<script setup lang="ts">
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { Head, Link, usePage } from '@inertiajs/vue3'
+import { VtButton, VtChip, VtIcon, VtInput, VtMenu, VtModal, VtPopover, VtSelect, useToast, type VtMenuItem } from '@venture-co-group/ui'
+import { useI18n, PSEUDO_LOCALE } from '@/i18n'
+import { defaultWeekStart } from '@/i18n/format'
+import { HttpError } from '@/http'
+import { useUndo } from '@/composables/useUndo'
+import AppShell from '@/layouts/AppShell.vue'
+import TaskList from '@/project/TaskList.vue'
+import TaskBoard from '@/project/TaskBoard.vue'
+import BulkBar from '@/project/BulkBar.vue'
+import { projectApi } from '@/project/api'
+import { todayIn } from '@/project/dates'
+import { useProjectBoard } from '@/project/useProjectBoard'
+import { filterTasks, groupTasks, sortTasks, type TaskGroup } from '@/project/view'
+import { canEdit as roleCanEdit, type Member, type ProjectSummary, type ViewPreferences } from '@/project/types'
+import type { ShellProps, WorkspaceItem } from '@/shell'
+
+/**
+ * A project's List and Board (M1.2; Figma 113:1488, 113:2009, 113:2662, 113:3350). The data comes
+ * from /api/v1; every change is optimistic (useProjectBoard). Filter / sort / group / collapsed
+ * sections / board scroll are saved per person and per project.
+ */
+const props = defineProps<{ workspace: WorkspaceItem; project: ProjectSummary; view: 'list' | 'board' }>()
+const { t, locale: displayLocale } = useI18n()
+const { toast } = useToast()
+const undo = useUndo()
+const page = usePage<{ shell: ShellProps | null; preferences: { weekStart: 0 | 1 | null; timezone: string } | null }>()
+
+const locale = computed(() => (displayLocale.value === PSEUDO_LOCALE ? 'en' : displayLocale.value))
+const me = computed(() => page.props.shell?.user.sub ?? '')
+const timeZone = computed(() => page.props.preferences?.timezone)
+const today = computed(() => todayIn(timeZone.value))
+const weekStart = computed(() => page.props.preferences?.weekStart ?? defaultWeekStart(locale.value))
+
+const api = projectApi(props.workspace.slug)
+const board = useProjectBoard(props.project.id, api)
+const members = ref<Member[]>([])
+const editable = computed(() => roleCanEdit(board.role.value))
+const manageable = computed(() => board.role.value === 'admin')
+
+// ---- preferences ---------------------------------------------------------------------------
+const prefs = ref<ViewPreferences>({})
+let saveTimer: ReturnType<typeof setTimeout> | undefined
+// Only a person's own change is saved: never before the saved settings arrived (a failed load
+// must not overwrite them with defaults), and never the defaults themselves.
+let lastSaved: string | null = null
+watch(prefs, (value) => {
+  if (lastSaved === null || JSON.stringify(value) === lastSaved) return
+  clearTimeout(saveTimer)
+  saveTimer = setTimeout(async () => {
+    try {
+      await api.savePreferences(props.project.id, value)
+      lastSaved = JSON.stringify(value)
+    } catch {
+      toast({ variant: 'error', title: t('project.toast.prefsFailed') })
+    }
+  }, 500)
+}, { deep: true })
+
+onMounted(async () => {
+  const [, , loaded] = await Promise.all([
+    board.load(),
+    api.members().then((r) => (members.value = r.data)).catch(() => toast({ variant: 'error', title: t('project.toast.membersFailed') })),
+    api.preferences(props.project.id).then((r) => r.data).catch(() => null),
+  ])
+  if (loaded === null) return // settings unknown: show defaults, save nothing
+  // "Done" starts collapsed in the list until the person decides (UI/UX 5.3) — a default, not saved.
+  const initial = loaded.collapsed === undefined ? { ...loaded, collapsed: board.sections.value.filter((s) => s.is_done_column).map((s) => s.id) } : loaded
+  lastSaved = JSON.stringify(initial)
+  prefs.value = initial
+  await nextTick()
+  if (props.view === 'board' && initial.board_scroll) boardRef.value?.scroller?.scrollTo({ left: initial.board_scroll })
+})
+
+// UI/UX 5.4: the board remembers where it was scrolled.
+let scrollTimer: ReturnType<typeof setTimeout> | undefined
+function onBoardScroll(left: number) {
+  clearTimeout(scrollTimer)
+  scrollTimer = setTimeout(() => (prefs.value = { ...prefs.value, board_scroll: Math.round(left) }), 400)
+}
+
+const filter = computed(() => prefs.value.filter ?? {})
+function setFilter(patch: NonNullable<ViewPreferences['filter']>) {
+  prefs.value = { ...prefs.value, filter: { ...filter.value, ...patch } }
+}
+const visibleTasks = computed(() => sortTasks(filterTasks(board.tasks.value, filter.value, me.value, today.value, weekStart.value, timeZone.value), prefs.value.sort, locale.value, timeZone.value))
+const groups = computed<TaskGroup[]>(() => groupTasks(visibleTasks.value, board.sections.value, props.view === 'board' ? 'section' : (prefs.value.group ?? 'section'), today.value, timeZone.value))
+const doneCount = computed(() => board.tasks.value.filter((x) => x.completed).length)
+
+const groupLabel = (group: TaskGroup): string => {
+  if (group.section) return group.section.name
+  const by = prefs.value.group ?? 'section'
+  if (group.key === 'none') return by === 'assignee' ? t('project.assignee.none') : by === 'due' ? t('project.dueBucket.none') : by === 'priority' ? t('project.priority.none') : t('project.noSection')
+  if (by === 'assignee') return members.value.find((m) => m.sub === group.key)?.name ?? group.key
+  if (by === 'priority') return t(`project.priority.${group.key}`)
+  return t(`project.dueBucket.${group.key}`)
+}
+
+const sortItems = computed<VtMenuItem[]>(() =>
+  (['position', 'due', 'priority', 'title', 'created'] as const).flatMap((field) =>
+    field === 'position' ? [{ key: 'position:asc', label: t('project.sort.position') }]
+    : (['asc', 'desc'] as const).map((dir) => ({ key: `${field}:${dir}`, label: t(`project.sort.${field}_${dir}`) })),
+  ),
+)
+const groupItems = computed<VtMenuItem[]>(() => (['section', 'assignee', 'priority', 'due'] as const).map((g) => ({ key: g, label: t(`project.group.${g}`) })))
+const statusOptions = computed(() => (['all', 'open', 'done'] as const).map((s) => ({ value: s, label: t(`project.filter.status_${s}`) })))
+const filterOpen = ref(false)
+function toggleAssignee(sub: string, event: Event) {
+  const on = (event.target as HTMLInputElement).checked
+  const current = filter.value.assignees ?? []
+  setFilter({ assignees: on ? [...current, sub] : current.filter((s) => s !== sub) })
+}
+const activeFilters = computed(() => [filter.value.mine, filter.value.week, filter.value.overdue, (filter.value.assignees?.length ?? 0) > 0, filter.value.status && filter.value.status !== 'all'].filter(Boolean).length)
+
+// ---- selection ------------------------------------------------------------------------------
+const selected = ref<string[]>([])
+let anchor: string | null = null
+// A filter change narrows the selection to what is still on screen: a bulk delete never reaches hidden tasks.
+watch(visibleTasks, (tasks) => {
+  const shown = new Set(tasks.map((x) => x.id))
+  if (selected.value.some((id) => !shown.has(id))) selected.value = selected.value.filter((id) => shown.has(id))
+})
+function select(id: string, mode: 'toggle' | 'range' | 'only') {
+  const order = groups.value.flatMap((g) => g.tasks.map((x) => x.id))
+  if (mode === 'range' && anchor) {
+    const [a, b] = [order.indexOf(anchor), order.indexOf(id)].sort((x, y) => x - y)
+    selected.value = Array.from(new Set([...selected.value, ...order.slice(a, b + 1)]))
+  } else if (mode === 'toggle') {
+    selected.value = selected.value.includes(id) ? selected.value.filter((x) => x !== id) : [...selected.value, id]
+    anchor = id
+  } else {
+    selected.value = [id]
+    anchor = id
+  }
+}
+async function runBulk(action: string, value?: Record<string, unknown>) {
+  const ids = [...selected.value]
+  selected.value = []
+  await board.bulk(action, ids, action === 'move' ? { project_id: props.project.id, ...value } : value)
+}
+
+// ---- moves (drag and keyboard) ---------------------------------------------------------------
+const announcement = ref('')
+const listRef = ref<InstanceType<typeof TaskList>>()
+const boardRef = ref<InstanceType<typeof TaskBoard>>()
+
+async function announce(text: string) {
+  // Cleared first, so the same sentence twice is read twice.
+  announcement.value = ''
+  await nextTick()
+  announcement.value = text
+}
+
+async function moveTo(id: string, sectionId: string | null, at: { afterId?: string | null; beforeId?: string | null }) {
+  const ok = await board.move(id, sectionId, at)
+  if (!ok) return
+  // The place as the person sees it (filters applied), read out (UI/UX 9): "Moved to Review, position 1 of 3".
+  const column = groups.value.find((g) => g.key === sectionId)?.tasks ?? board.ordered(sectionId)
+  const section = board.sections.value.find((s) => s.id === sectionId)?.name ?? t('project.noSection')
+  await announce(t('project.moved', { section, position: column.findIndex((x) => x.id === id) + 1, total: column.length }))
+}
+
+/** Manual order shows positions as they are: only then does a keyboard move mean what it shows. */
+const manualOrder = computed(() => (!prefs.value.sort || prefs.value.sort.field === 'position') && (props.view === 'board' || (prefs.value.group ?? 'section') === 'section'))
+
+async function moveKey(id: string, direction: 'up' | 'down' | 'prev' | 'next') {
+  const task = board.task(id)
+  if (!task) return
+  if (!manualOrder.value) {
+    await announce(t('project.manualOrderOnly'))
+    toast({ variant: 'info', title: t('project.manualOrderOnly') })
+    return
+  }
+  const sectionIds = board.sections.value.map((s) => s.id)
+  if (direction === 'up' || direction === 'down') {
+    // Neighbours as shown on screen (a filter may hide some): the task jumps over the visible one.
+    const siblings = groups.value.find((g) => g.key === task.section_id)?.tasks ?? []
+    const index = siblings.findIndex((x) => x.id === id)
+    const neighbour = siblings[index + (direction === 'up' ? -1 : 1)]
+    if (!neighbour) return
+    await moveTo(id, task.section_id, direction === 'up' ? { beforeId: neighbour.id } : { afterId: neighbour.id })
+  } else {
+    const target = sectionIds[sectionIds.indexOf(task.section_id ?? '') + (direction === 'prev' ? -1 : 1)]
+    if (!target) return
+    await moveTo(id, target, {})
+  }
+  void (props.view === 'board' ? boardRef.value?.focusTask(id) : listRef.value?.focusTask(id))
+}
+
+// ---- columns ---------------------------------------------------------------------------------
+const dialog = ref<{ kind: 'rename' | 'wip'; sectionId: string; value: string } | null>(null)
+async function columnAction(action: string, sectionId: string) {
+  const section = board.sections.value.find((s) => s.id === sectionId)
+  if (!section) return
+  const ids = board.sections.value.map((s) => s.id)
+  const index = ids.indexOf(sectionId)
+  try {
+    if (action === 'rename') dialog.value = { kind: 'rename', sectionId, value: section.name }
+    else if (action === 'wip') dialog.value = { kind: 'wip', sectionId, value: section.wip_limit ? String(section.wip_limit) : '' }
+    else if (action === 'done') await saveSection(sectionId, { is_done_column: !section.is_done_column })
+    else if (action === 'left') await saveSection(sectionId, { before_id: ids[index - 1] })
+    else if (action === 'right') await saveSection(sectionId, { after_id: ids[index + 1] })
+    else if (action === 'completeAll') await board.bulk('complete', board.ordered(sectionId).filter((x) => !x.completed).map((x) => x.id), { completed: true })
+    else if (action === 'delete') {
+      const { undo_token } = await api.deleteSection(sectionId)
+      board.sections.value = board.sections.value.filter((s) => s.id !== sectionId)
+      undo.offer({ token: undo_token, title: t('project.toast.sectionDeleted'), onUndone: () => void board.load() })
+    }
+  } catch (error) {
+    toast({ variant: 'error', title: error instanceof HttpError && error.code === 'section_not_empty' ? t('project.toast.sectionNotEmpty') : t('toast.saveFailed') })
+  }
+}
+async function saveSection(id: string, body: Record<string, unknown>) {
+  const { data } = await api.updateSection(id, body)
+  board.sections.value = board.sections.value.map((s) => (s.id === id ? { ...s, ...data } : s)).sort((a, b) => (a.position < b.position ? -1 : 1))
+}
+async function submitDialog() {
+  const d = dialog.value
+  if (!d) return
+  dialog.value = null
+  try {
+    if (d.kind === 'rename' && d.value.trim() !== '') await saveSection(d.sectionId, { name: d.value.trim() })
+    if (d.kind === 'wip') await saveSection(d.sectionId, { wip_limit: d.value.trim() === '' ? null : Number(d.value) })
+  } catch {
+    toast({ variant: 'error', title: t('toast.saveFailed') })
+  }
+}
+async function addSection(name: string) {
+  try {
+    const { data } = await api.createSection(props.project.id, { name })
+    board.sections.value = [...board.sections.value, data]
+  } catch {
+    toast({ variant: 'error', title: t('toast.saveFailed') })
+  }
+}
+
+function toggleGroup(key: string) {
+  const collapsed = prefs.value.collapsed ?? []
+  prefs.value = { ...prefs.value, collapsed: collapsed.includes(key) ? collapsed.filter((k) => k !== key) : [...collapsed, key] }
+}
+function createIn(groupKey: string, title: string) {
+  void board.create(board.sections.value.some((s) => s.id === groupKey) ? groupKey : (board.sections.value[0]?.id ?? null), title)
+}
+function newTask() {
+  const first = board.sections.value[0]
+  if (first) void board.create(first.id, t('project.untitled'))
+}
+</script>
+
+<template>
+  <Head :title="project.name" />
+  <AppShell :workspace="workspace" :title="project.name" :active-project="project.id">
+    <header class="head">
+      <span class="head__icon" aria-hidden="true"><VtIcon name="layout" :size="20" /></span>
+      <div class="head__text">
+        <h2 class="head__name">{{ project.name }}</h2>
+        <p class="head__meta">{{ t('project.progress', { done: doneCount, total: board.tasks.value.length }) }}</p>
+      </div>
+      <VtButton v-if="editable" icon="plus" @click="newTask">{{ t('project.newTask') }}</VtButton>
+    </header>
+
+    <div class="bar">
+      <nav class="tabs" :aria-label="t('project.views.label')">
+        <Link :href="`/w/${workspace.slug}/p/${project.id}`" class="tab" :aria-current="view === 'list' ? 'page' : undefined">{{ t('project.views.list') }}</Link>
+        <Link :href="`/w/${workspace.slug}/p/${project.id}/board`" class="tab" :aria-current="view === 'board' ? 'page' : undefined">{{ t('project.views.board') }}</Link>
+        <span class="tab is-unavailable" aria-disabled="true" :title="t('shell.nav.notYet')">{{ t('project.views.calendar') }}</span>
+      </nav>
+      <div class="tools">
+        <VtChip :selected="!!filter.mine" @update:selected="(v) => setFilter({ mine: v })">{{ t('project.chips.mine') }}</VtChip>
+        <VtChip :selected="!!filter.week" @update:selected="(v) => setFilter({ week: v })">{{ t('project.chips.week') }}</VtChip>
+        <VtChip :selected="!!filter.overdue" @update:selected="(v) => setFilter({ overdue: v })">{{ t('project.chips.overdue') }}</VtChip>
+        <VtPopover v-model:open="filterOpen" :label="t('project.filter.title')" placement="bottom-end">
+          <template #trigger>
+            <span class="tool"><VtIcon name="filter" :size="16" />{{ t('project.filter.title') }}<span v-if="activeFilters > 0" class="tool__count">{{ activeFilters }}</span></span>
+          </template>
+          <div class="filter">
+            <div class="filter__head">
+              <strong>{{ t('project.filter.title') }}</strong>
+              <button type="button" class="link" @click="prefs = { ...prefs, filter: {} }">{{ t('project.filter.clear') }}</button>
+            </div>
+            <fieldset class="filter__row">
+              <legend>{{ t('project.filter.assignee') }}</legend>
+              <label v-for="m in members" :key="m.sub" class="filter__check">
+                <input type="checkbox" :checked="filter.assignees?.includes(m.sub)" @change="toggleAssignee(m.sub, $event)" />
+                {{ m.name }}
+              </label>
+            </fieldset>
+            <label class="filter__row">
+              <span>{{ t('project.filter.status') }}</span>
+              <VtSelect :model-value="filter.status ?? 'all'" :options="statusOptions" size="sm" @update:model-value="(v) => setFilter({ status: v as 'all' | 'open' | 'done' })" />
+            </label>
+            <p class="filter__foot">
+              <span>{{ t('project.filter.match', { shown: visibleTasks.length, total: board.tasks.value.length }) }}</span>
+              <span>{{ t('project.filter.saved') }}</span>
+            </p>
+          </div>
+        </VtPopover>
+        <VtMenu :items="sortItems" :label="t('project.sort.title')" align="end" @select="(item) => { const [field, dir] = item.key.split(':'); prefs = { ...prefs, sort: { field: field as 'due', dir: dir as 'asc' } } }">
+          <template #trigger="slot"><button type="button" class="tool" v-bind="slot"><VtIcon name="sliders" :size="16" />{{ t('project.sort.title') }}</button></template>
+        </VtMenu>
+        <VtMenu v-if="view === 'list'" :items="groupItems" :label="t('project.group.title')" align="end" @select="(item) => (prefs = { ...prefs, group: item.key as 'section' })">
+          <template #trigger="slot"><button type="button" class="tool" v-bind="slot"><VtIcon name="layers" :size="16" />{{ t('project.group.title') }}</button></template>
+        </VtMenu>
+      </div>
+    </div>
+
+    <p v-if="board.loading.value" class="loading">{{ t('project.loading') }}</p>
+    <TaskList
+      v-else-if="view === 'list'"
+      ref="listRef"
+      :groups="groups"
+      :collapsed="prefs.collapsed ?? []"
+      :selected="selected"
+      :members="members"
+      :can-edit="editable"
+      :today="today"
+      :locale="locale"
+      :week-start="weekStart"
+      :group-label="groupLabel"
+      :time-zone="timeZone"
+      @toggle-group="toggleGroup"
+      @select="select"
+      @update="(id, changes) => board.update(id, changes)"
+      @create="createIn"
+      @move-key="moveKey"
+    />
+    <TaskBoard
+      v-else
+      ref="boardRef"
+      :columns="groups"
+      :members="members"
+      :can-edit="editable"
+      :can-manage="manageable"
+      :today="today"
+      :locale="locale"
+      :week-start="weekStart"
+      :over-limit="board.overLimit"
+      :time-zone="timeZone"
+      @drop="moveTo"
+      @scroll-x="onBoardScroll"
+      @update="(id, changes) => board.update(id, changes)"
+      @create="(sectionId, title) => board.create(sectionId, title)"
+      @move-key="moveKey"
+      @column="columnAction"
+      @add-section="addSection"
+    />
+
+    <p class="sr" aria-live="polite">{{ announcement }}</p>
+
+    <BulkBar
+      v-if="selected.length > 0"
+      :count="selected.length"
+      :members="members"
+      :sections="board.sections.value"
+      :today="today"
+      :locale="locale"
+      :week-start="weekStart"
+      @action="runBulk"
+      @clear="selected = []"
+    />
+
+    <VtModal :open="dialog !== null" :title="dialog?.kind === 'wip' ? t('project.columnMenu.wip') : t('project.columnMenu.rename')" :close-label="t('shell.dismiss')" @update:open="(v) => !v && (dialog = null)">
+      <form v-if="dialog" class="dialog" @submit.prevent="submitDialog">
+        <VtInput
+          id="column-dialog-input"
+          v-model="dialog.value"
+          :type="dialog.kind === 'wip' ? 'number' : 'text'"
+          :aria-label="dialog.kind === 'wip' ? t('project.wip.input') : t('project.columnMenu.rename')"
+        />
+        <p v-if="dialog.kind === 'wip'" class="dialog__hint">{{ t('project.wip.hint') }}</p>
+        <VtButton type="submit">{{ t('project.save') }}</VtButton>
+      </form>
+    </VtModal>
+  </AppShell>
+</template>
+
+<style scoped>
+.head {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--vt-space-3) + var(--vt-space-1) / 2);
+}
+.head__icon {
+  display: inline-grid;
+  place-items: center;
+  width: calc(var(--vt-space-10) + var(--vt-space-1));
+  height: calc(var(--vt-space-10) + var(--vt-space-1));
+  border-radius: var(--vt-radius-md);
+  background: var(--vt-accent-soft);
+  color: var(--vt-app-task);
+}
+.head__text {
+  flex: 1;
+  min-width: 0;
+}
+.head__name {
+  margin: 0;
+  overflow: hidden;
+  font: var(--vt-type-heading-h1);
+  font-family: var(--vt-font-display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.head__meta {
+  margin: 2px 0 0;
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-body-s);
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--vt-space-2);
+  border-bottom: 1px solid var(--vt-border-subtle);
+}
+.tabs {
+  display: flex;
+  gap: var(--vt-space-4);
+  margin-right: auto;
+}
+.tab {
+  padding: calc(var(--vt-space-2) + var(--vt-space-1) / 2) calc(var(--vt-space-1) / 2);
+  border-bottom: 2px solid transparent;
+  color: var(--vt-text-tertiary);
+  font: var(--vt-type-body-s-medium);
+  text-decoration: none;
+}
+.tab[aria-current='page'] {
+  border-bottom-color: var(--vt-accent);
+  color: var(--vt-text-primary);
+}
+.tab:focus-visible,
+.tool:focus-visible,
+.link:focus-visible {
+  outline: 2px solid var(--vt-accent);
+  outline-offset: 2px;
+}
+.tab.is-unavailable {
+  cursor: default;
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--vt-space-2);
+  padding-bottom: var(--vt-space-2);
+}
+.tool {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vt-space-2);
+  height: var(--vt-space-8);
+  padding: 0 var(--vt-space-3);
+  border-radius: var(--vt-radius-sm);
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-body-s-medium);
+  cursor: pointer;
+}
+.tool:hover {
+  background: var(--vt-surface-hover);
+}
+.tool__count {
+  padding: 0 var(--vt-space-2);
+  border-radius: var(--vt-radius-full);
+  background: var(--vt-accent-soft);
+  color: var(--vt-accent-hover);
+  font: var(--vt-type-caption);
+}
+.filter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vt-space-3);
+  width: calc(var(--vt-space-14) * 5.5);
+  padding: var(--vt-space-2);
+}
+.filter__head,
+.filter__foot {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--vt-space-2);
+  margin: 0;
+  font: var(--vt-type-body-s);
+}
+.filter__foot {
+  color: var(--vt-text-tertiary);
+  font: var(--vt-type-caption);
+}
+.filter__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vt-space-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-body-s);
+}
+.filter__check {
+  display: flex;
+  align-items: center;
+  gap: var(--vt-space-2);
+  color: var(--vt-text-primary);
+}
+.link {
+  all: unset;
+  color: var(--vt-accent-hover);
+  cursor: pointer;
+}
+.loading {
+  color: var(--vt-text-secondary);
+}
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vt-space-3);
+}
+.dialog__hint {
+  margin: 0;
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-caption);
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+</style>

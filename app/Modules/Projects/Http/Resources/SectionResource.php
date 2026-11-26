@@ -20,6 +20,7 @@ final class SectionResource extends JsonResource
             'name' => $this->resource->name,
             'position' => $this->resource->position,
             'is_done_column' => $this->resource->is_done_column,
+            'wip_limit' => $this->resource->wip_limit,
         ];
     }
 }

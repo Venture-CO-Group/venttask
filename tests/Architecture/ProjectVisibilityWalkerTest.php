@@ -25,7 +25,7 @@ it('answers 404 on every route for a private project, its section and its task t
     $ids = ['project' => $project['id'], 'section' => $board['sections'][0]['id'], 'task' => $board['data'][0]['id']];
 
     $routes = collect(Route::getRoutes()->getRoutes())
-        ->filter(fn ($route) => str_starts_with($route->uri(), 'api/v1/w/{slug}'))
+        ->filter(fn ($route) => str_starts_with($route->uri(), 'api/v1/w/{slug}') || str_starts_with($route->uri(), 'w/{slug}/'))
         ->filter(fn ($route) => preg_match('/\{(project|task|section)\}/', $route->uri()) === 1);
     expect($routes->count())->toBeGreaterThanOrEqual(15);
 

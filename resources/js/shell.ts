@@ -18,8 +18,10 @@ export interface InvitationItem {
 }
 
 export interface ShellProps {
-  user: { name: string }
+  user: { sub: string; name: string }
   workspaces: WorkspaceItem[]
+  /** The open workspace's visible projects (sidebar), with their open-task counter. */
+  projects?: { id: string; name: string; color: string | null; open: number }[]
   invitations?: InvitationItem[]
   /** Unread count per workspace id (Inbox); absent until notifications exist. */
   unread?: Record<string, number>

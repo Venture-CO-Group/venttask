@@ -25,7 +25,7 @@ final class ProjectBoard
         private readonly ProjectSections $sections,
     ) {}
 
-    /** @return array{role: ProjectRole, sections: list<array{id: string, name: string, position: string, is_done_column: bool}>, tasks: list<Task>, next_cursor: string|null} */
+    /** @return array{role: ProjectRole, sections: list<array{id: string, name: string, position: string, is_done_column: bool, wip_limit: int|null}>, tasks: list<Task>, next_cursor: string|null} */
     public function handle(WorkspaceContext $context, string $projectId, ?string $cursor = null, int $perPage = 500): array
     {
         $role = $this->projects->roleFor($context, $projectId);

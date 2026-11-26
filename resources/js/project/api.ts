@@ -1,0 +1,65 @@
+import { idempotencyKey, requestJson } from '@/http'
+import type { BoardTask, Member, Priority, ProjectRole, Section, ViewPreferences } from './types'
+
+/** The /api/v1/w/{slug} calls of the list and board views. */
+export interface TaskPayload {
+  id: string
+  title: string
+  assignee_sub: string | null
+  priority: Priority
+  start_on: string | null
+  due_on: string | null
+  due_at: string | null
+  completed: boolean
+  completed_at: string | null
+  version: number
+  created_at: string | null
+  position: string
+  subtasks?: { total: number; done: number }
+  projects?: { project_id: string; section_id: string | null; position: string }[]
+}
+
+export interface UndoAnswer {
+  undo_token: string
+}
+
+export function projectApi(slug: string) {
+  const base = `/api/v1/w/${encodeURIComponent(slug)}`
+
+  return {
+    async board(projectId: string): Promise<{ role: ProjectRole; sections: Section[]; tasks: BoardTask[] }> {
+      const tasks: BoardTask[] = []
+      let cursor: string | null = null
+      let role: ProjectRole = 'viewer'
+      let sections: Section[] = []
+      do {
+        const page: { role: ProjectRole; sections: Section[]; data: BoardTask[]; next_cursor: string | null } = await requestJson(
+          'GET',
+          `${base}/projects/${projectId}/tasks${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`,
+        )
+        role = page.role
+        sections = page.sections
+        tasks.push(...page.data)
+        cursor = page.next_cursor
+      } while (cursor)
+      return { role, sections, tasks }
+    },
+    updateTask: (id: string, version: number, changes: Record<string, unknown>) =>
+      requestJson<{ data: TaskPayload }>('PATCH', `${base}/tasks/${id}`, changes, { 'If-Match': `"${version}"` }),
+    moveTask: (id: string, body: { project_id: string; section_id: string | null; after_id?: string | null; before_id?: string | null }) =>
+      requestJson<{ data: TaskPayload }>('POST', `${base}/tasks/${id}/move`, body, idempotencyKey()),
+    createTask: (body: Record<string, unknown>) => requestJson<{ data: TaskPayload }>('POST', `${base}/tasks`, body, idempotencyKey()),
+    deleteTask: (id: string) => requestJson<UndoAnswer>('DELETE', `${base}/tasks/${id}`),
+    bulk: (action: string, taskIds: string[], value?: Record<string, unknown>) =>
+      requestJson<{ data: { count: number } } & UndoAnswer>('POST', `${base}/tasks/bulk`, { action, task_ids: taskIds, ...(value ? { value } : {}) }, idempotencyKey()),
+    createSection: (projectId: string, body: Record<string, unknown>) =>
+      requestJson<{ data: Section }>('POST', `${base}/projects/${projectId}/sections`, body, idempotencyKey()),
+    updateSection: (id: string, body: Record<string, unknown>) => requestJson<{ data: Section }>('PATCH', `${base}/sections/${id}`, body),
+    deleteSection: (id: string) => requestJson<UndoAnswer>('DELETE', `${base}/sections/${id}`),
+    preferences: (projectId: string) => requestJson<{ data: ViewPreferences }>('GET', `${base}/projects/${projectId}/view-preferences`),
+    savePreferences: (projectId: string, prefs: ViewPreferences) => requestJson<{ data: ViewPreferences }>('PUT', `${base}/projects/${projectId}/view-preferences`, prefs),
+    members: () => requestJson<{ data: Member[] }>('GET', `${base}/members`),
+  }
+}
+
+export type ProjectApi = ReturnType<typeof projectApi>

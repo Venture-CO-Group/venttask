@@ -39,6 +39,11 @@ export function useUndo(post: (url: string) => Promise<unknown> = postJson): Und
         toast({ variant: 'error', title: t('toast.undoExpired') })
         return
       }
+      // 409: someone changed a task since; nothing was undone (their work is not overwritten).
+      if (error instanceof HttpError && error.status === 409) {
+        toast({ variant: 'error', title: t('toast.undoConflict') })
+        return
+      }
       // 419: the session (or its CSRF token) expired — retrying cannot help, a reload can.
       if (error instanceof HttpError && error.status === 419) {
         toast({ variant: 'error', title: t('toast.sessionExpired'), action: { label: t('actions.reload'), onAction: () => window.location.reload() } })

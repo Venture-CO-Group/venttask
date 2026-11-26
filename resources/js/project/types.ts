@@ -1,0 +1,56 @@
+/** The /api/v1 shapes the list and board views use (docs/api/openapi.yaml). */
+export type Priority = 'none' | 'low' | 'medium' | 'high' | 'urgent'
+export type ProjectRole = 'admin' | 'editor' | 'commenter' | 'viewer'
+
+export interface Section {
+  id: string
+  name: string
+  position: string
+  is_done_column: boolean
+  wip_limit: number | null
+}
+
+export interface BoardTask {
+  id: string
+  title: string
+  assignee_sub: string | null
+  priority: Priority
+  start_on: string | null
+  due_on: string | null
+  due_at: string | null
+  completed: boolean
+  completed_at: string | null
+  version: number
+  created_at: string | null
+  section_id: string | null
+  position: string
+  subtasks: { total: number; done: number }
+}
+
+export interface Member {
+  sub: string
+  name: string
+  role: string
+}
+
+export interface ProjectSummary {
+  id: string
+  name: string
+  color: string | null
+  icon: string | null
+  visibility: 'workspace' | 'private'
+  default_view: string
+  archived: boolean
+  role: ProjectRole | null
+  version: number
+}
+
+export interface ViewPreferences {
+  filter?: { mine?: boolean; week?: boolean; overdue?: boolean; assignees?: string[]; status?: 'open' | 'done' | 'all' }
+  sort?: { field: 'position' | 'due' | 'priority' | 'title' | 'created'; dir: 'asc' | 'desc' }
+  group?: 'section' | 'assignee' | 'priority' | 'due'
+  collapsed?: string[]
+  board_scroll?: number
+}
+
+export const canEdit = (role: ProjectRole | null | undefined): boolean => role === 'admin' || role === 'editor'

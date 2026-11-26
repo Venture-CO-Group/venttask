@@ -19,7 +19,7 @@ use App\Modules\Tenancy\Domain\WorkspaceContext;
 /**
  * Where a task sits (ADR-0004): move within / across sections of a project, reorder subtasks,
  * add to another project, remove from one. Every move writes one row; moving into a done column
- * completes the task (spec 4).
+ * completes the task, moving out of it reopens it (spec 4).
  */
 final class PlaceTask
 {
@@ -74,9 +74,18 @@ final class PlaceTask
             );
             $placement->save();
 
-            if ($sectionId !== null && $task->completed_at === null && ($this->sections->find($sectionId)['is_done_column'] ?? false)) {
+            // Spec 4 / UI/UX 5.4: into the done column completes, out of it reopens.
+            $intoDone = $sectionId !== null && ($this->sections->find($sectionId)['is_done_column'] ?? false);
+            $fromDone = $before['section_id'] !== null && $before['section_id'] !== $sectionId
+                && ($this->sections->find((string) $before['section_id'])['is_done_column'] ?? false);
+            if ($intoDone && $task->completed_at === null) {
                 $task->completed_at = now();
                 $task->completed_by = $context->sub;
+                $task->version++;
+                $task->save();
+            } elseif ($fromDone && ! $intoDone && $task->completed_at !== null) {
+                $task->completed_at = null;
+                $task->completed_by = null;
                 $task->version++;
                 $task->save();
             }
