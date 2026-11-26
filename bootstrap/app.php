@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Modules\Localization\Http\Middleware\SetLocale;
 use App\Modules\Platform\Domain\Contracts\HasErrorCode;
 use App\Modules\Tenancy\Http\Middleware\ScopeToMyWorkspaces;
 use App\Modules\Tenancy\Http\Middleware\ScopeToWorkspace;
@@ -23,6 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [
+            SetLocale::class,
             HandleInertiaRequests::class,
         ]);
 

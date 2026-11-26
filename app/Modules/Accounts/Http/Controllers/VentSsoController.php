@@ -20,7 +20,7 @@ final class VentSsoController
 
     public function callback(Request $request, SignInWithVentSso $signIn): RedirectResponse
     {
-        $profile = $signIn->handle(Socialite::driver('ventsso')->user());
+        $profile = $signIn->handle(Socialite::driver('ventsso')->user(), $request->header('Accept-Language'));
 
         Auth::login($profile);
         $request->session()->regenerate();

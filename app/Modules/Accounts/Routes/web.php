@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Accounts\Http\Controllers\ProfileController;
 use App\Modules\Accounts\Http\Controllers\VentSsoController;
 use Illuminate\Support\Facades\Route;
 
@@ -12,4 +13,6 @@ Route::middleware('web')->group(function (): void {
     });
 
     Route::post('/auth/logout', [VentSsoController::class, 'logout'])->middleware('auth')->name('logout');
+
+    Route::patch('/me/profile', [ProfileController::class, 'update'])->middleware(['auth', 'throttle:30,1'])->name('me.profile.update');
 });

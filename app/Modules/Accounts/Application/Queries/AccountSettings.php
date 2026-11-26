@@ -16,6 +16,17 @@ final class AccountSettings
         return is_string($id) ? $id : null;
     }
 
+    /** @return array{weekStart: int|null, timezone: string} */
+    public function preferences(string $sub): array
+    {
+        $row = UserProfile::query()->whereKey($sub)->first(['week_start', 'timezone']);
+
+        return [
+            'weekStart' => $row?->week_start,
+            'timezone' => $row !== null ? $row->timezone : 'UTC',
+        ];
+    }
+
     public function locale(string $sub): string
     {
         $locale = UserProfile::query()->whereKey($sub)->value('locale');
