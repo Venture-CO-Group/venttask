@@ -21,6 +21,8 @@ export interface QueuedWrite {
   /** For a task PATCH: the field values my change was made on (to tell their change from mine). */
   base?: Record<string, unknown>
   queuedAt: string
+  /** Whose write it is: only that person's session ever sends it. */
+  owner: string
 }
 
 /** Thrown by a queueable write that went to the queue instead: keep the screen as it is. */
@@ -30,30 +32,56 @@ export class QueuedOffline extends Error {
   }
 }
 
-const STORE = 'vt-offline-queue'
+/*
+ * One queue per person (security review B1): a write is only ever sent by the session of the
+ * person who made it — never by whoever signs in next on the same browser. Sign-out clears it.
+ */
+let owner = ''
+const storeOf = (sub: string) => `vt-offline-queue:${sub}`
 
-function read(): QueuedWrite[] {
+function read(sub: string): QueuedWrite[] {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORE) ?? '[]')
-    return Array.isArray(saved) ? saved : []
+    const saved = JSON.parse(localStorage.getItem(storeOf(sub)) ?? '[]')
+    return Array.isArray(saved) ? saved.filter((q: QueuedWrite) => q && q.owner === sub) : []
   } catch {
     return []
   }
 }
 
-export const queued: Ref<QueuedWrite[]> = ref(typeof window === 'undefined' ? [] : read())
+export const queued: Ref<QueuedWrite[]> = ref([])
 export const online: Ref<boolean> = ref(typeof navigator === 'undefined' ? true : navigator.onLine)
+/** The session ended (401/419): the queue waits for a new sign-in — this is not "offline". */
+export const signInRequired: Ref<boolean> = ref(false)
+
+/** The signed-in person (app shell): their own waiting writes, nobody else's. */
+export function useQueueOf(sub: string): void {
+  if (sub === owner) return
+  owner = sub
+  queued.value = sub && typeof window !== 'undefined' ? read(sub) : []
+  signInRequired.value = false
+}
+
+/** Sign-out: nothing of this person's waits on a shared device. */
+export function forgetQueue(): void {
+  try {
+    for (const key of Object.keys(localStorage)) if (key.startsWith('vt-offline-queue')) localStorage.removeItem(key)
+  } catch {
+    // storage unavailable: nothing was saved there either
+  }
+  queued.value = []
+}
 
 function save(): void {
+  if (!owner) return
   try {
-    localStorage.setItem(STORE, JSON.stringify(queued.value))
+    localStorage.setItem(storeOf(owner), JSON.stringify(queued.value))
   } catch {
     // Private mode or full storage: the queue still lives in memory for this page.
   }
 }
 
 /** Adds a write; a later edit of the same task merges into its earlier one (same If-Match). */
-export function enqueue(write: Omit<QueuedWrite, 'id' | 'queuedAt'>): QueuedWrite {
+export function enqueue(write: Omit<QueuedWrite, 'id' | 'queuedAt' | 'owner'>): QueuedWrite {
   const earlier = write.method === 'PATCH' ? queued.value.find((q) => q.method === 'PATCH' && q.url === write.url) : undefined
   if (earlier) {
     earlier.body = { ...earlier.body, ...write.body }
@@ -63,10 +91,14 @@ export function enqueue(write: Omit<QueuedWrite, 'id' | 'queuedAt'>): QueuedWrit
     save()
     return earlier
   }
-  const entry: QueuedWrite = { ...write, id: crypto.randomUUID(), queuedAt: new Date().toISOString() }
+  const entry: QueuedWrite = { ...write, id: crypto.randomUUID(), queuedAt: new Date().toISOString(), owner }
   queued.value = [...queued.value, entry]
   save()
   return entry
+}
+
+export function currentOwner(): string {
+  return owner
 }
 
 export function dequeue(id: string): void {

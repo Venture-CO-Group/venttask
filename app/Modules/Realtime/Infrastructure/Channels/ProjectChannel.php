@@ -16,7 +16,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
  */
 final class ProjectChannel
 {
-    private const ULID = '/^[0-9A-HJKMNP-TV-Z]{26}$/i';
+    private const ULID = '/^[0-9A-HJKMNP-TV-Z]{26}$/'; // upper case: the names messages go to
 
     public function __construct(
         private readonly AsMember $member,
@@ -30,7 +30,7 @@ final class ProjectChannel
             return false;
         }
         $sub = (string) $user->getAuthIdentifier();
-        $visible = $this->member->run($sub, strtoupper($workspaceId), fn (WorkspaceContext $context): bool => $this->projects->roleFor($context, strtoupper($projectId)) !== null);
+        $visible = $this->member->run($sub, $workspaceId, fn (WorkspaceContext $context): bool => $this->projects->roleFor($context, $projectId) !== null);
 
         return $visible === true ? ['sub' => $sub, 'name' => (string) ($user->getAttribute('name') ?? '')] : false;
     }

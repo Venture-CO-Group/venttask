@@ -320,19 +320,11 @@
     }
   },
   "realtime": {
-    "changed": "{name} módosította: {field}",
+    "changed": "{name} {field, select, title {módosította a címet} assignee {módosította a felelőst} due {módosította a határidőt} start {módosította a kezdést} priority {módosította a prioritást} status {módosította az állapotot} other {módosította a taskot}}",
     "keptYours": "A te módosításod megmaradt.",
     "andMore": "{count, plural, one {és még # mezőt} other {és még # mezőt}}",
     "someone": "Valaki",
-    "alsoHere": "Itt van még",
-    "field": {
-      "title": "cím",
-      "assignee": "felelős",
-      "due": "határidő",
-      "start": "kezdés",
-      "priority": "prioritás",
-      "status": "állapot"
-    }
+    "alsoHere": "Itt van még"
   },
   "offline": {
     "title": "Nincs kapcsolat.",
@@ -340,7 +332,7 @@
     "toSync": "Szinkronizálásra vár · {count}",
     "listLabel": "Szinkronizálásra vár",
     "synced": "{count, plural, one {Újra online · # módosítás szinkronizálva} other {Újra online · # módosítás szinkronizálva}}",
-    "changedMeanwhile": "Közben valaki módosította: {field}",
+    "changedMeanwhile": "Közben valaki {field, select, title {módosította a címet} assignee {módosította a felelőst} due {módosította a határidőt} start {módosította a kezdést} priority {módosította a prioritást} status {módosította az állapotot} other {módosította a taskot}}",
     "keptYours": "A többi mezőn tett offline módosításaid megmaradtak.",
     "dropped": "Nem sikerült szinkronizálni: {what}. Nem mentődött el.",
     "label": {
@@ -351,6 +343,9 @@
       "created": "Új task: „{title}”",
       "planned": "Mára tervezve: „{title}”",
       "unplanned": "Kivéve a Mából: „{title}”"
-    }
+    },
+    "notSaved": "A módosításod nem mentődött el: {what}.",
+    "signInAgain": "Jelentkezz be újra, hogy a várakozó módosításaid elmenjenek.",
+    "notYet": "Ez a task akkor mentődik el, amikor újra online leszel."
   }
 }

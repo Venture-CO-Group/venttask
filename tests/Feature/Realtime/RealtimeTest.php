@@ -2,11 +2,16 @@
 
 declare(strict_types=1);
 
+use App\Modules\Platform\Domain\Contracts\Outbox;
+use App\Modules\Platform\Domain\Events\OutboxRecorded;
 use App\Modules\Realtime\Infrastructure\ResourceChanged;
 use App\Modules\Realtime\Providers\RealtimeServiceProvider;
+use App\Modules\Tasks\Domain\Events\TaskChanged;
 use Illuminate\Broadcasting\BroadcastManager;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\Api;
 use Tests\Support\Tenancy;
@@ -68,10 +73,18 @@ describe('channel authorization', function () {
 
     it('refuses malformed channel names and guests', function () {
         joinChannel($this, 'private-project.x.y')->assertForbidden();
+        joinChannel($this, 'private-project.'.strtolower($this->ws['id']).'.'.strtolower($this->project['id']))->assertForbidden();
+        joinChannel($this, "presence-user.{$this->t['member']}")->assertForbidden();
         joinChannel($this, "private-project.{$this->ws['id']}.not-a-ulid")->assertForbidden();
         auth()->logout();
         joinChannel($this, "private-user.{$this->t['member']}")->assertUnauthorized();
     });
+});
+
+it('lets in no one who has left the workspace', function () {
+    Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('workspace_members')->where('workspace_id', $this->ws['id'])->where('sub', $this->t['member2'])->delete());
+    $this->actingAs(Api::user($this->t['member2']));
+    joinChannel($this, "private-project.{$this->ws['id']}.{$this->project['id']}")->assertForbidden();
 });
 
 describe('broadcasts', function () {
@@ -106,6 +119,26 @@ describe('broadcasts', function () {
             ->toContain("private-user.{$this->t['member2']}");
     });
 
+    it('tells nobody on their own channel who is no longer in the workspace', function () {
+        $task = $this->withHeaders(Api::key())->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Left', 'project_id' => $this->project['id'], 'assignee_sub' => $this->t['member2']])->assertCreated()->json('data');
+        Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('workspace_members')->where('workspace_id', $this->ws['id'])->where('sub', $this->t['member2'])->delete());
+        Event::fake([ResourceChanged::class]);
+        $this->patchJson(Api::url($this->ws, "tasks/{$task['id']}"), ['title' => 'Left behind'], Api::ifMatch(1))->assertOk();
+        Event::assertDispatched(ResourceChanged::class, fn (ResourceChanged $e) => ! in_array("private-user.{$this->t['member2']}", array_map(fn ($c) => $c->name, $e->broadcastOn()), true));
+    });
+
+    it('tells my other devices when my day changes — plan, remove, order', function () {
+        $task = $this->withHeaders(Api::key())->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Mine', 'project_id' => $this->project['id']])->assertCreated()->json('data');
+        Event::fake([ResourceChanged::class]);
+        $this->putJson(Api::url($this->ws, "tasks/{$task['id']}/my-day"), [])->assertOk();
+        $this->deleteJson(Api::url($this->ws, "tasks/{$task['id']}/my-day"))->assertOk();
+        $this->putJson('/api/v1/me/day/order', ['task_ids' => [$task['id']]])->assertOk();
+
+        $mine = Event::dispatched(ResourceChanged::class)->filter(fn ($e) => $e[0]->broadcastWith()['type'] === 'my_day');
+        expect($mine)->toHaveCount(3)
+            ->and($mine->every(fn ($e) => array_map(fn ($c) => $c->name, $e[0]->broadcastOn()) === ["private-user.{$this->t['member']}"]))->toBeTrue();
+    });
+
     it('tells the project its sections changed', function () {
         Event::fake([ResourceChanged::class]);
         $this->withHeaders(Api::key())->postJson(Api::url($this->ws, "projects/{$this->project['id']}/sections"), ['name' => 'Doing'])->assertCreated();
@@ -114,9 +147,18 @@ describe('broadcasts', function () {
             && array_map(fn ($c) => $c->name, $e->broadcastOn()) === ["private-project.{$this->ws['id']}.{$this->project['id']}"]);
     });
 
-    it('broadcasts nothing for a change that was rolled back', function () {
-        Event::fake([ResourceChanged::class]);
-        $this->withHeaders(Api::key())->postJson(Api::url($this->ws, 'tasks'), ['title' => '', 'project_id' => $this->project['id']])->assertUnprocessable();
-        Event::assertNotDispatched(ResourceChanged::class);
+    it('broadcasts nothing for a change whose transaction was rolled back after it was recorded', function () {
+        Event::fake([OutboxRecorded::class]);
+        try {
+            DB::transaction(function () {
+                app(Outbox::class)->record(new TaskChanged('updated', $this->ws['id'], (string) Str::ulid(), $this->t['member']));
+                throw new RuntimeException('the action failed after recording');
+            });
+        } catch (RuntimeException) {
+        }
+        Event::assertNotDispatched(OutboxRecorded::class);
+
+        DB::transaction(fn () => app(Outbox::class)->record(new TaskChanged('updated', $this->ws['id'], (string) Str::ulid(), $this->t['member'])));
+        Event::assertDispatched(OutboxRecorded::class);
     });
 });

@@ -207,7 +207,7 @@ describe('useProjectBoard — someone else’s change (M1.5, ADR-0012)', () => {
 describe('useProjectBoard — offline edits stay on top (M1.5)', () => {
   it('does not let a late re-read undo an edit that waits in the offline queue', async () => {
     const { queued } = await import('@/offline/queue')
-    queued.value = [{ id: 'q', method: 'PATCH', url: '/api/v1/w/a/tasks/A', body: { completed: true }, headers: {}, label: { key: 'x' }, queuedAt: '' }]
+    queued.value = [{ id: 'q', method: 'PATCH', url: '/api/v1/w/a/tasks/A', body: { completed: true }, headers: {}, label: { key: 'x' }, queuedAt: '', owner: 'me' }]
     const getTask = vi.fn().mockResolvedValue({ data: { ...task('A'), projects: [{ project_id: 'P1', section_id: 'S1', position: 'F' }] } })
     const board = await setup(fakeApi({ getTask }))
     expect(board.task('A')?.completed).toBe(true) // after load

@@ -102,12 +102,18 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
     toast({ variant: 'error', title: t('toast.saveFailed') })
   }
 
+  /** A task still waiting to be created (offline) cannot be changed yet — said, not ignored. */
+  function notYet(): void {
+    toast({ variant: 'info', title: t('offline.notYet') })
+  }
+
   // One PATCH at a time per task: the next one carries the version the previous answer gave, so
   // two quick edits never collide with each other (If-Match, rule 7).
   const queues = new Map<string, Promise<void>>()
 
   function update(id: string, changes: Partial<BoardTask> & Record<string, unknown>): Promise<void> {
     const local = task(id)
+    if (local && id.startsWith('tmp-')) notYet()
     if (!local || id.startsWith('tmp-')) return Promise.resolve()
     const snapshot = { ...local }
     Object.assign(local, changes, 'completed' in changes ? { completed_at: changes.completed ? new Date().toISOString() : null } : {})
@@ -189,6 +195,7 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
 
   async function remove(id: string): Promise<void> {
     const local = task(id)
+    if (local && id.startsWith('tmp-')) notYet()
     if (!local || id.startsWith('tmp-')) return
     const snapshot = { ...local }
     tasks.value = tasks.value.filter((x) => x.id !== id)

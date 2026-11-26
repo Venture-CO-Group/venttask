@@ -8,7 +8,9 @@ use App\Modules\Platform\Domain\Events\OutboxRecorded;
 use App\Modules\Projects\Domain\Events\ProjectChanged;
 use App\Modules\Realtime\Infrastructure\ResourceChanged;
 use App\Modules\Tasks\Application\Queries\TaskAudience;
+use App\Modules\Tasks\Domain\Events\MyDayChanged;
 use App\Modules\Tasks\Domain\Events\TaskChanged;
+use App\Modules\Tenancy\Application\Queries\WorkspaceMembers;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Support\Facades\Log;
@@ -24,6 +26,7 @@ final class BroadcastChange
     public function __construct(
         private readonly TaskAudience $audience,
         private readonly WorkspaceScope $scope,
+        private readonly WorkspaceMembers $members,
     ) {}
 
     public function handle(OutboxRecorded $recorded): void
@@ -32,6 +35,9 @@ final class BroadcastChange
             $event = $recorded->event;
             if ($event instanceof TaskChanged) {
                 $this->task($event);
+            } elseif ($event instanceof MyDayChanged) {
+                // Personal: only the person's own channel (their other devices) hears it.
+                $this->send('my_day', $event->sub, $event->kind, $event->sub, $event->workspaceId, ["user.{$event->sub}"]);
             } elseif ($event instanceof ProjectChanged) {
                 $this->send('project', $event->projectId, $event->kind, $event->actorSub, $event->workspaceId, ["project.{$event->workspaceId}.{$event->projectId}"]);
             }
@@ -43,12 +49,16 @@ final class BroadcastChange
     private function task(TaskChanged $event): void
     {
         // The task's rows are behind RLS: read them in its workspace, as the person who changed it.
-        $audience = $this->scope->run(
-            WorkspaceContext::scoped($event->actorSub, $event->workspaceId, 'member'),
-            fn (): array => $this->audience->of($event->taskId),
-        );
+        // ('member' only shapes WorkspaceMembers: a non-guest sees the whole member list. The scope
+        // itself sets the workspace and the sub; nothing in TaskAudience depends on the role.)
+        $context = WorkspaceContext::scoped($event->actorSub, $event->workspaceId, 'member');
+        [$audience, $memberSubs] = $this->scope->run($context, fn (): array => [
+            $this->audience->of($event->taskId),
+            array_column($this->members->handle($context), 'sub'),
+        ]);
         $projects = array_unique([...$audience['project_ids'], ...$event->formerProjectIds]);
-        $subs = array_unique([...$audience['subs'], ...$event->formerSubs]);
+        // Only people still in the workspace hear about it on their own channel.
+        $subs = array_intersect(array_unique([...$audience['subs'], ...$event->formerSubs]), $memberSubs);
         $channels = [
             ...array_map(fn (string $id): string => "project.{$event->workspaceId}.{$id}", $projects),
             ...array_map(fn (string $sub): string => "user.{$sub}", $subs),

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Modules\Platform\Database\Support\Rekey;
+use App\Modules\Platform\Application\Support\Rekey;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;

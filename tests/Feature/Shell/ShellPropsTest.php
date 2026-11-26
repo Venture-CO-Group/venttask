@@ -62,7 +62,9 @@ describe('app shell props — M0.5', function () {
         $this->actingAs(UserProfile::query()->findOrFail($sub))
             ->post('/auth/logout', [], ['X-Inertia' => 'true'])
             ->assertStatus(409)
-            ->assertHeader('X-Inertia-Location', '/');
+            ->assertHeader('X-Inertia-Location', '/')
+            // Nothing of this person stays on a shared device (offline queue: M1 security review B1).
+            ->assertHeader('Clear-Site-Data', '"storage"');
         $this->assertGuest();
     });
 

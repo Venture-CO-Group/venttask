@@ -3,7 +3,8 @@
 # an https redirect URI, so local sign-in goes through https://localhost:8443.
 (app) {
 	# Reverb on the page's own origin (wss://<host>/app/…): no mixed content, no second port.
-	@reverb path /app/* /apps/*
+	# Only the socket path: /apps is Reverb's server API — Laravel reaches it inside the network.
+	@reverb path /app/*
 	reverse_proxy @reverb reverb:8080
 
 	root * /var/www/html/public

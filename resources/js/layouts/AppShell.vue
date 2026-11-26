@@ -14,6 +14,7 @@ import WorkspaceSwitcher from '@/components/WorkspaceSwitcher.vue'
 import MobileTabBar from '@/mobile/MobileTabBar.vue'
 import OfflineBanner from '@/offline/OfflineBanner.vue'
 import { installOfflineSync } from '@/offline/sync'
+import { forgetQueue, useQueueOf } from '@/offline/queue'
 import type { NavItem, ShellProps, WorkspaceItem } from '@/shell'
 
 /**
@@ -67,7 +68,8 @@ function onQuickAdded(task: TaskPayload, open: boolean) {
   router.visit(`/w/${props.workspace.slug}?task=${task.id}`)
 }
 const undo = useUndo()
-// Sends what was saved offline once the connection is back (once per page load).
+// Sends what was saved offline once the connection is back (once per page load) — this person's only.
+useQueueOf(shell.value?.user.sub ?? '')
 installOfflineSync(t)
 useHotkeys({
   // H16: browsers keep ⌘⇧W (close window) for themselves — "g w" ("go to workspace") instead.
@@ -101,6 +103,7 @@ const dotColor = (color: string | null) => `var(--vt-app-${color && APP_HUES.inc
 const initial = (name: string) => Array.from(name.trim())[0]?.toUpperCase() ?? '?'
 
 function signOut() {
+  forgetQueue() // nothing of mine waits on a shared device after sign-out
   router.post('/auth/logout')
 }
 </script>

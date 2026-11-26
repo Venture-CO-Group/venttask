@@ -320,19 +320,11 @@
     }
   },
   "realtime": {
-    "changed": "{name} changed {field}",
+    "changed": "{name} changed {field, select, title {the title} assignee {the assignee} due {the due date} start {the start date} priority {the priority} status {the status} other {the task}}",
     "keptYours": "Your edit was kept.",
     "andMore": "{count, plural, one {and # more field} other {and # more fields}}",
     "someone": "Someone",
-    "alsoHere": "Also here",
-    "field": {
-      "title": "the title",
-      "assignee": "the assignee",
-      "due": "the due date",
-      "start": "the start date",
-      "priority": "the priority",
-      "status": "the status"
-    }
+    "alsoHere": "Also here"
   },
   "offline": {
     "title": "You are offline.",
@@ -340,7 +332,7 @@
     "toSync": "Waiting to sync · {count}",
     "listLabel": "Waiting to sync",
     "synced": "{count, plural, one {Back online · # change synced} other {Back online · # changes synced}}",
-    "changedMeanwhile": "Someone changed {field} meanwhile",
+    "changedMeanwhile": "Someone changed {field, select, title {the title} assignee {the assignee} due {the due date} start {the start date} priority {the priority} status {the status} other {the task}} meanwhile",
     "keptYours": "Your offline edits to the other fields were kept.",
     "dropped": "Could not sync: {what}. It was not saved.",
     "label": {
@@ -351,6 +343,9 @@
       "created": "New task “{title}”",
       "planned": "Planned “{title}” for today",
       "unplanned": "Removed “{title}” from Today"
-    }
+    },
+    "notSaved": "Your change was not saved: {what}.",
+    "signInAgain": "Sign in again to send your waiting changes.",
+    "notYet": "This task is saved once you are back online."
   }
 }
