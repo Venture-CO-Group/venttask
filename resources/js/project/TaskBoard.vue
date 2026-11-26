@@ -33,6 +33,7 @@ const emit = defineEmits<{
   column: [action: string, sectionId: string]
   addSection: [name: string]
   scrollX: [left: number]
+  open: [id: string]
 }>()
 const { t } = useI18n()
 const hintId = `board-hint-${Math.random().toString(36).slice(2)}`
@@ -54,7 +55,11 @@ const drag = ref<Drag | null>(null)
 const board = ref<HTMLElement>()
 
 function onPointerDown(event: PointerEvent, task: BoardTask) {
-  if (!props.canEdit || event.button !== 0 || (event.target as HTMLElement).closest('button, input, [role="dialog"]')) return
+  if (event.button !== 0 || (event.target as HTMLElement).closest('button, input, [role="dialog"]')) return
+  if (!props.canEdit) {
+    emit('open', task.id)
+    return
+  }
   const card = event.currentTarget as HTMLElement
   drag.value = { id: task.id, title: task.title, startX: event.clientX, startY: event.clientY, x: event.clientX, y: event.clientY, width: card.offsetWidth, active: false, column: null, index: 0 }
   window.addEventListener('pointermove', onPointerMove)
@@ -91,6 +96,8 @@ function finish() {
 
 function onPointerUp() {
   const d = drag.value
+  // A press without a drag is a click: it opens the task.
+  if (d && !d.active) emit('open', d.id)
   if (d?.active && d.column) {
     const siblings = (props.columns.find((c) => c.key === d.column)?.tasks ?? []).filter((x) => x.id !== d.id)
     const after = siblings[d.index - 1]
@@ -220,6 +227,7 @@ defineExpose({ focusTask, scroller: board })
             :aria-describedby="hintId"
             @pointerdown="onPointerDown($event, item.task)"
             @keydown="onCardKey($event, item.task)"
+            @keydown.enter.self="emit('open', item.task.id)"
           >
             <p class="card__title">{{ item.task.title }}</p>
             <div class="card__meta">

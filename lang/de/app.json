@@ -136,7 +136,8 @@
       "sectionDeleted": "Abschnitt gelöscht",
       "sectionNotEmpty": "Verschiebe zuerst die Aufgaben aus diesem Abschnitt.",
       "prefsFailed": "Die Ansichtseinstellungen konnten nicht gespeichert werden.",
-      "membersFailed": "Die Personen dieses Workspace konnten nicht geladen werden."
+      "membersFailed": "Die Personen dieses Workspace konnten nicht geladen werden.",
+      "removedFromProject": "Aus dem Projekt entfernt"
     },
     "views": {
       "label": "Ansichten",
@@ -255,6 +256,41 @@
     "loading": "Aufgaben werden geladen…",
     "save": "Speichern",
     "manualOrderOnly": "Verschieben per Tastatur geht nur in manueller Reihenfolge, nach Abschnitt gruppiert.",
-    "keyboardHint": "Mit ⌘ oder Strg und den Pfeiltasten verschiebst du eine Aufgabe: hoch und runter im Abschnitt, links und rechts in den Nachbarabschnitt."
+    "keyboardHint": "Mit ⌘ oder Strg und den Pfeiltasten verschiebst du eine Aufgabe: hoch und runter im Abschnitt, links und rechts in den Nachbarabschnitt.",
+    "panel": {
+      "subtaskNoProject": "Eine Unteraufgabe gehört zu ihrer Aufgabe, nicht zu einem Projekt.",
+      "lastProject": "Eine Aufgabe bleibt in mindestens einem Projekt, das du siehst. Lösche sie stattdessen.",
+      "label": "Aufgabendetails",
+      "markComplete": "Als erledigt markieren",
+      "completed": "Erledigt",
+      "more": "Weitere Aktionen",
+      "close": "Schließen",
+      "missing": "Diese Aufgabe wurde gelöscht oder ist für dich nicht sichtbar.",
+      "title": "Aufgabentitel",
+      "labels": "Labels",
+      "noLabels": "Keine Labels",
+      "projects": "Projekte",
+      "removeFrom": "Aus {project} entfernen",
+      "addToProject": "Zu einem weiteren Projekt hinzufügen",
+      "subtasks": "Unteraufgaben",
+      "subtaskCount": "{done} / {total}",
+      "addSubtask": "Unteraufgabe hinzufügen",
+      "copyLink": "Link kopieren",
+      "linkCopied": "Link kopiert",
+      "linkNotCopied": "Der Link konnte nicht kopiert werden.",
+      "moveTo": "Nach {section} verschieben",
+      "searchPeople": "Personen suchen…",
+      "me": "{name} (ich)",
+      "noPeople": "Niemand gefunden",
+      "tomorrow": "Morgen",
+      "nextWeek": "Nächste Woche",
+      "time": "Uhrzeit",
+      "startDate": "Startdatum",
+      "startsOn": "Beginnt am {date}",
+      "todayWith": "Heute · {date}",
+      "dateAt": "{date} um {time}",
+      "todayAt": "Heute · {date} um {time}",
+      "movedTo": "Nach {section} verschoben"
+    }
   }
 }

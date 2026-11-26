@@ -35,7 +35,7 @@ describe('tasks — M1.1', function () {
         $task = task($this, ['title' => 'Write copy', 'project_id' => $this->project['id'], 'section_id' => $this->todo, 'priority' => 'high']);
 
         expect($task)->toMatchArray(['title' => 'Write copy', 'priority' => 'high', 'version' => 1, 'completed' => false, 'role' => 'admin'])
-            ->and($task['projects'][0])->toMatchArray(['project_id' => $this->project['id'], 'section_id' => $this->todo]);
+            ->and($task['projects'][0])->toMatchArray(['project_id' => $this->project['id'], 'project_name' => 'Launch', 'section_id' => $this->todo, 'section_name' => 'To do']);
         expect(boardTitles($this, $this->project['id'], $this->todo))->toBe(['Drag me to In progress', 'Add your first real task', 'Write copy']);
     });
 

@@ -26,6 +26,8 @@ export interface ProjectBoard {
   create: (sectionId: string | null, title: string) => Promise<void>
   remove: (id: string) => Promise<void>
   bulk: (action: string, ids: string[], value?: Record<string, unknown>) => Promise<void>
+  /** Takes a task as the server answered it elsewhere (the detail panel). */
+  applyServer: (data: TaskPayload) => void
 }
 
 let tempSeq = 0
@@ -105,7 +107,17 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
         const { data } = await api.updateTask(id, task(id)?.version ?? snapshot.version, changes)
         apply(id, data)
       } catch (error) {
-        failed(error, [{ ...snapshot, version: task(id)?.version ?? snapshot.version }])
+        if (error instanceof HttpError && error.status === 409) {
+          failed(error, [{ ...snapshot, version: task(id)?.version ?? snapshot.version }])
+          return
+        }
+        // Only this change's fields jump back; a later pending change stays on screen.
+        const row = task(id)
+        if (row) {
+          for (const key of Object.keys(changes) as (keyof BoardTask)[]) (row as unknown as Record<string, unknown>)[key] = snapshot[key]
+          if ('completed' in changes) row.completed_at = snapshot.completed_at
+        }
+        toast({ variant: 'error', title: t('toast.saveFailed') })
       }
     })
     queues.set(id, run)
@@ -202,5 +214,5 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
     return limit !== null && limit !== undefined && ordered(sectionId).filter((x) => !x.completed).length > limit
   }
 
-  return { role, sections, tasks, loading, load, task, ordered, overLimit, update, move, create, remove, bulk }
+  return { role, sections, tasks, loading, load, task, ordered, overLimit, update, move, create, remove, bulk, applyServer: (data) => apply(data.id, data) }
 }

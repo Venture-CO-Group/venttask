@@ -136,7 +136,8 @@
       "sectionDeleted": "Szekció törölve",
       "sectionNotEmpty": "Előbb vidd ki a feladatokat ebből a szekcióból.",
       "prefsFailed": "Nem sikerült menteni a nézet beállításait.",
-      "membersFailed": "Nem sikerült betölteni a workspace tagjait."
+      "membersFailed": "Nem sikerült betölteni a workspace tagjait.",
+      "removedFromProject": "Eltávolítva a projektből"
     },
     "views": {
       "label": "Nézetek",
@@ -255,6 +256,41 @@
     "loading": "Feladatok betöltése…",
     "save": "Mentés",
     "manualOrderOnly": "Billentyűvel csak kézi sorrendben, szekciók szerint csoportosítva lehet mozgatni.",
-    "keyboardHint": "A ⌘ vagy Ctrl és a nyilak mozgatják a feladatot: fel-le a szekción belül, balra-jobbra a szomszéd szekcióba."
+    "keyboardHint": "A ⌘ vagy Ctrl és a nyilak mozgatják a feladatot: fel-le a szekción belül, balra-jobbra a szomszéd szekcióba.",
+    "panel": {
+      "subtaskNoProject": "Az alfeladat a szülője alatt él, nem projektben.",
+      "lastProject": "A feladat legalább egy általad látható projektben marad. Inkább töröld.",
+      "label": "Feladat részletei",
+      "markComplete": "Késznek jelöl",
+      "completed": "Kész",
+      "more": "További műveletek",
+      "close": "Bezárás",
+      "missing": "Ezt a feladatot törölték, vagy nem látod.",
+      "title": "A feladat címe",
+      "labels": "Címkék",
+      "noLabels": "Nincs címke",
+      "projects": "Projektek",
+      "removeFrom": "Eltávolítás innen: {project}",
+      "addToProject": "Hozzáadás másik projekthez",
+      "subtasks": "Alfeladatok",
+      "subtaskCount": "{done} / {total}",
+      "addSubtask": "Alfeladat hozzáadása",
+      "copyLink": "Link másolása",
+      "linkCopied": "Link kimásolva",
+      "linkNotCopied": "Nem sikerült kimásolni a linket.",
+      "moveTo": "Áthelyezés ide: {section}",
+      "searchPeople": "Személy keresése…",
+      "me": "{name} (én)",
+      "noPeople": "Nincs találat",
+      "tomorrow": "Holnap",
+      "nextWeek": "Jövő hét",
+      "time": "Időpont",
+      "startDate": "Kezdés",
+      "startsOn": "Kezdés: {date}",
+      "todayWith": "Ma · {date}",
+      "dateAt": "{date}, {time}",
+      "todayAt": "Ma · {date}, {time}",
+      "movedTo": "Áthelyezve ide: {section}"
+    }
   }
 }

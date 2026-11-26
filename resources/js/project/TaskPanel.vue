@@ -1,0 +1,586 @@
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { VtIcon, VtMenu, VtPopover, useToast, type VtMenuItem } from '@venture-co-group/ui'
+import { useI18n } from '@/i18n'
+import { isTyping } from '@/composables/useHotkeys'
+import AssigneePicker from './cells/AssigneePicker.vue'
+import DuePicker from './cells/DuePicker.vue'
+import { shortDate, utcToZoned } from './dates'
+import { useTaskDetail } from './useTaskDetail'
+import type { ProjectApi, TaskPayload } from './api'
+import type { Member, Priority, Section } from './types'
+
+/**
+ * Task detail panel (Figma 114:3248, UI/UX 5.6, spec 8.2): 620 px from the right; the view behind
+ * stays visible under a 45 % veil and keeps scrolling. Its own URL (?task=), Esc closes, focus is
+ * trapped while open and returns to where it came from. Every field saves at once.
+ * Description, comments, attachments and activity come with M2; presence with M1.5.
+ */
+const props = defineProps<{
+  taskId: string
+  api: ProjectApi
+  me: string
+  members: Member[]
+  projectId: string
+  sections: Section[]
+  projects: { id: string; name: string }[]
+  today: string
+  locale: string
+  weekStart: number
+  timeZone?: string
+}>()
+const emit = defineEmits<{ close: []; open: [id: string]; changed: [task: TaskPayload]; reload: [] }>()
+const { t } = useI18n()
+const { toast } = useToast()
+
+const detail = useTaskDetail(props.api, (task) => emit('changed', task), () => emit('reload'))
+const task = detail.task
+watch(() => props.taskId, (id) => void detail.open(id), { immediate: true })
+
+const panel = ref<HTMLElement>()
+const opener = typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null
+// Esc closes the panel from anywhere (the veil lets clicks through to the view behind), unless
+// someone else took the key or the person types in a field outside the panel.
+function onDocumentKey(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || event.defaultPrevented || panel.value?.contains(event.target as Node)) return
+  if (isTyping(event.target)) return
+  emit('close')
+}
+onMounted(() => {
+  void nextTick(() => panel.value?.querySelector<HTMLElement>('.panel__close')?.focus())
+  document.addEventListener('keydown', onDocumentKey)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('keydown', onDocumentKey)
+  if (opener?.isConnected) opener.focus()
+})
+
+// ---- keyboard: Esc, focus trap, 0–4 priority -------------------------------------------------
+const PRIORITY_KEYS: Record<string, Priority> = { '1': 'urgent', '2': 'high', '3': 'medium', '4': 'low', '0': 'none' }
+function onKeydown(event: KeyboardEvent) {
+  if (event.defaultPrevented) return
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    emit('close')
+    return
+  }
+  if (event.key === 'Tab' && panel.value) {
+    // Closed pickers are not rendered, so everything matched here can take focus.
+    const focusable = Array.from(panel.value.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]):not([readonly]), [tabindex]:not([tabindex="-1"])'))
+    const first = focusable[0]
+    const last = focusable.at(-1)
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault()
+      last?.focus()
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault()
+      first?.focus()
+    }
+    return
+  }
+  const priority = PRIORITY_KEYS[event.key]
+  if (priority && !isTyping(event.target) && !event.metaKey && !event.ctrlKey && !event.altKey && task.value && canEdit.value) {
+    event.preventDefault()
+    void detail.update({ priority })
+  }
+}
+
+// ---- derived ----------------------------------------------------------------------------------
+const canEdit = computed(() => task.value?.role === 'admin' || task.value?.role === 'editor')
+const canComplete = computed(() => canEdit.value || (task.value?.role === 'commenter' && task.value.assignee_sub === props.me))
+const inThisProject = computed(() => !task.value?.parent_id && (task.value?.projects ?? []).some((p) => p.project_id === props.projectId))
+const here = computed(() => task.value?.projects?.find((p) => p.project_id === props.projectId) ?? task.value?.projects?.[0] ?? null)
+const assignee = computed(() => props.members.find((m) => m.sub === task.value?.assignee_sub) ?? null)
+const dueLabel = computed(() => {
+  const v = task.value
+  if (!v) return ''
+  const z = v.due_at ? utcToZoned(v.due_at, props.timeZone) : null
+  const day = v.due_on ?? z?.date
+  if (!day) return ''
+  const date = shortDate(day, props.locale)
+  if (!v.due_at) return day === props.today ? t('project.panel.todayWith', { date }) : date
+  const time = new Intl.DateTimeFormat(props.locale, { hour: 'numeric', minute: '2-digit', timeZone: props.timeZone }).format(new Date(v.due_at))
+  return day === props.today ? t('project.panel.todayAt', { date, time }) : t('project.panel.dateAt', { date, time })
+})
+const otherProjects = computed(() => props.projects.filter((p) => !(task.value?.projects ?? []).some((x) => x.project_id === p.id)))
+const subDone = computed(() => detail.subtasks.value.filter((s) => s.completed).length)
+
+const priorityItems = computed<VtMenuItem[]>(() => (['urgent', 'high', 'medium', 'low', 'none'] as Priority[]).map((p, i) => ({ key: p, label: t(`project.priority.${p}`), description: String(i === 4 ? 0 : i + 1) })))
+const menuItems = computed<VtMenuItem[]>(() => [
+  { key: 'copy', label: t('project.panel.copyLink') },
+  // Moving between sections only for a task of this project (not a subtask, not one opened from a link elsewhere).
+  ...(canEdit.value && inThisProject.value ? props.sections.filter((s) => s.id !== here.value?.section_id).map((s) => ({ key: `move:${s.id}`, label: t('project.panel.moveTo', { section: s.name }) })) : []),
+  ...(canEdit.value ? [{ key: 'delete', label: t('project.bulk.delete'), danger: true }] : []),
+])
+
+// ---- editing ----------------------------------------------------------------------------------
+const title = ref('')
+watch(() => task.value?.title, (v) => (title.value = v ?? ''), { immediate: true })
+function saveTitle() {
+  const value = title.value.trim()
+  if (!task.value || value === task.value.title) return
+  if (value === '') {
+    title.value = task.value.title
+    return
+  }
+  void detail.update({ title: value })
+}
+
+const assigneeOpen = ref(false)
+const dueOpen = ref(false)
+const projectOpen = ref(false)
+const newSubtask = ref('')
+
+async function onMenu(item: VtMenuItem) {
+  if (item.key === 'copy') {
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      toast({ variant: 'success', title: t('project.panel.linkCopied') })
+    } catch {
+      toast({ variant: 'error', title: t('project.panel.linkNotCopied') })
+    }
+  } else if (item.key.startsWith('move:') && task.value) {
+    if (await detail.moveTo(props.projectId, item.key.slice(5))) toast({ variant: 'success', title: t('project.panel.movedTo', { section: props.sections.find((s) => s.id === item.key.slice(5))?.name ?? '' }) })
+  } else if (item.key === 'delete') {
+    if (await detail.remove()) emit('close')
+  }
+}
+
+function addSubtask() {
+  const value = newSubtask.value.trim()
+  if (value === '') return
+  newSubtask.value = ''
+  void detail.addSubtask(value)
+}
+</script>
+
+<template>
+  <div class="veil" aria-hidden="true" />
+  <aside
+    ref="panel"
+    class="panel"
+    role="dialog"
+    aria-modal="false"
+    :aria-label="task?.title ?? t('project.panel.label')"
+    @keydown="onKeydown"
+  >
+    <header class="panel__head">
+      <button
+        v-if="task"
+        type="button"
+        class="panel__complete"
+        :class="{ 'is-done': task.completed }"
+        :disabled="!canComplete"
+        :aria-pressed="task.completed"
+        @click="detail.update({ completed: !task.completed })"
+      >
+        <VtIcon name="check" :size="14" />{{ task.completed ? t('project.panel.completed') : t('project.panel.markComplete') }}
+      </button>
+      <span v-if="here" class="panel__crumb">
+        <span class="dot" aria-hidden="true" />{{ here.project_name }}<template v-if="here.section_name"> › {{ here.section_name }}</template>
+      </span>
+      <span class="panel__spacer" />
+      <VtMenu v-if="task" :items="menuItems" :label="t('project.panel.more')" align="end" @select="onMenu">
+        <template #trigger="slot"><button type="button" class="icon" v-bind="slot" :aria-label="t('project.panel.more')"><VtIcon name="more" :size="16" /></button></template>
+      </VtMenu>
+      <button type="button" class="icon panel__close" :aria-label="t('project.panel.close')" @click="emit('close')"><VtIcon name="x" :size="16" /></button>
+    </header>
+
+    <p v-if="detail.loading.value && !task" class="panel__state">{{ t('project.loading') }}</p>
+    <p v-else-if="detail.missing.value" class="panel__state">{{ t('project.panel.missing') }}</p>
+
+    <div v-else-if="task" class="panel__body">
+      <div class="panel__title">
+        <button
+          type="button"
+          class="check"
+          role="checkbox"
+          :aria-checked="task.completed"
+          :aria-label="t('project.complete', { title: task.title })"
+          :disabled="!canComplete"
+          @click="detail.update({ completed: !task.completed })"
+        >
+          <VtIcon v-if="task.completed" name="check" :size="12" />
+        </button>
+        <input
+          v-model="title"
+          class="panel__titleinput"
+          maxlength="500"
+          :readonly="!canEdit"
+          :aria-label="t('project.panel.title')"
+          @keydown.enter.prevent="($event.target as HTMLInputElement).blur()"
+          @blur="saveTitle"
+        />
+      </div>
+
+      <dl class="fields">
+        <dt><VtIcon name="user" :size="14" />{{ t('project.column.assignee') }}</dt>
+        <dd>
+          <VtPopover v-if="canEdit" v-model:open="assigneeOpen" :label="t('project.assignee.pick', { title: task.title })">
+            <template #trigger><span class="value">{{ assignee?.name ?? t('project.assignee.none') }}</span></template>
+            <AssigneePicker :assignee="task.assignee_sub" :members="members" :me="me" @choose="(sub) => { assigneeOpen = false; detail.update({ assignee_sub: sub }) }" />
+          </VtPopover>
+          <span v-else class="value">{{ assignee?.name ?? t('project.assignee.none') }}</span>
+        </dd>
+
+        <dt><VtIcon name="calendar" :size="14" />{{ t('project.column.due') }}</dt>
+        <dd>
+          <VtPopover v-if="canEdit" v-model:open="dueOpen" :label="t('project.due.pick', { title: task.title })">
+            <template #trigger><span class="value" :class="{ 'is-empty': !dueLabel }">{{ dueLabel || t('project.due.none') }}</span></template>
+            <DuePicker :due-on="task.due_on" :due-at="task.due_at" :start-on="task.start_on" :today="today" :locale="locale" :week-start="weekStart" :time-zone="timeZone" @change="(c) => detail.update(c)" />
+          </VtPopover>
+          <span v-else class="value">{{ dueLabel || t('project.due.none') }}</span>
+          <span v-if="task.start_on" class="meta">{{ t('project.panel.startsOn', { date: shortDate(task.start_on, locale) }) }}</span>
+        </dd>
+
+        <dt><VtIcon name="flag" :size="14" />{{ t('project.column.priority') }}</dt>
+        <dd>
+          <VtMenu v-if="canEdit" :items="priorityItems" :label="t('project.priority.pick', { title: task.title })" @select="(item) => detail.update({ priority: item.key })">
+            <template #trigger="slot"><button type="button" class="value" :data-priority="task.priority" v-bind="slot">{{ t(`project.priority.${task.priority}`) }}</button></template>
+          </VtMenu>
+          <span v-else class="value" :data-priority="task.priority">{{ t(`project.priority.${task.priority}`) }}</span>
+        </dd>
+
+        <dt><VtIcon name="tag" :size="14" />{{ t('project.panel.labels') }}</dt>
+        <dd><span class="value is-empty" aria-disabled="true" :title="t('shell.nav.notYet')">{{ t('project.panel.noLabels') }}</span></dd>
+
+        <dt><VtIcon name="folder" :size="14" />{{ t('project.panel.projects') }}</dt>
+        <dd class="projects">
+          <span v-for="p in task.projects ?? []" :key="p.project_id" class="chip">
+            {{ p.project_name }}<template v-if="p.section_name"> · {{ p.section_name }}</template>
+            <button v-if="canEdit" type="button" class="chip__x" :aria-label="t('project.panel.removeFrom', { project: p.project_name ?? '' })" @click="detail.removeFromProject(p.project_id)"><VtIcon name="x" :size="12" /></button>
+          </span>
+          <VtPopover v-if="canEdit && !task.parent_id && otherProjects.length > 0" v-model:open="projectOpen" :label="t('project.panel.addToProject')">
+            <template #trigger><span class="chip chip--add"><VtIcon name="plus" :size="12" /><span class="sr">{{ t('project.panel.addToProject') }}</span></span></template>
+            <ul class="list">
+              <li v-for="p in otherProjects" :key="p.id"><button type="button" class="list__item" @click="projectOpen = false; detail.addToProject(p.id, null)">{{ p.name }}</button></li>
+            </ul>
+          </VtPopover>
+        </dd>
+      </dl>
+
+      <section class="subtasks" :aria-label="t('project.panel.subtasks')">
+        <h3 class="subtasks__head">
+          {{ t('project.panel.subtasks') }}
+          <span class="subtasks__count">{{ t('project.panel.subtaskCount', { done: subDone, total: detail.subtasks.value.length }) }}</span>
+          <span class="bar" aria-hidden="true"><span class="bar__fill" :style="{ transform: `scaleX(${detail.subtasks.value.length ? subDone / detail.subtasks.value.length : 0})` }" /></span>
+        </h3>
+        <ul class="subtasks__list">
+          <li v-for="s in detail.subtasks.value" :key="s.id" class="subtask" :class="{ 'is-done': s.completed }">
+            <button type="button" class="check" role="checkbox" :aria-checked="s.completed" :aria-label="t('project.complete', { title: s.title })" :disabled="!canEdit" @click="detail.updateSubtask(s.id, { completed: !s.completed })">
+              <VtIcon v-if="s.completed" name="check" :size="12" />
+            </button>
+            <button type="button" class="subtask__title" @click="emit('open', s.id)">{{ s.title }}</button>
+          </li>
+        </ul>
+        <label v-if="canEdit" class="subtasks__add">
+          <VtIcon name="plus" :size="14" />
+          <input v-model="newSubtask" maxlength="500" :placeholder="t('project.panel.addSubtask')" :aria-label="t('project.panel.addSubtask')" @keydown.enter.prevent="addSubtask" />
+        </label>
+      </section>
+    </div>
+  </aside>
+</template>
+
+<style scoped>
+.veil {
+  position: fixed;
+  z-index: var(--vt-z-overlay);
+  inset: 0;
+  background: var(--vt-bg-base);
+  opacity: 0.45;
+  pointer-events: none;
+}
+.panel {
+  position: fixed;
+  z-index: var(--vt-z-modal);
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(100vw, calc(var(--vt-space-14) * 11 + var(--vt-space-1)));
+  border-left: 1px solid var(--vt-border-subtle);
+  background: var(--vt-bg-raised);
+  box-shadow: var(--vt-elevation-popover);
+  animation: panel-in var(--vt-motion-slow-duration) var(--vt-motion-slow-easing);
+}
+@keyframes panel-in {
+  from { transform: translateX(var(--vt-space-6)); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.panel__head {
+  display: flex;
+  align-items: center;
+  gap: var(--vt-space-3);
+  padding: var(--vt-space-3) var(--vt-space-4);
+  border-bottom: 1px solid var(--vt-border-subtle);
+}
+.panel__spacer {
+  flex: 1;
+}
+.panel__complete {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vt-space-2);
+  padding: var(--vt-space-1) var(--vt-space-3);
+  border: 1px solid var(--vt-border);
+  border-radius: var(--vt-radius-md);
+  color: var(--vt-text-primary);
+  font: var(--vt-type-body-s-medium);
+  cursor: pointer;
+}
+.panel__complete.is-done {
+  border-color: var(--vt-status-success);
+  background: var(--vt-status-success-soft);
+  color: var(--vt-status-success);
+}
+.panel__crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vt-space-2);
+  overflow: hidden;
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-caption);
+  white-space: nowrap;
+}
+.dot {
+  width: var(--vt-space-2);
+  height: var(--vt-space-2);
+  border-radius: var(--vt-radius-full);
+  background: var(--vt-app-task);
+}
+.icon {
+  all: unset;
+  display: inline-grid;
+  place-items: center;
+  width: var(--vt-space-8);
+  height: var(--vt-space-8);
+  border-radius: var(--vt-radius-md);
+  color: var(--vt-text-secondary);
+  cursor: pointer;
+}
+.icon:hover {
+  background: var(--vt-surface-hover);
+}
+.icon:focus-visible,
+.panel__complete:focus-visible,
+.value:focus-visible,
+.chip__x:focus-visible,
+.check:focus-visible,
+.subtask__title:focus-visible {
+  outline: 2px solid var(--vt-accent);
+  outline-offset: 2px;
+}
+.panel__state {
+  padding: var(--vt-space-6);
+  color: var(--vt-text-secondary);
+}
+.panel__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--vt-space-5);
+  padding: var(--vt-space-5) var(--vt-space-6);
+  overflow-y: auto;
+}
+.panel__title {
+  display: flex;
+  align-items: center;
+  gap: var(--vt-space-3);
+}
+.panel__titleinput {
+  flex: 1;
+  min-width: 0;
+  padding: var(--vt-space-1);
+  border: 1px solid transparent;
+  border-radius: var(--vt-radius-sm);
+  background: transparent;
+  color: var(--vt-text-primary);
+  font: var(--vt-type-heading-h1);
+  font-family: var(--vt-font-display);
+}
+.panel__titleinput:focus {
+  border-color: var(--vt-accent-line);
+  outline: none;
+}
+.check {
+  all: unset;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: calc(var(--vt-space-4) + var(--vt-space-1) / 2);
+  height: calc(var(--vt-space-4) + var(--vt-space-1) / 2);
+  box-sizing: border-box;
+  border: 1.5px solid var(--vt-border-strong);
+  border-radius: var(--vt-radius-full);
+  color: var(--vt-text-on-accent);
+  cursor: pointer;
+}
+.check[aria-checked='true'] {
+  border-color: var(--vt-status-success);
+  background: var(--vt-status-success);
+}
+.fields {
+  display: grid;
+  grid-template-columns: calc(var(--vt-space-14) * 2) minmax(0, 1fr);
+  gap: var(--vt-space-3) var(--vt-space-4);
+  margin: 0;
+}
+.fields dt {
+  display: flex;
+  align-items: center;
+  gap: var(--vt-space-2);
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-body-s);
+}
+.fields dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--vt-space-2);
+  margin: 0;
+}
+.value {
+  all: unset;
+  padding: var(--vt-space-1) var(--vt-space-2);
+  border-radius: var(--vt-radius-sm);
+  color: var(--vt-text-primary);
+  font: var(--vt-type-body-s-medium);
+  cursor: pointer;
+}
+.value:hover {
+  background: var(--vt-surface-hover);
+}
+.value.is-empty {
+  color: var(--vt-text-tertiary);
+}
+.value[data-priority='high'],
+.value[data-priority='medium'] {
+  color: var(--vt-status-warning);
+}
+.value[data-priority='urgent'] {
+  color: var(--vt-status-danger);
+}
+.meta {
+  color: var(--vt-text-tertiary);
+  font: var(--vt-type-caption);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vt-space-1);
+  padding: var(--vt-space-1) var(--vt-space-2);
+  border-radius: var(--vt-radius-full);
+  background: var(--vt-surface-3);
+  color: var(--vt-text-primary);
+  font: var(--vt-type-caption);
+}
+.chip--add {
+  cursor: pointer;
+}
+.chip__x {
+  all: unset;
+  display: inline-grid;
+  cursor: pointer;
+}
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.list__item {
+  all: unset;
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  padding: var(--vt-space-2);
+  border-radius: var(--vt-radius-md);
+  color: var(--vt-text-primary);
+  font: var(--vt-type-body-s);
+  cursor: pointer;
+}
+.list__item:hover,
+.list__item:focus-visible {
+  background: var(--vt-surface-hover);
+}
+.subtasks__head {
+  display: flex;
+  align-items: center;
+  gap: var(--vt-space-2);
+  margin: 0;
+  color: var(--vt-text-tertiary);
+  font: var(--vt-type-overline);
+  text-transform: uppercase;
+}
+.subtasks__count {
+  color: var(--vt-app-task);
+}
+.bar {
+  position: relative;
+  flex: 1;
+  height: calc(var(--vt-space-1) / 2);
+  overflow: hidden;
+  border-radius: var(--vt-radius-full);
+  background: var(--vt-surface-3);
+}
+.bar__fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  background: var(--vt-app-task);
+  transition: transform var(--vt-motion-base-duration) var(--vt-motion-base-easing);
+}
+.subtasks__list {
+  margin: var(--vt-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.subtask {
+  display: flex;
+  align-items: center;
+  gap: var(--vt-space-3);
+  padding: var(--vt-space-2) 0;
+  border-bottom: 1px solid var(--vt-border-subtle);
+}
+.subtask__title {
+  all: unset;
+  flex: 1;
+  color: var(--vt-text-primary);
+  font: var(--vt-type-body-s);
+  cursor: pointer;
+}
+.subtask.is-done .subtask__title {
+  color: var(--vt-text-tertiary);
+  text-decoration: line-through;
+}
+.subtasks__add {
+  display: flex;
+  align-items: center;
+  gap: var(--vt-space-2);
+  padding: var(--vt-space-2) 0;
+  color: var(--vt-text-tertiary);
+}
+.subtasks__add input {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--vt-text-primary);
+  font: var(--vt-type-body-s);
+  outline: none;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 767.98px) {
+  .panel {
+    width: 100vw;
+  }
+}
+</style>

@@ -41,6 +41,8 @@ function stubApi() {
       return json({ data: JSON.parse(String(init.body)) })
     }
     if (url.endsWith('/view-preferences')) return prefsFail ? new Response('{}', { status: 500 }) : json({ data: savedPrefs })
+    if (/\/tasks\/[A-Za-z]+\/subtasks$/.test(url)) return json({ data: [], next_cursor: null })
+    if (/\/tasks\/[A-Za-z]+$/.test(url) && (!init || !init.method || init.method === 'GET')) return json({ data: { ...task('a', 'F'), role: 'editor', projects: [] } })
     if (url.endsWith('/move')) {
       const body = JSON.parse(String(init.body))
       return json({ data: { ...task('a', 'k', body.section_id), projects: [{ project_id: 'P1', section_id: body.section_id, position: 'k' }] } })
@@ -151,5 +153,59 @@ describe('Project page (M1.2)', () => {
     await flushPromises()
     expect(w.get('[aria-live="polite"]').text()).toBe('Keyboard moves work in manual order, grouped by section.')
     expect((fetch as unknown as { mock: { calls: [string][] } }).mock.calls.some(([url]) => url.endsWith('/move'))).toBe(false)
+  })
+
+  it('opens the task panel from a title with its own URL (?task=), and Back closes it', async () => {
+    window.history.replaceState({}, '', '/w/alpha/p/P1')
+    const w = render()
+    await flushPromises()
+    await w.findAll('.row__text')[0]!.trigger('click')
+    await flushPromises()
+    expect(new URL(window.location.href).searchParams.get('task')).toBe('a')
+    expect(document.querySelector('.panel')).not.toBeNull()
+
+    window.history.replaceState({}, '', '/w/alpha/p/P1')
+    window.dispatchEvent(new PopStateEvent('popstate'))
+    await flushPromises()
+    expect(document.querySelector('.panel')).toBeNull()
+  })
+
+  it('opens the panel straight from a shared link', async () => {
+    window.history.replaceState({}, '', '/w/alpha/p/P1?task=01JAAAAAAAAAAAAAAAAAAAAAAA')
+    render()
+    await flushPromises()
+    expect(document.querySelector('.panel')).not.toBeNull()
+    window.history.replaceState({}, '', '/')
+  })
+
+  it('closes the panel by stepping back, keeps Inertia out of it, and never stacks the same task twice', async () => {
+    window.history.replaceState({}, '', '/w/alpha/p/P1')
+    const inertia = vi.fn()
+    window.addEventListener('popstate', inertia)
+    const w = render()
+    await flushPromises()
+    await w.findAll('.row__text')[0]!.trigger('click')
+    await w.findAll('.row__text')[0]!.trigger('click')
+    await flushPromises()
+    const back = vi.spyOn(window.history, 'go')
+    await w.get('.panel__close').trigger('click')
+    expect(back).toHaveBeenCalledWith(-1)
+
+    window.history.replaceState({}, '', '/w/alpha/p/P1')
+    window.dispatchEvent(new PopStateEvent('popstate', { state: {} }))
+    await flushPromises()
+    expect(document.querySelector('.panel')).toBeNull()
+    expect(inertia).not.toHaveBeenCalled()
+    window.removeEventListener('popstate', inertia)
+  })
+
+  it('selects with ⌘-click on a title instead of opening the panel', async () => {
+    window.history.replaceState({}, '', '/w/alpha/p/P1')
+    const w = render()
+    await flushPromises()
+    await w.findAll('.row__text')[0]!.trigger('click', { metaKey: true })
+    await nextTick()
+    expect(document.querySelector('.panel')).toBeNull()
+    expect(document.querySelector('.bulk__count')?.textContent).toBe('1 selected')
   })
 })

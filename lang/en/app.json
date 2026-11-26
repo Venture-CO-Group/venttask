@@ -136,7 +136,8 @@
       "sectionDeleted": "Section deleted",
       "sectionNotEmpty": "Move the tasks out of this section first.",
       "prefsFailed": "Could not save your view settings.",
-      "membersFailed": "Could not load the people of this workspace."
+      "membersFailed": "Could not load the people of this workspace.",
+      "removedFromProject": "Removed from the project"
     },
     "views": {
       "label": "Views",
@@ -255,6 +256,41 @@
     "loading": "Loading tasks…",
     "save": "Save",
     "manualOrderOnly": "Keyboard moves work in manual order, grouped by section.",
-    "keyboardHint": "Use ⌘ or Ctrl with the arrow keys to move a task: up and down within its section, left and right to the neighbouring section."
+    "keyboardHint": "Use ⌘ or Ctrl with the arrow keys to move a task: up and down within its section, left and right to the neighbouring section.",
+    "panel": {
+      "subtaskNoProject": "A subtask lives under its parent, not in a project.",
+      "lastProject": "A task stays in at least one project you can see. Delete it instead.",
+      "label": "Task details",
+      "markComplete": "Mark complete",
+      "completed": "Completed",
+      "more": "More actions",
+      "close": "Close",
+      "missing": "This task was deleted or is not visible to you.",
+      "title": "Task title",
+      "labels": "Labels",
+      "noLabels": "No labels",
+      "projects": "Projects",
+      "removeFrom": "Remove from {project}",
+      "addToProject": "Add to another project",
+      "subtasks": "Subtasks",
+      "subtaskCount": "{done} / {total}",
+      "addSubtask": "Add subtask",
+      "copyLink": "Copy link",
+      "linkCopied": "Link copied",
+      "linkNotCopied": "Could not copy the link.",
+      "moveTo": "Move to {section}",
+      "searchPeople": "Search people…",
+      "me": "{name} (me)",
+      "noPeople": "Nobody found",
+      "tomorrow": "Tomorrow",
+      "nextWeek": "Next week",
+      "time": "Time",
+      "startDate": "Start date",
+      "startsOn": "Starts {date}",
+      "todayWith": "Today · {date}",
+      "dateAt": "{date} at {time}",
+      "todayAt": "Today · {date} at {time}",
+      "movedTo": "Moved to {section}"
+    }
   }
 }

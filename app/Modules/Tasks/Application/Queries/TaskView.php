@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tasks\Application\Queries;
 
 use App\Modules\Projects\Application\Queries\ProjectAccess;
+use App\Modules\Projects\Application\Queries\ProjectNames;
 use App\Modules\Projects\Domain\ProjectRole;
 use App\Modules\Tasks\Domain\Models\Task;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
@@ -16,6 +17,7 @@ final class TaskView
     public function __construct(
         private readonly ConnectionInterface $db,
         private readonly ProjectAccess $access,
+        private readonly ProjectNames $names,
     ) {}
 
     /**
@@ -33,12 +35,19 @@ final class TaskView
         $placements = $this->db->table('project_tasks')->where('task_id', $task->id)
             ->orderBy('created_at')->orderBy('id')->get(['project_id', 'section_id', 'position'])->all();
         $visible = $this->access->rolesFor($context, array_map(fn (object $p): string => (string) $p->project_id, $placements));
-        $projects = [];
-        foreach ($placements as $p) {
-            if (isset($visible[(string) $p->project_id])) {
-                $projects[] = ['project_id' => $p->project_id, 'section_id' => $p->section_id, 'position' => $p->position];
-            }
-        }
+        $shown = array_values(array_filter($placements, fn (object $p): bool => isset($visible[(string) $p->project_id])));
+        $names = $this->names->of(
+            array_map(fn (object $p): string => (string) $p->project_id, $shown),
+            array_values(array_filter(array_map(fn (object $p): ?string => $p->section_id === null ? null : (string) $p->section_id, $shown))),
+        );
+        $projects = array_map(fn (object $p): array => [
+            'project_id' => $p->project_id,
+            'project_name' => $names['projects'][(string) $p->project_id]['name'] ?? '',
+            'project_color' => $names['projects'][(string) $p->project_id]['color'] ?? null,
+            'section_id' => $p->section_id,
+            'section_name' => $p->section_id === null ? null : ($names['sections'][(string) $p->section_id] ?? null),
+            'position' => $p->position,
+        ], $shown);
 
         return [
             ...self::fields($task),
