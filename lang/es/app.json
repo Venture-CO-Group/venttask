@@ -30,19 +30,24 @@
     "undo": "Deshacer",
     "retry": "Reintentar",
     "signIn": "Iniciar sesión",
-    "startFree": "Empezar gratis"
+    "startFree": "Empezar gratis",
+    "reload": "Recargar"
   },
   "toast": {
     "taskDeleted": "Tarea eliminada",
     "tasksMoved": "{count, plural, one {# tarea movida} other {# tareas movidas}}",
-    "saveFailed": "No se pudo guardar. Tu cambio se deshizo."
+    "saveFailed": "No se pudo guardar. Tu cambio se deshizo.",
+    "undoExpired": "Ya no se puede deshacer. El cambio se mantiene.",
+    "undoFailed": "No se pudo deshacer. Comprueba tu conexión e inténtalo de nuevo.",
+    "sessionExpired": "Tu sesión ha caducado. Recarga la página para continuar."
   },
   "workspace": {
     "create": {
       "title": "Crear un espacio de trabajo",
       "name": "Nombre del espacio",
       "submit": "Crear espacio",
-      "intro": "Un espacio de trabajo reúne los proyectos y tareas de tu equipo."
+      "intro": "Un espacio de trabajo reúne los proyectos y tareas de tu equipo.",
+      "cancel": "Cancelar"
     },
     "home": {
       "title": "{name}",
@@ -58,5 +63,30 @@
   "errors": {
     "workspace_limit_reached": "Puedes crear como máximo {max} espacios gratuitos.",
     "validation_failed": "Revisa los campos marcados."
+  },
+  "shell": {
+    "switcher": {
+      "title": "Espacios de trabajo",
+      "label": "Cambiar de espacio de trabajo, actual: {name}",
+      "unread": "{count, plural, one {# sin leer} other {# sin leer}}",
+      "invitations": "Invitaciones pendientes",
+      "pending": "Invitación pendiente",
+      "create": "Crear espacio de trabajo"
+    },
+    "nav": {
+      "main": "Navegación principal",
+      "tabs": "Pestañas",
+      "notYet": "Aún no disponible"
+    },
+    "guest": {
+      "title": "Eres invitado",
+      "body": "Solo ves los proyectos compartidos contigo."
+    },
+    "skip": "Saltar al contenido",
+    "signOut": "Cerrar sesión",
+    "me": "Yo",
+    "newTask": "Nueva tarea",
+    "toastMore": "{count, plural, one {# más} other {# más}}",
+    "dismiss": "Descartar"
   }
 }

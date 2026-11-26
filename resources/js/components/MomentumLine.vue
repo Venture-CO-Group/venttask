@@ -25,19 +25,20 @@ const label = computed(() => t('myDay.momentum', { done: props.done, total: prop
 <style scoped>
 .momentum {
   position: relative;
-  height: 4px;
-  border-radius: 999px;
-  background: var(--vt-surface-3, rgba(255, 255, 255, 0.08));
+  height: var(--vt-space-1);
+  border-radius: var(--vt-radius-full);
+  background: var(--vt-surface-3);
   overflow: hidden;
 }
 
+/* The momentum glow is the one place a raw glow follows the GlowLine pattern (UI/UX plan §2). */
 .momentum__done {
   position: absolute;
   inset: 0;
   transform-origin: left center;
   border-radius: inherit;
-  background: var(--vt-app-task, #ffe14d);
-  box-shadow: 0 0 10px var(--vt-app-task, #ffe14d);
-  transition: transform var(--vt-motion-slow, 320ms) cubic-bezier(0.4, 0, 0.2, 1);
+  background: var(--vt-app-task);
+  box-shadow: 0 0 var(--vt-space-3) var(--vt-app-task);
+  transition: transform var(--vt-motion-slow-duration) var(--vt-motion-slow-easing);
 }
 </style>

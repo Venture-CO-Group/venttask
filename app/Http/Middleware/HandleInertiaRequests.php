@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Modules\Accounts\Application\Queries\AccountSettings;
+use App\Modules\Tenancy\Application\Queries\ShellWorkspaces;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -44,6 +45,19 @@ class HandleInertiaRequests extends Middleware
             'preferences' => fn (): ?array => is_string($sub = $request->user()?->getAuthIdentifier())
                 ? app(AccountSettings::class)->preferences($sub)
                 : null,
+            // The app shell: who is signed in and the workspace switcher's list.
+            'shell' => function () use ($request): ?array {
+                $user = $request->user();
+                $sub = $user?->getAuthIdentifier();
+                if (! is_string($sub)) {
+                    return null;
+                }
+
+                return [
+                    'user' => ['name' => (string) $user->getAttribute('name')],
+                    'workspaces' => app(ShellWorkspaces::class)->handle($sub),
+                ];
+            },
         ];
     }
 }

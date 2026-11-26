@@ -1,20 +1,32 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3'
-import { useI18n } from '../../i18n'
+import { useI18n } from '@/i18n'
+import AppShell from '@/layouts/AppShell.vue'
+import type { WorkspaceItem } from '@/shell'
 
-type Role = 'owner' | 'admin' | 'member' | 'guest'
-
-defineProps<{
-  workspace: { id: string; slug: string; name: string; role: Role }
-}>()
+defineProps<{ workspace: WorkspaceItem }>()
 
 const { t } = useI18n()
 </script>
 
 <template>
   <Head :title="workspace.name" />
-  <main class="workspace-home">
-    <h1>{{ t('workspace.home.title', { name: workspace.name }) }}</h1>
-    <p>{{ t('workspace.home.yourRole', { role: t(`workspace.role.${workspace.role}`) }) }}</p>
-  </main>
+  <AppShell :workspace="workspace" :title="t('nav.myDay')" active="myDay">
+    <section class="workspace-home">
+      <h2 class="workspace-home__title">{{ t('workspace.home.title', { name: workspace.name }) }}</h2>
+      <p class="workspace-home__role">{{ t('workspace.home.yourRole', { role: t(`workspace.role.${workspace.role}`) }) }}</p>
+    </section>
+  </AppShell>
 </template>
+
+<style scoped>
+.workspace-home__title {
+  margin: 0;
+  font: var(--vt-type-heading-h1);
+  font-family: var(--vt-font-display);
+}
+.workspace-home__role {
+  margin: var(--vt-space-2) 0 0;
+  color: var(--vt-text-secondary);
+}
+</style>

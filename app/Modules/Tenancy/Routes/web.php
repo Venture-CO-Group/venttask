@@ -9,12 +9,14 @@ use App\Modules\Tenancy\Http\Controllers\WorkspaceHomeController;
 use App\Modules\Tenancy\Http\Middleware\ScopeToMyWorkspaces;
 use App\Modules\Tenancy\Http\Middleware\ScopeToWorkspace;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 Route::middleware(['web', 'auth'])->group(function (): void {
     // Personal, cross-workspace context.
     Route::middleware(ScopeToMyWorkspaces::class)->group(function (): void {
         Route::get('/', HomeController::class)->name('home');
         Route::get('/me/workspaces', MyWorkspacesController::class)->name('me.workspaces');
+        Route::get('/workspaces/new', fn () => Inertia::render('Workspace/Create'))->name('workspaces.create');
     });
 
     Route::post('/workspaces', CreateWorkspaceController::class)

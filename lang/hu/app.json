@@ -30,19 +30,24 @@
     "undo": "Visszavonás",
     "retry": "Újra",
     "signIn": "Belépés",
-    "startFree": "Ingyenes kezdés"
+    "startFree": "Ingyenes kezdés",
+    "reload": "Újratöltés"
   },
   "toast": {
     "taskDeleted": "Feladat törölve",
     "tasksMoved": "{count, plural, one {# feladat áthelyezve} other {# feladat áthelyezve}}",
-    "saveFailed": "Nem sikerült menteni. A módosítás visszaállt."
+    "saveFailed": "Nem sikerült menteni. A módosítás visszaállt.",
+    "undoExpired": "Ezt már nem lehet visszavonni. A változás megmarad.",
+    "undoFailed": "Nem sikerült visszavonni. Ellenőrizd a kapcsolatot, és próbáld újra.",
+    "sessionExpired": "A munkameneted lejárt. A folytatáshoz töltsd újra az oldalt."
   },
   "workspace": {
     "create": {
       "title": "Workspace létrehozása",
       "name": "A workspace neve",
       "submit": "Workspace létrehozása",
-      "intro": "A workspace a csapatod projektjeit és feladatait fogja össze."
+      "intro": "A workspace a csapatod projektjeit és feladatait fogja össze.",
+      "cancel": "Mégse"
     },
     "home": {
       "title": "{name}",
@@ -58,5 +63,30 @@
   "errors": {
     "workspace_limit_reached": "Legfeljebb {max} ingyenes workspace-t hozhatsz létre.",
     "validation_failed": "Ellenőrizd a megjelölt mezőket."
+  },
+  "shell": {
+    "switcher": {
+      "title": "Workspace-ek",
+      "label": "Workspace váltása, jelenlegi: {name}",
+      "unread": "{count, plural, one {# olvasatlan} other {# olvasatlan}}",
+      "invitations": "Függő meghívások",
+      "pending": "Meghívás függőben",
+      "create": "Workspace létrehozása"
+    },
+    "nav": {
+      "main": "Fő navigáció",
+      "tabs": "Fülek",
+      "notYet": "Még nem érhető el"
+    },
+    "guest": {
+      "title": "Vendég vagy",
+      "body": "Csak a veled megosztott projekteket látod."
+    },
+    "skip": "Ugrás a tartalomra",
+    "signOut": "Kijelentkezés",
+    "me": "Én",
+    "newTask": "Új feladat",
+    "toastMore": "{count, plural, one {még #} other {még #}}",
+    "dismiss": "Elvetés"
   }
 }
