@@ -6,6 +6,9 @@ import { useUndo } from '@/composables/useUndo'
 import { keyBetween } from './fractional'
 import type { ProjectApi, TaskPayload } from './api'
 import type { BoardTask, ProjectRole, Section } from './types'
+import type { Change } from '@/realtime/channels'
+import { pendingFields, QueuedOffline } from '@/offline/queue'
+import { baseOf, changeKind, taskWrite } from '@/offline/labels'
 
 /**
  * The list / board state of one project, with optimistic changes (CLAUDE.md rule 6): the screen
@@ -17,7 +20,7 @@ export interface ProjectBoard {
   sections: Ref<Section[]>
   tasks: Ref<BoardTask[]>
   loading: Ref<boolean>
-  load: () => Promise<void>
+  load: (quiet?: boolean) => Promise<void>
   task: (id: string) => BoardTask | undefined
   ordered: (sectionId: string | null) => BoardTask[]
   overLimit: (sectionId: string) => boolean
@@ -28,6 +31,8 @@ export interface ProjectBoard {
   bulk: (action: string, ids: string[], value?: Record<string, unknown>) => Promise<void>
   /** Takes a task as the server answered it elsewhere (the detail panel). */
   applyServer: (data: TaskPayload) => void
+  /** Someone else changed something here (realtime, ADR-0012): read it again and show it. */
+  remote: (change: Change) => Promise<void>
 }
 
 let tempSeq = 0
@@ -46,24 +51,28 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
     tasks.value.filter((x) => x.section_id === sectionId).sort((a, b) => (a.position < b.position ? -1 : a.position > b.position ? 1 : a.id < b.id ? -1 : 1))
   const isDone = (sectionId: string | null) => sections.value.find((s) => s.id === sectionId)?.is_done_column ?? false
 
-  async function load(): Promise<void> {
-    loading.value = true
+  async function load(quiet = false): Promise<void> {
+    if (!quiet) loading.value = true
     try {
       const board = await api.board(projectId)
       role.value = board.role
       sections.value = board.sections
-      tasks.value = board.tasks
+      tasks.value = board.tasks.map((x) => ({ ...x, ...pendingFields(x.id) }) as BoardTask)
     } catch {
-      toast({ variant: 'error', title: t('project.toast.loadFailed') })
+      // A quiet re-read (realtime, reconnect, sync) that fails keeps what is on screen, silently:
+      // offline the banner says why. A first load that fails is said.
+      if (!quiet) toast({ variant: 'error', title: t('project.toast.loadFailed') })
     } finally {
       loading.value = false
     }
   }
 
   /** Copies the server's task over the local one (keeping this project's section and position). */
-  function apply(id: string, data: TaskPayload): void {
+  function apply(id: string, server: TaskPayload): void {
     const local = task(id)
     if (!local) return
+    // Offline edits still waiting stay on top of whatever the server says now.
+    const data = { ...server, ...pendingFields(id) } as TaskPayload
     const placement = data.projects?.find((p) => p.project_id === projectId)
     Object.assign(local, {
       title: data.title, assignee_sub: data.assignee_sub, priority: data.priority, start_on: data.start_on,
@@ -104,9 +113,11 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
     Object.assign(local, changes, 'completed' in changes ? { completed_at: changes.completed ? new Date().toISOString() : null } : {})
     const run = (queues.get(id) ?? Promise.resolve()).then(async () => {
       try {
-        const { data } = await api.updateTask(id, task(id)?.version ?? snapshot.version, changes)
+        const { data } = await api.updateTask(id, task(id)?.version ?? snapshot.version, changes, taskWrite(changeKind(changes), snapshot.title, baseOf(snapshot, changes)))
         apply(id, data)
       } catch (error) {
+        // Offline: the change waits on this device and stays on screen (Figma 121:9510).
+        if (error instanceof QueuedOffline) return
         if (error instanceof HttpError && error.status === 409) {
           failed(error, [{ ...snapshot, version: task(id)?.version ?? snapshot.version }])
           return
@@ -145,10 +156,11 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
       ...(fromDone && !intoDone && local.completed ? { completed: false } : {}),
     })
     try {
-      const { data } = await api.moveTask(id, { project_id: projectId, section_id: sectionId, after_id: at.afterId ?? null, before_id: at.beforeId ?? null })
+      const { data } = await api.moveTask(id, { project_id: projectId, section_id: sectionId, after_id: at.afterId ?? null, before_id: at.beforeId ?? null }, taskWrite('moved', snapshot.title))
       apply(id, data)
       return true
     } catch (error) {
+      if (error instanceof QueuedOffline) return true
       failed(error, [snapshot])
       return false
     }
@@ -162,12 +174,14 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
     }
     tasks.value.push(temp)
     try {
-      const { data } = await api.createTask({ title, project_id: projectId, section_id: sectionId })
+      const { data } = await api.createTask({ title, project_id: projectId, section_id: sectionId }, taskWrite('created', title))
       // The reactive row (not the plain object pushed above) takes the saved id.
       const row = task(temp.id)
       if (row) row.id = data.id
       apply(data.id, data)
-    } catch {
+    } catch (error) {
+      // Offline: the new row stays (tmp-) until the sync reads the board again.
+      if (error instanceof QueuedOffline) return
       tasks.value = tasks.value.filter((x) => x.id !== temp.id)
       toast({ variant: 'error', title: t('toast.saveFailed') })
     }
@@ -214,5 +228,57 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
     return limit !== null && limit !== undefined && ordered(sectionId).filter((x) => !x.completed).length > limit
   }
 
-  return { role, sections, tasks, loading, load, task, ordered, overLimit, update, move, create, remove, bulk, applyServer: (data) => apply(data.id, data) }
+  // ---- realtime: someone else's change ---------------------------------------------------------
+  const waiting = new Map<string, { timer: ReturnType<typeof setTimeout>; done: (() => void)[] }>()
+  function remote(change: Change): Promise<void> {
+    if (change.type === 'project') {
+      // Sections, the project's name or settings: the board reads itself again, quietly.
+      return change.change === 'deleted' ? Promise.resolve() : load(true)
+    }
+    // A burst of changes to one task (a drag, a bulk edit) is read once; every caller hears when.
+    const entry = waiting.get(change.id) ?? { timer: undefined as unknown as ReturnType<typeof setTimeout>, done: [] }
+    clearTimeout(entry.timer)
+    const settled = new Promise<void>((resolve) => entry.done.push(resolve))
+    entry.timer = setTimeout(() => {
+      waiting.delete(change.id)
+      void refreshTask(change.id).finally(() => entry.done.forEach((resolve) => resolve()))
+    }, 150)
+    waiting.set(change.id, entry)
+    return settled
+  }
+
+  async function refreshTask(id: string): Promise<void> {
+    // My own edit of it still on its way: its answer (or its 409) brings the latest anyway.
+    await (queues.get(id) ?? Promise.resolve())
+    let data: TaskPayload
+    try {
+      data = (await api.getTask(id)).data
+    } catch (error) {
+      // Deleted, or no longer visible to me: it leaves the board.
+      if (error instanceof HttpError && error.status === 404) tasks.value = tasks.value.filter((x) => x.id !== id)
+      return
+    }
+    if (data.parent_id) {
+      // A subtask: only its parent's counter shows here.
+      if (task(data.parent_id)) await refreshTask(data.parent_id)
+      return
+    }
+    const placement = data.projects?.find((p) => p.project_id === projectId)
+    if (!placement) {
+      tasks.value = tasks.value.filter((x) => x.id !== id)
+      return
+    }
+    if (task(id)) {
+      apply(id, data)
+      return
+    }
+    tasks.value.push({
+      id: data.id, title: data.title, assignee_sub: data.assignee_sub, priority: data.priority, start_on: data.start_on,
+      due_on: data.due_on, due_at: data.due_at, completed: data.completed, completed_at: data.completed_at, version: data.version,
+      created_at: data.created_at ?? null, section_id: placement.section_id, position: placement.position,
+      subtasks: data.subtasks ?? { total: 0, done: 0 },
+    } as BoardTask)
+  }
+
+  return { role, sections, tasks, loading, load, task, ordered, overLimit, update, move, create, remove, bulk, applyServer: (data) => apply(data.id, data), remote }
 }

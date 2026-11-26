@@ -48,7 +48,8 @@
       "title": "Añadir rápido",
       "recognisedCount": "{count, plural, one {# palabra reconocida} other {# palabras reconocidas}}"
     },
-    "dateLine": "{date}"
+    "dateLine": "{date}",
+    "removed": "«{title}» quitada de Hoy"
   },
   "actions": {
     "newTask": "Nueva tarea",
@@ -316,6 +317,40 @@
       "dateAt": "{date} a las {time}",
       "todayAt": "Hoy · {date} a las {time}",
       "movedTo": "Movida a {section}"
+    }
+  },
+  "realtime": {
+    "changed": "{name} cambió {field}",
+    "keptYours": "Se mantuvo tu cambio.",
+    "andMore": "{count, plural, one {y # campo más} other {y # campos más}}",
+    "someone": "Alguien",
+    "alsoHere": "También aquí",
+    "field": {
+      "title": "el título",
+      "assignee": "el responsable",
+      "due": "la fecha límite",
+      "start": "la fecha de inicio",
+      "priority": "la prioridad",
+      "status": "el estado"
+    }
+  },
+  "offline": {
+    "title": "Estás sin conexión.",
+    "waiting": "{count, plural, =0 {Tus cambios se guardan en este dispositivo y se sincronizan al reconectar.} one {# cambio está guardado en este dispositivo y se sincronizará al reconectar.} other {# cambios están guardados en este dispositivo y se sincronizarán al reconectar.}}",
+    "toSync": "Pendiente de sincronizar · {count}",
+    "listLabel": "Pendiente de sincronizar",
+    "synced": "{count, plural, one {De nuevo en línea · # cambio sincronizado} other {De nuevo en línea · # cambios sincronizados}}",
+    "changedMeanwhile": "Alguien cambió {field} mientras tanto",
+    "keptYours": "Se mantuvieron tus cambios sin conexión en los demás campos.",
+    "dropped": "No se pudo sincronizar: {what}. No se guardó.",
+    "label": {
+      "changed": "«{title}» cambiada",
+      "completed": "«{title}» completada",
+      "reopened": "«{title}» reabierta",
+      "moved": "«{title}» movida",
+      "created": "Nueva tarea «{title}»",
+      "planned": "«{title}» planificada para hoy",
+      "unplanned": "«{title}» quitada de Hoy"
     }
   }
 }

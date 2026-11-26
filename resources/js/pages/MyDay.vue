@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Head, usePage } from '@inertiajs/vue3'
 import { VtButton, VtIcon, VtMenu, useToast, type VtMenuItem } from '@venture-co-group/ui'
 import { useI18n, PSEUDO_LOCALE } from '@/i18n'
@@ -7,6 +7,10 @@ import { defaultWeekStart } from '@/i18n/format'
 import AppShell from '@/layouts/AppShell.vue'
 import MomentumLine from '@/components/MomentumLine.vue'
 import QuickAdd from '@/myday/QuickAdd.vue'
+import { useUndo } from '@/composables/useUndo'
+import { onChanges } from '@/realtime/channels'
+import { QueuedOffline } from '@/offline/queue'
+import { taskWrite } from '@/offline/labels'
 import TaskPanel from '@/project/TaskPanel.vue'
 import { myDayApi, type DayItem, type MyDayAnswer } from '@/myday/api'
 import { projectApi, type TaskPayload } from '@/project/api'
@@ -22,6 +26,7 @@ import type { ShellProps, WorkspaceItem } from '@/shell'
 const props = defineProps<{ workspace: WorkspaceItem }>()
 const { t, locale: displayLocale } = useI18n()
 const { toast } = useToast()
+const undo = useUndo()
 const page = usePage<{ shell: ShellProps | null; preferences: { weekStart: 0 | 1 | null; timezone: string } | null }>()
 
 const locale = computed(() => (displayLocale.value === PSEUDO_LOCALE ? 'en' : displayLocale.value))
@@ -47,6 +52,20 @@ async function load() {
 }
 
 const members = ref<Member[]>([])
+
+// Realtime (ADR-0012): a task assigned to me or on my day changed elsewhere — read the day again (once per burst).
+let reloadTimer: ReturnType<typeof setTimeout> | undefined
+if (me.value) {
+  const later = () => {
+    clearTimeout(reloadTimer)
+    reloadTimer = setTimeout(() => void load(), 300)
+  }
+  onChanges(`user.${me.value}`, later, later) // (re)connected: catch up too
+}
+// Back online and the waiting changes sent: read the day again.
+const onSynced = () => void load()
+onMounted(() => window.addEventListener('vt:synced', onSynced))
+onBeforeUnmount(() => window.removeEventListener('vt:synced', onSynced))
 onMounted(async () => {
   // A link with ?task= (e.g. ⌘Enter in the quick add modal) opens that task here.
   const linked = new URL(window.location.href).searchParams.get('task')
@@ -121,10 +140,11 @@ async function complete(item: DayItem) {
   const before = item.completed
   item.completed = !before
   try {
-    await projectApi(item.workspace.slug).updateTask(item.id, item.version, { completed: !before })
+    await projectApi(item.workspace.slug).updateTask(item.id, item.version, { completed: !before }, taskWrite(before ? 'reopened' : 'completed', item.title, { completed: before }))
     // The row slides to the done group after the tick has been seen (UI/UX 5.1: 320 ms).
     setTimeout(() => void load(), 320)
-  } catch {
+  } catch (error) {
+    if (error instanceof QueuedOffline) return // waits on this device, stays ticked
     item.completed = before
     toast({ variant: 'error', title: t('toast.saveFailed') })
   }
@@ -164,9 +184,10 @@ async function planToday(item: DayItem) {
   showToday([...openToday().filter((id) => id !== item.id), item.id])
   announcement.value = t('myDay.planned', { title: item.title })
   try {
-    await myDayApi.plan(item.workspace.slug, item.id)
+    await myDayApi.plan(item.workspace.slug, item.id, {}, taskWrite('planned', item.title))
     await load()
-  } catch {
+  } catch (error) {
+    if (error instanceof QueuedOffline) return
     restore(saved)
   }
 }
@@ -174,9 +195,11 @@ async function unplan(item: DayItem) {
   const saved = snapshot()
   if (data.value && item.due_date !== today.value) data.value.blocks.today = data.value.blocks.today.filter((x) => x.id !== item.id)
   try {
-    await myDayApi.unplan(item.workspace.slug, item.id)
+    const { undo_token } = await myDayApi.unplan(item.workspace.slug, item.id, taskWrite('unplanned', item.title))
+    if (undo_token) undo.offer({ token: undo_token, title: t('myDay.removed', { title: item.title }), onUndone: () => void load() })
     await load()
-  } catch {
+  } catch (error) {
+    if (error instanceof QueuedOffline) return
     restore(saved)
   }
 }

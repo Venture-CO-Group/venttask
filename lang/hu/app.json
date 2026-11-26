@@ -48,7 +48,8 @@
       "title": "Gyors felvétel",
       "recognisedCount": "{count, plural, one {# felismert szó} other {# felismert szó}}"
     },
-    "dateLine": "{date}"
+    "dateLine": "{date}",
+    "removed": "„{title}” kikerült a Mából"
   },
   "actions": {
     "newTask": "Új feladat",
@@ -316,6 +317,40 @@
       "dateAt": "{date}, {time}",
       "todayAt": "Ma · {date}, {time}",
       "movedTo": "Áthelyezve ide: {section}"
+    }
+  },
+  "realtime": {
+    "changed": "{name} módosította: {field}",
+    "keptYours": "A te módosításod megmaradt.",
+    "andMore": "{count, plural, one {és még # mezőt} other {és még # mezőt}}",
+    "someone": "Valaki",
+    "alsoHere": "Itt van még",
+    "field": {
+      "title": "cím",
+      "assignee": "felelős",
+      "due": "határidő",
+      "start": "kezdés",
+      "priority": "prioritás",
+      "status": "állapot"
+    }
+  },
+  "offline": {
+    "title": "Nincs kapcsolat.",
+    "waiting": "{count, plural, =0 {A módosításaidat ez az eszköz megőrzi, és a kapcsolat visszatértekor szinkronizálja.} one {# módosítás vár ezen az eszközön, a kapcsolat visszatértekor szinkronizálódik.} other {# módosítás vár ezen az eszközön, a kapcsolat visszatértekor szinkronizálódnak.}}",
+    "toSync": "Szinkronizálásra vár · {count}",
+    "listLabel": "Szinkronizálásra vár",
+    "synced": "{count, plural, one {Újra online · # módosítás szinkronizálva} other {Újra online · # módosítás szinkronizálva}}",
+    "changedMeanwhile": "Közben valaki módosította: {field}",
+    "keptYours": "A többi mezőn tett offline módosításaid megmaradtak.",
+    "dropped": "Nem sikerült szinkronizálni: {what}. Nem mentődött el.",
+    "label": {
+      "changed": "Módosítva: „{title}”",
+      "completed": "Kész: „{title}”",
+      "reopened": "Újranyitva: „{title}”",
+      "moved": "Áthelyezve: „{title}”",
+      "created": "Új task: „{title}”",
+      "planned": "Mára tervezve: „{title}”",
+      "unplanned": "Kivéve a Mából: „{title}”"
     }
   }
 }

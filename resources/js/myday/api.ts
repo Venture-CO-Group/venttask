@@ -1,4 +1,4 @@
-import { idempotencyKey, requestJson } from '@/http'
+import { idempotencyKey, requestJson, type QueueOptions } from '@/http'
 import type { TaskPayload } from '@/project/api'
 
 /** My Day (spec 6) and quick add (UI/UX 5.2) calls. */
@@ -27,11 +27,11 @@ export interface QuickToken {
 
 export const myDayApi = {
   day: (workspace: string) => requestJson<MyDayAnswer>('GET', `/api/v1/me/day?workspace=${encodeURIComponent(workspace)}`),
-  plan: (slug: string, taskId: string, body: { date?: string; after_id?: string | null; before_id?: string | null } = {}) =>
-    requestJson<{ data: { date: string } }>('PUT', `/api/v1/w/${encodeURIComponent(slug)}/tasks/${taskId}/my-day`, body),
+  plan: (slug: string, taskId: string, body: { date?: string; after_id?: string | null; before_id?: string | null } = {}, queue?: QueueOptions) =>
+    requestJson<{ data: { date: string } }>('PUT', `/api/v1/w/${encodeURIComponent(slug)}/tasks/${taskId}/my-day`, body, {}, queue),
   /** The whole open Today list in my order, across workspaces (planning any that were only due today). */
   order: (taskIds: string[]) => requestJson('PUT', '/api/v1/me/day/order', { task_ids: taskIds }),
-  unplan: (slug: string, taskId: string) => requestJson('DELETE', `/api/v1/w/${encodeURIComponent(slug)}/tasks/${taskId}/my-day`),
+  unplan: (slug: string, taskId: string, queue?: QueueOptions) => requestJson<{ undo_token: string | null }>('DELETE', `/api/v1/w/${encodeURIComponent(slug)}/tasks/${taskId}/my-day`, undefined, {}, queue),
   parse: (slug: string, text: string, literal: string[]) =>
     requestJson<{ data: { title: string; tokens: QuickToken[] } }>('POST', `/api/v1/w/${encodeURIComponent(slug)}/quick-add/parse`, { text, literal }),
   quickAdd: (slug: string, text: string, literal: string[]) =>

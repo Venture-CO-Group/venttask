@@ -65,6 +65,11 @@ return [
         'wasabi' => null,
     ],
 
+    // Realtime (ADR-0012): the queue connection that carries broadcasts (sync in tests).
+    'realtime' => [
+        'queue_connection' => env('REALTIME_QUEUE_CONNECTION', 'redis-realtime'),
+    ],
+
     'tenancy' => [
         // A membership revoked in ventSSO stops working within this window, without a new sign-in.
         'membership_resync_seconds' => 300,

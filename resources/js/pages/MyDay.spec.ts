@@ -57,6 +57,7 @@ beforeEach(() => {
     if (url.endsWith('/members')) return json({ data: [] })
     if (url.includes('/quick-add/parse')) return json({ data: { title: '', tokens: [] } })
     if (init.method === 'PATCH') return failPatch ? json({ message: 'x' }, 500) : json({ data: item('due', { completed: true, version: 2 }) })
+    if (init.method === 'DELETE') return json({ data: { date: null }, undo_token: 'tok' })
     return json({ data: { date: '2026-11-26' } })
   }))
 })
@@ -152,6 +153,16 @@ describe('My Day page (Figma 112:736)', () => {
     await flushPromises()
     expect(titles(w, 'overdue')).toEqual(['Task late'])
     expect(useToast().toasts[0]?.variant).toBe('error')
+  })
+
+  it('removes a planned task from Today at once and offers Undo', async () => {
+    const w = render()
+    await flushPromises()
+    await w.findAll('[data-block="today"] .icon')[0]!.trigger('click')
+    expect(titles(w, 'today')).not.toContain('Task carried')
+    await flushPromises()
+    expect(calls).toContainEqual(['DELETE', '/api/v1/w/alpha/tasks/carried/my-day'])
+    expect(useToast().toasts.at(-1)).toMatchObject({ variant: 'undo', title: '“Task carried” removed from Today' })
   })
 
   it('does nothing when a row is dropped outside Today', async () => {

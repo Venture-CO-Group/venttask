@@ -73,7 +73,7 @@ describe('My Day — M1.4', function () {
         $other = Tenancy::workspace('Charlie', [$this->t['owner'] => 'owner']);
         Api::inScope($other, $this->t['owner'], function () use ($other) {
             $id = (string) Str::ulid();
-            DB::table('tasks')->insert(['id' => $id, 'workspace_id' => $other['id'], 'root_id' => $id, 'title' => 'Foreign', 'assignee_sub' => $this->me, 'due_on' => '2026-11-26', 'position' => 'V', 'created_by' => $this->t['owner'], 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('tasks')->insert(['id' => $id, 'workspace_id' => $other['id'], 'root_id' => $id, 'title' => 'Foreign', 'assignee_sub' => $this->me, 'due_on' => '2026-11-26', 'position' => 'a0', 'created_by' => $this->t['owner'], 'created_at' => now(), 'updated_at' => now()]);
         });
 
         $this->actingAs(Api::user($this->me));
@@ -149,7 +149,7 @@ describe('My Day order, time zones and isolation — M1.4 review', function () {
         $other = Tenancy::workspace('Charlie', [$this->t['owner'] => 'owner']);
         $foreign = Api::inScope($other, $this->t['owner'], function () use ($other) {
             $id = (string) Str::ulid();
-            DB::table('tasks')->insert(['id' => $id, 'workspace_id' => $other['id'], 'root_id' => $id, 'title' => 'Foreign', 'position' => 'V', 'created_by' => $this->t['owner'], 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('tasks')->insert(['id' => $id, 'workspace_id' => $other['id'], 'root_id' => $id, 'title' => 'Foreign', 'position' => 'a0', 'created_by' => $this->t['owner'], 'created_at' => now(), 'updated_at' => now()]);
 
             return $id;
         });
@@ -162,7 +162,7 @@ describe('My Day order, time zones and isolation — M1.4 review', function () {
         $other = Tenancy::workspace('Charlie', [$this->t['owner'] => 'owner']);
         $foreign = Api::inScope($other, $this->t['owner'], function () use ($other) {
             $id = (string) Str::ulid();
-            DB::table('tasks')->insert(['id' => $id, 'workspace_id' => $other['id'], 'root_id' => $id, 'title' => 'Foreign', 'position' => 'V', 'created_by' => $this->t['owner'], 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('tasks')->insert(['id' => $id, 'workspace_id' => $other['id'], 'root_id' => $id, 'title' => 'Foreign', 'position' => 'a0', 'created_by' => $this->t['owner'], 'created_at' => now(), 'updated_at' => now()]);
 
             return $id;
         });
@@ -200,6 +200,28 @@ describe('My Day order, time zones and isolation — M1.4 review', function () {
 
         $next = day($this)['blocks']['next'];
         expect(titles($next))->toBe(['Planned late'])->and($next[0]['day'])->toBe('2026-11-28');
+    });
+});
+
+describe('Undo — M1.5', function () {
+    it('brings a task back to Today on its day and in its place after "remove from Today"', function () {
+        $first = mine($this, $this->ws, ['title' => 'First']);
+        $second = mine($this, $this->ws, ['title' => 'Second']);
+        $this->putJson(Api::url($this->ws, "tasks/{$first['id']}/my-day"), ['date' => '2026-11-25'])->assertOk();
+        $this->putJson(Api::url($this->ws, "tasks/{$second['id']}/my-day"), [])->assertOk();
+        $before = collect(day($this)['blocks']['today'])->firstWhere('title', 'First')['my_day'];
+
+        $token = $this->deleteJson(Api::url($this->ws, "tasks/{$first['id']}/my-day"))->assertOk()->json('undo_token');
+        expect($token)->toBeString()->and(titles(day($this)['blocks']['today']))->toBe(['Second']);
+
+        $this->postJson("/api/v1/undo/{$token}")->assertOk();
+        $after = collect(day($this)['blocks']['today'])->firstWhere('title', 'First')['my_day'];
+        expect($after)->toBe($before)->and(titles(day($this)['blocks']['today']))->toBe(['First', 'Second']);
+    });
+
+    it('gives no Undo when the task was not on my day', function () {
+        $task = mine($this, $this->ws, ['title' => 'Never planned']);
+        expect($this->deleteJson(Api::url($this->ws, "tasks/{$task['id']}/my-day"))->assertOk()->json('undo_token'))->toBeNull();
     });
 });
 

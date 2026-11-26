@@ -72,7 +72,7 @@ describe('TaskPanel (Figma 114:3248)', () => {
     await flushPromises()
     await w.get('.panel').trigger('keydown', { key: '1' })
     await flushPromises()
-    expect(api.updateTask).toHaveBeenCalledWith('T', 1, { priority: 'urgent' })
+    expect(api.updateTask).toHaveBeenCalledWith('T', 1, { priority: 'urgent' }, expect.objectContaining({ label: expect.any(Object) }))
 
     await w.get('.panel__titleinput').trigger('keydown', { key: '0' })
     expect(api.updateTask).toHaveBeenCalledTimes(1)
@@ -88,7 +88,7 @@ describe('TaskPanel (Figma 114:3248)', () => {
     await input.setValue('Hero copy v2')
     await input.trigger('blur')
     await flushPromises()
-    expect(api.updateTask).toHaveBeenCalledWith('T', 1, { title: 'Hero copy v2' })
+    expect(api.updateTask).toHaveBeenCalledWith('T', 1, { title: 'Hero copy v2' }, expect.objectContaining({ label: expect.any(Object) }))
     expect(w.emitted('changed')?.[0]?.[0]).toMatchObject({ title: 'Hero copy v2' })
   })
 
@@ -97,7 +97,7 @@ describe('TaskPanel (Figma 114:3248)', () => {
     await flushPromises()
     await w.get('.panel__complete').trigger('click')
     await flushPromises()
-    expect(api.updateTask).toHaveBeenCalledWith('T', 1, { completed: true })
+    expect(api.updateTask).toHaveBeenCalledWith('T', 1, { completed: true }, expect.objectContaining({ label: expect.any(Object) }))
 
     const add = w.get('.subtasks__add input')
     await add.setValue('Hand over to dev')

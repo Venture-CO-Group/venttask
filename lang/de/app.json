@@ -48,7 +48,8 @@
       "title": "Schnell erfassen",
       "recognisedCount": "{count, plural, one {# Wort erkannt} other {# Wörter erkannt}}"
     },
-    "dateLine": "{date}"
+    "dateLine": "{date}",
+    "removed": "„{title}“ aus Heute entfernt"
   },
   "actions": {
     "newTask": "Neue Aufgabe",
@@ -316,6 +317,40 @@
       "dateAt": "{date} um {time}",
       "todayAt": "Heute · {date} um {time}",
       "movedTo": "Nach {section} verschoben"
+    }
+  },
+  "realtime": {
+    "changed": "{name} hat {field} geändert",
+    "keptYours": "Deine Änderung wurde behalten.",
+    "andMore": "{count, plural, one {und # weiteres Feld} other {und # weitere Felder}}",
+    "someone": "Jemand",
+    "alsoHere": "Auch hier",
+    "field": {
+      "title": "den Titel",
+      "assignee": "die zuständige Person",
+      "due": "das Fälligkeitsdatum",
+      "start": "das Startdatum",
+      "priority": "die Priorität",
+      "status": "den Status"
+    }
+  },
+  "offline": {
+    "title": "Du bist offline.",
+    "waiting": "{count, plural, =0 {Deine Änderungen werden auf diesem Gerät gespeichert und beim nächsten Verbinden synchronisiert.} one {# Änderung ist auf diesem Gerät gespeichert und wird beim nächsten Verbinden synchronisiert.} other {# Änderungen sind auf diesem Gerät gespeichert und werden beim nächsten Verbinden synchronisiert.}}",
+    "toSync": "Wartet auf Synchronisierung · {count}",
+    "listLabel": "Wartet auf Synchronisierung",
+    "synced": "{count, plural, one {Wieder online · # Änderung synchronisiert} other {Wieder online · # Änderungen synchronisiert}}",
+    "changedMeanwhile": "Jemand hat inzwischen {field} geändert",
+    "keptYours": "Deine Offline-Änderungen an den anderen Feldern wurden behalten.",
+    "dropped": "Nicht synchronisiert: {what}. Es wurde nicht gespeichert.",
+    "label": {
+      "changed": "„{title}“ geändert",
+      "completed": "„{title}“ erledigt",
+      "reopened": "„{title}“ wieder geöffnet",
+      "moved": "„{title}“ verschoben",
+      "created": "Neue Aufgabe „{title}“",
+      "planned": "„{title}“ für heute geplant",
+      "unplanned": "„{title}“ aus Heute entfernt"
     }
   }
 }

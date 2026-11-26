@@ -31,10 +31,10 @@ it('keeps Horizon closed even when APP_ENV is local', function () {
     $this->get('/horizon')->assertForbidden();
 });
 
-it('defines the queues of spec section 19 in Horizon', function () {
+it('defines the queues of spec section 19 in Horizon, plus realtime (ADR-0012)', function () {
     $queues = collect(config('horizon.defaults'))->pluck('queue')->flatten()->all();
 
-    expect($queues)->toEqualCanonicalizing(['notify', 'default', 'files', 'search', 'maintenance', 'import']);
+    expect($queues)->toEqualCanonicalizing(['notify', 'default', 'files', 'search', 'maintenance', 'import', 'realtime']);
 });
 
 it('publishes reverb, broadcasting and scout configuration', function () {

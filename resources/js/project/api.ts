@@ -1,4 +1,4 @@
-import { idempotencyKey, requestJson } from '@/http'
+import { idempotencyKey, requestJson, type QueueOptions } from '@/http'
 import type { BoardTask, Member, Priority, ProjectRole, Section, ViewPreferences } from './types'
 
 /** The /api/v1/w/{slug} calls of the list and board views. */
@@ -55,11 +55,12 @@ export function projectApi(slug: string) {
       } while (cursor)
       return { role, sections, tasks }
     },
-    updateTask: (id: string, version: number, changes: Record<string, unknown>) =>
-      requestJson<{ data: TaskPayload }>('PATCH', `${base}/tasks/${id}`, changes, { 'If-Match': `"${version}"` }),
-    moveTask: (id: string, body: { project_id: string; section_id: string | null; after_id?: string | null; before_id?: string | null }) =>
-      requestJson<{ data: TaskPayload }>('POST', `${base}/tasks/${id}/move`, body, idempotencyKey()),
-    createTask: (body: Record<string, unknown>) => requestJson<{ data: TaskPayload }>('POST', `${base}/tasks`, body, idempotencyKey()),
+    // `queue`: offline, the write waits on this device and is sent later (offline/queue.ts).
+    updateTask: (id: string, version: number, changes: Record<string, unknown>, queue?: QueueOptions) =>
+      requestJson<{ data: TaskPayload }>('PATCH', `${base}/tasks/${id}`, changes, { 'If-Match': `"${version}"` }, queue),
+    moveTask: (id: string, body: { project_id: string; section_id: string | null; after_id?: string | null; before_id?: string | null }, queue?: QueueOptions) =>
+      requestJson<{ data: TaskPayload }>('POST', `${base}/tasks/${id}/move`, body, idempotencyKey(), queue),
+    createTask: (body: Record<string, unknown>, queue?: QueueOptions) => requestJson<{ data: TaskPayload }>('POST', `${base}/tasks`, body, idempotencyKey(), queue),
     deleteTask: (id: string) => requestJson<UndoAnswer>('DELETE', `${base}/tasks/${id}`),
     getTask: (id: string) => requestJson<{ data: TaskPayload }>('GET', `${base}/tasks/${id}`),
     subtasks: (id: string) => requestJson<{ data: TaskPayload[]; next_cursor: string | null }>('GET', `${base}/tasks/${id}/subtasks`),
