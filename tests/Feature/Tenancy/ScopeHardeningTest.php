@@ -108,6 +108,22 @@ it('keeps serving the last mirror when ventSSO is down, and backs off before ret
     Log::shouldHaveReceived('warning')->withArgs(fn ($m, $c) => $m === 'membership_resync_failed')->once();
 });
 
+it('stops serving a mirror older than the staleness cap while ventSSO stays down (503, fail closed)', function () {
+    $this->actingAs(UserProfile::query()->findOrFail($this->sub));
+    app()->instance(IdentityDirectory::class, new class extends FakeIdentityDirectory
+    {
+        public function membershipsFor(string $sub): array
+        {
+            throw new RuntimeException('ventSSO unreachable');
+        }
+    });
+
+    $this->travel((int) config('venttask.tenancy.membership_max_staleness_seconds') + 1)->seconds();
+
+    $this->get('/w/'.$this->a['slug'])->assertStatus(503);
+    $this->getJson('/me/workspaces')->assertStatus(503);
+});
+
 it('refuses the Fake identity directory in production', function () {
     app()->detectEnvironment(fn () => 'production');
     app()->forgetInstance(IdentityDirectory::class);

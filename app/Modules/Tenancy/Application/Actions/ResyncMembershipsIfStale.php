@@ -35,6 +35,8 @@ final class ResyncMembershipsIfStale
             return;
         }
         if (is_int($failedAt) && $now - $failedAt <= self::FAILURE_BACKOFF_SECONDS) {
+            $this->assertNotTooStale($syncedAt, $now);
+
             return;
         }
 
@@ -50,6 +52,18 @@ final class ResyncMembershipsIfStale
                 'sub' => $sub,
                 'exception' => $e::class,
             ]);
+
+            $this->assertNotTooStale($syncedAt, $now);
+        }
+    }
+
+    /** Fail closed once the mirror is older than the cap: revocations must not live on forever. */
+    private function assertNotTooStale(mixed $syncedAt, int $now): void
+    {
+        $cap = (int) config('venttask.tenancy.membership_max_staleness_seconds');
+
+        if (! is_int($syncedAt) || $now - $syncedAt > $cap) {
+            abort(503);
         }
     }
 }

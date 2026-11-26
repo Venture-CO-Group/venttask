@@ -18,6 +18,7 @@ hitelesítő adathoz ütközik — és nem kerüli meg.
 | H11 | `socialite-ventsso` és `@venture/*` csomagok elérése (GitHub-jogosultság a Mac minin) | bootstrap | kész helyben (2026-11-25): a socialite-ventsso publikus; a `@venture-co-group/design` + `ui` a GitHub Packagesből `gh auth token`-nel települ |
 | H12 | CI-olvasás a privát npm-csomagokra: GitHub → Packages → `design` és `ui` → *Package settings* → *Manage Actions access* → **Add repository: `venttask`, Read**. Enélkül a CI `npm ci` lépése 403 | M0.2 CI zöld, GHCR image | kész (2026-11-25, Tamás) |
 | H13 | Éles topológia: mi ül a Caddy előtt (LB / tunnel)? Ha van, a Caddyben `trusted_proxies` + `php_fastcgi { env REMOTE_ADDR {client_ip} }`, és élőben ellenőrizni, hogy a throttle a valódi kliensre kulcsol | éles deploy | nyitott |
+| H14 | Döntés megerősítése: ventSSO-kiesésnél az utolsó tagság-tükör legfeljebb 60 percig szolgál (utána 503, `venttask.tenancy.membership_max_staleness_seconds`); szinkron 5 percenként. Rendelkezésre állás vs. visszavonás késése | M0.3 (beállítva, módosítható) | megerősítésre vár |
 
 ## Szabály
 
