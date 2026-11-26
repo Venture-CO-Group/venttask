@@ -19,6 +19,7 @@ class AccountsServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+
         $this->app->singleton(IdentityDirectory::class, function ($app): IdentityDirectory {
             return match (config('venttask.drivers.identity')) {
                 // The Fake keeps memberships in the cache: a cache flush would lock everyone out.

@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $email
  * @property string $locale
  * @property string $timezone
- * @property int $week_start
+ * @property int|null $week_start null = the language default
  * @property string|null $last_workspace_id
  */
 class UserProfile extends Model implements AuthenticatableContract

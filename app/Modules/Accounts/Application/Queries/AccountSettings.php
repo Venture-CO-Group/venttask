@@ -9,6 +9,12 @@ use App\Modules\Accounts\Domain\Models\UserProfile;
 /** Read access to an account's personal settings for other modules (spec 5.5: account-level). */
 final class AccountSettings
 {
+    // No memoising: in long-lived processes (tests, Horizon) a cached profile outlives a change.
+    private function profile(string $sub): ?UserProfile
+    {
+        return UserProfile::query()->whereKey($sub)->first(['sub', 'locale', 'timezone', 'week_start']);
+    }
+
     public function lastWorkspaceId(string $sub): ?string
     {
         $id = UserProfile::query()->whereKey($sub)->value('last_workspace_id');
@@ -16,9 +22,20 @@ final class AccountSettings
         return is_string($id) ? $id : null;
     }
 
+    /** @return array{weekStart: int|null, timezone: string} */
+    public function preferences(string $sub): array
+    {
+        $row = $this->profile($sub);
+
+        return [
+            'weekStart' => $row?->week_start,
+            'timezone' => $row !== null ? $row->timezone : 'UTC',
+        ];
+    }
+
     public function locale(string $sub): string
     {
-        $locale = UserProfile::query()->whereKey($sub)->value('locale');
+        $locale = $this->profile($sub)?->locale;
 
         return is_string($locale) ? $locale : (string) config('venttask.fallback_locale');
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Modules\Accounts\Application\Queries\AccountSettings;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -40,6 +41,9 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'locale' => app()->getLocale(),
+            'preferences' => fn (): ?array => is_string($sub = $request->user()?->getAuthIdentifier())
+                ? app(AccountSettings::class)->preferences($sub)
+                : null,
         ];
     }
 }

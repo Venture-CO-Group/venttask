@@ -36,36 +36,88 @@ export function isLocale(value: unknown): value is Locale {
   return typeof value === 'string' && (SUPPORTED_LOCALES as readonly string[]).includes(value)
 }
 
+/** ?locale=xx (outside production): English, accented, bracketed and padded ~30% — catches literals and truncation. */
+export const PSEUDO_LOCALE = 'xx'
+export type DisplayLocale = Locale | typeof PSEUDO_LOCALE
+
+const ACCENTED: Record<string, string> = {
+  a: 'á', b: 'ƀ', c: 'ç', d: 'ð', e: 'é', f: 'ƒ', g: 'ĝ', h: 'ĥ', i: 'í', j: 'ĵ', k: 'ķ', l: 'ĺ', m: 'ɱ',
+  n: 'ñ', o: 'ö', p: 'þ', r: 'ŕ', s: 'š', t: 'ţ', u: 'ü', w: 'ŵ', y: 'ý', z: 'ž',
+  A: 'Á', C: 'Ç', D: 'Ð', E: 'É', G: 'Ĝ', H: 'Ĥ', I: 'Í', L: 'Ĺ', M: 'Ṁ', N: 'Ñ', O: 'Ö', R: 'Ŕ', S: 'Š', T: 'Ţ',
+  U: 'Ü', W: 'Ŵ', Y: 'Ý', Z: 'Ž',
+}
+
+/** Accents the literal text of an ICU message, leaving {arguments} and plural syntax intact. */
+function pseudoMessage(source: string): string {
+  let depth = 0
+  let out = ''
+  for (const ch of source) {
+    if (ch === '{') depth++
+    if (ch === '}') depth--
+    // Inside plural/select bodies (depth 2, 4 …) the text is literal again; at odd depths it is syntax.
+    out += depth % 2 === 0 ? (ACCENTED[ch] ?? ch) : ch
+  }
+  return out
+}
+
+function pseudoFrame(text: string): string {
+  const padding = '·'.repeat(Math.max(1, Math.ceil(text.length * 0.3)))
+  return `⟦${text}${padding}⟧`
+}
+
 export interface I18n {
-  locale: Ref<Locale>
+  locale: Ref<DisplayLocale>
   t: (key: string, values?: Values) => string
-  setLocale: (next: Locale) => void
+  setLocale: (next: DisplayLocale) => void
 }
 
 const formatters = new Map<string, IntlMessageFormat>()
 
 export function createI18n(initial: string | undefined): I18n {
-  const locale = ref<Locale>(isLocale(initial) ? initial : FALLBACK_LOCALE)
+  const locale = ref<DisplayLocale>(isLocale(initial) || initial === PSEUDO_LOCALE ? initial : FALLBACK_LOCALE)
 
   const t = (key: string, values?: Values): string => {
     const current = locale.value
-    const source = catalog[current]?.[key] ?? catalog[FALLBACK_LOCALE]?.[key]
-    if (source === undefined) return key
+    const pseudo = current === PSEUDO_LOCALE
+    const language: Locale = pseudo ? FALLBACK_LOCALE : current
+    const raw = catalog[language]?.[key] ?? catalog[FALLBACK_LOCALE]?.[key]
+    if (raw === undefined) return pseudo ? pseudoFrame(key) : key
     const cacheKey = `${current}\u0000${key}`
     let formatter = formatters.get(cacheKey)
     if (!formatter) {
-      formatter = new IntlMessageFormat(source, current)
+      formatter = new IntlMessageFormat(pseudo ? pseudoMessage(raw) : raw, language)
       formatters.set(cacheKey, formatter)
     }
-    return String(formatter.format(values))
+    const text = String(formatter.format(values))
+    return pseudo ? pseudoFrame(text) : text
   }
 
-  const setLocale = (next: Locale) => {
+  const setLocale = (next: DisplayLocale) => {
     locale.value = next
     if (typeof document !== 'undefined') document.documentElement.lang = next
   }
 
   return { locale, t, setLocale }
+}
+
+/** Inertia sends the account language with every page; switching it needs no reload. */
+export function syncLocaleFromPage(i18n: I18n, page: { props: Record<string, unknown> }): void {
+  const next = page.props.locale
+  if ((isLocale(next) || next === PSEUDO_LOCALE) && next !== i18n.locale.value) i18n.setLocale(next)
+}
+
+interface PageEventRouter {
+  on(event: 'success', callback: (event: { detail: { page: { props: Record<string, unknown> } } }) => void): unknown
+}
+
+/**
+ * Follows the account language on every completed visit. `success` (not `navigate`): a language
+ * switch redirects back to the same URL, which Inertia treats as a replace and does not announce
+ * as a navigation; history (back/forward) restores are not visits, so a stale cached page cannot
+ * switch the language back.
+ */
+export function installLocaleSync(router: PageEventRouter, i18n: I18n): void {
+  router.on('success', (event) => syncLocaleFromPage(i18n, event.detail.page))
 }
 
 export const I18N_KEY: InjectionKey<I18n> = Symbol('i18n')

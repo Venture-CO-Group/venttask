@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Accounts\Application\Actions;
 
 use App\Modules\Accounts\Domain\Models\UserProfile;
+use App\Modules\Localization\Domain\SupportedLocale;
 use App\Modules\Tenancy\Domain\Contracts\MembershipMirror;
 use Laravel\Socialite\AbstractUser;
 use Laravel\Socialite\Contracts\User as SocialiteUser;
@@ -14,7 +15,8 @@ final class SignInWithVentSso
 {
     public function __construct(private readonly MembershipMirror $memberships) {}
 
-    public function handle(SocialiteUser $ventUser): UserProfile
+    /** @param  string|null  $acceptLanguage  the browser's Accept-Language, used on first sign-in only */
+    public function handle(SocialiteUser $ventUser, ?string $acceptLanguage = null): UserProfile
     {
         $sub = (string) $ventUser->getId();
         if ($sub === '') {
@@ -24,7 +26,10 @@ final class SignInWithVentSso
         $profile = UserProfile::query()->find($sub);
 
         if ($profile === null) {
-            $profile = new UserProfile(['sub' => $sub, 'locale' => self::supportedLocale($ventUser instanceof AbstractUser ? ($ventUser->getRaw()['locale'] ?? null) : null)]);
+            // ventSSO's locale claim first, then the browser language if it is one of the five, else en.
+            $claim = $ventUser instanceof AbstractUser ? ($ventUser->getRaw()['locale'] ?? null) : null;
+            $locale = self::claimedLocale($claim) ?? SupportedLocale::fromBrowser($acceptLanguage);
+            $profile = new UserProfile(['sub' => $sub, 'locale' => $locale->value]);
         }
 
         // Name and e-mail follow ventSSO; locale and timezone are the user's own after the first sign-in.
@@ -35,13 +40,8 @@ final class SignInWithVentSso
         return $profile;
     }
 
-    private static function supportedLocale(mixed $claim): string
+    private static function claimedLocale(mixed $claim): ?SupportedLocale
     {
-        $language = is_string($claim) ? strtolower(substr($claim, 0, 2)) : '';
-
-        /** @var list<string> $supported */
-        $supported = config('venttask.locales');
-
-        return in_array($language, $supported, true) ? $language : (string) config('venttask.fallback_locale');
+        return is_string($claim) ? SupportedLocale::tryFrom(strtolower(substr($claim, 0, 2))) : null;
     }
 }
