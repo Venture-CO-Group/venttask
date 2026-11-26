@@ -32,9 +32,14 @@ final class VentSsoIdentityDirectory implements IdentityDirectory
         ], $data));
     }
 
-    public function createOrganization(string $ownerSub, string $name, string $locale): string
+    public function createOrganization(string $ownerSub, string $name, string $locale, ?string $idempotencyKey = null): string
     {
-        return (string) $this->client()->post('/api/v1/organizations', [
+        $client = $this->client();
+        if ($idempotencyKey !== null) {
+            $client = $client->withHeaders(['Idempotency-Key' => $idempotencyKey]);
+        }
+
+        return (string) $client->post('/api/v1/organizations', [
             'name' => $name,
             'owner_sub' => $ownerSub,
             'locale' => $locale,

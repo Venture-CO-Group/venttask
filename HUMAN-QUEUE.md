@@ -19,6 +19,7 @@ hitelesítő adathoz ütközik — és nem kerüli meg.
 | H12 | CI-olvasás a privát npm-csomagokra: GitHub → Packages → `design` és `ui` → *Package settings* → *Manage Actions access* → **Add repository: `venttask`, Read**. Enélkül a CI `npm ci` lépése 403 | M0.2 CI zöld, GHCR image | kész (2026-11-25, Tamás) |
 | H13 | Éles topológia: mi ül a Caddy előtt (LB / tunnel)? Ha van, a Caddyben `trusted_proxies` + `php_fastcgi { env REMOTE_ADDR {client_ip} }`, és élőben ellenőrizni, hogy a throttle a valódi kliensre kulcsol | éles deploy | nyitott |
 | H14 | Döntés megerősítése: ventSSO-kiesésnél az utolsó tagság-tükör legfeljebb 60 percig szolgál (utána 503, `venttask.tenancy.membership_max_staleness_seconds`); szinkron 5 percenként. Rendelkezésre állás vs. visszavonás késése | M0.3 (beállítva, módosítható) | megerősítésre vár |
+| H15 | Audit-megőrzés (spec 18: 24 hónap): az `audit_logs` append-only (trigger minden szerepnek tilt), ezért a lejárt sorok törlése / archiválása (ventSec-továbbítás?) owner-szintű, dokumentált eljárás kell; döntés: archív hely és módszer | M5.6 előtt | nyitott |
 
 ## Szabály
 

@@ -11,7 +11,11 @@ interface IdentityDirectory
      */
     public function membershipsFor(string $sub): array;
 
-    public function createOrganization(string $ownerSub, string $name, string $locale): string;
+    /**
+     * @param  string|null  $idempotencyKey  the same key returns the same organisation (a retry
+     *                                       after a failure further on must not create a second)
+     */
+    public function createOrganization(string $ownerSub, string $name, string $locale, ?string $idempotencyKey = null): string;
 
     public function invite(string $orgId, string $email, string $role, string $locale, string $invitedBySub): string;
 

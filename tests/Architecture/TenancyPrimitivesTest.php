@@ -18,7 +18,7 @@ uses(TestCase::class, DatabaseTransactions::class);
 
 it('builds a tenant table with workspace_id, FK, index and a working RLS policy via Schema::workspaceTable()', function () {
     // Commits real DDL on the shared test schema (zz_probe_* tables are ignored by the isolation
-    // tests); if the process dies before the DROP, the next `make test-db` removes it.
+    // tests and removed by the next `make test-db`).
     $table = 'zz_probe_'.Str::lower(Str::random(10));
     $owner = DB::connection('pgsql_owner');
 
@@ -57,13 +57,9 @@ it('builds a tenant table with workspace_id, FK, index and a working RLS policy 
         expect(fn () => $scope->run($inA, fn () => DB::table($table)->insert(['id' => (string) Str::ulid(), 'workspace_id' => $b['id'], 'label' => 'x'])))
             ->toThrow(QueryException::class, 'row-level security');
     } finally {
-        // Dropping the FK needs a lock our open test transaction would block: end it first,
-        // then reopen one for DatabaseTransactions to roll back.
-        while (DB::transactionLevel() > 0) {
-            DB::rollBack();
-        }
-        $owner->statement("DROP TABLE IF EXISTS {$table}");
-        DB::beginTransaction();
+        // No DROP here: it needs an exclusive lock on `workspaces` that parallel workers' open
+        // test transactions hold, and the lock queue would stall the whole run. zz_probe_* tables
+        // are ignored by the isolation tests and vanish with the next `make test-db`.
     }
 });
 

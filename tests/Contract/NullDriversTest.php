@@ -10,6 +10,7 @@ use App\Modules\Files\Domain\Contracts\MalwareScanner;
 use App\Modules\Files\Domain\ScanStatus;
 use App\Modules\Notifications\Domain\Contracts\Mailer;
 use App\Modules\Notifications\Infrastructure\NullMailer;
+use Illuminate\Support\Facades\Log;
 
 it('resolves every contract to its Null or Fake driver when nothing is live', function () {
     expect(app(IdentityDirectory::class))->toBeInstanceOf(FakeIdentityDirectory::class)
@@ -51,4 +52,12 @@ it('never allows preview or download of an infected file', function () {
     expect(ScanStatus::Infected->allowsDownload())->toBeFalse()
         ->and(ScanStatus::Unscanned->allowsPreview())->toBeFalse()
         ->and(ScanStatus::Clean->allowsPreview())->toBeTrue();
+});
+
+it('NullMailer logs and never throws', function () {
+    Log::spy();
+
+    (new NullMailer)->send('welcome', 'a@example.test', 'hu', ['name' => 'Ada'], 'welcome:sub-1');
+
+    Log::shouldHaveReceived('info')->withArgs(fn ($m, $c) => $m === 'mail.null_driver' && ! str_contains(json_encode($c), 'a@example.test'))->once();
 });
