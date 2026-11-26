@@ -320,19 +320,11 @@
     }
   },
   "realtime": {
-    "changed": "{name} hat {field} geändert",
+    "changed": "{name} hat {field, select, title {den Titel} assignee {die zuständige Person} due {das Fälligkeitsdatum} start {das Startdatum} priority {die Priorität} status {den Status} other {die Aufgabe}} geändert",
     "keptYours": "Deine Änderung wurde behalten.",
     "andMore": "{count, plural, one {und # weiteres Feld} other {und # weitere Felder}}",
     "someone": "Jemand",
-    "alsoHere": "Auch hier",
-    "field": {
-      "title": "den Titel",
-      "assignee": "die zuständige Person",
-      "due": "das Fälligkeitsdatum",
-      "start": "das Startdatum",
-      "priority": "die Priorität",
-      "status": "den Status"
-    }
+    "alsoHere": "Auch hier"
   },
   "offline": {
     "title": "Du bist offline.",
@@ -340,7 +332,7 @@
     "toSync": "Wartet auf Synchronisierung · {count}",
     "listLabel": "Wartet auf Synchronisierung",
     "synced": "{count, plural, one {Wieder online · # Änderung synchronisiert} other {Wieder online · # Änderungen synchronisiert}}",
-    "changedMeanwhile": "Jemand hat inzwischen {field} geändert",
+    "changedMeanwhile": "Jemand hat inzwischen {field, select, title {den Titel} assignee {die zuständige Person} due {das Fälligkeitsdatum} start {das Startdatum} priority {die Priorität} status {den Status} other {die Aufgabe}} geändert",
     "keptYours": "Deine Offline-Änderungen an den anderen Feldern wurden behalten.",
     "dropped": "Nicht synchronisiert: {what}. Es wurde nicht gespeichert.",
     "label": {
@@ -351,6 +343,9 @@
       "created": "Neue Aufgabe „{title}“",
       "planned": "„{title}“ für heute geplant",
       "unplanned": "„{title}“ aus Heute entfernt"
-    }
+    },
+    "notSaved": "Deine Änderung wurde nicht gespeichert: {what}.",
+    "signInAgain": "Melde dich erneut an, um deine wartenden Änderungen zu senden.",
+    "notYet": "Diese Aufgabe wird gespeichert, sobald du wieder online bist."
   }
 }

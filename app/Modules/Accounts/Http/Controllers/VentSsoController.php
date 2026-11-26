@@ -38,10 +38,14 @@ final class VentSsoController
 
         // From the shell (an Inertia XHR) the redirect chain ends on ventSSO's own domain, which an
         // XHR cannot follow: ask Inertia for a full page visit instead (409 + X-Inertia-Location).
+        // The browser forgets what this person kept on the device (offline queue, view drafts).
         if ($request->header('X-Inertia')) {
-            return Inertia::location('/');
+            $response = Inertia::location('/');
+            $response->headers->set('Clear-Site-Data', '"storage"');
+
+            return $response;
         }
 
-        return redirect('/');
+        return redirect('/')->withHeaders(['Clear-Site-Data' => '"storage"']);
     }
 }

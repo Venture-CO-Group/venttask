@@ -320,19 +320,11 @@
     }
   },
   "realtime": {
-    "changed": "{name} cambió {field}",
+    "changed": "{name} cambió {field, select, title {el título} assignee {el responsable} due {la fecha límite} start {la fecha de inicio} priority {la prioridad} status {el estado} other {la tarea}}",
     "keptYours": "Se mantuvo tu cambio.",
     "andMore": "{count, plural, one {y # campo más} other {y # campos más}}",
     "someone": "Alguien",
-    "alsoHere": "También aquí",
-    "field": {
-      "title": "el título",
-      "assignee": "el responsable",
-      "due": "la fecha límite",
-      "start": "la fecha de inicio",
-      "priority": "la prioridad",
-      "status": "el estado"
-    }
+    "alsoHere": "También aquí"
   },
   "offline": {
     "title": "Estás sin conexión.",
@@ -340,7 +332,7 @@
     "toSync": "Pendiente de sincronizar · {count}",
     "listLabel": "Pendiente de sincronizar",
     "synced": "{count, plural, one {De nuevo en línea · # cambio sincronizado} other {De nuevo en línea · # cambios sincronizados}}",
-    "changedMeanwhile": "Alguien cambió {field} mientras tanto",
+    "changedMeanwhile": "Alguien cambió {field, select, title {el título} assignee {el responsable} due {la fecha límite} start {la fecha de inicio} priority {la prioridad} status {el estado} other {la tarea}} mientras tanto",
     "keptYours": "Se mantuvieron tus cambios sin conexión en los demás campos.",
     "dropped": "No se pudo sincronizar: {what}. No se guardó.",
     "label": {
@@ -351,6 +343,9 @@
       "created": "Nueva tarea «{title}»",
       "planned": "«{title}» planificada para hoy",
       "unplanned": "«{title}» quitada de Hoy"
-    }
+    },
+    "notSaved": "Tu cambio no se guardó: {what}.",
+    "signInAgain": "Vuelve a iniciar sesión para enviar tus cambios pendientes.",
+    "notYet": "Esta tarea se guarda cuando vuelvas a estar en línea."
   }
 }

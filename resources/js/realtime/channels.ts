@@ -3,7 +3,7 @@ import { realtime } from './connection'
 
 /** The thin realtime message (ADR-0012): read the resource again through the API. */
 export interface Change {
-  type: 'task' | 'project'
+  type: 'task' | 'project' | 'my_day'
   id: string
   change: string
   actor: string
@@ -62,24 +62,27 @@ export function usePresence(channel: string, me: string) {
   room
     .here((list: Member[]) => {
       members.value = list.filter((m) => m.sub !== me)
-      if (mine) room.whisper('viewing', { sub: me, task: mine }) // a whisper before joining went nowhere
+      if (mine) room.whisper('viewing', { task: mine }) // a whisper before joining went nowhere
     })
     .joining((m: Member) => {
       if (m.sub !== me && !members.value.some((x) => x.sub === m.sub)) members.value = [...members.value, m]
       // A newcomer learns what I am looking at.
-      if (mine) room.whisper('viewing', { sub: me, task: mine })
+      if (mine) room.whisper('viewing', { task: mine })
     })
     .leaving((m: Member) => {
       members.value = members.value.filter((x) => x.sub !== m.sub)
       const { [m.sub]: _gone, ...rest } = viewing.value
       viewing.value = rest
     })
-    .listenForWhisper('viewing', (e: { sub: string; task: string | null }) => {
-      if (e.sub !== me) viewing.value = { ...viewing.value, [e.sub]: e.task }
+    // Who whispered comes from Reverb (the authenticated member), never from the message itself.
+    .listenForWhisper('viewing', (e: { task?: unknown }, meta?: { user_id?: string }) => {
+      const from = meta?.user_id
+      if (!from || from === me || !members.value.some((m) => m.sub === from)) return
+      viewing.value = { ...viewing.value, [from]: typeof e.task === 'string' ? e.task : null }
     })
   const look = (taskId: string | null) => {
     mine = taskId
-    room.whisper('viewing', { sub: me, task: taskId })
+    room.whisper('viewing', { task: taskId })
   }
   if (getCurrentScope()) onScopeDispose(() => echo.leaveChannel(`presence-${channel}`))
   return { others: members, viewing, look }

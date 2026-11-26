@@ -203,6 +203,29 @@ describe('My Day order, time zones and isolation — M1.4 review', function () {
     });
 });
 
+describe('My Day across workspaces — M1 review', function () {
+    it('puts a newly planned task after the whole day, whichever workspace the others are in', function () {
+        $a = mine($this, $this->ws, ['title' => 'A1']);
+        $b = mine($this, $this->b, ['title' => 'B1']);
+        $c = mine($this, $this->ws, ['title' => 'A2']);
+        $this->putJson('/api/v1/me/day/order', ['task_ids' => [$a['id'], $b['id']]])->assertOk();
+        $this->putJson(Api::url($this->ws, "tasks/{$c['id']}/my-day"), [])->assertOk();
+
+        expect(titles(day($this)['blocks']['today']))->toBe(['A1', 'B1', 'A2']);
+        $positions = collect(day($this)['blocks']['today'])->pluck('my_day.position')->all();
+        expect(count(array_unique($positions)))->toBe(3);
+    });
+
+    it('places before a neighbour that lives in another workspace', function () {
+        $a = mine($this, $this->ws, ['title' => 'A1']);
+        $b = mine($this, $this->b, ['title' => 'B1']);
+        $this->putJson('/api/v1/me/day/order', ['task_ids' => [$b['id']]])->assertOk();
+        $this->putJson(Api::url($this->ws, "tasks/{$a['id']}/my-day"), ['before_id' => $b['id']])->assertOk();
+
+        expect(titles(day($this)['blocks']['today']))->toBe(['A1', 'B1']);
+    });
+});
+
 describe('Undo — M1.5', function () {
     it('brings a task back to Today on its day and in its place after "remove from Today"', function () {
         $first = mine($this, $this->ws, ['title' => 'First']);

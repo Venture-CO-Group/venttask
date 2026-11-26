@@ -6,9 +6,12 @@ namespace App\Modules\Tasks\Application\Actions;
 
 use App\Modules\Platform\Application\Support\Positions;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
+use App\Modules\Platform\Domain\Contracts\Outbox;
 use App\Modules\Platform\Domain\Contracts\UndoTokens;
 use App\Modules\Platform\Domain\IssuedUndo;
 use App\Modules\Tasks\Application\Queries\UserClock;
+use App\Modules\Tasks\Domain\Events\MyDayChanged;
+use App\Modules\Tenancy\Application\Queries\AsPerson;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Support\Str;
 
@@ -23,6 +26,8 @@ final class PlanMyDay
         private readonly UserClock $clock,
         private readonly AuditLog $audit,
         private readonly UndoTokens $undo,
+        private readonly Outbox $outbox,
+        private readonly AsPerson $person,
     ) {}
 
     /** @param  array{date?: string|null, after_id?: string|null, before_id?: string|null}  $at */
@@ -33,11 +38,15 @@ final class PlanMyDay
             $date = $at['date'] ?? $this->clock->today($context->sub)->format('Y-m-d');
             $this->writes->lockList('my-day:'.$context->sub);
 
-            $siblings = $this->writes->db->table('my_day_entries as e')
-                ->join('tasks as t', 't.id', '=', 'e.task_id')
-                ->where('e.sub', $context->sub)->where('e.my_day_date', $date)->where('e.task_id', '<>', $task->id)
-                ->whereNull('t.deleted_at');
-            $position = Positions::place($siblings, $at['after_id'] ?? null, $at['before_id'] ?? null, 'e.task_id', 'e.position');
+            // My Day spans every workspace of the person: the neighbours are read across all of them.
+            $position = $this->person->run($context->sub, function () use ($context, $date, $task, $at): string {
+                $siblings = $this->writes->db->table('my_day_entries as e')
+                    ->join('tasks as t', 't.id', '=', 'e.task_id')
+                    ->where('e.sub', $context->sub)->where('e.my_day_date', $date)->where('e.task_id', '<>', $task->id)
+                    ->whereNull('t.deleted_at');
+
+                return Positions::place($siblings, $at['after_id'] ?? null, $at['before_id'] ?? null, 'e.task_id', 'e.position');
+            });
 
             $this->writes->db->statement(
                 'insert into my_day_entries (id, workspace_id, task_id, sub, my_day_date, position, created_at, updated_at)
@@ -46,6 +55,7 @@ final class PlanMyDay
                 [(string) Str::ulid(), $context->workspaceId, $task->id, $context->sub, $date, $position],
             );
             $this->audit->record('task.my_day_planned', $context->workspaceId, 'task', $task->id, null, ['date' => $date], $context->sub);
+            $this->outbox->record(new MyDayChanged('planned', $context->sub, (string) $context->workspaceId));
 
             return $date;
         });
@@ -63,6 +73,7 @@ final class PlanMyDay
             $this->writes->db->table('my_day_entries')->where('id', $entry->id)->delete();
             $snapshot = ['task_id' => $task->id, 'date' => substr((string) $entry->my_day_date, 0, 10), 'position' => (string) $entry->position];
             $this->audit->record('task.my_day_removed', $context->workspaceId, 'task', $task->id, $snapshot, null, $context->sub);
+            $this->outbox->record(new MyDayChanged('removed', $context->sub, (string) $context->workspaceId));
 
             return $this->undo->issue(RestoreMyDayEntry::class, $snapshot);
         });
@@ -82,6 +93,7 @@ final class PlanMyDay
             );
             if ($inserted > 0) {
                 $this->audit->record('task.my_day_planned', $context->workspaceId, 'task', $task->id, null, ['date' => $snapshot['date']], $context->sub);
+                $this->outbox->record(new MyDayChanged('planned', $context->sub, (string) $context->workspaceId));
             }
         });
     }

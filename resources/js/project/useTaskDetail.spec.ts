@@ -139,7 +139,7 @@ describe('useTaskDetail — someone else’s change (M1.5)', () => {
     const d = setup({ getTask })
     await d.open('T')
     const fields = await d.refresh('Anna', true)
-    expect(fields).toEqual(['realtime.field.due'])
+    expect(fields).toEqual(['due'])
     expect(d.task.value?.due_on).toBe('2026-11-27')
     expect(useToast().toasts[0]).toMatchObject({ variant: 'info', title: 'Anna changed the due date', description: 'Your edit was kept.' })
   })

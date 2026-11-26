@@ -228,7 +228,7 @@ export function useTaskDetail(api: ProjectApi, onChanged: (task: TaskPayload) =>
       if (changed.length > 0) {
         toast({
           variant: 'info',
-          title: t('realtime.changed', { name: actorName, field: t(changed[0]!) }),
+          title: t('realtime.changed', { name: actorName, field: changed[0]! }),
           description: keptMine ? t('realtime.keptYours') : changed.length > 1 ? t('realtime.andMore', { count: changed.length - 1 }) : undefined,
         })
       }

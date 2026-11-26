@@ -31,6 +31,7 @@ Egy csomag csak akkor indul, ha a `PHASE.md`-ben az előző fázis DoD-ja teljes
 | M3.5 | Ismétlődés (RRULE-részhalmaz), függőség | 114:5098 |
 | M3.6 | Naptár (havi, heti, ütemezetlen) | 113:4120, 113:4567 |
 | M3.7 | Lomtár felület | 116:5931 |
+| M3.8 | Pozíciókulcsok háttér-újrakulcsolása (ADR-0004): ugyanarra a helyre ismételt beszúrásnál a tört rész nő — job, ami a 200 karakternél hosszabb kulcsú listákat sorrendtartóan újraszámozza | — |
 
 ## M4 — Asana-import és export
 | # | Csomag | Figma |

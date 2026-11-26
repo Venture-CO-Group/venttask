@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Tasks\Application\Actions;
 
 use App\Modules\Platform\Domain\Contracts\AuditLog;
+use App\Modules\Platform\Domain\Contracts\Outbox;
 use App\Modules\Platform\Domain\FractionalIndex;
 use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Tasks\Application\Queries\MyDay;
 use App\Modules\Tasks\Application\Queries\UserClock;
+use App\Modules\Tasks\Domain\Events\MyDayChanged;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Str;
@@ -26,6 +28,7 @@ final class OrderMyDay
         private readonly MyDay $day,
         private readonly UserClock $clock,
         private readonly AuditLog $audit,
+        private readonly Outbox $outbox,
     ) {}
 
     /**
@@ -58,6 +61,7 @@ final class OrderMyDay
             foreach ($byWorkspace as $workspaceId => $ids) {
                 $this->audit->record('task.my_day_ordered', $workspaceId, 'task', $ids[0], null, ['date' => $today, 'task_ids' => $ids], $context->sub);
             }
+            $this->outbox->record(new MyDayChanged('ordered', $context->sub, (string) array_key_first($byWorkspace)));
         });
     }
 }

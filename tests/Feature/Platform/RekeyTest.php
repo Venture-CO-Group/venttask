@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Modules\Platform\Database\Support\Rekey;
+use App\Modules\Platform\Application\Support\Rekey;
 use App\Modules\Platform\Domain\FractionalIndex;
 use Illuminate\Support\Facades\DB;
 

@@ -39,7 +39,7 @@ describe('FractionalIndex (ADR-0004)', function () {
         usort($sorted, 'strcmp');
         expect($sorted)->toBe($keys)
             ->and(count(array_unique($keys)))->toBe(count($keys))
-            ->and(max(array_map('strlen', $keys)))->toBeLessThan(260);
+            ->and(max(array_map('strlen', $keys)))->toBeLessThanOrEqual(255); // the column is varchar(255)
     })->with(['front', 'end', 'middle']);
 
     it('stays short when every new item goes to the end or the front — 10 000 times (the common case)', function (string $where) {

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useToast } from '@venture-co-group/ui'
 import { requestJson } from '@/http'
 import { createI18n } from '@/i18n'
-import { online, queued, QueuedOffline, setOnline } from './queue'
+import { forgetQueue, online, queued, QueuedOffline, setOnline, signInRequired, useQueueOf } from './queue'
 import { flush } from './sync'
 
 const i18n = createI18n('en')
@@ -12,6 +12,8 @@ let calls: { method: string; url: string; body: unknown; ifMatch: string | null 
 
 beforeEach(() => {
   localStorage.clear()
+  useQueueOf('')
+  useQueueOf('me')
   queued.value = []
   calls = []
   useToast().clear()
@@ -37,7 +39,7 @@ describe('offline queue (M1.5, Figma 121:9510)', () => {
     await expect(requestJson('PATCH', '/api/v1/w/a/tasks/T', { due_on: '2026-11-27' }, { 'If-Match': '"1"' }, { ...label, base: { due_on: null } })).rejects.toBeInstanceOf(QueuedOffline)
     expect(queued.value).toHaveLength(1)
     expect(queued.value[0]).toMatchObject({ body: { title: 'One', due_on: '2026-11-27' }, base: { title: 'Hero', due_on: null }, headers: { 'If-Match': '"1"' } })
-    expect(JSON.parse(localStorage.getItem('vt-offline-queue') ?? '[]')).toHaveLength(1)
+    expect(JSON.parse(localStorage.getItem('vt-offline-queue:me') ?? '[]')).toHaveLength(1)
   })
 
   it('never queues a write that was not marked for it', async () => {
@@ -88,5 +90,48 @@ describe('offline queue (M1.5, Figma 121:9510)', () => {
     expect(useToast().toasts[0]).toMatchObject({ variant: 'error', title: 'Could not sync: Changed “Hero”. It was not saved.' })
     expect(queued.value.map((q) => q.url)).toEqual(['/api/v1/w/a/tasks/T2'])
     expect(online.value).toBe(false)
+  })
+  it('is one person\'s: someone else signing in on this browser never sends it, and sign-out clears it', async () => {
+    setOnline(false)
+    await requestJson('PATCH', '/api/v1/w/a/tasks/T', { title: 'Mine' }, { 'If-Match': '"1"' }, label).catch(() => {})
+    expect(localStorage.getItem('vt-offline-queue:me')).not.toBeNull()
+
+    useQueueOf('someone-else')
+    expect(queued.value).toEqual([])
+    // Even a foreign entry that got into the list is never sent.
+    queued.value = [{ ...JSON.parse(localStorage.getItem('vt-offline-queue:me')!)[0], owner: 'me' }]
+    serve(() => json({ data: {} }))
+    await flush(t, useToast().toast)
+    expect(calls).toEqual([])
+
+    useQueueOf('me')
+    forgetQueue()
+    expect(queued.value).toEqual([])
+    expect(Object.keys(localStorage).filter((k) => k.startsWith('vt-offline-queue'))).toEqual([])
+  })
+  it('never calls an edit kept when its second try was refused — it says it was not saved', async () => {
+    setOnline(false)
+    await requestJson('PATCH', '/api/v1/w/a/tasks/T', { title: 'Mine', due_on: '2026-11-28' }, { 'If-Match': '"1"' }, { ...label, base: { title: 'Hero', due_on: null } }).catch(() => {})
+    serve(() => (calls.length === 1
+      ? json({ message: 'x', code: 'version_conflict', current: { id: 'T', title: 'Hero', due_on: '2026-11-27', version: 2 } }, 409)
+      : json({ message: 'x', code: 'validation_failed', errors: {} }, 422)))
+    await flush(t, useToast().toast)
+    expect(useToast().toasts.map((x) => x.variant)).toEqual(['error'])
+    expect(useToast().toasts[0]?.title).toBe('Your change was not saved: Changed “Hero”.')
+    expect(queued.value).toHaveLength(0)
+  })
+
+  it('keeps the queue and asks to sign in again when the session ended — without calling it offline', async () => {
+    setOnline(false)
+    await requestJson('PATCH', '/api/v1/w/a/tasks/T', { title: 'Mine' }, { 'If-Match': '"1"' }, label).catch(() => {})
+    setOnline(true)
+    serve(() => json({ message: 'Unauthenticated.' }, 401))
+    await flush(t, useToast().toast)
+    await flush(t, useToast().toast) // asked once, not again and again
+    expect(queued.value).toHaveLength(1)
+    expect(online.value).toBe(true)
+    expect(signInRequired.value).toBe(true)
+    expect(useToast().toasts).toHaveLength(1)
+    expect(calls).toHaveLength(1)
   })
 })

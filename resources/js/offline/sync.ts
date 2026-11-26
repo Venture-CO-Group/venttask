@@ -3,7 +3,7 @@ import { useToast } from '@venture-co-group/ui'
 import { HttpError, requestJson } from '@/http'
 import { changedFields } from '@/realtime/fields'
 import type { TaskPayload } from '@/project/api'
-import { dequeue, online, queued, setOnline, type QueuedWrite } from './queue'
+import { currentOwner, dequeue, online, queued, setOnline, signInRequired, type QueuedWrite } from './queue'
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
 
@@ -17,50 +17,67 @@ type Translate = (key: string, values?: Record<string, string | number>) => stri
 let flushing = false
 let retry: ReturnType<typeof setInterval> | undefined
 
-async function send(write: QueuedWrite, t: Translate, toast: ReturnType<typeof useToast>['toast']): Promise<'sent' | 'dropped' | 'stop'> {
+type Outcome = 'sent' | 'dropped' | 'stop' | 'signin'
+
+async function send(write: QueuedWrite, t: Translate, toast: ReturnType<typeof useToast>['toast']): Promise<Outcome> {
+  const what = () => t(write.label.key, write.label.params)
   try {
     await requestJson(write.method, write.url, write.body, write.headers)
     return 'sent'
   } catch (error) {
     if (!(error instanceof HttpError)) return 'stop' // still no network
-    if (error.status === 401 || error.status === 419) {
-      toast({ variant: 'error', title: t('toast.sessionExpired') })
-      return 'stop'
-    }
+    if (error.status === 401 || error.status === 419) return 'signin'
     const current = error.body?.current as TaskPayload | undefined
     if (error.status === 409 && write.method === 'PATCH' && current && write.body) {
       // Their fields stay; mine that they did not touch go on top of their version.
       const theirs = write.base ? Object.keys(write.body).filter((f) => f in write.base! && (current as unknown as Record<string, unknown>)[f] !== write.base![f]) : []
       const mine = Object.fromEntries(Object.entries(write.body).filter(([f]) => !theirs.includes(f)))
       const named = changedFields(write.base ?? {}, current).filter(Boolean)
-      if (Object.keys(mine).length > 0) {
-        try {
-          await requestJson('PATCH', write.url, mine, { ...write.headers, 'If-Match': `"${current.version}"` })
-        } catch {
-          // Changed again in the meantime: the latest version is shown after the sync anyway.
-        }
+      if (Object.keys(mine).length === 0) {
+        toast({ variant: 'info', title: named.length ? t('offline.changedMeanwhile', { field: named[0]! }) : t('project.toast.conflict') })
+        return 'sent'
+      }
+      try {
+        await requestJson('PATCH', write.url, mine, { ...write.headers, 'If-Match': `"${current.version}"` })
+      } catch (again) {
+        // Never a silent loss (rule 6): only a saved edit is called kept.
+        if (!(again instanceof HttpError)) return 'stop'
+        if (again.status === 401 || again.status === 419) return 'signin'
+        toast({ variant: 'error', title: t('offline.notSaved', { what: what() }) })
+        return 'dropped'
       }
       toast({
         variant: 'info',
-        title: named.length ? t('offline.changedMeanwhile', { field: t(named[0]!) }) : t('project.toast.conflict'),
-        description: Object.keys(mine).length > 0 ? t('offline.keptYours') : undefined,
+        title: named.length ? t('offline.changedMeanwhile', { field: named[0]! }) : t('project.toast.conflict'),
+        description: t('offline.keptYours'),
       })
       return 'sent'
     }
-    toast({ variant: 'error', title: t('offline.dropped', { what: t(write.label.key, write.label.params) }) })
+    toast({ variant: 'error', title: t('offline.dropped', { what: what() }) })
     return 'dropped'
   }
 }
 
 export async function flush(t: Translate, toast: ReturnType<typeof useToast>['toast']): Promise<void> {
-  if (flushing || queued.value.length === 0) return
+  if (flushing || signInRequired.value || queued.value.length === 0) return
   flushing = true
   let synced = 0
   try {
     for (const write of [...queued.value]) {
+      // Never someone else's write (the queue is per person; this is the last line of defence).
+      if (!write.owner || write.owner !== currentOwner()) {
+        dequeue(write.id)
+        continue
+      }
       const outcome = await send(write, t, toast)
       if (outcome === 'stop') {
         setOnline(false)
+        return
+      }
+      if (outcome === 'signin') {
+        // Online, just signed out: say so once, keep the queue for this person's next session.
+        signInRequired.value = true
+        toast({ variant: 'error', title: t('offline.signInAgain'), action: { label: t('actions.reload'), onAction: () => window.location.reload() } })
         return
       }
       dequeue(write.id)

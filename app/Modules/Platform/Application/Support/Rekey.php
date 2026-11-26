@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Modules\Platform\Database\Support;
+namespace App\Modules\Platform\Application\Support;
 
 use App\Modules\Platform\Domain\FractionalIndex;
 use Illuminate\Database\Connection;
@@ -26,6 +26,9 @@ final class Rekey
                 throw new InvalidArgumentException("Invalid identifier: {$identifier}");
             }
         }
+        // Fail loudly instead of silently renumbering nothing: with row security on, a role that
+        // RLS would filter gets an error here (only the table owner may run this).
+        $db->statement('set row_security = off');
         $over = implode(', ', $partition);
         $last = null;
         $index = 0;
@@ -36,5 +39,6 @@ final class Rekey
             $last = $row->list;
             $db->table($table)->where($id, $row->id)->update([$column => FractionalIndex::nth($index)]);
         }
+        $db->statement('set row_security = on');
     }
 }
