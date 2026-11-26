@@ -1,0 +1,107 @@
+{
+  "_comment": "Schnelles Erfassen (spec 6). Zweibuchstabige Kürzel nur mit Punkt („Mo.“); „so“ / „So.“ fehlt — ein gewöhnliches Wort, auch am Satzende.",
+  "today": [
+    "heute"
+  ],
+  "tomorrow": [
+    "morgen"
+  ],
+  "day_after_tomorrow": [
+    "übermorgen"
+  ],
+  "next_week": [
+    "nächste woche",
+    "nächster woche",
+    "kommende woche"
+  ],
+  "prefixes": [
+    "am",
+    "bis"
+  ],
+  "weekdays": [
+    [
+      "montag",
+      "mo."
+    ],
+    [
+      "dienstag",
+      "di."
+    ],
+    [
+      "mittwoch",
+      "mi."
+    ],
+    [
+      "donnerstag",
+      "do."
+    ],
+    [
+      "freitag",
+      "fr."
+    ],
+    [
+      "samstag",
+      "sonnabend",
+      "sa."
+    ],
+    [
+      "sonntag"
+    ]
+  ],
+  "months": [
+    [
+      "januar",
+      "jänner",
+      "jan"
+    ],
+    [
+      "februar",
+      "feb"
+    ],
+    [
+      "märz",
+      "mär",
+      "mrz"
+    ],
+    [
+      "april",
+      "apr"
+    ],
+    [
+      "mai"
+    ],
+    [
+      "juni",
+      "jun"
+    ],
+    [
+      "juli",
+      "jul"
+    ],
+    [
+      "august",
+      "aug"
+    ],
+    [
+      "september",
+      "sep",
+      "sept"
+    ],
+    [
+      "oktober",
+      "okt"
+    ],
+    [
+      "november",
+      "nov"
+    ],
+    [
+      "dezember",
+      "dez"
+    ]
+  ],
+  "date_order": [
+    "day_month",
+    "month_day"
+  ]
+}

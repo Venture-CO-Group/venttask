@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Tasks\Http\Controllers\BoardController;
+use App\Modules\Tasks\Http\Controllers\MyDayController;
 use App\Modules\Tasks\Http\Controllers\TaskController;
 use App\Modules\Tasks\Http\Controllers\TrashController;
 use Illuminate\Support\Facades\Route;
@@ -25,4 +26,15 @@ Route::prefix('/api/v1/w/{slug}')
         Route::get('/tasks/{task}/subtasks', [TaskController::class, 'subtasks'])->name('tasks.subtasks');
         Route::post('/tasks/{task}/projects', [TaskController::class, 'addProject'])->middleware('idempotent')->name('tasks.projects.store');
         Route::delete('/tasks/{task}/projects/{project}', [TaskController::class, 'removeProject'])->name('tasks.projects.destroy');
+
+        Route::post('/quick-add/parse', [MyDayController::class, 'parse'])->name('tasks.quick-add.parse');
+        Route::post('/quick-add', [MyDayController::class, 'quickAdd'])->middleware('idempotent')->name('tasks.quick-add');
+        Route::put('/tasks/{task}/my-day', [MyDayController::class, 'plan'])->name('tasks.my-day.plan');
+        Route::delete('/tasks/{task}/my-day', [MyDayController::class, 'unplan'])->name('tasks.my-day.unplan');
     });
+
+// The personal, cross-workspace My Day (spec 6, 5.5): RLS shows only the account's workspaces.
+Route::middleware(['web', 'auth', 'throttle:600,1', 'workspace.personal'])->group(function (): void {
+    Route::get('/api/v1/me/day', [MyDayController::class, 'show'])->name('me.day');
+    Route::put('/api/v1/me/day/order', [MyDayController::class, 'order'])->name('me.day.order');
+});

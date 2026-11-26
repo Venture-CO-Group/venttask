@@ -128,7 +128,7 @@ describe('workspace routing — M0.3', function () {
             ->get('/w/'.$a['slug'])
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->component('Workspace/Home')
+                ->component('MyDay')
                 ->where('workspace.id', $a['id'])
                 ->where('workspace.role', 'owner'));
 

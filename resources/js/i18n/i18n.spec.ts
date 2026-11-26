@@ -40,7 +40,7 @@ describe('i18n', () => {
   })
 
   it('keeps ICU variables working in pseudo-localisation', () => {
-    expect(createI18n('xx').t('myDay.greeting', { name: 'Ada' })).toContain('Ada')
+    expect(createI18n('xx').t('myDay.evening', { name: 'Ada' })).toContain('Ada')
     const moved = createI18n('xx').t('toast.tasksMoved', { count: 3 })
     expect(moved).toContain('3')
     // plural branch text is accented too, not only the outer frame

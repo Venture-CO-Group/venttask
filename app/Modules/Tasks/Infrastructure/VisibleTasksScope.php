@@ -13,8 +13,9 @@ use Illuminate\Database\Eloquent\Scope;
 /**
  * ADR-0003: every Task query sees only the tasks this user may see, by default (visibility follows
  * the root task — TaskAccess). A query that already checked a project's visibility may opt out by
- * name (withoutGlobalScope('visible')) and must say why. No scoped context: nothing (M1.4 defines
- * the personal, cross-workspace view).
+ * name (withoutGlobalScope('visible')) and must say why. No scoped context: nothing — the personal,
+ * cross-workspace My Day (Queries\MyDay, Actions\OrderMyDay) opts out and applies the same rule
+ * per workspace itself.
  */
 final class VisibleTasksScope implements Scope
 {

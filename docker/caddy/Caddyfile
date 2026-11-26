@@ -1,4 +1,7 @@
-:80 {
+# Local development. Plain http on :80 (host 8070) and https on :443 (host 8443) with Caddy's
+# internal certificate: ventSSO's Content Security Policy only lets the consent form hand over to
+# an https redirect URI, so local sign-in goes through https://localhost:8443.
+(app) {
 	root * /var/www/html/public
 	encode zstd gzip
 	php_fastcgi app:9000
@@ -8,4 +11,13 @@
 		Referrer-Policy strict-origin-when-cross-origin
 		X-Frame-Options DENY
 	}
+}
+
+:80 {
+	import app
+}
+
+https://localhost {
+	tls internal
+	import app
 }

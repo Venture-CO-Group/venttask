@@ -190,4 +190,18 @@ describe('AppShell (Figma 112:736)', () => {
     expect(render(alpha, 'de').text()).toContain('Mitglieder')
     expect(render(alpha, 'ru').text()).toContain('Участники')
   })
+
+  it('opens quick add with Q from anywhere, but not while typing', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: { title: '', tokens: [] } }), { status: 200 })))
+    render()
+    const input = document.body.appendChild(document.createElement('input'))
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'q', code: 'KeyQ', bubbles: true, cancelable: true }))
+    await nextTick()
+    expect(document.querySelector('.quick__input')).toBeNull()
+    press({ key: 'q', code: 'KeyQ' })
+    await nextTick()
+    await nextTick()
+    expect(document.querySelector('.quick__input')).not.toBeNull()
+    vi.unstubAllGlobals()
+  })
 })

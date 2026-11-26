@@ -16,15 +16,39 @@
     "openTasks": "{count, plural, one {# tarea abierta} other {# tareas abiertas}}"
   },
   "myDay": {
-    "greeting": "Buenas noches, {name}",
     "summary": "{done} de {total} tareas hechas hoy",
-    "overdue": "Atrasadas",
-    "today": "Hoy",
-    "next7": "Próximos 7 días",
-    "later": "Más tarde y sin fecha",
     "allWorkspaces": "Todos los espacios",
-    "quickAddPlaceholder": "Añadir una tarea…",
-    "momentum": "{done} de {total} tareas hechas"
+    "momentum": "{done} de {total} tareas hechas",
+    "morning": "Buenos días, {name}",
+    "afternoon": "Buenas tardes, {name}",
+    "evening": "Buenas noches, {name}",
+    "overdueCount": "{count, plural, one {# vencida} other {# vencidas}}",
+    "filter": "Espacios de trabajo mostrados",
+    "blocks": {
+      "overdue": "Vencidas",
+      "today": "Hoy",
+      "next": "Próximos 7 días",
+      "later": "Más tarde y sin fecha"
+    },
+    "dragHint": "Arrastra tareas aquí para planificar tu día",
+    "fromYesterday": "De ayer",
+    "doToday": "Hacer hoy",
+    "doTodayTask": "Hacer hoy: {title}",
+    "removeToday": "Quitar de hoy",
+    "removeTodayTask": "Quitar de hoy: {title}",
+    "planned": "{title} está en la lista de hoy",
+    "quickAdd": {
+      "placeholder": "Añade una tarea — prueba «mañana», «#proyecto», «@nombre», «!!»",
+      "label": "Añadir una tarea rápido",
+      "hint": "Enter: añadir · ⌘Enter: añadir y abrir · Esc: cerrar",
+      "recognised": "Reconocido",
+      "revert": "Dejar «{text}» como texto",
+      "added": "Añadida: {title}",
+      "needsTitle": "La tarea necesita un título además de la fecha, el proyecto, la persona o la prioridad.",
+      "title": "Añadir rápido",
+      "recognisedCount": "{count, plural, one {# palabra reconocida} other {# palabras reconocidas}}"
+    },
+    "dateLine": "{date}"
   },
   "actions": {
     "newTask": "Nueva tarea",
@@ -64,7 +88,8 @@
   },
   "errors": {
     "workspace_limit_reached": "Puedes crear como máximo {max} espacios gratuitos.",
-    "validation_failed": "Revisa los campos marcados."
+    "validation_failed": "Revisa los campos marcados.",
+    "quick_add_needs_title": "La tarea necesita un título además de la fecha, el proyecto, la persona o la prioridad."
   },
   "shell": {
     "switcher": {

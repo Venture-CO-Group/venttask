@@ -16,15 +16,39 @@
     "openTasks": "{count, plural, one {# открытая задача} few {# открытые задачи} many {# открытых задач} other {# открытой задачи}}"
   },
   "myDay": {
-    "greeting": "Добрый вечер, {name}",
     "summary": "Сегодня выполнено {done} из {total} задач",
-    "overdue": "Просрочено",
-    "today": "Сегодня",
-    "next7": "Следующие 7 дней",
-    "later": "Позже и без срока",
     "allWorkspaces": "Все пространства",
-    "quickAddPlaceholder": "Добавить задачу…",
-    "momentum": "Выполнено {done} из {total}"
+    "momentum": "Выполнено {done} из {total}",
+    "morning": "Доброе утро, {name}",
+    "afternoon": "Добрый день, {name}",
+    "evening": "Добрый вечер, {name}",
+    "overdueCount": "{count, plural, one {# просрочена} few {# просрочены} many {# просрочено} other {# просрочено}}",
+    "filter": "Показанные рабочие пространства",
+    "blocks": {
+      "overdue": "Просрочено",
+      "today": "Сегодня",
+      "next": "Следующие 7 дней",
+      "later": "Позже и без срока"
+    },
+    "dragHint": "Перетащите сюда задачи, чтобы спланировать день",
+    "fromYesterday": "Со вчера",
+    "doToday": "Сделать сегодня",
+    "doTodayTask": "Сделать сегодня: {title}",
+    "removeToday": "Убрать из сегодня",
+    "removeTodayTask": "Убрать из сегодня: {title}",
+    "planned": "{title} в списке на сегодня",
+    "quickAdd": {
+      "placeholder": "Добавьте задачу — попробуйте «завтра», «#проект», «@имя», «!!»",
+      "label": "Быстро добавить задачу",
+      "hint": "Enter — добавить · ⌘Enter — добавить и открыть · Esc — закрыть",
+      "recognised": "Распознано",
+      "revert": "Оставить «{text}» текстом",
+      "added": "Добавлено: {title}",
+      "needsTitle": "Кроме даты, проекта, человека или приоритета задаче нужно название.",
+      "title": "Быстрое добавление",
+      "recognisedCount": "{count, plural, one {Распознано # слово} few {Распознано # слова} many {Распознано # слов} other {Распознано # слова}}"
+    },
+    "dateLine": "{date}"
   },
   "actions": {
     "newTask": "Новая задача",
@@ -64,7 +88,8 @@
   },
   "errors": {
     "workspace_limit_reached": "Можно создать не более {max} бесплатных пространств.",
-    "validation_failed": "Проверьте отмеченные поля."
+    "validation_failed": "Проверьте отмеченные поля.",
+    "quick_add_needs_title": "Кроме даты, проекта, человека или приоритета задаче нужно название."
   },
   "shell": {
     "switcher": {

@@ -16,6 +16,6 @@ final class WorkspaceHomeController
         $workspace = $summary->handle($context);
         abort_if($workspace === null, 404);
 
-        return Inertia::render('Workspace/Home', ['workspace' => $workspace]);
+        return Inertia::render('MyDay', ['workspace' => $workspace]);
     }
 }

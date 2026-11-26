@@ -16,15 +16,39 @@
     "openTasks": "{count, plural, one {# open task} other {# open tasks}}"
   },
   "myDay": {
-    "greeting": "Good evening, {name}",
     "summary": "{done} of {total} tasks done today",
-    "overdue": "Overdue",
-    "today": "Today",
-    "next7": "Next 7 days",
-    "later": "Later & no date",
     "allWorkspaces": "All workspaces",
-    "quickAddPlaceholder": "Add a task…",
-    "momentum": "{done} of {total} tasks done"
+    "momentum": "{done} of {total} tasks done",
+    "morning": "Good morning, {name}",
+    "afternoon": "Good afternoon, {name}",
+    "evening": "Good evening, {name}",
+    "overdueCount": "{count, plural, one {# overdue} other {# overdue}}",
+    "filter": "Workspaces shown",
+    "blocks": {
+      "overdue": "Overdue",
+      "today": "Today",
+      "next": "Next 7 days",
+      "later": "Later & no date"
+    },
+    "dragHint": "Drag tasks here to plan your day",
+    "fromYesterday": "From yesterday",
+    "doToday": "Do today",
+    "doTodayTask": "Do {title} today",
+    "removeToday": "Remove from today",
+    "removeTodayTask": "Remove {title} from today",
+    "planned": "{title} is on today’s list",
+    "quickAdd": {
+      "placeholder": "Add a task — try “tomorrow”, “#project”, “@name”, “!!”",
+      "label": "Quick add a task",
+      "hint": "Enter to add · ⌘Enter to add and open · Esc to close",
+      "recognised": "Recognised",
+      "revert": "Keep “{text}” as text",
+      "added": "Added: {title}",
+      "needsTitle": "Give the task a title besides its date, project, person or priority.",
+      "title": "Quick add",
+      "recognisedCount": "{count, plural, one {# word recognised} other {# words recognised}}"
+    },
+    "dateLine": "{date}"
   },
   "actions": {
     "newTask": "New task",
@@ -64,7 +88,8 @@
   },
   "errors": {
     "workspace_limit_reached": "You can create at most {max} free workspaces.",
-    "validation_failed": "Please check the highlighted fields."
+    "validation_failed": "Please check the highlighted fields.",
+    "quick_add_needs_title": "Give the task a title besides its date, project, person or priority."
   },
   "shell": {
     "switcher": {

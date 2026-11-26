@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Link, router, usePage } from '@inertiajs/vue3'
-import { VtAppIcon, VtAvatar, VtDrawer, VtGlowLine, VtIcon, VtToast } from '@venture-co-group/ui'
-import { useI18n } from '@/i18n'
+import { VtAppIcon, VtAvatar, VtDrawer, VtGlowLine, VtIcon, VtModal, VtToast } from '@venture-co-group/ui'
+import { useI18n, PSEUDO_LOCALE } from '@/i18n'
+import QuickAdd from '@/myday/QuickAdd.vue'
+import { todayIn } from '@/project/dates'
+import type { TaskPayload } from '@/project/api'
 import { useHotkeys } from '@/composables/useHotkeys'
 import { useMediaQuery } from '@/composables/useMediaQuery'
 import { useUndo } from '@/composables/useUndo'
@@ -16,8 +19,15 @@ import type { NavItem, ShellProps, WorkspaceItem } from '@/shell'
  * task GlowLine on top; a 64 px icon rail on tablets; a bottom tab bar on phones. G then W toggles the
  * workspace switcher (G then W), ⌘Z undoes the latest change while its toast is on screen.
  */
-const props = defineProps<{ workspace: WorkspaceItem; title: string; active?: string; activeProject?: string }>()
-const { t } = useI18n()
+const props = defineProps<{
+  workspace: WorkspaceItem
+  title: string
+  active?: string
+  activeProject?: string
+  /** A page with its own quick add field (My Day) focuses it on Q; elsewhere Q opens the modal. */
+  quickAdd?: () => void
+}>()
+const { t, locale } = useI18n()
 const page = usePage()
 const shell = computed(() => (page?.props?.shell ?? null) as ShellProps | null)
 const workspaces = computed(() => shell.value?.workspaces ?? [props.workspace])
@@ -27,11 +37,22 @@ const isPhone = useMediaQuery('(max-width: 767.98px)')
 const isRail = useMediaQuery('(min-width: 768px) and (max-width: 1023.98px)')
 
 const switcherOpen = ref(false)
+const quickOpen = ref(false)
+const quickLocale = computed(() => (locale.value === PSEUDO_LOCALE ? 'en' : locale.value))
+const quickToday = computed(() => todayIn((page.props as { preferences?: { timezone?: string } | null }).preferences?.timezone))
+const quickProjects = computed(() => Object.fromEntries((shell.value?.projects ?? []).map((p) => [p.id, p.name])))
+function onQuickAdded(task: TaskPayload, open: boolean) {
+  if (!open) return
+  quickOpen.value = false
+  router.visit(`/w/${props.workspace.slug}?task=${task.id}`)
+}
 const undo = useUndo()
 useHotkeys({
   // H16: browsers keep ⌘⇧W (close window) for themselves — "g w" ("go to workspace") instead.
   'g w': () => (switcherOpen.value = !switcherOpen.value),
   'mod+z': { handler: () => undo.undoLatest(), inInputs: false },
+  // UI/UX 5.2: Q anywhere (never while typing — single keys never fire in a field).
+  q: () => (props.quickAdd ? props.quickAdd() : (quickOpen.value = true)),
 })
 
 const main = computed<NavItem[]>(() => [
@@ -175,6 +196,10 @@ function signOut() {
     </VtDrawer>
 
     <MobileTabBar v-if="isPhone" class="shell__tabbar" :slug="workspace.slug" :active="active" @me="switcherOpen = true" />
+
+    <VtModal :open="quickOpen" :title="t('myDay.quickAdd.title')" :close-label="t('shell.dismiss')" @update:open="(v) => (quickOpen = v)">
+      <QuickAdd v-if="quickOpen" :slug="workspace.slug" :locale="quickLocale" :today="quickToday" :people="{}" :projects="quickProjects" autofocus @added="onQuickAdded" @close="quickOpen = false" />
+    </VtModal>
 
     <VtToast
       :position="isPhone ? 'bottom-center' : 'bottom-right'"

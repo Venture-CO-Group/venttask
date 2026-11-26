@@ -29,3 +29,5 @@ yarn-error.log
 /coverage
 .claude/settings.local.json
 .claude/state/
+.env.e2e
+tests/e2e/.auth/
