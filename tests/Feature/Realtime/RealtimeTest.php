@@ -7,6 +7,7 @@ use App\Modules\Realtime\Providers\RealtimeServiceProvider;
 use Illuminate\Broadcasting\BroadcastManager;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Testing\TestResponse;
 use Tests\Support\Api;
 use Tests\Support\Tenancy;
 
@@ -33,7 +34,7 @@ beforeEach(function () {
     $this->project = $this->withHeaders(Api::key())->postJson(Api::url($this->ws, 'projects'), ['name' => 'Launch'])->assertCreated()->json('data');
 });
 
-function joinChannel(object $test, string $channel): Illuminate\Testing\TestResponse
+function joinChannel(object $test, string $channel): TestResponse
 {
     return $test->postJson('/broadcasting/auth', ['socket_id' => '1234.5678', 'channel_name' => $channel]);
 }
