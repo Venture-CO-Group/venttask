@@ -8,8 +8,10 @@ use App\Modules\Accounts\Application\Actions\SignInWithVentSso;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
 use Laravel\Socialite\Facades\Socialite;
 use Symfony\Component\HttpFoundation\RedirectResponse as SymfonyRedirect;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 final class VentSsoController
 {
@@ -28,11 +30,17 @@ final class VentSsoController
         return redirect()->intended('/');
     }
 
-    public function logout(Request $request): RedirectResponse
+    public function logout(Request $request): RedirectResponse|SymfonyResponse
     {
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
+        // From the shell (an Inertia XHR) the redirect chain ends on ventSSO's own domain, which an
+        // XHR cannot follow: ask Inertia for a full page visit instead (409 + X-Inertia-Location).
+        if ($request->header('X-Inertia')) {
+            return Inertia::location('/');
+        }
 
         return redirect('/');
     }

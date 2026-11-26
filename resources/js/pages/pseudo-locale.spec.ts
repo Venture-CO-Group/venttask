@@ -6,6 +6,8 @@ const titles = vi.hoisted((): string[] => [])
 
 vi.mock('@inertiajs/vue3', async (original) => ({
   ...(await original<typeof import('@inertiajs/vue3')>()),
+  // The shell reads the shared `shell` prop; its user content is listed in userContent below.
+  usePage: () => ({ props: { shell: { user: { name: 'Ada' }, workspaces: [{ id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' }] } } }),
   // <Head> needs a running Inertia app: record its title so it is checked like any other text.
   Head: (await import('vue')).defineComponent({
     props: { title: { type: String, default: '' } },
@@ -36,11 +38,15 @@ const pages: [string, Component, Record<string, unknown>][] = Object.entries(mod
 })
 
 const userContent = ['Ada', 'Alpha']
+// Avatars and workspace marks show the first letter of a name: user content too.
+const initials = userContent.map((c) => c[0]!)
 
 function visibleStrings(root: Element): string[] {
   const strings: string[] = []
   const walker = root.ownerDocument.createTreeWalker(root, 4 /* NodeFilter.SHOW_TEXT */)
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    // Key caps (⌘ / Ctrl / Shift / W) are key names, not messages; VtKbd is hidden from AT here.
+    if (node.parentElement?.closest('.vt-kbd')) continue
     const text = node.textContent?.trim() ?? ''
     if (/\p{L}/u.test(text)) strings.push(text)
   }
@@ -67,6 +73,7 @@ describe('pseudo-localisation (?locale=xx)', () => {
 
     const offenders = [...visibleStrings(wrapper.element.parentElement ?? wrapper.element), ...titles]
       .map((s) => userContent.reduce((acc, c) => acc.replaceAll(c, ''), s).trim())
+      .filter((s) => !initials.includes(s))
       .filter((s) => /\p{L}/u.test(s) && !(s.includes('⟦') && s.includes('⟧')))
 
     expect(offenders).toEqual([])

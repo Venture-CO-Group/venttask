@@ -1,11 +1,15 @@
 <script setup lang="ts">
-import { Head, useForm } from '@inertiajs/vue3'
+import { computed } from 'vue'
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3'
 import { VtButton, VtField, VtInput } from '@venture-co-group/ui'
 import { useI18n } from '../../i18n'
 
 const { t } = useI18n()
 const form = useForm({ name: '' })
 const maxFreeWorkspaces = 3
+// Opened from the switcher by someone who already has workspaces: give them a way back.
+const page = usePage()
+const hasWorkspaces = computed(() => ((page?.props?.shell as { workspaces?: unknown[] } | null)?.workspaces?.length ?? 0) > 0)
 
 function errorText(message: string | undefined): string {
   if (!message) return ''
@@ -28,6 +32,7 @@ function submit(): void {
         <VtInput id="workspace-name" v-model="form.name" :invalid="Boolean(form.errors.name)" />
       </VtField>
       <VtButton type="submit" :disabled="form.processing">{{ t('workspace.create.submit') }}</VtButton>
+      <Link v-if="hasWorkspaces" href="/" class="workspace-create__cancel">{{ t('workspace.create.cancel') }}</Link>
     </form>
   </main>
 </template>

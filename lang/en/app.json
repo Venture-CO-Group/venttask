@@ -30,19 +30,24 @@
     "undo": "Undo",
     "retry": "Retry",
     "signIn": "Sign in",
-    "startFree": "Start free"
+    "startFree": "Start free",
+    "reload": "Reload"
   },
   "toast": {
     "taskDeleted": "Task deleted",
     "tasksMoved": "{count, plural, one {# task moved} other {# tasks moved}}",
-    "saveFailed": "Could not save. Your change was rolled back."
+    "saveFailed": "Could not save. Your change was rolled back.",
+    "undoExpired": "Too late to undo. The change is kept.",
+    "undoFailed": "Could not undo. Check your connection and try again.",
+    "sessionExpired": "Your session expired. Reload the page to continue."
   },
   "workspace": {
     "create": {
       "title": "Create a workspace",
       "name": "Workspace name",
       "submit": "Create workspace",
-      "intro": "A workspace holds your team’s projects and tasks."
+      "intro": "A workspace holds your team’s projects and tasks.",
+      "cancel": "Cancel"
     },
     "home": {
       "title": "{name}",
@@ -58,5 +63,30 @@
   "errors": {
     "workspace_limit_reached": "You can create at most {max} free workspaces.",
     "validation_failed": "Please check the highlighted fields."
+  },
+  "shell": {
+    "switcher": {
+      "title": "Workspaces",
+      "label": "Switch workspace, current: {name}",
+      "unread": "{count, plural, one {# unread} other {# unread}}",
+      "invitations": "Pending invitations",
+      "pending": "Invitation pending",
+      "create": "Create workspace"
+    },
+    "nav": {
+      "main": "Main navigation",
+      "tabs": "Tabs",
+      "notYet": "Not available yet"
+    },
+    "guest": {
+      "title": "You are a guest",
+      "body": "You see only the projects shared with you."
+    },
+    "skip": "Skip to content",
+    "signOut": "Sign out",
+    "me": "Me",
+    "newTask": "New task",
+    "toastMore": "{count, plural, one {+# more} other {+# more}}",
+    "dismiss": "Dismiss"
   }
 }

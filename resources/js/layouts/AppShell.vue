@@ -1,0 +1,421 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { Link, router, usePage } from '@inertiajs/vue3'
+import { VtAppIcon, VtAvatar, VtDrawer, VtGlowLine, VtIcon, VtToast } from '@venture-co-group/ui'
+import { useI18n } from '@/i18n'
+import { useHotkeys } from '@/composables/useHotkeys'
+import { useMediaQuery } from '@/composables/useMediaQuery'
+import { useUndo } from '@/composables/useUndo'
+import WorkspaceList from '@/components/WorkspaceList.vue'
+import WorkspaceSwitcher from '@/components/WorkspaceSwitcher.vue'
+import MobileTabBar from '@/mobile/MobileTabBar.vue'
+import type { NavItem, ShellProps, WorkspaceItem } from '@/shell'
+
+/**
+ * The app shell (UI/UX plan §4, Figma 112:736): 248 px sidebar + 60 px topbar + content with the
+ * task GlowLine on top; a 64 px icon rail on tablets; a bottom tab bar on phones. ⌘⇧W toggles the
+ * workspace switcher, ⌘Z undoes the latest change while its toast is on screen.
+ */
+const props = defineProps<{ workspace: WorkspaceItem; title: string; active?: string }>()
+const { t } = useI18n()
+const page = usePage()
+const shell = computed(() => (page?.props?.shell ?? null) as ShellProps | null)
+const workspaces = computed(() => shell.value?.workspaces ?? [props.workspace])
+const isGuest = computed(() => props.workspace.role === 'guest')
+
+const isPhone = useMediaQuery('(max-width: 767.98px)')
+const isRail = useMediaQuery('(min-width: 768px) and (max-width: 1023.98px)')
+
+const switcherOpen = ref(false)
+const undo = useUndo()
+useHotkeys({
+  'mod+shift+w': () => (switcherOpen.value = !switcherOpen.value),
+  'mod+z': { handler: () => undo.undoLatest(), inInputs: false },
+})
+
+const main = computed<NavItem[]>(() => [
+  { key: 'myDay', icon: 'home', href: `/w/${props.workspace.slug}` },
+  { key: 'inbox', icon: 'inbox', href: null },
+  { key: 'search', icon: 'search', href: null },
+])
+// Members · Import · Settings are not shown to a guest at all (§4: absent, not dimmed).
+const workspaceNav = computed<NavItem[]>(() =>
+  isGuest.value
+    ? []
+    : [
+        { key: 'members', icon: 'users', href: null },
+        { key: 'import', icon: 'upload', href: null },
+        { key: 'settings', icon: 'sliders', href: null },
+      ],
+)
+
+const initial = (name: string) => Array.from(name.trim())[0]?.toUpperCase() ?? '?'
+
+function signOut() {
+  router.post('/auth/logout')
+}
+</script>
+
+<template>
+  <div class="shell" :class="{ 'is-phone': isPhone, 'is-rail': isRail }">
+    <a class="shell__skip" href="#main">{{ t('shell.skip') }}</a>
+
+    <aside v-if="!isPhone" class="shell__sidebar">
+      <div class="shell__app">
+        <VtAppIcon app="task" :size="28" />
+        <span v-if="!isRail" class="shell__app-name">{{ t('app.name') }}</span>
+      </div>
+
+      <WorkspaceSwitcher
+        v-model:open="switcherOpen"
+        :current="workspace"
+        :workspaces="workspaces"
+        :invitations="shell?.invitations"
+        :unread="shell?.unread"
+        :compact="isRail"
+      />
+
+      <nav class="shell__nav" :aria-label="t('shell.nav.main')">
+        <ul class="shell__list">
+          <li v-for="item in main" :key="item.key">
+            <Link v-if="item.href" :href="item.href" class="shell__item" :aria-current="active === item.key ? 'page' : undefined">
+              <VtIcon :name="item.icon" :size="18" />
+              <span class="shell__label">{{ t(`nav.${item.key}`) }}</span>
+            </Link>
+            <span v-else class="shell__item is-unavailable" role="link" aria-disabled="true" :title="t('shell.nav.notYet')">
+              <VtIcon :name="item.icon" :size="18" />
+              <span class="shell__label">{{ t(`nav.${item.key}`) }}</span>
+            </span>
+          </li>
+        </ul>
+
+        <p class="shell__section">{{ t('nav.projects') }}</p>
+
+        <template v-if="workspaceNav.length > 0">
+          <p class="shell__section">{{ t('nav.workspace') }}</p>
+          <ul class="shell__list">
+            <li v-for="item in workspaceNav" :key="item.key">
+              <span class="shell__item is-unavailable" role="link" aria-disabled="true" :title="t('shell.nav.notYet')">
+                <VtIcon :name="item.icon" :size="18" />
+                <span class="shell__label">{{ t(`nav.${item.key}`) }}</span>
+              </span>
+            </li>
+          </ul>
+        </template>
+      </nav>
+
+      <div v-if="isGuest && !isRail" class="shell__guest" data-testid="guest-card">
+        <p class="shell__guest-title">{{ t('shell.guest.title') }}</p>
+        <p class="shell__guest-body">{{ t('shell.guest.body') }}</p>
+      </div>
+
+      <footer v-if="shell" class="shell__user">
+        <VtAvatar :name="shell.user.name" size="sm" alt="" />
+        <span v-if="!isRail" class="shell__user-text">
+          <span class="shell__user-name">{{ shell.user.name }}</span>
+          <span class="shell__user-meta">{{ t('nav.workspaceCount', { count: workspaces.length }) }}</span>
+        </span>
+        <button type="button" class="shell__signout" :title="t('shell.signOut')" @click="signOut">
+          <VtIcon name="logout" :size="16" />
+          <span class="shell__sr">{{ t('shell.signOut') }}</span>
+        </button>
+      </footer>
+    </aside>
+
+    <header class="shell__topbar">
+      <button v-if="isPhone" type="button" class="shell__ws" data-testid="phone-switcher" @click="switcherOpen = true">
+        <span class="shell__ws-mark" aria-hidden="true">{{ initial(workspace.name) }}</span>
+        <span class="shell__sr">{{ t('shell.switcher.label', { name: workspace.name }) }}</span>
+      </button>
+      <h1 class="shell__title">{{ title }}</h1>
+      <div class="shell__actions"><slot name="actions" /></div>
+    </header>
+
+    <main id="main" class="shell__content" tabindex="-1">
+      <VtGlowLine app="task" class="shell__glow" />
+      <slot />
+    </main>
+
+    <!-- Phones: the switcher is a bottom sheet (UI/UX plan §4). -->
+    <VtDrawer
+      v-if="isPhone"
+      v-model:open="switcherOpen"
+      side="bottom"
+      handle
+      :title="t('shell.switcher.title')"
+      :close-label="t('shell.dismiss')"
+    >
+      <WorkspaceList
+        v-if="switcherOpen"
+        :current="workspace"
+        :workspaces="workspaces"
+        :invitations="shell?.invitations"
+        :unread="shell?.unread"
+        @chosen="switcherOpen = false"
+      />
+    </VtDrawer>
+
+    <MobileTabBar v-if="isPhone" class="shell__tabbar" :slug="workspace.slug" :active="active" @me="switcherOpen = true" />
+
+    <VtToast
+      :position="isPhone ? 'bottom-center' : 'bottom-right'"
+      :max="3"
+      dismiss-on-escape
+      :close-label="t('shell.dismiss')"
+      :more-label="(count: number) => t('shell.toastMore', { count })"
+    />
+  </div>
+</template>
+
+<style scoped>
+.shell {
+  display: grid;
+  grid-template-columns: var(--vt-sidebar-width) minmax(0, 1fr);
+  grid-template-rows: var(--vt-topbar-height) minmax(0, 1fr);
+  grid-template-areas:
+    'sidebar topbar'
+    'sidebar content';
+  min-height: 100vh;
+  background: var(--vt-bg-base);
+  color: var(--vt-text-primary);
+  font: var(--vt-type-body-m);
+}
+.shell.is-rail {
+  grid-template-columns: calc(var(--vt-space-8) * 2) minmax(0, 1fr);
+}
+.shell.is-phone {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'topbar'
+    'content'
+    'tabbar';
+  --vt-toast-offset-bottom: calc(var(--vt-space-14) + var(--vt-space-4));
+}
+.shell__skip {
+  position: absolute;
+  z-index: var(--vt-z-overlay);
+  top: var(--vt-space-2);
+  left: var(--vt-space-2);
+  padding: var(--vt-space-2) var(--vt-space-3);
+  border-radius: var(--vt-radius-md);
+  background: var(--vt-surface-3);
+  color: var(--vt-text-primary);
+  transform: translateY(-200%);
+}
+.shell__skip:focus {
+  transform: none;
+}
+.shell__sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--vt-space-4);
+  height: 100vh;
+  padding: var(--vt-space-4) var(--vt-space-3);
+  overflow-y: auto;
+  border-right: 1px solid var(--vt-border-subtle);
+  background: var(--vt-bg-raised);
+  grid-area: sidebar;
+}
+.shell__app {
+  display: flex;
+  align-items: center;
+  gap: var(--vt-space-2);
+  padding: 0 var(--vt-space-1);
+}
+.shell__app-name {
+  font: var(--vt-type-heading-h3);
+  font-family: var(--vt-font-display);
+}
+.shell__nav {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--vt-space-2);
+}
+.shell__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vt-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shell__item {
+  display: flex;
+  align-items: center;
+  gap: var(--vt-space-3);
+  padding: var(--vt-space-2);
+  border-radius: var(--vt-radius-md);
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-body-s-medium);
+  text-decoration: none;
+  transition: background var(--vt-motion-instant-duration) var(--vt-motion-instant-easing);
+}
+.shell__item:hover {
+  background: var(--vt-surface-hover);
+}
+.shell__item:focus-visible,
+.shell__signout:focus-visible {
+  outline: 2px solid var(--vt-accent);
+  outline-offset: 2px;
+}
+.shell__item[aria-current='page'] {
+  background: var(--vt-surface-2);
+  color: var(--vt-text-primary);
+}
+.shell__item.is-unavailable {
+  color: var(--vt-text-tertiary);
+  cursor: default;
+}
+.shell__item.is-unavailable:hover {
+  background: transparent;
+}
+.is-rail .shell__label,
+.is-rail .shell__section {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.is-rail .shell__item {
+  justify-content: center;
+}
+.shell__section {
+  margin: var(--vt-space-3) var(--vt-space-2) 0;
+  color: var(--vt-text-tertiary);
+  font: var(--vt-type-overline);
+  text-transform: uppercase;
+}
+.shell__guest {
+  padding: var(--vt-space-3);
+  border: 1px solid var(--vt-status-warning);
+  border-radius: var(--vt-radius-lg);
+  background: var(--vt-status-warning-soft);
+}
+.shell__guest-title {
+  margin: 0;
+  color: var(--vt-status-warning);
+  font: var(--vt-type-body-s-medium);
+}
+.shell__guest-body {
+  margin: var(--vt-space-1) 0 0;
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-caption);
+}
+.shell__user {
+  display: flex;
+  align-items: center;
+  gap: var(--vt-space-2);
+  padding-top: var(--vt-space-3);
+  border-top: 1px solid var(--vt-border-subtle);
+}
+.shell__user-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.shell__user-name {
+  overflow: hidden;
+  font: var(--vt-type-body-s-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shell__user-meta {
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-caption);
+}
+.shell__signout {
+  all: unset;
+  display: inline-grid;
+  place-items: center;
+  padding: var(--vt-space-2);
+  border-radius: var(--vt-radius-md);
+  color: var(--vt-text-secondary);
+  cursor: pointer;
+}
+.shell__signout:hover {
+  background: var(--vt-surface-hover);
+}
+.shell__topbar {
+  position: sticky;
+  z-index: var(--vt-z-sticky);
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--vt-space-3);
+  padding: 0 var(--vt-space-10);
+  border-bottom: 1px solid var(--vt-border-subtle);
+  background: var(--vt-bg-base);
+  grid-area: topbar;
+}
+.is-phone .shell__topbar {
+  min-height: var(--vt-space-14);
+  padding: 0 var(--vt-space-4);
+}
+.shell__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font: var(--vt-type-heading-h3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shell__actions {
+  display: flex;
+  gap: var(--vt-space-2);
+}
+.shell__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vt-space-5);
+  min-width: 0;
+  padding: var(--vt-space-8) var(--vt-space-10) var(--vt-space-14);
+  outline: none;
+  grid-area: content;
+}
+.is-phone .shell__content {
+  padding: var(--vt-space-5) var(--vt-space-4) var(--vt-space-8);
+}
+.shell__glow {
+  margin: calc(-1 * var(--vt-space-8)) calc(-1 * var(--vt-space-10)) 0;
+}
+.is-phone .shell__glow {
+  margin: calc(-1 * var(--vt-space-5)) calc(-1 * var(--vt-space-4)) 0;
+}
+.shell__tabbar {
+  position: sticky;
+  z-index: var(--vt-z-sticky);
+  bottom: 0;
+  grid-area: tabbar;
+}
+.shell__ws {
+  all: unset;
+  display: inline-grid;
+  place-items: center;
+  width: var(--vt-space-8);
+  height: var(--vt-space-8);
+  border-radius: var(--vt-radius-md);
+  background: var(--vt-surface-3);
+  font: var(--vt-type-body-s-medium);
+  cursor: pointer;
+}
+.shell__ws:focus-visible {
+  outline: 2px solid var(--vt-accent);
+  outline-offset: 2px;
+}
+.shell__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+</style>
