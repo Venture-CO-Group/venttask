@@ -6,7 +6,7 @@ hitelesítő adathoz ütközik — és nem kerüli meg.
 | # | Tétel | Blokkol | Állapot |
 |---|---|---|---|
 | H1 | 2–3 valódi Asana-export (CSV **és** JSON) → `docs/fixtures/asana/` (személyes adat kitakarva) | M0.1, M4 | nyitott |
-| H2 | ventSSO: `venttask` OIDC kliens (dev + prod redirect URI), szervezeti API állapota (létrehozás, meghívó, `membership.changed`, `locale` claim) | M0.3, M3.1 | nyitott |
+| H2 | ventSSO: `venttask` OIDC kliens (dev + prod redirect URI), szervezeti API állapota (létrehozás, meghívó, `membership.changed`, `locale` claim) | M0.3, M3.1 | nyitott — az M0.3 Fake-kel kész; amíg nincs OIDC kliens, a helyi böngészős belépés nem megy végig (a tesztek Socialite-mockkal futnak). A `VentSsoIdentityDirectory` végpontjai feltételezettek, élesítés előtt egyeztetendők |
 | H3 | Wasabi bucket `venttask-dev` / `venttask-prod`, CORS, kulcspár | M2.2 | nyitott |
 | H4 | ventMail: ventTask-sablonok öt nyelven, API-kulcs, `VENTMAIL_LIVE` | M2.4 | nyitott |
 | H5 | DE / RU / ES szövegek anyanyelvi lektorálása | M5 előtt | nyitott |

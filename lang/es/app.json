@@ -36,5 +36,27 @@
     "taskDeleted": "Tarea eliminada",
     "tasksMoved": "{count, plural, one {# tarea movida} other {# tareas movidas}}",
     "saveFailed": "No se pudo guardar. Tu cambio se deshizo."
+  },
+  "workspace": {
+    "create": {
+      "title": "Crear un espacio de trabajo",
+      "name": "Nombre del espacio",
+      "submit": "Crear espacio",
+      "intro": "Un espacio de trabajo reúne los proyectos y tareas de tu equipo."
+    },
+    "home": {
+      "title": "{name}",
+      "yourRole": "Tu rol: {role}"
+    },
+    "role": {
+      "owner": "Propietario",
+      "admin": "Administrador",
+      "member": "Miembro",
+      "guest": "Invitado"
+    }
+  },
+  "errors": {
+    "workspace_limit_reached": "Puedes crear como máximo {max} espacios gratuitos.",
+    "validation_failed": "Revisa los campos marcados."
   }
 }

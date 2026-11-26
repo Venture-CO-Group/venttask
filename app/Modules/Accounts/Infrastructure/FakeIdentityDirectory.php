@@ -5,11 +5,19 @@ declare(strict_types=1);
 namespace App\Modules\Accounts\Infrastructure;
 
 use App\Modules\Accounts\Domain\Contracts\IdentityDirectory;
+use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 
+/**
+ * Stand-in for the ventSSO organisation API while VENTSSO_ORG_API_LIVE=false. With a cache
+ * store it keeps its state between requests, so sign-in, workspace creation and switching
+ * work end to end locally; without one it lives for a single test.
+ */
 class FakeIdentityDirectory implements IdentityDirectory
 {
+    private const STATE_KEY = 'fake-identity-directory:v1';
+
     /** @var array<string, string> */
     private array $organizations = [];
 
@@ -18,6 +26,24 @@ class FakeIdentityDirectory implements IdentityDirectory
 
     /** @var array<string, array{org_id: string, email: string, role: string, locale: string}> */
     private array $invitations = [];
+
+    public function __construct(private readonly ?Repository $store = null)
+    {
+        /** @var array{organizations?: array<string, string>, members?: array<string, array<string, string>>, invitations?: array<string, array{org_id: string, email: string, role: string, locale: string}>}|null $state */
+        $state = $this->store?->get(self::STATE_KEY);
+        $this->organizations = $state['organizations'] ?? [];
+        $this->members = $state['members'] ?? [];
+        $this->invitations = $state['invitations'] ?? [];
+    }
+
+    private function persist(): void
+    {
+        $this->store?->forever(self::STATE_KEY, [
+            'organizations' => $this->organizations,
+            'members' => $this->members,
+            'invitations' => $this->invitations,
+        ]);
+    }
 
     public function membershipsFor(string $sub): array
     {
@@ -37,6 +63,7 @@ class FakeIdentityDirectory implements IdentityDirectory
         $orgId = (string) Str::ulid();
         $this->organizations[$orgId] = $name;
         $this->members[$orgId] = [$ownerSub => 'owner'];
+        $this->persist();
 
         return $orgId;
     }
@@ -46,6 +73,7 @@ class FakeIdentityDirectory implements IdentityDirectory
         $this->assertOrganization($orgId);
         $id = (string) Str::ulid();
         $this->invitations[$id] = ['org_id' => $orgId, 'email' => $email, 'role' => $role, 'locale' => $locale];
+        $this->persist();
 
         return $id;
     }
@@ -53,18 +81,21 @@ class FakeIdentityDirectory implements IdentityDirectory
     public function revokeInvitation(string $orgId, string $invitationId): void
     {
         unset($this->invitations[$invitationId]);
+        $this->persist();
     }
 
     public function changeRole(string $orgId, string $sub, string $role): void
     {
         $this->assertOrganization($orgId);
         $this->members[$orgId][$sub] = $role;
+        $this->persist();
     }
 
     public function removeMember(string $orgId, string $sub): void
     {
         $this->assertOrganization($orgId);
         unset($this->members[$orgId][$sub]);
+        $this->persist();
     }
 
     public function acceptInvitation(string $invitationId, string $sub): void
@@ -72,6 +103,7 @@ class FakeIdentityDirectory implements IdentityDirectory
         $invitation = $this->invitations[$invitationId] ?? throw new InvalidArgumentException('Unknown invitation.');
         $this->members[$invitation['org_id']][$sub] = $invitation['role'];
         unset($this->invitations[$invitationId]);
+        $this->persist();
     }
 
     private function assertOrganization(string $orgId): void

@@ -21,4 +21,12 @@ abstract class TestCase extends BaseTestCase
 
         return $app;
     }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Page renders must not depend on a built asset manifest (CI runs tests without `vite build`).
+        $this->withoutVite();
+    }
 }

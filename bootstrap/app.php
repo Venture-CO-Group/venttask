@@ -3,12 +3,14 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Modules\Platform\Domain\Contracts\HasErrorCode;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -33,5 +35,17 @@ return Application::configure(basePath: dirname(__DIR__))
                 'errors' => (object) [],
                 'code' => 'too_many_requests',
             ], $e->getStatusCode(), $e->getHeaders());
+        });
+
+        $exceptions->render(function (ValidationException $e, Request $request): ?JsonResponse {
+            if (! $request->expectsJson()) {
+                return null;
+            }
+
+            return new JsonResponse([
+                'message' => $e->getMessage(),
+                'errors' => $e->errors(),
+                'code' => $e instanceof HasErrorCode ? $e->errorCode() : 'validation_failed',
+            ], $e->status);
         });
     })->create();
