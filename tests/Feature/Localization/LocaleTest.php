@@ -100,3 +100,36 @@ it('takes the browser language on first sign-in when ventSSO sends no locale cla
     ['fr-FR,ja;q=0.9', 'en'],
     ['', 'en'],
 ]);
+
+it('refuses a profile update without a session and writes nothing', function () {
+    auth()->logout();
+
+    $this->patchJson('/me/profile', ['locale' => 'de'])->assertUnauthorized();
+    expect(DB::table('user_profiles')->where('sub', $this->sub)->value('locale'))->toBe('en');
+});
+
+it('changes only locale, timezone and week start, whatever else the payload carries', function () {
+    $before = (array) DB::table('user_profiles')->where('sub', $this->sub)->first();
+
+    $this->patchJson('/me/profile', [
+        'locale' => 'de',
+        'sub' => 'someone-else',
+        'name' => 'Mallory',
+        'email' => 'mallory@example.test',
+        'last_workspace_id' => '01JAAAAAAAAAAAAAAAAAAAAAAA',
+        'ui_prefs' => ['admin' => true],
+    ])->assertOk();
+
+    $after = (array) DB::table('user_profiles')->where('sub', $this->sub)->first();
+    expect($after['locale'])->toBe('de');
+    foreach (['sub', 'name', 'email', 'last_workspace_id', 'ui_prefs'] as $column) {
+        expect($after[$column])->toBe($before[$column], "{$column} changed");
+    }
+    expect(DB::table('user_profiles')->where('sub', 'someone-else')->exists())->toBeFalse();
+});
+
+it('takes the week start only as a real integer', function (string $json) {
+    // Raw bodies: the test client's own encoder would turn 1.0 into 1.
+    $this->call('PATCH', '/me/profile', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], $json)
+        ->assertStatus(422);
+})->with(['{"week_start": true}', '{"week_start": "1"}', '{"week_start": 1.0}']);
