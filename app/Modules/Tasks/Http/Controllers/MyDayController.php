@@ -71,8 +71,12 @@ final class MyDayController
 
     public function unplan(string $slug, string $task, WorkspaceContext $context, PlanMyDay $plan): JsonResponse
     {
-        $plan->remove($context, $task);
+        $undo = $plan->remove($context, $task);
 
-        return new JsonResponse(['data' => ['task_id' => $task, 'date' => null]]);
+        return new JsonResponse([
+            'data' => ['task_id' => $task, 'date' => null],
+            'undo_token' => $undo?->token,
+            'undo_expires_at' => $undo?->expiresAt->format(DATE_ATOM),
+        ]);
     }
 }

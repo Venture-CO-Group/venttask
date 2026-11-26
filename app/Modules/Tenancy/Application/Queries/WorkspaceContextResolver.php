@@ -27,6 +27,18 @@ final class WorkspaceContextResolver
         return null;
     }
 
+    /** By id (realtime channel names carry the id): null = not a member. */
+    public function forWorkspaceId(string $sub, string $workspaceId): ?WorkspaceContext
+    {
+        foreach ($this->memberships($sub) as $membership) {
+            if ($membership->workspace_id === $workspaceId) {
+                return WorkspaceContext::scoped($sub, $membership->workspace_id, $membership->role);
+            }
+        }
+
+        return null;
+    }
+
     public function personal(string $sub): WorkspaceContext
     {
         return WorkspaceContext::personal($sub, array_map(

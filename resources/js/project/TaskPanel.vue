@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { VtIcon, VtMenu, VtPopover, useToast, type VtMenuItem } from '@venture-co-group/ui'
+import { VtAvatar, VtIcon, VtMenu, VtPopover, useToast, type VtMenuItem } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 import { isTyping } from '@/composables/useHotkeys'
 import AssigneePicker from './cells/AssigneePicker.vue'
@@ -28,6 +28,8 @@ const props = defineProps<{
   locale: string
   weekStart: number
   timeZone?: string
+  /** Others looking at this task right now (presence). */
+  viewers?: { sub: string; name: string }[]
 }>()
 const emit = defineEmits<{ close: []; open: [id: string]; changed: [task: TaskPayload]; reload: [] }>()
 const { t } = useI18n()
@@ -115,7 +117,22 @@ const menuItems = computed<VtMenuItem[]>(() => [
 
 // ---- editing ----------------------------------------------------------------------------------
 const title = ref('')
-watch(() => task.value?.title, (v) => (title.value = v ?? ''), { immediate: true })
+const titleInput = ref<HTMLInputElement>()
+const typingTitle = () => document.activeElement === titleInput.value && title.value !== (task.value?.title ?? '')
+// Someone else's new title never overwrites what I am typing (my edit is kept, and saved on blur).
+watch(() => task.value?.title, (v) => {
+  if (!typingTitle()) title.value = v ?? ''
+}, { immediate: true })
+
+/** A realtime change of this task or one of its subtasks (ADR-0012). */
+function remote(change: { id: string; actor: string }) {
+  if (change.id !== props.taskId && !detail.subtasks.value.some((s) => s.id === change.id)) return
+  // No actor: my own waiting changes were just sent (offline sync) — read it again, quietly.
+  if (!change.actor) return void detail.open(props.taskId)
+  const name = props.members.find((m) => m.sub === change.actor)?.name ?? t('realtime.someone')
+  void detail.refresh(name, typingTitle())
+}
+defineExpose({ remote })
 function saveTitle() {
   const value = title.value.trim()
   if (!task.value || value === task.value.title) return
@@ -180,6 +197,9 @@ function addSubtask() {
         <span class="dot" aria-hidden="true" />{{ here.project_name }}<template v-if="here.section_name"> › {{ here.section_name }}</template>
       </span>
       <span class="panel__spacer" />
+      <span v-if="viewers?.length" class="panel__viewers" role="group" :aria-label="t('realtime.alsoHere')">
+        <VtAvatar v-for="v in viewers" :key="v.sub" :name="v.name" size="xs" :title="v.name" :alt="v.name" />
+      </span>
       <VtMenu v-if="task" :items="menuItems" :label="t('project.panel.more')" align="end" @select="onMenu">
         <template #trigger="slot"><button type="button" class="icon" v-bind="slot" :aria-label="t('project.panel.more')"><VtIcon name="more" :size="16" /></button></template>
       </VtMenu>
@@ -203,6 +223,7 @@ function addSubtask() {
           <VtIcon v-if="task.completed" name="check" :size="12" />
         </button>
         <input
+          ref="titleInput"
           v-model="title"
           class="panel__titleinput"
           maxlength="500"
@@ -283,6 +304,10 @@ function addSubtask() {
 </template>
 
 <style scoped>
+.panel__viewers {
+  display: inline-flex;
+  gap: var(--vt-space-1);
+}
 .veil {
   position: fixed;
   z-index: var(--vt-z-overlay);

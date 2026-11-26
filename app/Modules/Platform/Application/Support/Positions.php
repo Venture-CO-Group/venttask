@@ -17,7 +17,8 @@ use Illuminate\Database\Query\Builder;
 final class Positions
 {
     /**
-     * @param  Builder  $siblings  the other items of the list (without the one being placed)
+     * @param  Builder  $siblings  the other items of the list (without the one being placed); any
+     *                             select on it is replaced — only $column is read
      * @param  string|null  $afterId  place right after this sibling (wins over $beforeId)
      * @param  string|null  $beforeId  place right before this sibling; neither = at the end
      */
@@ -25,26 +26,26 @@ final class Positions
     {
         if ($afterId !== null) {
             $lower = self::positionOf($siblings, $idColumn, $afterId, $column);
-            $upper = (clone $siblings)->where($column, '>', $lower)->orderBy($column)->value($column);
+            $upper = (clone $siblings)->select($column)->where($column, '>', $lower)->orderBy($column)->value($column);
 
             return FractionalIndex::between($lower, is_string($upper) ? $upper : null);
         }
 
         if ($beforeId !== null) {
             $upper = self::positionOf($siblings, $idColumn, $beforeId, $column);
-            $lower = (clone $siblings)->where($column, '<', $upper)->orderByDesc($column)->value($column);
+            $lower = (clone $siblings)->select($column)->where($column, '<', $upper)->orderByDesc($column)->value($column);
 
             return FractionalIndex::between(is_string($lower) ? $lower : null, $upper);
         }
 
-        $last = (clone $siblings)->orderByDesc($column)->value($column);
+        $last = (clone $siblings)->select($column)->orderByDesc($column)->value($column);
 
         return FractionalIndex::between(is_string($last) ? $last : null, null);
     }
 
     private static function positionOf(Builder $siblings, string $idColumn, string $id, string $column): string
     {
-        $position = (clone $siblings)->where($idColumn, $id)->value($column);
+        $position = (clone $siblings)->select($column)->where($idColumn, $id)->value($column);
         if (! is_string($position)) {
             throw new ResourceNotFound;
         }

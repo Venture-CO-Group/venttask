@@ -131,3 +131,30 @@ describe('useTaskDetail (M1.3)', () => {
     expect(useToast().toasts[0]?.variant).toBe('info')
   })
 })
+
+describe('useTaskDetail — someone else’s change (M1.5)', () => {
+  it('shows their version, keeps my pending edit on top, and says who changed what', async () => {
+    let calls = 0
+    const getTask = vi.fn(async () => ({ data: calls++ === 0 ? base : { ...base, due_on: '2026-11-27', version: 2 } }))
+    const d = setup({ getTask })
+    await d.open('T')
+    const fields = await d.refresh('Anna', true)
+    expect(fields).toEqual(['realtime.field.due'])
+    expect(d.task.value?.due_on).toBe('2026-11-27')
+    expect(useToast().toasts[0]).toMatchObject({ variant: 'info', title: 'Anna changed the due date', description: 'Your edit was kept.' })
+  })
+
+  it('stays quiet when nothing a person sees changed, and says the task is gone when it was deleted', async () => {
+    let calls = 0
+    const getTask = vi.fn(async () => {
+      if (calls++ < 2) return { data: base }
+      throw new HttpError(404, 'not_found')
+    })
+    const d = setup({ getTask })
+    await d.open('T')
+    expect(await d.refresh('Anna')).toEqual([])
+    expect(useToast().toasts).toHaveLength(0)
+    await d.refresh('Anna')
+    expect(d.missing.value).toBe(true)
+  })
+})

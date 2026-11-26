@@ -4,6 +4,9 @@ import { useI18n } from '@/i18n'
 import { HttpError } from '@/http'
 import { useUndo } from '@/composables/useUndo'
 import type { ProjectApi, TaskPayload } from './api'
+import { changedFields } from '@/realtime/fields'
+import { QueuedOffline } from '@/offline/queue'
+import { baseOf, changeKind, taskWrite } from '@/offline/labels'
 
 /**
  * One task in the detail panel (M1.3, UI/UX 5.6): saved field by field, at once, no Save button.
@@ -23,6 +26,11 @@ export interface TaskDetail {
   addToProject: (projectId: string, sectionId: string | null) => Promise<void>
   removeFromProject: (projectId: string) => Promise<void>
   remove: () => Promise<boolean>
+  /**
+   * Someone else changed the open task (realtime): read it again. My pending edits stay on top;
+   * the person is told what changed and by whom (Figma 121:9510). Returns the changed fields' keys.
+   */
+  refresh: (actorName: string, keptMine?: boolean) => Promise<string[]>
 }
 
 export function useTaskDetail(api: ProjectApi, onChanged: (task: TaskPayload) => void, onReload: () => void): TaskDetail {
@@ -84,13 +92,15 @@ export function useTaskDetail(api: ProjectApi, onChanged: (task: TaskPayload) =>
     const run = queue.then(async () => {
       const drop = () => pending.splice(pending.findIndex((p) => p.id === entry.id), 1)
       try {
-        const { data } = await api.updateTask(confirmed!.id, confirmed!.version, changes)
+        const { data } = await api.updateTask(confirmed!.id, confirmed!.version, changes, taskWrite(changeKind(changes), confirmed!.title, baseOf(confirmed!, changes)))
         drop()
         confirmed = data
         render()
         onChanged(data)
         return data
       } catch (error) {
+        // Offline: it waits on this device and stays on screen until the sync reads the task again.
+        if (error instanceof QueuedOffline) return null
         drop()
         if (error instanceof HttpError && error.status === 409 && error.body?.current && typeof error.body.current === 'object') {
           confirmed = error.body.current as TaskPayload
@@ -203,5 +213,34 @@ export function useTaskDetail(api: ProjectApi, onChanged: (task: TaskPayload) =>
     }
   }
 
-  return { task, subtasks, loading, missing, open, update, updateSubtask, moveTo, addSubtask, addToProject, removeFromProject, remove }
+  async function refresh(actorName: string, keptMine = false): Promise<string[]> {
+    const id = current
+    if (!id) return []
+    await queue
+    try {
+      const [{ data }, subs] = await Promise.all([api.getTask(id), api.subtasks(id)])
+      if (current !== id) return []
+      const before = confirmed ?? task.value
+      confirmed = data
+      subtasks.value = subs.data
+      render()
+      const changed = before ? changedFields(before, data) : []
+      if (changed.length > 0) {
+        toast({
+          variant: 'info',
+          title: t('realtime.changed', { name: actorName, field: t(changed[0]!) }),
+          description: keptMine ? t('realtime.keptYours') : changed.length > 1 ? t('realtime.andMore', { count: changed.length - 1 }) : undefined,
+        })
+      }
+      return changed
+    } catch (error) {
+      if (current === id && error instanceof HttpError && error.status === 404) {
+        task.value = null
+        missing.value = true
+      }
+      return []
+    }
+  }
+
+  return { refresh, task, subtasks, loading, missing, open, update, updateSubtask, moveTo, addSubtask, addToProject, removeFromProject, remove }
 }

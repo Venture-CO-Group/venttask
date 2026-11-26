@@ -42,6 +42,33 @@ describe('FractionalIndex (ADR-0004)', function () {
             ->and(max(array_map('strlen', $keys)))->toBeLessThan(260);
     })->with(['front', 'end', 'middle']);
 
+    it('stays short when every new item goes to the end or the front — 10 000 times (the common case)', function (string $where) {
+        $key = FractionalIndex::between(null, null);
+        $longest = strlen($key);
+        for ($i = 0; $i < 10000; $i++) {
+            $next = $where === 'end' ? FractionalIndex::between($key, null) : FractionalIndex::between(null, $key);
+            expect($where === 'end' ? strcmp($key, $next) : strcmp($next, $key))->toBeLessThan(0);
+            $key = $next;
+            $longest = max($longest, strlen($key));
+        }
+        // The old scheme grew one character every ~6 appends: past 255 after ~1 500 tasks.
+        expect($longest)->toBeLessThanOrEqual(4);
+    })->with(['end', 'front']);
+
+    it('numbers a list from scratch with the same keys appending would give (re-keying)', function () {
+        $key = FractionalIndex::between(null, null);
+        expect(FractionalIndex::nth(0))->toBe($key);
+        for ($i = 1; $i < 5000; $i++) {
+            $key = FractionalIndex::between($key, null);
+            expect(FractionalIndex::nth($i))->toBe($key);
+        }
+    });
+
+    it('refuses keys in the old format', function () {
+        expect(fn () => FractionalIndex::between('V', null))->toThrow(InvalidArgumentException::class)
+            ->and(fn () => FractionalIndex::between(null, 'zzzzV'))->toThrow(InvalidArgumentException::class);
+    });
+
     it('uses only characters that sort byte-wise the same everywhere (COLLATE "C")', function () {
         $key = FractionalIndex::between(null, null);
         for ($i = 0; $i < 200; $i++) {

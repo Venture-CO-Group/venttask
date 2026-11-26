@@ -48,7 +48,8 @@
       "title": "Quick add",
       "recognisedCount": "{count, plural, one {# word recognised} other {# words recognised}}"
     },
-    "dateLine": "{date}"
+    "dateLine": "{date}",
+    "removed": "“{title}” removed from Today"
   },
   "actions": {
     "newTask": "New task",
@@ -316,6 +317,40 @@
       "dateAt": "{date} at {time}",
       "todayAt": "Today · {date} at {time}",
       "movedTo": "Moved to {section}"
+    }
+  },
+  "realtime": {
+    "changed": "{name} changed {field}",
+    "keptYours": "Your edit was kept.",
+    "andMore": "{count, plural, one {and # more field} other {and # more fields}}",
+    "someone": "Someone",
+    "alsoHere": "Also here",
+    "field": {
+      "title": "the title",
+      "assignee": "the assignee",
+      "due": "the due date",
+      "start": "the start date",
+      "priority": "the priority",
+      "status": "the status"
+    }
+  },
+  "offline": {
+    "title": "You are offline.",
+    "waiting": "{count, plural, =0 {Changes you make are saved on this device and sync when you reconnect.} one {# change is saved on this device and will sync when you reconnect.} other {# changes are saved on this device and will sync when you reconnect.}}",
+    "toSync": "Waiting to sync · {count}",
+    "listLabel": "Waiting to sync",
+    "synced": "{count, plural, one {Back online · # change synced} other {Back online · # changes synced}}",
+    "changedMeanwhile": "Someone changed {field} meanwhile",
+    "keptYours": "Your offline edits to the other fields were kept.",
+    "dropped": "Could not sync: {what}. It was not saved.",
+    "label": {
+      "changed": "Changed “{title}”",
+      "completed": "Completed “{title}”",
+      "reopened": "Reopened “{title}”",
+      "moved": "Moved “{title}”",
+      "created": "New task “{title}”",
+      "planned": "Planned “{title}” for today",
+      "unplanned": "Removed “{title}” from Today"
     }
   }
 }

@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Head, Link, usePage } from '@inertiajs/vue3'
-import { VtButton, VtChip, VtIcon, VtInput, VtMenu, VtModal, VtPopover, VtSelect, useToast, type VtMenuItem } from '@venture-co-group/ui'
+import { VtAvatar, VtButton, VtChip, VtIcon, VtInput, VtMenu, VtModal, VtPopover, VtSelect, useToast, type VtMenuItem } from '@venture-co-group/ui'
 import { useI18n, PSEUDO_LOCALE } from '@/i18n'
 import { defaultWeekStart } from '@/i18n/format'
 import { HttpError } from '@/http'
 import { useUndo } from '@/composables/useUndo'
 import { onOwnHistory } from '@/historyGate'
+import { onChanges, usePresence } from '@/realtime/channels'
 import AppShell from '@/layouts/AppShell.vue'
 import TaskList from '@/project/TaskList.vue'
 import TaskBoard from '@/project/TaskBoard.vue'
@@ -39,6 +40,26 @@ const weekStart = computed(() => page.props.preferences?.weekStart ?? defaultWee
 const api = projectApi(props.workspace.slug)
 const board = useProjectBoard(props.project.id, api)
 const members = ref<Member[]>([])
+
+// ---- realtime (ADR-0012): others' changes within a second; who else is here --------------------
+const channel = `project.${props.workspace.id}.${props.project.id}`
+const panelRef = ref<{ remote: (change: { id: string; actor: string }) => void }>()
+onChanges(channel, (change) => {
+  void board.remote(change)
+  if (change.type === 'task') panelRef.value?.remote(change)
+}, () => {
+  // (Re)connected: catch up on whatever changed while not listening.
+  if (!board.loading.value) void board.load(true)
+})
+// Back online and the waiting changes sent: read the board (and the open task) again.
+const onSynced = () => {
+  void board.load(true)
+  if (openTask.value) panelRef.value?.remote({ id: openTask.value, actor: '' })
+}
+onMounted(() => window.addEventListener('vt:synced', onSynced))
+onBeforeUnmount(() => window.removeEventListener('vt:synced', onSynced))
+const presence = usePresence(channel, page.props.shell?.user.sub ?? '')
+const viewers = computed(() => presence.others.value.filter((m) => presence.viewing.value[m.sub] === openTask.value))
 const editable = computed(() => roleCanEdit(board.role.value))
 const manageable = computed(() => board.role.value === 'admin')
 
@@ -197,6 +218,7 @@ const announcement = ref('')
 const listRef = ref<InstanceType<typeof TaskList>>()
 const boardRef = ref<InstanceType<typeof TaskBoard>>()
 // Closing the panel (Esc, ×, Back) hands focus back to the task's row or card (UI/UX 5.3).
+watch(openTask, (now) => presence.look(now), { immediate: true }) // others see which task I have open
 watch(openTask, (now, before) => {
   if (before && !now) void (props.view === 'board' ? boardRef.value?.focusTask(before) : listRef.value?.focusTask(before))
 })
@@ -313,6 +335,9 @@ function newTask() {
         <h2 class="head__name">{{ project.name }}</h2>
         <p class="head__meta">{{ t('project.progress', { done: doneCount, total: board.tasks.value.length }) }}</p>
       </div>
+      <span v-if="presence.others.value.length" class="head__presence" role="group" :aria-label="t('realtime.alsoHere')">
+        <VtAvatar v-for="m in presence.others.value" :key="m.sub" :name="m.name" size="sm" :title="m.name" :alt="m.name" />
+      </span>
       <VtButton v-if="editable" icon="plus" @click="newTask">{{ t('project.newTask') }}</VtButton>
     </header>
 
@@ -406,6 +431,8 @@ function newTask() {
 
     <TaskPanel
       v-if="openTask"
+      ref="panelRef"
+      :viewers="viewers"
       :key="openTask"
       :task-id="openTask"
       :api="api"
@@ -454,6 +481,10 @@ function newTask() {
 </template>
 
 <style scoped>
+.head__presence {
+  display: inline-flex;
+  gap: var(--vt-space-1);
+}
 .head {
   display: flex;
   align-items: center;

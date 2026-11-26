@@ -75,6 +75,17 @@ return [
             'after_commit' => false,
         ],
 
+        // Realtime messages (ADR-0012): their own queue, popped with a blocking read — no polling
+        // pause between a change and its broadcast.
+        'redis-realtime' => [
+            'driver' => 'redis',
+            'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
+            'queue' => 'realtime',
+            'retry_after' => 30,
+            'block_for' => 5,
+            'after_commit' => false,
+        ],
+
         'deferred' => [
             'driver' => 'deferred',
         ],

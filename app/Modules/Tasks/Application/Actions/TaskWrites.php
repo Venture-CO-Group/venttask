@@ -58,6 +58,9 @@ final class TaskWrites
     public function record(WorkspaceContext $context, string $kind, string $taskId, ?array $before, ?array $after): void
     {
         $this->audit->record("task.{$kind}", $context->workspaceId, 'task', $taskId, $before, $after, $context->sub);
-        $this->outbox->record(new TaskChanged($kind, (string) $context->workspaceId, $taskId, $context->sub));
+        // Who must hear that it left them: the project it was moved out of, the previous assignee.
+        $formerProjects = array_values(array_filter([is_string($before['project_id'] ?? null) ? $before['project_id'] : null]));
+        $formerSubs = array_values(array_filter([is_string($before['assignee_sub'] ?? null) ? $before['assignee_sub'] : null]));
+        $this->outbox->record(new TaskChanged($kind, (string) $context->workspaceId, $taskId, $context->sub, '', $formerProjects, $formerSubs));
     }
 }

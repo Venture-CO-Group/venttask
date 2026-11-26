@@ -50,6 +50,8 @@ for (const locale of ['en', 'de', 'ru'] as Locale[]) {
     await page.goto('/workspaces/new')
     await useLocale(page, locale)
     const ws = await workspace(page)
+    // A long project list: the navigation scrolls, the person stays pinned at the bottom.
+    if (!isMobile && locale === 'en') for (let i = 0; i < 25; i++) await newProject(page, ws.slug)
     page.on('response', async (r) => {
       if (r.request().method() === 'POST' && r.url().endsWith('/quick-add') && r.status() === 201) track(ws.slug, ((await r.json()) as { data: { id: string } }).data.id)
     })

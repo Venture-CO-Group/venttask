@@ -12,6 +12,8 @@ import { useUndo } from '@/composables/useUndo'
 import WorkspaceList from '@/components/WorkspaceList.vue'
 import WorkspaceSwitcher from '@/components/WorkspaceSwitcher.vue'
 import MobileTabBar from '@/mobile/MobileTabBar.vue'
+import OfflineBanner from '@/offline/OfflineBanner.vue'
+import { installOfflineSync } from '@/offline/sync'
 import type { NavItem, ShellProps, WorkspaceItem } from '@/shell'
 
 /**
@@ -65,6 +67,8 @@ function onQuickAdded(task: TaskPayload, open: boolean) {
   router.visit(`/w/${props.workspace.slug}?task=${task.id}`)
 }
 const undo = useUndo()
+// Sends what was saved offline once the connection is back (once per page load).
+installOfflineSync(t)
 useHotkeys({
   // H16: browsers keep ⌘⇧W (close window) for themselves — "g w" ("go to workspace") instead.
   'g w': () => (switcherOpen.value = !switcherOpen.value),
@@ -191,6 +195,7 @@ function signOut() {
 
     <main id="main" class="shell__content" tabindex="-1">
       <VtGlowLine app="task" class="shell__glow" />
+      <OfflineBanner />
       <slot />
     </main>
 
@@ -272,12 +277,12 @@ function signOut() {
   position: sticky;
   top: 0;
   box-sizing: border-box; /* 100vh includes its padding: the user row stays on screen */
+  overflow: hidden; /* only the navigation scrolls; the person stays pinned at the bottom */
   display: flex;
   flex-direction: column;
   gap: var(--vt-space-4);
   height: 100vh;
   padding: var(--vt-space-4) var(--vt-space-3);
-  overflow-y: auto;
   border-right: 1px solid var(--vt-border-subtle);
   background: var(--vt-bg-raised);
   grid-area: sidebar;
@@ -295,6 +300,8 @@ function signOut() {
 .shell__nav {
   display: flex;
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   flex-direction: column;
   gap: var(--vt-space-2);
 }

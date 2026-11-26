@@ -15,15 +15,23 @@ final readonly class TaskChanged implements OutboxEvent
         public string $taskId,
         public string $actorSub,
         public string $eventId = '',
+        /** @var list<string> projects the task was in before this change (it may have left them) */
+        public array $formerProjectIds = [],
+        /** @var list<string> people it concerned before this change (e.g. the previous assignee) */
+        public array $formerSubs = [],
     ) {}
 
     public function outboxPayload(): array
     {
-        return ['kind' => $this->kind, 'workspace_id' => $this->workspaceId, 'task_id' => $this->taskId, 'actor_sub' => $this->actorSub];
+        return ['kind' => $this->kind, 'workspace_id' => $this->workspaceId, 'task_id' => $this->taskId, 'actor_sub' => $this->actorSub, 'former_project_ids' => $this->formerProjectIds, 'former_subs' => $this->formerSubs];
     }
 
     public static function fromOutbox(string $eventId, array $payload): static
     {
-        return new self((string) $payload['kind'], (string) $payload['workspace_id'], (string) $payload['task_id'], (string) $payload['actor_sub'], $eventId);
+        return new self(
+            (string) $payload['kind'], (string) $payload['workspace_id'], (string) $payload['task_id'], (string) $payload['actor_sub'], $eventId,
+            array_values(array_map('strval', (array) ($payload['former_project_ids'] ?? []))),
+            array_values(array_map('strval', (array) ($payload['former_subs'] ?? []))),
+        );
     }
 }

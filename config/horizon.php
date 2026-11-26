@@ -213,6 +213,20 @@ return [
             'timeout' => 60,
             'nice' => 0,
         ],
+        'realtime' => [
+            'connection' => 'redis-realtime',
+            'queue' => ['realtime'],
+            // Straight back into the blocking read (block_for): no pause between messages.
+            'sleep' => 0,
+            'balance' => 'simple',
+            'maxProcesses' => 1,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 128,
+            'tries' => 1,
+            'timeout' => 15,
+            'nice' => 0,
+        ],
         'import' => [
             'connection' => 'redis',
             'queue' => ['import'],
@@ -235,6 +249,9 @@ return [
                 'balanceCooldown' => 3,
             ],
             'import' => [
+                'maxProcesses' => 2,
+            ],
+            'realtime' => [
                 'maxProcesses' => 2,
             ],
         ],

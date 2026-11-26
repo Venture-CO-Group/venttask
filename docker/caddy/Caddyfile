@@ -2,6 +2,10 @@
 # internal certificate: ventSSO's Content Security Policy only lets the consent form hand over to
 # an https redirect URI, so local sign-in goes through https://localhost:8443.
 (app) {
+	# Reverb on the page's own origin (wss://<host>/app/…): no mixed content, no second port.
+	@reverb path /app/* /apps/*
+	reverse_proxy @reverb reverb:8080
+
 	root * /var/www/html/public
 	encode zstd gzip
 	php_fastcgi app:9000

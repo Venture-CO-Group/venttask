@@ -122,7 +122,7 @@ describe('M1.1 hardening (reviews)', function () {
         $task = $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Mine'], Api::key())->json('data');
         Api::inScope($this->ws, $this->t['member'], fn () => DB::table('project_tasks')->insert([
             'id' => (string) Str::ulid(), 'workspace_id' => $this->ws['id'], 'project_id' => $quiet['id'],
-            'task_id' => $task['id'], 'section_id' => $section, 'position' => 'V', 'created_at' => now(), 'updated_at' => now(),
+            'task_id' => $task['id'], 'section_id' => $section, 'position' => 'a0', 'created_at' => now(), 'updated_at' => now(),
         ]));
         $key = 'venttask:list:project:'.$quiet['id'];
 

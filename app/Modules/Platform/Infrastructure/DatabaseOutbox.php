@@ -6,13 +6,19 @@ namespace App\Modules\Platform\Infrastructure;
 
 use App\Modules\Platform\Domain\Contracts\Outbox;
 use App\Modules\Platform\Domain\Contracts\OutboxEvent;
+use App\Modules\Platform\Domain\Events\OutboxRecorded;
 use App\Modules\Platform\Domain\OutboxRequiresTransaction;
+use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Str;
 
 final class DatabaseOutbox implements Outbox
 {
-    public function __construct(private readonly ConnectionInterface $db) {}
+    public function __construct(
+        private readonly ConnectionInterface $db,
+        private readonly Dispatcher $events,
+    ) {}
 
     public function record(OutboxEvent $event): string
     {
@@ -29,6 +35,11 @@ final class DatabaseOutbox implements Outbox
             'available_at' => now(),
             'attempts' => 0,
         ]);
+
+        // Realtime cannot wait for the drain: tell in-process listeners once this commits (never on rollback).
+        if ($this->db instanceof Connection) {
+            $this->db->afterCommit(fn () => $this->events->dispatch(new OutboxRecorded($event)));
+        }
 
         return $id;
     }

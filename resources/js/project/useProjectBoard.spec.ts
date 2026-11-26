@@ -52,7 +52,7 @@ describe('useProjectBoard — optimistic changes (rule 6)', () => {
     resolve(payload(task('A'), { title: 'Renamed', version: 2 }))
     await pending
     expect(board.task('A')?.version).toBe(2)
-    expect(api.updateTask).toHaveBeenCalledWith('A', 1, { title: 'Renamed' })
+    expect(api.updateTask).toHaveBeenCalledWith('A', 1, { title: 'Renamed' }, expect.objectContaining({ label: expect.any(Object) }))
   })
 
   it('jumps back and says so when the server refuses', async () => {
@@ -80,7 +80,7 @@ describe('useProjectBoard — optimistic changes (rule 6)', () => {
     expect(board.ordered('S1').map((t) => t.id)).toEqual(['A', 'C', 'B'])
     await pending
     expect(board.task('C')?.position).toBe('Q')
-    expect(api.moveTask).toHaveBeenCalledWith('C', { project_id: 'P1', section_id: 'S1', after_id: 'A', before_id: null })
+    expect(api.moveTask).toHaveBeenCalledWith('C', { project_id: 'P1', section_id: 'S1', after_id: 'A', before_id: null }, expect.objectContaining({ label: expect.any(Object) }))
   })
 
   it('completes a task dropped into the done column at once, and rolls the move back on failure', async () => {
@@ -162,5 +162,57 @@ describe('useProjectBoard — optimistic changes (rule 6)', () => {
     await board.create('S1', 'Fresh')
     expect(board.task('NEW')?.title).toBe('Fresh')
     expect(board.tasks.value.some((x) => x.id.startsWith('tmp-'))).toBe(false)
+  })
+})
+
+describe('useProjectBoard — someone else’s change (M1.5, ADR-0012)', () => {
+  const change = (id: string, over: Record<string, string> = {}) => ({ type: 'task' as const, id, change: 'updated', actor: 'anna', workspace_id: 'W', ...over })
+  const placed = (t: BoardTask, over: Partial<TaskPayload> = {}) => payload(t, { projects: [{ project_id: 'P1', section_id: t.section_id, position: t.position }], ...over } as Partial<TaskPayload>)
+
+  it('reads a changed task again and shows it — once for a burst', async () => {
+    const getTask = vi.fn().mockResolvedValue(placed(task('A', { title: 'Theirs', version: 3 })))
+    const board = await setup(fakeApi({ getTask }))
+    await Promise.all([board.remote(change('A')), board.remote(change('A'))])
+    expect(board.task('A')).toMatchObject({ title: 'Theirs', version: 3 })
+    expect(getTask).toHaveBeenCalledTimes(1)
+  })
+
+  it('adds a task that arrived here, drops one that left, was deleted or became invisible', async () => {
+    const getTask = vi.fn(async (id: string) => {
+      if (id === 'N') return placed(task('N', { title: 'New one' }))
+      if (id === 'A') return payload(task('A'), { projects: [{ project_id: 'P9', section_id: null, position: 'k' }] } as Partial<TaskPayload>)
+      throw new HttpError(404, 'not_found')
+    })
+    const board = await setup(fakeApi({ getTask }))
+    await Promise.all([board.remote(change('N', { change: 'created' })), board.remote(change('A')), board.remote(change('B', { change: 'deleted' }))])
+    expect(board.tasks.value.map((x) => x.id).sort()).toEqual(['C', 'N'])
+  })
+
+  it('updates the parent’s counter when a subtask changes', async () => {
+    const getTask = vi.fn(async (id: string) => (id === 'S' ? payload(task('S'), { parent_id: 'A' }) : placed(task('A', { subtasks: { total: 1, done: 1 } }))))
+    const board = await setup(fakeApi({ getTask }))
+    await board.remote(change('S'))
+    expect(board.task('A')?.subtasks).toEqual({ total: 1, done: 1 })
+  })
+
+  it('reads the board again quietly when the sections changed', async () => {
+    const api = fakeApi()
+    const board = await setup(api)
+    await board.remote({ type: 'project', id: 'P1', change: 'sections', actor: 'anna', workspace_id: 'W' })
+    expect(api.board).toHaveBeenCalledTimes(2)
+    expect(board.loading.value).toBe(false)
+  })
+})
+
+describe('useProjectBoard — offline edits stay on top (M1.5)', () => {
+  it('does not let a late re-read undo an edit that waits in the offline queue', async () => {
+    const { queued } = await import('@/offline/queue')
+    queued.value = [{ id: 'q', method: 'PATCH', url: '/api/v1/w/a/tasks/A', body: { completed: true }, headers: {}, label: { key: 'x' }, queuedAt: '' }]
+    const getTask = vi.fn().mockResolvedValue({ data: { ...task('A'), projects: [{ project_id: 'P1', section_id: 'S1', position: 'F' }] } })
+    const board = await setup(fakeApi({ getTask }))
+    expect(board.task('A')?.completed).toBe(true) // after load
+    await board.remote({ type: 'task', id: 'A', change: 'updated', actor: 'anna', workspace_id: 'W' })
+    expect(board.task('A')?.completed).toBe(true) // after a re-read
+    queued.value = []
   })
 })
