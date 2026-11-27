@@ -149,6 +149,8 @@ async function merge(label: Label, into: string) {
 }
 .st__main {
   display: grid;
+  /* One column that never grows past its track, whatever is inside (tabs, filters, long buttons). */
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--vt-space-4);
   min-width: 0;

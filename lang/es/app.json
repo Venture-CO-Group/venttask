@@ -623,7 +623,8 @@
       "account": "Mi cuenta",
       "members": "Miembros",
       "notifications": "Notificaciones",
-      "labels": "Etiquetas"
+      "labels": "Etiquetas",
+      "trash": "Papelera"
     }
   },
   "mail": {
@@ -1010,5 +1011,42 @@
     "newTaskOn": "Nueva tarea el {day}",
     "moved": "{title} se movió al {day}",
     "notInPlan": "La vista Calendario no está en este plan."
+  },
+  "trash": {
+    "title": "Papelera",
+    "subtitle": "Las tareas y proyectos eliminados se quedan aquí {days} días; después se borran para siempre, con sus archivos.",
+    "empty": "Vaciar papelera…",
+    "loadFailed": "No se pudo cargar la papelera.",
+    "none": "La papelera está vacía.",
+    "workspace": "Espacio de trabajo",
+    "filter": {
+      "label": "Mostrar",
+      "all": "Todo · {count}",
+      "task": "Tareas · {count}",
+      "project": "Proyectos · {count}"
+    },
+    "columns": {
+      "item": "Elemento",
+      "from": "De",
+      "deletedBy": "Eliminado por",
+      "expires": "Caduca"
+    },
+    "restore": "Restaurar",
+    "restoreItem": "Restaurar {title}",
+    "restored": "{title} se restauró.",
+    "restoreFailed": "No se pudo restaurar {title}.",
+    "deleteItem": "Eliminar {title} para siempre",
+    "purged": "{title} se eliminó para siempre.",
+    "emptied": "La papelera ya está vacía.",
+    "purgeFailed": "No se pudo eliminar. Inténtalo de nuevo.",
+    "hint": "Una tarea restaurada vuelve a su sección original. Si la sección ya no existe, queda al principio del proyecto.",
+    "confirm": {
+      "title": "¿Eliminar «{title}» para siempre?",
+      "text": "No se puede deshacer. Sus subtareas, comentarios y archivos también se eliminan.",
+      "delete": "Eliminar para siempre",
+      "emptyTitle": "¿Vaciar la papelera?",
+      "emptyText": "{count, plural, one {# elemento se elimina para siempre.} other {# elementos se eliminan para siempre.}} No se puede deshacer.",
+      "empty": "Vaciar papelera"
+    }
   }
 }

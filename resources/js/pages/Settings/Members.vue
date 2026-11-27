@@ -202,12 +202,12 @@ function status(i: { sent_at: string | null; expires_at: string; expired: boolea
 
         <p v-if="!data" class="mb__state">{{ t('project.loading') }}</p>
         <template v-else>
-          <VtTabs v-model="tab" :tabs="tabs" :label="t('members.title')" />
+          <div class="mb__scroll"><VtTabs v-model="tab" :tabs="tabs" :label="t('members.title')" /></div>
 
           <template v-if="tab === 'members'">
             <div class="mb__tools">
               <VtInput v-model="query" icon="search" size="sm" :placeholder="t('members.search')" :aria-label="t('members.search')" />
-              <VtSegmented v-model="roleFilter" :options="filters" :label="t('members.filter.label')" />
+              <div class="mb__scroll"><VtSegmented v-model="roleFilter" :options="filters" :label="t('members.filter.label')" /></div>
             </div>
             <div class="mb__table" role="table" :aria-label="t('members.title')">
               <div class="mb__row mb__row--head" role="row">
@@ -331,6 +331,8 @@ function status(i: { sent_at: string | null; expires_at: string; expired: boolea
 }
 .st__main {
   display: grid;
+  /* One column that never grows past its track, whatever is inside (tabs, filters, long buttons). */
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--vt-space-4);
   min-width: 0;
@@ -358,6 +360,14 @@ function status(i: { sent_at: string | null; expires_at: string; expired: boolea
   flex-wrap: wrap;
   align-items: center;
   gap: var(--vt-space-2);
+}
+/* Tabs and filters never make the page wider than the screen: they scroll on their own. */
+.mb__scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.mb__tools > * {
+  max-width: 100%;
 }
 .mb__table {
   overflow: hidden;

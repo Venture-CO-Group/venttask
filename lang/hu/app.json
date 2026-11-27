@@ -623,7 +623,8 @@
       "account": "Saját fiók",
       "members": "Tagok",
       "notifications": "Értesítések",
-      "labels": "Címkék"
+      "labels": "Címkék",
+      "trash": "Lomtár"
     }
   },
   "mail": {
@@ -1010,5 +1011,42 @@
     "newTaskOn": "Új feladat erre a napra: {day}",
     "moved": "{title} áthelyezve: {day}",
     "notInPlan": "A Naptár nézet nem része ennek a csomagnak."
+  },
+  "trash": {
+    "title": "Lomtár",
+    "subtitle": "A törölt feladatok és projektek {days} napig maradnak itt, utána véglegesen törlődnek — a fájlokkal együtt.",
+    "empty": "Lomtár ürítése…",
+    "loadFailed": "Nem sikerült betölteni a lomtárat.",
+    "none": "A lomtár üres.",
+    "workspace": "Workspace",
+    "filter": {
+      "label": "Mutasd",
+      "all": "Mind · {count}",
+      "task": "Feladatok · {count}",
+      "project": "Projektek · {count}"
+    },
+    "columns": {
+      "item": "Elem",
+      "from": "Honnan",
+      "deletedBy": "Törölte",
+      "expires": "Lejár"
+    },
+    "restore": "Visszaállítás",
+    "restoreItem": "{title} visszaállítása",
+    "restored": "{title} visszaállítva.",
+    "restoreFailed": "{title} visszaállítása nem sikerült.",
+    "deleteItem": "{title} végleges törlése",
+    "purged": "{title} véglegesen törölve.",
+    "emptied": "A lomtár most üres.",
+    "purgeFailed": "Nem sikerült törölni. Próbáld újra.",
+    "hint": "A visszaállított feladat az eredeti szekciójába kerül. Ha a szekció már nincs meg, a projekt elejére.",
+    "confirm": {
+      "title": "Véglegesen törlöd: „{title}”?",
+      "text": "Ez nem vonható vissza. Az altaskjai, hozzászólásai és fájljai is törlődnek.",
+      "delete": "Végleges törlés",
+      "emptyTitle": "Kiüríted a lomtárat?",
+      "emptyText": "{count, plural, one {# elem véglegesen törlődik.} other {# elem véglegesen törlődik.}} Ez nem vonható vissza.",
+      "empty": "Lomtár ürítése"
+    }
   }
 }

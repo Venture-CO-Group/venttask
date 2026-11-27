@@ -623,7 +623,8 @@
       "account": "Mein Konto",
       "members": "Mitglieder",
       "notifications": "Benachrichtigungen",
-      "labels": "Labels"
+      "labels": "Labels",
+      "trash": "Papierkorb"
     }
   },
   "mail": {
@@ -1010,5 +1011,42 @@
     "newTaskOn": "Neue Aufgabe am {day}",
     "moved": "{title} verschoben auf {day}",
     "notInPlan": "Die Kalenderansicht gehört nicht zu diesem Tarif."
+  },
+  "trash": {
+    "title": "Papierkorb",
+    "subtitle": "Gelöschte Aufgaben und Projekte bleiben {days} Tage hier und werden dann endgültig entfernt — samt Dateien.",
+    "empty": "Papierkorb leeren…",
+    "loadFailed": "Der Papierkorb konnte nicht geladen werden.",
+    "none": "Der Papierkorb ist leer.",
+    "workspace": "Workspace",
+    "filter": {
+      "label": "Anzeigen",
+      "all": "Alle · {count}",
+      "task": "Aufgaben · {count}",
+      "project": "Projekte · {count}"
+    },
+    "columns": {
+      "item": "Element",
+      "from": "Aus",
+      "deletedBy": "Gelöscht von",
+      "expires": "Läuft ab"
+    },
+    "restore": "Wiederherstellen",
+    "restoreItem": "{title} wiederherstellen",
+    "restored": "{title} wurde wiederhergestellt.",
+    "restoreFailed": "{title} konnte nicht wiederhergestellt werden.",
+    "deleteItem": "{title} endgültig löschen",
+    "purged": "{title} wurde endgültig gelöscht.",
+    "emptied": "Der Papierkorb ist jetzt leer.",
+    "purgeFailed": "Löschen fehlgeschlagen. Versuche es erneut.",
+    "hint": "Eine wiederhergestellte Aufgabe kommt in ihren ursprünglichen Abschnitt. Gibt es ihn nicht mehr, landet sie oben im Projekt.",
+    "confirm": {
+      "title": "„{title}“ endgültig löschen?",
+      "text": "Das lässt sich nicht rückgängig machen. Unteraufgaben, Kommentare und Dateien werden mitgelöscht.",
+      "delete": "Endgültig löschen",
+      "emptyTitle": "Papierkorb leeren?",
+      "emptyText": "{count, plural, one {# Element wird endgültig gelöscht.} other {# Elemente werden endgültig gelöscht.}} Das lässt sich nicht rückgängig machen.",
+      "empty": "Papierkorb leeren"
+    }
   }
 }

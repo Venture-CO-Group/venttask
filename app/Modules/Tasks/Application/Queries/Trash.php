@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Tasks\Application\Queries;
 
+use App\Modules\Tasks\Domain\Models\ProjectTask;
 use App\Modules\Tasks\Domain\Models\Task;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 
@@ -20,5 +21,24 @@ final class Trash
             ->orderByDesc('deleted_at')->orderBy('id')
             ->limit($limit)
             ->get()->all();
+    }
+
+    /**
+     * The projects a (trashed) task was in, among the ones the person can see — "From" in the list.
+     *
+     * @param  list<string>  $rootIds
+     * @return array<string, list<string>> root id → project ids
+     */
+    public function projectsOf(array $rootIds): array
+    {
+        if ($rootIds === []) {
+            return [];
+        }
+        $out = [];
+        foreach (ProjectTask::query()->whereIn('task_id', array_values(array_unique($rootIds)))->orderBy('created_at')->get(['task_id', 'project_id']) as $placement) {
+            $out[(string) $placement->task_id][] = (string) $placement->project_id;
+        }
+
+        return $out;
     }
 }

@@ -16,6 +16,7 @@ const sections = computed(() => {
       : [
           { key: 'members', icon: 'users', href: `${base}/members` },
           { key: 'labels', icon: 'tag', href: `${base}/labels` },
+          { key: 'trash', icon: 'trash', href: `${base}/trash` },
         ]
   const account: { key: string; icon: VtIconName; href: string }[] = [{ key: 'notifications', icon: 'bell', href: `${base}/notifications` }]
   return [

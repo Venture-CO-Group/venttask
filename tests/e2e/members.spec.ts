@@ -18,6 +18,7 @@ for (const locale of LOCALES) {
       await page.goto(`/w/${ws.slug}/settings/members`)
       await expect(page.getByRole('heading', { name: msg(l, 'members.title'), level: 2 })).toBeVisible()
       await expect(page.locator('[role="row"][data-sub]').first()).toBeVisible()
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true) // no sideways scroll
 
       const email = `${unique('e2e').replace(/[^a-z0-9]/gi, '').toLowerCase()}@example.test`
       await page.getByRole('button', { name: msg(l, 'members.invite.open') }).click()

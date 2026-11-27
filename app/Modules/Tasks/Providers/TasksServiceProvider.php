@@ -33,6 +33,7 @@ class TasksServiceProvider extends ServiceProvider
 
         if (! $this->app->routesAreCached()) {
             $this->loadRoutesFrom(__DIR__.'/../Routes/api.php');
+            $this->loadRoutesFrom(__DIR__.'/../Routes/web.php');
         }
         if ($this->app->runningInConsole()) {
             $this->commands([PurgeTrashCommand::class]);
