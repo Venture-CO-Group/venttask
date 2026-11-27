@@ -1,37 +1,56 @@
-# PHASE — M2 · Együttműködés
+# PHASE — M3 · Csapat és szerkezet
 
-**Cél:** a csapat a taskon belül beszél (komment, említés, reakció), fájlt csatol, értesítést kap
-egy átívelő Inboxba és e-mailben, és bármit megtalál ⌘K-val.
+**Cél:** a csapat maga kezeli a tagjait (meghívó, szerep, vendég, eltávolítás, tulajdon átadása),
+a projektek beállíthatók és archiválhatók, a taskoknak egyedi mezőik, címkéik, ismétlődésük és
+függőségeik vannak, és naptárban is látszanak; a lomtár kezelhető.
 
-**Scope-on kívül ebben a fázisban:** tagkezelés és meghívók (M3.1), egyedi mezők, naptár, import,
-export, számlázás. Ha egy feladat ezekbe nyúlna, állj meg és kérdezz.
+**Scope-on kívül ebben a fázisban:** Asana-import és export (M4), számlázás és élesítés (M5).
+Ha egy feladat ezekbe nyúlna, állj meg és kérdezz.
 
 ## Csomagok
 
 | # | Csomag | Prompt | Gate | Állapot |
 |---|---|---|---|---|
-| M2.1 | Kommentek, említés, reakció, kitűzés, aktivitás (Tiptap JSON allowlist) | `docs/venttask-fejlesztesi-terv.md` 8. fejezet | venture-reviewer | ✅ kész (2026-11-27); leírás is; Playwright öt nyelven; a „mindenki a projektben” említés és a leírás-zárolás jelzése: M2.3 |
-| M2.2 | Fájlok: `FileStorage` (Wasabi presigned multipart), `MalwareScanner`, állapotgép, kvóta | 8. fejezet (M2.2 közös promptrész) | venture-security | ✅ kész (2026-11-27); presigned PUT (multipart 250 MB fölött: követő), ventSec Null-driverrel (H7), Wasabi-bucket + CORS: H3; PDF-előnézet: követő |
-| M2.3 | Értesítések, átívelő Inbox, beállítások, némítás | 8. fejezet | venture-security (átívelő izoláció) | ✅ kész (2026-11-27); követők, Inbox, beállítások, némítás, határidő-futás; e-mail kézbesítés (ventMail): M2.4; workspace-szintű felülírás: követő |
-| M2.4 | ventMail-sablonok öt nyelven (meghívó, említés/hozzárendelés, napi összefoglaló) | 8. fejezet | venture-reviewer | ✅ kész (2026-11-27); értesítő levél + napi összefoglaló a címzett nyelvén, csendes órák, kommentcsokor, `docs/api/ventmail-templates.md`; ventMail-oldal: H4; meghívó-levél: M3.1 |
-| M2.5 | Meilisearch, ⌘K (this / all workspaces), privát szűrés tokenben + utóellenőrzés | 8. fejezet | venture-security | ✅ kész (2026-11-27); ADR-0014; tenant token + DB-utóellenőrzés, ékezetfüggetlen, p95 6 ms (szerver); a Figma „This / All workspaces” chipjei helyett csoportok (az aktív workspace elöl, a többi külön) — a `VtCommandPalette`-nek nincs fejléc-slotja (venture-ui kérés: H22); emberek a palettán: M3.1 (tagoldal) |
+| M3.1 | Tagok, meghívók, meghívó-link, eltávolítás, tulajdon átadása (+ meghívó-levél ventMailen) | `docs/venttask-fejlesztesi-terv.md` 9. fejezet | venture-security | ✅ kész (2026-11-27, PR #21); ventSSO kezdeményez/materializál, csak a címzett fogadhatja el, link domain-szűkítéssel (titkosítva tárolt token), visszavonás Undo-val, eltávolítás kötelező taskátadással, utolsó tulajdonos védve, audit; fertőzött fájlról értesítés; Playwright öt nyelven. A Figma „Deactivated” füle, „View profile”, „Manage project access”, „Export CSV” elemei nincsenek a specben: H24 |
+| M3.2 | RoleMatrixTest teljes kitöltése, vendég-korlátozás | 9. fejezet | venture-security | ✅ kész (2026-11-27, PR #22); workspace-szerep × 13 művelet + projekt-szerep × 10 művelet; a többi cella a saját csomagjához címkézett todo (címkék M3.4, import M4.2, export M4.4, számlázás M5.1, workspace törlése M5); vendég-bejáró: projekt, szekció, task, komment, fájl minden útvonalon 404 |
+| M3.3 | Projektbeállítások, archiválás | 9. fejezet | venture-reviewer | ✅ kész (2026-11-27); általános (leírással, sorba állított automatikus mentés), projekttagok és szerepeik (eltávolítás Undo-val, új cím vendégként hívva), szekciók (kész-oszlop, WIP), archiválás + visszaállító sáv, törlés Undo-val; Playwright öt nyelven. A Figma három kapcsolója és a projekt-szintű értesítés-fül nincs a specben: H24 |
+| M3.4 | Egyedi mezők (7 típus), címkék | 9. fejezet | venture-reviewer | — |
+| M3.5 | Ismétlődés (RRULE-részhalmaz), függőség | 9. fejezet | venture-reviewer | — |
+| M3.6 | Naptár (havi, heti, ütemezetlen) | 9. fejezet | venture-reviewer | — |
+| M3.7 | Lomtár felület | 9. fejezet | venture-reviewer | — |
+| M3.8 | Pozíciókulcsok háttér-újrakulcsolása (ADR-0004) | — | venture-reviewer | — |
 
 Review-rend: fázisonként egy venture-reviewer (+ venture-security) a fázis végén.
 
-## Definition of Done (M2)
+## Az M2-ből áthozott követők
 
-- [ ] értesítés → Inbox p95 ≤ 3 s
-- [x] keresés p95 ≤ 100 ms (szerveroldalon 6 ms; éles mérés a telepítés után)
-- [x] nincs e-mail az outboxon és a `Mailer`-en kívül
-- [x] fájl-állapotgép tesztelve mindkét scannerrel (Null + teszt-scanner: clean / infected / unscanned)
+- A „ma / holnap esedékes” futás a címzett időzónája szerint (most UTC-nap) — M3.5 (az ismétlődéssel).
+- Modulhatár: a `NotifyDueTasks` (tasks, project_tasks) és a `TaskSearchDocuments` (comments,
+  projects, project_members) még nyers SQL-lel olvas más modul tábláit — M3.5-ben, illetve M3.4-ben.
+- Kommentcsokor-levél: az idempotencia-kulcs a csokor első kézbesítése; késői új komment egy
+  elbukott-újrapróbált csokornál elmaradhat — a kulcs a csokor tartalmából (M3.5-tel együtt).
+- „Mindenki a projektben” említés, leírás-zárolás jelzése, multipart feltöltés 250 MB fölött,
+  PDF-előnézet, workspace-szintű értesítés-felülírás, emberek a ⌘K palettán.
+
+## Definition of Done (M3)
+
+- [ ] a `RoleMatrixTest` teljes és zöld (a hátralévő cellák az M3.4, M4, M5 csomagokkal telnek be)
+- [x] vendég egyetlen nem megosztott erőforrást sem ér el (route-bejáró: `GuestWalkerTest`)
+- [ ] ismétlődő task dupla kattintásra sem duplikál
+- [ ] Naptár a Figma szerint
 - [ ] `make check` zöld
 
-A fázis végén: tag `m2`, ez a fájl átáll **M3**-ra a `BACKLOG.md` alapján.
+A fázis végén: tag `m3`, ez a fájl átáll **M4**-re a `BACKLOG.md` alapján.
 
 ## Előző fázis
 
-**M1 · A mag — lezárva (tag `m1`, 2026-11-27).** PR #6, #8–#13. Fázisvégi venture-reviewer +
-venture-security review javítva (PR #13). Élő szinkron 0,3–0,85 s, offline sor, Undo mindenhol,
-ötnyelvű gyors felvétel, valódi Playwright-bejárás ventSSO-belépéssel. Nyitva (emberi DoD,
-HUMAN-QUEUE H21): 5 fős moderált teszt (első task ≤ 60 s) és a Lista/Board/panel Figma-elfogadása;
-éles Reverb-route: H20.
+**M2 · Együttműködés — lezárva (tag `m2`, 2026-11-27).** PR #14–#20. Kommentek, említés, reakció,
+kitűzés, aktivitás (Tiptap JSON allowlist); fájlok presigned feltöltéssel, scan-állapotgéppel,
+kvótával; átívelő Inbox, beállítások, némítás; e-mailek és napi összefoglaló ventMailen (Null-driver,
+H4); Meilisearch + ⌘K tenant tokennel és DB-utóellenőrzéssel (ADR-0014, p95 6 ms szerveroldalon).
+Fázisvégi venture-reviewer + venture-security review javítva (PR #20): a feltöltött fájl a scan
+után nem cserélhető, egy változás több értesítése nem ütközik, az összefoglaló ventMail-hibánál nem
+vész el, a kiválasztott napok mentése, pending fájl nem tölthető le, privát projekt neve nem látszik
+a kereső-chipben, az Inbox-számláló csak látható sorokat számol. Nyitva: H4 (ventMail élesítés),
+H22 (⌘K fejléc-slot a venture-ui-ban), H23 (Meilisearch éles kulcsok). Élesben mérendő DoD:
+értesítés → Inbox p95 ≤ 3 s.
