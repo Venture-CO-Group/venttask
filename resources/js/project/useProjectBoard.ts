@@ -123,6 +123,8 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
       try {
         const { data } = await api.updateTask(id, task(id)?.version ?? snapshot.version, changes, taskWrite(changeKind(changes), snapshot.title, baseOf(snapshot, changes)))
         apply(id, data)
+        // A repeating task was completed: its next instance now exists (spec 8.4) — show it.
+        if (changes.completed === true && data.recurrence) void load(true)
       } catch (error) {
         // Offline: the change waits on this device and stays on screen (Figma 121:9510).
         if (error instanceof QueuedOffline) return
@@ -166,6 +168,8 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
     try {
       const { data } = await api.moveTask(id, { project_id: projectId, section_id: sectionId, after_id: at.afterId ?? null, before_id: at.beforeId ?? null }, taskWrite('moved', snapshot.title))
       apply(id, data)
+      // Into a done column: a repeating task's next instance now exists — show it.
+      if (data.completed && !snapshot.completed && data.recurrence) void load(true)
       return true
     } catch (error) {
       if (error instanceof QueuedOffline) return true

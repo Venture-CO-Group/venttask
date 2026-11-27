@@ -25,6 +25,10 @@ export interface TaskPayload {
   comments?: number
   files?: number
   following?: boolean
+  /** An RRULE subset (spec 8.4); null = does not repeat. */
+  recurrence?: string | null
+  /** Waits on an unfinished task (spec 8.1). */
+  blocked?: boolean
 }
 
 export interface TaskPlacement {

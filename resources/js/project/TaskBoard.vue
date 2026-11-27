@@ -236,6 +236,8 @@ defineExpose({ focusTask, scroller: board })
               <span v-for="chip in chips?.[item.task.id] ?? []" :key="chip.text" class="card__chip" :class="{ 'is-plain': !chip.color }" :style="chip.color ? { '--chip': chip.color } : undefined">{{ chip.text }}</span>
             </p>
             <div class="card__meta">
+              <span v-if="item.task.blocked" class="card__sub card__sub--blocked" :title="t('project.waiting.blocked')"><VtIcon name="clock" :size="12" /><span class="sr">{{ t('project.waiting.blocked') }}</span></span>
+              <span v-if="item.task.recurrence" class="card__sub" :title="t('project.repeat.repeats')"><VtIcon name="repeat" :size="12" /><span class="sr">{{ t('project.repeat.repeats') }}</span></span>
               <DueCell :task="item.task" :today="today" :locale="locale" :week-start="weekStart" :time-zone="timeZone" :disabled="!canEdit" @change="(iso) => emit('update', item.task.id, { due_on: iso })" />
               <span v-if="item.task.subtasks.total > 0" class="card__sub" :title="t('project.subtasks', { done: item.task.subtasks.done, total: item.task.subtasks.total })">
                 <VtIcon name="branch" :size="12" /><span aria-hidden="true">{{ item.task.subtasks.done }}/{{ item.task.subtasks.total }}</span>
@@ -282,6 +284,9 @@ defineExpose({ focusTask, scroller: board })
 </template>
 
 <style scoped>
+.card__sub--blocked {
+  color: var(--vt-status-warning);
+}
 .card__chips {
   display: flex;
   flex-wrap: wrap;

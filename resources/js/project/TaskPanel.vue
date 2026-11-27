@@ -8,6 +8,7 @@ import DuePicker from './cells/DuePicker.vue'
 import { shortDate, utcToZoned } from './dates'
 import { useTaskDetail } from './useTaskDetail'
 import TaskExtras from '@/fields/TaskExtras.vue'
+import TaskSchedule from './TaskSchedule.vue'
 import type { ProjectApi, TaskPayload } from './api'
 import type { Member, Priority, Section } from './types'
 import TaskTimeline from '@/collab/TaskTimeline.vue'
@@ -39,6 +40,8 @@ const props = defineProps<{
   viewers?: { sub: string; name: string }[]
   /** The workspace (comments live under it). */
   slug: string
+  /** What this task waits on changed (the list's clock mark must follow). */
+  onDependenciesSaved?: () => void
   /** Labels or a custom field value were saved (a function, so it still arrives if the panel closed meanwhile). */
   onExtrasSaved?: () => void
 }>()
@@ -133,6 +136,7 @@ async function toggleFollow() {
 }
 const attachments = ref<InstanceType<typeof TaskAttachments>>()
 const extras = ref<InstanceType<typeof TaskExtras>>()
+const schedule = ref<InstanceType<typeof TaskSchedule>>()
 
 // A saved change of the task (mine or a re-read of theirs) is a new line of its timeline.
 watch(() => task.value?.version, (now, before) => {
@@ -188,6 +192,7 @@ function remote(change: { id: string; actor: string; change?: string }) {
   // No actor: my own waiting changes were just sent (offline sync) — read it again, quietly.
   if (!change.actor) return void detail.open(props.taskId)
   const name = props.members.find((m) => m.sub === change.actor)?.name ?? t('realtime.someone')
+  void schedule.value?.reload()
   void detail.refresh(name, typingTitle())
 }
 defineExpose({ remote })
@@ -321,6 +326,19 @@ function addSubtask() {
           <span v-else class="value" :data-priority="task.priority">{{ t(`project.priority.${task.priority}`) }}</span>
         </dd>
 
+        <TaskSchedule
+          ref="schedule"
+          :slug="slug"
+          :task-id="task.id"
+          :project-id="projectId"
+          :recurrence="task.recurrence ?? null"
+          :base-date="task.due_on ?? (task.due_at ? task.due_at.slice(0, 10) : today)"
+          :is-subtask="!!task.parent_id"
+          :can-edit="canEdit"
+          :locale="locale"
+          :on-dependencies-saved="onDependenciesSaved"
+          @repeat="(rule) => detail.update({ recurrence: rule })"
+        />
         <TaskExtras ref="extras" :slug="slug" :task-id="task.id" :can-edit="canEdit" :members="members" :locale="locale" @changed="timeline?.reload()" :on-saved="onExtrasSaved" />
 
         <dt><VtIcon name="folder" :size="14" />{{ t('project.panel.projects') }}</dt>

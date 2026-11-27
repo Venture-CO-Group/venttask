@@ -346,6 +346,33 @@
       "title": "Ez a projekt archiválva van.",
       "text": "Csak olvasható, és a keresőben nem jelenik meg. Az adminok bármikor visszaállíthatják.",
       "restore": "Projekt visszaállítása"
+    },
+    "repeat": {
+      "label": "Ismétlődés",
+      "none": "Nem ismétlődik",
+      "daily": "Naponta",
+      "weekly": "Hetente, ezen a napon: {weekday}",
+      "monthlyDay": "Havonta, a hónap {day}. napján",
+      "monthlyLast": "Havonta, az utolsó ilyen napon: {weekday}",
+      "yearly": "Évente, ekkor: {date}",
+      "weekdays": "Hétköznapokon (H–P)",
+      "custom": "Egyedi ismétlődés",
+      "hint": "A következő feladat akkor jön létre, amikor ezt kipipálod.",
+      "repeats": "Ismétlődik",
+      "pick": "Ismétlődés: {value}"
+    },
+    "waiting": {
+      "label": "Erre vár",
+      "none": "Semmire",
+      "add": "Hozzáadás",
+      "pick": "Válaszd ki, mely feladatokra vár ez",
+      "search": "Feladat keresése…",
+      "nothing": "Nincs ilyen feladat.",
+      "hint": "A blokkolt feladat óra-jelzést kap. Semmi nem ütemeződik át.",
+      "remove": "Ne várjon erre: {title}",
+      "blocked": "Egy másik feladatra vár",
+      "loadFailed": "Nem sikerült betölteni a feladatokat.",
+      "refused": "Ezek a feladatok körben várnának egymásra."
     }
   },
   "realtime": {
@@ -460,7 +487,10 @@
       "file_removed": "{name} eltávolította: {file}",
       "labels": "{name} beállította a címkéket: {labels}",
       "fieldSet": "{name} beállította: {field} → {to}",
-      "fieldCleared": "{name} törölte ezt a mezőt: {field}"
+      "fieldCleared": "{name} törölte ezt a mezőt: {field}",
+      "repeatSet": "{name} ismétlődőre állította a feladatot",
+      "repeatRemoved": "{name} leállította az ismétlődést",
+      "waitingOn": "{count, plural, =0 {{name} törölte, mire vár ez a feladat} one {{name} beállította, hogy ez # feladatra várjon} other {{name} beállította, hogy ez # feladatra várjon}}"
     },
     "at": "{time}"
   },

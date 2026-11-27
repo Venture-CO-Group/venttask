@@ -346,6 +346,33 @@
       "title": "Este proyecto está archivado.",
       "text": "Es de solo lectura y no aparece en la búsqueda. Los administradores pueden restaurarlo cuando quieran.",
       "restore": "Restaurar proyecto"
+    },
+    "repeat": {
+      "label": "Repetir",
+      "none": "No se repite",
+      "daily": "Cada día",
+      "weekly": "Cada semana, el {weekday}",
+      "monthlyDay": "Cada mes, el día {day}",
+      "monthlyLast": "Cada mes, el último {weekday}",
+      "yearly": "Cada año, el {date}",
+      "weekdays": "Días laborables (lun–vie)",
+      "custom": "Repetición personalizada",
+      "hint": "La siguiente tarea se crea cuando completas esta.",
+      "repeats": "Se repite",
+      "pick": "Repetir: {value}"
+    },
+    "waiting": {
+      "label": "Espera a",
+      "none": "Nada",
+      "add": "Añadir",
+      "pick": "Elige las tareas a las que espera esta",
+      "search": "Buscar tareas…",
+      "nothing": "Ninguna tarea coincide.",
+      "hint": "Las tareas bloqueadas llevan una marca de reloj. Nada se reprograma.",
+      "remove": "Dejar de esperar a {title}",
+      "blocked": "Espera a otra tarea",
+      "loadFailed": "No se pudieron cargar las tareas.",
+      "refused": "Estas tareas se esperarían unas a otras en círculo."
     }
   },
   "realtime": {
@@ -460,7 +487,10 @@
       "file_removed": "{name} quitó {file}",
       "labels": "{name} puso las etiquetas: {labels}",
       "fieldSet": "{name} puso {field} en {to}",
-      "fieldCleared": "{name} vació {field}"
+      "fieldCleared": "{name} vació {field}",
+      "repeatSet": "{name} hizo que esta tarea se repita",
+      "repeatRemoved": "{name} detuvo la repetición",
+      "waitingOn": "{count, plural, =0 {{name} quitó las esperas de esta tarea} one {{name} hizo que esta tarea espere a # tarea} other {{name} hizo que esta tarea espere a # tareas}}"
     },
     "at": "{time}"
   },
