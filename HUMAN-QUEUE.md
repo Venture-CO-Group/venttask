@@ -27,6 +27,8 @@ hitelesítő adathoz ütközik — és nem kerüli meg.
 | H20 | Éles Reverb (M1.5, ADR-0012): az éles Caddyben csak `/app/*` → `reverb:8080` (a `/apps` ne legyen kívülről elérhető) (WebSocket ugyanazon az originen), az éles env-ben `REVERB_HOST=reverb`, `REVERB_PORT=8080`, `REVERB_SCHEME=http`, saját `REVERB_APP_KEY/SECRET`, és Horizonban fut a `realtime` supervisor. Helyben (docker/caddy/Caddyfile) kész és tesztelt | élesítés | nyitott |
 | H21 | M1 emberi DoD: 5 fős moderált teszt (első task medián ≤ 60 s) és a Lista / Board / task-panel Figma-elfogadása (Playwright-képek: `test-results/shell/`, `npx playwright test`) | M1 utólag | nyitott |
 | H22 | venture-ui: a `VtCommandPalette` kapjon fejléc-slotot (a Figma 112:2417 „This workspace / All workspaces” chipjei) és őrizze meg a beírt szöveget újranyitáskor — addig a ventTask csoportokkal mutatja: az aktív workspace elöl, a többi külön | M2.5 után | nyitott |
+| H23 | Meilisearch élesben: saját master key (nem a `.env.example` dev értéke), és egy csak a `production_*` indexekre korlátozott search-only kulcs a tenant tokenek aláírásához (ADR-0014; most a motor alapértelmezett search kulcsát keresi ki az admin kulccsal) | élesítés | nyitott |
+| H24 | Döntés: Figma-elemek, amelyek nincsenek a specifikációban, ezért nem épültek meg — projektbeállítások (115:5565): „Show in sidebar for everyone”, „Guests can see other members”, „Mute notifications during imports”, projekt-szintű „Notifications” fül; tagok (116:6744): „Deactivated” fül, „View profile”, „Manage project access”, „Export CSV”. Kell-e bármelyik a v1-be? | M3 vége előtt | nyitott |
 
 ## Szabály
 

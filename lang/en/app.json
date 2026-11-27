@@ -99,7 +99,8 @@
     "invite_link_domain": "Enter a domain like ventureco.group.",
     "member_role": "Choose a role.",
     "owner_target": "Choose an admin or member as the new owner.",
-    "handover_target": "Choose a member to take over the tasks."
+    "handover_target": "Choose a member to take over the tasks.",
+    "project_member_unknown": "Invite them to the workspace first."
   },
   "shell": {
     "switcher": {
@@ -327,7 +328,13 @@
       "todayAt": "Today · {date} at {time}",
       "movedTo": "Moved to {section}"
     },
-    "commentCount": "{count, plural, one {# comment} other {# comments}}"
+    "commentCount": "{count, plural, one {# comment} other {# comments}}",
+    "settings": "Project settings",
+    "archived": {
+      "title": "This project is archived.",
+      "text": "It is read-only and hidden from search. Admins can restore it at any time.",
+      "restore": "Restore project"
+    }
   },
   "realtime": {
     "changed": "{name} changed {field, select, title {the title} assignee {the assignee} due {the due date} start {the start date} priority {the priority} status {the status} other {the task}}",
@@ -798,5 +805,74 @@
     "joinButton": "Join workspace",
     "linkGone": "This invite link was turned off or replaced. Ask for a new one.",
     "domain": "This invite link is for another e-mail domain."
+  },
+  "projectSettings": {
+    "title": "{name} · Settings",
+    "overline": "Project settings",
+    "youAreAdmin": "You are a project admin.",
+    "back": "Back to project",
+    "conflict": "Someone else changed these settings — here is the latest version.",
+    "tabs": {
+      "general": "General",
+      "members": "Members",
+      "sections": "Sections",
+      "danger": "Danger zone"
+    },
+    "visibility": {
+      "workspace": "Workspace — anyone in {workspace} can join",
+      "private": "Private — only people you add"
+    },
+    "general": {
+      "name": "Name",
+      "defaultView": "Default view",
+      "description": "Description",
+      "visibility": "Visibility",
+      "joinRole": "Role for people who join",
+      "autosave": "Changes save automatically",
+      "saved": "Saved"
+    },
+    "members": {
+      "loadFailed": "Could not load the project’s members.",
+      "add": "Add people",
+      "addPlaceholder": "Name or e-mail — new e-mails are invited as guests",
+      "inviteGuest": "Invite as guest",
+      "invited": "{email} was invited as a guest.",
+      "member": "Member",
+      "workspaceRole": "Workspace role",
+      "projectRole": "Project role",
+      "added": "Added",
+      "pending": "Invitation pending",
+      "remove": "Remove {name} from the project",
+      "removeShort": "Remove",
+      "removed": "{name} was removed from the project",
+      "can": {
+        "admin": "settings, sections, members",
+        "editor": "create, edit, move, delete tasks",
+        "commenter": "comment, attach, complete own tasks",
+        "viewer": "read only"
+      }
+    },
+    "sections": {
+      "loadFailed": "Could not load the sections.",
+      "name": "Section",
+      "done": "Done column",
+      "doneOf": "{name} marks tasks complete",
+      "wip": "WIP limit",
+      "wipOf": "WIP limit of {name}",
+      "noLimit": "No limit",
+      "delete": "Delete the section {name}",
+      "deleted": "Section {name} deleted"
+    },
+    "danger": {
+      "archive": "Archive project",
+      "restore": "Restore project",
+      "archiveText": "Read-only, hidden from search. Reversible.",
+      "archiveButton": "Archive",
+      "restoreButton": "Restore",
+      "delete": "Delete project",
+      "deleteText": "Its tasks go to the Trash for 30 days.",
+      "deleteButton": "Delete",
+      "deleted": "Project {name} deleted"
+    }
   }
 }

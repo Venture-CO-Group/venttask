@@ -14,6 +14,7 @@ use Illuminate\Support\Carbon;
  * @property string $id
  * @property string $workspace_id
  * @property string $name
+ * @property string|null $description
  * @property string|null $color
  * @property string|null $icon
  * @property string $visibility

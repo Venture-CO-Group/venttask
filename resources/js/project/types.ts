@@ -38,6 +38,8 @@ export interface Member {
 export interface ProjectSummary {
   id: string
   name: string
+  description?: string | null
+  member_default_role?: 'editor' | 'commenter' | 'viewer'
   color: string | null
   icon: string | null
   visibility: 'workspace' | 'private'

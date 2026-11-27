@@ -16,6 +16,7 @@ final class ProjectView
         return [
             'id' => $project->id,
             'name' => $project->name,
+            'description' => $project->description,
             'color' => $project->color,
             'icon' => $project->icon,
             'visibility' => $project->visibility,

@@ -14,6 +14,7 @@ final class UpdateProjectRequest extends FormRequest
     {
         return [
             'name' => ['sometimes', 'string', 'min:1', 'max:120'],
+            'description' => ['sometimes', 'nullable', 'string', 'max:500'],
             'visibility' => ['sometimes', Rule::in(['workspace', 'private'])],
             'default_view' => ['sometimes', Rule::in(['list', 'board', 'calendar'])],
             'member_default_role' => ['sometimes', Rule::in(['editor', 'commenter', 'viewer'])],

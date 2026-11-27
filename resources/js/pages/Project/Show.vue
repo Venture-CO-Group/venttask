@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Head, Link, usePage } from '@inertiajs/vue3'
+import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import { VtAvatar, VtButton, VtChip, VtIcon, VtInput, VtMenu, VtModal, VtPopover, VtSelect, useToast, type VtMenuItem } from '@venture-co-group/ui'
 import { useI18n, PSEUDO_LOCALE } from '@/i18n'
 import { defaultWeekStart } from '@/i18n/format'
@@ -14,6 +14,7 @@ import TaskList from '@/project/TaskList.vue'
 import TaskBoard from '@/project/TaskBoard.vue'
 import BulkBar from '@/project/BulkBar.vue'
 import TaskPanel from '@/project/TaskPanel.vue'
+import { projectSettingsApi } from '@/project/settingsApi'
 import { projectApi } from '@/project/api'
 import { todayIn } from '@/project/dates'
 import { useProjectBoard } from '@/project/useProjectBoard'
@@ -26,7 +27,7 @@ import type { ShellProps, WorkspaceItem } from '@/shell'
  * from /api/v1; every change is optimistic (useProjectBoard). Filter / sort / group / collapsed
  * sections / board scroll are saved per person and per project.
  */
-const props = defineProps<{ workspace: WorkspaceItem; project: ProjectSummary; view: 'list' | 'board' }>()
+const props = defineProps<{ workspace: WorkspaceItem; project: ProjectSummary; view: 'list' | 'board'; projectAdmin?: boolean }>()
 const { t, locale: displayLocale } = useI18n()
 const { toast } = useToast()
 const undo = useUndo()
@@ -45,6 +46,15 @@ const members = ref<Member[]>([])
 // Mute this project (spec 10): nothing from it reaches my Inbox. Shown at once, back on a refusal.
 const muted = ref(false)
 onMounted(() => inboxApi.muted(props.workspace.slug, props.project.id).then(({ data }) => (muted.value = data.muted)).catch(() => {}))
+// An archived project is read-only (spec 4); its admin restores it from the banner.
+async function unarchive() {
+  try {
+    await projectSettingsApi(props.workspace.slug, props.project.id).update(props.project.version, { archived: false })
+    router.reload()
+  } catch {
+    toast({ variant: 'error', title: t('toast.saveFailed') })
+  }
+}
 async function toggleMute() {
   const before = muted.value
   muted.value = !before
@@ -344,16 +354,22 @@ function newTask() {
 <template>
   <Head :title="project.name" />
   <AppShell :workspace="workspace" :title="project.name" :active-project="project.id">
+    <div v-if="project.archived" class="archived" role="status">
+      <VtIcon name="info" :size="16" />
+      <p class="archived__text"><strong>{{ t('project.archived.title') }}</strong> {{ t('project.archived.text') }}</p>
+      <VtButton v-if="projectAdmin" variant="primary" size="sm" icon="refresh" @click="unarchive">{{ t('project.archived.restore') }}</VtButton>
+    </div>
     <header class="head">
       <span class="head__icon" aria-hidden="true"><VtIcon name="layout" :size="20" /></span>
       <div class="head__text">
         <h2 class="head__name">{{ project.name }}</h2>
-        <p class="head__meta">{{ t('project.progress', { done: doneCount, total: board.tasks.value.length }) }}</p>
+        <p class="head__meta"><template v-if="project.description">{{ project.description }} · </template>{{ t('project.progress', { done: doneCount, total: board.tasks.value.length }) }}</p>
       </div>
       <span v-if="presence.others.value.length" class="head__presence" role="group" :aria-label="t('realtime.alsoHere')">
         <VtAvatar v-for="m in presence.others.value" :key="m.sub" :name="m.name" size="sm" :title="m.name" :alt="m.name" />
       </span>
       <button type="button" class="head__mute" :aria-pressed="muted" :aria-label="t(muted ? 'inbox.unmute' : 'inbox.mute')" :title="t(muted ? 'inbox.unmute' : 'inbox.mute')" @click="toggleMute"><VtIcon :name="muted ? 'bell' : 'bell'" :size="16" /><span class="sr">{{ t(muted ? 'inbox.unmute' : 'inbox.mute') }}</span><span v-if="muted" class="head__muted">{{ t('inbox.muted') }}</span></button>
+      <Link v-if="projectAdmin" :href="`/w/${workspace.slug}/p/${project.id}/settings`" class="head__mute" :aria-label="t('project.settings')" :title="t('project.settings')"><VtIcon name="sliders" :size="16" /></Link>
       <VtButton v-if="editable" icon="plus" @click="newTask">{{ t('project.newTask') }}</VtButton>
     </header>
 
@@ -498,6 +514,24 @@ function newTask() {
 </template>
 
 <style scoped>
+.archived {
+  display: flex;
+  align-items: center;
+  gap: var(--vt-space-3);
+  padding: var(--vt-space-3) var(--vt-space-4);
+  border: 1px solid var(--vt-accent);
+  border-radius: var(--vt-radius-lg);
+  background: var(--vt-accent-soft);
+}
+.archived__text {
+  flex: 1;
+  margin: 0;
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-body-s);
+}
+.archived__text strong {
+  color: var(--vt-text-primary);
+}
 .head__mute {
   all: unset;
   display: inline-flex;
