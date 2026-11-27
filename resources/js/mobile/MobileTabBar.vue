@@ -16,7 +16,7 @@ const tabs = [
   { key: 'myDay', icon: 'home', label: 'nav.myDay', href: () => `/w/${props.slug}` },
   { key: 'projects', icon: 'folder', label: 'nav.projects', href: () => null },
   { key: 'newTask', icon: 'plus', label: 'shell.newTask', href: () => null, primary: true },
-  { key: 'inbox', icon: 'inbox', label: 'nav.inbox', href: () => null },
+  { key: 'inbox', icon: 'inbox', label: 'nav.inbox', href: () => `/w/${props.slug}/inbox` },
 ] as const
 </script>
 

@@ -8,6 +8,7 @@ import { HttpError } from '@/http'
 import { useUndo } from '@/composables/useUndo'
 import { onOwnHistory } from '@/historyGate'
 import { onChanges, usePresence } from '@/realtime/channels'
+import { inboxApi } from '@/inbox/api'
 import AppShell from '@/layouts/AppShell.vue'
 import TaskList from '@/project/TaskList.vue'
 import TaskBoard from '@/project/TaskBoard.vue'
@@ -40,6 +41,20 @@ const weekStart = computed(() => page.props.preferences?.weekStart ?? defaultWee
 const api = projectApi(props.workspace.slug)
 const board = useProjectBoard(props.project.id, api)
 const members = ref<Member[]>([])
+
+// Mute this project (spec 10): nothing from it reaches my Inbox. Shown at once, back on a refusal.
+const muted = ref(false)
+onMounted(() => inboxApi.muted(props.workspace.slug, props.project.id).then(({ data }) => (muted.value = data.muted)).catch(() => {}))
+async function toggleMute() {
+  const before = muted.value
+  muted.value = !before
+  try {
+    await inboxApi.mute(props.workspace.slug, props.project.id, !before)
+  } catch {
+    muted.value = before
+    toast({ variant: 'error', title: t('toast.saveFailed') })
+  }
+}
 
 // ---- realtime (ADR-0012): others' changes within a second; who else is here --------------------
 const channel = `project.${props.workspace.id}.${props.project.id}`
@@ -338,6 +353,7 @@ function newTask() {
       <span v-if="presence.others.value.length" class="head__presence" role="group" :aria-label="t('realtime.alsoHere')">
         <VtAvatar v-for="m in presence.others.value" :key="m.sub" :name="m.name" size="sm" :title="m.name" :alt="m.name" />
       </span>
+      <button type="button" class="head__mute" :aria-pressed="muted" :aria-label="t(muted ? 'inbox.unmute' : 'inbox.mute')" :title="t(muted ? 'inbox.unmute' : 'inbox.mute')" @click="toggleMute"><VtIcon :name="muted ? 'bell' : 'bell'" :size="16" /><span class="sr">{{ t(muted ? 'inbox.unmute' : 'inbox.mute') }}</span><span v-if="muted" class="head__muted">{{ t('inbox.muted') }}</span></button>
       <VtButton v-if="editable" icon="plus" @click="newTask">{{ t('project.newTask') }}</VtButton>
     </header>
 
@@ -482,6 +498,26 @@ function newTask() {
 </template>
 
 <style scoped>
+.head__mute {
+  all: unset;
+  display: inline-flex;
+  gap: var(--vt-space-1);
+  align-items: center;
+  padding: var(--vt-space-2);
+  border-radius: var(--vt-radius-md);
+  color: var(--vt-text-secondary);
+  cursor: pointer;
+}
+.head__mute[aria-pressed='true'] {
+  color: var(--vt-status-warning);
+}
+.head__mute:hover,
+.head__mute:focus-visible {
+  background: var(--vt-surface-hover);
+}
+.head__muted {
+  font-size: var(--vt-type-caption-size);
+}
 .head__presence {
   display: inline-flex;
   gap: var(--vt-space-1);

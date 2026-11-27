@@ -465,5 +465,95 @@
       "removed": "“{name}” removed"
     },
     "count": "{count, plural, one {# attachment} other {# attachments}}"
+  },
+  "inbox": {
+    "header": "{scope} · {count, plural, =0 {nothing unread} one {# unread} other {# unread}}",
+    "subtitle": "Mentions, assignments and updates on tasks you follow.",
+    "readAll": "Mark all read",
+    "settings": "Notification settings",
+    "filters": "Show",
+    "unread": "Unread",
+    "unreadCount": "{count, plural, one {# unread} other {# unread}}",
+    "more": "Show more",
+    "restore": "Back to the Inbox",
+    "done": "Done with “{task}”",
+    "doneShort": "Done",
+    "later": "Remind me tomorrow about “{task}”",
+    "laterShort": "Later",
+    "follow": "Follow this task",
+    "unfollow": "Stop following",
+    "mute": "Mute notifications from this project",
+    "unmute": "Unmute this project",
+    "muted": "Muted",
+    "empty": "You are all caught up.",
+    "emptyFiltered": "Nothing here.",
+    "filter": {
+      "all": "All",
+      "mentions": "Mentions",
+      "assigned": "Assigned to me",
+      "comments": "Comments",
+      "due": "Due dates",
+      "archived": "Archived"
+    },
+    "day": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "on": "{date}"
+    },
+    "kind": {
+      "assigned": "{name} assigned you {task}",
+      "mentioned": "{name} mentioned you in {task}",
+      "commented": "{name} commented on {task}",
+      "completed": "{name} completed {task}",
+      "reopened": "{name} reopened {task}",
+      "due_changed": "{name} changed the due date of {task}",
+      "due_today": "Due today: {task}",
+      "due_tomorrow": "Due tomorrow: {task}",
+      "overdue": "Overdue: {task}",
+      "invited": "{name} invited you to a project",
+      "import_finished": "Your import finished",
+      "import_failed": "Your import stopped with an error"
+    },
+    "toast": {
+      "loadFailed": "Could not load your Inbox.",
+      "done": "Marked as done",
+      "later": "You will see it again tomorrow morning."
+    }
+  },
+  "settings": {
+    "notifications": {
+      "title": "Notifications",
+      "subtitle": "Defaults for your account. Mute a project from its page.",
+      "loadFailed": "Could not load your settings.",
+      "event": "Event",
+      "app": "In-app",
+      "email": "Email",
+      "digest": "Daily digest",
+      "batched": "batched every 15 min",
+      "toggle": "{event}: {channel}",
+      "events": {
+        "assigned": "A task is assigned to me",
+        "mentioned": "Someone mentions me",
+        "commented": "New comment on a task I follow",
+        "followed": "Followed task completed, reopened or rescheduled",
+        "due": "My task is due tomorrow / today / overdue",
+        "invited": "I am invited to a project",
+        "import": "Import or export finished"
+      },
+      "digestTitle": "Daily digest email",
+      "digestText": "Today’s and overdue tasks from all workspaces, in your language.",
+      "sendAt": "Send at",
+      "days": "Days",
+      "daysPreset": {
+        "weekdays": "Mon – Fri",
+        "everyday": "Every day"
+      },
+      "quietTitle": "Quiet hours",
+      "quietText": "{from} – {to} · in-app only, no email.",
+      "ownTitle": "Never notify me about my own actions",
+      "ownText": "Always on.",
+      "pushTitle": "Browser and mobile push",
+      "pushText": "Coming in v1.1."
+    }
   }
 }

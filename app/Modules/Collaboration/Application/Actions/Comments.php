@@ -15,6 +15,7 @@ use App\Modules\Platform\Domain\RichText;
 use App\Modules\Platform\Domain\VersionConflict;
 use App\Modules\Projects\Domain\ProjectRole;
 use App\Modules\Tasks\Application\Queries\TaskAccess;
+use App\Modules\Tasks\Domain\Contracts\Followers;
 use App\Modules\Tenancy\Application\Queries\WorkspaceMembers;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Database\ConnectionInterface;
@@ -37,6 +38,7 @@ final class Comments
         private readonly AuditLog $audit,
         private readonly Outbox $outbox,
         private readonly UndoTokens $undo,
+        private readonly Followers $followers,
     ) {}
 
     /** @param  array<mixed>  $body */
@@ -55,6 +57,8 @@ final class Comments
                 'created_at' => now(), 'updated_at' => now(),
             ]);
             $this->saveMentions($context, $id, $taskId, $clean->mentions);
+            // Who comments or is mentioned follows the task from now on (spec 8.1).
+            $this->followers->add($context, $taskId, [$context->sub, ...$clean->mentions]);
             $this->audit->record('comment.posted', $context->workspaceId, 'comment', $id, null, ['task_id' => $taskId], $context->sub);
             $this->outbox->record(new CommentChanged('posted', (string) $context->workspaceId, $taskId, $id, $context->sub, $clean->mentions));
 
@@ -81,6 +85,7 @@ final class Comments
             ]);
             $this->db->table('mentions')->where('comment_id', $commentId)->delete();
             $this->saveMentions($context, $commentId, (string) $comment->task_id, $clean->mentions);
+            $this->followers->add($context, (string) $comment->task_id, $clean->mentions);
             $this->audit->record('comment.edited', $context->workspaceId, 'comment', $commentId, null, null, $context->sub);
             // Only someone newly mentioned is told (M2.3).
             $this->outbox->record(new CommentChanged('edited', (string) $context->workspaceId, (string) $comment->task_id, $commentId, $context->sub, array_values(array_diff($clean->mentions, $before))));

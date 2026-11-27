@@ -14,7 +14,8 @@ const active = ref(0)
 watch(() => props.items, () => (active.value = 0))
 
 function onKeyDown(event: KeyboardEvent): boolean {
-  if (props.items.length === 0) return false
+  // ⌘/Ctrl+Enter is "send", never "pick".
+  if (props.items.length === 0 || event.metaKey || event.ctrlKey) return false
   if (event.key === 'ArrowDown') active.value = (active.value + 1) % props.items.length
   else if (event.key === 'ArrowUp') active.value = (active.value - 1 + props.items.length) % props.items.length
   else if (event.key === 'Enter' || event.key === 'Tab') props.command(props.items[active.value]!)

@@ -1,0 +1,56 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Notifications\Application\Queries;
+
+use Illuminate\Database\ConnectionInterface;
+
+/**
+ * An account's notification settings (spec 10, Figma 117:8741): per kind of event in-app, e-mail
+ * and daily digest; the digest's time and days; quiet hours (no e-mail). Defaults as designed.
+ */
+final class NotificationSettings
+{
+    /** Event groups as the settings list them; each notification kind belongs to one. */
+    public const GROUPS = ['assigned', 'mentioned', 'commented', 'followed', 'due', 'invited', 'import'];
+
+    public const KIND_GROUP = [
+        'assigned' => 'assigned', 'mentioned' => 'mentioned', 'commented' => 'commented',
+        'completed' => 'followed', 'reopened' => 'followed', 'due_changed' => 'followed',
+        'due_today' => 'due', 'due_tomorrow' => 'due', 'overdue' => 'due',
+        'invited' => 'invited', 'import_finished' => 'import', 'import_failed' => 'import',
+    ];
+
+    public function __construct(private readonly ConnectionInterface $db) {}
+
+    /** @return array{events: array<string, array{app: bool, email: bool, digest: bool}>, digest: array{enabled: bool, time: string, days: list<int>}, quiet: array{enabled: bool, from: string, to: string}} */
+    public static function defaults(): array
+    {
+        $on = fn (bool $email, bool $digest = false): array => ['app' => true, 'email' => $email, 'digest' => $digest];
+
+        return [
+            'events' => [
+                'assigned' => $on(true), 'mentioned' => $on(true), 'commented' => $on(true), 'followed' => $on(false),
+                'due' => $on(false, true), 'invited' => $on(true), 'import' => $on(true),
+            ],
+            'digest' => ['enabled' => true, 'time' => '08:00', 'days' => [1, 2, 3, 4, 5]],
+            'quiet' => ['enabled' => true, 'from' => '20:00', 'to' => '07:00'],
+        ];
+    }
+
+    /** @return array{events: array<string, array{app: bool, email: bool, digest: bool}>, digest: array{enabled: bool, time: string, days: list<int>}, quiet: array{enabled: bool, from: string, to: string}} */
+    public function of(string $sub): array
+    {
+        $saved = $this->db->table('notification_preferences')->where('sub', $sub)->value('settings');
+        $settings = is_string($saved) ? (json_decode($saved, true) ?: []) : [];
+
+        return array_replace_recursive(self::defaults(), $settings);
+    }
+
+    /** @return array{app: bool, email: bool, digest: bool} */
+    public function forKind(string $sub, string $kind): array
+    {
+        return $this->of($sub)['events'][self::KIND_GROUP[$kind] ?? 'followed'];
+    }
+}

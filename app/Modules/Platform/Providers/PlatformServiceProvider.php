@@ -4,18 +4,21 @@ declare(strict_types=1);
 
 namespace App\Modules\Platform\Providers;
 
+use App\Modules\Platform\Application\Jobs\DrainOutboxSoon;
 use App\Modules\Platform\Console\DrainOutboxCommand;
 use App\Modules\Platform\Console\PruneCommand;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Platform\Domain\Contracts\Outbox;
 use App\Modules\Platform\Domain\Contracts\ProcessedEvents;
 use App\Modules\Platform\Domain\Contracts\UndoTokens;
+use App\Modules\Platform\Domain\Events\OutboxRecorded;
 use App\Modules\Platform\Domain\RequestId;
 use App\Modules\Platform\Http\Middleware\Idempotent;
 use App\Modules\Platform\Infrastructure\DatabaseAuditLog;
 use App\Modules\Platform\Infrastructure\DatabaseOutbox;
 use App\Modules\Platform\Infrastructure\DatabaseProcessedEvents;
 use App\Modules\Platform\Infrastructure\DatabaseUndoTokens;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
 
@@ -32,6 +35,10 @@ class PlatformServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // A committed domain event is delivered within seconds (DrainOutboxSoon), not a minute.
+        if (config('venttask.outbox.drain_on_commit')) {
+            Event::listen(OutboxRecorded::class, fn () => DrainOutboxSoon::dispatch());
+        }
         $this->app['router']->aliasMiddleware('idempotent', Idempotent::class);
 
         if ($this->app->runningInConsole()) {

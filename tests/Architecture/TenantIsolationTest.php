@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Accounts\Domain\Models\UserProfile;
 use App\Modules\Collaboration\Application\Actions\Comments;
 use App\Modules\Files\Application\Actions\Attachments;
+use App\Modules\Notifications\Application\Actions\InboxMarks;
 use App\Modules\Platform\Domain\Contracts\Undoable;
 use App\Modules\Platform\Domain\Contracts\UndoTokens;
 use App\Modules\Projects\Application\Actions\CreateProject;
@@ -27,6 +28,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Tests\Support\Tenancy;
 use Tests\TestCase;
 
@@ -37,6 +39,8 @@ const PLATFORM_TABLES = [
     'migrations', 'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs', 'user_profiles',
     // M0.6 primitives: keyed by account or by event, never by workspace (payloads stay server-side).
     'idempotency_keys', 'outbox', 'processed_events',
+    // M2.3: an account's own notification settings (keyed by sub; read and written only as that sub).
+    'notification_preferences',
 ];
 
 /** @return list<string> every public table that carries a workspace_id column, plus workspaces itself */
@@ -91,6 +95,11 @@ beforeEach(function () {
         ]);
         app(Comments::class)->react(app(WorkspaceContext::class), $comment, '👍', true);
         app(Attachments::class)->start(app(WorkspaceContext::class), (string) $task, ['name' => 'brief.pdf', 'mime' => 'application/pdf', 'bytes' => 10]); // files
+        // notifications, notification_deliveries, notification_mutes (task_followers: the task writes).
+        $notification = (string) Str::ulid();
+        DB::table('notifications')->insert(['id' => $notification, 'workspace_id' => $this->b['id'], 'sub' => $this->other, 'kind' => 'assigned', 'task_id' => $task, 'dedupe_key' => 'probe:'.$notification, 'created_at' => now()]);
+        DB::table('notification_deliveries')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'notification_id' => $notification, 'sub' => $this->other, 'channel' => 'email', 'dedupe_key' => 'probe:mail:'.$notification, 'available_at' => now(), 'created_at' => now()]);
+        app(InboxMarks::class)->mute(app(WorkspaceContext::class), $project->id, true);
         app(UpdateTask::class)->handle(app(WorkspaceContext::class), (string) $task, (int) DB::table('tasks')->where('id', $task)->value('version'), ['title' => 'Renamed']);
     });
 });

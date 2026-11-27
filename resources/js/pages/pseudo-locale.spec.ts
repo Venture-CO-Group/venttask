@@ -29,6 +29,8 @@ const modules = import.meta.glob<{ default: Component }>('./**/*.vue', { eager: 
 const fixtures: Record<string, Record<string, unknown>> = {
   MyDay: { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
   'Workspace/Create': {},
+  Inbox: { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
+  'Settings/Notifications': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
   'Project/Show': {
     workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' },
     project: { id: '01P', name: 'Alpha', color: null, icon: null, visibility: 'workspace', default_view: 'list', archived: false, role: 'admin', version: 1 },

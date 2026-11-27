@@ -11,6 +11,7 @@ import type { ProjectApi, TaskPayload } from './api'
 import type { Member, Priority, Section } from './types'
 import TaskTimeline from '@/collab/TaskTimeline.vue'
 import TaskAttachments from '@/files/TaskAttachments.vue'
+import { inboxApi } from '@/inbox/api'
 import RichTextEditor from '@/richtext/RichTextEditor.vue'
 import RichTextView from '@/richtext/RichTextView.vue'
 import { hasContent, type RichDoc } from '@/richtext/types'
@@ -114,6 +115,19 @@ function saveDescription() {
   void detail.update({ description: next })
 }
 const timeline = ref<InstanceType<typeof TaskTimeline>>()
+
+// Following (spec 8.1): its Inbox lines reach me. Shown at once, back on a refusal.
+async function toggleFollow() {
+  if (!task.value) return
+  const before = !!task.value.following
+  task.value.following = !before
+  try {
+    await inboxApi.follow(props.slug, task.value.id, !before)
+  } catch {
+    if (task.value) task.value.following = before
+    toast({ variant: 'error', title: t('toast.saveFailed') })
+  }
+}
 const attachments = ref<InstanceType<typeof TaskAttachments>>()
 // A saved change of the task (mine or a re-read of theirs) is a new line of its timeline.
 watch(() => task.value?.version, (now, before) => {
@@ -238,6 +252,7 @@ function addSubtask() {
       <VtMenu v-if="task" :items="menuItems" :label="t('project.panel.more')" align="end" @select="onMenu">
         <template #trigger="slot"><button type="button" class="icon" v-bind="slot" :aria-label="t('project.panel.more')"><VtIcon name="more" :size="16" /></button></template>
       </VtMenu>
+      <button v-if="task" type="button" class="icon" :aria-pressed="!!task.following" :aria-label="t(task.following ? 'inbox.unfollow' : 'inbox.follow')" :title="t(task.following ? 'inbox.unfollow' : 'inbox.follow')" @click="toggleFollow"><VtIcon :name="task.following ? 'eye' : 'eye-off'" :size="16" /></button>
       <button type="button" class="icon panel__close" :aria-label="t('project.panel.close')" @click="emit('close')"><VtIcon name="x" :size="16" /></button>
     </header>
 
@@ -317,7 +332,7 @@ function addSubtask() {
 
       <section class="desc" :aria-label="t('collab.description.label')">
         <h3 class="desc__head">{{ t('collab.description.label') }}</h3>
-        <RichTextEditor v-if="describing" v-model="description" :people="people" :placeholder="t('collab.description.placeholder')" :label="t('collab.description.label')" autofocus @blur="saveDescription" @submit="saveDescription" />
+        <RichTextEditor v-if="describing" v-model="description" :people="people" :placeholder="t('collab.description.placeholder')" :label="t('collab.description.label')" autofocus @blur="saveDescription" @submit="(doc) => { description = doc; saveDescription() }" />
         <button v-else-if="canEdit" type="button" class="desc__view" :aria-label="t('collab.description.edit')" @click="editDescription">
           <RichTextView v-if="task.description" :doc="(task.description as RichDoc)" />
           <span v-else class="desc__empty">{{ t('collab.description.placeholder') }}</span>

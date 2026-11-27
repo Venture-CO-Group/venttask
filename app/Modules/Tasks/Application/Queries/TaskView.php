@@ -58,6 +58,7 @@ final class TaskView
             'subtasks' => ['total' => (int) ($counts->total ?? 0), 'done' => (int) ($counts->done ?? 0)],
             'comments' => $this->comments->forTasks([$task->id])[$task->id] ?? 0,
             'files' => $this->files->forTasks([$task->id])[$task->id] ?? 0,
+            'following' => $this->db->table('task_followers')->where('task_id', $task->id)->where('sub', $context->sub)->exists(),
             'projects' => $projects,
             // Allowlisted Tiptap JSON (RichText); the client renders it node by node, never as HTML.
             'description' => $task->description,

@@ -93,7 +93,7 @@ final class CreateTask
                 ]);
             }
 
-            $this->writes->record($context, 'created', $task->id, null, ['title' => $task->title, 'project_id' => $projectId, 'parent_id' => $parentId]);
+            $this->writes->record($context, 'created', $task->id, null, ['title' => $task->title, 'project_id' => $projectId, 'parent_id' => $parentId, 'assignee_sub' => $task->assignee_sub]);
 
             return $task->refresh();
         });

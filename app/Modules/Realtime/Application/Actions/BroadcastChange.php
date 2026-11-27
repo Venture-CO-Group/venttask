@@ -6,6 +6,7 @@ namespace App\Modules\Realtime\Application\Actions;
 
 use App\Modules\Collaboration\Domain\Events\CommentChanged;
 use App\Modules\Files\Domain\Events\FileChanged;
+use App\Modules\Notifications\Domain\Events\InboxChanged;
 use App\Modules\Platform\Domain\Events\OutboxRecorded;
 use App\Modules\Projects\Domain\Events\ProjectChanged;
 use App\Modules\Realtime\Infrastructure\ResourceChanged;
@@ -43,6 +44,11 @@ final class BroadcastChange
             } elseif ($event instanceof FileChanged) {
                 // The task's files changed: the same audience as the task; never the file itself.
                 $this->task(new TaskChanged('file_'.$event->kind, $event->workspaceId, $event->taskId, $event->actorSub));
+            } elseif ($event instanceof InboxChanged) {
+                // Each person's own channel: their Inbox has something new (the badge, the list).
+                foreach ($event->subs as $sub) {
+                    $this->send('inbox', $sub, 'new', 'system:notifications', $event->workspaceId, ["user.{$sub}"]);
+                }
             } elseif ($event instanceof MyDayChanged) {
                 // Personal: only the person's own channel (their other devices) hears it.
                 $this->send('my_day', $event->sub, $event->kind, $event->sub, $event->workspaceId, ["user.{$event->sub}"]);
