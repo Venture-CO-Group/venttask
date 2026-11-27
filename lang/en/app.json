@@ -100,7 +100,11 @@
     "member_role": "Choose a role.",
     "owner_target": "Choose an admin or member as the new owner.",
     "handover_target": "Choose a member to take over the tasks.",
-    "project_member_unknown": "Invite them to the workspace first."
+    "project_member_unknown": "Invite them to the workspace first.",
+    "labels_unknown": "Choose existing labels (at most 20).",
+    "field_type": "Choose a field type.",
+    "field_options_count": "A field can have at most 50 options.",
+    "field_value": "This value does not fit the field."
   },
   "shell": {
     "switcher": {

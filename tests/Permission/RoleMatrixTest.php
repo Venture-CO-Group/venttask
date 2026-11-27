@@ -30,10 +30,12 @@ $implemented = [
     'invitations.list' => ['owner' => true, 'admin' => true, 'member' => false, 'guest' => 403],
     'invite_link.manage' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 403],
     'ownership.transfer' => ['owner' => true, 'admin' => 403, 'member' => 403, 'guest' => 403],
+    // M3.4
+    'labels.manage' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 403],
 ];
 /** Acceptance criteria of later packages: each becomes a real cell with its feature. */
 $pending = [
-    'labels.manage' => 'M3.4', 'billing.manage' => 'M5.1', 'import.run' => 'M4.2', 'export.workspace' => 'M4.4', 'workspace.delete' => 'M5',
+    'billing.manage' => 'M5.1', 'import.run' => 'M4.2', 'export.workspace' => 'M4.4', 'workspace.delete' => 'M5',
 ];
 
 /** Performs the action as $role; true = allowed (2xx), otherwise the refusal status. */
@@ -74,6 +76,7 @@ function workspaceAction(object $test, string $action, string $role): bool|int
         })(),
         'invite_link.manage' => $test->postJson(Api::url($t['ws'], 'invite-link'), ['allowed_domain' => null], Api::key()),
         'ownership.transfer' => $test->postJson(Api::url($t['ws'], 'ownership'), ['to' => $t['member2']]),
+        'labels.manage' => $test->postJson(Api::url($t['ws'], 'labels'), ['name' => "L-{$role}", 'color' => 'task'], Api::key()),
     };
     if ($response->status() === 299) {
         return false; // answered, but without what only admins see
@@ -116,6 +119,8 @@ $projectMatrix = [
     'project.update' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
     'comment.post' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
     'file.attach' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    'task.label' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'field.define' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
 ];
 
 foreach ($projectRoles as $projectRole) {
@@ -142,6 +147,8 @@ foreach ($projectRoles as $projectRole) {
                 'section.manage' => $this->postJson(Api::url($ws, "projects/{$project['id']}/sections"), ['name' => 'S'], Api::key()),
                 'project.update' => $this->patchJson(Api::url($ws, "projects/{$project['id']}"), ['name' => 'R'], Api::ifMatch(1)),
                 'comment.post' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/comments"), ['body' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Hi']]]]]], Api::key()),
+                'task.label' => $this->putJson(Api::url($ws, "tasks/{$other['id']}/labels"), ['label_ids' => []]),
+                'field.define' => $this->postJson(Api::url($ws, "projects/{$project['id']}/fields"), ['name' => 'F', 'type' => 'text'], Api::key()),
                 'file.attach' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/files"), ['name' => 'a.txt', 'mime' => 'text/plain', 'bytes' => 3], Api::key()),
             };
 

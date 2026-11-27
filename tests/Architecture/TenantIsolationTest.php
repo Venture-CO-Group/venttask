@@ -100,6 +100,15 @@ beforeEach(function () {
         DB::table('notifications')->insert(['id' => $notification, 'workspace_id' => $this->b['id'], 'sub' => $this->other, 'kind' => 'assigned', 'task_id' => $task, 'dedupe_key' => 'probe:'.$notification, 'created_at' => now()]);
         DB::table('notification_deliveries')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'notification_id' => $notification, 'sub' => $this->other, 'channel' => 'email', 'dedupe_key' => 'probe:mail:'.$notification, 'available_at' => now(), 'created_at' => now()]);
         app(InboxMarks::class)->mute(app(WorkspaceContext::class), $project->id, true);
+        // M3.4: labels, custom fields and their values.
+        $label = (string) Str::ulid();
+        $field = (string) Str::ulid();
+        $option = (string) Str::ulid();
+        DB::table('labels')->insert(['id' => $label, 'workspace_id' => $this->b['id'], 'name' => 'Probe', 'color' => 'task', 'created_by' => $this->other, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('task_labels')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'task_id' => $task, 'label_id' => $label, 'created_at' => now()]);
+        DB::table('custom_fields')->insert(['id' => $field, 'workspace_id' => $this->b['id'], 'project_id' => $project->id, 'name' => 'Probe', 'type' => 'select', 'position' => 'a0', 'created_by' => $this->other, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('custom_field_options')->insert(['id' => $option, 'workspace_id' => $this->b['id'], 'field_id' => $field, 'name' => 'A', 'color' => 'task', 'position' => 'a0', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('task_field_values')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'task_id' => $task, 'field_id' => $field, 'option_id' => $option, 'created_at' => now(), 'updated_at' => now()]);
         // M3.1: invitations and the invite link.
         DB::table('invitations')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'email' => 'probe@example.test', 'role' => 'member', 'invited_by' => $this->other, 'expires_at' => now()->addDays(7), 'created_at' => now(), 'updated_at' => now()]);
         DB::table('invite_links')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'token_hash' => hash('sha256', 'probe'.Str::random(8)), 'token_encrypted' => 'x', 'created_by' => $this->other, 'created_at' => now()]);

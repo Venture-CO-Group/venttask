@@ -100,7 +100,11 @@
     "member_role": "Elige un rol.",
     "owner_target": "Elige un administrador o miembro como nuevo propietario.",
     "handover_target": "Elige un miembro que se haga cargo de las tareas.",
-    "project_member_unknown": "Invítalo primero al espacio de trabajo."
+    "project_member_unknown": "Invítalo primero al espacio de trabajo.",
+    "labels_unknown": "Elige etiquetas existentes (20 como máximo).",
+    "field_type": "Elige un tipo de campo.",
+    "field_options_count": "Un campo puede tener 50 opciones como máximo.",
+    "field_value": "Este valor no encaja con el campo."
   },
   "shell": {
     "switcher": {

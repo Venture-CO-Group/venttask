@@ -100,7 +100,11 @@
     "member_role": "Válassz szerepet.",
     "owner_target": "Új tulajdonosnak egy admint vagy tagot válassz.",
     "handover_target": "Válaszd ki, melyik tag vegye át a feladatokat.",
-    "project_member_unknown": "Előbb hívd meg a workspace-be."
+    "project_member_unknown": "Előbb hívd meg a workspace-be.",
+    "labels_unknown": "Létező címkéket válassz (legfeljebb 20-at).",
+    "field_type": "Válassz mezőtípust.",
+    "field_options_count": "Egy mezőnek legfeljebb 50 opciója lehet.",
+    "field_value": "Ez az érték nem illik a mezőhöz."
   },
   "shell": {
     "switcher": {

@@ -100,7 +100,11 @@
     "member_role": "Wähle eine Rolle.",
     "owner_target": "Wähle einen Admin oder ein Mitglied als neuen Inhaber.",
     "handover_target": "Wähle ein Mitglied, das die Aufgaben übernimmt.",
-    "project_member_unknown": "Lade die Person zuerst in den Workspace ein."
+    "project_member_unknown": "Lade die Person zuerst in den Workspace ein.",
+    "labels_unknown": "Wähle vorhandene Labels (höchstens 20).",
+    "field_type": "Wähle einen Feldtyp.",
+    "field_options_count": "Ein Feld kann höchstens 50 Optionen haben.",
+    "field_value": "Dieser Wert passt nicht zum Feld."
   },
   "shell": {
     "switcher": {
