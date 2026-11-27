@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { VtIcon, VtInput, VtPopover, VtSelect, useToast } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 import { HttpError } from '@/http'
-import { displayValue, fieldsApi, hueVar, type CustomField, type FieldValue, type Label, type TaskExtrasPayload } from './api'
+import { displayValue, fieldsApi, hueVar, listOf, taskExtrasOf, type CustomField, type FieldValue, type Label, type TaskExtrasPayload } from './api'
 
 /**
  * A task's labels and its projects' custom fields, as rows of the panel's field list (spec 8.1,
@@ -39,8 +39,8 @@ const multiOpen = ref<string | null>(null)
 async function load() {
   try {
     const [mine, labels] = await Promise.all([api.value.taskExtras(props.taskId), api.value.labels()])
-    extras.value = mine.data
-    all.value = labels.data
+    extras.value = taskExtrasOf(mine.data)
+    all.value = listOf<Label>(labels.data)
     failed.value = false
   } catch {
     extras.value = null // the panel still works without them; nothing here was changed

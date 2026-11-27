@@ -7,7 +7,7 @@ import { HttpError } from '@/http'
 import AppShell from '@/layouts/AppShell.vue'
 import SettingsNav from '@/settings/SettingsNav.vue'
 import { useUndo } from '@/composables/useUndo'
-import { fieldsApi, HUES, hueVar, type Label } from '@/fields/api'
+import { fieldsApi, HUES, hueVar, listOf, type Label } from '@/fields/api'
 import type { WorkspaceItem } from '@/shell'
 
 /**
@@ -28,7 +28,7 @@ const color = ref<string>('task')
 
 async function load() {
   try {
-    labels.value = (await api.value.labels()).data
+    labels.value = listOf<Label>((await api.value.labels()).data)
   } catch {
     toast({ variant: 'error', title: t('labels.loadFailed') })
   }

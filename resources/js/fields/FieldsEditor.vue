@@ -4,7 +4,7 @@ import { VtButton, VtIcon, VtInput, VtSelect, VtToggle, useToast } from '@ventur
 import { useI18n } from '@/i18n'
 import { HttpError } from '@/http'
 import { useUndo } from '@/composables/useUndo'
-import { FIELD_TYPES, fieldsApi, HUES, hueVar, type CustomField, type FieldType } from './api'
+import { FIELD_TYPES, fieldsApi, HUES, hueVar, listOf, type CustomField, type FieldType } from './api'
 
 /**
  * A project's custom fields (spec 8.3, Figma 115:6271): at most 20, seven types. A field is edited
@@ -30,8 +30,8 @@ const copyTo = ref('')
 async function load() {
   try {
     const data = (await api.value.projectExtras(props.projectId)).data
-    fields.value = data.fields
-    editable.value = data.editable
+    fields.value = listOf<CustomField>(data?.fields)
+    editable.value = data?.editable === true
   } catch {
     toast({ variant: 'error', title: t('fields.loadFailed') })
   }

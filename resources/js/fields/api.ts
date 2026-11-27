@@ -64,6 +64,16 @@ export function fieldsApi(slug: string) {
   }
 }
 
+/** An answer that is not shaped as promised (a proxy's page, a stub) reads as "nothing", never as a crash. */
+export const listOf = <T>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : [])
+const mapOf = <T>(value: unknown): Record<string, T> => (value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, T>) : {})
+export function projectExtrasOf(data: Partial<ProjectExtras> | null | undefined): ProjectExtras {
+  return { fields: listOf(data?.fields), values: mapOf(data?.values), labels: mapOf(data?.labels), editable: data?.editable === true }
+}
+export function taskExtrasOf(data: Partial<TaskExtrasPayload> | null | undefined): TaskExtrasPayload {
+  return { fields: listOf(data?.fields), values: mapOf(data?.values), labels: listOf(data?.labels), editable: data?.editable === true }
+}
+
 /** What a value reads as in a chip or a cell (dates and numbers in the person's locale). */
 export function displayValue(field: CustomField, value: FieldValue | undefined, locale: string, people: Record<string, string>): string {
   if (value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0)) return ''

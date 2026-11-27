@@ -15,7 +15,7 @@ import TaskBoard from '@/project/TaskBoard.vue'
 import BulkBar from '@/project/BulkBar.vue'
 import TaskPanel from '@/project/TaskPanel.vue'
 import { projectSettingsApi } from '@/project/settingsApi'
-import { displayValue, fieldsApi, hueVar, type CustomField, type Label, type ProjectExtras } from '@/fields/api'
+import { displayValue, fieldsApi, hueVar, listOf, projectExtrasOf, type CustomField, type Label, type ProjectExtras } from '@/fields/api'
 import { filterByExtras, sortByField } from '@/fields/view'
 import { projectApi } from '@/project/api'
 import { todayIn } from '@/project/dates'
@@ -146,8 +146,8 @@ async function loadExtras() {
   try {
     const api = fieldsApi(props.workspace.slug)
     const [mine, labels] = await Promise.all([api.projectExtras(props.project.id), api.labels()])
-    extras.value = mine.data
-    labelList.value = labels.data
+    extras.value = projectExtrasOf(mine.data)
+    labelList.value = listOf<Label>(labels.data)
   } catch {
     // The list and board work without them; the filter simply has no labels to offer.
   }
