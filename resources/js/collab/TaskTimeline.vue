@@ -39,7 +39,8 @@ const older = ref<TimelineItem[]>([])
 async function load(): Promise<void> {
   loading.value = true
   try {
-    data.value = await api.value.timeline(props.taskId, filter.value)
+    const answer = await api.value.timeline(props.taskId, filter.value)
+    data.value = { pinned: answer?.pinned ?? [], items: answer?.items ?? [], next_cursor: answer?.next_cursor ?? null, comment_count: answer?.comment_count ?? 0 }
     older.value = []
     emit('counted', data.value.comment_count)
   } catch {

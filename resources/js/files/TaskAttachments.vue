@@ -25,7 +25,8 @@ const dragging = ref(false)
 
 async function load(): Promise<void> {
   try {
-    files.value = (await api.value.list(props.taskId)).data
+    const answer = await api.value.list(props.taskId)
+    files.value = Array.isArray(answer?.data) ? answer.data : []
     emit('changed', files.value.length)
     for (const f of files.value.filter((x) => x.can.preview && !previews.value[x.id])) {
       api.value.preview(f.id).then(({ url }) => (previews.value = { ...previews.value, [f.id]: url })).catch(() => {})
