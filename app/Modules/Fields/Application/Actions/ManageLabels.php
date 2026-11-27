@@ -13,6 +13,7 @@ use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Labels (spec 4, 5.3; Figma 116:6362): the workspace's own, coloured; owners, admins and members
@@ -83,10 +84,13 @@ final class ManageLabels
     public function merge(WorkspaceContext $context, string $fromId, string $intoId): int
     {
         $this->requireManager($context);
+        $this->find($fromId);
+        if (strlen($intoId) !== 26) {
+            throw ValidationException::withMessages(['into' => 'errors.labels_unknown']);
+        }
         if ($fromId === $intoId) {
             throw new ResourceNotFound;
         }
-        $this->find($fromId);
         $this->find($intoId);
 
         return $this->db->transaction(function () use ($context, $fromId, $intoId): int {

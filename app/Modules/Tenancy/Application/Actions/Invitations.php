@@ -15,12 +15,14 @@ use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Projects\Domain\Contracts\ProjectMemberships;
 use App\Modules\Projects\Domain\ProjectRole;
 use App\Modules\Tenancy\Application\Jobs\SendInvitation;
+use App\Modules\Tenancy\Application\Queries\MembershipRole;
 use App\Modules\Tenancy\Application\Queries\Seats;
 use App\Modules\Tenancy\Domain\Contracts\MembershipMirror;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
 use App\Modules\Tenancy\Domain\MembershipRefused;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -38,6 +40,10 @@ final class Invitations
 
     public const DAYS = 7;
 
+    public const DAILY_LIMIT = 200;
+
+    public const RESEND_MINUTES = 10;
+
     public function __construct(
         private readonly ConnectionInterface $db,
         private readonly IdentityDirectory $directory,
@@ -49,6 +55,7 @@ final class Invitations
         private readonly ProjectMemberships $memberships,
         private readonly Seats $seats,
         private readonly UndoTokens $undo,
+        private readonly MembershipRole $roles,
     ) {}
 
     /**
@@ -76,8 +83,13 @@ final class Invitations
             if (! $mine->canManage() || ProjectRole::tryFrom($grant['role']) === null) {
                 throw new Forbidden; // only a project admin shares a project
             }
+            if ($role === 'guest' && $grant['role'] === ProjectRole::Admin->value) {
+                throw ValidationException::withMessages(['projects' => 'errors.guest_project_admin']); // a guest never administers a project
+            }
         }
 
+        // Invitations are e-mail from our domain with a free-text note: a workspace sends a bounded number a day.
+        $this->spend($context, count($emails));
         $workspace = $this->db->table('workspaces')->where('id', $context->workspaceId)->first(['org_id']);
         $members = $this->db->table('workspace_members')->pluck('sub')->map(fn ($s): string => (string) $s)->all();
         $memberEmails = array_filter(array_map(fn (array $c): ?string => $c['email'] === null ? null : mb_strtolower($c['email']), $this->accounts->contacts($members)));
@@ -125,9 +137,26 @@ final class Invitations
         $invitation = $this->pendingOne($context, $invitationId);
         $this->requireInviter($context, (string) $invitation->role);
         $this->requireOwnInvitation($context, $invitation);
-        $this->db->table('invitations')->where('id', $invitationId)->update(['expires_at' => now()->addDays(self::DAYS), 'token_hash' => null, 'updated_at' => now()]);
+        // One address is not written to again and again: the claim is one conditional UPDATE, so
+        // of two resends at once only one passes — whether or not the first letter has left the queue.
+        $claimed = $this->db->table('invitations')->where('id', $invitationId)->where('updated_at', '<=', now()->subMinutes(self::RESEND_MINUTES))
+            ->update(['expires_at' => now()->addDays(self::DAYS), 'token_hash' => null, 'updated_at' => now()]);
+        if ($claimed === 0) {
+            throw MembershipRefused::tooManyInvitations();
+        }
+        $this->spend($context, 1);
         $this->audit->record('invitation.resent', $context->workspaceId, 'invitation', $invitationId, null, null, $context->sub);
         SendInvitation::dispatch((string) $context->workspaceId, $invitationId)->afterCommit();
+    }
+
+    /** Every letter — first or resent — is taken from the workspace's daily allowance, atomically. */
+    private function spend(WorkspaceContext $context, int $letters): void
+    {
+        $key = 'venttask:invitations:'.$context->workspaceId;
+        if ($letters > RateLimiter::remaining($key, self::DAILY_LIMIT)) {
+            throw MembershipRefused::tooManyInvitations();
+        }
+        RateLimiter::increment($key, 86400, $letters);
     }
 
     /** Revokes it in ventSSO and here; the Undo invites again with the same link (rule 4). */
@@ -172,22 +201,34 @@ final class Invitations
     public function accept(string $sub, string $invitationId): array
     {
         $invitation = $this->forMe($sub, $invitationId);
-        $this->directory->acceptInvitation($invitation->org_id, (string) $invitation->sso_invitation_id, $sub);
-        $memberships = $this->mirror->syncFor($sub);
-        $membership = collect($memberships)->first(fn ($m): bool => $m->workspaceId === $invitation->workspace_id);
+        $joined = fn (array $memberships) => collect($memberships)->first(fn ($m): bool => $m->workspaceId === $invitation->workspace_id);
+        // A retry after a failure further on finds the membership already there and does not ask
+        // ventSSO to accept the same invitation twice.
+        $membership = $joined($this->mirror->syncFor($sub));
+        if ($membership === null) {
+            $this->directory->acceptInvitation($invitation->org_id, (string) $invitation->sso_invitation_id, $sub);
+            $membership = $joined($this->mirror->syncFor($sub));
+        }
         if ($membership === null) {
             throw MembershipRefused::notConfirmed(); // ventSSO has not materialised it: nothing here either
         }
-        $email = (string) $this->accounts->email($sub);
-        $this->db->select('select venttask_invitation_finish(?, ?, ?, ?)', [$invitation->id, $email, 'accepted', $sub]);
         $this->scope->run(WorkspaceContext::scoped($sub, $invitation->workspace_id, $membership->role), function () use ($sub, $invitation): void {
-            foreach (json_decode((string) $invitation->project_grants, true) ?: [] as $grant) {
-                if ($this->db->table('projects')->where('id', $grant['id'])->whereNull('deleted_at')->exists()) {
-                    $this->memberships->grant(WorkspaceContext::scoped((string) $invitation->invited_by, $invitation->workspace_id, 'owner'), (string) $grant['id'], $sub, (string) $grant['role']);
+            $this->db->transaction(function () use ($sub, $invitation): void {
+                // The projects are shared with the inviter's rights as they are now: someone who left,
+                // was demoted or lost the project meanwhile no longer shares anything.
+                $inviter = (string) $invitation->invited_by;
+                $role = $this->roles->of($inviter, $invitation->workspace_id);
+                $as = $role === null ? null : WorkspaceContext::scoped($inviter, $invitation->workspace_id, $role);
+                foreach (json_decode((string) $invitation->project_grants, true) ?: [] as $grant) {
+                    if ($as !== null && ($this->projects->roleFor($as, (string) $grant['id'])?->canManage() ?? false)) {
+                        $this->memberships->grant($as, (string) $grant['id'], $sub, (string) $grant['role']);
+                    }
                 }
-            }
-            $this->audit->record('invitation.accepted', $invitation->workspace_id, 'invitation', $invitation->id, null, ['role' => $invitation->role], $sub);
+                $this->audit->record('invitation.accepted', $invitation->workspace_id, 'invitation', $invitation->id, null, ['role' => $invitation->role], $sub);
+            });
         });
+        // Last: only now is the invitation used up (a failure above leaves it pending, to try again).
+        $this->db->select('select venttask_invitation_finish(?, ?, ?, ?)', [$invitation->id, (string) $this->accounts->email($sub), 'accepted', $sub]);
 
         return ['slug' => $invitation->slug];
     }

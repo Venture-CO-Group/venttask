@@ -107,7 +107,8 @@
     "field_value": "Ez az érték nem illik a mezőhöz.",
     "recurrence_invalid": "Ez az ismétlődési szabály nem támogatott.",
     "dependency_invalid": "Általad látható feladatokat válassz (legfeljebb 20-at), ne magát a feladatot.",
-    "dependency_circle": "Ezek a feladatok körben várnának egymásra."
+    "dependency_circle": "Ezek a feladatok körben várnának egymásra.",
+    "guest_project_admin": "Vendég nem lehet projektadmin."
   },
   "shell": {
     "switcher": {
@@ -786,7 +787,8 @@
       "revokeFor": "{email} meghívójának visszavonása",
       "revoked": "Meghívó visszavonva",
       "expired": "Lejárt",
-      "expiresIn": "{count, plural, one {# nap múlva lejár} other {# nap múlva lejár}}"
+      "expiresIn": "{count, plural, one {# nap múlva lejár} other {# nap múlva lejár}}",
+      "limit": "Most túl sok a meghívó. Próbáld újra kicsit később."
     },
     "link": {
       "title": "Meghívó-link",

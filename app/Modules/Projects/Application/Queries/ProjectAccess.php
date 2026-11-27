@@ -100,7 +100,9 @@ final class ProjectAccess
         $role = match (self::workspaceRole($context)) {
             'owner', 'admin' => ProjectRole::Admin,
             'member' => $explicit ?? ($row->visibility === 'workspace' ? ProjectRole::from((string) $row->member_default_role) : null),
-            default => $explicit,
+            // A guest never administers a project (spec 5.1) — also when they were made a guest
+            // after becoming its admin, or accepted an older invitation that said so.
+            default => $explicit === ProjectRole::Admin ? ProjectRole::Editor : $explicit,
         };
 
         // Archived: read-only, but still visible (spec 8.5).

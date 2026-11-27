@@ -77,6 +77,21 @@ describe('repeating tasks — M3.5', function () {
             ->and($next['projects'][0]['section_id'])->toBe(collect($this->sections)->firstWhere('is_done_column', false)['id']);
     });
 
+    it('counts the next occurrence in the person\'s own day and keeps the local time', function (string $zone, string $rule, string $dueAt, string $next) {
+        DB::table('user_profiles')->where('sub', $this->t['owner'])->update(['timezone' => $zone]);
+        $task = repeating($this, [], $rule);
+        $this->patchJson(Api::url($this->ws, "tasks/{$task['id']}"), ['due_at' => $dueAt], Api::ifMatch($task['version']))->assertOk();
+        $this->patchJson(Api::url($this->ws, "tasks/{$task['id']}"), ['completed' => true], Api::ifMatch($task['version'] + 1))->assertOk();
+
+        expect($this->getJson(Api::url($this->ws, 'tasks/'.tasksTitled($this, 'Weekly report')[1]->id))->json('data.due_at'))->toBe($next);
+    })->with([
+        // Friday 19:00 in Mexico City is already Saturday in UTC: the next Friday there, at 19:00 there.
+        'Mexico City, weekly on Friday' => ['America/Mexico_City', 'FREQ=WEEKLY;BYDAY=FR', '2026-11-28T01:00:00Z', '2026-12-05T01:00:00Z'],
+        // 09:00 in Budapest stays 09:00 after the clocks go forward (UTC+1 → UTC+2 on 28 March 2027).
+        'Budapest, daily across the DST change' => ['Europe/Budapest', 'FREQ=DAILY', '2027-03-27T08:00:00Z', '2027-03-28T07:00:00Z'],
+        'UTC, monthly on the last Monday' => ['UTC', 'FREQ=MONTHLY;BYDAY=-1MO', '2026-11-30T12:00:00Z', '2026-12-28T12:00:00Z'],
+    ]);
+
     it('accepts only the supported rules, only on a top-level task; null stops the repeat', function () {
         $task = repeating($this);
         $url = Api::url($this->ws, "tasks/{$task['id']}");
@@ -109,6 +124,18 @@ describe('waits on — M3.5', function () {
         $make = fn (string $title) => $this->postJson(Api::url($this->ws, 'tasks'), ['title' => $title, 'project_id' => $this->project['id'], 'section_id' => $this->sections[0]['id']], Api::key())->json('data');
         [$this->a, $this->b, $this->c] = [$make('A'), $make('B'), $make('C')];
         $this->deps = fn (array $task) => Api::url($this->ws, "tasks/{$task['id']}/dependencies");
+    });
+
+    it('keeps a blocker the editor cannot see: it was never theirs to drop', function () {
+        $private = $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Private of the owner'], Api::key())->assertCreated()->json('data');
+        $this->putJson(($this->deps)($this->a), ['blocker_ids' => [$private['id'], $this->b['id']]])->assertOk();
+
+        $this->actingAs(Api::user($this->t['member']));
+        $this->putJson(($this->deps)($this->a), ['blocker_ids' => [$this->c['id']]])->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.title', 'C');
+        $this->putJson(($this->deps)($this->a), ['blocker_ids' => [$private['id']]])->assertUnprocessable(); // nor theirs to name
+
+        $this->actingAs(Api::user($this->t['owner']));
+        expect(collect($this->getJson(($this->deps)($this->a))->json('data'))->pluck('title')->sort()->values()->all())->toBe(['C', 'Private of the owner']);
     });
 
     it('marks a task blocked while what it waits on is unfinished', function () {

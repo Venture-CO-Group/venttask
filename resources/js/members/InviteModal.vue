@@ -74,7 +74,7 @@ async function send() {
     projectIds.value = []
     open.value = false
   } catch (error) {
-    toast({ variant: 'error', title: error instanceof HttpError && error.status === 403 ? t('members.invite.notAllowed') : t('members.invite.failed') })
+    toast({ variant: 'error', title: error instanceof HttpError && error.status === 403 ? t('members.invite.notAllowed') : error instanceof HttpError && error.code === 'invitations_limit' ? t('members.invitations.limit') : t('members.invite.failed') })
   } finally {
     sending.value = false
   }

@@ -10,6 +10,7 @@ use App\Modules\Platform\Domain\Forbidden;
 use App\Modules\Projects\Domain\Contracts\ProjectMemberships;
 use App\Modules\Tenancy\Application\Actions\InviteLinks;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\Crypt;
 
@@ -44,7 +45,8 @@ final class MembersOverview
         $members = $rows->map(fn (object $r): array => [
             'sub' => (string) $r->sub,
             'name' => $names[(string) $r->sub] ?? '',
-            'email' => $contacts[(string) $r->sub]['email'] ?? null,
+            // Addresses are for who manages members (and one's own): not every member needs everyone's.
+            'email' => $admin || (string) $r->sub === $context->sub ? ($contacts[(string) $r->sub]['email'] ?? null) : null,
             'locale' => $contacts[(string) $r->sub]['locale'] ?? 'en',
             'role' => (string) $r->role,
             'projects' => $projectCounts[(string) $r->sub] ?? 0,
@@ -82,8 +84,18 @@ final class MembersOverview
         $link = $this->db->table('invite_links')->whereNull('revoked_at')->first(['token_encrypted', 'allowed_domain', 'uses', 'last_used_at']);
 
         return [
-            'active' => $link !== null, 'url' => $link === null ? null : InviteLinks::url(Crypt::decryptString((string) $link->token_encrypted)),
+            'active' => $link !== null, 'url' => $link === null ? null : $this->linkUrl((string) $link->token_encrypted),
             'allowed_domain' => $link?->allowed_domain, 'uses' => (int) ($link->uses ?? 0), 'last_used_at' => $link?->last_used_at,
         ];
+    }
+
+    /** The link again for an admin — or nothing if it can no longer be read (a rotated key): they make a new one. */
+    private function linkUrl(string $encrypted): ?string
+    {
+        try {
+            return InviteLinks::url(Crypt::decryptString($encrypted));
+        } catch (DecryptException) {
+            return null;
+        }
     }
 }

@@ -8,6 +8,7 @@ use App\Modules\Files\Domain\Contracts\MalwareScanner;
 use App\Modules\Files\Domain\ScanStatus;
 use App\Modules\Files\Infrastructure\FakeFileStorage;
 use App\Modules\Platform\Application\Actions\DrainOutbox;
+use App\Modules\Tasks\Application\Actions\PurgeTrash;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -228,5 +229,35 @@ describe('removing — M2.2', function () {
         $purged = Api::inScope($this->ws, $this->t['owner'], fn () => app(PurgeFiles::class)->run(DB::connection(), now()->subDays(30), now()->subDay()));
         expect($purged)->toBe(2)->and($this->storage->exists($key))->toBeFalse()
             ->and(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('files')->whereIn('id', [$file['id'], $abandoned])->count()))->toBe(0);
+    });
+});
+
+describe('deleted for good — M3 review', function () {
+    it('releases the bytes with the rows: one task from the trash, with its subtask\'s files', function () {
+        $sub = $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Sub', 'parent_id' => $this->task['id']], Api::key())->assertCreated()->json('data');
+        $own = storageKey($this, attach($this)['id']);
+        $parent = $this->task;
+        $this->task = $sub;
+        $below = storageKey($this, attach($this)['id']);
+        $this->task = $parent;
+        $this->deleteJson(Api::url($this->ws, "tasks/{$parent['id']}"))->assertOk();
+        expect($this->storage->exists($own))->toBeTrue(); // in the trash it can still come back
+
+        $this->deleteJson(Api::url($this->ws, "trash/tasks/{$parent['id']}"))->assertOk();
+        expect($this->storage->exists($own))->toBeFalse()->and($this->storage->exists($below))->toBeFalse();
+    });
+
+    it('releases them when the trash is emptied, and when its 30 days are over', function () {
+        $first = storageKey($this, attach($this)['id']);
+        $this->deleteJson(Api::url($this->ws, "tasks/{$this->task['id']}"))->assertOk();
+        $this->deleteJson(Api::url($this->ws, 'trash'))->assertOk();
+        expect($this->storage->exists($first))->toBeFalse();
+
+        $this->task = $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Later', 'project_id' => $this->project['id']], Api::key())->assertCreated()->json('data');
+        $second = storageKey($this, attach($this)['id']);
+        $this->deleteJson(Api::url($this->ws, "tasks/{$this->task['id']}"))->assertOk();
+        $this->travel(31)->days();
+        app(PurgeTrash::class)->workspace($this->ws['id'], now()->subDays(30));
+        expect($this->storage->exists($second))->toBeFalse();
     });
 });

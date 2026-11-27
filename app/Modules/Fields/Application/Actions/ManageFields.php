@@ -168,6 +168,14 @@ final class ManageFields
         }
     }
 
+    /** 404 unless the field exists in a project the person can see — asked before any validation. */
+    public function requireVisible(WorkspaceContext $context, string $fieldId): void
+    {
+        if ($this->projects->roleFor($context, trim((string) $this->find($fieldId)->project_id)) === null) {
+            throw new ResourceNotFound;
+        }
+    }
+
     private function find(string $fieldId): object
     {
         return $this->db->table('custom_fields')->where('id', $fieldId)->whereNull('deleted_at')->first() ?? throw new ResourceNotFound;

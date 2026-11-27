@@ -107,7 +107,8 @@
     "field_value": "This value does not fit the field.",
     "recurrence_invalid": "This repeat rule is not supported.",
     "dependency_invalid": "Choose tasks you can see (at most 20), not the task itself.",
-    "dependency_circle": "These tasks would wait on each other in a circle."
+    "dependency_circle": "These tasks would wait on each other in a circle.",
+    "guest_project_admin": "A guest cannot be a project admin."
   },
   "shell": {
     "switcher": {
@@ -786,7 +787,8 @@
       "revokeFor": "Revoke the invitation of {email}",
       "revoked": "Invitation revoked",
       "expired": "Expired",
-      "expiresIn": "{count, plural, one {Expires in # day} other {Expires in # days}}"
+      "expiresIn": "{count, plural, one {Expires in # day} other {Expires in # days}}",
+      "limit": "Too many invitations for now. Try again a little later."
     },
     "link": {
       "title": "Invite link",

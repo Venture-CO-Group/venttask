@@ -40,7 +40,9 @@ final class TaskExtras
 
         return [
             'fields' => $fields,
-            'values' => $this->values(array_column($fields, 'id'), null),
+            // Only for the tasks that are in this project now: a task moved out (perhaps into a private
+            // project) or into the trash takes its values with it.
+            'values' => $this->values(array_column($fields, 'id'), $ids),
             'labels' => $this->labels($ids),
             'editable' => $this->inPlan($context),
         ];
@@ -57,7 +59,7 @@ final class TaskExtras
 
         return [
             'fields' => $fields,
-            'values' => $this->values(array_column($fields, 'id'), $taskId)[$taskId] ?? (object) [],
+            'values' => $this->values(array_column($fields, 'id'), [$taskId])[$taskId] ?? (object) [],
             'labels' => $this->labels([$taskId])[$taskId] ?? [],
             'editable' => $this->inPlan($context),
         ];
@@ -91,15 +93,16 @@ final class TaskExtras
 
     /**
      * @param  list<string>  $fieldIds
+     * @param  list<string>  $taskIds
      * @return array<string, array<string, mixed>> task id → field id → value
      */
-    private function values(array $fieldIds, ?string $taskId): array
+    private function values(array $fieldIds, array $taskIds): array
     {
-        if ($fieldIds === []) {
+        if ($fieldIds === [] || $taskIds === []) {
             return [];
         }
         $rows = $this->db->table('task_field_values as v')->join('custom_fields as f', 'f.id', '=', 'v.field_id')->whereIn('v.field_id', $fieldIds)
-            ->when($taskId !== null, fn ($q) => $q->where('v.task_id', $taskId))->limit(200000)
+            ->whereRaw('v.task_id = any(?::char(26)[])', ['{'.implode(',', $taskIds).'}'])
             ->get(['v.task_id', 'v.field_id', 'f.type', 'v.value_text', 'v.value_number', 'v.value_date', 'v.value_bool', 'v.value_sub', 'v.option_id']);
         $values = [];
         foreach ($rows as $row) {

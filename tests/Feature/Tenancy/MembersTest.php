@@ -6,6 +6,7 @@ use App\Modules\Notifications\Domain\Contracts\Mailer;
 use App\Modules\Platform\Application\Actions\DrainOutbox;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\Api;
 use Tests\Support\Tenancy;
@@ -100,6 +101,7 @@ describe('invitations — M3.1', function () {
     it('tells an expired or revoked invitation apart, and a resend makes the old link useless', function () {
         $id = invite($this, ['emails' => [$this->email], 'role' => 'guest'])->json('data.invited.0.id');
         $old = tokenFrom($this);
+        $this->travel(11)->minutes(); // a resend right after the first letter is refused
         $this->postJson(Api::url($this->ws, "invitations/{$id}/resend"))->assertOk();
         $this->actingAs(Api::user($this->newcomer));
         $this->get('/invite/'.$old)->assertOk()->assertInertia(fn ($p) => $p->where('invitation', null));
@@ -200,5 +202,104 @@ describe('roles and leaving — M3.1', function () {
             ->and($data['invite_link']['active'])->toBeFalse();
         $this->actingAs(Api::user($this->t['member']));
         expect($this->getJson(Api::url($this->ws, 'members/overview'))->json('data.invitations'))->toBe([]);
+    });
+});
+
+describe('phase review — M3', function () {
+    it('tells what a member holds only to who may remove them — otherwise the member does not exist', function () {
+        $url = fn (string $sub) => Api::url($this->ws, "members/{$sub}/workload");
+        $this->getJson($url($this->t['member']))->assertOk();
+        $this->actingAs(Api::user($this->t['admin']));
+        $this->getJson($url($this->t['owner']))->assertForbidden();
+        foreach (['member2', 'guest'] as $who) {
+            $this->actingAs(Api::user($this->t[$who]));
+            $this->getJson($url($this->t['member']))->assertNotFound();
+            $this->getJson($url('sub-nobody'))->assertNotFound(); // the same answer: no way to probe who is a member
+            $this->getJson($url($this->t[$who]))->assertOk();        // one's own, to leave
+        }
+    });
+
+    it('never opens a private task by handing it over: it is left unassigned', function () {
+        $project = $this->postJson(Api::url($this->ws, 'projects'), ['name' => 'Launch'], Api::key())->json('data');
+        $shared = $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Shared', 'project_id' => $project['id'], 'assignee_sub' => $this->t['member']], Api::key())->json('data');
+        $this->actingAs(Api::user($this->t['member2']));
+        $private = $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Private of member2', 'assignee_sub' => $this->t['member']], Api::key())->assertCreated()->json('data');
+
+        $this->actingAs(Api::user($this->t['admin']));
+        $this->deleteJson(Api::url($this->ws, "members/{$this->t['member']}"), ['tasks' => 'reassign', 'to' => $this->t['admin']])->assertOk();
+
+        $assignee = fn (string $id) => Api::inScope($this->ws, $this->t['member2'], fn () => DB::table('tasks')->where('id', $id)->value('assignee_sub'), 'member');
+        expect($assignee($shared['id']))->toBe($this->t['admin'])->and($assignee($private['id']))->toBeNull();
+        $this->getJson(Api::url($this->ws, "tasks/{$private['id']}"))->assertNotFound(); // the admin still cannot see it
+    });
+
+    it('takes the person\'s own rows with them: My Day and saved views', function () {
+        $project = $this->postJson(Api::url($this->ws, 'projects'), ['name' => 'Launch'], Api::key())->json('data');
+        $task = $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Hero', 'project_id' => $project['id']], Api::key())->json('data');
+        $this->actingAs(Api::user($this->t['member']));
+        $this->putJson(Api::url($this->ws, "tasks/{$task['id']}/my-day"))->assertSuccessful();
+        $this->putJson(Api::url($this->ws, "projects/{$project['id']}/view-preferences"), ['view' => 'board'])->assertSuccessful();
+        $left = fn (): int => Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('my_day_entries')->where('sub', $this->t['member'])->count()
+            + DB::table('view_preferences')->where('sub', $this->t['member'])->count());
+        expect($left())->toBe(2);
+
+        $this->actingAs(Api::user($this->t['owner']));
+        $this->deleteJson(Api::url($this->ws, "members/{$this->t['member']}"), ['tasks' => 'unassign'])->assertOk();
+        expect($left())->toBe(0);
+    });
+
+    it('shares projects on acceptance only with the rights the inviter still has; a guest never becomes project admin', function () {
+        $this->actingAs(Api::user($this->t['member']));
+        $project = $this->postJson(Api::url($this->ws, 'projects'), ['name' => 'Mine', 'visibility' => 'private'], Api::key())->json('data');
+        invite($this, ['emails' => [$this->email], 'role' => 'guest', 'projects' => [['id' => $project['id'], 'role' => 'admin']]])->assertUnprocessable();
+        $id = invite($this, ['emails' => [$this->email], 'role' => 'guest', 'projects' => [['id' => $project['id'], 'role' => 'editor']]])->assertCreated()->json('data.invited.0.id');
+        // The inviter is removed before the invitation is taken.
+        $this->actingAs(Api::user($this->t['owner']));
+        $this->deleteJson(Api::url($this->ws, "members/{$this->t['member']}"), ['tasks' => 'unassign'])->assertOk();
+
+        $this->actingAs(Api::user($this->newcomer));
+        $this->postJson("/api/v1/me/invitations/{$id}/accept")->assertOk();
+        expect(roleIn($this, $this->newcomer))->toBe('guest')
+            ->and(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('project_members')->where('project_id', $project['id'])->where('sub', $this->newcomer)->exists()))->toBeFalse();
+    });
+
+    it('sends a bounded number of invitations a day and does not write to one address again and again', function () {
+        $id = invite($this, ['emails' => [$this->email], 'role' => 'member'])->assertCreated()->json('data.invited.0.id');
+        $this->postJson(Api::url($this->ws, "invitations/{$id}/resend"))->assertStatus(429)->assertJsonPath('code', 'invitations_limit');
+        $this->travel(11)->minutes();
+        $this->postJson(Api::url($this->ws, "invitations/{$id}/resend"))->assertOk();
+
+        // Two letters are spent (the first and the resent one); 197 more leave exactly one.
+        RateLimiter::increment('venttask:invitations:'.$this->ws['id'], 86400, 197);
+        invite($this, ['emails' => ['a@example.test', 'b@example.test'], 'role' => 'member'])->assertStatus(429);
+        invite($this, ['emails' => ['a@example.test'], 'role' => 'member'])->assertCreated();
+        $this->travel(11)->minutes();
+        $this->postJson(Api::url($this->ws, "invitations/{$id}/resend"))->assertStatus(429); // a resend is a letter too
+    });
+
+    it('lets no guest administer a project — also one who was its admin before becoming a guest', function () {
+        $project = $this->postJson(Api::url($this->ws, 'projects'), ['name' => 'Launch', 'visibility' => 'private'], Api::key())->json('data');
+        Api::addToProject($this->ws, $this->t['owner'], $project['id'], $this->t['member'], 'admin');
+        $this->patchJson(Api::url($this->ws, "members/{$this->t['member']}"), ['role' => 'guest'])->assertOk();
+
+        $this->actingAs(Api::user($this->t['member']));
+        $this->getJson(Api::url($this->ws, "projects/{$project['id']}"))->assertOk();
+        $this->putJson(Api::url($this->ws, "projects/{$project['id']}/members/{$this->t['member2']}"), ['role' => 'editor'])->assertForbidden();
+        $this->deleteJson(Api::url($this->ws, "projects/{$project['id']}"))->assertForbidden();
+    });
+
+    it('does not let a look-alike letter through the invite link\'s domain', function () {
+        $url = $this->withHeaders(Api::key())->postJson(Api::url($this->ws, 'invite-link'), ['allowed_domain' => 'kodak.test'])->json('data.url');
+        DB::table('user_profiles')->where('sub', $this->newcomer)->update(['email' => "x@\u{212A}odak.test"]); // KELVIN SIGN
+        $this->actingAs(Api::user($this->newcomer));
+        $this->postJson('/api/v1/join/'.substr($url, strrpos($url, '/') + 1))->assertForbidden()->assertJsonPath('code', 'invite_link_domain');
+        DB::table('user_profiles')->where('sub', $this->newcomer)->update(['email' => 'x@KODAK.test']);
+        $this->postJson('/api/v1/join/'.substr($url, strrpos($url, '/') + 1))->assertOk();
+    });
+
+    it('shows addresses to who manages members, and to each their own', function () {
+        $this->actingAs(Api::user($this->t['member']));
+        $members = collect($this->getJson(Api::url($this->ws, 'members/overview'))->json('data.members'))->keyBy('sub');
+        expect($members[$this->t['member']]['email'])->toBe($this->t['member'].'@example.test')->and($members[$this->t['owner']]['email'])->toBeNull();
     });
 });
