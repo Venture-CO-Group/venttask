@@ -581,7 +581,33 @@
       "summary": "Ma esedékes: {today}, lejárt: {overdue}",
       "line": "{task} — {workspace}",
       "more": "{count, plural, one {és még # feladat} other {és még # feladat}}",
-      "open": "A napom megnyitása"
+      "open": "A Saját napom megnyitása"
     }
+  },
+  "search": {
+    "title": "Keresés és parancsok",
+    "placeholder": "Keress feladatot, projektet, vagy írj parancsot…",
+    "empty": "Nincs találat.",
+    "loading": "Keresés…",
+    "failed": "A kereső most nem érhető el. Próbáld újra egy kicsit később.",
+    "button": "Keresés vagy ugrás…",
+    "privateTask": "Privát feladat",
+    "noDate": "Nincs dátum",
+    "taskMeta": "{project} · {due}",
+    "projectTasks": "{count, plural, one {# feladat} other {# feladat}}",
+    "groups": {
+      "tasks": "Feladatok",
+      "projects": "Projektek",
+      "elsewhere": "A többi workspace-edben",
+      "commands": "Parancsok"
+    },
+    "cmd": {
+      "newTask": "Feladat létrehozása: „{text}”",
+      "myDay": "Ugrás: Saját napom",
+      "inbox": "Ugrás: Beérkezett",
+      "switch": "Workspace váltása…",
+      "settings": "Értesítési beállítások"
+    },
+    "shortcut": "{mod}K"
   }
 }

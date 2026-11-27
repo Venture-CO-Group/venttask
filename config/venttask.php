@@ -75,6 +75,11 @@ return [
         'queue_connection' => env('REALTIME_QUEUE_CONNECTION', 'redis-realtime'),
     ],
 
+    // Search (spec 7.6): Meilisearch index names start with this (one engine, several environments).
+    'search' => [
+        'prefix' => env('SEARCH_INDEX_PREFIX', env('APP_ENV', 'local').'_'),
+    ],
+
     'tenancy' => [
         // A membership revoked in ventSSO stops working within this window, without a new sign-in.
         'membership_resync_seconds' => 300,

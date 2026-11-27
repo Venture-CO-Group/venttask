@@ -26,6 +26,7 @@ hitelesítő adathoz ütközik — és nem kerüli meg.
 | H19 | GDPR (M1.2 és M1.4 security review): a `view_preferences` és a `my_day_entries` sorai személyhez kötöttek (`sub`) (és a `filter.assignees` mások `sub`-jait is tartalmazza). Workspace- és projekttörléskor cascade-del mennek; **tag eltávolításakor (M3.1) és fióktörléskor** törölni kell őket — az M3.1 és a ventSSO-törlési folyamat (a `user_profiles` GDPR-TODO mellé) teendője | M3.1 | nyitott |
 | H20 | Éles Reverb (M1.5, ADR-0012): az éles Caddyben csak `/app/*` → `reverb:8080` (a `/apps` ne legyen kívülről elérhető) (WebSocket ugyanazon az originen), az éles env-ben `REVERB_HOST=reverb`, `REVERB_PORT=8080`, `REVERB_SCHEME=http`, saját `REVERB_APP_KEY/SECRET`, és Horizonban fut a `realtime` supervisor. Helyben (docker/caddy/Caddyfile) kész és tesztelt | élesítés | nyitott |
 | H21 | M1 emberi DoD: 5 fős moderált teszt (első task medián ≤ 60 s) és a Lista / Board / task-panel Figma-elfogadása (Playwright-képek: `test-results/shell/`, `npx playwright test`) | M1 utólag | nyitott |
+| H22 | venture-ui: a `VtCommandPalette` kapjon fejléc-slotot (a Figma 112:2417 „This workspace / All workspaces” chipjei) és őrizze meg a beírt szöveget újranyitáskor — addig a ventTask csoportokkal mutatja: az aktív workspace elöl, a többi külön | M2.5 után | nyitott |
 
 ## Szabály
 

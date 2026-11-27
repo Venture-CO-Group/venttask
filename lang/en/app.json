@@ -583,5 +583,31 @@
       "more": "{count, plural, one {and # more task} other {and # more tasks}}",
       "open": "Open My Day"
     }
+  },
+  "search": {
+    "title": "Search and commands",
+    "placeholder": "Search tasks and projects, or type a command…",
+    "empty": "Nothing found.",
+    "loading": "Searching…",
+    "failed": "Search is not available right now. Try again in a moment.",
+    "button": "Search or jump to…",
+    "privateTask": "Private task",
+    "noDate": "No date",
+    "taskMeta": "{project} · {due}",
+    "projectTasks": "{count, plural, one {# task} other {# tasks}}",
+    "groups": {
+      "tasks": "Tasks",
+      "projects": "Projects",
+      "elsewhere": "In your other workspaces",
+      "commands": "Commands"
+    },
+    "cmd": {
+      "newTask": "Create task “{text}”",
+      "myDay": "Go to My Day",
+      "inbox": "Go to Inbox",
+      "switch": "Switch workspace…",
+      "settings": "Notification settings"
+    },
+    "shortcut": "{mod}K"
   }
 }

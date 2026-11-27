@@ -31,9 +31,18 @@ jobs:
       redis:
         image: redis:7.4-alpine
         ports: ["6379:6379"]
+      meilisearch:
+        image: getmeili/meilisearch:v1.58.0
+        env:
+          MEILI_MASTER_KEY: venttask-meili-master-key
+          MEILI_ENV: development
+          MEILI_NO_ANALYTICS: "true"
+        ports: ["7700:7700"]
     env:
       DB_HOST: 127.0.0.1
       REDIS_HOST: 127.0.0.1
+      MEILISEARCH_HOST: http://127.0.0.1:7700
+      MEILISEARCH_KEY: venttask-meili-master-key
     steps:
       - uses: actions/checkout@v4
         with:

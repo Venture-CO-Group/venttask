@@ -82,4 +82,24 @@ final class TaskAccess
         return ($role?->canEditTasks() ?? false)
             || ($role === ProjectRole::Commenter && $task->assignee_sub === $context->sub);
     }
+
+    /**
+     * Of these task ids, the ones $context may see right now (not in the trash) — the server-side
+     * check after a search, whatever the index said.
+     *
+     * @param  list<string>  $ids
+     * @return list<string>
+     */
+    public function visibleIds(WorkspaceContext $context, array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        [$sql, $bindings] = $this->visibleSql($context, 't');
+
+        return array_map(fn (object $r): string => trim((string) $r->id), $this->db->select(
+            "select t.id from tasks t where t.workspace_id = ? and t.id = any(?::char(26)[]) and t.deleted_at is null and {$sql}",
+            [$context->workspaceId, '{'.implode(',', $ids).'}', ...$bindings],
+        ));
+    }
 }
