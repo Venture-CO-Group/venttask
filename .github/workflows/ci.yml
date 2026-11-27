@@ -98,7 +98,13 @@ jobs:
           docker run -d --name s3 -p 8333:8333 -v "$PWD/docker/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro" \
             chrislusf/seaweedfs:3.80 server -dir=/data -filer -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json \
             -master.volumeSizeLimitMB=64 -volume.max=100
-          for i in $(seq 1 60); do nc -z localhost 8333 && break; sleep 1; done
+          # The port opens before the S3 layer answers: wait for a real HTTP status (403 without a signature).
+          for i in $(seq 1 120); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8333/ || true)
+            case "$code" in 2*|3*|4*) break;; esac
+            sleep 1
+          done
+          curl -s -o /dev/null -w 'S3 answers %{http_code}\n' http://localhost:8333/
       - name: Pest (architecture, unit, feature, contract, modules)
         env:
           FILES_S3_TEST_ENDPOINT: http://localhost:8333
