@@ -20,12 +20,16 @@ final class BlockedTasks
         if ($taskIds === []) {
             return [];
         }
-        $rows = $this->db->table('task_dependencies as d')->join('tasks as b', 'b.id', '=', 'd.blocker_id')
-            ->whereIn('d.task_id', $taskIds)->whereNull('b.completed_at')->whereNull('b.deleted_at')->distinct()->pluck('d.task_id');
-
+        // From the (few) dependencies outwards: the task list is never scanned for a board without any.
+        $rows = $this->db->select(
+            'select distinct d.task_id from task_dependencies d
+             where d.task_id = any(?::char(26)[])
+               and exists (select 1 from tasks b where b.id = d.blocker_id and b.completed_at is null and b.deleted_at is null)',
+            ['{'.implode(',', $taskIds).'}'],
+        );
         $blocked = [];
-        foreach ($rows as $id) {
-            $blocked[trim((string) $id)] = true;
+        foreach ($rows as $row) {
+            $blocked[trim((string) $row->task_id)] = true;
         }
 
         return $blocked;
