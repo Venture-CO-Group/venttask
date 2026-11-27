@@ -90,7 +90,8 @@
   "errors": {
     "workspace_limit_reached": "Legfeljebb {max} ingyenes workspace-t hozhatsz létre.",
     "validation_failed": "Ellenőrizd a megjelölt mezőket.",
-    "quick_add_needs_title": "A feladatnak kell cím is a dátumon, projekten, személyen vagy prioritáson túl."
+    "quick_add_needs_title": "A feladatnak kell cím is a dátumon, projekten, személyen vagy prioritáson túl.",
+    "rich_text_invalid": "Ez a szöveg nem menthető: írj bele valamit, és csak a szerkesztő formázásait használd."
   },
   "shell": {
     "switcher": {
@@ -317,7 +318,8 @@
       "dateAt": "{date}, {time}",
       "todayAt": "Ma · {date}, {time}",
       "movedTo": "Áthelyezve ide: {section}"
-    }
+    },
+    "commentCount": "{count, plural, one {# komment} other {# komment}}"
   },
   "realtime": {
     "changed": "{name} {field, select, title {módosította a címet} assignee {módosította a felelőst} due {módosította a határidőt} start {módosította a kezdést} priority {módosította a prioritást} status {módosította az állapotot} other {módosította a taskot}}",
@@ -347,5 +349,87 @@
     "notSaved": "A módosításod nem mentődött el: {what}.",
     "signInAgain": "Jelentkezz be újra, hogy a várakozó módosításaid elmenjenek.",
     "notYet": "Ez a task akkor mentődik el, amikor újra online leszel."
+  },
+  "collab": {
+    "timeline": "Kommentek és aktivitás",
+    "tabs": {
+      "comments": "{count, plural, =0 {Kommentek} other {Kommentek · #}}",
+      "all": "Minden aktivitás"
+    },
+    "older": "Korábbiak",
+    "empty": "Itt még nem történt semmi.",
+    "emptyComments": "Még nincs komment. Kezdd el lent a beszélgetést.",
+    "comment": {
+      "edit": "Szerkesztés",
+      "pin": "Kitűzés felülre",
+      "unpin": "Kitűzés levétele",
+      "delete": "Törlés",
+      "pinned": "Kitűzve",
+      "edited": "szerkesztve",
+      "deletedText": "Ezt a kommentet törölték.",
+      "actions": "Komment műveletei",
+      "editLabel": "Komment szerkesztése",
+      "cancel": "Mégse",
+      "save": "Mentés"
+    },
+    "reaction": {
+      "toggle": "{emoji} reakció, {count}",
+      "add": "Reakció hozzáadása",
+      "react": "Reakció: {emoji}"
+    },
+    "composer": {
+      "placeholder": "Írj kommentet… @ jellel említhetsz valakit",
+      "label": "Új komment",
+      "send": "Küldés"
+    },
+    "editor": {
+      "tools": "Formázás",
+      "bold": "Félkövér",
+      "list": "Felsorolás",
+      "checklist": "Ellenőrzőlista",
+      "code": "Kód",
+      "link": "Link",
+      "mention": "Valaki említése",
+      "linkPrompt": "Link címe (https://…)"
+    },
+    "mention": {
+      "label": "Említhető emberek",
+      "people": "Emberek ebben a workspace-ben",
+      "none": "Nincs ilyen nevű ember"
+    },
+    "toast": {
+      "loadFailed": "Nem sikerült betölteni a kommenteket.",
+      "conflict": "Ezt a kommentet közben máshol módosították. A legfrissebb változatot látod.",
+      "deleted": "Komment törölve"
+    },
+    "description": {
+      "label": "Leírás",
+      "placeholder": "Leírás hozzáadása…",
+      "edit": "Leírás szerkesztése",
+      "empty": "Még nincs leírás."
+    },
+    "activity": {
+      "created": "{name} létrehozta a taskot",
+      "moved": "{name} áthelyezte a taskot",
+      "deleted": "{name} törölte a taskot",
+      "restored": "{name} visszaállította a taskot",
+      "project_added": "{name} hozzáadta a taskot egy projekthez",
+      "project_removed": "{name} kivette a taskot egy projektből",
+      "changed": "{name} módosította a taskot",
+      "title": "{name} átnevezte erre: „{to}”",
+      "assigned": "{name} kiosztotta neki: {to}",
+      "unassigned": "{name} levette a felelőst",
+      "dueSet": "{name} beállította a határidőt: {to}",
+      "dueChanged": "{name} módosította a határidőt: {from} → {to}",
+      "dueRemoved": "{name} törölte a határidőt",
+      "startSet": "{name} beállította a kezdést: {to}",
+      "startChanged": "{name} módosította a kezdést: {from} → {to}",
+      "startRemoved": "{name} törölte a kezdést",
+      "priority": "{name} a prioritást erre állította: {to}",
+      "completed": "{name} késznek jelölte a taskot",
+      "reopened": "{name} újranyitotta a taskot",
+      "description": "{name} szerkesztette a leírást"
+    },
+    "at": "{time}"
   }
 }

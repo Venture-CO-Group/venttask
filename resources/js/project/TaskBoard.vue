@@ -235,6 +235,9 @@ defineExpose({ focusTask, scroller: board })
               <span v-if="item.task.subtasks.total > 0" class="card__sub" :title="t('project.subtasks', { done: item.task.subtasks.done, total: item.task.subtasks.total })">
                 <VtIcon name="branch" :size="12" /><span aria-hidden="true">{{ item.task.subtasks.done }}/{{ item.task.subtasks.total }}</span>
               </span>
+              <span v-if="(item.task.comments ?? 0) > 0" class="card__sub" :title="t('project.commentCount', { count: item.task.comments ?? 0 })">
+                <VtIcon name="message" :size="12" /><span aria-hidden="true">{{ item.task.comments }}</span><span class="sr">{{ t('project.commentCount', { count: item.task.comments ?? 0 }) }}</span>
+              </span>
               <span class="column__spacer" />
               <PriorityCell :priority="item.task.priority" :task-title="item.task.title" :disabled="!canEdit" @change="(p: Priority) => emit('update', item.task.id, { priority: p })" />
               <AssigneeCell :assignee="item.task.assignee_sub" :members="members" :task-title="item.task.title" :disabled="!canEdit" @change="(sub) => emit('update', item.task.id, { assignee_sub: sub })" />

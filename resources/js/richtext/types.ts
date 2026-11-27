@@ -1,0 +1,32 @@
+/**
+ * Allowlisted Tiptap JSON (App\Modules\Platform\Domain\RichText): the only nodes and marks the
+ * server keeps, so the only ones the client draws.
+ */
+export interface RichMark {
+  type: 'bold' | 'italic' | 'strike' | 'code' | 'link'
+  attrs?: { href?: string }
+}
+
+export interface RichNode {
+  type: 'doc' | 'paragraph' | 'text' | 'hardBreak' | 'bulletList' | 'orderedList' | 'listItem' | 'taskList' | 'taskItem' | 'codeBlock' | 'blockquote' | 'mention'
+  text?: string
+  marks?: RichMark[]
+  attrs?: { start?: number; checked?: boolean; id?: string; label?: string }
+  content?: RichNode[]
+}
+
+export interface RichDoc extends RichNode {
+  type: 'doc'
+}
+
+/** A link is drawn only for web and mail addresses — the same rule as the server. */
+export const safeHref = (href: unknown): string | null =>
+  typeof href === 'string' && /^(https?:\/\/|mailto:)[^\s<>"\u0000-\u001f]+$/i.test(href) ? href : null
+
+/** Whether a document says anything at all (words or a mention). */
+export function hasContent(node: RichNode | null | undefined): boolean {
+  if (!node) return false
+  if (node.type === 'mention') return true
+  if (node.type === 'text') return (node.text ?? '').trim() !== ''
+  return (node.content ?? []).some(hasContent)
+}

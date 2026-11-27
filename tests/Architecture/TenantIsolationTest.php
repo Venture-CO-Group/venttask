@@ -3,11 +3,13 @@
 declare(strict_types=1);
 
 use App\Modules\Accounts\Domain\Models\UserProfile;
+use App\Modules\Collaboration\Application\Actions\Comments;
 use App\Modules\Platform\Domain\Contracts\Undoable;
 use App\Modules\Platform\Domain\Contracts\UndoTokens;
 use App\Modules\Projects\Application\Actions\CreateProject;
 use App\Modules\Projects\Application\Actions\SaveViewPreferences;
 use App\Modules\Tasks\Application\Actions\PlanMyDay;
+use App\Modules\Tasks\Application\Actions\UpdateTask;
 use App\Modules\Tenancy\Application\Queries\WorkspaceContextResolver;
 use App\Modules\Tenancy\Domain\BelongsToWorkspace;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceAware;
@@ -82,6 +84,12 @@ beforeEach(function () {
         app(SaveViewPreferences::class)->handle(app(WorkspaceContext::class), $project->id, ['group' => 'section']);
         $task = DB::table('tasks')->where('workspace_id', $this->b['id'])->value('id');
         app(PlanMyDay::class)->plan(app(WorkspaceContext::class), (string) $task);
+        // comments, mentions, comment_reactions (activities: written by the template's task writes).
+        $comment = app(Comments::class)->post(app(WorkspaceContext::class), (string) $task, [
+            'type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'mention', 'attrs' => ['id' => $this->other, 'label' => 'Other']]]]],
+        ]);
+        app(Comments::class)->react(app(WorkspaceContext::class), $comment, '👍', true);
+        app(UpdateTask::class)->handle(app(WorkspaceContext::class), (string) $task, (int) DB::table('tasks')->where('id', $task)->value('version'), ['title' => 'Renamed']);
     });
 });
 

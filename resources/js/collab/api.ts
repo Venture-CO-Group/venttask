@@ -1,0 +1,59 @@
+import { idempotencyKey, requestJson } from '@/http'
+import type { RichDoc } from '@/richtext/types'
+
+/** M2.1: comments and the task timeline (spec 8.2). */
+export interface Person {
+  sub: string
+  name: string
+}
+
+export interface CommentItem {
+  type: 'comment'
+  id: string
+  author: Person
+  body: RichDoc | null
+  deleted: boolean
+  edited: boolean
+  pinned: boolean
+  version: number
+  created_at: string
+  reactions: { emoji: string; count: number; mine: boolean }[]
+  can: { edit: boolean; delete: boolean; pin: boolean; react: boolean }
+}
+
+export interface ActivityItem {
+  type: 'activity'
+  id: string
+  actor: Person
+  kind: string
+  before: Record<string, unknown> | null
+  after: Record<string, unknown> | null
+  description: boolean
+  people: Record<string, string>
+  created_at: string
+}
+
+export type TimelineItem = CommentItem | ActivityItem
+
+export interface Timeline {
+  pinned: CommentItem[]
+  items: TimelineItem[]
+  next_cursor: string | null
+  comment_count: number
+}
+
+export const EMOJI = ['👍', '❤️', '🎉', '😄', '👀', '✅', '🙏', '🚀'] as const
+
+export function collabApi(slug: string) {
+  const base = `/api/v1/w/${encodeURIComponent(slug)}`
+  return {
+    timeline: (taskId: string, filter: 'all' | 'comments', cursor?: string | null) =>
+      requestJson<Timeline>('GET', `${base}/tasks/${taskId}/timeline?filter=${filter}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`),
+    post: (taskId: string, body: RichDoc) => requestJson<{ data: { id: string } }>('POST', `${base}/tasks/${taskId}/comments`, { body }, idempotencyKey()),
+    edit: (id: string, version: number, body: RichDoc) => requestJson<{ data: { id: string; version: number } }>('PATCH', `${base}/comments/${id}`, { body }, { 'If-Match': `"${version}"` }),
+    remove: (id: string) => requestJson<{ undo_token: string }>('DELETE', `${base}/comments/${id}`),
+    pin: (id: string, on: boolean) => requestJson(on ? 'PUT' : 'DELETE', `${base}/comments/${id}/pin`),
+    react: (id: string, emoji: string, on: boolean) => requestJson(on ? 'PUT' : 'DELETE', `${base}/comments/${id}/reactions`, { emoji }),
+  }
+}
+export type CollabApi = ReturnType<typeof collabApi>

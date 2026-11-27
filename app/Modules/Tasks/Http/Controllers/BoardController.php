@@ -26,6 +26,7 @@ final class BoardController
                 'section_id' => $t->getAttribute('board_section_id'),
                 'position' => $t->getAttribute('board_position'),
                 'subtasks' => ['total' => (int) $t->getAttribute('subtasks_total'), 'done' => (int) $t->getAttribute('subtasks_done')],
+                'comments' => (int) $t->getAttribute('comment_count'),
             ], $result['tasks']),
             'next_cursor' => $result['next_cursor'],
         ]);

@@ -25,6 +25,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $completed_by
  * @property string $created_by
  * @property int $version
+ * @property array<string, mixed>|null $description allowlisted Tiptap JSON (RichText)
+ * @property string|null $description_text
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
@@ -44,5 +46,6 @@ final class Task extends Model
         'due_at' => 'datetime',
         'completed_at' => 'datetime',
         'version' => 'integer',
+        'description' => 'array',
     ];
 }

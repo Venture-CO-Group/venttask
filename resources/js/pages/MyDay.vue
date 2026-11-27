@@ -317,6 +317,7 @@ const panelApi = computed(() => projectApi(openSlug.value))
       v-if="open"
       :key="open.id"
       :task-id="open.id"
+      :slug="openSlug"
       :api="panelApi"
       :me="me"
       :members="members"

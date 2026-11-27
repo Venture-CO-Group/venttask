@@ -90,7 +90,8 @@
   "errors": {
     "workspace_limit_reached": "Du kannst höchstens {max} kostenlose Workspaces erstellen.",
     "validation_failed": "Bitte prüfe die markierten Felder.",
-    "quick_add_needs_title": "Die Aufgabe braucht neben Datum, Projekt, Person oder Priorität auch einen Titel."
+    "quick_add_needs_title": "Die Aufgabe braucht neben Datum, Projekt, Person oder Priorität auch einen Titel.",
+    "rich_text_invalid": "Dieser Text kann nicht gespeichert werden: schreib etwas und nutze nur die Formatierung des Editors."
   },
   "shell": {
     "switcher": {
@@ -317,7 +318,8 @@
       "dateAt": "{date} um {time}",
       "todayAt": "Heute · {date} um {time}",
       "movedTo": "Nach {section} verschoben"
-    }
+    },
+    "commentCount": "{count, plural, one {# Kommentar} other {# Kommentare}}"
   },
   "realtime": {
     "changed": "{name} hat {field, select, title {den Titel} assignee {die zuständige Person} due {das Fälligkeitsdatum} start {das Startdatum} priority {die Priorität} status {den Status} other {die Aufgabe}} geändert",
@@ -347,5 +349,87 @@
     "notSaved": "Deine Änderung wurde nicht gespeichert: {what}.",
     "signInAgain": "Melde dich erneut an, um deine wartenden Änderungen zu senden.",
     "notYet": "Diese Aufgabe wird gespeichert, sobald du wieder online bist."
+  },
+  "collab": {
+    "timeline": "Kommentare und Aktivität",
+    "tabs": {
+      "comments": "{count, plural, =0 {Kommentare} other {Kommentare · #}}",
+      "all": "Alle Aktivitäten"
+    },
+    "older": "Ältere anzeigen",
+    "empty": "Hier ist noch nichts passiert.",
+    "emptyComments": "Noch keine Kommentare. Beginne unten das Gespräch.",
+    "comment": {
+      "edit": "Bearbeiten",
+      "pin": "Oben anheften",
+      "unpin": "Lösen",
+      "delete": "Löschen",
+      "pinned": "Angeheftet",
+      "edited": "bearbeitet",
+      "deletedText": "Dieser Kommentar wurde gelöscht.",
+      "actions": "Kommentaraktionen",
+      "editLabel": "Kommentar bearbeiten",
+      "cancel": "Abbrechen",
+      "save": "Speichern"
+    },
+    "reaction": {
+      "toggle": "Reaktion {emoji}, {count}",
+      "add": "Reaktion hinzufügen",
+      "react": "Mit {emoji} reagieren"
+    },
+    "composer": {
+      "placeholder": "Kommentar schreiben… mit @ jemanden erwähnen",
+      "label": "Neuer Kommentar",
+      "send": "Senden"
+    },
+    "editor": {
+      "tools": "Formatierung",
+      "bold": "Fett",
+      "list": "Aufzählung",
+      "checklist": "Checkliste",
+      "code": "Code",
+      "link": "Link",
+      "mention": "Jemanden erwähnen",
+      "linkPrompt": "Linkadresse (https://…)"
+    },
+    "mention": {
+      "label": "Personen zum Erwähnen",
+      "people": "Personen in diesem Arbeitsbereich",
+      "none": "Niemand mit diesem Namen"
+    },
+    "toast": {
+      "loadFailed": "Die Kommentare konnten nicht geladen werden.",
+      "conflict": "Dieser Kommentar wurde anderswo geändert. Du siehst die neueste Version.",
+      "deleted": "Kommentar gelöscht"
+    },
+    "description": {
+      "label": "Beschreibung",
+      "placeholder": "Beschreibung hinzufügen…",
+      "edit": "Beschreibung bearbeiten",
+      "empty": "Noch keine Beschreibung."
+    },
+    "activity": {
+      "created": "{name} hat diese Aufgabe erstellt",
+      "moved": "{name} hat diese Aufgabe verschoben",
+      "deleted": "{name} hat diese Aufgabe gelöscht",
+      "restored": "{name} hat diese Aufgabe wiederhergestellt",
+      "project_added": "{name} hat diese Aufgabe einem Projekt hinzugefügt",
+      "project_removed": "{name} hat diese Aufgabe aus einem Projekt entfernt",
+      "changed": "{name} hat diese Aufgabe geändert",
+      "title": "{name} hat sie in „{to}“ umbenannt",
+      "assigned": "{name} hat sie {to} zugewiesen",
+      "unassigned": "{name} hat die Zuständigkeit entfernt",
+      "dueSet": "{name} hat das Fälligkeitsdatum auf {to} gesetzt",
+      "dueChanged": "{name} hat das Fälligkeitsdatum von {from} auf {to} geändert",
+      "dueRemoved": "{name} hat das Fälligkeitsdatum entfernt",
+      "startSet": "{name} hat das Startdatum auf {to} gesetzt",
+      "startChanged": "{name} hat das Startdatum von {from} auf {to} geändert",
+      "startRemoved": "{name} hat das Startdatum entfernt",
+      "priority": "{name} hat die Priorität auf {to} gesetzt",
+      "completed": "{name} hat diese Aufgabe erledigt",
+      "reopened": "{name} hat diese Aufgabe wieder geöffnet",
+      "description": "{name} hat die Beschreibung bearbeitet"
+    },
+    "at": "{time}"
   }
 }

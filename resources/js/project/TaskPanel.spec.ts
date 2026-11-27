@@ -29,7 +29,7 @@ function render(api: Partial<ProjectApi> = {}) {
   const w = mount(TaskPanel, {
     attachTo: document.body,
     props: {
-      taskId: 'T', api: full, me: 'me', members: [{ sub: 'me', name: 'Tamás Vezér', role: 'owner' }], projectId: 'P1',
+      taskId: 'T', slug: 'alpha', api: full, me: 'me', members: [{ sub: 'me', name: 'Tamás Vezér', role: 'owner' }], projectId: 'P1',
       sections: [{ id: 'S1', name: 'In progress', position: 'a', is_done_column: false, wip_limit: null }, { id: 'S2', name: 'Done', position: 'b', is_done_column: true, wip_limit: null }],
       projects: [{ id: 'P1', name: 'Website relaunch' }, { id: 'P2', name: 'Marketing Q4' }],
       today: '2026-11-26', locale: 'en', weekStart: 1, timeZone: 'UTC',

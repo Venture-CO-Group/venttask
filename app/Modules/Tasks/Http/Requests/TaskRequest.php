@@ -26,6 +26,8 @@ final class TaskRequest extends FormRequest
             'due_on' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'prohibits:due_at'],
             // A timed due date carries its offset; it is stored in UTC.
             'due_at' => ['sometimes', 'nullable', 'date_format:Y-m-d\TH:i:sP,Y-m-d\TH:i:s\Z'],
+            // Tiptap JSON; checked in depth against the allowlist (RichText) by the action.
+            'description' => ['sometimes', 'nullable', 'array'],
             ...($create ? [
                 'project_id' => ['sometimes', 'nullable', 'string', self::ULID, 'prohibits:parent_id'],
                 'section_id' => ['sometimes', 'nullable', 'string', self::ULID],

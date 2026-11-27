@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tasks\Application\Actions;
 
 use App\Modules\Platform\Domain\Forbidden;
+use App\Modules\Platform\Domain\RichText;
 use App\Modules\Platform\Domain\VersionConflict;
 use App\Modules\Tasks\Application\Queries\TaskAccess;
 use App\Modules\Tasks\Application\Queries\TaskView;
@@ -42,6 +43,16 @@ final class UpdateTask
 
             $before = TaskView::fields($task);
             $task->fill(array_intersect_key($changes, array_flip(self::FIELDS)));
+            $describe = array_key_exists('description', $changes);
+            if ($describe) {
+                // Allowlisted Tiptap JSON (RichText); an empty description is no description.
+                $clean = is_array($changes['description']) ? RichText::clean($changes['description'], null, true) : null;
+                if ($clean !== null && $clean->text === '' && $clean->mentions === []) {
+                    $clean = null;
+                }
+                $task->description = $clean?->document;
+                $task->description_text = $clean?->text;
+            }
             // One kind of due date at a time: setting one clears the other.
             if (array_key_exists('due_on', $changes) && $changes['due_on'] !== null) {
                 $task->due_at = null;
@@ -64,7 +75,14 @@ final class UpdateTask
 
             $after = TaskView::fields($task);
             $changed = array_diff(array_keys(array_diff_assoc(array_map('json_encode', $after), array_map('json_encode', $before))), ['version', 'updated_at']);
-            $this->writes->record($context, 'updated', $task->id, array_intersect_key($before, array_flip($changed)), array_intersect_key($after, array_flip($changed)));
+            $beforeLine = array_intersect_key($before, array_flip($changed));
+            $afterLine = array_intersect_key($after, array_flip($changed));
+            if ($describe) {
+                // The timeline says the description changed; its content stays out of audit and activity.
+                $beforeLine['description'] = true;
+                $afterLine['description'] = true;
+            }
+            $this->writes->record($context, 'updated', $task->id, $beforeLine, $afterLine);
 
             return $task;
         });

@@ -25,6 +25,7 @@ export interface BoardTask {
   section_id: string | null
   position: string
   subtasks: { total: number; done: number }
+  comments?: number
 }
 
 export interface Member {

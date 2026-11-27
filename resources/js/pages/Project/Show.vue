@@ -43,7 +43,7 @@ const members = ref<Member[]>([])
 
 // ---- realtime (ADR-0012): others' changes within a second; who else is here --------------------
 const channel = `project.${props.workspace.id}.${props.project.id}`
-const panelRef = ref<{ remote: (change: { id: string; actor: string }) => void }>()
+const panelRef = ref<{ remote: (change: { id: string; actor: string; change?: string }) => void }>()
 onChanges(channel, (change) => {
   void board.remote(change)
   if (change.type === 'task') panelRef.value?.remote(change)
@@ -433,6 +433,7 @@ function newTask() {
       v-if="openTask"
       ref="panelRef"
       :viewers="viewers"
+      :slug="workspace.slug"
       :key="openTask"
       :task-id="openTask"
       :api="api"
