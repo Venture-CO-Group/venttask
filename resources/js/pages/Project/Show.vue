@@ -12,6 +12,7 @@ import { inboxApi } from '@/inbox/api'
 import AppShell from '@/layouts/AppShell.vue'
 import TaskList from '@/project/TaskList.vue'
 import TaskBoard from '@/project/TaskBoard.vue'
+import TaskCalendar from '@/project/TaskCalendar.vue'
 import BulkBar from '@/project/BulkBar.vue'
 import TaskPanel from '@/project/TaskPanel.vue'
 import { projectSettingsApi } from '@/project/settingsApi'
@@ -29,7 +30,7 @@ import type { ShellProps, WorkspaceItem } from '@/shell'
  * from /api/v1; every change is optimistic (useProjectBoard). Filter / sort / group / collapsed
  * sections / board scroll are saved per person and per project.
  */
-const props = defineProps<{ workspace: WorkspaceItem; project: ProjectSummary; view: 'list' | 'board'; projectAdmin?: boolean }>()
+const props = defineProps<{ workspace: WorkspaceItem; project: ProjectSummary; view: 'list' | 'board' | 'calendar'; projectAdmin?: boolean; calendarEnabled?: boolean }>()
 const { t, locale: displayLocale } = useI18n()
 const { toast } = useToast()
 const undo = useUndo()
@@ -452,7 +453,8 @@ function newTask() {
       <nav class="tabs" :aria-label="t('project.views.label')">
         <Link :href="`/w/${workspace.slug}/p/${project.id}`" class="tab" :aria-current="view === 'list' ? 'page' : undefined">{{ t('project.views.list') }}</Link>
         <Link :href="`/w/${workspace.slug}/p/${project.id}/board`" class="tab" :aria-current="view === 'board' ? 'page' : undefined">{{ t('project.views.board') }}</Link>
-        <span class="tab is-unavailable" aria-disabled="true" :title="t('shell.nav.notYet')">{{ t('project.views.calendar') }}</span>
+        <Link v-if="calendarEnabled !== false" :href="`/w/${workspace.slug}/p/${project.id}/calendar`" class="tab" :aria-current="view === 'calendar' ? 'page' : undefined">{{ t('project.views.calendar') }}</Link>
+        <span v-else class="tab is-unavailable" aria-disabled="true" :title="t('calendar.notInPlan')">{{ t('project.views.calendar') }}</span>
       </nav>
       <div class="tools">
         <VtChip :selected="!!filter.mine" @update:selected="(v) => setFilter({ mine: v })">{{ t('project.chips.mine') }}</VtChip>
@@ -525,6 +527,18 @@ function newTask() {
       @create="createIn"
       @move-key="moveKey"
       @open="showTask"
+    />
+    <TaskCalendar
+      v-else-if="view === 'calendar'"
+      :tasks="visibleTasks"
+      :today="today"
+      :locale="locale"
+      :week-start="weekStart"
+      :time-zone="timeZone"
+      :can-edit="editable"
+      @open="showTask"
+      @update="(id, changes) => board.update(id, changes)"
+      @create="(day, title) => board.create(board.sections.value[0]?.id ?? null, title, { due_on: day })"
     />
     <TaskBoard
       v-else

@@ -57,7 +57,7 @@ function save(changes: Partial<ProjectSummary> & { archived?: boolean }): Promis
   })
   return queue
 }
-const views = computed(() => ['list', 'board'].map((v) => ({ value: v, label: t(`project.views.${v}`) })))
+const views = computed(() => ['list', 'board', 'calendar'].map((v) => ({ value: v, label: t(`project.views.${v}`) })))
 const visibilities = computed(() => ['workspace', 'private'].map((v) => ({ value: v, label: t(`projectSettings.visibility.${v}`, { workspace: props.workspace.name }) })))
 const joinRoles = computed(() => ['editor', 'commenter', 'viewer'].map((r) => ({ value: r, label: t(`members.projectRole.${r}`) })))
 const projectRoles = computed(() => ['admin', 'editor', 'commenter', 'viewer'].map((r) => ({ value: r, label: t(`members.projectRole.${r}`) })))

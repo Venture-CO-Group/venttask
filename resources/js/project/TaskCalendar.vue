@@ -1,0 +1,386 @@
+<script setup lang="ts">
+import { computed, nextTick, ref } from 'vue'
+import { VtButton, VtIcon, VtSegmented } from '@venture-co-group/ui'
+import { useI18n } from '@/i18n'
+import { addDaysIso } from './dates'
+import { byDay, daysOf, dueDay, moveTo, shift } from './calendar'
+import type { BoardTask } from './types'
+
+/**
+ * Calendar view (spec 7.4, Figma 113:4120 / 113:4567): a month or a week by due date; a task with
+ * a start date is a bar; drag a task to another day (or move it with the keyboard: arrows with
+ * ⌘ / Ctrl); click an empty day to add a task there; tasks without a date wait in the
+ * Unscheduled drawer and can be dragged onto a day.
+ */
+const props = defineProps<{
+  tasks: BoardTask[]
+  today: string
+  locale: string
+  weekStart: number
+  timeZone?: string
+  canEdit: boolean
+}>()
+const emit = defineEmits<{ open: [id: string]; update: [id: string, changes: Record<string, unknown>]; create: [day: string, title: string] }>()
+const { t } = useI18n()
+/** Focus the day's inline field as it appears. */
+const vFocus = { mounted: (el: HTMLElement) => el.focus() }
+
+const mode = ref<'month' | 'week'>('month')
+const cursor = ref(props.today)
+const drawer = ref(false)
+const adding = ref<string | null>(null)
+const draft = ref('')
+const dragging = ref<string | null>(null)
+const over = ref<string | null>(null)
+const live = ref('')
+
+const days = computed(() => daysOf(mode.value, cursor.value, props.weekStart))
+const map = computed(() => byDay(props.tasks, days.value, props.timeZone))
+const unscheduled = computed(() => props.tasks.filter((task) => dueDay(task, props.timeZone) === null && !task.completed))
+const modes = computed(() => [{ value: 'month', label: t('calendar.month') }, { value: 'week', label: t('calendar.week') }])
+
+const fmt = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(props.locale, { ...options, timeZone: 'UTC' })
+const at = (iso: string) => new Date(`${iso}T00:00:00Z`)
+const title = computed(() =>
+  mode.value === 'month'
+    ? fmt({ month: 'long', year: 'numeric' }).format(at(cursor.value))
+    : fmt({ month: 'short', day: 'numeric', year: 'numeric' }).formatRange(at(days.value[0]!), at(days.value[6]!)),
+)
+const weekdays = computed(() => days.value.slice(0, 7).map((d) => fmt({ weekday: 'short' }).format(at(d))))
+const dayNumber = (iso: string) => (iso.slice(8) === '01' && mode.value === 'month' ? fmt({ month: 'short', day: 'numeric' }).format(at(iso)) : String(Number(iso.slice(8))))
+const longDay = (iso: string) => fmt({ weekday: 'long', month: 'long', day: 'numeric' }).format(at(iso))
+const outside = (iso: string) => mode.value === 'month' && iso.slice(0, 7) !== cursor.value.slice(0, 7)
+const LIMIT = 3
+const shown = (day: string) => (mode.value === 'month' ? (map.value[day] ?? []).slice(0, LIMIT) : (map.value[day] ?? []))
+const hidden = (day: string) => (mode.value === 'month' ? Math.max(0, (map.value[day] ?? []).length - LIMIT) : 0)
+
+function move(task: BoardTask, day: string) {
+  if (!props.canEdit || dueDay(task, props.timeZone) === day) return
+  emit('update', task.id, moveTo(task, day, props.timeZone))
+  live.value = t('calendar.moved', { title: task.title, day: longDay(day) })
+}
+// ---- drag and drop (pointer) -------------------------------------------------------------------
+function onDragStart(event: DragEvent, task: BoardTask) {
+  if (!props.canEdit) return event.preventDefault()
+  dragging.value = task.id
+  event.dataTransfer?.setData('text/plain', task.id)
+  if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move'
+}
+function onDrop(day: string) {
+  const task = props.tasks.find((x) => x.id === dragging.value)
+  dragging.value = null
+  over.value = null
+  if (task) move(task, day)
+}
+// ---- the same with the keyboard (⌘ / Ctrl + arrows: a day or a week) ---------------------------
+async function onKey(event: KeyboardEvent, task: BoardTask) {
+  if (event.key === 'Enter') return emit('open', task.id)
+  const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[event.key]
+  const from = dueDay(task, props.timeZone)
+  if (!step || !(event.metaKey || event.ctrlKey) || !from) return
+  event.preventDefault()
+  const day = addDaysIso(from, step)
+  move(task, day)
+  if (!days.value.includes(day)) cursor.value = day
+  await nextTick()
+  document.querySelector<HTMLElement>(`[data-cal-task="${task.id}"]`)?.focus()
+}
+
+function startAdding(day: string) {
+  if (!props.canEdit) return
+  adding.value = day
+  draft.value = ''
+}
+function commit() {
+  const value = draft.value.trim()
+  if (adding.value && value !== '') emit('create', adding.value, value)
+  adding.value = null
+}
+</script>
+
+<template>
+  <section class="cal" :aria-label="t('calendar.label')">
+    <header class="cal__bar">
+      <h3 class="cal__title" aria-live="polite">{{ title }}</h3>
+      <button type="button" class="cal__nav" :aria-label="t(mode === 'month' ? 'calendar.prevMonth' : 'calendar.prevWeek')" @click="cursor = shift(mode, cursor, -1)"><VtIcon name="chevron-right" :size="16" class="cal__back" /></button>
+      <button type="button" class="cal__nav" :aria-label="t(mode === 'month' ? 'calendar.nextMonth' : 'calendar.nextWeek')" @click="cursor = shift(mode, cursor, 1)"><VtIcon name="chevron-right" :size="16" /></button>
+      <VtButton variant="secondary" size="sm" @click="cursor = today">{{ t('calendar.today') }}</VtButton>
+      <span class="cal__spacer" />
+      <VtSegmented v-model="mode" :options="modes" :label="t('calendar.mode')" />
+      <button type="button" class="cal__drawer-toggle" :aria-expanded="drawer" @click="drawer = !drawer"><VtIcon name="inbox" :size="16" />{{ t('calendar.unscheduled', { count: unscheduled.length }) }}</button>
+    </header>
+
+    <div class="cal__body" :class="{ 'has-drawer': drawer }">
+      <div class="cal__grid" :class="`cal__grid--${mode}`" role="grid" :aria-label="title">
+        <div class="cal__weekdays" role="row">
+          <span v-for="(name, i) in weekdays" :key="i" role="columnheader" class="cal__weekday">{{ name }}<template v-if="mode === 'week'"> {{ Number(days[i]!.slice(8)) }}</template></span>
+        </div>
+        <div class="cal__days">
+          <div
+            v-for="day in days"
+            :key="day"
+            role="gridcell"
+            class="cal__day"
+            :class="{ 'is-today': day === today, 'is-outside': outside(day), 'is-over': over === day }"
+            :aria-label="longDay(day)"
+            :data-day="day"
+            @dragover.prevent="over = day"
+            @dragleave="over === day && (over = null)"
+            @drop.prevent="onDrop(day)"
+            @click.self="startAdding(day)"
+          >
+            <span v-if="mode === 'month'" class="cal__num" :aria-current="day === today ? 'date' : undefined" @click="startAdding(day)">{{ dayNumber(day) }}</span>
+            <button
+              v-for="task in shown(day)"
+              :key="task.id"
+              type="button"
+              class="cal__task"
+              :class="{ 'is-done': task.completed, 'is-bar': !!task.start_on, 'is-dragging': dragging === task.id }"
+              :draggable="canEdit"
+              :data-cal-task="task.id"
+              :aria-keyshortcuts="canEdit ? 'Meta+ArrowLeft Meta+ArrowRight Control+ArrowLeft Control+ArrowRight' : undefined"
+              @dragstart="onDragStart($event, task)"
+              @dragend="dragging = null; over = null"
+              @click="emit('open', task.id)"
+              @keydown="onKey($event, task)"
+            >{{ task.title }}</button>
+            <button v-if="hidden(day) > 0" type="button" class="cal__more" @click="mode = 'week'; cursor = day">{{ t('calendar.more', { count: hidden(day) }) }}</button>
+            <input
+              v-if="adding === day"
+              v-model="draft"
+              v-focus
+              class="cal__input"
+              type="text"
+              :placeholder="t('calendar.newTask')"
+              :aria-label="t('calendar.newTaskOn', { day: longDay(day) })"
+              @keydown.enter.prevent="commit"
+              @keydown.esc.stop.prevent="adding = null"
+              @blur="commit"
+            />
+          </div>
+        </div>
+      </div>
+
+      <aside v-if="drawer" class="cal__drawer" :aria-label="t('calendar.unscheduledTitle')">
+        <header class="cal__drawer-head">
+          <h4 class="cal__drawer-title">{{ t('calendar.unscheduledTitle') }}</h4>
+          <button type="button" class="cal__nav" :aria-label="t('shell.dismiss')" @click="drawer = false"><VtIcon name="x" :size="14" /></button>
+        </header>
+        <p class="cal__hint">{{ t('calendar.unscheduledHint') }}</p>
+        <button
+          v-for="task in unscheduled"
+          :key="task.id"
+          type="button"
+          class="cal__task cal__task--loose"
+          :draggable="canEdit"
+          @dragstart="onDragStart($event, task)"
+          @dragend="dragging = null; over = null"
+          @click="emit('open', task.id)"
+        >{{ task.title }}</button>
+        <p v-if="unscheduled.length === 0" class="cal__hint">{{ t('calendar.unscheduledNone') }}</p>
+      </aside>
+    </div>
+    <p class="cal__sr" aria-live="polite">{{ live }}</p>
+  </section>
+</template>
+
+<style scoped>
+.cal {
+  display: grid;
+  gap: var(--vt-space-3);
+}
+.cal__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--vt-space-2);
+}
+.cal__title {
+  margin: 0;
+  font: var(--vt-type-heading-h3);
+}
+.cal__spacer {
+  flex: 1;
+}
+.cal__nav,
+.cal__drawer-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vt-space-2);
+  padding: var(--vt-space-2);
+  border: 1px solid var(--vt-border-subtle);
+  border-radius: var(--vt-radius-md);
+  background: var(--vt-surface-1);
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-body-s-medium);
+  cursor: pointer;
+}
+.cal__back {
+  transform: rotate(180deg);
+}
+.cal__body {
+  display: grid;
+  gap: var(--vt-space-3);
+}
+.cal__body.has-drawer {
+  grid-template-columns: minmax(0, 1fr) calc(var(--vt-space-14) * 4.5);
+}
+.cal__grid {
+  overflow: hidden;
+  border: 1px solid var(--vt-border-subtle);
+  border-radius: var(--vt-radius-lg);
+  background: var(--vt-surface-1);
+}
+.cal__weekdays,
+.cal__days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.cal__weekday {
+  padding: var(--vt-space-2) var(--vt-space-3);
+  border-bottom: 1px solid var(--vt-border-subtle);
+  color: var(--vt-text-tertiary);
+  font: var(--vt-type-overline);
+  text-transform: uppercase;
+}
+.cal__day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vt-space-1);
+  min-width: 0;
+  min-height: calc(var(--vt-space-14) * 1.75);
+  padding: var(--vt-space-2);
+  border-right: 1px solid var(--vt-border-subtle);
+  border-bottom: 1px solid var(--vt-border-subtle);
+}
+.cal__grid--week .cal__day {
+  min-height: calc(var(--vt-space-14) * 7);
+}
+.cal__day:nth-child(7n) {
+  border-right: 0;
+}
+.cal__day.is-outside .cal__num {
+  color: var(--vt-text-tertiary);
+}
+.cal__day.is-today {
+  background: var(--vt-accent-soft);
+}
+.cal__day.is-over {
+  outline: 1px dashed var(--vt-accent);
+  outline-offset: -2px;
+}
+.cal__num {
+  align-self: flex-start;
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-caption);
+  cursor: default;
+}
+.cal__num[aria-current='date'] {
+  padding: 0 var(--vt-space-2);
+  border-radius: var(--vt-radius-full);
+  background: var(--vt-accent);
+  color: var(--vt-text-on-accent);
+}
+.cal__task {
+  overflow: hidden;
+  padding: var(--vt-space-1) var(--vt-space-2);
+  border: 0;
+  border-radius: var(--vt-radius-sm);
+  background: var(--vt-surface-3);
+  color: var(--vt-text-primary);
+  font: var(--vt-type-caption);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.cal__grid--week .cal__task,
+.cal__task--loose {
+  padding: var(--vt-space-2);
+  white-space: normal;
+}
+.cal__task.is-bar {
+  border-left: 2px solid var(--vt-accent);
+}
+.cal__task.is-done {
+  color: var(--vt-text-tertiary);
+  text-decoration: line-through;
+}
+.cal__task.is-dragging {
+  opacity: 0.4;
+}
+.cal__more {
+  padding: 0 var(--vt-space-2);
+  border: 0;
+  background: none;
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-caption);
+  text-align: left;
+  cursor: pointer;
+}
+.cal__input {
+  min-width: 0;
+  padding: var(--vt-space-1) var(--vt-space-2);
+  border: 1px solid var(--vt-accent);
+  border-radius: var(--vt-radius-sm);
+  background: var(--vt-surface-1);
+  color: var(--vt-text-primary);
+  font: var(--vt-type-caption);
+}
+.cal__drawer {
+  display: grid;
+  align-content: start;
+  gap: var(--vt-space-2);
+  padding: var(--vt-space-3);
+  border: 1px solid var(--vt-border-subtle);
+  border-radius: var(--vt-radius-lg);
+  background: var(--vt-surface-1);
+}
+.cal__drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.cal__drawer-title {
+  margin: 0;
+  font: var(--vt-type-body-s-medium);
+}
+.cal__hint {
+  margin: 0;
+  color: var(--vt-text-tertiary);
+  font: var(--vt-type-caption);
+}
+.cal__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+@media (max-width: 767.98px) {
+  .cal__body.has-drawer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cal__day {
+    min-height: calc(var(--vt-space-14) * 1.25);
+    padding: var(--vt-space-1);
+  }
+  .cal__grid--week .cal__days,
+  .cal__grid--week .cal__weekdays {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cal__grid--week .cal__weekdays {
+    display: none;
+  }
+  .cal__grid--week .cal__day {
+    min-height: 0;
+    border-right: 0;
+  }
+  .cal__grid--week .cal__day::before {
+    content: attr(aria-label);
+    color: var(--vt-text-tertiary);
+    font: var(--vt-type-overline);
+    text-transform: uppercase;
+  }
+}
+</style>

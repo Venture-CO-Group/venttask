@@ -990,5 +990,25 @@
       "person": "Személy",
       "checkbox": "Jelölőnégyzet"
     }
+  },
+  "calendar": {
+    "label": "Naptár",
+    "month": "Hónap",
+    "week": "Hét",
+    "mode": "Naptár tartománya",
+    "today": "Ma",
+    "prevMonth": "Előző hónap",
+    "nextMonth": "Következő hónap",
+    "prevWeek": "Előző hét",
+    "nextWeek": "Következő hét",
+    "unscheduled": "Ütemezetlen · {count}",
+    "unscheduledTitle": "Ütemezetlen",
+    "unscheduledHint": "Húzd egy napra, hogy határidőt kapjon.",
+    "unscheduledNone": "Minden nyitott feladatnak van dátuma.",
+    "more": "{count, plural, one {+# további} other {+# további}}",
+    "newTask": "Új feladat",
+    "newTaskOn": "Új feladat erre a napra: {day}",
+    "moved": "{title} áthelyezve: {day}",
+    "notInPlan": "A Naptár nézet nem része ennek a csomagnak."
   }
 }

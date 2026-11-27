@@ -990,5 +990,25 @@
       "person": "Человек",
       "checkbox": "Флажок"
     }
+  },
+  "calendar": {
+    "label": "Календарь",
+    "month": "Месяц",
+    "week": "Неделя",
+    "mode": "Диапазон календаря",
+    "today": "Сегодня",
+    "prevMonth": "Предыдущий месяц",
+    "nextMonth": "Следующий месяц",
+    "prevWeek": "Предыдущая неделя",
+    "nextWeek": "Следующая неделя",
+    "unscheduled": "Без даты · {count}",
+    "unscheduledTitle": "Без даты",
+    "unscheduledHint": "Перетащите на день, чтобы задать срок.",
+    "unscheduledNone": "У каждой открытой задачи есть дата.",
+    "more": "{count, plural, one {ещё #} few {ещё #} many {ещё #} other {ещё #}}",
+    "newTask": "Новая задача",
+    "newTaskOn": "Новая задача на {day}",
+    "moved": "{title}: перенесено на {day}",
+    "notInPlan": "Календарь не входит в этот тариф."
   }
 }
