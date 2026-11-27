@@ -98,6 +98,7 @@ return [
     'ventmail' => [
         'base_url' => env('VENTMAIL_BASE_URL', 'https://api.ventmail.app'),
         'api_key' => env('VENTMAIL_API_KEY'),
+        'from' => env('VENTMAIL_FROM', 'ventTask <notify@task.ventureco.app>'),
     ],
 
     'ventpay' => [

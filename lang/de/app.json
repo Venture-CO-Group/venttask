@@ -555,5 +555,33 @@
       "pushTitle": "Browser- und Mobil-Push",
       "pushText": "Kommt in v1.1."
     }
+  },
+  "mail": {
+    "kind": {
+      "assigned": "{name} hat dir {task} zugewiesen",
+      "mentioned": "{name} hat dich in {task} erwähnt",
+      "commented": "{count, plural, one {{name} hat {task} kommentiert} other {# neue Kommentare zu {task}}}",
+      "completed": "{name} hat {task} erledigt",
+      "reopened": "{name} hat {task} wieder geöffnet",
+      "due_changed": "{name} hat das Fälligkeitsdatum von {task} geändert",
+      "due_today": "Heute fällig: {task}",
+      "due_tomorrow": "Morgen fällig: {task}",
+      "overdue": "Überfällig: {task}",
+      "invited": "{name} hat dich zu einem Projekt eingeladen",
+      "import_finished": "Dein Import ist abgeschlossen",
+      "import_failed": "Dein Import wurde mit einem Fehler beendet"
+    },
+    "context": "Im Workspace {workspace}",
+    "open": "In ventTask öffnen",
+    "settings": "Benachrichtigungseinstellungen",
+    "footer": "Du erhältst diese E-Mail aufgrund deiner Benachrichtigungseinstellungen in ventTask.",
+    "digest": {
+      "subject": "{count, plural, one {Dein Tag: # Aufgabe} other {Dein Tag: # Aufgaben}}",
+      "heading": "Dein Tag in ventTask",
+      "summary": "Heute fällig: {today}, überfällig: {overdue}",
+      "line": "{task} — {workspace}",
+      "more": "{count, plural, one {und # weitere Aufgabe} other {und # weitere Aufgaben}}",
+      "open": "Mein Tag öffnen"
+    }
   }
 }

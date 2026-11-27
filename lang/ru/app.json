@@ -555,5 +555,33 @@
       "pushTitle": "Push в браузере и на телефоне",
       "pushText": "Появится в v1.1."
     }
+  },
+  "mail": {
+    "kind": {
+      "assigned": "{name} назначил(а) вам задачу {task}",
+      "mentioned": "{name} упомянул(а) вас в задаче {task}",
+      "commented": "{count, plural, one {{name} прокомментировал(а) задачу {task}} few {# новых комментария к задаче {task}} many {# новых комментариев к задаче {task}} other {# новых комментария к задаче {task}}}",
+      "completed": "{name} выполнил(а) задачу {task}",
+      "reopened": "{name} снова открыл(а) задачу {task}",
+      "due_changed": "{name} изменил(а) срок задачи {task}",
+      "due_today": "Срок сегодня: {task}",
+      "due_tomorrow": "Срок завтра: {task}",
+      "overdue": "Просрочено: {task}",
+      "invited": "{name} пригласил(а) вас в проект",
+      "import_finished": "Импорт завершён",
+      "import_failed": "Импорт остановлен из-за ошибки"
+    },
+    "context": "Рабочее пространство: {workspace}",
+    "open": "Открыть в ventTask",
+    "settings": "Настройки уведомлений",
+    "footer": "Вы получили это письмо согласно вашим настройкам уведомлений ventTask.",
+    "digest": {
+      "subject": "{count, plural, one {Ваш день: # задача} few {Ваш день: # задачи} many {Ваш день: # задач} other {Ваш день: # задачи}}",
+      "heading": "Ваш день в ventTask",
+      "summary": "Срок сегодня: {today}, просрочено: {overdue}",
+      "line": "{task} — {workspace}",
+      "more": "{count, plural, one {и ещё # задача} few {и ещё # задачи} many {и ещё # задач} other {и ещё # задачи}}",
+      "open": "Открыть «Мой день»"
+    }
   }
 }

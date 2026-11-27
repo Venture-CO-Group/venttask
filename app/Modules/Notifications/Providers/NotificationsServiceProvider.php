@@ -8,9 +8,12 @@ use App\Modules\Collaboration\Domain\Events\CommentChanged;
 use App\Modules\Notifications\Application\Actions\NotifyOnComment;
 use App\Modules\Notifications\Application\Actions\NotifyOnTaskChange;
 use App\Modules\Notifications\Console\NotifyDueTasksCommand;
+use App\Modules\Notifications\Console\SendEmailsCommand;
 use App\Modules\Notifications\Domain\Contracts\Mailer;
 use App\Modules\Notifications\Infrastructure\NullMailer;
+use App\Modules\Notifications\Infrastructure\VentMailMailer;
 use App\Modules\Tasks\Domain\Events\TaskChanged;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -28,6 +31,12 @@ class NotificationsServiceProvider extends ServiceProvider
         $this->app->singleton(Mailer::class, function (): Mailer {
             return match (config('venttask.drivers.mailer')) {
                 'null' => new NullMailer,
+                'ventmail' => new VentMailMailer(
+                    $this->app->make(Factory::class),
+                    (string) config('venttask.ventmail.base_url'),
+                    (string) config('venttask.ventmail.api_key'),
+                    (string) config('venttask.ventmail.from'),
+                ),
                 default => throw new RuntimeException('Unknown mailer driver: '.config('venttask.drivers.mailer')),
             };
         });
@@ -42,7 +51,7 @@ class NotificationsServiceProvider extends ServiceProvider
             $this->loadRoutesFrom(__DIR__.'/../Routes/web.php');
         }
         if ($this->app->runningInConsole()) {
-            $this->commands([NotifyDueTasksCommand::class]);
+            $this->commands([NotifyDueTasksCommand::class, SendEmailsCommand::class]);
         }
         // Outbox consumers (durable, once per event): who hears about what.
         Event::listen(TaskChanged::class, [NotifyOnTaskChange::class, 'handle']);

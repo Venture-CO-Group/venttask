@@ -555,5 +555,33 @@
       "pushTitle": "Böngésző- és mobilértesítés",
       "pushText": "A v1.1-ben érkezik."
     }
+  },
+  "mail": {
+    "kind": {
+      "assigned": "{name} hozzád rendelte: {task}",
+      "mentioned": "{name} megemlített itt: {task}",
+      "commented": "{count, plural, one {{name} hozzászólt: {task}} other {# új hozzászólás: {task}}}",
+      "completed": "{name} elvégezte: {task}",
+      "reopened": "{name} újranyitotta: {task}",
+      "due_changed": "{name} módosította a határidőt: {task}",
+      "due_today": "Ma esedékes: {task}",
+      "due_tomorrow": "Holnap esedékes: {task}",
+      "overdue": "Lejárt: {task}",
+      "invited": "{name} meghívott egy projektbe",
+      "import_finished": "Az importálás befejeződött",
+      "import_failed": "Az importálás hibával leállt"
+    },
+    "context": "Workspace: {workspace}",
+    "open": "Megnyitás a ventTaskban",
+    "settings": "Értesítési beállítások",
+    "footer": "Ezt a levelet a ventTask értesítési beállításaid alapján kapod.",
+    "digest": {
+      "subject": "{count, plural, one {A napod: # feladat} other {A napod: # feladat}}",
+      "heading": "A napod a ventTaskban",
+      "summary": "Ma esedékes: {today}, lejárt: {overdue}",
+      "line": "{task} — {workspace}",
+      "more": "{count, plural, one {és még # feladat} other {és még # feladat}}",
+      "open": "A napom megnyitása"
+    }
   }
 }

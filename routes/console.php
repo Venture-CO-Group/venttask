@@ -20,6 +20,9 @@ Schedule::command('platform:prune')->dailyAt('03:30')->onOneServer();
 // The bytes of files gone for good go first, before their tasks are purged (spec 9, 15.2).
 Schedule::command('files:purge')->dailyAt('03:40')->onOneServer();
 Schedule::command('tasks:purge-trash')->dailyAt('03:45')->onOneServer();
+// spec 10: notification e-mails through ventMail every minute; daily digests at the top of each hour.
+Schedule::command('notifications:send')->everyMinute()->withoutOverlapping()->onOneServer();
+Schedule::command('notifications:send --digests')->hourly()->withoutOverlapping()->onOneServer();
 // spec 10: due tomorrow / today / overdue, for assignees.
 Schedule::command('notifications:due')->dailyAt('06:00')->onOneServer();
 // Files that could not be scanned (ventSec unreachable) are tried again (spec 9).

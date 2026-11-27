@@ -555,5 +555,33 @@
       "pushTitle": "Notificaciones push del navegador y del móvil",
       "pushText": "Llega en la v1.1."
     }
+  },
+  "mail": {
+    "kind": {
+      "assigned": "{name} te asignó {task}",
+      "mentioned": "{name} te mencionó en {task}",
+      "commented": "{count, plural, one {{name} comentó en {task}} other {# comentarios nuevos en {task}}}",
+      "completed": "{name} completó {task}",
+      "reopened": "{name} reabrió {task}",
+      "due_changed": "{name} cambió la fecha de vencimiento de {task}",
+      "due_today": "Vence hoy: {task}",
+      "due_tomorrow": "Vence mañana: {task}",
+      "overdue": "Vencida: {task}",
+      "invited": "{name} te invitó a un proyecto",
+      "import_finished": "Tu importación ha terminado",
+      "import_failed": "Tu importación se detuvo con un error"
+    },
+    "context": "En el espacio de trabajo {workspace}",
+    "open": "Abrir en ventTask",
+    "settings": "Ajustes de notificaciones",
+    "footer": "Recibes este correo por tus ajustes de notificaciones de ventTask.",
+    "digest": {
+      "subject": "{count, plural, one {Tu día: # tarea} other {Tu día: # tareas}}",
+      "heading": "Tu día en ventTask",
+      "summary": "Vencen hoy: {today}, vencidas: {overdue}",
+      "line": "{task} — {workspace}",
+      "more": "{count, plural, one {y # tarea más} other {y # tareas más}}",
+      "open": "Abrir Mi día"
+    }
   }
 }
