@@ -20,16 +20,19 @@ final class BlockedTasks
         if ($taskIds === []) {
             return [];
         }
-        // From the (few) dependencies outwards: the task list is never scanned for a board without any.
-        $rows = $this->db->select(
-            'select distinct d.task_id from task_dependencies d
-             where d.task_id = any(?::char(26)[])
-               and exists (select 1 from tasks b where b.id = d.blocker_id and b.completed_at is null and b.deleted_at is null)',
-            ['{'.implode(',', $taskIds).'}'],
-        );
+        // Two key lookups, no join for the planner to get wrong: the dependencies of these tasks (for
+        // most boards: none — and that is the whole cost), then which of their blockers are still open.
+        $pairs = $this->db->table('task_dependencies')->whereIn('task_id', $taskIds)->get(['task_id', 'blocker_id']);
+        if ($pairs->isEmpty()) {
+            return [];
+        }
+        $open = $this->db->table('tasks')->whereIn('id', $pairs->pluck('blocker_id')->unique()->values()->all())
+            ->whereNull('completed_at')->whereNull('deleted_at')->pluck('id')->map(fn ($id): string => trim((string) $id))->flip();
         $blocked = [];
-        foreach ($rows as $row) {
-            $blocked[trim((string) $row->task_id)] = true;
+        foreach ($pairs as $pair) {
+            if ($open->has(trim((string) $pair->blocker_id))) {
+                $blocked[trim((string) $pair->task_id)] = true;
+            }
         }
 
         return $blocked;
