@@ -14,7 +14,7 @@ Ha egy feladat ezekbe nyúlna, állj meg és kérdezz.
 | M3.1 | Tagok, meghívók, meghívó-link, eltávolítás, tulajdon átadása (+ meghívó-levél ventMailen) | `docs/venttask-fejlesztesi-terv.md` 9. fejezet | venture-security | ✅ kész (2026-11-27, PR #21); ventSSO kezdeményez/materializál, csak a címzett fogadhatja el, link domain-szűkítéssel (titkosítva tárolt token), visszavonás Undo-val, eltávolítás kötelező taskátadással, utolsó tulajdonos védve, audit; fertőzött fájlról értesítés; Playwright öt nyelven. A Figma „Deactivated” füle, „View profile”, „Manage project access”, „Export CSV” elemei nincsenek a specben: H24 |
 | M3.2 | RoleMatrixTest teljes kitöltése, vendég-korlátozás | 9. fejezet | venture-security | ✅ kész (2026-11-27, PR #22); workspace-szerep × 13 művelet + projekt-szerep × 10 művelet; a többi cella a saját csomagjához címkézett todo (címkék M3.4, import M4.2, export M4.4, számlázás M5.1, workspace törlése M5); vendég-bejáró: projekt, szekció, task, komment, fájl minden útvonalon 404 |
 | M3.3 | Projektbeállítások, archiválás | 9. fejezet | venture-reviewer | ✅ kész (2026-11-27); általános (leírással, sorba állított automatikus mentés), projekttagok és szerepeik (eltávolítás Undo-val, új cím vendégként hívva), szekciók (kész-oszlop, WIP), archiválás + visszaállító sáv, törlés Undo-val; Playwright öt nyelven. A Figma három kapcsolója és a projekt-szintű értesítés-fül nincs a specben: H24 |
-| M3.4 | Egyedi mezők (7 típus), címkék | 9. fejezet | venture-reviewer | — |
+| M3.4 | Egyedi mezők (7 típus), címkék | 9. fejezet | venture-reviewer | ✅ kész (2026-11-27), nyitott követőkkel; címkék (workspace-szintű, színes, törlés Undo-val, összevonás; vendég csak a vele megosztott projektek címkéit látja), egyedi mezők 7 típussal típusos oszlopokban (max. 20/projekt, opciók helyben szerkesztve, definíció másolása, törlés Undo-val, csomag nélkül csak olvasható), task-panel, lista- és board-chipek, címkeszűrő, Beállítások · Címkék, projektbeállítások mezőszerkesztője; Playwright öt nyelven. szűrés címkére és zárt értékkészletű mezőre, rendezés mező szerint; **Hátravan:** a mezők saját listaoszlopa, tömeges címkézés az alsó sávból, `L` gyorsbillentyű (lásd lent) |
 | M3.5 | Ismétlődés (RRULE-részhalmaz), függőség | 9. fejezet | venture-reviewer | — |
 | M3.6 | Naptár (havi, heti, ütemezetlen) | 9. fejezet | venture-reviewer | — |
 | M3.7 | Lomtár felület | 9. fejezet | venture-reviewer | — |
@@ -22,11 +22,19 @@ Ha egy feladat ezekbe nyúlna, állj meg és kérdezz.
 
 Review-rend: fázisonként egy venture-reviewer (+ venture-security) a fázis végén.
 
+## Az M3.4 nyitott követői (a fázisvégi review előtt)
+
+- Szűrés szabad szöveges, szám- és dátummezőre (tartomány) — ma címkére és a zárt értékkészletű
+  mezőkre (választó, személy, jelölőnégyzet) lehet szűrni; rendezni minden mezőtípusra lehet.
+- A projekt egyedi mezői saját, ki-be kapcsolható listaoszlopként (spec 7.2); most a „kártyán
+  megjelenik” mezők chipként látszanak a cím mellett.
+- Tömeges címkézés a többszörös kijelölés alsó sávjából (spec 7.2) és az `L` gyorsbillentyű (spec 12).
+- A `TaskSearchDocuments` még nyers SQL-lel olvas más modul tábláit (comments, projects, project_members).
+
 ## Az M2-ből áthozott követők
 
 - A „ma / holnap esedékes” futás a címzett időzónája szerint (most UTC-nap) — M3.5 (az ismétlődéssel).
-- Modulhatár: a `NotifyDueTasks` (tasks, project_tasks) és a `TaskSearchDocuments` (comments,
-  projects, project_members) még nyers SQL-lel olvas más modul tábláit — M3.5-ben, illetve M3.4-ben.
+- Modulhatár: a `NotifyDueTasks` (tasks, project_tasks) még nyers SQL-lel olvas más modul tábláit — M3.5-ben.
 - Kommentcsokor-levél: az idempotencia-kulcs a csokor első kézbesítése; késői új komment egy
   elbukott-újrapróbált csokornál elmaradhat — a kulcs a csokor tartalmából (M3.5-tel együtt).
 - „Mindenki a projektben” említés, leírás-zárolás jelzése, multipart feltöltés 250 MB fölött,

@@ -13,6 +13,7 @@ class FieldsServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
         if (! $this->app->routesAreCached()) {
             $this->loadRoutesFrom(__DIR__.'/../Routes/api.php');
+            $this->loadRoutesFrom(__DIR__.'/../Routes/web.php');
         }
     }
 }

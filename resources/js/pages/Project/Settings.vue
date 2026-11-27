@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { Head, Link, router } from '@inertiajs/vue3'
+import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import { VtButton, VtIcon, VtInput, VtSelect, VtTabs, VtToggle, useToast } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 import { HttpError } from '@/http'
 import AppShell from '@/layouts/AppShell.vue'
 import { useUndo } from '@/composables/useUndo'
+import FieldsEditor from '@/fields/FieldsEditor.vue'
 import { projectSettingsApi, type ProjectInvitation, type ProjectMember, type SettingsSection } from '@/project/settingsApi'
 import type { ProjectSummary } from '@/project/types'
-import type { WorkspaceItem } from '@/shell'
+import type { ShellProps, WorkspaceItem } from '@/shell'
 
 /**
  * Project settings (spec 5.2, Figma 115:5565 / 115:5864 / 115:6271): general (saved as you go),
@@ -20,6 +21,8 @@ const { t, locale } = useI18n()
 const { toast } = useToast()
 const undo = useUndo()
 const api = computed(() => projectSettingsApi(props.workspace.slug, props.project.id))
+const page = usePage()
+const otherProjects = computed(() => ((page.props as { shell?: ShellProps }).shell?.projects ?? []).map((p) => ({ id: p.id, name: p.name })))
 
 const tab = ref('general')
 const tabs = computed(() => ['general', 'members', 'sections', 'danger'].map((id) => ({ id, label: t(`projectSettings.tabs.${id}`) })))
@@ -266,6 +269,7 @@ onMounted(() => {
     </section>
 
     <section v-else-if="tab === 'sections'" class="ps__stack">
+      <FieldsEditor :slug="workspace.slug" :project-id="project.id" :projects="otherProjects" />
       <div class="tbl" role="table" :aria-label="t('projectSettings.tabs.sections')">
         <div class="tbl__row tbl__row--sec tbl__row--head" role="row">
           <span role="columnheader">{{ t('projectSettings.sections.name') }}</span>
@@ -275,7 +279,7 @@ onMounted(() => {
         </div>
         <div v-for="s in sections ?? []" :key="s.id" class="tbl__row tbl__row--sec" role="row">
           <span role="cell"><VtInput :model-value="s.name" size="sm" :aria-label="t('projectSettings.sections.name')" @change="(e: Event) => { const v = (e.target as HTMLInputElement).value.trim(); if (v && v !== s.name) updateSection(s, { name: v }) }" /></span>
-          <span role="cell"><VtToggle :model-value="s.is_done_column" :aria-label="t('projectSettings.sections.doneOf', { name: s.name })" @update:model-value="(v) => updateSection(s, { is_done_column: v })" /></span>
+          <span role="cell"><VtToggle :model-value="s.is_done_column" :label="t('projectSettings.sections.doneOf', { name: s.name })" @update:model-value="(v) => updateSection(s, { is_done_column: v })" /></span>
           <span role="cell"><VtInput :model-value="s.wip_limit ?? ''" type="number" size="sm" :placeholder="t('projectSettings.sections.noLimit')" :aria-label="t('projectSettings.sections.wipOf', { name: s.name })" @change="(e: Event) => { const v = (e.target as HTMLInputElement).value; updateSection(s, { wip_limit: v === '' ? null : Math.max(1, Math.min(999, Number(v))) }) }" /></span>
           <span role="cell" class="end"><VtButton variant="ghost" size="sm" icon="x" :aria-label="t('projectSettings.sections.delete', { name: s.name })" @click="deleteSection(s)">{{ t('projectSettings.members.removeShort') }}</VtButton></span>
         </div>

@@ -171,11 +171,18 @@ describe('M1.2 backend', function () {
     it('stores the largest valid preferences without hitting the size check (422 above, never 500)', function () {
         $url = Api::url($this->ws, "projects/{$this->project['id']}/view-preferences");
         $max = [
-            'filter' => ['mine' => true, 'week' => true, 'overdue' => true, 'status' => 'open', 'assignees' => array_fill(0, 20, str_repeat('s', 64))],
-            'sort' => ['field' => 'priority', 'dir' => 'desc'], 'group' => 'assignee', 'board_scroll' => 100000,
+            'filter' => [
+                'mine' => true, 'week' => true, 'overdue' => true, 'status' => 'open', 'assignees' => array_fill(0, 20, str_repeat('s', 64)),
+                'labels' => array_fill(0, 10, '01JAAAAAAAAAAAAAAAAAAAAAAA'),
+                'fields' => array_combine(array_map(fn (int $i): string => '01JAAAAAAAAAAAAAAAAAAAAAA'.$i, range(0, 4)), array_fill(0, 5, str_repeat('v', 64))),
+            ],
+            'sort' => ['field' => 'field:01JAAAAAAAAAAAAAAAAAAAAAAA', 'dir' => 'desc'], 'group' => 'assignee', 'board_scroll' => 100000,
             'collapsed' => array_fill(0, 50, '01JAAAAAAAAAAAAAAAAAAAAAAA'),
         ];
         $this->putJson($url, $max)->assertOk();
         $this->putJson($url, [...$max, 'collapsed' => array_fill(0, 51, '01JAAAAAAAAAAAAAAAAAAAAAAA')])->assertStatus(422);
+        $this->putJson($url, ['sort' => ['field' => 'field:nope', 'dir' => 'asc']])->assertStatus(422);
+        $this->putJson($url, ['filter' => ['fields' => ['not-an-id' => 'x']]])->assertStatus(422);
+        $this->putJson($url, ['filter' => ['labels' => array_fill(0, 11, '01JAAAAAAAAAAAAAAAAAAAAAAA')]])->assertStatus(422);
     });
 });

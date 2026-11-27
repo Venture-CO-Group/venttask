@@ -95,7 +95,7 @@ const dayPresets = [
               <h3 class="card__title">{{ t('settings.notifications.digestTitle') }}</h3>
               <p class="card__text">{{ t('settings.notifications.digestText') }}</p>
             </div>
-            <VtToggle :model-value="settings.digest.enabled" :aria-label="t('settings.notifications.digestTitle')" @update:model-value="(v) => save({ digest: { ...settings!.digest, enabled: v } })" />
+            <VtToggle :model-value="settings.digest.enabled" :label="t('settings.notifications.digestTitle')" @update:model-value="(v) => save({ digest: { ...settings!.digest, enabled: v } })" />
           </div>
           <div class="card__fields">
             <label class="field"><span>{{ t('settings.notifications.sendAt') }}</span>
@@ -117,21 +117,21 @@ const dayPresets = [
               <h3 class="card__title">{{ t('settings.notifications.quietTitle') }}</h3>
               <p class="card__text">{{ t('settings.notifications.quietText', { from: settings.quiet.from, to: settings.quiet.to }) }}</p>
             </div>
-            <VtToggle :model-value="settings.quiet.enabled" :aria-label="t('settings.notifications.quietTitle')" @update:model-value="(v) => save({ quiet: { ...settings!.quiet, enabled: v } })" />
+            <VtToggle :model-value="settings.quiet.enabled" :label="t('settings.notifications.quietTitle')" @update:model-value="(v) => save({ quiet: { ...settings!.quiet, enabled: v } })" />
           </div>
           <div class="card__row">
             <div>
               <h3 class="card__title">{{ t('settings.notifications.ownTitle') }}</h3>
               <p class="card__text">{{ t('settings.notifications.ownText') }}</p>
             </div>
-            <VtToggle :model-value="true" disabled :aria-label="t('settings.notifications.ownTitle')" />
+            <VtToggle :model-value="true" disabled :label="t('settings.notifications.ownTitle')" />
           </div>
           <div class="card__row">
             <div>
               <h3 class="card__title">{{ t('settings.notifications.pushTitle') }}</h3>
               <p class="card__text">{{ t('settings.notifications.pushText') }}</p>
             </div>
-            <VtToggle :model-value="false" disabled :aria-label="t('settings.notifications.pushTitle')" />
+            <VtToggle :model-value="false" disabled :label="t('settings.notifications.pushTitle')" />
           </div>
         </section>
       </div>
