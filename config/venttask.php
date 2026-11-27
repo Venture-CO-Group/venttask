@@ -144,6 +144,19 @@ return [
         'retention_days' => 30,
     ],
 
+    /*
+     * Ordered lists with fractional position keys (ADR-0004), for positions:rekey. `lock` is the
+     * advisory lock the writers of that list take, filled from its columns (null: its writers take none).
+     */
+    'position_lists' => [
+        ['table' => 'project_tasks', 'partition' => ['project_id', 'section_id'], 'lock' => 'venttask:list:project:{project_id}'],
+        ['table' => 'tasks', 'partition' => ['parent_id'], 'where' => 'parent_id is not null', 'lock' => 'venttask:list:subtasks:{parent_id}'],
+        ['table' => 'tasks', 'partition' => ['workspace_id', 'created_by'], 'where' => 'parent_id is null', 'lock' => 'venttask:list:private:{created_by}'],
+        ['table' => 'sections', 'partition' => ['project_id'], 'lock' => null],
+        ['table' => 'my_day_entries', 'partition' => ['sub', 'my_day_date'], 'lock' => 'venttask:list:my-day:{sub}'],
+        ['table' => 'custom_fields', 'partition' => ['project_id'], 'lock' => 'venttask:fields:{project_id}'],
+    ],
+
     'free_workspaces_per_account' => 3,
 
     // Files (spec 9, ADR-0006): Wasabi EU in production; locally an S3 stand-in behind Caddy.

@@ -14,3 +14,14 @@ Az Asana-import veszteségmentességéhez egy tasknak több projektben is lennie
 ## Következmények
 
 Időnkénti újrasúlyozás háttérjobbal.
+
+## Megvalósítás — újrakulcsolás (M3.8)
+
+A tört indexű kulcs ugyanarra a helyre ismételt beszúrásnál nő. A `positions:rekey` (hetente,
+kézzel is futtatható) a `config/venttask.php` `position_lists` listáin megy végig, és csak azokat a
+listákat számozza újra (`FractionalIndex::nth`), amelyekben a leghosszabb kulcs 200 karakternél
+hosszabb. A sorrend változatlan (egyezésnél az `id` dönt, ahogy az olvasók is rendeznek). Listánként
+egy tranzakció, ugyanazzal az advisory lockkal, amit a lista írói vesznek — a közben érkező
+áthelyezés megvárja, és az újraszámozott listába kerül. Az érintett projektek `ProjectChanged`
+(`rekeyed`) eseményt kapnak: a nyitott boardok újraolvassák magukat.
+
