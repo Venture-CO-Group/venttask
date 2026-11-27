@@ -1,34 +1,37 @@
-# PHASE — M1 · A mag
+# PHASE — M2 · Együttműködés
 
-**Cél:** egy csapat felvesz, rendez, kipipál; a Saját napom él. Komment, fájl, értesítés még nincs.
+**Cél:** a csapat a taskon belül beszél (komment, említés, reakció), fájlt csatol, értesítést kap
+egy átívelő Inboxba és e-mailben, és bármit megtalál ⌘K-val.
 
-**Scope-on kívül ebben a fázisban:** komment, fájl, értesítés, keresés (⌘K), import, export,
-számlázás, tagkezelés. Ha egy feladat ezekbe nyúlna, állj meg és kérdezz.
+**Scope-on kívül ebben a fázisban:** tagkezelés és meghívók (M3.1), egyedi mezők, naptár, import,
+export, számlázás. Ha egy feladat ezekbe nyúlna, állj meg és kérdezz.
 
 ## Csomagok
 
 | # | Csomag | Prompt | Gate | Állapot |
 |---|---|---|---|---|
-| M1.1 | Projektek, szekciók, taskok, `project_tasks`, tört indexű `position`, lomtár | `docs/prompts/M1.1-projects-tasks.md` | venture-reviewer | ✅ kész (PR #6, 2026-11-26) |
-| M1.2 | Lista és Board (húzás, tömeges sáv, WIP, szűrő/rendezés) | `docs/prompts/M1.2-list-board.md` | Playwright + Figma | ✅ kész (2026-11-26); Playwright öt nyelven, desktop + mobil zöld; a 2 000 soros teljesítménymérés seederre vár |
-| M1.3 | Task-panel, választók | `docs/venttask-fejlesztesi-terv.md` 7. fejezet | Playwright | ✅ kész (2026-11-26); Playwright öt nyelven zöld; leírás/komment/fájl/aktivitás M2, jelenlét M1.5 |
-| M1.4 | Saját napom (átívelő), gyors felvétel, QuickAddParser öt nyelven | `docs/prompts/M1.4-my-day-quick-add.md` | venture-security | ✅ kész (PR #10, 2026-11-26); Playwright öt nyelven zöld; napi összefoglaló e-mail (ventMail) M2.4 |
-| M1.5 | UndoToken mindenhol, Reverb, jelenlét, offline sor | `docs/venttask-fejlesztesi-terv.md` 7. fejezet | venture-reviewer | ✅ kész (2026-11-26); élő szinkron 0,3–0,85 s; éles Reverb-route: HUMAN-QUEUE H20 |
+| M2.1 | Kommentek, említés, reakció, kitűzés, aktivitás (Tiptap JSON allowlist) | `docs/venttask-fejlesztesi-terv.md` 8. fejezet | venture-reviewer | — |
+| M2.2 | Fájlok: `FileStorage` (Wasabi presigned multipart), `MalwareScanner`, állapotgép, kvóta | 8. fejezet (M2.2 közös promptrész) | venture-security | — |
+| M2.3 | Értesítések, átívelő Inbox, beállítások, némítás | 8. fejezet | venture-security (átívelő izoláció) | — |
+| M2.4 | ventMail-sablonok öt nyelven (meghívó, említés/hozzárendelés, napi összefoglaló) | 8. fejezet | venture-reviewer | — |
+| M2.5 | Meilisearch, ⌘K (this / all workspaces), privát szűrés tokenben + utóellenőrzés | 8. fejezet | venture-security | — |
 
-## Definition of Done (M1)
+Review-rend: fázisonként egy venture-reviewer (+ venture-security) a fázis végén.
 
-- [ ] első task medián ≤ 60 s (5 fős moderált teszt — HUMAN-QUEUE)
-- [ ] Lista / Board / task-panel a Figma szerint
-- [x] Undo minden destruktív műveleten
-- [x] két kliens között élő szinkron
-- [x] az átívelő Saját napom izolációs tesztje zöld
-- [x] a gyors felvétel öt nyelven
+## Definition of Done (M2)
+
+- [ ] értesítés → Inbox p95 ≤ 3 s
+- [ ] keresés p95 ≤ 100 ms
+- [ ] nincs e-mail az outboxon és a `Mailer`-en kívül
+- [ ] fájl-állapotgép tesztelve mindkét scannerrel
 - [ ] `make check` zöld
 
-A fázis végén: tag `m1`, ez a fájl átáll **M2**-re a `BACKLOG.md` alapján.
+A fázis végén: tag `m2`, ez a fájl átáll **M3**-ra a `BACKLOG.md` alapján.
 
 ## Előző fázis
 
-**M0 · Alap — lezárva (tag `m0`, 2026-11-26, Tamás jóváhagyásával).** PR #1–#5; ADR-0002, 0003,
-0005, 0008 elfogadva. Nyitva maradt a HUMAN-QUEUE H2 (ventSSO OIDC kliens és szervezeti API):
-amíg nincs, a böngészős belépés, a shell /mockup-verify-a és a Playwright-bejárások `test.fixme`.
+**M1 · A mag — lezárva (tag `m1`, 2026-11-27).** PR #6, #8–#13. Fázisvégi venture-reviewer +
+venture-security review javítva (PR #13). Élő szinkron 0,3–0,85 s, offline sor, Undo mindenhol,
+ötnyelvű gyors felvétel, valódi Playwright-bejárás ventSSO-belépéssel. Nyitva (emberi DoD,
+HUMAN-QUEUE H21): 5 fős moderált teszt (első task ≤ 60 s) és a Lista/Board/panel Figma-elfogadása;
+éles Reverb-route: H20.
