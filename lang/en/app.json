@@ -560,7 +560,7 @@
     "kind": {
       "assigned": "{name} assigned you {task}",
       "mentioned": "{name} mentioned you in {task}",
-      "commented": "{count, plural, one {{name} commented on {task}} other {# new comments on {task}}}",
+      "commented": "{count, plural, =1 {{name} commented on {task}} other {# new comments on {task}}}",
       "completed": "{name} completed {task}",
       "reopened": "{name} reopened {task}",
       "due_changed": "{name} changed the due date of {task}",

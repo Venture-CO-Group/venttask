@@ -560,7 +560,7 @@
     "kind": {
       "assigned": "{name} hat dir {task} zugewiesen",
       "mentioned": "{name} hat dich in {task} erwähnt",
-      "commented": "{count, plural, one {{name} hat {task} kommentiert} other {# neue Kommentare zu {task}}}",
+      "commented": "{count, plural, =1 {{name} hat {task} kommentiert} other {# neue Kommentare zu {task}}}",
       "completed": "{name} hat {task} erledigt",
       "reopened": "{name} hat {task} wieder geöffnet",
       "due_changed": "{name} hat das Fälligkeitsdatum von {task} geändert",

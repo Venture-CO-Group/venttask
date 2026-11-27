@@ -45,12 +45,29 @@ final class NotificationSettings
         $saved = $this->db->table('notification_preferences')->where('sub', $sub)->value('settings');
         $settings = is_string($saved) ? (json_decode($saved, true) ?: []) : [];
 
-        return array_replace_recursive(self::defaults(), $settings);
+        return self::merge(self::defaults(), $settings);
     }
 
     /** @return array{app: bool, email: bool, digest: bool} */
     public function forKind(string $sub, string $kind): array
     {
         return $this->of($sub)['events'][self::KIND_GROUP[$kind] ?? 'followed'];
+    }
+
+    /**
+     * Saved settings over $base: nested maps merge, but a list (the digest's days) is replaced
+     * whole — [1, 3] means Monday and Wednesday, not [1, 3] laid over the weekdays.
+     *
+     * @param  array<string, mixed>  $base
+     * @param  array<string, mixed>  $over
+     * @return array<string, mixed>
+     */
+    public static function merge(array $base, array $over): array
+    {
+        foreach ($over as $key => $value) {
+            $base[$key] = is_array($value) && ! array_is_list($value) && isset($base[$key]) && is_array($base[$key]) ? self::merge($base[$key], $value) : $value;
+        }
+
+        return $base;
     }
 }

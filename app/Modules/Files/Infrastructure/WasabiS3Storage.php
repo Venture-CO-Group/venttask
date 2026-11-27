@@ -38,7 +38,8 @@ final class WasabiS3Storage implements FileStorage
 
     public function presignUpload(string $key, string $mimeType, int $bytes): PresignedUpload
     {
-        // Type and length are signed: the browser can put exactly this, nothing else, nowhere else.
+        // The type is signed (the length is not: SigV4 leaves Content-Length out); one key, five minutes.
+        // The size is checked on complete, and what is kept is a copy the browser cannot reach.
         $command = $this->signer->getCommand('PutObject', ['Bucket' => $this->bucket, 'Key' => $key, 'ContentType' => $mimeType, 'ContentLength' => $bytes]);
         $expires = new DateTimeImmutable('+'.$this->ttl().' seconds');
         $request = $this->signer->createPresignedRequest($command, $expires);

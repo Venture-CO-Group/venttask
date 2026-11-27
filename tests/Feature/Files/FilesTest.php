@@ -89,6 +89,25 @@ describe('uploading — M2.2', function () {
         expect($this->storage->exists($key))->toBeFalse()->and(files($this))->toBe([]);
     });
 
+    it('keeps a copy the browser cannot reach: a second PUT after the scan changes nothing', function () {
+        $id = startUpload($this, 'c.txt', 'text/plain', 10)->assertCreated()->json('data.id');
+        $uploadKey = storageKey($this, $id);
+        $this->storage->arrive($uploadKey, 'ten bytes!');
+        $this->postJson(Api::url($this->ws, "files/{$id}/complete"))->assertOk();
+        $kept = storageKey($this, $id);
+        expect($kept)->not->toBe($uploadKey)->and($kept)->toStartWith($uploadKey.'/')
+            ->and($this->storage->exists($uploadKey))->toBeFalse();
+
+        $this->storage->arrive($uploadKey, 'EICAR!!!!!'); // the presigned PUT is still valid
+        expect($this->storage->get($kept))->toBe('ten bytes!')->and(storageKey($this, $id))->toBe($kept);
+    });
+
+    it('does not hand out a file before its scan finished', function () {
+        $file = attach($this);
+        Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('files')->where('id', $file['id'])->update(['scan_status' => 'pending']));
+        $this->getJson(Api::url($this->ws, "files/{$file['id']}/download"))->assertStatus(409)->assertJsonPath('code', 'file_scanning');
+    });
+
     it('lets commenters and up attach; a viewer gets 403, a stranger 404', function () {
         $this->actingAs(Api::user($this->t['guest']));
         startUpload($this)->assertForbidden();
@@ -154,7 +173,9 @@ describe('scanning, downloading, previews — M2.2', function () {
         $file = attach($this, 'X5O!P%@AP', 'eicar.txt');
         $original = "{$this->ws['id']}/{$this->task['id']}/{$file['id']}";
 
-        expect($this->storage->exists($original))->toBeFalse()->and($this->storage->exists('quarantine/'.$original))->toBeTrue()
+        $quarantined = storageKey($this, $file['id']);
+        expect($quarantined)->toStartWith('quarantine/'.$original.'/')->and($this->storage->exists($quarantined))->toBeTrue()
+            ->and($this->storage->exists(substr($quarantined, strlen('quarantine/'))))->toBeFalse()->and($this->storage->exists($original))->toBeFalse()
             ->and(files($this)[0]['scan_status'])->toBe('infected')->and(files($this)[0]['can']['download'])->toBeFalse();
         $this->getJson(Api::url($this->ws, "files/{$file['id']}/download"))->assertForbidden()->assertJsonPath('code', 'file_infected');
     });

@@ -560,7 +560,7 @@
     "kind": {
       "assigned": "{name} назначил(а) вам задачу {task}",
       "mentioned": "{name} упомянул(а) вас в задаче {task}",
-      "commented": "{count, plural, one {{name} прокомментировал(а) задачу {task}} few {# новых комментария к задаче {task}} many {# новых комментариев к задаче {task}} other {# новых комментария к задаче {task}}}",
+      "commented": "{count, plural, =1 {{name} прокомментировал(а) задачу {task}} one {# новый комментарий к задаче {task}} few {# новых комментария к задаче {task}} many {# новых комментариев к задаче {task}} other {# новых комментария к задаче {task}}}",
       "completed": "{name} выполнил(а) задачу {task}",
       "reopened": "{name} снова открыл(а) задачу {task}",
       "due_changed": "{name} изменил(а) срок задачи {task}",

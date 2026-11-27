@@ -6,6 +6,7 @@ namespace App\Modules\Files\Application\Actions;
 
 use App\Modules\Billing\Domain\Contracts\Billing;
 use App\Modules\Collaboration\Domain\Contracts\ActivityLog;
+use App\Modules\Files\Application\Jobs\ForgetUploadKey;
 use App\Modules\Files\Application\Jobs\ScanFile;
 use App\Modules\Files\Domain\Contracts\FileStorage;
 use App\Modules\Files\Domain\Events\FileChanged;
@@ -100,16 +101,27 @@ final class Attachments
             if ($file->upload_status === 'complete') {
                 return $file; // idempotent
             }
-            $stat = $this->storage->stat((string) $file->storage_key);
+            // The upload URL stays writable until it expires: what is scanned and downloaded is a copy
+            // under a key the browser never learns, so a second PUT cannot swap the bytes after the scan.
+            $uploadKey = (string) $file->storage_key;
+            $finalKey = $uploadKey.'/'.Str::lower(Str::random(40));
+            $stat = null;
+            if ($this->storage->exists($uploadKey)) {
+                $this->storage->copy($uploadKey, $finalKey);
+                $stat = $this->storage->stat($finalKey);
+            }
+            $this->storage->delete($uploadKey);
             if ($stat === null || $stat['bytes'] !== (int) $file->bytes) {
                 // Not what was announced (or nothing): it is not kept.
                 if ($stat !== null) {
-                    $this->storage->delete((string) $file->storage_key);
+                    $this->storage->delete($finalKey);
                 }
                 $this->db->table('files')->where('id', $fileId)->delete();
                 throw FileRefused::notArrived();
             }
-            $this->db->table('files')->where('id', $fileId)->update(['upload_status' => 'complete', 'updated_at' => now()]);
+            ForgetUploadKey::dispatch($uploadKey)->delay(now()->addSeconds((int) config('venttask.files.presign_seconds') + 60))->afterCommit();
+            $this->db->table('files')->where('id', $fileId)->update(['upload_status' => 'complete', 'storage_key' => $finalKey, 'updated_at' => now()]);
+            $file->storage_key = $finalKey;
             $this->audit->record('file.attached', $context->workspaceId, 'file', $fileId, null, ['task_id' => $file->task_id, 'bytes' => (int) $file->bytes], $context->sub);
             $this->activities->record($context, (string) $file->task_id, 'file_attached', null, ['file' => (string) $file->name]);
             $this->outbox->record(new FileChanged('attached', (string) $context->workspaceId, (string) $file->task_id, $fileId, $context->sub));
@@ -128,8 +140,9 @@ final class Attachments
         if ($file->upload_status !== 'complete') {
             throw new ResourceNotFound;
         }
-        if (! ScanStatus::from((string) $file->scan_status)->allowsDownload()) {
-            throw FileRefused::infected();
+        $status = ScanStatus::from((string) $file->scan_status);
+        if (! $status->allowsDownload()) {
+            throw $status === ScanStatus::Infected ? FileRefused::infected() : FileRefused::scanning();
         }
         $this->audit->record('file.downloaded', $context->workspaceId, 'file', $fileId, null, null, $context->sub);
 

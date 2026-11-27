@@ -104,6 +104,16 @@ describe('who hears about what — M2.3', function () {
         expect(inbox($this, $this->t['member'])['items'])->toBe([]);
     });
 
+    it('never counts a line about a task that turned private since', function () {
+        patchTask($this, ['assignee_sub' => $this->t['member']]);
+        deliver();
+        $this->actingAs(Api::user($this->t['member']));
+        $this->getJson('/api/v1/me/inbox/count')->assertOk()->assertJsonPath('unread', 1);
+        Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('projects')->where('id', $this->project['id'])->update(['visibility' => 'private']));
+        Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('project_members')->where('project_id', $this->project['id'])->where('sub', $this->t['member'])->delete());
+        $this->getJson('/api/v1/me/inbox/count')->assertOk()->assertJsonPath('unread', 0);
+    });
+
     it('writes each line once, however often the event is delivered', function () {
         patchTask($this, ['assignee_sub' => $this->t['member']]);
         deliver();
