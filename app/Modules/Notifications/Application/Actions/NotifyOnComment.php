@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\Notifications\Application\Actions;
 
+use App\Modules\Collaboration\Application\Queries\CommentText;
 use App\Modules\Collaboration\Domain\Events\CommentChanged;
 use App\Modules\Platform\Domain\Contracts\ProcessedEvents;
 use App\Modules\Tasks\Application\Queries\TaskFacts;
 use App\Modules\Tasks\Domain\Contracts\Followers;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
-use Illuminate\Database\ConnectionInterface;
 
 /** spec 10: "mentioned me" (the newly mentioned) and "comment on a task I follow" (its other followers). */
 final class NotifyOnComment
@@ -21,7 +21,7 @@ final class NotifyOnComment
         private readonly TaskFacts $facts,
         private readonly Followers $followers,
         private readonly Notify $notify,
-        private readonly ConnectionInterface $db,
+        private readonly CommentText $comments,
     ) {}
 
     public function handle(CommentChanged $event): void
@@ -32,7 +32,7 @@ final class NotifyOnComment
         $this->processed->once('notifications', $event->eventId, function () use ($event): void {
             $this->scope->run(WorkspaceContext::scoped($event->actorSub, $event->workspaceId, 'member'), function () use ($event): void {
                 $task = $this->facts->of($event->taskId);
-                $text = $this->db->table('comments')->where('id', $event->commentId)->whereNull('deleted_at')->value('body_text');
+                $text = $this->comments->of($event->commentId);
                 if ($task === null || $task['deleted'] || ! is_string($text)) {
                     return;
                 }

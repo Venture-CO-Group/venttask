@@ -19,15 +19,27 @@ $implemented = [
     'projects.create' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 403],
     'projects.view_private_uninvited' => ['owner' => true, 'admin' => true, 'member' => 404, 'guest' => 404],
     'tasks.private.manage' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => true],
+    // M3.1 / M3.2
+    'members.invite' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 403],
+    'guests.invite' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 403],
+    'guests.invite_as_project_admin' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 403],
+    'members.change_role' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 403],
+    'members.change_owner_role' => ['owner' => 409, 'admin' => 403, 'member' => 403, 'guest' => 403],
+    'members.remove' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 403],
+    'members.list' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 403],
+    'invitations.list' => ['owner' => true, 'admin' => true, 'member' => false, 'guest' => 403],
+    'invite_link.manage' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 403],
+    'ownership.transfer' => ['owner' => true, 'admin' => 403, 'member' => 403, 'guest' => 403],
 ];
+/** Acceptance criteria of later packages: each becomes a real cell with its feature. */
 $pending = [
-    'billing.manage', 'members.invite', 'guests.invite', 'members.change_role', 'members.remove',
-    'labels.manage', 'import.run', 'export.workspace', 'workspace.delete',
+    'labels.manage' => 'M3.4', 'billing.manage' => 'M5.1', 'import.run' => 'M4.2', 'export.workspace' => 'M4.4', 'workspace.delete' => 'M5',
 ];
 
 /** Performs the action as $role; true = allowed (2xx), otherwise the refusal status. */
 function workspaceAction(object $test, string $action, string $role): bool|int
 {
+    $test->open ??= $test->actingAs(Api::user($test->t['owner']))->postJson(Api::url($test->t['ws'], 'projects'), ['name' => 'Open'], Api::key())->json('data');
     $t = $test->t;
     $test->actingAs(Api::user($t[$role]));
 
@@ -42,7 +54,30 @@ function workspaceAction(object $test, string $action, string $role): bool|int
 
             return $test->patchJson(Api::url($t['ws'], 'tasks/'.$task->json('data.id')), ['completed' => true], Api::ifMatch(1));
         })(),
+        'members.invite' => $test->postJson(Api::url($t['ws'], 'invitations'), ['emails' => ["{$role}-m@example.test"], 'role' => 'member'], Api::key()),
+        'guests.invite' => $test->postJson(Api::url($t['ws'], 'invitations'), ['emails' => ["{$role}-g@example.test"], 'role' => 'guest'], Api::key()),
+        'guests.invite_as_project_admin' => (function () use ($test, $t, $role) {
+            if ($role !== 'owner') {
+                Api::addToProject($t['ws'], $t['owner'], $test->open['id'], $t[$role], 'admin'); // the creator already is
+            }
+
+            return $test->postJson(Api::url($t['ws'], 'invitations'), ['emails' => ["{$role}-pg@example.test"], 'role' => 'guest', 'projects' => [['id' => $test->open['id'], 'role' => 'commenter']]], Api::key());
+        })(),
+        'members.change_role' => $test->patchJson(Api::url($t['ws'], "members/{$t['member2']}"), ['role' => 'guest']),
+        'members.change_owner_role' => $test->patchJson(Api::url($t['ws'], "members/{$t['owner']}"), ['role' => 'member']),
+        'members.remove' => $test->deleteJson(Api::url($t['ws'], "members/{$t['member2']}"), ['tasks' => 'unassign']),
+        'members.list' => $test->getJson(Api::url($t['ws'], 'members/overview')),
+        'invitations.list' => (function () use ($test, $t) {
+            $res = $test->getJson(Api::url($t['ws'], 'members/overview'));
+
+            return $res->isSuccessful() && $res->json('data.invite_link') === null ? response()->json([], 299) : $res;
+        })(),
+        'invite_link.manage' => $test->postJson(Api::url($t['ws'], 'invite-link'), ['allowed_domain' => null], Api::key()),
+        'ownership.transfer' => $test->postJson(Api::url($t['ws'], 'ownership'), ['to' => $t['member2']]),
     };
+    if ($response->status() === 299) {
+        return false; // answered, but without what only admins see
+    }
 
     return $response->isSuccessful() ? true : $response->status();
 }
@@ -60,8 +95,8 @@ foreach ($roles as $role) {
             expect(workspaceAction($this, $action, $role))->toBe($expected[$role]);
         });
     }
-    foreach ($pending as $action) {
-        it("decides {$action} for {$role} as in spec 5.3 — M3.2")->todo();
+    foreach ($pending as $action => $package) {
+        it("decides {$action} for {$role} as in spec 5.3 — {$package}")->todo();
     }
 }
 
@@ -79,6 +114,8 @@ $projectMatrix = [
     'task.delete' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'section.manage' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
     'project.update' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    'comment.post' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    'file.attach' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
 ];
 
 foreach ($projectRoles as $projectRole) {
@@ -104,6 +141,8 @@ foreach ($projectRoles as $projectRole) {
                 'task.delete' => $this->deleteJson(Api::url($ws, "tasks/{$other['id']}")),
                 'section.manage' => $this->postJson(Api::url($ws, "projects/{$project['id']}/sections"), ['name' => 'S'], Api::key()),
                 'project.update' => $this->patchJson(Api::url($ws, "projects/{$project['id']}"), ['name' => 'R'], Api::ifMatch(1)),
+                'comment.post' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/comments"), ['body' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Hi']]]]]], Api::key()),
+                'file.attach' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/files"), ['name' => 'a.txt', 'mime' => 'text/plain', 'bytes' => 3], Api::key()),
             };
 
             // Visible either way: a refusal is 403, never 404.

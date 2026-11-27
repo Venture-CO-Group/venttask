@@ -9,6 +9,7 @@ use App\Modules\Localization\Application\Queries\Messages;
 use App\Modules\Notifications\Application\Queries\NotificationSettings;
 use App\Modules\Notifications\Domain\Contracts\Mailer;
 use App\Modules\Tasks\Application\Queries\MyDay;
+use App\Modules\Tenancy\Application\Queries\AllMembers;
 use App\Modules\Tenancy\Application\Queries\AsPerson;
 use App\Modules\Tenancy\Application\Queries\MyWorkspaces;
 use DateTimeImmutable;
@@ -34,14 +35,14 @@ final class SendDigests
         private readonly MyDay $day,
         private readonly AsPerson $person,
         private readonly Messages $messages,
+        private readonly AllMembers $members,
     ) {}
 
     /** @param  ConnectionInterface  $db  the owner connection (every account), or a scoped one */
     public function run(ConnectionInterface $db, DateTimeImmutable $now): int
     {
         $sent = 0;
-        foreach ($db->table('workspace_members')->distinct()->pluck('sub') as $sub) {
-            $sub = (string) $sub;
+        foreach ($this->members->subs($db) as $sub) {
             $settings = $this->settings->of($sub);
             if (! $settings['digest']['enabled'] || ! ($settings['events']['due']['digest'] ?? false)) {
                 continue;
