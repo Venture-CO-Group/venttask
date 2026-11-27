@@ -99,7 +99,8 @@
     "invite_link_domain": "Gib eine Domain wie ventureco.group ein.",
     "member_role": "Wähle eine Rolle.",
     "owner_target": "Wähle einen Admin oder ein Mitglied als neuen Inhaber.",
-    "handover_target": "Wähle ein Mitglied, das die Aufgaben übernimmt."
+    "handover_target": "Wähle ein Mitglied, das die Aufgaben übernimmt.",
+    "project_member_unknown": "Lade die Person zuerst in den Workspace ein."
   },
   "shell": {
     "switcher": {
@@ -327,7 +328,13 @@
       "todayAt": "Heute · {date} um {time}",
       "movedTo": "Nach {section} verschoben"
     },
-    "commentCount": "{count, plural, one {# Kommentar} other {# Kommentare}}"
+    "commentCount": "{count, plural, one {# Kommentar} other {# Kommentare}}",
+    "settings": "Projekteinstellungen",
+    "archived": {
+      "title": "Dieses Projekt ist archiviert.",
+      "text": "Es ist schreibgeschützt und in der Suche ausgeblendet. Admins können es jederzeit wiederherstellen.",
+      "restore": "Projekt wiederherstellen"
+    }
   },
   "realtime": {
     "changed": "{name} hat {field, select, title {den Titel} assignee {die zuständige Person} due {das Fälligkeitsdatum} start {das Startdatum} priority {die Priorität} status {den Status} other {die Aufgabe}} geändert",
@@ -798,5 +805,74 @@
     "joinButton": "Workspace beitreten",
     "linkGone": "Dieser Einladungslink wurde ausgeschaltet oder ersetzt. Bitte um einen neuen.",
     "domain": "Dieser Einladungslink gilt für eine andere E-Mail-Domain."
+  },
+  "projectSettings": {
+    "title": "{name} · Einstellungen",
+    "overline": "Projekteinstellungen",
+    "youAreAdmin": "Du bist Projektadmin.",
+    "back": "Zurück zum Projekt",
+    "conflict": "Jemand anderes hat diese Einstellungen geändert — hier ist der neueste Stand.",
+    "tabs": {
+      "general": "Allgemein",
+      "members": "Mitglieder",
+      "sections": "Abschnitte",
+      "danger": "Gefahrenzone"
+    },
+    "visibility": {
+      "workspace": "Workspace — alle in {workspace} können beitreten",
+      "private": "Privat — nur Personen, die du hinzufügst"
+    },
+    "general": {
+      "name": "Name",
+      "defaultView": "Standardansicht",
+      "description": "Beschreibung",
+      "visibility": "Sichtbarkeit",
+      "joinRole": "Rolle beim Beitreten",
+      "autosave": "Änderungen werden automatisch gespeichert",
+      "saved": "Gespeichert"
+    },
+    "members": {
+      "loadFailed": "Die Projektmitglieder konnten nicht geladen werden.",
+      "add": "Personen hinzufügen",
+      "addPlaceholder": "Name oder E-Mail — neue Adressen werden als Gäste eingeladen",
+      "inviteGuest": "Als Gast einladen",
+      "invited": "{email} wurde als Gast eingeladen.",
+      "member": "Mitglied",
+      "workspaceRole": "Workspace-Rolle",
+      "projectRole": "Projektrolle",
+      "added": "Hinzugefügt",
+      "pending": "Einladung offen",
+      "remove": "{name} aus dem Projekt entfernen",
+      "removeShort": "Entfernen",
+      "removed": "{name} wurde aus dem Projekt entfernt",
+      "can": {
+        "admin": "Einstellungen, Abschnitte, Mitglieder",
+        "editor": "Aufgaben erstellen, bearbeiten, verschieben, löschen",
+        "commenter": "kommentieren, anhängen, eigene Aufgaben erledigen",
+        "viewer": "nur lesen"
+      }
+    },
+    "sections": {
+      "loadFailed": "Die Abschnitte konnten nicht geladen werden.",
+      "name": "Abschnitt",
+      "done": "Erledigt-Spalte",
+      "doneOf": "{name} erledigt Aufgaben",
+      "wip": "WIP-Limit",
+      "wipOf": "WIP-Limit von {name}",
+      "noLimit": "Kein Limit",
+      "delete": "Abschnitt {name} löschen",
+      "deleted": "Abschnitt {name} gelöscht"
+    },
+    "danger": {
+      "archive": "Projekt archivieren",
+      "restore": "Projekt wiederherstellen",
+      "archiveText": "Schreibgeschützt, in der Suche ausgeblendet. Umkehrbar.",
+      "archiveButton": "Archivieren",
+      "restoreButton": "Wiederherstellen",
+      "delete": "Projekt löschen",
+      "deleteText": "Seine Aufgaben kommen für 30 Tage in den Papierkorb.",
+      "deleteButton": "Löschen",
+      "deleted": "Projekt {name} gelöscht"
+    }
   }
 }

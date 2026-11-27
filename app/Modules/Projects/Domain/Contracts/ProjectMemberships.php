@@ -12,6 +12,9 @@ interface ProjectMemberships
     /** Adds (or changes the role of) a member of a project; says so on the outbox (search, realtime). */
     public function grant(WorkspaceContext $context, string $projectId, string $sub, string $role): void;
 
+    /** Takes the person out of one project. */
+    public function revoke(WorkspaceContext $context, string $projectId, string $sub): void;
+
     /** Removes the person from every project of the workspace; returns how many they left. */
     public function forget(WorkspaceContext $context, string $sub): int;
 

@@ -11,5 +11,6 @@ Route::prefix('/w/{slug}')
     ->middleware(['web', 'auth', 'workspace.scoped'])
     ->group(function (): void {
         Route::get('/p/{project}', ProjectPageController::class)->name('projects.page');
+        Route::get('/p/{project}/settings', [ProjectPageController::class, 'settings'])->name('projects.settings');
         Route::get('/p/{project}/{view}', ProjectPageController::class)->where('view', 'board')->name('projects.page.view');
     });

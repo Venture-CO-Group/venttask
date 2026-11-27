@@ -99,7 +99,8 @@
     "invite_link_domain": "Adj meg egy domaint, például: ventureco.group.",
     "member_role": "Válassz szerepet.",
     "owner_target": "Új tulajdonosnak egy admint vagy tagot válassz.",
-    "handover_target": "Válaszd ki, melyik tag vegye át a feladatokat."
+    "handover_target": "Válaszd ki, melyik tag vegye át a feladatokat.",
+    "project_member_unknown": "Előbb hívd meg a workspace-be."
   },
   "shell": {
     "switcher": {
@@ -327,7 +328,13 @@
       "todayAt": "Ma · {date}, {time}",
       "movedTo": "Áthelyezve ide: {section}"
     },
-    "commentCount": "{count, plural, one {# komment} other {# komment}}"
+    "commentCount": "{count, plural, one {# komment} other {# komment}}",
+    "settings": "Projektbeállítások",
+    "archived": {
+      "title": "Ez a projekt archiválva van.",
+      "text": "Csak olvasható, és a keresőben nem jelenik meg. Az adminok bármikor visszaállíthatják.",
+      "restore": "Projekt visszaállítása"
+    }
   },
   "realtime": {
     "changed": "{name} {field, select, title {módosította a címet} assignee {módosította a felelőst} due {módosította a határidőt} start {módosította a kezdést} priority {módosította a prioritást} status {módosította az állapotot} other {módosította a taskot}}",
@@ -798,5 +805,74 @@
     "joinButton": "Csatlakozom",
     "linkGone": "Ezt a meghívó-linket kikapcsolták vagy lecserélték. Kérj újat.",
     "domain": "Ez a meghívó-link egy másik e-mail-domainnek szól."
+  },
+  "projectSettings": {
+    "title": "{name} · Beállítások",
+    "overline": "Projektbeállítások",
+    "youAreAdmin": "Projektadmin vagy.",
+    "back": "Vissza a projekthez",
+    "conflict": "Valaki más módosította ezeket a beállításokat — itt a legfrissebb.",
+    "tabs": {
+      "general": "Általános",
+      "members": "Tagok",
+      "sections": "Szekciók",
+      "danger": "Veszélyzóna"
+    },
+    "visibility": {
+      "workspace": "Workspace — {workspace} bármely tagja csatlakozhat",
+      "private": "Privát — csak akiket hozzáadsz"
+    },
+    "general": {
+      "name": "Név",
+      "defaultView": "Alapnézet",
+      "description": "Leírás",
+      "visibility": "Láthatóság",
+      "joinRole": "A csatlakozók szerepe",
+      "autosave": "A változások maguktól mentődnek",
+      "saved": "Mentve"
+    },
+    "members": {
+      "loadFailed": "Nem sikerült betölteni a projekt tagjait.",
+      "add": "Hozzáadás",
+      "addPlaceholder": "Név vagy e-mail — az új címeket vendégként hívjuk meg",
+      "inviteGuest": "Meghívás vendégként",
+      "invited": "{email} vendégként meghívva.",
+      "member": "Tag",
+      "workspaceRole": "Workspace-szerep",
+      "projectRole": "Projektszerep",
+      "added": "Hozzáadva",
+      "pending": "Meghívó függőben",
+      "remove": "{name} eltávolítása a projektből",
+      "removeShort": "Eltávolítás",
+      "removed": "{name} kikerült a projektből",
+      "can": {
+        "admin": "beállítások, szekciók, tagok",
+        "editor": "feladat létrehozása, szerkesztése, áthelyezése, törlése",
+        "commenter": "hozzászólás, csatolás, saját feladat kipipálása",
+        "viewer": "csak olvas"
+      }
+    },
+    "sections": {
+      "loadFailed": "Nem sikerült betölteni a szekciókat.",
+      "name": "Szekció",
+      "done": "Kész-oszlop",
+      "doneOf": "{name}: késznek jelöli a feladatokat",
+      "wip": "WIP-limit",
+      "wipOf": "{name} WIP-limitje",
+      "noLimit": "Nincs limit",
+      "delete": "{name} szekció törlése",
+      "deleted": "{name} szekció törölve"
+    },
+    "danger": {
+      "archive": "Projekt archiválása",
+      "restore": "Projekt visszaállítása",
+      "archiveText": "Csak olvasható, a keresőben nem jelenik meg. Visszafordítható.",
+      "archiveButton": "Archiválás",
+      "restoreButton": "Visszaállítás",
+      "delete": "Projekt törlése",
+      "deleteText": "A feladatai 30 napra a lomtárba kerülnek.",
+      "deleteButton": "Törlés",
+      "deleted": "{name} projekt törölve"
+    }
   }
 }

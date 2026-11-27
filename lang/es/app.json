@@ -99,7 +99,8 @@
     "invite_link_domain": "Escribe un dominio como ventureco.group.",
     "member_role": "Elige un rol.",
     "owner_target": "Elige un administrador o miembro como nuevo propietario.",
-    "handover_target": "Elige un miembro que se haga cargo de las tareas."
+    "handover_target": "Elige un miembro que se haga cargo de las tareas.",
+    "project_member_unknown": "Invítalo primero al espacio de trabajo."
   },
   "shell": {
     "switcher": {
@@ -327,7 +328,13 @@
       "todayAt": "Hoy · {date} a las {time}",
       "movedTo": "Movida a {section}"
     },
-    "commentCount": "{count, plural, one {# comentario} other {# comentarios}}"
+    "commentCount": "{count, plural, one {# comentario} other {# comentarios}}",
+    "settings": "Ajustes del proyecto",
+    "archived": {
+      "title": "Este proyecto está archivado.",
+      "text": "Es de solo lectura y no aparece en la búsqueda. Los administradores pueden restaurarlo cuando quieran.",
+      "restore": "Restaurar proyecto"
+    }
   },
   "realtime": {
     "changed": "{name} cambió {field, select, title {el título} assignee {el responsable} due {la fecha límite} start {la fecha de inicio} priority {la prioridad} status {el estado} other {la tarea}}",
@@ -798,5 +805,74 @@
     "joinButton": "Unirme al espacio",
     "linkGone": "Este enlace se desactivó o se sustituyó. Pide uno nuevo.",
     "domain": "Este enlace es para otro dominio de correo."
+  },
+  "projectSettings": {
+    "title": "{name} · Ajustes",
+    "overline": "Ajustes del proyecto",
+    "youAreAdmin": "Eres administrador del proyecto.",
+    "back": "Volver al proyecto",
+    "conflict": "Otra persona cambió estos ajustes; aquí está la última versión.",
+    "tabs": {
+      "general": "General",
+      "members": "Miembros",
+      "sections": "Secciones",
+      "danger": "Zona de peligro"
+    },
+    "visibility": {
+      "workspace": "Espacio — cualquiera en {workspace} puede unirse",
+      "private": "Privado — solo quien tú añadas"
+    },
+    "general": {
+      "name": "Nombre",
+      "defaultView": "Vista por defecto",
+      "description": "Descripción",
+      "visibility": "Visibilidad",
+      "joinRole": "Rol de quien se une",
+      "autosave": "Los cambios se guardan solos",
+      "saved": "Guardado"
+    },
+    "members": {
+      "loadFailed": "No se pudieron cargar los miembros del proyecto.",
+      "add": "Añadir personas",
+      "addPlaceholder": "Nombre o correo — los correos nuevos se invitan como invitados",
+      "inviteGuest": "Invitar como invitado",
+      "invited": "{email} fue invitado como invitado.",
+      "member": "Miembro",
+      "workspaceRole": "Rol en el espacio",
+      "projectRole": "Rol en el proyecto",
+      "added": "Añadido",
+      "pending": "Invitación pendiente",
+      "remove": "Quitar a {name} del proyecto",
+      "removeShort": "Quitar",
+      "removed": "{name} salió del proyecto",
+      "can": {
+        "admin": "ajustes, secciones, miembros",
+        "editor": "crear, editar, mover y eliminar tareas",
+        "commenter": "comentar, adjuntar, completar sus tareas",
+        "viewer": "solo lectura"
+      }
+    },
+    "sections": {
+      "loadFailed": "No se pudieron cargar las secciones.",
+      "name": "Sección",
+      "done": "Columna de hecho",
+      "doneOf": "{name} marca las tareas como hechas",
+      "wip": "Límite WIP",
+      "wipOf": "Límite WIP de {name}",
+      "noLimit": "Sin límite",
+      "delete": "Eliminar la sección {name}",
+      "deleted": "Sección {name} eliminada"
+    },
+    "danger": {
+      "archive": "Archivar proyecto",
+      "restore": "Restaurar proyecto",
+      "archiveText": "Solo lectura, oculto en la búsqueda. Reversible.",
+      "archiveButton": "Archivar",
+      "restoreButton": "Restaurar",
+      "delete": "Eliminar proyecto",
+      "deleteText": "Sus tareas van a la papelera durante 30 días.",
+      "deleteButton": "Eliminar",
+      "deleted": "Proyecto {name} eliminado"
+    }
   }
 }

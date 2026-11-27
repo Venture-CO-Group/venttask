@@ -36,6 +36,13 @@ final class DatabaseProjectMemberships implements ProjectMemberships
         $this->outbox->record(new ProjectChanged('members', (string) $context->workspaceId, $projectId, $context->sub));
     }
 
+    public function revoke(WorkspaceContext $context, string $projectId, string $sub): void
+    {
+        $this->db->table('project_members')->where('project_id', $projectId)->where('sub', $sub)->delete();
+        $this->audit->record('project.member_removed', $context->workspaceId, 'project', $projectId, ['sub' => $sub], null, $context->sub);
+        $this->outbox->record(new ProjectChanged('members', (string) $context->workspaceId, $projectId, $context->sub));
+    }
+
     public function forget(WorkspaceContext $context, string $sub): int
     {
         $projects = $this->db->table('project_members')->where('sub', $sub)->pluck('project_id')->map(fn ($id): string => trim((string) $id))->all();
