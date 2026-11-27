@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Modules\Localization\Application\Queries;
 
 use App\Modules\Localization\Domain\SupportedLocale;
+use MessageFormatter;
 use RuntimeException;
 
 /**
  * The same message catalogue the UI uses (lang/{locale}/app.json), for the few texts the server
  * writes as user content — e.g. the section names and sample tasks of a project template, which
- * become the user's own data in the creator's language. Plain messages only (no ICU arguments).
+ * become the user's own data in the creator's language, and e-mails in the recipient's language
+ * (format(): ICU arguments and plurals, the same rules as the UI).
  */
 final class Messages
 {
@@ -24,6 +26,19 @@ final class Messages
         $text = $catalogue[$key] ?? $this->catalogue(SupportedLocale::English->value)[$key] ?? null;
         if ($text === null) {
             throw new RuntimeException("Missing message key: {$key}");
+        }
+
+        return $text;
+    }
+
+    /** @param  array<string, scalar|null>  $values  ICU arguments ({name}, {count, plural, …}) */
+    public function format(string $locale, string $key, array $values = []): string
+    {
+        $locale = (SupportedLocale::tryFrom($locale) ?? SupportedLocale::English)->value;
+        $formatter = new MessageFormatter($locale, $this->text($locale, $key));
+        $text = $formatter->format(array_map(fn ($v) => $v ?? '', $values));
+        if ($text === false) {
+            throw new RuntimeException("Cannot format message {$key}: ".$formatter->getErrorMessage());
         }
 
         return $text;

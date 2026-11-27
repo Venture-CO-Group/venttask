@@ -40,7 +40,7 @@ const PLATFORM_TABLES = [
     // M0.6 primitives: keyed by account or by event, never by workspace (payloads stay server-side).
     'idempotency_keys', 'outbox', 'processed_events',
     // M2.3: an account's own notification settings (keyed by sub; read and written only as that sub).
-    'notification_preferences',
+    'notification_preferences', 'digest_runs',
 ];
 
 /** @return list<string> every public table that carries a workspace_id column, plus workspaces itself */

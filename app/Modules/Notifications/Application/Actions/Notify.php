@@ -16,7 +16,7 @@ use Illuminate\Support\Str;
 /**
  * Writes Inbox lines (spec 10) — call inside the workspace's scope and a transaction. Never to the
  * one who acted; never to someone who left, cannot see the task, or muted its project; once per
- * event, person and kind (notify:{event}:{user}:{kind}). E-mail waits for ventMail (M2.4).
+ * event, person and kind (notify:{event}:{user}:{kind}). E-mail: a delivery row that SendNotificationEmails sends through ventMail.
  */
 final class Notify
 {

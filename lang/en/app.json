@@ -555,5 +555,33 @@
       "pushTitle": "Browser and mobile push",
       "pushText": "Coming in v1.1."
     }
+  },
+  "mail": {
+    "kind": {
+      "assigned": "{name} assigned you {task}",
+      "mentioned": "{name} mentioned you in {task}",
+      "commented": "{count, plural, one {{name} commented on {task}} other {# new comments on {task}}}",
+      "completed": "{name} completed {task}",
+      "reopened": "{name} reopened {task}",
+      "due_changed": "{name} changed the due date of {task}",
+      "due_today": "Due today: {task}",
+      "due_tomorrow": "Due tomorrow: {task}",
+      "overdue": "Overdue: {task}",
+      "invited": "{name} invited you to a project",
+      "import_finished": "Your import finished",
+      "import_failed": "Your import stopped with an error"
+    },
+    "context": "In the {workspace} workspace",
+    "open": "Open in ventTask",
+    "settings": "Notification settings",
+    "footer": "You get this e-mail because of your ventTask notification settings.",
+    "digest": {
+      "subject": "{count, plural, one {Your day: # task} other {Your day: # tasks}}",
+      "heading": "Your day in ventTask",
+      "summary": "Due today: {today}, overdue: {overdue}",
+      "line": "{task} — {workspace}",
+      "more": "{count, plural, one {and # more task} other {and # more tasks}}",
+      "open": "Open My Day"
+    }
   }
 }

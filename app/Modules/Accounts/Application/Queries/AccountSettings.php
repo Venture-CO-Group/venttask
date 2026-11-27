@@ -12,7 +12,7 @@ final class AccountSettings
     // No memoising: in long-lived processes (tests, Horizon) a cached profile outlives a change.
     private function profile(string $sub): ?UserProfile
     {
-        return UserProfile::query()->whereKey($sub)->first(['sub', 'locale', 'timezone', 'week_start']);
+        return UserProfile::query()->whereKey($sub)->first(['sub', 'email', 'locale', 'timezone', 'week_start']);
     }
 
     public function lastWorkspaceId(string $sub): ?string
@@ -31,6 +31,14 @@ final class AccountSettings
             'weekStart' => $row?->week_start,
             'timezone' => $row !== null ? $row->timezone : 'UTC',
         ];
+    }
+
+    /** Where e-mail goes (ventMail sends it; it is never logged). */
+    public function email(string $sub): ?string
+    {
+        $email = $this->profile($sub)?->email;
+
+        return is_string($email) && $email !== '' ? $email : null;
     }
 
     public function locale(string $sub): string
