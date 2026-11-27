@@ -4,6 +4,7 @@ import { Link, router, usePage } from '@inertiajs/vue3'
 import { VtAppIcon, VtAvatar, VtDrawer, VtGlowLine, VtIcon, VtModal, VtToast } from '@venture-co-group/ui'
 import { useI18n, PSEUDO_LOCALE } from '@/i18n'
 import QuickAdd from '@/myday/QuickAdd.vue'
+import CommandPalette from '@/search/CommandPalette.vue'
 import { todayIn } from '@/project/dates'
 import type { TaskPayload } from '@/project/api'
 import { useHotkeys } from '@/composables/useHotkeys'
@@ -61,6 +62,17 @@ const isRail = useMediaQuery('(min-width: 768px) and (max-width: 1023.98px)')
 
 const switcherOpen = ref(false)
 const quickOpen = ref(false)
+const paletteOpen = ref(false)
+const modKey = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+'
+// ⌘K → "Create task …": the quick add opens with the words already typed (its own draft).
+function newTaskFrom(text: string) {
+  try {
+    sessionStorage.setItem(`vt-quickadd-draft:${props.workspace.slug}`, text)
+  } catch {
+    // no storage: the field opens empty
+  }
+  quickOpen.value = true
+}
 const quickLocale = computed(() => (locale.value === PSEUDO_LOCALE ? 'en' : locale.value))
 const quickToday = computed(() => todayIn((page.props as { preferences?: { timezone?: string } | null }).preferences?.timezone))
 const quickProjects = computed(() => Object.fromEntries((shell.value?.projects ?? []).map((p) => [p.id, p.name])))
@@ -76,6 +88,9 @@ installOfflineSync(t)
 useHotkeys({
   // H16: browsers keep ⌘⇧W (close window) for themselves — "g w" ("go to workspace") instead.
   'g w': () => (switcherOpen.value = !switcherOpen.value),
+  // UI/UX 5.2: G then M — My Day; G then I — Inbox.
+  'g m': () => router.visit(`/w/${props.workspace.slug}`),
+  'g i': () => router.visit(`/w/${props.workspace.slug}/inbox`),
   'mod+z': { handler: () => undo.undoLatest(), inInputs: false },
   // UI/UX 5.2: Q anywhere (never while typing — single keys never fire in a field).
   q: () => (props.quickAdd ? props.quickAdd() : (quickOpen.value = true)),
@@ -146,6 +161,10 @@ function signOut() {
               <span class="shell__label">{{ t(`nav.${item.key}`) }}</span>
               <span v-if="item.key === 'inbox' && unreadTotal > 0" class="shell__badge" :aria-label="t('inbox.unreadCount', { count: unreadTotal })">{{ unreadTotal > 99 ? '99+' : unreadTotal }}</span>
             </Link>
+            <button v-else-if="item.key === 'search'" type="button" class="shell__item shell__item--button" aria-keyshortcuts="Meta+K Control+K" @click="paletteOpen = true">
+              <VtIcon :name="item.icon" :size="18" />
+              <span class="shell__label">{{ t(`nav.${item.key}`) }}</span>
+            </button>
             <span v-else class="shell__item is-unavailable" role="link" aria-disabled="true" :title="t('shell.nav.notYet')">
               <VtIcon :name="item.icon" :size="18" />
               <span class="shell__label">{{ t(`nav.${item.key}`) }}</span>
@@ -206,6 +225,13 @@ function signOut() {
       </button>
       <h1 class="shell__title">{{ title }}</h1>
       <div class="shell__actions"><slot name="actions" /></div>
+      <button type="button" class="shell__search" :class="{ 'is-icon': isPhone }" :aria-label="t('search.button')" aria-keyshortcuts="Meta+K Control+K" @click="paletteOpen = true">
+        <VtIcon name="search" :size="16" />
+        <template v-if="!isPhone">
+          <span class="shell__search-text" aria-hidden="true">{{ t('search.button') }}</span>
+          <kbd class="shell__kbd" aria-hidden="true">{{ t('search.shortcut', { mod: modKey }) }}</kbd>
+        </template>
+      </button>
     </header>
 
     <main id="main" class="shell__content" tabindex="-1">
@@ -234,6 +260,8 @@ function signOut() {
     </VtDrawer>
 
     <MobileTabBar v-if="isPhone" ref="tabbar" class="shell__tabbar" :slug="workspace.slug" :active="active" @me="switcherOpen = true" />
+
+    <CommandPalette v-model:open="paletteOpen" :workspace="workspace" :locale="quickLocale" @new-task="newTaskFrom" @switch-workspace="switcherOpen = true" />
 
     <VtModal :open="quickOpen" :title="t('myDay.quickAdd.title')" :close-label="t('shell.dismiss')" @update:open="(v) => (quickOpen = v)">
       <QuickAdd v-if="quickOpen" :slug="workspace.slug" :locale="quickLocale" :today="quickToday" :people="{}" :projects="quickProjects" autofocus @added="onQuickAdded" @close="quickOpen = false" />
@@ -475,6 +503,53 @@ function signOut() {
 .shell__actions {
   display: flex;
   gap: var(--vt-space-2);
+}
+.shell__search {
+  display: flex;
+  align-items: center;
+  gap: var(--vt-space-2);
+  width: calc(var(--vt-space-14) * 5);
+  max-width: 40vw;
+  height: calc(var(--vt-space-8) + var(--vt-space-1));
+  padding: 0 var(--vt-space-2) 0 var(--vt-space-3);
+  border: 1px solid var(--vt-border-subtle);
+  border-radius: var(--vt-radius-md);
+  background: var(--vt-surface-1);
+  color: var(--vt-text-tertiary);
+  font: inherit;
+  font-size: var(--vt-type-body-s-size);
+  cursor: pointer;
+}
+.shell__search.is-icon {
+  justify-content: center;
+  width: auto;
+  padding: 0 var(--vt-space-2);
+}
+.shell__search:hover {
+  border-color: var(--vt-border-strong);
+}
+.shell__search-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shell__kbd {
+  padding: calc(var(--vt-space-1) / 2) calc(var(--vt-space-1) * 1.5);
+  border-radius: var(--vt-radius-sm);
+  background: var(--vt-surface-3);
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-mono-s);
+}
+.shell__item--button {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 .shell__content {
   display: flex;

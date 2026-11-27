@@ -583,5 +583,31 @@
       "more": "{count, plural, one {y # tarea más} other {y # tareas más}}",
       "open": "Abrir Mi día"
     }
+  },
+  "search": {
+    "title": "Búsqueda y comandos",
+    "placeholder": "Busca tareas y proyectos, o escribe un comando…",
+    "empty": "No se encontró nada.",
+    "loading": "Buscando…",
+    "failed": "La búsqueda no está disponible ahora. Inténtalo de nuevo en un momento.",
+    "button": "Buscar o ir a…",
+    "privateTask": "Tarea privada",
+    "noDate": "Sin fecha",
+    "taskMeta": "{project} · {due}",
+    "projectTasks": "{count, plural, one {# tarea} other {# tareas}}",
+    "groups": {
+      "tasks": "Tareas",
+      "projects": "Proyectos",
+      "elsewhere": "En tus otros espacios de trabajo",
+      "commands": "Comandos"
+    },
+    "cmd": {
+      "newTask": "Crear la tarea «{text}»",
+      "myDay": "Ir a Mi día",
+      "inbox": "Ir a la Bandeja de entrada",
+      "switch": "Cambiar de espacio de trabajo…",
+      "settings": "Ajustes de notificaciones"
+    },
+    "shortcut": "{mod}K"
   }
 }

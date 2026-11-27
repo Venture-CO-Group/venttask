@@ -583,5 +583,31 @@
       "more": "{count, plural, one {und # weitere Aufgabe} other {und # weitere Aufgaben}}",
       "open": "Mein Tag öffnen"
     }
+  },
+  "search": {
+    "title": "Suche und Befehle",
+    "placeholder": "Aufgaben und Projekte suchen oder Befehl eingeben…",
+    "empty": "Nichts gefunden.",
+    "loading": "Suche läuft…",
+    "failed": "Die Suche ist gerade nicht verfügbar. Versuche es gleich noch einmal.",
+    "button": "Suchen oder springen…",
+    "privateTask": "Private Aufgabe",
+    "noDate": "Kein Datum",
+    "taskMeta": "{project} · {due}",
+    "projectTasks": "{count, plural, one {# Aufgabe} other {# Aufgaben}}",
+    "groups": {
+      "tasks": "Aufgaben",
+      "projects": "Projekte",
+      "elsewhere": "In deinen anderen Workspaces",
+      "commands": "Befehle"
+    },
+    "cmd": {
+      "newTask": "Aufgabe „{text}“ erstellen",
+      "myDay": "Zu Mein Tag",
+      "inbox": "Zum Posteingang",
+      "switch": "Workspace wechseln…",
+      "settings": "Benachrichtigungseinstellungen"
+    },
+    "shortcut": "{mod}K"
   }
 }

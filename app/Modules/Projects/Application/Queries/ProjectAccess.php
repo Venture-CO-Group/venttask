@@ -120,4 +120,23 @@ final class ProjectAccess
 
         return $context->role;
     }
+
+    /**
+     * Of these project ids, the ones $context may see right now — the check after a search.
+     *
+     * @param  list<string>  $ids
+     * @return list<string>
+     */
+    public function visibleIds(WorkspaceContext $context, array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        [$sql, $bindings] = $this->visibleSql($context, 'p');
+
+        return array_map(fn (object $r): string => trim((string) $r->id), $this->db->select(
+            "select p.id from projects p where p.workspace_id = ? and p.id = any(?::char(26)[]) and {$sql}",
+            [$context->workspaceId, '{'.implode(',', $ids).'}', ...$bindings],
+        ));
+    }
 }

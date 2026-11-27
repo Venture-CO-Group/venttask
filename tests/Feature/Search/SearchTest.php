@@ -1,0 +1,168 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Platform\Application\Actions\DrainOutbox;
+use App\Modules\Search\Application\Actions\IndexDocuments;
+use App\Modules\Search\Domain\Contracts\SearchIndex;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Meilisearch\Client;
+use Tests\Support\Api;
+use Tests\Support\Tenancy;
+
+uses(DatabaseTransactions::class);
+
+/*
+ * M2.5 (spec 7.6): ⌘K finds tasks, projects and people in my workspace or all of mine — only
+ * from my current memberships, never a private item I may not see (the token filters, the server
+ * checks again), accent- and case-insensitively. Against a real Meilisearch.
+ */
+beforeEach(function () {
+    $this->prefix = 'test_'.Str::lower(Str::random(10)).'_';
+    config(['scout.driver' => 'meilisearch', 'venttask.search.prefix' => $this->prefix]);
+    app()->forgetInstance(SearchIndex::class);
+    app(SearchIndex::class)->configure();
+
+    $this->t = Api::team();
+    $this->ws = $this->t['ws'];
+    $this->actingAs(Api::user($this->t['owner']));
+    $this->project = makeProject($this, 'Launch');
+    $this->task = makeTask($this, 'Send signed offer to Redrent', $this->project['id']);
+    indexed();
+});
+
+afterEach(function () {
+    $client = new Client((string) config('scout.meilisearch.host'), (string) config('scout.meilisearch.key'));
+    foreach ([SearchIndex::TASKS, SearchIndex::PROJECTS] as $index) {
+        $client->deleteIndex($this->prefix.$index);
+    }
+});
+
+function makeProject(object $test, string $name, string $visibility = 'workspace', ?array $ws = null): array
+{
+    return $test->withHeaders(Api::key())->postJson(Api::url($ws ?? $test->ws, 'projects'), ['name' => $name, 'visibility' => $visibility])->assertCreated()->json('data');
+}
+
+function makeTask(object $test, string $title, ?string $projectId = null, ?array $ws = null): array
+{
+    return $test->withHeaders(Api::key())->postJson(Api::url($ws ?? $test->ws, 'tasks'), array_filter(['title' => $title, 'project_id' => $projectId]))->assertCreated()->json('data');
+}
+
+function indexed(): void
+{
+    app(DrainOutbox::class)->handle(500);
+    app(SearchIndex::class)->waitForAll();
+}
+
+function find(object $test, string $as, string $q, string $workspace = 'all'): array
+{
+    $test->actingAs(Api::user($as));
+
+    return $test->getJson('/api/v1/search?'.http_build_query(['q' => $q, 'workspace' => $workspace]))->assertOk()->json('data');
+}
+
+describe('⌘K search — M2.5', function () {
+    it('finds a task by its title, description and comments, with its workspace and project', function () {
+        $this->patchJson(Api::url($this->ws, "tasks/{$this->task['id']}"), ['description' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Contract annex attached']]]]]], Api::ifMatch(1))->assertOk();
+        $this->withHeaders(Api::key())->postJson(Api::url($this->ws, "tasks/{$this->task['id']}/comments"), ['body' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Waiting for the notary']]]]]])->assertCreated();
+        indexed();
+
+        foreach (['offer', 'annex', 'notary', 'REDRENT'] as $q) {
+            $hits = find($this, $this->t['member'], $q)['tasks'];
+            expect($hits)->toHaveCount(1)
+                ->and($hits[0])->toMatchArray(['id' => $this->task['id'], 'title' => 'Send signed offer to Redrent'])
+                ->and($hits[0]['workspace'])->toBe(['id' => $this->ws['id'], 'slug' => $this->ws['slug'], 'name' => 'Alpha'])
+                ->and($hits[0]['project']['name'])->toBe('Launch');
+        }
+        expect(find($this, $this->t['member'], 'launch')['projects'][0])->toMatchArray(['id' => $this->project['id'], 'name' => 'Launch', 'tasks' => 1]);
+    });
+
+    it('ignores accents and case: ő→o, ß→ss, ё→е', function () {
+        makeTask($this, 'Előterjesztés a közgyűlésre', $this->project['id']);
+        makeTask($this, 'Straße sperren', $this->project['id']);
+        makeTask($this, 'Купить ёлку', $this->project['id']);
+        indexed();
+
+        expect(find($this, $this->t['owner'], 'eloterjesztes')['tasks'])->toHaveCount(1)
+            ->and(find($this, $this->t['owner'], 'kozgyules')['tasks'])->toHaveCount(1)
+            ->and(find($this, $this->t['owner'], 'strasse')['tasks'])->toHaveCount(1)
+            ->and(find($this, $this->t['owner'], 'елку')['tasks'])->toHaveCount(1);
+    });
+
+    it('never finds a private project or its tasks for someone outside it — but its members and admins do', function () {
+        $secret = makeProject($this, 'Secret merger', 'private');
+        makeTask($this, 'Merger term sheet', $secret['id']);
+        Api::addToProject($this->ws, $this->t['owner'], $secret['id'], $this->t['member2'], 'editor');
+        indexed();
+        app(IndexDocuments::class)->handle($this->ws['id'], projectIds: [$secret['id']], tasksOfProject: $secret['id']); // members changed
+        app(SearchIndex::class)->waitForAll();
+
+        expect(find($this, $this->t['member'], 'merger'))->toBe(['tasks' => [], 'projects' => [], 'people' => []])
+            ->and(find($this, $this->t['member2'], 'merger')['tasks'])->toHaveCount(1)
+            ->and(find($this, $this->t['member2'], 'merger')['projects'])->toHaveCount(1)
+            ->and(find($this, $this->t['admin'], 'merger')['tasks'])->toHaveCount(1)
+            ->and(find($this, $this->t['guest'], 'merger')['tasks'])->toBe([]);
+    });
+
+    it('finds a private task (no project) only for its creator and assignee, not for admins', function () {
+        $this->actingAs(Api::user($this->t['member']));
+        $mine = makeTask($this, 'Dentist appointment');
+        indexed();
+
+        expect(find($this, $this->t['member'], 'dentist')['tasks'][0]['id'])->toBe($mine['id'])
+            ->and(find($this, $this->t['owner'], 'dentist')['tasks'])->toBe([])
+            ->and(find($this, $this->t['member2'], 'dentist')['tasks'])->toBe([]);
+    });
+
+    it('shows a guest only the projects they were added to', function () {
+        expect(find($this, $this->t['guest'], 'offer')['tasks'])->toBe([]);
+        Api::addToProject($this->ws, $this->t['owner'], $this->project['id'], $this->t['guest'], 'commenter');
+        app(IndexDocuments::class)->handle($this->ws['id'], projectIds: [$this->project['id']], tasksOfProject: $this->project['id']);
+        app(SearchIndex::class)->waitForAll();
+
+        expect(find($this, $this->t['guest'], 'offer')['tasks'])->toHaveCount(1);
+    });
+
+    it('checks every hit against the database, even when the index is behind', function () {
+        // The project turned private behind the index's back: the server still says no.
+        Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('projects')->where('id', $this->project['id'])->update(['visibility' => 'private']));
+
+        expect(find($this, $this->t['member'], 'offer')['tasks'])->toBe([])
+            ->and(find($this, $this->t['owner'], 'offer')['tasks'])->toHaveCount(1);
+    });
+
+    it('searches only my current workspaces; one of them on request; another one is 404', function () {
+        $other = Api::team('Beta');
+        $this->actingAs(Api::user($other['owner']));
+        $project = makeProject($this, 'Offers', ws: $other['ws']);
+        makeTask($this, 'Offer for Beta', $project['id'], $other['ws']);
+        Tenancy::join($other['ws'], $this->t['member'], 'member');
+        indexed();
+
+        expect(collect(find($this, $this->t['member'], 'offer')['tasks'])->pluck('workspace.name')->sort()->values()->all())->toBe(['Alpha', 'Beta'])
+            ->and(collect(find($this, $this->t['member'], 'offer', $this->ws['id'])['tasks'])->pluck('workspace.name')->all())->toBe(['Alpha'])
+            ->and(find($this, $this->t['member2'], 'offer')['tasks'])->toHaveCount(1); // not in Beta
+
+        $this->actingAs(Api::user($this->t['member2']));
+        $this->getJson('/api/v1/search?q=offer&workspace='.$other['ws']['id'])->assertNotFound();
+    });
+
+    it('leaves out the trash and archived projects, and finds people by name', function () {
+        $this->deleteJson(Api::url($this->ws, "tasks/{$this->task['id']}"))->assertOk();
+        indexed();
+        expect(find($this, $this->t['owner'], 'offer')['tasks'])->toBe([]);
+
+        makeTask($this, 'Old campaign brief', $this->project['id']);
+        indexed();
+        Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('projects')->where('id', $this->project['id'])->update(['archived_at' => now()]));
+        app(IndexDocuments::class)->handle($this->ws['id'], projectIds: [$this->project['id']], tasksOfProject: $this->project['id']);
+        app(SearchIndex::class)->waitForAll();
+        expect(find($this, $this->t['owner'], 'campaign')['tasks'])->toBe([])
+            ->and(find($this, $this->t['owner'], 'launch')['projects'])->toBe([]);
+
+        DB::table('user_profiles')->where('sub', $this->t['member2'])->update(['name' => 'Anna Kovács']);
+        expect(find($this, $this->t['owner'], 'kovacs')['people'])->toBe([['sub' => $this->t['member2'], 'name' => 'Anna Kovács', 'workspace' => ['id' => $this->ws['id'], 'slug' => $this->ws['slug'], 'name' => 'Alpha']]]);
+    });
+});

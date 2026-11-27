@@ -15,3 +15,4 @@
 | [0011](0011-nincs-ai-a-v1-ben.md) | Nincs AI a v1-ben | elfogadva |
 | [0012](0012-valos-ido-es-utkozeskezeles.md) | Valós idő és ütközéskezelés | javasolt |
 | [0013](0013-entitlement-fails-open-soha-nem-torol.md) | Entitlement: fails open, soha nem töröl | javasolt |
+| [0014](0014-kereses-jogosultsag-szurese.md) | Keresés: jogosultság a tokenben és a szerveren | javasolt |
