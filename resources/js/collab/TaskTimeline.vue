@@ -110,23 +110,24 @@ const iconOf = (a: ActivityItem): string =>
 const draft = ref<RichDoc | null>(null)
 const composer = ref<InstanceType<typeof RichTextEditor>>()
 const sending = ref(false)
-async function send(): Promise<void> {
-  const body = draft.value
-  if (!body || !hasContent(body) || sending.value || !data.value) return
+async function send(current?: RichDoc): Promise<void> {
+  const body = current ?? draft.value
+  if (!body || !hasContent(body) || sending.value) return
   sending.value = true
+  // Shown at once even while the timeline is still loading (it is read again right after).
   const temp: CommentItem = {
     type: 'comment', id: `tmp-${Date.now()}`, author: { sub: props.me, name: props.people.find((p) => p.id === props.me)?.label ?? '' },
     body, deleted: false, edited: false, pinned: false, version: 1, created_at: new Date().toISOString(), reactions: [],
     can: { edit: false, delete: false, pin: false, react: false },
   }
-  data.value.items.push(temp)
+  data.value?.items.push(temp)
   composer.value?.clear()
   draft.value = null
   try {
     await api.value.post(props.taskId, body)
     await load()
   } catch (error) {
-    data.value.items = data.value.items.filter((x) => x.id !== temp.id)
+    if (data.value) data.value.items = data.value.items.filter((x) => x.id !== temp.id)
     draft.value = body // nothing typed is lost
     toast({ variant: 'error', title: error instanceof HttpError && error.status === 422 ? t('errors.rich_text_invalid') : t('toast.saveFailed') })
   } finally {
@@ -140,8 +141,8 @@ function startEdit(c: CommentItem) {
   editing.value = c.id
   editDraft.value = c.body
 }
-async function saveEdit(c: CommentItem): Promise<void> {
-  const body = editDraft.value
+async function saveEdit(c: CommentItem, current?: RichDoc): Promise<void> {
+  const body = current ?? editDraft.value
   if (!body || !hasContent(body)) return
   const before = { body: c.body, edited: c.edited, version: c.version }
   Object.assign(c, { body, edited: true })
@@ -251,7 +252,7 @@ defineExpose({ reload: load })
               </VtMenu>
             </p>
             <p v-if="item.deleted" class="comment__deleted">{{ t('collab.comment.deletedText') }}</p>
-            <RichTextEditor v-else-if="editing === item.id" v-model="editDraft" :people="people" :placeholder="t('collab.composer.placeholder')" :label="t('collab.comment.editLabel')" autofocus compact @submit="saveEdit(item)">
+            <RichTextEditor v-else-if="editing === item.id" v-model="editDraft" :people="people" :placeholder="t('collab.composer.placeholder')" :label="t('collab.comment.editLabel')" autofocus compact @submit="(doc) => saveEdit(item, doc)">
               <template #actions>
                 <span class="comment__editactions">
                   <VtButton variant="ghost" size="sm" @click="editing = null">{{ t('collab.comment.cancel') }}</VtButton>
@@ -281,11 +282,11 @@ defineExpose({ reload: load })
       </li>
     </ol>
 
-    <RichTextEditor v-if="canComment" ref="composer" v-model="draft" class="tl__composer" :people="people" :placeholder="t('collab.composer.placeholder')" :label="t('collab.composer.label')" @submit="send">
+    <RichTextEditor v-if="canComment" ref="composer" v-model="draft" class="tl__composer" :people="people" :placeholder="t('collab.composer.placeholder')" :label="t('collab.composer.label')" @submit="(doc) => send(doc)">
       <template #actions>
         <span class="tl__send">
           <kbd class="tl__kbd" aria-hidden="true">⌘↵</kbd>
-          <VtButton size="sm" :disabled="sending || !hasContent(draft)" @click="send">{{ t('collab.composer.send') }}</VtButton>
+          <VtButton size="sm" :disabled="sending || !hasContent(draft)" @click="send()">{{ t('collab.composer.send') }}</VtButton>
         </span>
       </template>
     </RichTextEditor>

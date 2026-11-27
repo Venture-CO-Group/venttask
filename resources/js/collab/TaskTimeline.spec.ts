@@ -76,3 +76,25 @@ describe('TaskTimeline (Figma 114:4199)', () => {
     expect(useToast().toasts.some((t) => t.variant === 'undo')).toBe(true)
   })
 })
+
+describe('TaskTimeline — sending while it still loads', () => {
+  it('sends a comment even before the timeline has arrived — never a silent no-op', async () => {
+    let release = () => {}
+    const slow = new Promise<void>((r) => (release = r))
+    const posted: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
+      if (url.includes('/timeline')) {
+        await slow
+        return new Response(JSON.stringify({ pinned: [], items: [], next_cursor: null, comment_count: 0 }), { status: 200 })
+      }
+      posted.push(url)
+      return new Response(JSON.stringify({ data: { id: 'C9' } }), { status: 201 })
+    }))
+    const w = render()
+    ;(w.vm as unknown as { $: { setupState: { send: (doc: unknown) => Promise<void> } } }).$.setupState.send(para('Quick one'))
+    await flushPromises()
+    expect(posted).toEqual(['/api/v1/w/alpha/tasks/T/comments'])
+    release()
+    await flushPromises()
+  })
+})

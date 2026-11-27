@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, watch } from 'vue'
-import { Editor, EditorContent, VueRenderer } from '@tiptap/vue-3'
+import { Editor, EditorContent, Extension, VueRenderer } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
 import Mention from '@tiptap/extension-mention'
 import { TaskItem, TaskList } from '@tiptap/extension-list'
@@ -23,7 +23,7 @@ const props = defineProps<{
   autofocus?: boolean
   compact?: boolean
 }>()
-const emit = defineEmits<{ 'update:modelValue': [doc: RichDoc]; submit: []; blur: [] }>()
+const emit = defineEmits<{ 'update:modelValue': [doc: RichDoc]; submit: [doc: RichDoc]; blur: [] }>()
 const { t } = useI18n()
 
 const empty = (): RichDoc => ({ type: 'doc', content: [{ type: 'paragraph' }] })
@@ -33,15 +33,20 @@ const editor = new Editor({
   autofocus: props.autofocus ? 'end' : false,
   editorProps: {
     attributes: { class: 'rte__area', role: 'textbox', 'aria-multiline': 'true', 'aria-label': props.label },
-    handleKeyDown: (_view, event) => {
-      if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-        emit('submit')
-        return true
-      }
-      return false
-    },
   },
   extensions: [
+    // ⌘/Ctrl+Enter sends — before anything else, the @ list included (it would take it for "pick").
+    Extension.create({
+      name: 'submitOnModEnter',
+      priority: 1000,
+      addKeyboardShortcuts: () => ({
+        'Mod-Enter': () => {
+          // What is in the editor now — not a draft the parent may not have caught up with yet.
+          emit('submit', editor.getJSON() as RichDoc)
+          return true
+        },
+      }),
+    }),
     StarterKit.configure({
       heading: false,
       horizontalRule: false,
