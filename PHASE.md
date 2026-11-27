@@ -73,8 +73,8 @@ meg projektet; vendég nem lehet projektadmin; meghívó-korlát és újraküld�
 domain-ellenőrzése hasonmás betűkre; e-mail-cím csak adminnak; végleges törlés a fájlok bájtjait
 is felszabadítja; rejtett projekt mezője és értéke 404; rejtett függőség megmarad; az ismétlődés
 a felhasználó időzónájában számol; érvényesítés előtt mindig láthatóság (mező-, címke-, meghívó-
-és tag-útvonalak bejárva). Nyitva: H24 (Figma-elemek a specen kívül), H25 (Figma-elfogadás),
-H26 (ventSSO ellenőrzött e-mail), H27 (review-döntések megerősítése).
+és tag-útvonalak bejárva). A H24–H27 döntéseit a tulajdonos 2026-11-28-án jóváhagyta (a specen kívüli Figma-elemek
+nem kellenek, a naptár így elfogadva, a ventSSO csak ellenőrzött címet ad, a review-döntések maradnak).
 
 **M2 · Együttműködés — lezárva (tag `m2`, 2026-11-27).** PR #14–#20. Kommentek, említés, reakció,
 kitűzés, aktivitás (Tiptap JSON allowlist); fájlok presigned feltöltéssel, scan-állapotgéppel,
