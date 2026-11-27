@@ -83,7 +83,7 @@ it('calls the SECURITY DEFINER lookups only from Tenancy application and infrast
     $offenders = [];
 
     foreach ((new Finder)->files()->in(app_path())->name('*.php') as $file) {
-        if (preg_match('/venttask_(member_workspaces|workspaces_for_orgs|free_workspaces_created_by)\s*\(/', $file->getContents()) !== 1) {
+        if (preg_match('/venttask_(member_workspaces|workspaces_for_orgs|free_workspaces_created_by|invitations_for|invitation_finish|invite_link_for)\s*\(/', $file->getContents()) !== 1) {
             continue;
         }
 

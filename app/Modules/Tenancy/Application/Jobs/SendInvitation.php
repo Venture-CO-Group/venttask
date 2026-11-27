@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Tenancy\Application\Jobs;
+
+use App\Modules\Accounts\Application\Queries\ProfileNames;
+use App\Modules\Localization\Application\Queries\Messages;
+use App\Modules\Notifications\Domain\Contracts\Mailer;
+use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
+use App\Modules\Tenancy\Domain\WorkspaceContext;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Support\Str;
+
+/**
+ * Sends (or sends again) one invitation through ventMail (spec 5.4): a fresh link token each time
+ * (only its hash is kept — a resent invitation's old link stops working), in the language the
+ * inviter chose, else English. The token never leaves this job except inside the e-mail.
+ */
+final class SendInvitation implements ShouldQueue
+{
+    use Dispatchable, InteractsWithQueue, Queueable;
+
+    public const ACTOR = 'system:invitations';
+
+    public int $tries = 5;
+
+    /** @var list<int> */
+    public array $backoff = [10, 60, 300, 900];
+
+    public function __construct(public readonly string $workspaceId, public readonly string $invitationId)
+    {
+        $this->onQueue('notify');
+    }
+
+    public function handle(WorkspaceScope $scope, ConnectionInterface $db, Mailer $mailer, Messages $messages, ProfileNames $names): void
+    {
+        $scope->run(WorkspaceContext::scoped(self::ACTOR, $this->workspaceId, 'owner'), function () use ($db, $mailer, $messages, $names): void {
+            $invitation = $db->table('invitations as i')->join('workspaces as w', 'w.id', '=', 'i.workspace_id')
+                ->where('i.id', $this->invitationId)->where('i.status', 'pending')->where('i.expires_at', '>', now())
+                ->first(['i.id', 'i.email', 'i.role', 'i.locale', 'i.note', 'i.invited_by', 'i.expires_at', 'w.name as workspace']);
+            if ($invitation === null) {
+                return; // revoked, taken or expired meanwhile: nothing to send
+            }
+            $token = Str::random(48);
+            $db->table('invitations')->where('id', $this->invitationId)->update(['token_hash' => hash('sha256', $token), 'sent_at' => now(), 'updated_at' => now()]);
+            $locale = is_string($invitation->locale) ? $invitation->locale : 'en';
+            $inviter = $names->of([(string) $invitation->invited_by])[(string) $invitation->invited_by] ?? '';
+            $values = [
+                'name' => $inviter !== '' ? $inviter : $messages->format($locale, 'realtime.someone'),
+                'workspace' => (string) $invitation->workspace,
+                'role' => (string) $invitation->role,
+            ];
+            $mailer->send('venttask_invitation', (string) $invitation->email, $locale, [
+                'subject' => $messages->format($locale, 'mail.invite.subject', $values),
+                'heading' => $messages->format($locale, 'mail.invite.heading', $values),
+                'intro' => $messages->format($locale, 'mail.invite.intro', $values),
+                'note' => is_string($invitation->note) && $invitation->note !== '' ? $invitation->note : null,
+                'cta_label' => $messages->format($locale, 'mail.invite.accept'),
+                'cta_url' => rtrim((string) config('app.url'), '/').'/invite/'.$token,
+                'expires' => $messages->format($locale, 'mail.invite.expires', ['days' => 7]),
+                'footer' => $messages->format($locale, 'mail.invite.footer'),
+                'locale' => $locale,
+            ], "invite:{$this->invitationId}:".substr(hash('sha256', $token), 0, 16));
+        });
+    }
+}

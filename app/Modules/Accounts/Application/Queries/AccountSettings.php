@@ -47,4 +47,21 @@ final class AccountSettings
 
         return is_string($locale) ? $locale : (string) config('venttask.fallback_locale');
     }
+
+    /**
+     * Addresses and languages of several accounts (member lists, invitations) — never logged.
+     *
+     * @param  list<string>  $subs
+     * @return array<string, array{email: string|null, locale: string}>
+     */
+    public function contacts(array $subs): array
+    {
+        if ($subs === []) {
+            return [];
+        }
+
+        return UserProfile::query()->whereIn('sub', $subs)->get(['sub', 'email', 'locale'])
+            ->mapWithKeys(fn (UserProfile $p): array => [(string) $p->sub => ['email' => is_string($p->email) && $p->email !== '' ? $p->email : null, 'locale' => is_string($p->locale) ? $p->locale : 'en']])
+            ->all();
+    }
 }

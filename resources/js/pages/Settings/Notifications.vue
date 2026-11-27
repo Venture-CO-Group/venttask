@@ -4,6 +4,7 @@ import { Head } from '@inertiajs/vue3'
 import { VtSelect, VtToggle, useToast } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 import AppShell from '@/layouts/AppShell.vue'
+import SettingsNav from '@/settings/SettingsNav.vue'
 import { EVENT_GROUPS, inboxApi, type NotificationSettings } from '@/inbox/api'
 import type { WorkspaceItem } from '@/shell'
 
@@ -50,6 +51,9 @@ const dayPresets = [
 <template>
   <Head :title="t('settings.notifications.title')" />
   <AppShell :workspace="workspace" :title="t('settings.notifications.title')" active="settings">
+    <div class="sl">
+    <SettingsNav :workspace="workspace" active="notifications" />
+    <div class="sl__main">
     <header class="st__head">
       <h2 class="st__title">{{ t('settings.notifications.title') }}</h2>
       <p class="st__sub">{{ t('settings.notifications.subtitle') }}</p>
@@ -132,10 +136,25 @@ const dayPresets = [
         </section>
       </div>
     </template>
+    </div>
+    </div>
   </AppShell>
 </template>
 
 <style scoped>
+.sl {
+  display: grid;
+  grid-template-columns: calc(var(--vt-space-14) * 3.5) minmax(0, 1fr);
+  gap: var(--vt-space-6);
+}
+.sl__main {
+  min-width: 0;
+}
+@media (max-width: 1023.98px) {
+  .sl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .st__head {
   margin-bottom: var(--vt-space-5);
 }

@@ -114,9 +114,12 @@ class FakeIdentityDirectory implements IdentityDirectory
         $this->persist();
     }
 
-    public function acceptInvitation(string $invitationId, string $sub): void
+    public function acceptInvitation(string $orgId, string $invitationId, string $sub): void
     {
         $invitation = $this->invitations[$invitationId] ?? throw new InvalidArgumentException('Unknown invitation.');
+        if ($invitation['org_id'] !== $orgId) {
+            throw new InvalidArgumentException('Invitation of another organization.');
+        }
         $this->members[$invitation['org_id']][$sub] = $invitation['role'];
         unset($this->invitations[$invitationId]);
         $this->persist();

@@ -35,6 +35,21 @@ Napi összefoglaló a címzett órájában és napjain, minden workspace-éből 
 | `cta_label`, `cta_url` | „A napom megnyitása” |
 | `settings_label`, `settings_url`, `footer`, `locale` | mint fent |
 
+## `venttask_invitation` (M3.1)
+
+Meghívó egy workspace-be (spec 5.4). A nyelvet a meghívó választja; ha nem választ, angol.
+
+| Változó | Tartalom |
+|---|---|
+| `subject`, `heading` | „{name} meghívott a(z) {workspace} workspace-be…”, „Csatlakozz: {workspace}” |
+| `intro` | ki, hova, milyen szerepben |
+| `note` | a meghívó személyes üzenete (sima szöveg, ≤500) vagy üres |
+| `cta_label`, `cta_url` | „Meghívó elfogadása” → `/invite/{token}` (48 karakteres token; csak a hash-e tárolt) |
+| `expires` | „A meghívó 7 nap múlva lejár.” |
+| `footer`, `locale` | mint fent |
+
+Idempotencia-kulcs: `invite:{invitation_id}:{token-hash eleje}` — az újraküldés új linket és új levelet jelent.
+
 ## Kézbesítés
 
 - `notifications:send` percenként: esedékes `notification_deliveries` → e-mail-beállítás, csendes
@@ -43,6 +58,5 @@ Napi összefoglaló a címzett órájában és napjain, minden workspace-éből 
 - `notifications:send --digests` óránként: napi összefoglaló; helyi naponként egyszer
   (`digest_runs`), és csak ha van mit mondani.
 - Idempotencia-kulcs: `mail:{delivery_id}`, `digest:{sub}:{helyi dátum}`.
-- A meghívó-levél (`venttask_invitation`) a tagkezeléssel együtt készül (M3.1).
 
 Élesítés: HUMAN-QUEUE H4 (a két sablon felvétele a ventMailben, API-kulcs, `VENTMAIL_LIVE`).
