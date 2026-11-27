@@ -26,7 +26,7 @@ export interface ProjectBoard {
   overLimit: (sectionId: string) => boolean
   update: (id: string, changes: Partial<BoardTask> & Record<string, unknown>) => Promise<void>
   move: (id: string, sectionId: string | null, at: { afterId?: string | null; beforeId?: string | null }) => Promise<boolean>
-  create: (sectionId: string | null, title: string) => Promise<void>
+  create: (sectionId: string | null, title: string, extra?: { due_on?: string }) => Promise<void>
   remove: (id: string) => Promise<void>
   bulk: (action: string, ids: string[], value?: Record<string, unknown>) => Promise<void>
   /** Takes a task as the server answered it elsewhere (the detail panel). */
@@ -178,15 +178,15 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
     }
   }
 
-  async function create(sectionId: string | null, title: string): Promise<void> {
+  async function create(sectionId: string | null, title: string, extra: { due_on?: string } = {}): Promise<void> {
     const temp: BoardTask = {
-      id: `tmp-${++tempSeq}`, title, assignee_sub: null, priority: 'none', start_on: null, due_on: null, due_at: null,
+      id: `tmp-${++tempSeq}`, title, assignee_sub: null, priority: 'none', start_on: null, due_on: extra.due_on ?? null, due_at: null,
       completed: false, completed_at: null, version: 1, created_at: new Date().toISOString(), section_id: sectionId,
       position: keyBetween(ordered(sectionId).at(-1)?.position ?? null, null), subtasks: { total: 0, done: 0 },
     }
     tasks.value.push(temp)
     try {
-      const { data } = await api.createTask({ title, project_id: projectId, section_id: sectionId }, taskWrite('created', title))
+      const { data } = await api.createTask({ title, project_id: projectId, section_id: sectionId, ...extra }, taskWrite('created', title))
       // The reactive row (not the plain object pushed above) takes the saved id.
       const row = task(temp.id)
       if (row) row.id = data.id

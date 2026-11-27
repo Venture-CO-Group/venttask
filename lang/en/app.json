@@ -990,5 +990,25 @@
       "person": "Person",
       "checkbox": "Checkbox"
     }
+  },
+  "calendar": {
+    "label": "Calendar",
+    "month": "Month",
+    "week": "Week",
+    "mode": "Calendar range",
+    "today": "Today",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "prevWeek": "Previous week",
+    "nextWeek": "Next week",
+    "unscheduled": "Unscheduled · {count}",
+    "unscheduledTitle": "Unscheduled",
+    "unscheduledHint": "Drag onto a day to set the due date.",
+    "unscheduledNone": "Every open task has a date.",
+    "more": "{count, plural, one {+# more} other {+# more}}",
+    "newTask": "New task",
+    "newTaskOn": "New task on {day}",
+    "moved": "{title} moved to {day}",
+    "notInPlan": "The Calendar view is not part of this plan."
   }
 }

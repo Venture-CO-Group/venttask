@@ -70,3 +70,12 @@ it('makes an archived project read-only until an admin restores it', function ()
     $this->actingAs(Api::user($this->t['member2']));
     $this->patchJson(Api::url($this->ws, "projects/{$this->project['id']}"), ['archived' => false], Api::ifMatch($this->project['version'] + 1))->assertOk()->assertJsonPath('data.archived', false);
 });
+
+it('opens the calendar view; without it in the plan the page falls back to the list and says so', function () {
+    $url = "/w/{$this->ws['slug']}/p/{$this->project['id']}/calendar";
+    $this->get($url)->assertOk()->assertInertia(fn ($p) => $p->component('Project/Show')->where('view', 'calendar')->where('calendarEnabled', true));
+    config(['venttask.default_entitlements' => [...config('venttask.default_entitlements'), 'views.calendar' => false]]);
+    $this->get($url)->assertOk()->assertInertia(fn ($p) => $p->where('view', 'list')->where('calendarEnabled', false));
+    $this->actingAs(Api::user($this->t['member']));
+    $this->get($url)->assertNotFound(); // a private project of someone else
+});

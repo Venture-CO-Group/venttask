@@ -990,5 +990,25 @@
       "person": "Persona",
       "checkbox": "Casilla"
     }
+  },
+  "calendar": {
+    "label": "Calendario",
+    "month": "Mes",
+    "week": "Semana",
+    "mode": "Rango del calendario",
+    "today": "Hoy",
+    "prevMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "prevWeek": "Semana anterior",
+    "nextWeek": "Semana siguiente",
+    "unscheduled": "Sin fecha · {count}",
+    "unscheduledTitle": "Sin fecha",
+    "unscheduledHint": "Arrastra a un día para fijar la fecha de vencimiento.",
+    "unscheduledNone": "Todas las tareas abiertas tienen fecha.",
+    "more": "{count, plural, one {+# más} other {+# más}}",
+    "newTask": "Nueva tarea",
+    "newTaskOn": "Nueva tarea el {day}",
+    "moved": "{title} se movió al {day}",
+    "notInPlan": "La vista Calendario no está en este plan."
   }
 }

@@ -1,0 +1,70 @@
+import { addDaysIso, utcToZoned, zonedToUtc } from './dates'
+
+/** M3.6 (spec 7.4, Figma 113:4120 / 113:4567): the calendar's dates — pure, so they can be tested. */
+export interface Dated {
+  id: string
+  start_on: string | null
+  due_on: string | null
+  due_at: string | null
+}
+
+const weekdayOf = (iso: string) => new Date(`${iso}T00:00:00Z`).getUTCDay() // 0 = Sunday
+
+/** The first day of the week that holds `iso` (weekStart: 0 Sunday, 1 Monday). */
+export function startOfWeek(iso: string, weekStart: number): string {
+  return addDaysIso(iso, -((weekdayOf(iso) - weekStart + 7) % 7))
+}
+
+/** The days of a week, or of the six weeks that show a month. */
+export function daysOf(mode: 'month' | 'week', cursor: string, weekStart: number): string[] {
+  const first = mode === 'week' ? startOfWeek(cursor, weekStart) : startOfWeek(`${cursor.slice(0, 7)}-01`, weekStart)
+  return Array.from({ length: mode === 'week' ? 7 : 42 }, (_, i) => addDaysIso(first, i))
+}
+
+/** The cursor one month / week on or back. */
+export function shift(mode: 'month' | 'week', cursor: string, by: 1 | -1): string {
+  if (mode === 'week') return addDaysIso(cursor, 7 * by)
+  const d = new Date(`${cursor.slice(0, 7)}-01T00:00:00Z`)
+  d.setUTCMonth(d.getUTCMonth() + by)
+  return d.toISOString().slice(0, 10)
+}
+
+/** The day a task is due where the person is (a timed due date follows their time zone). */
+export function dueDay(task: Dated, timeZone?: string): string | null {
+  return task.due_on ?? (task.due_at ? utcToZoned(task.due_at, timeZone).date : null)
+}
+
+/** Every day a task shows on: from its start to its due day (a bar), or just its due day. */
+export function span(task: Dated, timeZone?: string): { from: string; to: string } | null {
+  const to = dueDay(task, timeZone)
+  if (!to) return null
+  return { from: task.start_on && task.start_on < to ? task.start_on : to, to }
+}
+
+/** day → the tasks shown on it, for the given days only. */
+export function byDay<T extends Dated>(tasks: T[], days: string[], timeZone?: string): Record<string, T[]> {
+  const out: Record<string, T[]> = Object.fromEntries(days.map((d) => [d, [] as T[]]))
+  const [first, last] = [days[0]!, days[days.length - 1]!]
+  for (const task of tasks) {
+    const s = span(task, timeZone)
+    if (!s || s.to < first || s.from > last) continue
+    for (let day = s.from < first ? first : s.from; day <= s.to && day <= last; day = addDaysIso(day, 1)) out[day]!.push(task)
+  }
+  return out
+}
+
+/**
+ * Moving a task to another day: an all-day due date becomes that day; a timed one keeps its time
+ * of day there; the start date keeps its distance from the due date.
+ */
+export function moveTo(task: Dated, day: string, timeZone?: string): { due_on?: string; due_at?: string; start_on?: string } {
+  const from = dueDay(task, timeZone)
+  const changes: { due_on?: string; due_at?: string; start_on?: string } = task.due_at
+    ? { due_at: zonedToUtc(day, utcToZoned(task.due_at, timeZone).time, timeZone) }
+    : { due_on: day }
+  if (task.start_on && from) {
+    const gap = Math.round((Date.parse(`${from}T00:00:00Z`) - Date.parse(`${task.start_on}T00:00:00Z`)) / 86_400_000)
+    changes.start_on = addDaysIso(day, -gap)
+  }
+  return changes
+}

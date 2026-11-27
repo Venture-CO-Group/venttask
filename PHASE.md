@@ -16,7 +16,7 @@ Ha egy feladat ezekbe nyúlna, állj meg és kérdezz.
 | M3.3 | Projektbeállítások, archiválás | 9. fejezet | venture-reviewer | ✅ kész (2026-11-27); általános (leírással, sorba állított automatikus mentés), projekttagok és szerepeik (eltávolítás Undo-val, új cím vendégként hívva), szekciók (kész-oszlop, WIP), archiválás + visszaállító sáv, törlés Undo-val; Playwright öt nyelven. A Figma három kapcsolója és a projekt-szintű értesítés-fül nincs a specben: H24 |
 | M3.4 | Egyedi mezők (7 típus), címkék | 9. fejezet | venture-reviewer | ✅ kész (2026-11-27), nyitott követőkkel; címkék (workspace-szintű, színes, törlés Undo-val, összevonás; vendég csak a vele megosztott projektek címkéit látja), egyedi mezők 7 típussal típusos oszlopokban (max. 20/projekt, opciók helyben szerkesztve, definíció másolása, törlés Undo-val, csomag nélkül csak olvasható), task-panel, lista- és board-chipek, címkeszűrő, Beállítások · Címkék, projektbeállítások mezőszerkesztője; Playwright öt nyelven. szűrés címkére és zárt értékkészletű mezőre, rendezés mező szerint; **Hátravan:** a mezők saját listaoszlopa, tömeges címkézés az alsó sávból, `L` gyorsbillentyű (lásd lent) |
 | M3.5 | Ismétlődés (RRULE-részhalmaz), függőség | 9. fejezet | venture-reviewer | ✅ kész (2026-11-27); szigorú RRULE-részhalmaz (napi, heti napokkal, havi nap / n-edik / utolsó hétköznap, éves, INTERVAL); a következő példány kipipáláskor vagy kész-oszlopba húzáskor jön létre, előfordulásonként egyszer (`recur:{task}:{dátum}`); „erre vár” kör-ellenőrzéssel és óra-jelzéssel; az esedékességi értesítés a felelős saját napja és reggele szerint; Playwright öt nyelven. Tömeges kipipálás Undo-ja a már létrejött következő példányt nem törli (lásd lent) |
-| M3.6 | Naptár (havi, heti, ütemezetlen) | 9. fejezet | venture-reviewer | — |
+| M3.6 | Naptár (havi, heti, ütemezetlen) | 9. fejezet | venture-reviewer | ✅ kész (2026-11-27); havi és heti rács a határidő szerint (időpontos határidő a felhasználó időzónájában), kezdő- és határidős task sávként, húzás másik napra + billentyűs megfelelő (⌘/Ctrl + nyilak), napra kattintva gyors felvétel, Ütemezetlen fiók, csomag nélkül a fül jelzi; Playwright öt nyelven. A Figma-elfogadás emberi lépés (H25) |
 | M3.7 | Lomtár felület | 9. fejezet | venture-reviewer | — |
 | M3.8 | Pozíciókulcsok háttér-újrakulcsolása (ADR-0004) | — | venture-reviewer | — |
 
@@ -49,7 +49,7 @@ Review-rend: fázisonként egy venture-reviewer (+ venture-security) a fázis v�
 - [ ] a `RoleMatrixTest` teljes és zöld (a hátralévő cellák az M3.4, M4, M5 csomagokkal telnek be)
 - [x] vendég egyetlen nem megosztott erőforrást sem ér el (route-bejáró: `GuestWalkerTest`)
 - [x] ismétlődő task dupla kattintásra sem duplikál
-- [ ] Naptár a Figma szerint
+- [ ] Naptár a Figma szerint (megépítve; a vizuális elfogadás: H25)
 - [ ] `make check` zöld
 
 A fázis végén: tag `m3`, ez a fájl átáll **M4**-re a `BACKLOG.md` alapján.

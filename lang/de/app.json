@@ -990,5 +990,25 @@
       "person": "Person",
       "checkbox": "Kontrollkästchen"
     }
+  },
+  "calendar": {
+    "label": "Kalender",
+    "month": "Monat",
+    "week": "Woche",
+    "mode": "Kalenderbereich",
+    "today": "Heute",
+    "prevMonth": "Vorheriger Monat",
+    "nextMonth": "Nächster Monat",
+    "prevWeek": "Vorherige Woche",
+    "nextWeek": "Nächste Woche",
+    "unscheduled": "Ohne Termin · {count}",
+    "unscheduledTitle": "Ohne Termin",
+    "unscheduledHint": "Auf einen Tag ziehen, um das Fälligkeitsdatum zu setzen.",
+    "unscheduledNone": "Jede offene Aufgabe hat ein Datum.",
+    "more": "{count, plural, one {+# weitere} other {+# weitere}}",
+    "newTask": "Neue Aufgabe",
+    "newTaskOn": "Neue Aufgabe am {day}",
+    "moved": "{title} verschoben auf {day}",
+    "notInPlan": "Die Kalenderansicht gehört nicht zu diesem Tarif."
   }
 }
