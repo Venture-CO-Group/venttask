@@ -13,13 +13,13 @@ use Illuminate\Database\ConnectionInterface;
 final class NotificationSettings
 {
     /** Event groups as the settings list them; each notification kind belongs to one. */
-    public const GROUPS = ['assigned', 'mentioned', 'commented', 'followed', 'due', 'invited', 'import'];
+    public const GROUPS = ['assigned', 'mentioned', 'commented', 'followed', 'due', 'invited', 'files', 'import'];
 
     public const KIND_GROUP = [
         'assigned' => 'assigned', 'mentioned' => 'mentioned', 'commented' => 'commented',
         'completed' => 'followed', 'reopened' => 'followed', 'due_changed' => 'followed',
         'due_today' => 'due', 'due_tomorrow' => 'due', 'overdue' => 'due',
-        'invited' => 'invited', 'import_finished' => 'import', 'import_failed' => 'import',
+        'invited' => 'invited', 'file_infected' => 'files', 'import_finished' => 'import', 'import_failed' => 'import',
     ];
 
     public function __construct(private readonly ConnectionInterface $db) {}
@@ -32,7 +32,7 @@ final class NotificationSettings
         return [
             'events' => [
                 'assigned' => $on(true), 'mentioned' => $on(true), 'commented' => $on(true), 'followed' => $on(false),
-                'due' => $on(false, true), 'invited' => $on(true), 'import' => $on(true),
+                'due' => $on(false, true), 'invited' => $on(true), 'files' => $on(true), 'import' => $on(true),
             ],
             'digest' => ['enabled' => true, 'time' => '08:00', 'days' => [1, 2, 3, 4, 5]],
             'quiet' => ['enabled' => true, 'from' => '20:00', 'to' => '07:00'],

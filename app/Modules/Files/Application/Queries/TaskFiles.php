@@ -47,4 +47,16 @@ final class TaskFiles
             'can' => ['download' => $status->allowsDownload() && $f->upload_status === 'complete', 'preview' => $status->allowsPreview() && $f->thumbnail_key !== null, 'remove' => $canRemove],
         ];
     }
+
+    /**
+     * Who uploaded a file and under which name — for telling them about it (inside the scope).
+     *
+     * @return array{name: string, uploaded_by: string, task_id: string}|null
+     */
+    public function facts(string $fileId): ?array
+    {
+        $row = $this->db->table('files')->where('id', $fileId)->first(['name', 'uploaded_by', 'task_id']);
+
+        return $row === null ? null : ['name' => (string) $row->name, 'uploaded_by' => (string) $row->uploaded_by, 'task_id' => trim((string) $row->task_id)];
+    }
 }

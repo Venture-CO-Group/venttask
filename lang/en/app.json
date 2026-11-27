@@ -57,7 +57,8 @@
     "retry": "Retry",
     "signIn": "Sign in",
     "startFree": "Start free",
-    "reload": "Reload"
+    "reload": "Reload",
+    "cancel": "Cancel"
   },
   "toast": {
     "taskDeleted": "Task deleted",
@@ -91,7 +92,14 @@
     "workspace_limit_reached": "You can create at most {max} free workspaces.",
     "validation_failed": "Please check the highlighted fields.",
     "quick_add_needs_title": "Give the task a title besides its date, project, person or priority.",
-    "rich_text_invalid": "This text could not be saved: write something, and use only the formatting the editor offers."
+    "rich_text_invalid": "This text could not be saved: write something, and use only the formatting the editor offers.",
+    "invite_emails_count": "Add between 1 and 50 addresses.",
+    "invite_email_invalid": "This is not a valid e-mail address.",
+    "invite_role": "Choose a role.",
+    "invite_link_domain": "Enter a domain like ventureco.group.",
+    "member_role": "Choose a role.",
+    "owner_target": "Choose an admin or member as the new owner.",
+    "handover_target": "Choose a member to take over the tasks."
   },
   "shell": {
     "switcher": {
@@ -512,7 +520,8 @@
       "overdue": "Overdue: {task}",
       "invited": "{name} invited you to a project",
       "import_finished": "Your import finished",
-      "import_failed": "Your import stopped with an error"
+      "import_failed": "Your import stopped with an error",
+      "file_infected": "Infected file removed: {file} on {task}"
     },
     "toast": {
       "loadFailed": "Could not load your Inbox.",
@@ -538,7 +547,8 @@
         "followed": "Followed task completed, reopened or rescheduled",
         "due": "My task is due tomorrow / today / overdue",
         "invited": "I am invited to a project",
-        "import": "Import or export finished"
+        "import": "Import or export finished",
+        "files": "A file I uploaded was found infected"
       },
       "digestTitle": "Daily digest email",
       "digestText": "Today’s and overdue tasks from all workspaces, in your language.",
@@ -554,6 +564,13 @@
       "ownText": "Always on.",
       "pushTitle": "Browser and mobile push",
       "pushText": "Coming in v1.1."
+    },
+    "nav": {
+      "label": "Settings",
+      "workspace": "Workspace",
+      "account": "My account",
+      "members": "Members",
+      "notifications": "Notifications"
     }
   },
   "mail": {
@@ -569,7 +586,8 @@
       "overdue": "Overdue: {task}",
       "invited": "{name} invited you to a project",
       "import_finished": "Your import finished",
-      "import_failed": "Your import stopped with an error"
+      "import_failed": "Your import stopped with an error",
+      "file_infected": "Infected file removed: {file} on {task}"
     },
     "context": "In the {workspace} workspace",
     "open": "Open in ventTask",
@@ -582,6 +600,14 @@
       "line": "{task} — {workspace}",
       "more": "{count, plural, one {and # more task} other {and # more tasks}}",
       "open": "Open My Day"
+    },
+    "invite": {
+      "subject": "{name} invited you to {workspace} on ventTask",
+      "heading": "Join {workspace}",
+      "intro": "{name} invited you to {workspace} as {role, select, admin {Admin} guest {Guest} other {Member}}.",
+      "accept": "Accept the invitation",
+      "expires": "{days, plural, one {This invitation expires in # day.} other {This invitation expires in # days.}}",
+      "footer": "If you did not expect this, you can ignore this e-mail."
     }
   },
   "search": {
@@ -609,5 +635,168 @@
       "settings": "Notification settings"
     },
     "shortcut": "{mod}K"
+  },
+  "members": {
+    "title": "Members",
+    "seats": "{used} of {max} seats used · {guests} of {guestsMax} guests",
+    "loadFailed": "Could not load the members.",
+    "tabs": {
+      "members": "Members · {count}",
+      "invitations": "Pending invitations · {count}",
+      "invitationsLabel": "Pending invitations"
+    },
+    "search": "Search by name or email",
+    "filter": {
+      "label": "Show",
+      "all": "All roles",
+      "admin": "Admins",
+      "member": "Members",
+      "guest": "Guests"
+    },
+    "columns": {
+      "person": "Person",
+      "role": "Role",
+      "projects": "Projects",
+      "language": "Language",
+      "lastActive": "Last active",
+      "actions": "Actions",
+      "invited": "Invited",
+      "invitedBy": "Invited by",
+      "status": "Status"
+    },
+    "role": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "member": "Member",
+      "guest": "Guest"
+    },
+    "projectRole": {
+      "admin": "Project admin",
+      "editor": "Editor",
+      "commenter": "Commenter",
+      "viewer": "Viewer"
+    },
+    "language": {
+      "en": "English",
+      "hu": "Magyar",
+      "de": "Deutsch",
+      "ru": "Русский",
+      "es": "Español"
+    },
+    "you": "you",
+    "roleOf": "Role of {name}",
+    "projectCount": "{count, plural, =0 {No projects} one {# project} other {# projects}}",
+    "activeNow": "Active now",
+    "never": "Not yet",
+    "none": "Nobody matches.",
+    "roleChanged": "{name}’s role changed.",
+    "removed": "{name} was removed.",
+    "transferred": "{name} is now the owner.",
+    "menu": {
+      "label": "Actions for {name}",
+      "transfer": "Transfer ownership…",
+      "leave": "Leave workspace…",
+      "remove": "Remove from workspace…"
+    },
+    "invite": {
+      "open": "Invite people",
+      "title": "Invite people to {workspace}",
+      "lead": "They get an e-mail from ventMail. People who already have a Venture account just get one more workspace.",
+      "emails": "Email addresses",
+      "emailsPlaceholder": "name@company.com — or paste a list",
+      "removeAddress": "Remove {email}",
+      "invalid": "“{email}” is not a valid address.",
+      "role": "Workspace role",
+      "language": "Invitation language",
+      "languageAuto": "Auto — the recipient’s language, else English",
+      "projects": "Add to projects (optional)",
+      "projectRole": "Project role",
+      "note": "Personal note (optional)",
+      "seats": "{count, plural, =0 {No new seats} one {# new seat} other {# new seats}} · {from} → {to} of {max} seats.",
+      "expiry": "Invitations expire after 7 days",
+      "send": "{count, plural, =0 {Send invites} one {Send # invite} other {Send # invites}}",
+      "sent": "{count, plural, =0 {Nobody new was invited.} one {# invitation sent.} other {# invitations sent.}}",
+      "failed": "The invitations could not be sent. Try again.",
+      "notAllowed": "You may not invite with this role.",
+      "skipped": {
+        "already_member": "{email} is already a member.",
+        "already_invited": "{email} already has a pending invitation."
+      }
+    },
+    "invitations": {
+      "none": "No pending invitations.",
+      "resend": "Resend",
+      "resendTo": "Resend the invitation to {email}",
+      "resent": "Invitation sent again.",
+      "revoke": "Revoke",
+      "revokeFor": "Revoke the invitation of {email}",
+      "revoked": "Invitation revoked",
+      "expired": "Expired",
+      "expiresIn": "{count, plural, one {Expires in # day} other {Expires in # days}}"
+    },
+    "link": {
+      "title": "Invite link",
+      "lead": "Anyone with this link joins as a Member. One active link per workspace.",
+      "copy": "Copy invite link",
+      "copyShort": "Copy",
+      "reset": "Reset link",
+      "domain": "Restrict to e-mail domain",
+      "domainPlaceholder": "@company.com",
+      "used": "Used",
+      "uses": "{count, plural, =0 {Not used yet} one {Once · last {last}} other {# times · last {last}}}",
+      "copied": "Invite link copied.",
+      "copyFailed": "Could not copy the link.",
+      "renewed": "A new invite link is ready; the old one no longer works.",
+      "failed": "Could not make the link. Check the domain.",
+      "off": "Invite link turned off"
+    },
+    "remove": {
+      "title": "Remove {name} from {workspace}?",
+      "lead": "They lose access to this workspace only. Their tasks, comments and files stay.",
+      "openTasks": "{count, plural, one {open task assigned} other {open tasks assigned}}",
+      "projectAdmin": "{count, plural, one {project they admin} other {projects they admin}}",
+      "seat": "{count, plural, =0 {seats freed} one {seat freed} other {seats freed}}",
+      "question": "{count, plural, =0 {What should happen to their open tasks?} one {What should happen to their # open task?} other {What should happen to their # open tasks?}}",
+      "reassign": "Reassign all to…",
+      "reassignTo": "Reassign to",
+      "unassign": "Leave unassigned",
+      "unassignHint": "They stay in their projects with no assignee",
+      "confirm": "Remove member",
+      "failed": "Could not remove them. Try again.",
+      "lastOwner": "A workspace needs at least one owner. Hand ownership over first.",
+      "loadFailed": "Could not load what they hold."
+    },
+    "leave": {
+      "title": "Leave {workspace}?",
+      "lead": "You lose access to this workspace only. Your tasks, comments and files stay.",
+      "confirm": "Leave workspace"
+    },
+    "transfer": {
+      "title": "Make {name} the owner?",
+      "lead": "{name} becomes the owner of this workspace; you stay on as an admin.",
+      "confirm": "Transfer ownership"
+    }
+  },
+  "invite": {
+    "title": "Invitation",
+    "join": "Join {workspace}",
+    "by": "{name} invited you as {role, select, owner {Owner} admin {Admin} guest {Guest} other {Member}}.",
+    "signedInAs": "Signed in as {name}. This adds the workspace to your account; your other workspaces stay private.",
+    "accept": "Accept and open",
+    "decline": "Decline",
+    "expires": "{count, plural, one {The invitation expires in # day.} other {The invitation expires in # days.}}",
+    "goneState": "Expired or revoked",
+    "gone": "This invitation is no longer valid",
+    "askAgain": "Ask {name} to send a new one.",
+    "home": "Go to ventTask",
+    "otherAccount": "This invitation is for another account",
+    "otherAccountLead": "You are signed in as {name}. Sign in with the address the invitation was sent to.",
+    "unknownLead": "The link may be old or mistyped. Ask for a new invitation.",
+    "failed": "Something went wrong. Try again.",
+    "notConfirmed": "ventSSO has not confirmed it yet. Try again in a moment.",
+    "linkLead": "You join as a Member with your current account.",
+    "joinButton": "Join workspace",
+    "linkGone": "This invite link was turned off or replaced. Ask for a new one.",
+    "domain": "This invite link is for another e-mail domain."
   }
 }

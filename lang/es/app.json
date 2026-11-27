@@ -57,7 +57,8 @@
     "retry": "Reintentar",
     "signIn": "Iniciar sesión",
     "startFree": "Empezar gratis",
-    "reload": "Recargar"
+    "reload": "Recargar",
+    "cancel": "Cancelar"
   },
   "toast": {
     "taskDeleted": "Tarea eliminada",
@@ -91,7 +92,14 @@
     "workspace_limit_reached": "Puedes crear como máximo {max} espacios gratuitos.",
     "validation_failed": "Revisa los campos marcados.",
     "quick_add_needs_title": "La tarea necesita un título además de la fecha, el proyecto, la persona o la prioridad.",
-    "rich_text_invalid": "Este texto no se puede guardar: escribe algo y usa solo el formato del editor."
+    "rich_text_invalid": "Este texto no se puede guardar: escribe algo y usa solo el formato del editor.",
+    "invite_emails_count": "Añade entre 1 y 50 direcciones.",
+    "invite_email_invalid": "Esta dirección de correo no es válida.",
+    "invite_role": "Elige un rol.",
+    "invite_link_domain": "Escribe un dominio como ventureco.group.",
+    "member_role": "Elige un rol.",
+    "owner_target": "Elige un administrador o miembro como nuevo propietario.",
+    "handover_target": "Elige un miembro que se haga cargo de las tareas."
   },
   "shell": {
     "switcher": {
@@ -512,7 +520,8 @@
       "overdue": "Vencida: {task}",
       "invited": "{name} te invitó a un proyecto",
       "import_finished": "Tu importación terminó",
-      "import_failed": "Tu importación se detuvo con un error"
+      "import_failed": "Tu importación se detuvo con un error",
+      "file_infected": "Archivo infectado aislado: {file} en {task}"
     },
     "toast": {
       "loadFailed": "No se pudo cargar la bandeja.",
@@ -538,7 +547,8 @@
         "followed": "Tarea seguida completada, reabierta o reprogramada",
         "due": "Mi tarea vence mañana / hoy / está vencida",
         "invited": "Me invitan a un proyecto",
-        "import": "Importación o exportación terminada"
+        "import": "Importación o exportación terminada",
+        "files": "Un archivo que subí está infectado"
       },
       "digestTitle": "Resumen diario por correo",
       "digestText": "Las tareas de hoy y vencidas de todos tus espacios, en tu idioma.",
@@ -554,6 +564,13 @@
       "ownText": "Siempre activado.",
       "pushTitle": "Notificaciones push del navegador y del móvil",
       "pushText": "Llega en la v1.1."
+    },
+    "nav": {
+      "label": "Ajustes",
+      "workspace": "Espacio de trabajo",
+      "account": "Mi cuenta",
+      "members": "Miembros",
+      "notifications": "Notificaciones"
     }
   },
   "mail": {
@@ -569,7 +586,8 @@
       "overdue": "Vencida: {task}",
       "invited": "{name} te invitó a un proyecto",
       "import_finished": "Tu importación ha terminado",
-      "import_failed": "Tu importación se detuvo con un error"
+      "import_failed": "Tu importación se detuvo con un error",
+      "file_infected": "Archivo infectado aislado: {file} en {task}"
     },
     "context": "En el espacio de trabajo {workspace}",
     "open": "Abrir en ventTask",
@@ -582,6 +600,14 @@
       "line": "{task} — {workspace}",
       "more": "{count, plural, one {y # tarea más} other {y # tareas más}}",
       "open": "Abrir Mi día"
+    },
+    "invite": {
+      "subject": "{name} te invitó a {workspace} en ventTask",
+      "heading": "Únete a {workspace}",
+      "intro": "{name} te invitó a {workspace} como {role, select, admin {Administrador} guest {Invitado} other {Miembro}}.",
+      "accept": "Aceptar la invitación",
+      "expires": "{days, plural, one {Esta invitación caduca en # día.} other {Esta invitación caduca en # días.}}",
+      "footer": "Si no esperabas este correo, puedes ignorarlo."
     }
   },
   "search": {
@@ -609,5 +635,168 @@
       "settings": "Ajustes de notificaciones"
     },
     "shortcut": "{mod}K"
+  },
+  "members": {
+    "title": "Miembros",
+    "seats": "{used} de {max} plazas usadas · {guests} de {guestsMax} invitados",
+    "loadFailed": "No se pudieron cargar los miembros.",
+    "tabs": {
+      "members": "Miembros · {count}",
+      "invitations": "Invitaciones pendientes · {count}",
+      "invitationsLabel": "Invitaciones pendientes"
+    },
+    "search": "Buscar por nombre o correo",
+    "filter": {
+      "label": "Mostrar",
+      "all": "Todos los roles",
+      "admin": "Administradores",
+      "member": "Miembros",
+      "guest": "Invitados"
+    },
+    "columns": {
+      "person": "Persona",
+      "role": "Rol",
+      "projects": "Proyectos",
+      "language": "Idioma",
+      "lastActive": "Última actividad",
+      "actions": "Acciones",
+      "invited": "Invitado",
+      "invitedBy": "Invitado por",
+      "status": "Estado"
+    },
+    "role": {
+      "owner": "Propietario",
+      "admin": "Administrador",
+      "member": "Miembro",
+      "guest": "Invitado"
+    },
+    "projectRole": {
+      "admin": "Admin. del proyecto",
+      "editor": "Editor",
+      "commenter": "Comentarista",
+      "viewer": "Lector"
+    },
+    "language": {
+      "en": "English",
+      "hu": "Magyar",
+      "de": "Deutsch",
+      "ru": "Русский",
+      "es": "Español"
+    },
+    "you": "tú",
+    "roleOf": "Rol de {name}",
+    "projectCount": "{count, plural, =0 {Sin proyectos} one {# proyecto} other {# proyectos}}",
+    "activeNow": "Activo ahora",
+    "never": "Aún no",
+    "none": "Nadie coincide.",
+    "roleChanged": "El rol de {name} cambió.",
+    "removed": "{name} fue eliminado.",
+    "transferred": "{name} es ahora el propietario.",
+    "menu": {
+      "label": "Acciones para {name}",
+      "transfer": "Transferir la propiedad…",
+      "leave": "Salir del espacio…",
+      "remove": "Quitar del espacio…"
+    },
+    "invite": {
+      "open": "Invitar personas",
+      "title": "Invitar personas a {workspace}",
+      "lead": "Recibirán un correo de ventMail. Quien ya tenga una cuenta Venture solo suma un espacio más.",
+      "emails": "Direcciones de correo",
+      "emailsPlaceholder": "nombre@empresa.com — o pega una lista",
+      "removeAddress": "Quitar {email}",
+      "invalid": "«{email}» no es una dirección válida.",
+      "role": "Rol en el espacio",
+      "language": "Idioma de la invitación",
+      "languageAuto": "Automático — el idioma del destinatario, si no inglés",
+      "projects": "Añadir a proyectos (opcional)",
+      "projectRole": "Rol en el proyecto",
+      "note": "Nota personal (opcional)",
+      "seats": "{count, plural, =0 {Sin plazas nuevas} one {# plaza nueva} other {# plazas nuevas}} · {from} → {to} de {max} plazas.",
+      "expiry": "Las invitaciones caducan a los 7 días",
+      "send": "{count, plural, =0 {Enviar invitaciones} one {Enviar # invitación} other {Enviar # invitaciones}}",
+      "sent": "{count, plural, =0 {No se invitó a nadie nuevo.} one {# invitación enviada.} other {# invitaciones enviadas.}}",
+      "failed": "No se pudieron enviar las invitaciones. Inténtalo de nuevo.",
+      "notAllowed": "No puedes invitar con este rol.",
+      "skipped": {
+        "already_member": "{email} ya es miembro.",
+        "already_invited": "{email} ya tiene una invitación pendiente."
+      }
+    },
+    "invitations": {
+      "none": "No hay invitaciones pendientes.",
+      "resend": "Reenviar",
+      "resendTo": "Reenviar la invitación a {email}",
+      "resent": "Invitación reenviada.",
+      "revoke": "Revocar",
+      "revokeFor": "Revocar la invitación de {email}",
+      "revoked": "Invitación revocada",
+      "expired": "Caducada",
+      "expiresIn": "{count, plural, one {Caduca en # día} other {Caduca en # días}}"
+    },
+    "link": {
+      "title": "Enlace de invitación",
+      "lead": "Quien use este enlace se une como Miembro. Un enlace activo por espacio.",
+      "copy": "Copiar enlace de invitación",
+      "copyShort": "Copiar",
+      "reset": "Nuevo enlace",
+      "domain": "Limitar a un dominio de correo",
+      "domainPlaceholder": "@empresa.com",
+      "used": "Usado",
+      "uses": "{count, plural, =0 {Aún no usado} one {Una vez · último {last}} other {# veces · último {last}}}",
+      "copied": "Enlace copiado.",
+      "copyFailed": "No se pudo copiar el enlace.",
+      "renewed": "Hay un enlace nuevo; el anterior ya no funciona.",
+      "failed": "No se pudo crear el enlace. Revisa el dominio.",
+      "off": "Enlace de invitación desactivado"
+    },
+    "remove": {
+      "title": "¿Quitar a {name} de {workspace}?",
+      "lead": "Pierde el acceso solo a este espacio. Sus tareas, comentarios y archivos se quedan.",
+      "openTasks": "{count, plural, one {tarea abierta asignada} other {tareas abiertas asignadas}}",
+      "projectAdmin": "{count, plural, one {proyecto que administra} other {proyectos que administra}}",
+      "seat": "{count, plural, =0 {plazas liberadas} one {plaza liberada} other {plazas liberadas}}",
+      "question": "{count, plural, =0 {¿Qué pasa con sus tareas abiertas?} one {¿Qué pasa con su # tarea abierta?} other {¿Qué pasa con sus # tareas abiertas?}}",
+      "reassign": "Reasignar todas a…",
+      "reassignTo": "Reasignar a",
+      "unassign": "Dejar sin asignar",
+      "unassignHint": "Se quedan en sus proyectos sin responsable",
+      "confirm": "Quitar miembro",
+      "failed": "No se pudo quitar. Inténtalo de nuevo.",
+      "lastOwner": "Un espacio necesita al menos un propietario. Transfiere primero la propiedad.",
+      "loadFailed": "No se pudo cargar lo que tiene asignado."
+    },
+    "leave": {
+      "title": "¿Salir de {workspace}?",
+      "lead": "Pierdes el acceso solo a este espacio. Tus tareas, comentarios y archivos se quedan.",
+      "confirm": "Salir del espacio"
+    },
+    "transfer": {
+      "title": "¿Hacer propietario a {name}?",
+      "lead": "{name} será propietario de este espacio; tú sigues como administrador.",
+      "confirm": "Transferir la propiedad"
+    }
+  },
+  "invite": {
+    "title": "Invitación",
+    "join": "Únete a {workspace}",
+    "by": "{name} te invitó como {role, select, owner {Propietario} admin {Administrador} guest {Invitado} other {Miembro}}.",
+    "signedInAs": "Has iniciado sesión como {name}. El espacio se añade a tu cuenta; tus otros espacios siguen siendo privados.",
+    "accept": "Aceptar y abrir",
+    "decline": "Rechazar",
+    "expires": "{count, plural, one {La invitación caduca en # día.} other {La invitación caduca en # días.}}",
+    "goneState": "Caducada o revocada",
+    "gone": "Esta invitación ya no es válida",
+    "askAgain": "Pide una nueva a {name}.",
+    "home": "Ir a ventTask",
+    "otherAccount": "Esta invitación es para otra cuenta",
+    "otherAccountLead": "Has iniciado sesión como {name}. Entra con la dirección a la que se envió la invitación.",
+    "unknownLead": "Puede que el enlace sea antiguo o esté mal escrito. Pide una invitación nueva.",
+    "failed": "Algo salió mal. Inténtalo de nuevo.",
+    "notConfirmed": "ventSSO aún no lo ha confirmado. Inténtalo en un momento.",
+    "linkLead": "Te unes como Miembro con tu cuenta actual.",
+    "joinButton": "Unirme al espacio",
+    "linkGone": "Este enlace se desactivó o se sustituyó. Pide uno nuevo.",
+    "domain": "Este enlace es para otro dominio de correo."
   }
 }

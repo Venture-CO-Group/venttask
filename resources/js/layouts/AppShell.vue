@@ -106,7 +106,7 @@ const workspaceNav = computed<NavItem[]>(() =>
   isGuest.value
     ? []
     : [
-        { key: 'members', icon: 'users', href: null },
+        { key: 'members', icon: 'users', href: `/w/${props.workspace.slug}/settings/members` },
         { key: 'import', icon: 'upload', href: null },
         { key: 'settings', icon: 'sliders', href: `/w/${props.workspace.slug}/settings/notifications` },
       ],

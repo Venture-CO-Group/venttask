@@ -8,8 +8,10 @@ use App\Modules\Projects\Domain\Contracts\SectionContents;
 use App\Modules\Projects\Domain\Contracts\TemplateTaskWriter;
 use App\Modules\Tasks\Console\PurgeTrashCommand;
 use App\Modules\Tasks\Domain\Contracts\Followers;
+use App\Modules\Tasks\Domain\Contracts\MemberHandover;
 use App\Modules\Tasks\Domain\Models\Task;
 use App\Modules\Tasks\Infrastructure\DatabaseFollowers;
+use App\Modules\Tasks\Infrastructure\DatabaseMemberHandover;
 use App\Modules\Tasks\Infrastructure\TemplateTasks;
 use App\Modules\Tasks\Infrastructure\VisibleTasksScope;
 use Illuminate\Support\ServiceProvider;
@@ -21,6 +23,7 @@ class TasksServiceProvider extends ServiceProvider
         $this->app->bind(TemplateTaskWriter::class, TemplateTasks::class);
         $this->app->bind(SectionContents::class, TemplateTasks::class);
         $this->app->bind(Followers::class, DatabaseFollowers::class);
+        $this->app->bind(MemberHandover::class, DatabaseMemberHandover::class);
     }
 
     public function boot(): void

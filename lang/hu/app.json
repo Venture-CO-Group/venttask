@@ -57,7 +57,8 @@
     "retry": "Újra",
     "signIn": "Belépés",
     "startFree": "Ingyenes kezdés",
-    "reload": "Újratöltés"
+    "reload": "Újratöltés",
+    "cancel": "Mégse"
   },
   "toast": {
     "taskDeleted": "Feladat törölve",
@@ -91,7 +92,14 @@
     "workspace_limit_reached": "Legfeljebb {max} ingyenes workspace-t hozhatsz létre.",
     "validation_failed": "Ellenőrizd a megjelölt mezőket.",
     "quick_add_needs_title": "A feladatnak kell cím is a dátumon, projekten, személyen vagy prioritáson túl.",
-    "rich_text_invalid": "Ez a szöveg nem menthető: írj bele valamit, és csak a szerkesztő formázásait használd."
+    "rich_text_invalid": "Ez a szöveg nem menthető: írj bele valamit, és csak a szerkesztő formázásait használd.",
+    "invite_emails_count": "1–50 címet adj meg.",
+    "invite_email_invalid": "Ez nem érvényes e-mail-cím.",
+    "invite_role": "Válassz szerepet.",
+    "invite_link_domain": "Adj meg egy domaint, például: ventureco.group.",
+    "member_role": "Válassz szerepet.",
+    "owner_target": "Új tulajdonosnak egy admint vagy tagot válassz.",
+    "handover_target": "Válaszd ki, melyik tag vegye át a feladatokat."
   },
   "shell": {
     "switcher": {
@@ -512,7 +520,8 @@
       "overdue": "Lejárt: {task}",
       "invited": "{name} meghívott egy projektbe",
       "import_finished": "Az importálás elkészült",
-      "import_failed": "Az importálás hibával megállt"
+      "import_failed": "Az importálás hibával megállt",
+      "file_infected": "Fertőzött fájl elkülönítve: {file} ({task})"
     },
     "toast": {
       "loadFailed": "Nem sikerült betölteni az Inboxot.",
@@ -538,7 +547,8 @@
         "followed": "Követett task kész, újranyitva vagy átütemezve",
         "due": "A taskom holnap / ma esedékes vagy lejárt",
         "invited": "Meghívnak egy projektbe",
-        "import": "Import vagy export elkészült"
+        "import": "Import vagy export elkészült",
+        "files": "Egy általam feltöltött fájl fertőzött"
       },
       "digestTitle": "Napi összefoglaló e-mail",
       "digestText": "A mai és lejárt taskok minden workspace-edből, a nyelveden.",
@@ -554,6 +564,13 @@
       "ownText": "Mindig bekapcsolva.",
       "pushTitle": "Böngésző- és mobilértesítés",
       "pushText": "A v1.1-ben érkezik."
+    },
+    "nav": {
+      "label": "Beállítások",
+      "workspace": "Workspace",
+      "account": "Saját fiók",
+      "members": "Tagok",
+      "notifications": "Értesítések"
     }
   },
   "mail": {
@@ -569,7 +586,8 @@
       "overdue": "Lejárt: {task}",
       "invited": "{name} meghívott egy projektbe",
       "import_finished": "Az importálás befejeződött",
-      "import_failed": "Az importálás hibával leállt"
+      "import_failed": "Az importálás hibával leállt",
+      "file_infected": "Fertőzött fájl elkülönítve: {file} ({task})"
     },
     "context": "Workspace: {workspace}",
     "open": "Megnyitás a ventTaskban",
@@ -582,6 +600,14 @@
       "line": "{task} — {workspace}",
       "more": "{count, plural, one {és még # feladat} other {és még # feladat}}",
       "open": "A Saját napom megnyitása"
+    },
+    "invite": {
+      "subject": "{name} meghívott a(z) {workspace} workspace-be a ventTaskban",
+      "heading": "Csatlakozz: {workspace}",
+      "intro": "{name} meghívott a(z) {workspace} workspace-be ebben a szerepben: {role, select, admin {Admin} guest {Vendég} other {Tag}}.",
+      "accept": "Meghívó elfogadása",
+      "expires": "{days, plural, one {A meghívó # nap múlva lejár.} other {A meghívó # nap múlva lejár.}}",
+      "footer": "Ha nem számítottál erre, nyugodtan hagyd figyelmen kívül ezt a levelet."
     }
   },
   "search": {
@@ -609,5 +635,168 @@
       "settings": "Értesítési beállítások"
     },
     "shortcut": "{mod}K"
+  },
+  "members": {
+    "title": "Tagok",
+    "seats": "{used} / {max} ülés foglalt · {guests} / {guestsMax} vendég",
+    "loadFailed": "Nem sikerült betölteni a tagokat.",
+    "tabs": {
+      "members": "Tagok · {count}",
+      "invitations": "Függő meghívók · {count}",
+      "invitationsLabel": "Függő meghívók"
+    },
+    "search": "Keresés név vagy e-mail szerint",
+    "filter": {
+      "label": "Mutasd",
+      "all": "Minden szerep",
+      "admin": "Adminok",
+      "member": "Tagok",
+      "guest": "Vendégek"
+    },
+    "columns": {
+      "person": "Személy",
+      "role": "Szerep",
+      "projects": "Projektek",
+      "language": "Nyelv",
+      "lastActive": "Utoljára aktív",
+      "actions": "Műveletek",
+      "invited": "Meghívott",
+      "invitedBy": "Meghívta",
+      "status": "Állapot"
+    },
+    "role": {
+      "owner": "Tulajdonos",
+      "admin": "Admin",
+      "member": "Tag",
+      "guest": "Vendég"
+    },
+    "projectRole": {
+      "admin": "Projektadmin",
+      "editor": "Szerkesztő",
+      "commenter": "Hozzászóló",
+      "viewer": "Megtekintő"
+    },
+    "language": {
+      "en": "English",
+      "hu": "Magyar",
+      "de": "Deutsch",
+      "ru": "Русский",
+      "es": "Español"
+    },
+    "you": "te",
+    "roleOf": "{name} szerepe",
+    "projectCount": "{count, plural, =0 {Nincs projekt} one {# projekt} other {# projekt}}",
+    "activeNow": "Most aktív",
+    "never": "Még nem",
+    "none": "Nincs ilyen tag.",
+    "roleChanged": "{name} szerepe megváltozott.",
+    "removed": "{name} eltávolítva.",
+    "transferred": "{name} lett a tulajdonos.",
+    "menu": {
+      "label": "Műveletek: {name}",
+      "transfer": "Tulajdon átadása…",
+      "leave": "Kilépés a workspace-ből…",
+      "remove": "Eltávolítás a workspace-ből…"
+    },
+    "invite": {
+      "open": "Meghívás",
+      "title": "Meghívás a(z) {workspace} workspace-be",
+      "lead": "A ventMail küld nekik levelet. Akinek már van Venture-fiókja, annak csak egy újabb workspace-szel bővül.",
+      "emails": "E-mail-címek",
+      "emailsPlaceholder": "nev@ceg.hu — vagy illessz be egy listát",
+      "removeAddress": "{email} törlése",
+      "invalid": "„{email}” nem érvényes cím.",
+      "role": "Workspace-szerep",
+      "language": "A meghívó nyelve",
+      "languageAuto": "Automatikus — a címzett nyelve, különben angol",
+      "projects": "Projektekhez adás (nem kötelező)",
+      "projectRole": "Projektszerep",
+      "note": "Személyes üzenet (nem kötelező)",
+      "seats": "{count, plural, =0 {Nincs új ülés} one {# új ülés} other {# új ülés}} · {from} → {to} / {max} ülés.",
+      "expiry": "A meghívók 7 nap után lejárnak",
+      "send": "{count, plural, =0 {Meghívók küldése} one {# meghívó küldése} other {# meghívó küldése}}",
+      "sent": "{count, plural, =0 {Senkit nem hívtunk meg újonnan.} one {# meghívó elküldve.} other {# meghívó elküldve.}}",
+      "failed": "Nem sikerült elküldeni a meghívókat. Próbáld újra.",
+      "notAllowed": "Ezzel a szereppel nem hívhatsz meg.",
+      "skipped": {
+        "already_member": "{email} már tag.",
+        "already_invited": "{email} már kapott függő meghívót."
+      }
+    },
+    "invitations": {
+      "none": "Nincs függő meghívó.",
+      "resend": "Újraküldés",
+      "resendTo": "Meghívó újraküldése: {email}",
+      "resent": "A meghívót újra elküldtük.",
+      "revoke": "Visszavonás",
+      "revokeFor": "{email} meghívójának visszavonása",
+      "revoked": "Meghívó visszavonva",
+      "expired": "Lejárt",
+      "expiresIn": "{count, plural, one {# nap múlva lejár} other {# nap múlva lejár}}"
+    },
+    "link": {
+      "title": "Meghívó-link",
+      "lead": "Aki ezzel a linkkel érkezik, tagként csatlakozik. Workspace-enként egy aktív link van.",
+      "copy": "Meghívó-link másolása",
+      "copyShort": "Másolás",
+      "reset": "Új link",
+      "domain": "Csak ebből az e-mail-domainből",
+      "domainPlaceholder": "@ceg.hu",
+      "used": "Használat",
+      "uses": "{count, plural, =0 {Még nem használták} one {Egyszer · utoljára {last}} other {# alkalommal · utoljára {last}}}",
+      "copied": "A meghívó-link a vágólapon.",
+      "copyFailed": "Nem sikerült másolni a linket.",
+      "renewed": "Kész az új meghívó-link; a régi már nem működik.",
+      "failed": "Nem sikerült a link. Ellenőrizd a domaint.",
+      "off": "Meghívó-link kikapcsolva"
+    },
+    "remove": {
+      "title": "Eltávolítod {name} tagot a(z) {workspace} workspace-ből?",
+      "lead": "Csak ehhez a workspace-hez veszíti el a hozzáférést. A feladatai, hozzászólásai és fájljai megmaradnak.",
+      "openTasks": "{count, plural, one {nyitott feladat a nevén} other {nyitott feladat a nevén}}",
+      "projectAdmin": "{count, plural, one {projekt, amelynek admina} other {projekt, amelynek admina}}",
+      "seat": "{count, plural, =0 {felszabaduló ülés} one {felszabaduló ülés} other {felszabaduló ülés}}",
+      "question": "{count, plural, =0 {Mi legyen a nyitott feladataival?} one {Mi legyen a # nyitott feladatával?} other {Mi legyen a # nyitott feladatával?}}",
+      "reassign": "Mindet átadom neki:",
+      "reassignTo": "Átadás neki",
+      "unassign": "Felelős nélkül marad",
+      "unassignHint": "A projektjeikben maradnak, felelős nélkül",
+      "confirm": "Tag eltávolítása",
+      "failed": "Nem sikerült eltávolítani. Próbáld újra.",
+      "lastOwner": "A workspace-nek legalább egy tulajdonos kell. Előbb add át a tulajdont.",
+      "loadFailed": "Nem sikerült betölteni, mi van a nevén."
+    },
+    "leave": {
+      "title": "Kilépsz a(z) {workspace} workspace-ből?",
+      "lead": "Csak ehhez a workspace-hez veszíted el a hozzáférést. A feladataid, hozzászólásaid és fájljaid megmaradnak.",
+      "confirm": "Kilépés"
+    },
+    "transfer": {
+      "title": "{name} legyen a tulajdonos?",
+      "lead": "{name} lesz a workspace tulajdonosa; te adminként maradsz.",
+      "confirm": "Tulajdon átadása"
+    }
+  },
+  "invite": {
+    "title": "Meghívó",
+    "join": "Csatlakozás: {workspace}",
+    "by": "{name} meghívott ebben a szerepben: {role, select, owner {Tulajdonos} admin {Admin} guest {Vendég} other {Tag}}.",
+    "signedInAs": "Bejelentkezve: {name}. A workspace a fiókodhoz adódik; a többi workspace-ed privát marad.",
+    "accept": "Elfogadom és megnyitom",
+    "decline": "Elutasítom",
+    "expires": "{count, plural, one {A meghívó # nap múlva lejár.} other {A meghívó # nap múlva lejár.}}",
+    "goneState": "Lejárt vagy visszavont",
+    "gone": "Ez a meghívó már nem érvényes",
+    "askAgain": "Kérj új meghívót tőle: {name}.",
+    "home": "Tovább a ventTaskba",
+    "otherAccount": "Ez a meghívó egy másik fióknak szól",
+    "otherAccountLead": "{name} néven vagy bejelentkezve. Lépj be azzal a címmel, amelyre a meghívót küldték.",
+    "unknownLead": "A link régi vagy elgépelt lehet. Kérj új meghívót.",
+    "failed": "Valami hiba történt. Próbáld újra.",
+    "notConfirmed": "A ventSSO még nem erősítette meg. Próbáld újra egy kicsit később.",
+    "linkLead": "Tagként csatlakozol a mostani fiókoddal.",
+    "joinButton": "Csatlakozom",
+    "linkGone": "Ezt a meghívó-linket kikapcsolták vagy lecserélték. Kérj újat.",
+    "domain": "Ez a meghívó-link egy másik e-mail-domainnek szól."
   }
 }

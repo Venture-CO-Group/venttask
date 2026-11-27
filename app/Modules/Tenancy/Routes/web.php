@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Modules\Tenancy\Http\Controllers\CreateWorkspaceController;
 use App\Modules\Tenancy\Http\Controllers\HomeController;
+use App\Modules\Tenancy\Http\Controllers\InvitationPageController;
+use App\Modules\Tenancy\Http\Controllers\MembersController;
 use App\Modules\Tenancy\Http\Controllers\MyWorkspacesController;
 use App\Modules\Tenancy\Http\Controllers\WorkspaceHomeController;
 use App\Modules\Tenancy\Http\Controllers\WorkspaceMembersController;
@@ -18,6 +20,15 @@ Route::middleware(['web', 'auth'])->group(function (): void {
         Route::get('/', HomeController::class)->name('home');
         Route::get('/me/workspaces', MyWorkspacesController::class)->name('me.workspaces');
         Route::get('/workspaces/new', fn () => Inertia::render('Workspace/Create'))->name('workspaces.create');
+        // spec 5.4: the invitee's side (not a member yet) — only what is addressed to them.
+        Route::get('/invite/{token}', [InvitationPageController::class, 'byToken'])->where('token', '[A-Za-z0-9]{48}')->name('invitations.token');
+        Route::get('/invitations/{invitation}', [InvitationPageController::class, 'byId'])->where('invitation', '[0-9A-HJKMNP-TV-Z]{26}')->name('invitations.page');
+        Route::get('/join/{token}', [InvitationPageController::class, 'joinPage'])->where('token', '[A-Za-z0-9]{32}')->name('invite-link.page');
+        Route::middleware('throttle:30,1,invitations')->group(function (): void {
+            Route::post('/api/v1/me/invitations/{invitation}/accept', [InvitationPageController::class, 'accept'])->where('invitation', '[0-9A-HJKMNP-TV-Z]{26}')->name('invitations.accept');
+            Route::post('/api/v1/me/invitations/{invitation}/decline', [InvitationPageController::class, 'decline'])->where('invitation', '[0-9A-HJKMNP-TV-Z]{26}')->name('invitations.decline');
+            Route::post('/api/v1/join/{token}', [InvitationPageController::class, 'join'])->where('token', '[A-Za-z0-9]{32}')->name('invite-link.join');
+        });
     });
 
     Route::post('/workspaces', CreateWorkspaceController::class)
@@ -30,10 +41,29 @@ Route::middleware(['web', 'auth'])->group(function (): void {
         ->middleware(ScopeToWorkspace::class)
         ->group(function (): void {
             Route::get('/', WorkspaceHomeController::class)->name('workspace.home');
+            Route::get('/settings/members', [InvitationPageController::class, 'members'])->name('members.page');
         });
 
     Route::get('/api/v1/w/{slug}/members', WorkspaceMembersController::class)
         ->where(['slug' => '[a-z0-9-]{1,64}'])
         ->middleware(['throttle:600,1,api', ScopeToWorkspace::class])
         ->name('workspace.members');
+
+    // Settings · Members (spec 5.3–5.4), walked by the 404 test like every workspace route.
+    Route::prefix('/api/v1/w/{slug}')
+        ->where(['slug' => '[a-z0-9-]{1,64}', 'invitation' => '[0-9A-HJKMNP-TV-Z]{26}', 'sub' => '[A-Za-z0-9:._@|-]{1,255}'])
+        ->middleware(['throttle:120,1,members', ScopeToWorkspace::class])
+        ->group(function (): void {
+            Route::get('/members/overview', [MembersController::class, 'index'])->name('members.index');
+            Route::post('/invitations', [MembersController::class, 'invite'])->middleware('idempotent')->name('invitations.store');
+            Route::post('/invitations/{invitation}/resend', [MembersController::class, 'resend'])->name('invitations.resend');
+            Route::delete('/invitations/{invitation}', [MembersController::class, 'revoke'])->name('invitations.revoke');
+            Route::post('/invite-link', [MembersController::class, 'renewLink'])->middleware('idempotent')->name('invite-link.renew');
+            Route::delete('/invite-link', [MembersController::class, 'revokeLink'])->name('invite-link.revoke');
+            Route::post('/members/me/leave', [MembersController::class, 'leave'])->name('members.leave');
+            Route::post('/ownership', [MembersController::class, 'transfer'])->name('members.transfer');
+            Route::get('/members/{sub}/workload', [MembersController::class, 'workload'])->name('members.workload');
+            Route::patch('/members/{sub}', [MembersController::class, 'role'])->name('members.role');
+            Route::delete('/members/{sub}', [MembersController::class, 'remove'])->name('members.remove');
+        });
 });

@@ -24,7 +24,7 @@ it('keeps a user in several workspaces with different roles', function () {
     $venture = $directory->createOrganization('sub-tamas', 'Venture Co Group', 'hu');
     $dosta = $directory->createOrganization('sub-kata', 'Dosta Sas', 'hu');
     $invitation = $directory->invite($dosta, 'tamas@example.test', 'member', 'hu', 'sub-kata');
-    $directory->acceptInvitation($invitation, 'sub-tamas');
+    $directory->acceptInvitation($dosta, $invitation, 'sub-tamas');
 
     expect($directory->membershipsFor('sub-tamas'))->toEqualCanonicalizing([
         ['org_id' => $venture, 'name' => 'Venture Co Group', 'role' => 'owner'],

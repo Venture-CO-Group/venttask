@@ -7,6 +7,7 @@ use App\Modules\Files\Domain\Contracts\FileStorage;
 use App\Modules\Files\Domain\Contracts\MalwareScanner;
 use App\Modules\Files\Domain\ScanStatus;
 use App\Modules\Files\Infrastructure\FakeFileStorage;
+use App\Modules\Platform\Application\Actions\DrainOutbox;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -178,6 +179,9 @@ describe('scanning, downloading, previews — M2.2', function () {
             ->and($this->storage->exists(substr($quarantined, strlen('quarantine/'))))->toBeFalse()->and($this->storage->exists($original))->toBeFalse()
             ->and(files($this)[0]['scan_status'])->toBe('infected')->and(files($this)[0]['can']['download'])->toBeFalse();
         $this->getJson(Api::url($this->ws, "files/{$file['id']}/download"))->assertForbidden()->assertJsonPath('code', 'file_infected');
+        app(DrainOutbox::class)->handle(500);
+        $told = Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('notifications')->where('kind', 'file_infected')->pluck('sub')->sort()->values()->all());
+        expect($told)->toBe(collect([$this->t['owner'], $this->t['admin']])->sort()->values()->all()); // the uploader (owner) and the admin
     });
 
     it('queues the unscanned for another try', function () {

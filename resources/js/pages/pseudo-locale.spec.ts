@@ -31,6 +31,11 @@ const fixtures: Record<string, Record<string, unknown>> = {
   'Workspace/Create': {},
   Inbox: { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
   'Settings/Notifications': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
+  'Settings/Members': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
+  'Invite/Accept': {
+    invitation: { id: '01I', for_me: true, state: 'pending', workspace: { name: 'Alpha', slug: 'alpha' }, role: 'member', invited_by: { sub: 's', name: 'Kata' }, expires_at: '2099-01-01T00:00:00Z' },
+  },
+  'Invite/Join': { token: 'x', workspace: { name: 'Alpha', slug: 'alpha' } },
   'Project/Show': {
     workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' },
     project: { id: '01P', name: 'Alpha', color: null, icon: null, visibility: 'workspace', default_view: 'list', archived: false, role: 'admin', version: 1 },

@@ -62,6 +62,11 @@ final class VentSsoIdentityDirectory implements IdentityDirectory
         $this->client()->delete('/api/v1/organizations/'.rawurlencode($orgId).'/invitations/'.rawurlencode($invitationId))->throw();
     }
 
+    public function acceptInvitation(string $orgId, string $invitationId, string $sub): void
+    {
+        $this->client()->post('/api/v1/organizations/'.rawurlencode($orgId).'/invitations/'.rawurlencode($invitationId).'/accept', ['sub' => $sub])->throw();
+    }
+
     public function changeRole(string $orgId, string $sub, string $role): void
     {
         $this->client()->patch('/api/v1/organizations/'.rawurlencode($orgId).'/members/'.rawurlencode($sub), ['role' => $role])->throw();

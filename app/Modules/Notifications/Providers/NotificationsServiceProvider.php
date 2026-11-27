@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Notifications\Providers;
 
 use App\Modules\Collaboration\Domain\Events\CommentChanged;
+use App\Modules\Files\Domain\Events\FileChanged;
 use App\Modules\Notifications\Application\Actions\NotifyOnComment;
+use App\Modules\Notifications\Application\Actions\NotifyOnInfectedFile;
 use App\Modules\Notifications\Application\Actions\NotifyOnTaskChange;
 use App\Modules\Notifications\Console\NotifyDueTasksCommand;
 use App\Modules\Notifications\Console\SendEmailsCommand;
@@ -56,6 +58,7 @@ class NotificationsServiceProvider extends ServiceProvider
         // Outbox consumers (durable, once per event): who hears about what.
         Event::listen(TaskChanged::class, [NotifyOnTaskChange::class, 'handle']);
         Event::listen(CommentChanged::class, [NotifyOnComment::class, 'handle']);
+        Event::listen(FileChanged::class, [NotifyOnInfectedFile::class, 'handle']);
     }
 
     /**

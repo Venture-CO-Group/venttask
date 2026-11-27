@@ -57,7 +57,8 @@
     "retry": "Erneut versuchen",
     "signIn": "Anmelden",
     "startFree": "Kostenlos starten",
-    "reload": "Neu laden"
+    "reload": "Neu laden",
+    "cancel": "Abbrechen"
   },
   "toast": {
     "taskDeleted": "Aufgabe gelöscht",
@@ -91,7 +92,14 @@
     "workspace_limit_reached": "Du kannst höchstens {max} kostenlose Workspaces erstellen.",
     "validation_failed": "Bitte prüfe die markierten Felder.",
     "quick_add_needs_title": "Die Aufgabe braucht neben Datum, Projekt, Person oder Priorität auch einen Titel.",
-    "rich_text_invalid": "Dieser Text kann nicht gespeichert werden: schreib etwas und nutze nur die Formatierung des Editors."
+    "rich_text_invalid": "Dieser Text kann nicht gespeichert werden: schreib etwas und nutze nur die Formatierung des Editors.",
+    "invite_emails_count": "Gib 1 bis 50 Adressen ein.",
+    "invite_email_invalid": "Das ist keine gültige E-Mail-Adresse.",
+    "invite_role": "Wähle eine Rolle.",
+    "invite_link_domain": "Gib eine Domain wie ventureco.group ein.",
+    "member_role": "Wähle eine Rolle.",
+    "owner_target": "Wähle einen Admin oder ein Mitglied als neuen Inhaber.",
+    "handover_target": "Wähle ein Mitglied, das die Aufgaben übernimmt."
   },
   "shell": {
     "switcher": {
@@ -512,7 +520,8 @@
       "overdue": "Überfällig: {task}",
       "invited": "{name} hat dich in ein Projekt eingeladen",
       "import_finished": "Dein Import ist fertig",
-      "import_failed": "Dein Import wurde mit einem Fehler beendet"
+      "import_failed": "Dein Import wurde mit einem Fehler beendet",
+      "file_infected": "Infizierte Datei isoliert: {file} bei {task}"
     },
     "toast": {
       "loadFailed": "Der Posteingang konnte nicht geladen werden.",
@@ -538,7 +547,8 @@
         "followed": "Gefolgte Aufgabe erledigt, wieder geöffnet oder verschoben",
         "due": "Meine Aufgabe ist morgen / heute fällig oder überfällig",
         "invited": "Ich werde in ein Projekt eingeladen",
-        "import": "Import oder Export fertig"
+        "import": "Import oder Export fertig",
+        "files": "Eine von mir hochgeladene Datei ist infiziert"
       },
       "digestTitle": "Tägliche Übersicht per E-Mail",
       "digestText": "Heutige und überfällige Aufgaben aus allen Arbeitsbereichen, in deiner Sprache.",
@@ -554,6 +564,13 @@
       "ownText": "Immer an.",
       "pushTitle": "Browser- und Mobil-Push",
       "pushText": "Kommt in v1.1."
+    },
+    "nav": {
+      "label": "Einstellungen",
+      "workspace": "Workspace",
+      "account": "Mein Konto",
+      "members": "Mitglieder",
+      "notifications": "Benachrichtigungen"
     }
   },
   "mail": {
@@ -569,7 +586,8 @@
       "overdue": "Überfällig: {task}",
       "invited": "{name} hat dich zu einem Projekt eingeladen",
       "import_finished": "Dein Import ist abgeschlossen",
-      "import_failed": "Dein Import wurde mit einem Fehler beendet"
+      "import_failed": "Dein Import wurde mit einem Fehler beendet",
+      "file_infected": "Infizierte Datei isoliert: {file} bei {task}"
     },
     "context": "Im Workspace {workspace}",
     "open": "In ventTask öffnen",
@@ -582,6 +600,14 @@
       "line": "{task} — {workspace}",
       "more": "{count, plural, one {und # weitere Aufgabe} other {und # weitere Aufgaben}}",
       "open": "Mein Tag öffnen"
+    },
+    "invite": {
+      "subject": "{name} hat dich zu {workspace} in ventTask eingeladen",
+      "heading": "Tritt {workspace} bei",
+      "intro": "{name} hat dich als {role, select, admin {Admin} guest {Gast} other {Mitglied}} zu {workspace} eingeladen.",
+      "accept": "Einladung annehmen",
+      "expires": "{days, plural, one {Diese Einladung läuft in # Tag ab.} other {Diese Einladung läuft in # Tagen ab.}}",
+      "footer": "Wenn du das nicht erwartet hast, kannst du diese E-Mail ignorieren."
     }
   },
   "search": {
@@ -609,5 +635,168 @@
       "settings": "Benachrichtigungseinstellungen"
     },
     "shortcut": "{mod}K"
+  },
+  "members": {
+    "title": "Mitglieder",
+    "seats": "{used} von {max} Plätzen belegt · {guests} von {guestsMax} Gästen",
+    "loadFailed": "Die Mitglieder konnten nicht geladen werden.",
+    "tabs": {
+      "members": "Mitglieder · {count}",
+      "invitations": "Offene Einladungen · {count}",
+      "invitationsLabel": "Offene Einladungen"
+    },
+    "search": "Nach Name oder E-Mail suchen",
+    "filter": {
+      "label": "Anzeigen",
+      "all": "Alle Rollen",
+      "admin": "Admins",
+      "member": "Mitglieder",
+      "guest": "Gäste"
+    },
+    "columns": {
+      "person": "Person",
+      "role": "Rolle",
+      "projects": "Projekte",
+      "language": "Sprache",
+      "lastActive": "Zuletzt aktiv",
+      "actions": "Aktionen",
+      "invited": "Eingeladen",
+      "invitedBy": "Eingeladen von",
+      "status": "Status"
+    },
+    "role": {
+      "owner": "Inhaber",
+      "admin": "Admin",
+      "member": "Mitglied",
+      "guest": "Gast"
+    },
+    "projectRole": {
+      "admin": "Projektadmin",
+      "editor": "Bearbeiter",
+      "commenter": "Kommentierender",
+      "viewer": "Betrachter"
+    },
+    "language": {
+      "en": "English",
+      "hu": "Magyar",
+      "de": "Deutsch",
+      "ru": "Русский",
+      "es": "Español"
+    },
+    "you": "du",
+    "roleOf": "Rolle von {name}",
+    "projectCount": "{count, plural, =0 {Keine Projekte} one {# Projekt} other {# Projekte}}",
+    "activeNow": "Gerade aktiv",
+    "never": "Noch nicht",
+    "none": "Niemand passt.",
+    "roleChanged": "Die Rolle von {name} wurde geändert.",
+    "removed": "{name} wurde entfernt.",
+    "transferred": "{name} ist jetzt Inhaber.",
+    "menu": {
+      "label": "Aktionen für {name}",
+      "transfer": "Inhaberschaft übertragen…",
+      "leave": "Workspace verlassen…",
+      "remove": "Aus dem Workspace entfernen…"
+    },
+    "invite": {
+      "open": "Personen einladen",
+      "title": "Personen zu {workspace} einladen",
+      "lead": "Sie erhalten eine E-Mail von ventMail. Wer schon ein Venture-Konto hat, bekommt einfach einen weiteren Workspace.",
+      "emails": "E-Mail-Adressen",
+      "emailsPlaceholder": "name@firma.de — oder eine Liste einfügen",
+      "removeAddress": "{email} entfernen",
+      "invalid": "„{email}“ ist keine gültige Adresse.",
+      "role": "Workspace-Rolle",
+      "language": "Sprache der Einladung",
+      "languageAuto": "Automatisch — Sprache des Empfängers, sonst Englisch",
+      "projects": "Zu Projekten hinzufügen (optional)",
+      "projectRole": "Projektrolle",
+      "note": "Persönliche Nachricht (optional)",
+      "seats": "{count, plural, =0 {Keine neuen Plätze} one {# neuer Platz} other {# neue Plätze}} · {from} → {to} von {max} Plätzen.",
+      "expiry": "Einladungen laufen nach 7 Tagen ab",
+      "send": "{count, plural, =0 {Einladungen senden} one {# Einladung senden} other {# Einladungen senden}}",
+      "sent": "{count, plural, =0 {Niemand Neues eingeladen.} one {# Einladung gesendet.} other {# Einladungen gesendet.}}",
+      "failed": "Die Einladungen konnten nicht gesendet werden. Versuche es erneut.",
+      "notAllowed": "Mit dieser Rolle darfst du nicht einladen.",
+      "skipped": {
+        "already_member": "{email} ist bereits Mitglied.",
+        "already_invited": "{email} hat bereits eine offene Einladung."
+      }
+    },
+    "invitations": {
+      "none": "Keine offenen Einladungen.",
+      "resend": "Erneut senden",
+      "resendTo": "Einladung an {email} erneut senden",
+      "resent": "Einladung erneut gesendet.",
+      "revoke": "Widerrufen",
+      "revokeFor": "Einladung von {email} widerrufen",
+      "revoked": "Einladung widerrufen",
+      "expired": "Abgelaufen",
+      "expiresIn": "{count, plural, one {Läuft in # Tag ab} other {Läuft in # Tagen ab}}"
+    },
+    "link": {
+      "title": "Einladungslink",
+      "lead": "Wer diesen Link nutzt, tritt als Mitglied bei. Ein aktiver Link pro Workspace.",
+      "copy": "Einladungslink kopieren",
+      "copyShort": "Kopieren",
+      "reset": "Link erneuern",
+      "domain": "Auf E-Mail-Domain beschränken",
+      "domainPlaceholder": "@firma.de",
+      "used": "Genutzt",
+      "uses": "{count, plural, =0 {Noch nicht genutzt} one {Einmal · zuletzt {last}} other {#-mal · zuletzt {last}}}",
+      "copied": "Einladungslink kopiert.",
+      "copyFailed": "Der Link konnte nicht kopiert werden.",
+      "renewed": "Ein neuer Einladungslink ist bereit; der alte funktioniert nicht mehr.",
+      "failed": "Der Link konnte nicht erstellt werden. Prüfe die Domain.",
+      "off": "Einladungslink ausgeschaltet"
+    },
+    "remove": {
+      "title": "{name} aus {workspace} entfernen?",
+      "lead": "Der Zugriff endet nur für diesen Workspace. Aufgaben, Kommentare und Dateien bleiben.",
+      "openTasks": "{count, plural, one {offene Aufgabe zugewiesen} other {offene Aufgaben zugewiesen}}",
+      "projectAdmin": "{count, plural, one {Projekt als Admin} other {Projekte als Admin}}",
+      "seat": "{count, plural, =0 {Plätze frei} one {Platz frei} other {Plätze frei}}",
+      "question": "{count, plural, =0 {Was soll mit den offenen Aufgaben geschehen?} one {Was soll mit der # offenen Aufgabe geschehen?} other {Was soll mit den # offenen Aufgaben geschehen?}}",
+      "reassign": "Alle neu zuweisen an…",
+      "reassignTo": "Neu zuweisen an",
+      "unassign": "Ohne Zuständige lassen",
+      "unassignHint": "Sie bleiben in ihren Projekten, ohne Zuständige",
+      "confirm": "Mitglied entfernen",
+      "failed": "Entfernen fehlgeschlagen. Versuche es erneut.",
+      "lastOwner": "Ein Workspace braucht mindestens einen Inhaber. Übertrage zuerst die Inhaberschaft.",
+      "loadFailed": "Die Zuordnungen konnten nicht geladen werden."
+    },
+    "leave": {
+      "title": "{workspace} verlassen?",
+      "lead": "Dein Zugriff endet nur für diesen Workspace. Deine Aufgaben, Kommentare und Dateien bleiben.",
+      "confirm": "Workspace verlassen"
+    },
+    "transfer": {
+      "title": "{name} zum Inhaber machen?",
+      "lead": "{name} wird Inhaber dieses Workspace; du bleibst Admin.",
+      "confirm": "Inhaberschaft übertragen"
+    }
+  },
+  "invite": {
+    "title": "Einladung",
+    "join": "{workspace} beitreten",
+    "by": "{name} hat dich als {role, select, owner {Inhaber} admin {Admin} guest {Gast} other {Mitglied}} eingeladen.",
+    "signedInAs": "Angemeldet als {name}. Der Workspace kommt zu deinem Konto hinzu; deine anderen Workspaces bleiben privat.",
+    "accept": "Annehmen und öffnen",
+    "decline": "Ablehnen",
+    "expires": "{count, plural, one {Die Einladung läuft in # Tag ab.} other {Die Einladung läuft in # Tagen ab.}}",
+    "goneState": "Abgelaufen oder widerrufen",
+    "gone": "Diese Einladung ist nicht mehr gültig",
+    "askAgain": "Bitte {name} um eine neue.",
+    "home": "Zu ventTask",
+    "otherAccount": "Diese Einladung gilt einem anderen Konto",
+    "otherAccountLead": "Du bist als {name} angemeldet. Melde dich mit der Adresse an, an die die Einladung ging.",
+    "unknownLead": "Der Link ist vielleicht alt oder falsch. Bitte um eine neue Einladung.",
+    "failed": "Etwas ist schiefgelaufen. Versuche es erneut.",
+    "notConfirmed": "ventSSO hat es noch nicht bestätigt. Versuche es gleich noch einmal.",
+    "linkLead": "Du trittst mit deinem aktuellen Konto als Mitglied bei.",
+    "joinButton": "Workspace beitreten",
+    "linkGone": "Dieser Einladungslink wurde ausgeschaltet oder ersetzt. Bitte um einen neuen.",
+    "domain": "Dieser Einladungslink gilt für eine andere E-Mail-Domain."
   }
 }

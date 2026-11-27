@@ -37,7 +37,7 @@ export interface NotificationSettings {
   quiet: { enabled: boolean; from: string; to: string }
 }
 
-export const EVENT_GROUPS = ['assigned', 'mentioned', 'commented', 'followed', 'due', 'invited', 'import'] as const
+export const EVENT_GROUPS = ['assigned', 'mentioned', 'commented', 'followed', 'due', 'invited', 'files', 'import'] as const
 
 export const inboxApi = {
   page: (workspace: string, filter: InboxFilter, cursor?: string | null) =>

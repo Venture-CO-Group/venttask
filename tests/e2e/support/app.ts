@@ -1,3 +1,4 @@
+import { IntlMessageFormat } from 'intl-messageformat'
 import { readFileSync } from 'node:fs'
 import { expect, type Page } from '@playwright/test'
 
@@ -80,13 +81,14 @@ export async function cleanUp(page: Page) {
 
 type Messages = { [key: string]: string | Messages }
 const cache = new Map<string, Messages>()
-/** A message from lang/{locale}/app.json, with {name} placeholders filled (ICU plurals not needed here). */
+/** A message from lang/{locale}/app.json, formatted like the app does (ICU arguments and plurals). */
 export function msg(locale: Locale, key: string, values: Record<string, string | number> = {}): string {
   if (!cache.has(locale)) cache.set(locale, JSON.parse(readFileSync(`lang/${locale}/app.json`, 'utf8')) as Messages)
   let node: string | Messages | undefined = cache.get(locale)
   for (const part of key.split('.')) node = typeof node === 'object' ? node[part] : undefined
   if (typeof node !== 'string') throw new Error(`missing message ${locale}:${key}`)
-  return node.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? `{${name}}`))
+  if (!/[{]\w+, (plural|select)/.test(node)) return node.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? `{${name}}`))
+  return String(new IntlMessageFormat(node, locale).format(values))
 }
 
 /** The first word of a quick-add vocabulary list (app/Modules/Localization/Data/quickadd). */

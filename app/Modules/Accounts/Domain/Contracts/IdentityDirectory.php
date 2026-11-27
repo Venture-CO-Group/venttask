@@ -21,6 +21,12 @@ interface IdentityDirectory
 
     public function revokeInvitation(string $orgId, string $invitationId): void;
 
+    /**
+     * The invited account takes the invitation (spec 5.4): ventSSO creates the membership — ventTask
+     * only mirrors it afterwards. An existing account gets one more organisation, no new account.
+     */
+    public function acceptInvitation(string $orgId, string $invitationId, string $sub): void;
+
     public function changeRole(string $orgId, string $sub, string $role): void;
 
     public function removeMember(string $orgId, string $sub): void;
