@@ -115,6 +115,52 @@ describe('notification e-mails — M2.4', function () {
     });
 });
 
+describe('review fixes — M2', function () {
+    it('queues one e-mail per line when one change tells one person two things', function () {
+        assignTo($this, $this->t['member']); // the member follows now
+        $this->actingAs(Api::user($this->t['member']));
+        $this->putJson('/api/v1/me/notification-settings', ['events' => ['followed' => ['app' => true, 'email' => true]]])->assertOk();
+        $this->actingAs(Api::user($this->t['owner']));
+        $version = Api::inScope($this->ws, $this->t['owner'], fn () => (int) DB::table('tasks')->where('id', $this->task['id'])->value('version'));
+        $this->patchJson(Api::url($this->ws, "tasks/{$this->task['id']}"), ['assignee_sub' => $this->t['member2'], 'due_on' => '2026-12-01'], Api::ifMatch($version))->assertOk();
+        app(DrainOutbox::class)->handle(500);
+
+        expect(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('outbox')->whereNotNull('last_error')->count()))->toBe(0)
+            ->and(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('notification_deliveries')->where('sub', $this->t['member2'])->count()))->toBe(1);
+    });
+
+    it('keeps the digest for later when ventMail fails, and still sends the others', function () {
+        $this->actingAs(Api::user($this->t['owner']));
+        foreach ([$this->t['member'], $this->t['owner']] as $sub) {
+            $this->withHeaders(Api::key())->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Due today', 'project_id' => $this->project['id'], 'assignee_sub' => $sub, 'due_on' => '2026-11-26'])->assertCreated();
+        }
+        $failing = new class implements Mailer
+        {
+            public array $sent = [];
+
+            public function send(string $template, string $to, string $locale, array $variables, string $idempotencyKey): void
+            {
+                if (count($this->sent) === 0) {
+                    $this->sent[] = 'boom';
+                    throw new RuntimeException('ventMail down');
+                }
+                $this->sent[] = $to;
+            }
+        };
+        $this->app->instance(Mailer::class, $failing);
+        Api::inScope($this->ws, $this->t['owner'], fn () => app(SendDigests::class)->run(DB::connection(), new DateTimeImmutable('2026-11-26 08:00:00 UTC')));
+
+        expect(count($failing->sent))->toBe(2)
+            ->and(DB::table('digest_runs')->where('local_date', '2026-11-26')->whereIn('sub', [$this->t['member'], $this->t['owner']])->count())->toBe(1); // the failed one may run again
+    });
+
+    it('saves a subset of weekdays as it is', function () {
+        $this->actingAs(Api::user($this->t['member']));
+        $this->putJson('/api/v1/me/notification-settings', ['digest' => ['enabled' => true, 'time' => '08:00', 'days' => [1, 3]]])->assertOk()
+            ->assertJsonPath('data.digest.days', [1, 3]);
+    });
+});
+
 describe('the daily digest — M2.4', function () {
     beforeEach(function () {
         assignTo($this, $this->t['member']);
@@ -144,6 +190,6 @@ describe('the daily digest — M2.4', function () {
         $this->mail->sent = [];
         $digest($this, '2026-11-26 08:00:00 UTC');
 
-        expect(collect($this->mail->sent)->where('template', 'venttask_digest')->all())->toBe([]); // nobody else has a task today
+        expect(collect($this->mail->sent)->where('template', 'venttask_digest')->whereIn('to', [$this->t['member'].'@example.test', $this->t['owner'].'@example.test'])->all())->toBe([]); // off; the owner has nothing due
     });
 });

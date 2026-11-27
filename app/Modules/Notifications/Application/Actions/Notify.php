@@ -67,9 +67,10 @@ final class Notify
             }
             if ($wants['email']) {
                 // Comments on a followed task go out together after 15 minutes (spec 10).
-                $this->db->table('notification_deliveries')->insert([
+                // One per line (kind): one event may tell one person two things (assigned + due changed).
+                $this->db->table('notification_deliveries')->insertOrIgnore([
                     'id' => (string) Str::ulid(), 'workspace_id' => $workspaceId, 'notification_id' => $id, 'sub' => $sub, 'channel' => 'email',
-                    'dedupe_key' => "notify:{$eventId}:{$sub}:email", 'available_at' => $kind === 'commented' ? now()->addMinutes(15) : now(), 'created_at' => now(),
+                    'dedupe_key' => "notify:{$eventId}:{$sub}:{$kind}:email", 'available_at' => $kind === 'commented' ? now()->addMinutes(15) : now(), 'created_at' => now(),
                 ]);
             }
             if ($wants['app']) {

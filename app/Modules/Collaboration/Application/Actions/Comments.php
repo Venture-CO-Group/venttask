@@ -155,6 +155,7 @@ final class Comments
             } else {
                 $this->db->table('comment_reactions')->where('comment_id', $commentId)->where('sub', $context->sub)->where('emoji', $emoji)->delete();
             }
+            $this->audit->record($on ? 'comment.reacted' : 'comment.unreacted', $context->workspaceId, 'comment', $commentId, null, ['emoji' => $emoji], $context->sub);
             $this->outbox->record(new CommentChanged('reacted', (string) $context->workspaceId, (string) $comment->task_id, $commentId, $context->sub));
         });
     }

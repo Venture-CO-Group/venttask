@@ -51,7 +51,7 @@ final class InboxMarks
         $this->db->statement(
             'insert into notification_preferences (sub, settings, updated_at) values (?, ?, now())
              on conflict (sub) do update set settings = excluded.settings, updated_at = now()',
-            [$sub, json_encode(array_replace_recursive(NotificationSettings::defaults(), $settings), JSON_THROW_ON_ERROR)],
+            [$sub, json_encode(NotificationSettings::merge(NotificationSettings::defaults(), $settings), JSON_THROW_ON_ERROR)],
         );
     }
 

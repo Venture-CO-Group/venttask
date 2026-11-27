@@ -101,7 +101,7 @@ async function mark(item: InboxItem, what: 'read' | 'done' | 'later' | 'undone')
   }
   try {
     await inboxApi.mark(item.id, what)
-    if (what === 'done') toast({ variant: 'success', title: t('inbox.toast.done'), action: { label: t('actions.undo'), onAction: () => void inboxApi.mark(item.id, 'undone').then(load) } })
+    if (what === 'done') toast({ variant: 'success', title: t('inbox.toast.done'), action: { label: t('actions.undo'), onAction: () => void inboxApi.mark(item.id, 'undone').then(load).catch(() => toast({ variant: 'error', title: t('toast.saveFailed') })) } })
     if (what === 'later') toast({ variant: 'success', title: t('inbox.toast.later') })
   } catch {
     data.value.items = before.items

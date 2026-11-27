@@ -560,7 +560,7 @@
     "kind": {
       "assigned": "{name} hozzád rendelte: {task}",
       "mentioned": "{name} megemlített itt: {task}",
-      "commented": "{count, plural, one {{name} hozzászólt: {task}} other {# új hozzászólás: {task}}}",
+      "commented": "{count, plural, =1 {{name} hozzászólt: {task}} other {# új hozzászólás: {task}}}",
       "completed": "{name} elvégezte: {task}",
       "reopened": "{name} újranyitotta: {task}",
       "due_changed": "{name} módosította a határidőt: {task}",

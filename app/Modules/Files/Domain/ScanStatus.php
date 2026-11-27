@@ -18,6 +18,6 @@ enum ScanStatus: string
 
     public function allowsDownload(): bool
     {
-        return $this !== self::Infected;
+        return $this === self::Clean || $this === self::Unscanned; // pending: not before the scan
     }
 }

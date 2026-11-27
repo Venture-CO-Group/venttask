@@ -14,6 +14,8 @@ use App\Modules\Tenancy\Application\Queries\MyWorkspaces;
 use DateTimeImmutable;
 use DateTimeZone;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * The daily digest (spec 10, Figma 117:8741): today's and overdue tasks from all of one's
@@ -46,7 +48,7 @@ final class SendDigests
             }
             try {
                 $zone = new DateTimeZone((string) $this->accounts->preferences($sub)['timezone']);
-            } catch (\Throwable) {
+            } catch (Throwable) {
                 $zone = new DateTimeZone('UTC');
             }
             $local = $now->setTimezone($zone);
@@ -71,19 +73,27 @@ final class SendDigests
             $lines = array_map(fn (array $t): string => $this->messages->format($locale, 'mail.digest.line', ['task' => (string) $t['title'], 'workspace' => (string) ($t['workspace']['name'] ?? '')]), array_slice($tasks, 0, self::LIST));
             $base = rtrim((string) config('app.url'), '/');
             $slug = (string) ($memberships[0]['slug'] ?? '');
-            $this->mailer->send('venttask_digest', $email, $locale, [
-                'subject' => $this->messages->format($locale, 'mail.digest.subject', ['count' => count($tasks)]),
-                'heading' => $this->messages->format($locale, 'mail.digest.heading'),
-                'summary' => $this->messages->format($locale, 'mail.digest.summary', ['today' => count($today), 'overdue' => count($overdue)]),
-                'tasks' => implode("\n", $lines),
-                'more' => count($tasks) > self::LIST ? $this->messages->format($locale, 'mail.digest.more', ['count' => count($tasks) - self::LIST]) : null,
-                'cta_label' => $this->messages->format($locale, 'mail.digest.open'),
-                'cta_url' => "{$base}/w/{$slug}",
-                'settings_label' => $this->messages->format($locale, 'mail.settings'),
-                'settings_url' => "{$base}/w/{$slug}/settings/notifications",
-                'footer' => $this->messages->format($locale, 'mail.footer'),
-                'locale' => $locale,
-            ], "digest:{$sub}:{$local->format('Y-m-d')}");
+            try {
+                $this->mailer->send('venttask_digest', $email, $locale, [
+                    'subject' => $this->messages->format($locale, 'mail.digest.subject', ['count' => count($tasks)]),
+                    'heading' => $this->messages->format($locale, 'mail.digest.heading'),
+                    'summary' => $this->messages->format($locale, 'mail.digest.summary', ['today' => count($today), 'overdue' => count($overdue)]),
+                    'tasks' => implode("\n", $lines),
+                    'more' => count($tasks) > self::LIST ? $this->messages->format($locale, 'mail.digest.more', ['count' => count($tasks) - self::LIST]) : null,
+                    'cta_label' => $this->messages->format($locale, 'mail.digest.open'),
+                    'cta_url' => "{$base}/w/{$slug}",
+                    'settings_label' => $this->messages->format($locale, 'mail.settings'),
+                    'settings_url' => "{$base}/w/{$slug}/settings/notifications",
+                    'footer' => $this->messages->format($locale, 'mail.footer'),
+                    'locale' => $locale,
+                ], "digest:{$sub}:{$local->format('Y-m-d')}");
+            } catch (Throwable $e) {
+                // Not done after all: the next run this hour tries again (same Idempotency-Key); the others go on.
+                $db->table('digest_runs')->where('sub', $sub)->where('local_date', $local->format('Y-m-d'))->delete();
+                Log::warning('mail.digest_failed', ['event' => 'mail.digest_failed', 'sub' => $sub, 'error' => $e::class]);
+
+                continue;
+            }
             $sent++;
         }
 

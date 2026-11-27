@@ -55,6 +55,13 @@ final class SearchEverything
         foreach ($byId as $workspaceId => $workspace) {
             $taskIds = $this->idsIn($hits['tasks'], $workspaceId);
             $projectIds = $this->idsIn($hits['projects'], $workspaceId);
+            // A task's projects as chips: only ones I may see (a task can also sit in a private one).
+            foreach ($hits['tasks'] as $hit) {
+                if ((string) $hit['workspace_id'] === $workspaceId) {
+                    $projectIds = [...$projectIds, ...array_map(fn (array $p): string => (string) $p['id'], $hit['projects'] ?? [])];
+                }
+            }
+            $projectIds = array_values(array_unique($projectIds));
             $this->member->run($sub, $workspaceId, function (WorkspaceContext $ctx) use ($taskIds, $projectIds, &$visible, &$people, $needle, $workspace): void {
                 $visible['tasks'] = [...$visible['tasks'], ...$this->tasks->visibleIds($ctx, $taskIds)];
                 $visible['projects'] = [...$visible['projects'], ...$this->projects->visibleIds($ctx, $projectIds)];
@@ -70,7 +77,7 @@ final class SearchEverything
         return [
             'tasks' => array_slice(array_values(array_map(fn (array $h): array => [
                 'id' => (string) $h['id'], 'title' => (string) $h['title'], 'workspace' => $label($h),
-                'project' => isset($h['projects'][0]) ? ['id' => $h['projects'][0]['id'], 'name' => $h['projects'][0]['name'], 'color' => $h['projects'][0]['color']] : null,
+                'project' => $this->chip($h['projects'] ?? [], $visible['projects']),
                 'due_on' => $h['due_on'] ?? null, 'completed' => (bool) ($h['completed'] ?? false),
             ], array_filter($hits['tasks'], fn (array $h): bool => in_array((string) $h['id'], $visible['tasks'], true) && isset($byId[(string) $h['workspace_id']])))), 0, self::TASKS),
             'projects' => array_slice(array_values(array_map(fn (array $h): array => [
@@ -78,6 +85,22 @@ final class SearchEverything
             ], array_filter($hits['projects'], fn (array $h): bool => in_array((string) $h['id'], $visible['projects'], true) && isset($byId[(string) $h['workspace_id']])))), 0, self::PROJECTS),
             'people' => $people,
         ];
+    }
+
+    /**
+     * @param  list<array{id: string, name: string, color: string|null}>  $projects
+     * @param  list<string>  $visible
+     * @return array{id: string, name: string, color: string|null}|null
+     */
+    private function chip(array $projects, array $visible): ?array
+    {
+        foreach ($projects as $p) {
+            if (in_array((string) $p['id'], $visible, true)) {
+                return ['id' => (string) $p['id'], 'name' => (string) $p['name'], 'color' => $p['color']];
+            }
+        }
+
+        return null;
     }
 
     /**

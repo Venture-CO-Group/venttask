@@ -62,7 +62,7 @@ final class InboxController
 
     public function saveSettings(NotificationSettingsRequest $request, WorkspaceContext $context, InboxMarks $marks, NotificationSettings $settings): JsonResponse
     {
-        $marks->saveSettings($context->sub, array_replace_recursive($settings->of($context->sub), $request->settings()));
+        $marks->saveSettings($context->sub, NotificationSettings::merge($settings->of($context->sub), $request->settings()));
 
         return new JsonResponse(['data' => $settings->of($context->sub)]);
     }

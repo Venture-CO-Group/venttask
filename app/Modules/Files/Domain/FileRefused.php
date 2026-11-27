@@ -38,6 +38,11 @@ final class FileRefused extends HttpException implements HasErrorCode
         return new self(403, 'file_infected', 'This file was found infected and cannot be downloaded.');
     }
 
+    public static function scanning(): self
+    {
+        return new self(409, 'file_scanning', 'This file is still being checked; try again in a moment.');
+    }
+
     public static function notArrived(): self
     {
         return new self(409, 'file_not_uploaded', 'The file did not arrive as announced.');

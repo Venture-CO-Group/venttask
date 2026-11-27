@@ -35,7 +35,7 @@ final class TaskSearchDocuments
                     exists (select 1 from project_tasks x where x.task_id = t.root_id) as in_any_project,
                     coalesce((select json_agg(json_build_object('id', p.id, 'name', p.name, 'color', p.color, 'visibility', p.visibility, 'archived', p.archived_at is not null) order by p.name)
                               from project_tasks pt join projects p on p.id = pt.project_id and p.deleted_at is null where pt.task_id = t.root_id), '[]') as projects,
-                    coalesce((select json_agg(distinct pm.sub) from project_tasks pt join project_members pm on pm.project_id = pt.project_id where pt.task_id = t.root_id), '[]') as members,
+                    coalesce((select json_agg(distinct pm.sub) from project_tasks pt join projects mp on mp.id = pt.project_id and mp.deleted_at is null join project_members pm on pm.project_id = pt.project_id where pt.task_id = t.root_id), '[]') as members,
                     (select left(string_agg(c.body_text, ' ' order by c.created_at), ?) from comments c where c.task_id = t.id and c.deleted_at is null) as comments
              from tasks t join tasks r on r.id = t.root_id
              where t.id = any(?::char(26)[])",

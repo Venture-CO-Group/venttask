@@ -7,6 +7,7 @@ namespace App\Modules\Notifications\Application\Queries;
 use App\Modules\Accounts\Application\Queries\ProfileNames;
 use App\Modules\Tasks\Application\Queries\MyDay;
 use App\Modules\Tasks\Application\Queries\TaskFacts;
+use App\Modules\Tenancy\Application\Queries\MyWorkspaces;
 use Illuminate\Database\ConnectionInterface;
 
 /**
@@ -27,6 +28,7 @@ final class Inbox
         private readonly MyDay $tasks,
         private readonly TaskFacts $facts,
         private readonly ProfileNames $names,
+        private readonly MyWorkspaces $workspaces,
     ) {}
 
     /**
@@ -85,16 +87,34 @@ final class Inbox
     /** @return array<string, int> workspace id → unread (the workspace switcher's dots) */
     public function unreadByWorkspace(string $sub): array
     {
-        return $this->db->table('notifications')->where('sub', $sub)->whereNull('read_at')->whereNull('archived_at')
-            ->where(fn ($s) => $s->whereNull('snoozed_until')->orWhere('snoozed_until', '<=', now()))
-            ->groupBy('workspace_id')->selectRaw('workspace_id, count(*) as n')->pluck('n', 'workspace_id')
-            ->mapWithKeys(fn ($n, $id): array => [(string) $id => (int) $n])->all();
+        $counts = [];
+        foreach ($this->unreadRows($sub) as $row) {
+            $counts[(string) $row->workspace_id] = ($counts[(string) $row->workspace_id] ?? 0) + 1;
+        }
+
+        return $counts;
     }
 
-    /** The badge on "Inbox": unread, not done, not snoozed. */
+    /** The badge on "Inbox": unread, not done, not snoozed — and only lines the list would show. */
     public function unread(string $sub): int
     {
-        return (int) $this->db->table('notifications')->where('sub', $sub)->whereNull('read_at')->whereNull('archived_at')
-            ->where(fn ($s) => $s->whereNull('snoozed_until')->orWhere('snoozed_until', '<=', now()))->count();
+        return count($this->unreadRows($sub));
+    }
+
+    /**
+     * Unread lines about what I may still see (a task may have turned private since): the counts
+     * never tell about activity the list hides.
+     *
+     * @return list<object>
+     */
+    private function unreadRows(string $sub): array
+    {
+        $rows = $this->db->table('notifications')->where('sub', $sub)->whereNull('read_at')->whereNull('archived_at')
+            ->where(fn ($s) => $s->whereNull('snoozed_until')->orWhere('snoozed_until', '<=', now()))
+            ->orderByDesc('created_at')->limit(1000)->get(['id', 'workspace_id', 'task_id']);
+        $taskIds = $rows->pluck('task_id')->filter()->map(fn ($id): string => (string) $id)->unique()->values()->all();
+        $visible = $taskIds === [] ? [] : $this->tasks->visibleWorkspaces($sub, $this->workspaces->handle($sub), $taskIds);
+
+        return $rows->filter(fn (object $r): bool => $r->task_id === null || isset($visible[(string) $r->task_id]))->values()->all();
     }
 }

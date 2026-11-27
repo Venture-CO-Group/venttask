@@ -106,6 +106,16 @@ describe('⌘K search — M2.5', function () {
             ->and(find($this, $this->t['guest'], 'merger')['tasks'])->toBe([]);
     });
 
+    it('never shows a private project as a task\'s chip to someone outside it', function () {
+        $secret = makeProject($this, 'Acquisition', 'private');
+        Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('project_tasks')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->ws['id'], 'project_id' => $secret['id'], 'task_id' => $this->task['id'], 'section_id' => null, 'position' => 'a0', 'created_at' => now(), 'updated_at' => now()]));
+        app(IndexDocuments::class)->handle($this->ws['id'], taskIds: [$this->task['id']]);
+        app(SearchIndex::class)->waitForAll();
+
+        expect(find($this, $this->t['member'], 'offer')['tasks'][0]['project']['name'])->toBe('Launch')
+            ->and(json_encode(find($this, $this->t['member'], 'offer')))->not->toContain('Acquisition');
+    });
+
     it('finds a private task (no project) only for its creator and assignee, not for admins', function () {
         $this->actingAs(Api::user($this->t['member']));
         $mine = makeTask($this, 'Dentist appointment');
