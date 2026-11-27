@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\Files\Providers;
 
+use App\Modules\Files\Console\PurgeFilesCommand;
+use App\Modules\Files\Console\RescanFilesCommand;
 use App\Modules\Files\Domain\Contracts\FileStorage;
 use App\Modules\Files\Domain\Contracts\MalwareScanner;
 use App\Modules\Files\Infrastructure\FakeFileStorage;
 use App\Modules\Files\Infrastructure\NullMalwareScanner;
+use App\Modules\Files\Infrastructure\WasabiS3Storage;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
 
@@ -18,6 +21,7 @@ class FilesServiceProvider extends ServiceProvider
         $this->app->singleton(FileStorage::class, function (): FileStorage {
             return match (config('venttask.drivers.file_storage')) {
                 'fake' => new FakeFileStorage,
+                's3' => WasabiS3Storage::fromConfig(config('venttask.files.s3')),
                 default => throw new RuntimeException('Unknown file storage driver: '.config('venttask.drivers.file_storage')),
             };
         });
@@ -32,5 +36,12 @@ class FilesServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
+
+        if (! $this->app->routesAreCached()) {
+            $this->loadRoutesFrom(__DIR__.'/../Routes/api.php');
+        }
+        if ($this->app->runningInConsole()) {
+            $this->commands([RescanFilesCommand::class, PurgeFilesCommand::class]);
+        }
     }
 }

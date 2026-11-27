@@ -7,6 +7,11 @@
 	@reverb path /app/*
 	reverse_proxy @reverb reverb:8080
 
+	# Local S3 stand-in (FileStorage): presigned URLs name the page's origin; the Host header is kept,
+	# so the signature still matches. Production uploads go straight to Wasabi.
+	@s3 path /venttask-dev/*
+	reverse_proxy @s3 s3:8333
+
 	root * /var/www/html/public
 	encode zstd gzip
 	php_fastcgi app:9000

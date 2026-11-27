@@ -43,6 +43,7 @@ it('sends a mail only once per idempotency key', function () {
 it('downloads files only as attachments', function () {
     $storage = app(FileStorage::class);
     $upload = $storage->presignUpload('ws/task/file', 'application/pdf', 1024);
+    $storage->arrive('ws/task/file'); // the browser's PUT reached the (fake) storage
 
     expect($upload->expiresAt > new DateTimeImmutable)->toBeTrue()
         ->and($storage->presignDownload('ws/task/file', 'offer.pdf', 300))->toContain('disposition=attachment');

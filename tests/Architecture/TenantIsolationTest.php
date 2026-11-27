@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Accounts\Domain\Models\UserProfile;
 use App\Modules\Collaboration\Application\Actions\Comments;
+use App\Modules\Files\Application\Actions\Attachments;
 use App\Modules\Platform\Domain\Contracts\Undoable;
 use App\Modules\Platform\Domain\Contracts\UndoTokens;
 use App\Modules\Projects\Application\Actions\CreateProject;
@@ -89,6 +90,7 @@ beforeEach(function () {
             'type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'mention', 'attrs' => ['id' => $this->other, 'label' => 'Other']]]]],
         ]);
         app(Comments::class)->react(app(WorkspaceContext::class), $comment, '👍', true);
+        app(Attachments::class)->start(app(WorkspaceContext::class), (string) $task, ['name' => 'brief.pdf', 'mime' => 'application/pdf', 'bytes' => 10]); // files
         app(UpdateTask::class)->handle(app(WorkspaceContext::class), (string) $task, (int) DB::table('tasks')->where('id', $task)->value('version'), ['title' => 'Renamed']);
     });
 });

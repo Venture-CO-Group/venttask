@@ -428,8 +428,42 @@
       "priority": "{name} set the priority to {to}",
       "completed": "{name} completed this task",
       "reopened": "{name} reopened this task",
-      "description": "{name} edited the description"
+      "description": "{name} edited the description",
+      "file_attached": "{name} attached {file}",
+      "file_removed": "{name} removed {file}"
     },
     "at": "{time}"
+  },
+  "files": {
+    "label": "Attachments",
+    "title": "{count, plural, =0 {Attachments} other {Attachments · #}}",
+    "add": "Attach files",
+    "dropHere": "Drop files to attach them",
+    "uploading": "Uploading {name}",
+    "meta": "{size} · {name}",
+    "remove": "Remove {name}",
+    "empty": "No files attached.",
+    "emptyCanAttach": "No files yet. Drop them here or attach them.",
+    "infected": "This file was found infected and cannot be downloaded.",
+    "status": {
+      "pending": "Scanning…",
+      "unscanned": "Not scanned yet",
+      "infected": "Infected",
+      "clean": "Clean"
+    },
+    "refused": {
+      "file_too_large": "It is larger than your plan allows.",
+      "storage_quota_exceeded": "This workspace has no storage left for it.",
+      "file_type_blocked": "Files of this type cannot be uploaded."
+    },
+    "toast": {
+      "loadFailed": "Could not load the attachments.",
+      "uploadFailed": "The upload did not finish. Try again.",
+      "attached": "“{name}” attached",
+      "notAttached": "“{name}” was not attached",
+      "downloadFailed": "Could not download the file.",
+      "removed": "“{name}” removed"
+    },
+    "count": "{count, plural, one {# attachment} other {# attachments}}"
   }
 }

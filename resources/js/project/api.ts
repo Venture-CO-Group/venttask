@@ -23,6 +23,7 @@ export interface TaskPayload {
   /** Allowlisted Tiptap JSON (rendered by RichTextView, never as HTML). */
   description?: RichDoc | null
   comments?: number
+  files?: number
 }
 
 export interface TaskPlacement {

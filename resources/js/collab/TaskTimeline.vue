@@ -80,6 +80,9 @@ function sentences(a: ActivityItem): string[] {
   const before = a.before ?? {}
   const after = a.after ?? {}
   const person = (sub: unknown) => (typeof sub === 'string' ? (a.people[sub] ?? t('realtime.someone')) : '')
+  if (a.kind === 'file_attached' || a.kind === 'file_removed') {
+    return [t(`collab.activity.${a.kind}`, { name, file: String((a.kind === 'file_attached' ? after.file : before.file) ?? '') })]
+  }
   if (a.kind !== 'updated') {
     return [t(`collab.activity.${['created', 'moved', 'deleted', 'restored', 'project_added', 'project_removed'].includes(a.kind) ? a.kind : 'changed'}`, { name })]
   }
@@ -100,7 +103,7 @@ function sentences(a: ActivityItem): string[] {
 }
 const iconOf = (a: ActivityItem): string =>
   a.after && 'assignee_sub' in a.after ? 'user' : a.after && ('due_on' in a.after || 'due_at' in a.after || 'start_on' in a.after) ? 'calendar'
-    : a.after && 'completed' in a.after ? 'check' : a.kind === 'moved' || a.kind.startsWith('project_') ? 'columns' : a.description ? 'pen' : 'activity'
+    : a.after && 'completed' in a.after ? 'check' : a.kind.startsWith('file_') ? 'paperclip' : a.kind === 'moved' || a.kind.startsWith('project_') ? 'columns' : a.description ? 'pen' : 'activity'
 
 // ---- writing --------------------------------------------------------------------------------------
 const draft = ref<RichDoc | null>(null)

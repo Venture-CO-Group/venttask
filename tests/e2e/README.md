@@ -2,7 +2,7 @@
 
 Valódi böngésző, valódi ventSSO-belépés (`auth.setup.ts`) a helyi `https://localhost:8443` címen.
 
-- **Futtatás:** `npx playwright test` (a stack fusson: `docker compose up -d`, előtte `npx vite build`).
+- **Futtatás:** `npx playwright test` (a stack fusson: `docker compose up -d` és a fájlokhoz `docker compose --profile files up -d s3`, `.env`-ben `FILE_STORAGE_DRIVER=s3`; előtte `npx vite build`).
 - **Fiók:** a teszt-fiók adatai a gitignore-olt `.env.e2e`-ben (`E2E_SSO_EMAIL`, `E2E_SSO_PASSWORD`),
   vagy ugyanezek környezeti változóként. A jelszó soha nem kerül a repóba vagy logba.
 - **Sorban fut** (`workers: 1`): egy fiók, a nyelve profilbeállítás.

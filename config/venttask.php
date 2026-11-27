@@ -135,6 +135,26 @@ return [
 
     'free_workspaces_per_account' => 3,
 
+    // Files (spec 9, ADR-0006): Wasabi EU in production; locally an S3 stand-in behind Caddy.
+    'files' => [
+        's3' => [
+            'endpoint' => env('FILES_S3_ENDPOINT'),               // the app's own calls (inside the network)
+            'public_endpoint' => env('FILES_S3_PUBLIC_ENDPOINT'), // what presigned URLs point browsers at
+            'region' => env('FILES_S3_REGION', 'eu-central-2'),
+            'bucket' => env('FILES_S3_BUCKET', 'venttask-dev'),
+            'key' => env('FILES_S3_KEY'),
+            'secret' => env('FILES_S3_SECRET'),
+            'path_style' => (bool) env('FILES_S3_PATH_STYLE', true),
+        ],
+        // Presigned URLs live this long (spec 9: five minutes) and name one object.
+        'presign_seconds' => 300,
+        // Never stored (data, not code: spec 9).
+        'blocked_extensions' => ['exe', 'bat', 'cmd', 'com', 'scr', 'msi', 'ps1', 'vbs', 'js', 'jar', 'sh', 'apk', 'dll', 'lnk', 'reg', 'hta', 'cpl', 'msc', 'pif'],
+        // Server-side thumbnails only for these, and only once the file is clean.
+        'thumbnail_types' => ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
+        'thumbnail_max_bytes' => 20 * 1024 * 1024,
+    ],
+
     'default_entitlements' => [
         'seats.max' => 1000,
         'projects.active.max' => 1000,

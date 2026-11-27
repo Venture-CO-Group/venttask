@@ -10,6 +10,7 @@ import { useTaskDetail } from './useTaskDetail'
 import type { ProjectApi, TaskPayload } from './api'
 import type { Member, Priority, Section } from './types'
 import TaskTimeline from '@/collab/TaskTimeline.vue'
+import TaskAttachments from '@/files/TaskAttachments.vue'
 import RichTextEditor from '@/richtext/RichTextEditor.vue'
 import RichTextView from '@/richtext/RichTextView.vue'
 import { hasContent, type RichDoc } from '@/richtext/types'
@@ -113,6 +114,7 @@ function saveDescription() {
   void detail.update({ description: next })
 }
 const timeline = ref<InstanceType<typeof TaskTimeline>>()
+const attachments = ref<InstanceType<typeof TaskAttachments>>()
 // A saved change of the task (mine or a re-read of theirs) is a new line of its timeline.
 watch(() => task.value?.version, (now, before) => {
   if (now && before && now > before) void timeline.value?.reload()
@@ -156,6 +158,10 @@ function remote(change: { id: string; actor: string; change?: string }) {
   if (change.id !== props.taskId && !detail.subtasks.value.some((s) => s.id === change.id)) return
   // The conversation changed: the timeline reads itself again (the task's fields did not move).
   if ((change as { change?: string }).change?.startsWith('comment_')) return void timeline.value?.reload()
+  if ((change as { change?: string }).change?.startsWith('file_')) {
+    void attachments.value?.reload()
+    return void timeline.value?.reload()
+  }
   // No actor: my own waiting changes were just sent (offline sync) — read it again, quietly.
   if (!change.actor) return void detail.open(props.taskId)
   const name = props.members.find((m) => m.sub === change.actor)?.name ?? t('realtime.someone')
@@ -339,6 +345,8 @@ function addSubtask() {
           <input v-model="newSubtask" maxlength="500" :placeholder="t('project.panel.addSubtask')" :aria-label="t('project.panel.addSubtask')" @keydown.enter.prevent="addSubtask" />
         </label>
       </section>
+
+      <TaskAttachments ref="attachments" :slug="slug" :task-id="task.id" :can-attach="canComment" :locale="locale" />
 
       <TaskTimeline ref="timeline" :slug="slug" :task-id="task.id" :me="me" :people="people" :can-comment="canComment" :locale="locale" :time-zone="timeZone" />
     </div>

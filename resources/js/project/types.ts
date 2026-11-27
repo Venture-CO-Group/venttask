@@ -26,6 +26,7 @@ export interface BoardTask {
   position: string
   subtasks: { total: number; done: number }
   comments?: number
+  files?: number
 }
 
 export interface Member {

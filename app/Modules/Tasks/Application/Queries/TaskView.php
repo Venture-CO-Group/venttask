@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tasks\Application\Queries;
 
 use App\Modules\Collaboration\Application\Queries\CommentCounts;
+use App\Modules\Files\Application\Queries\FileCounts;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Projects\Application\Queries\ProjectNames;
 use App\Modules\Projects\Domain\ProjectRole;
@@ -20,6 +21,7 @@ final class TaskView
         private readonly ProjectAccess $access,
         private readonly ProjectNames $names,
         private readonly CommentCounts $comments,
+        private readonly FileCounts $files,
     ) {}
 
     /**
@@ -55,6 +57,7 @@ final class TaskView
             ...self::fields($task),
             'subtasks' => ['total' => (int) ($counts->total ?? 0), 'done' => (int) ($counts->done ?? 0)],
             'comments' => $this->comments->forTasks([$task->id])[$task->id] ?? 0,
+            'files' => $this->files->forTasks([$task->id])[$task->id] ?? 0,
             'projects' => $projects,
             // Allowlisted Tiptap JSON (RichText); the client renders it node by node, never as HTML.
             'description' => $task->description,

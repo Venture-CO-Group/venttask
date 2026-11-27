@@ -428,8 +428,42 @@
       "priority": "{name} puso la prioridad en {to}",
       "completed": "{name} completó esta tarea",
       "reopened": "{name} reabrió esta tarea",
-      "description": "{name} editó la descripción"
+      "description": "{name} editó la descripción",
+      "file_attached": "{name} adjuntó {file}",
+      "file_removed": "{name} quitó {file}"
     },
     "at": "{time}"
+  },
+  "files": {
+    "label": "Adjuntos",
+    "title": "{count, plural, =0 {Adjuntos} other {Adjuntos · #}}",
+    "add": "Adjuntar archivos",
+    "dropHere": "Suelta los archivos para adjuntarlos",
+    "uploading": "Subiendo {name}",
+    "meta": "{size} · {name}",
+    "remove": "Quitar {name}",
+    "empty": "No hay archivos adjuntos.",
+    "emptyCanAttach": "Aún no hay archivos. Suéltalos aquí o adjúntalos.",
+    "infected": "Este archivo está infectado y no se puede descargar.",
+    "status": {
+      "pending": "Analizando…",
+      "unscanned": "Aún sin analizar",
+      "infected": "Infectado",
+      "clean": "Limpio"
+    },
+    "refused": {
+      "file_too_large": "Es más grande de lo que permite tu plan.",
+      "storage_quota_exceeded": "Este espacio de trabajo no tiene espacio para él.",
+      "file_type_blocked": "No se pueden subir archivos de este tipo."
+    },
+    "toast": {
+      "loadFailed": "No se pudieron cargar los adjuntos.",
+      "uploadFailed": "La subida no terminó. Inténtalo de nuevo.",
+      "attached": "«{name}» adjuntado",
+      "notAttached": "«{name}» no se adjuntó",
+      "downloadFailed": "No se pudo descargar el archivo.",
+      "removed": "«{name}» quitado"
+    },
+    "count": "{count, plural, one {# adjunto} other {# adjuntos}}"
   }
 }

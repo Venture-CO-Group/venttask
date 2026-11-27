@@ -9,14 +9,18 @@ use App\Modules\Files\Domain\PresignedUpload;
 use DateTimeImmutable;
 use InvalidArgumentException;
 
+/** In memory, for tests: a presigned upload "arrives" when the test calls arrive(). */
 class FakeFileStorage implements FileStorage
 {
-    /** @var array<string, array{mime: string, bytes: int}> */
+    /** @var array<string, array{mime: string, bytes: int, contents: string}> */
     private array $objects = [];
+
+    /** @var array<string, array{mime: string, bytes: int}> */
+    private array $presigned = [];
 
     public function presignUpload(string $key, string $mimeType, int $bytes): PresignedUpload
     {
-        $this->objects[$key] = ['mime' => $mimeType, 'bytes' => $bytes];
+        $this->presigned[$key] = ['mime' => $mimeType, 'bytes' => $bytes];
 
         return new PresignedUpload(
             key: $key,
@@ -26,9 +30,22 @@ class FakeFileStorage implements FileStorage
         );
     }
 
+    /** Test helper: the browser's PUT reached the storage (with these bytes, or as presigned). */
+    public function arrive(string $key, ?string $contents = null): void
+    {
+        $meta = $this->presigned[$key] ?? throw new InvalidArgumentException('Nothing was presigned for this key.');
+        $contents ??= str_repeat('x', $meta['bytes']);
+        $this->objects[$key] = ['mime' => $meta['mime'], 'bytes' => strlen($contents), 'contents' => $contents];
+    }
+
     public function exists(string $key): bool
     {
         return isset($this->objects[$key]);
+    }
+
+    public function stat(string $key): ?array
+    {
+        return isset($this->objects[$key]) ? ['bytes' => $this->objects[$key]['bytes'], 'mime' => $this->objects[$key]['mime']] : null;
     }
 
     public function presignDownload(string $key, string $downloadName, int $ttlSeconds): string
@@ -39,6 +56,25 @@ class FakeFileStorage implements FileStorage
 
         return 'https://fake-storage.test/download/'.rawurlencode($key)
             .'?disposition=attachment&filename='.rawurlencode($downloadName).'&ttl='.$ttlSeconds;
+    }
+
+    public function presignPreview(string $key, int $ttlSeconds): string
+    {
+        if (! $this->exists($key)) {
+            throw new InvalidArgumentException('Unknown object.');
+        }
+
+        return 'https://fake-storage.test/preview/'.rawurlencode($key).'?ttl='.$ttlSeconds;
+    }
+
+    public function get(string $key): string
+    {
+        return $this->objects[$key]['contents'] ?? throw new InvalidArgumentException('Unknown object.');
+    }
+
+    public function put(string $key, string $contents, string $mimeType): void
+    {
+        $this->objects[$key] = ['mime' => $mimeType, 'bytes' => strlen($contents), 'contents' => $contents];
     }
 
     public function delete(string $key): void

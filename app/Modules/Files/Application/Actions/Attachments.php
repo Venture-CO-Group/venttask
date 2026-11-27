@@ -1,0 +1,197 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Files\Application\Actions;
+
+use App\Modules\Billing\Domain\Contracts\Billing;
+use App\Modules\Collaboration\Domain\Contracts\ActivityLog;
+use App\Modules\Files\Application\Jobs\ScanFile;
+use App\Modules\Files\Domain\Contracts\FileStorage;
+use App\Modules\Files\Domain\Events\FileChanged;
+use App\Modules\Files\Domain\FileRefused;
+use App\Modules\Files\Domain\PresignedUpload;
+use App\Modules\Files\Domain\ScanStatus;
+use App\Modules\Platform\Domain\Contracts\AuditLog;
+use App\Modules\Platform\Domain\Contracts\Outbox;
+use App\Modules\Platform\Domain\Contracts\UndoTokens;
+use App\Modules\Platform\Domain\Forbidden;
+use App\Modules\Platform\Domain\IssuedUndo;
+use App\Modules\Platform\Domain\ResourceNotFound;
+use App\Modules\Projects\Domain\ProjectRole;
+use App\Modules\Tasks\Application\Queries\TaskAccess;
+use App\Modules\Tenancy\Domain\WorkspaceContext;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+
+/**
+ * Files on a task (spec 9). Commenters and up attach (spec 5.2); the uploader or an editor removes
+ * (Undo). The browser puts the bytes at a presigned URL; completing checks they arrived as
+ * announced, then the scan decides what may be downloaded and previewed.
+ */
+final class Attachments
+{
+    public function __construct(
+        private readonly ConnectionInterface $db,
+        private readonly TaskAccess $tasks,
+        private readonly FileStorage $storage,
+        private readonly Billing $billing,
+        private readonly AuditLog $audit,
+        private readonly Outbox $outbox,
+        private readonly ActivityLog $activities,
+        private readonly UndoTokens $undo,
+    ) {}
+
+    /**
+     * @param  array{name: mixed, mime: mixed, bytes: mixed}  $input
+     * @return array{0: string, 1: PresignedUpload} the new file's id and where to put its bytes
+     */
+    public function start(WorkspaceContext $context, string $taskId, array $input): array
+    {
+        return $this->db->transaction(function () use ($context, $taskId, $input): array {
+            if (! $this->roleOn($context, $taskId)->canComment()) {
+                throw new Forbidden;
+            }
+            // Visibility and role first (404 / 403), then the announced file (422).
+            $valid = Validator::make($input, [
+                'name' => ['required', 'string', 'min:1', 'max:255'],
+                'mime' => ['required', 'string', 'max:127', 'regex:/^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/i'],
+                'bytes' => ['required', 'integer', 'min:1'],
+            ])->validate();
+            $name = (string) $valid['name'];
+            $mime = (string) $valid['mime'];
+            $bytes = (int) $valid['bytes'];
+            $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+            if (in_array($extension, (array) config('venttask.files.blocked_extensions'), true)) {
+                throw FileRefused::blockedType();
+            }
+            $limits = $this->billing->entitlementsFor((string) $context->workspaceId);
+            if ($bytes > $limits->int('file.max_mb') * 1024 * 1024) {
+                throw FileRefused::tooLarge();
+            }
+            // Serialise uploads of one workspace so two at once cannot both fit into the last gigabyte.
+            $this->db->select('select pg_advisory_xact_lock(hashtext(?))', ['venttask:files:quota:'.$context->workspaceId]);
+            $used = (int) $this->db->table('files')->where('workspace_id', $context->workspaceId)->sum('bytes');
+            if ($used + $bytes > $limits->int('storage.gb') * 1024 * 1024 * 1024) {
+                throw FileRefused::overQuota();
+            }
+
+            $id = (string) Str::ulid();
+            $key = $context->workspaceId.'/'.$taskId.'/'.$id; // no file name in the key (spec 9)
+            $this->db->table('files')->insert([
+                'id' => $id, 'workspace_id' => $context->workspaceId, 'task_id' => $taskId, 'uploaded_by' => $context->sub,
+                'name' => mb_substr($name, 0, 255), 'mime' => mb_substr($mime, 0, 127), 'bytes' => $bytes, 'storage_key' => $key,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+
+            return [$id, $this->storage->presignUpload($key, $mime, $bytes)];
+        });
+    }
+
+    /** The browser says its PUT is done: check what arrived, then scan it (a job). */
+    public function complete(WorkspaceContext $context, string $fileId): object
+    {
+        $file = $this->db->transaction(function () use ($context, $fileId): object {
+            $file = $this->find($context, $fileId);
+            if ($file->uploaded_by !== $context->sub) {
+                throw new Forbidden;
+            }
+            if ($file->upload_status === 'complete') {
+                return $file; // idempotent
+            }
+            $stat = $this->storage->stat((string) $file->storage_key);
+            if ($stat === null || $stat['bytes'] !== (int) $file->bytes) {
+                // Not what was announced (or nothing): it is not kept.
+                if ($stat !== null) {
+                    $this->storage->delete((string) $file->storage_key);
+                }
+                $this->db->table('files')->where('id', $fileId)->delete();
+                throw FileRefused::notArrived();
+            }
+            $this->db->table('files')->where('id', $fileId)->update(['upload_status' => 'complete', 'updated_at' => now()]);
+            $this->audit->record('file.attached', $context->workspaceId, 'file', $fileId, null, ['task_id' => $file->task_id, 'bytes' => (int) $file->bytes], $context->sub);
+            $this->activities->record($context, (string) $file->task_id, 'file_attached', null, ['file' => (string) $file->name]);
+            $this->outbox->record(new FileChanged('attached', (string) $context->workspaceId, (string) $file->task_id, $fileId, $context->sub));
+
+            return $file;
+        });
+        ScanFile::dispatch((string) $context->workspaceId, $fileId)->afterCommit();
+
+        return $this->db->table('files')->where('id', $fileId)->first() ?? $file;
+    }
+
+    /** A five-minute link that downloads (attachment) — never for an infected file. */
+    public function downloadUrl(WorkspaceContext $context, string $fileId): string
+    {
+        $file = $this->find($context, $fileId);
+        if ($file->upload_status !== 'complete') {
+            throw new ResourceNotFound;
+        }
+        if (! ScanStatus::from((string) $file->scan_status)->allowsDownload()) {
+            throw FileRefused::infected();
+        }
+        $this->audit->record('file.downloaded', $context->workspaceId, 'file', $fileId, null, null, $context->sub);
+
+        return $this->storage->presignDownload((string) $file->storage_key, (string) $file->name, (int) config('venttask.files.presign_seconds'));
+    }
+
+    /** The re-encoded thumbnail, only of a clean file. */
+    public function previewUrl(WorkspaceContext $context, string $fileId): string
+    {
+        $file = $this->find($context, $fileId);
+        if (! ScanStatus::from((string) $file->scan_status)->allowsPreview() || $file->thumbnail_key === null) {
+            throw new ResourceNotFound;
+        }
+
+        return $this->storage->presignPreview((string) $file->thumbnail_key, (int) config('venttask.files.presign_seconds'));
+    }
+
+    public function remove(WorkspaceContext $context, string $fileId): IssuedUndo
+    {
+        return $this->db->transaction(function () use ($context, $fileId): IssuedUndo {
+            $file = $this->find($context, $fileId);
+            if ($file->uploaded_by !== $context->sub && ! $this->roleOn($context, (string) $file->task_id)->canEditTasks()) {
+                throw new Forbidden;
+            }
+            $this->db->table('files')->where('id', $fileId)->update(['deleted_at' => now(), 'deleted_by' => $context->sub, 'updated_at' => now()]);
+            $this->audit->record('file.removed', $context->workspaceId, 'file', $fileId, null, null, $context->sub);
+            $this->activities->record($context, (string) $file->task_id, 'file_removed', ['file' => (string) $file->name], null);
+            $this->outbox->record(new FileChanged('removed', (string) $context->workspaceId, (string) $file->task_id, $fileId, $context->sub));
+
+            return $this->undo->issue(RestoreFile::class, ['file_id' => $fileId]);
+        });
+    }
+
+    public function restore(WorkspaceContext $context, string $fileId): void
+    {
+        $this->db->transaction(function () use ($context, $fileId): void {
+            $file = $this->db->table('files')->where('id', $fileId)->whereNotNull('deleted_at')->lockForUpdate()->first();
+            if ($file === null) {
+                return;
+            }
+            $this->roleOn($context, (string) $file->task_id);
+            $this->db->table('files')->where('id', $fileId)->update(['deleted_at' => null, 'deleted_by' => null, 'updated_at' => now()]);
+            $this->audit->record('file.restored', $context->workspaceId, 'file', $fileId, null, null, $context->sub);
+            $this->activities->record($context, (string) $file->task_id, 'file_attached', null, ['file' => (string) $file->name]);
+            $this->outbox->record(new FileChanged('restored', (string) $context->workspaceId, (string) $file->task_id, $fileId, $context->sub));
+        });
+    }
+
+    /** A live file of a task the person can see (404 otherwise). */
+    private function find(WorkspaceContext $context, string $fileId): object
+    {
+        $file = $this->db->table('files')->where('id', $fileId)->whereNull('deleted_at')->first();
+        if ($file === null) {
+            throw new ResourceNotFound;
+        }
+        $this->roleOn($context, (string) $file->task_id);
+
+        return $file;
+    }
+
+    private function roleOn(WorkspaceContext $context, string $taskId): ProjectRole
+    {
+        return $this->tasks->roleForId($context, $taskId) ?? throw new ResourceNotFound;
+    }
+}

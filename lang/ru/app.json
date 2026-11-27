@@ -428,8 +428,42 @@
       "priority": "{name} установил(а) приоритет: {to}",
       "completed": "{name} выполнил(а) задачу",
       "reopened": "{name} снова открыл(а) задачу",
-      "description": "{name} изменил(а) описание"
+      "description": "{name} изменил(а) описание",
+      "file_attached": "{name} прикрепил(а) {file}",
+      "file_removed": "{name} удалил(а) {file}"
     },
     "at": "{time}"
+  },
+  "files": {
+    "label": "Вложения",
+    "title": "{count, plural, =0 {Вложения} other {Вложения · #}}",
+    "add": "Прикрепить файлы",
+    "dropHere": "Перетащите файлы сюда, чтобы прикрепить",
+    "uploading": "Загрузка: {name}",
+    "meta": "{size} · {name}",
+    "remove": "Удалить {name}",
+    "empty": "Файлов нет.",
+    "emptyCanAttach": "Файлов пока нет. Перетащите их сюда или прикрепите.",
+    "infected": "Файл заражён, скачать его нельзя.",
+    "status": {
+      "pending": "Проверка…",
+      "unscanned": "Ещё не проверен",
+      "infected": "Заражён",
+      "clean": "Чистый"
+    },
+    "refused": {
+      "file_too_large": "Он больше, чем позволяет ваш тариф.",
+      "storage_quota_exceeded": "В этом рабочем пространстве не осталось места.",
+      "file_type_blocked": "Файлы этого типа загружать нельзя."
+    },
+    "toast": {
+      "loadFailed": "Не удалось загрузить вложения.",
+      "uploadFailed": "Загрузка не завершилась. Попробуйте ещё раз.",
+      "attached": "«{name}» прикреплён",
+      "notAttached": "«{name}» не прикреплён",
+      "downloadFailed": "Не удалось скачать файл.",
+      "removed": "«{name}» удалён"
+    },
+    "count": "{count, plural, one {# вложение} few {# вложения} many {# вложений} other {# вложения}}"
   }
 }

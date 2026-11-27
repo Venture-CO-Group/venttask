@@ -235,6 +235,9 @@ defineExpose({ focusTask, scroller: board })
               <span v-if="item.task.subtasks.total > 0" class="card__sub" :title="t('project.subtasks', { done: item.task.subtasks.done, total: item.task.subtasks.total })">
                 <VtIcon name="branch" :size="12" /><span aria-hidden="true">{{ item.task.subtasks.done }}/{{ item.task.subtasks.total }}</span>
               </span>
+              <span v-if="(item.task.files ?? 0) > 0" class="card__sub" :title="t('files.count', { count: item.task.files ?? 0 })">
+                <VtIcon name="paperclip" :size="12" /><span aria-hidden="true">{{ item.task.files }}</span><span class="sr">{{ t('files.count', { count: item.task.files ?? 0 }) }}</span>
+              </span>
               <span v-if="(item.task.comments ?? 0) > 0" class="card__sub" :title="t('project.commentCount', { count: item.task.comments ?? 0 })">
                 <VtIcon name="message" :size="12" /><span aria-hidden="true">{{ item.task.comments }}</span><span class="sr">{{ t('project.commentCount', { count: item.task.comments ?? 0 }) }}</span>
               </span>

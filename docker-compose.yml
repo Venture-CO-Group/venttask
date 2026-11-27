@@ -124,33 +124,19 @@ services:
 
   # Local S3 stand-in for Wasabi. Optional until Files lands (M2.2):
   #   docker compose --profile files up -d
-  minio:
-    image: minio/minio:latest
+  # Local S3 (FileStorage, ADR-0006): SeaweedFS stands in for Wasabi EU — MinIO no longer ships
+  # community images. Signed requests are checked (docker/seaweedfs/s3.json); local credentials only.
+  s3:
+    image: chrislusf/seaweedfs:3.80
     profiles: ["files"]
-    command: server /data --console-address ":9001"
-    environment:
-      MINIO_ROOT_USER: venttask
-      MINIO_ROOT_PASSWORD: venttask-secret
-    ports:
-      - "127.0.0.1:${HOST_PORT_MINIO:-9070}:9000"
-      - "127.0.0.1:${HOST_PORT_MINIO_CONSOLE:-9071}:9001"
+    command: server -dir=/data -filer -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json -master.volumeSizeLimitMB=64 -volume.max=100
     volumes:
-      - miniodata:/data
-
-  minio-init:
-    image: minio/mc:latest
-    profiles: ["files"]
-    depends_on:
-      - minio
-    entrypoint: >
-      /bin/sh -c "
-      until mc alias set local http://minio:9000 venttask venttask-secret; do sleep 1; done;
-      mc mb --ignore-existing local/venttask-dev;
-      mc anonymous set none local/venttask-dev;
-      exit 0;
-      "
+      - s3data:/data
+      - ./docker/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+    ports:
+      - "127.0.0.1:${HOST_PORT_S3:-9070}:8333"
 
 volumes:
   pgdata:
   meilidata:
-  miniodata:
+  s3data:

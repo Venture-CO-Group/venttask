@@ -79,6 +79,7 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
       due_on: data.due_on, due_at: data.due_at, completed: data.completed, completed_at: data.completed_at,
       version: data.version, ...(data.subtasks ? { subtasks: data.subtasks } : {}),
       ...(typeof data.comments === 'number' ? { comments: data.comments } : {}),
+      ...(typeof data.files === 'number' ? { files: data.files } : {}),
       ...(placement ? { section_id: placement.section_id, position: placement.position } : {}),
     })
   }

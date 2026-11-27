@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Files\Http\Controllers;
+
+use App\Modules\Accounts\Application\Queries\ProfileNames;
+use App\Modules\Files\Application\Actions\Attachments;
+use App\Modules\Files\Application\Queries\TaskFiles;
+use App\Modules\Files\Http\Requests\StartUploadRequest;
+use App\Modules\Tenancy\Domain\WorkspaceContext;
+use Illuminate\Http\JsonResponse;
+
+/** Files on a task (spec 9). Thin: the rules live in Attachments. The bytes never pass here. */
+final class FileController
+{
+    public function index(string $slug, string $task, WorkspaceContext $context, TaskFiles $files): JsonResponse
+    {
+        return new JsonResponse(['data' => $files->handle($context, $task)]);
+    }
+
+    public function store(StartUploadRequest $request, string $slug, string $task, WorkspaceContext $context, Attachments $attachments): JsonResponse
+    {
+        [$id, $upload] = $attachments->start($context, $task, $request->upload());
+
+        return new JsonResponse([
+            'data' => ['id' => $id],
+            'upload' => ['url' => $upload->url, 'method' => 'PUT', 'headers' => $upload->headers, 'expires_at' => $upload->expiresAt->format(DATE_ATOM)],
+        ], 201);
+    }
+
+    public function complete(string $slug, string $file, WorkspaceContext $context, Attachments $attachments, ProfileNames $names): JsonResponse
+    {
+        $row = $attachments->complete($context, $file);
+
+        return new JsonResponse(['data' => TaskFiles::view($row, $names->of([(string) $row->uploaded_by])[(string) $row->uploaded_by] ?? '', true)]);
+    }
+
+    public function download(string $slug, string $file, WorkspaceContext $context, Attachments $attachments): JsonResponse
+    {
+        return new JsonResponse(['url' => $attachments->downloadUrl($context, $file)], 200, ['Cache-Control' => 'no-store']);
+    }
+
+    public function preview(string $slug, string $file, WorkspaceContext $context, Attachments $attachments): JsonResponse
+    {
+        return new JsonResponse(['url' => $attachments->previewUrl($context, $file)], 200, ['Cache-Control' => 'no-store']);
+    }
+
+    public function destroy(string $slug, string $file, WorkspaceContext $context, Attachments $attachments): JsonResponse
+    {
+        $undo = $attachments->remove($context, $file);
+
+        return new JsonResponse(['undo_token' => $undo->token, 'undo_expires_at' => $undo->expiresAt->format(DATE_ATOM)]);
+    }
+}

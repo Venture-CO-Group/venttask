@@ -11,7 +11,7 @@ export, számlázás. Ha egy feladat ezekbe nyúlna, állj meg és kérdezz.
 | # | Csomag | Prompt | Gate | Állapot |
 |---|---|---|---|---|
 | M2.1 | Kommentek, említés, reakció, kitűzés, aktivitás (Tiptap JSON allowlist) | `docs/venttask-fejlesztesi-terv.md` 8. fejezet | venture-reviewer | ✅ kész (2026-11-27); leírás is; Playwright öt nyelven; a „mindenki a projektben” említés és a leírás-zárolás jelzése: M2.3 |
-| M2.2 | Fájlok: `FileStorage` (Wasabi presigned multipart), `MalwareScanner`, állapotgép, kvóta | 8. fejezet (M2.2 közös promptrész) | venture-security | — |
+| M2.2 | Fájlok: `FileStorage` (Wasabi presigned multipart), `MalwareScanner`, állapotgép, kvóta | 8. fejezet (M2.2 közös promptrész) | venture-security | ✅ kész (2026-11-27); presigned PUT (multipart 250 MB fölött: követő), ventSec Null-driverrel (H7), Wasabi-bucket + CORS: H3; PDF-előnézet: követő |
 | M2.3 | Értesítések, átívelő Inbox, beállítások, némítás | 8. fejezet | venture-security (átívelő izoláció) | — |
 | M2.4 | ventMail-sablonok öt nyelven (meghívó, említés/hozzárendelés, napi összefoglaló) | 8. fejezet | venture-reviewer | — |
 | M2.5 | Meilisearch, ⌘K (this / all workspaces), privát szűrés tokenben + utóellenőrzés | 8. fejezet | venture-security | — |
@@ -23,7 +23,7 @@ Review-rend: fázisonként egy venture-reviewer (+ venture-security) a fázis v�
 - [ ] értesítés → Inbox p95 ≤ 3 s
 - [ ] keresés p95 ≤ 100 ms
 - [ ] nincs e-mail az outboxon és a `Mailer`-en kívül
-- [ ] fájl-állapotgép tesztelve mindkét scannerrel
+- [x] fájl-állapotgép tesztelve mindkét scannerrel (Null + teszt-scanner: clean / infected / unscanned)
 - [ ] `make check` zöld
 
 A fázis végén: tag `m2`, ez a fájl átáll **M3**-ra a `BACKLOG.md` alapján.
