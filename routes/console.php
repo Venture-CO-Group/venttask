@@ -17,6 +17,10 @@ Schedule::command('outbox:drain')->everyMinute()->withoutOverlapping()->onOneSer
 Schedule::command('platform:prune')->dailyAt('03:30')->onOneServer();
 
 // The trash keeps deleted tasks and projects 30 days (spec 8.5).
+// The bytes of files gone for good go first, before their tasks are purged (spec 9, 15.2).
+Schedule::command('files:purge')->dailyAt('03:40')->onOneServer();
 Schedule::command('tasks:purge-trash')->dailyAt('03:45')->onOneServer();
+// Files that could not be scanned (ventSec unreachable) are tried again (spec 9).
+Schedule::command('files:rescan')->hourly()->onOneServer();
 // A deleted comment keeps its place, not its words: 30 days (spec 15.2).
 Schedule::command('comments:purge')->dailyAt('03:50')->onOneServer();

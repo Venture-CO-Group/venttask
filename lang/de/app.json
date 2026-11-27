@@ -428,8 +428,42 @@
       "priority": "{name} hat die Priorität auf {to} gesetzt",
       "completed": "{name} hat diese Aufgabe erledigt",
       "reopened": "{name} hat diese Aufgabe wieder geöffnet",
-      "description": "{name} hat die Beschreibung bearbeitet"
+      "description": "{name} hat die Beschreibung bearbeitet",
+      "file_attached": "{name} hat {file} angehängt",
+      "file_removed": "{name} hat {file} entfernt"
     },
     "at": "{time}"
+  },
+  "files": {
+    "label": "Anhänge",
+    "title": "{count, plural, =0 {Anhänge} other {Anhänge · #}}",
+    "add": "Dateien anhängen",
+    "dropHere": "Dateien hier ablegen, um sie anzuhängen",
+    "uploading": "{name} wird hochgeladen",
+    "meta": "{size} · {name}",
+    "remove": "{name} entfernen",
+    "empty": "Keine Dateien angehängt.",
+    "emptyCanAttach": "Noch keine Dateien. Hier ablegen oder anhängen.",
+    "infected": "Diese Datei ist infiziert und kann nicht heruntergeladen werden.",
+    "status": {
+      "pending": "Wird geprüft…",
+      "unscanned": "Noch nicht geprüft",
+      "infected": "Infiziert",
+      "clean": "Sauber"
+    },
+    "refused": {
+      "file_too_large": "Sie ist größer, als dein Tarif erlaubt.",
+      "storage_quota_exceeded": "In diesem Arbeitsbereich ist kein Speicher mehr frei.",
+      "file_type_blocked": "Dateien dieses Typs können nicht hochgeladen werden."
+    },
+    "toast": {
+      "loadFailed": "Die Anhänge konnten nicht geladen werden.",
+      "uploadFailed": "Der Upload wurde nicht abgeschlossen. Versuch es erneut.",
+      "attached": "„{name}“ angehängt",
+      "notAttached": "„{name}“ wurde nicht angehängt",
+      "downloadFailed": "Die Datei konnte nicht heruntergeladen werden.",
+      "removed": "„{name}“ entfernt"
+    },
+    "count": "{count, plural, one {# Anhang} other {# Anhänge}}"
   }
 }

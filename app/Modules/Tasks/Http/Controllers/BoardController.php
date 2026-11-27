@@ -27,6 +27,7 @@ final class BoardController
                 'position' => $t->getAttribute('board_position'),
                 'subtasks' => ['total' => (int) $t->getAttribute('subtasks_total'), 'done' => (int) $t->getAttribute('subtasks_done')],
                 'comments' => (int) $t->getAttribute('comment_count'),
+                'files' => (int) $t->getAttribute('file_count'),
             ], $result['tasks']),
             'next_cursor' => $result['next_cursor'],
         ]);

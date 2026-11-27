@@ -1,0 +1,9 @@
+{
+  "identities": [
+    {
+      "name": "venttask-local",
+      "credentials": [{ "accessKey": "venttask", "secretKey": "venttask-local-secret" }],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}

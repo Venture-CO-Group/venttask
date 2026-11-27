@@ -428,8 +428,42 @@
       "priority": "{name} a prioritást erre állította: {to}",
       "completed": "{name} késznek jelölte a taskot",
       "reopened": "{name} újranyitotta a taskot",
-      "description": "{name} szerkesztette a leírást"
+      "description": "{name} szerkesztette a leírást",
+      "file_attached": "{name} csatolta: {file}",
+      "file_removed": "{name} eltávolította: {file}"
     },
     "at": "{time}"
+  },
+  "files": {
+    "label": "Csatolmányok",
+    "title": "{count, plural, =0 {Csatolmányok} other {Csatolmányok · #}}",
+    "add": "Fájlok csatolása",
+    "dropHere": "Engedd el a fájlokat a csatoláshoz",
+    "uploading": "Feltöltés: {name}",
+    "meta": "{size} · {name}",
+    "remove": "{name} eltávolítása",
+    "empty": "Nincs csatolt fájl.",
+    "emptyCanAttach": "Még nincs fájl. Húzd ide, vagy csatold.",
+    "infected": "Ez a fájl fertőzött, nem tölthető le.",
+    "status": {
+      "pending": "Ellenőrzés…",
+      "unscanned": "Még nincs ellenőrizve",
+      "infected": "Fertőzött",
+      "clean": "Tiszta"
+    },
+    "refused": {
+      "file_too_large": "Nagyobb, mint amit a csomagod enged.",
+      "storage_quota_exceeded": "Ebben a workspace-ben nincs már hely hozzá.",
+      "file_type_blocked": "Ilyen típusú fájl nem tölthető fel."
+    },
+    "toast": {
+      "loadFailed": "Nem sikerült betölteni a csatolmányokat.",
+      "uploadFailed": "A feltöltés nem fejeződött be. Próbáld újra.",
+      "attached": "„{name}” csatolva",
+      "notAttached": "„{name}” nem lett csatolva",
+      "downloadFailed": "Nem sikerült letölteni a fájlt.",
+      "removed": "„{name}” eltávolítva"
+    },
+    "count": "{count, plural, one {# csatolmány} other {# csatolmány}}"
   }
 }
