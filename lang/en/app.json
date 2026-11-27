@@ -104,7 +104,10 @@
     "labels_unknown": "Choose existing labels (at most 20).",
     "field_type": "Choose a field type.",
     "field_options_count": "A field can have at most 50 options.",
-    "field_value": "This value does not fit the field."
+    "field_value": "This value does not fit the field.",
+    "recurrence_invalid": "This repeat rule is not supported.",
+    "dependency_invalid": "Choose tasks you can see (at most 20), not the task itself.",
+    "dependency_circle": "These tasks would wait on each other in a circle."
   },
   "shell": {
     "switcher": {
@@ -343,6 +346,33 @@
       "title": "This project is archived.",
       "text": "It is read-only and hidden from search. Admins can restore it at any time.",
       "restore": "Restore project"
+    },
+    "repeat": {
+      "label": "Repeat",
+      "none": "Does not repeat",
+      "daily": "Daily",
+      "weekly": "Weekly on {weekday}",
+      "monthlyDay": "Monthly on day {day}",
+      "monthlyLast": "Monthly on the last {weekday}",
+      "yearly": "Yearly on {date}",
+      "weekdays": "Weekdays (Mon–Fri)",
+      "custom": "Custom repeat",
+      "hint": "The next task is created when you complete this one.",
+      "repeats": "Repeats",
+      "pick": "Repeat: {value}"
+    },
+    "waiting": {
+      "label": "Waiting on",
+      "none": "Nothing",
+      "add": "Add",
+      "pick": "Choose the tasks this one waits on",
+      "search": "Search tasks…",
+      "nothing": "No matching task.",
+      "hint": "Blocked tasks get a clock mark. Nothing is rescheduled.",
+      "remove": "Stop waiting on {title}",
+      "blocked": "Waiting on another task",
+      "loadFailed": "Could not load the tasks.",
+      "refused": "These tasks would wait on each other in a circle."
     }
   },
   "realtime": {
@@ -457,7 +487,10 @@
       "file_removed": "{name} removed {file}",
       "labels": "{name} set the labels to {labels}",
       "fieldSet": "{name} set {field} to {to}",
-      "fieldCleared": "{name} cleared {field}"
+      "fieldCleared": "{name} cleared {field}",
+      "repeatSet": "{name} set this task to repeat",
+      "repeatRemoved": "{name} stopped the repeat",
+      "waitingOn": "{count, plural, =0 {{name} cleared what this task waits on} one {{name} set this task to wait on # task} other {{name} set this task to wait on # tasks}}"
     },
     "at": "{time}"
   },

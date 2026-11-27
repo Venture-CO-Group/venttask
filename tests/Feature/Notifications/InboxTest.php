@@ -157,6 +157,22 @@ describe('who hears about what — M2.3', function () {
         expect(collect(inbox($this, $this->t['member'])['items'])->pluck('kind')->all())->toBe(['reopened', 'completed', 'assigned']);
     });
 
+    it('counts "today" in the assignee\'s own day and waits for their morning', function (string $zone, string $at, array $kinds) {
+        DB::table('user_profiles')->where('sub', $this->t['member'])->update(['timezone' => $zone]);
+        $this->actingAs(Api::user($this->t['owner']));
+        $this->withHeaders(Api::key())->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Report', 'project_id' => $this->project['id'], 'assignee_sub' => $this->t['member'], 'due_on' => '2026-11-26'])->assertCreated();
+        Api::inScope($this->ws, $this->t['owner'], fn () => app(NotifyDueTasks::class)->run(DB::connection(), new DateTimeImmutable($at)));
+        deliver();
+
+        expect(collect(inbox($this, $this->t['member'], '?filter=due')['items'])->pluck('kind')->all())->toBe($kinds);
+    })->with([
+        'Budapest, 09:30 there on the 26th' => ['Europe/Budapest', '2026-11-26 08:30:00 UTC', ['due_today']],
+        'Budapest, still 07:30 there' => ['Europe/Budapest', '2026-11-26 06:30:00 UTC', []],
+        'Mexico City, the evening of the 25th there: due tomorrow' => ['America/Mexico_City', '2026-11-26 02:00:00 UTC', ['due_tomorrow']],
+        'Mexico City, 03:00 there on the 26th: not yet' => ['America/Mexico_City', '2026-11-26 09:00:00 UTC', []],
+        'UTC, the morning after: overdue' => ['UTC', '2026-11-27 08:00:00 UTC', ['overdue']],
+    ]);
+
     it('refuses nonsense settings', function () {
         $this->putJson('/api/v1/me/notification-settings', ['digest' => ['time' => '25:00', 'days' => [9]]])->assertUnprocessable();
     });
@@ -166,7 +182,7 @@ describe('who hears about what — M2.3', function () {
         foreach (['Tomorrow' => '2026-11-27', 'Today' => '2026-11-26', 'Late' => '2026-11-25', 'Later' => '2026-12-20'] as $title => $due) {
             $this->withHeaders(Api::key())->postJson(Api::url($this->ws, 'tasks'), ['title' => $title, 'project_id' => $this->project['id'], 'assignee_sub' => $this->t['member'], 'due_on' => $due])->assertCreated();
         }
-        $run = fn () => Api::inScope($this->ws, $this->t['owner'], fn () => app(NotifyDueTasks::class)->run(DB::connection(), new DateTimeImmutable('2026-11-26')));
+        $run = fn () => Api::inScope($this->ws, $this->t['owner'], fn () => app(NotifyDueTasks::class)->run(DB::connection(), new DateTimeImmutable('2026-11-26 09:00:00 UTC')));
         expect($run())->toBe(3)->and($run())->toBe(0);
         deliver();
 

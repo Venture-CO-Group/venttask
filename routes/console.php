@@ -24,7 +24,7 @@ Schedule::command('tasks:purge-trash')->dailyAt('03:45')->onOneServer();
 Schedule::command('notifications:send')->everyMinute()->withoutOverlapping()->onOneServer();
 Schedule::command('notifications:send --digests')->hourly()->withoutOverlapping()->onOneServer();
 // spec 10: due tomorrow / today / overdue, for assignees.
-Schedule::command('notifications:due')->dailyAt('06:00')->onOneServer();
+Schedule::command('notifications:due')->hourly()->withoutOverlapping()->onOneServer(); // each assignee's own morning
 // Files that could not be scanned (ventSec unreachable) are tried again (spec 9).
 Schedule::command('files:rescan')->hourly()->onOneServer();
 // A deleted comment keeps its place, not its words: 30 days (spec 15.2).

@@ -104,7 +104,10 @@
     "labels_unknown": "Wähle vorhandene Labels (höchstens 20).",
     "field_type": "Wähle einen Feldtyp.",
     "field_options_count": "Ein Feld kann höchstens 50 Optionen haben.",
-    "field_value": "Dieser Wert passt nicht zum Feld."
+    "field_value": "Dieser Wert passt nicht zum Feld.",
+    "recurrence_invalid": "Diese Wiederholungsregel wird nicht unterstützt.",
+    "dependency_invalid": "Wähle Aufgaben, die du sehen kannst (höchstens 20), nicht die Aufgabe selbst.",
+    "dependency_circle": "Diese Aufgaben würden im Kreis aufeinander warten."
   },
   "shell": {
     "switcher": {
@@ -343,6 +346,33 @@
       "title": "Dieses Projekt ist archiviert.",
       "text": "Es ist schreibgeschützt und in der Suche ausgeblendet. Admins können es jederzeit wiederherstellen.",
       "restore": "Projekt wiederherstellen"
+    },
+    "repeat": {
+      "label": "Wiederholen",
+      "none": "Wiederholt sich nicht",
+      "daily": "Täglich",
+      "weekly": "Wöchentlich am {weekday}",
+      "monthlyDay": "Monatlich am {day}. Tag",
+      "monthlyLast": "Monatlich am letzten {weekday}",
+      "yearly": "Jährlich am {date}",
+      "weekdays": "Werktags (Mo–Fr)",
+      "custom": "Eigene Wiederholung",
+      "hint": "Die nächste Aufgabe entsteht, wenn du diese erledigst.",
+      "repeats": "Wiederholt sich",
+      "pick": "Wiederholen: {value}"
+    },
+    "waiting": {
+      "label": "Wartet auf",
+      "none": "Nichts",
+      "add": "Hinzufügen",
+      "pick": "Wähle die Aufgaben, auf die diese wartet",
+      "search": "Aufgaben suchen…",
+      "nothing": "Keine passende Aufgabe.",
+      "hint": "Blockierte Aufgaben bekommen ein Uhr-Zeichen. Nichts wird verschoben.",
+      "remove": "Nicht mehr auf {title} warten",
+      "blocked": "Wartet auf eine andere Aufgabe",
+      "loadFailed": "Die Aufgaben konnten nicht geladen werden.",
+      "refused": "Diese Aufgaben würden im Kreis aufeinander warten."
     }
   },
   "realtime": {
@@ -457,7 +487,10 @@
       "file_removed": "{name} hat {file} entfernt",
       "labels": "{name} hat die Labels gesetzt: {labels}",
       "fieldSet": "{name} hat {field} auf {to} gesetzt",
-      "fieldCleared": "{name} hat {field} geleert"
+      "fieldCleared": "{name} hat {field} geleert",
+      "repeatSet": "{name} hat die Aufgabe auf Wiederholung gestellt",
+      "repeatRemoved": "{name} hat die Wiederholung beendet",
+      "waitingOn": "{count, plural, =0 {{name} hat entfernt, worauf diese Aufgabe wartet} one {{name} lässt diese Aufgabe auf # Aufgabe warten} other {{name} lässt diese Aufgabe auf # Aufgaben warten}}"
     },
     "at": "{time}"
   },

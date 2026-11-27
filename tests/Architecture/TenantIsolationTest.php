@@ -100,6 +100,9 @@ beforeEach(function () {
         DB::table('notifications')->insert(['id' => $notification, 'workspace_id' => $this->b['id'], 'sub' => $this->other, 'kind' => 'assigned', 'task_id' => $task, 'dedupe_key' => 'probe:'.$notification, 'created_at' => now()]);
         DB::table('notification_deliveries')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'notification_id' => $notification, 'sub' => $this->other, 'channel' => 'email', 'dedupe_key' => 'probe:mail:'.$notification, 'available_at' => now(), 'created_at' => now()]);
         app(InboxMarks::class)->mute(app(WorkspaceContext::class), $project->id, true);
+        // M3.5: recurrences and dependencies.
+        DB::table('task_recurrences')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'task_id' => $task, 'occurrence_on' => '2026-11-25', 'dedupe_key' => 'probe:'.Str::random(8), 'created_at' => now()]);
+        DB::table('task_dependencies')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'task_id' => $task, 'blocker_id' => $task, 'created_by' => $this->other, 'created_at' => now()]);
         // M3.4: labels, custom fields and their values.
         $label = (string) Str::ulid();
         $field = (string) Str::ulid();

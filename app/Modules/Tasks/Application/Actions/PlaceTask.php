@@ -29,6 +29,7 @@ final class PlaceTask
         private readonly CreateTask $create,
         private readonly ProjectSections $sections,
         private readonly UndoTokens $undo,
+        private readonly SpawnNextOccurrence $recur,
     ) {}
 
     /** @param  array{project_id?: string|null, section_id?: string|null, after_id?: string|null, before_id?: string|null}  $to */
@@ -78,7 +79,8 @@ final class PlaceTask
             $intoDone = $sectionId !== null && ($this->sections->find($sectionId)['is_done_column'] ?? false);
             $fromDone = $before['section_id'] !== null && $before['section_id'] !== $sectionId
                 && ($this->sections->find((string) $before['section_id'])['is_done_column'] ?? false);
-            if ($intoDone && $task->completed_at === null) {
+            $completedNow = $intoDone && $task->completed_at === null;
+            if ($completedNow) {
                 $task->completed_at = now();
                 $task->completed_by = $context->sub;
                 $task->version++;
@@ -93,6 +95,9 @@ final class PlaceTask
             $this->writes->record($context, 'moved', $task->id, $before + ['project_id' => $projectId], [
                 'project_id' => $projectId, 'section_id' => $sectionId, 'position' => $placement->position, 'completed' => $task->completed_at !== null,
             ]);
+            if ($completedNow) {
+                $this->recur->handle($context, $task); // spec 8.4: completing by the done column repeats too
+            }
 
             return $task;
         });

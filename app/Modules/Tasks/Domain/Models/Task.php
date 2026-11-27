@@ -14,6 +14,7 @@ use Illuminate\Support\Carbon;
  * @property string $workspace_id
  * @property string|null $parent_id
  * @property string $root_id
+ * @property string|null $recurrence
  * @property string $title
  * @property string|null $assignee_sub
  * @property string $priority

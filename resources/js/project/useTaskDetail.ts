@@ -97,6 +97,8 @@ export function useTaskDetail(api: ProjectApi, onChanged: (task: TaskPayload) =>
         confirmed = data
         render()
         onChanged(data)
+        // A repeating task was completed here: the list behind the panel gets its next instance.
+        if (changes.completed === true && data.recurrence) onReload()
         return data
       } catch (error) {
         // Offline: it waits on this device and stays on screen until the sync reads the task again.

@@ -27,6 +27,8 @@ export interface BoardTask {
   subtasks: { total: number; done: number }
   comments?: number
   files?: number
+  recurrence?: string | null
+  blocked?: boolean
 }
 
 export interface Member {

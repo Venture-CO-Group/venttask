@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Tasks\Http\Controllers;
 
+use App\Modules\Tasks\Application\Queries\BlockedTasks;
 use App\Modules\Tasks\Application\Queries\ProjectBoard;
 use App\Modules\Tasks\Application\Queries\TaskView;
 use App\Modules\Tasks\Domain\Models\Task;
@@ -14,9 +15,10 @@ use Illuminate\Http\Request;
 /** GET …/projects/{project}/tasks — sections and tasks for the list and the board. */
 final class BoardController
 {
-    public function __invoke(Request $request, string $slug, string $project, WorkspaceContext $context, ProjectBoard $board): JsonResponse
+    public function __invoke(Request $request, string $slug, string $project, WorkspaceContext $context, ProjectBoard $board, BlockedTasks $blocked): JsonResponse
     {
         $result = $board->handle($context, $project, $request->query('cursor') !== null ? (string) $request->query('cursor') : null);
+        $waiting = $blocked->among(array_map(fn (Task $t): string => (string) $t->id, $result['tasks']));
 
         return new JsonResponse([
             'role' => $result['role']->value,
@@ -28,6 +30,7 @@ final class BoardController
                 'subtasks' => ['total' => (int) $t->getAttribute('subtasks_total'), 'done' => (int) $t->getAttribute('subtasks_done')],
                 'comments' => (int) $t->getAttribute('comment_count'),
                 'files' => (int) $t->getAttribute('file_count'),
+                'blocked' => isset($waiting[(string) $t->id]), // waits on an unfinished task (spec 8.1)
             ], $result['tasks']),
             'next_cursor' => $result['next_cursor'],
         ]);

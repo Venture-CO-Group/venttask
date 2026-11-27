@@ -570,6 +570,7 @@ function newTask() {
       @open="showTask"
       @changed="board.applyServer"
       :on-extras-saved="loadExtras"
+      :on-dependencies-saved="board.load"
       @reload="board.load"
     />
 

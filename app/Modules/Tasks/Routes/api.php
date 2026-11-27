@@ -25,6 +25,8 @@ Route::prefix('/api/v1/w/{slug}')
         Route::post('/tasks/{task}/restore', [TaskController::class, 'restore'])->middleware('idempotent')->name('tasks.restore');
         Route::post('/tasks/{task}/move', [TaskController::class, 'move'])->middleware('idempotent')->name('tasks.move');
         Route::get('/tasks/{task}/subtasks', [TaskController::class, 'subtasks'])->name('tasks.subtasks');
+        Route::get('/tasks/{task}/dependencies', [TaskController::class, 'dependencies'])->name('tasks.dependencies');
+        Route::put('/tasks/{task}/dependencies', [TaskController::class, 'setDependencies'])->name('tasks.dependencies.set');
         Route::put('/tasks/{task}/follow', FollowController::class)->name('tasks.follow');
         Route::delete('/tasks/{task}/follow', FollowController::class)->name('tasks.unfollow');
         Route::post('/tasks/{task}/projects', [TaskController::class, 'addProject'])->middleware('idempotent')->name('tasks.projects.store');

@@ -224,6 +224,8 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
                 @blur="commitEdit(row.task)"
                />
               <button v-else type="button" class="row__text" @click="onTitleClick($event, row.task)">{{ row.task.title }}</button>
+              <span v-if="row.task.blocked" class="row__sub row__sub--blocked" :title="t('project.waiting.blocked')"><VtIcon name="clock" :size="12" /><span class="sr">{{ t('project.waiting.blocked') }}</span></span>
+              <span v-if="row.task.recurrence" class="row__sub" :title="t('project.repeat.repeats')"><VtIcon name="repeat" :size="12" /><span class="sr">{{ t('project.repeat.repeats') }}</span></span>
               <span v-for="chip in chips?.[row.task.id] ?? []" :key="chip.text" class="row__chip" :class="{ 'is-plain': !chip.color }" :style="chip.color ? { '--chip': chip.color } : undefined">{{ chip.text }}</span>
               <span v-if="row.task.subtasks.total > 0" class="row__sub" :title="t('project.subtasks', { done: row.task.subtasks.done, total: row.task.subtasks.total })">
                 <VtIcon name="branch" :size="12" /><span aria-hidden="true">{{ row.task.subtasks.done }}/{{ row.task.subtasks.total }}</span>
@@ -269,6 +271,9 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
 </template>
 
 <style scoped>
+.row__sub--blocked {
+  color: var(--vt-status-warning);
+}
 .row__chip {
   flex: none;
   max-width: calc(var(--vt-space-14) * 2);

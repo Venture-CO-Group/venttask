@@ -10,6 +10,7 @@ use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Tasks\Application\Actions\BulkTasks;
 use App\Modules\Tasks\Application\Actions\CreateTask;
 use App\Modules\Tasks\Application\Actions\DeleteTask;
+use App\Modules\Tasks\Application\Actions\ManageDependencies;
 use App\Modules\Tasks\Application\Actions\PlaceTask;
 use App\Modules\Tasks\Application\Actions\RestoreTask;
 use App\Modules\Tasks\Application\Actions\UpdateTask;
@@ -113,6 +114,23 @@ final class TaskController
             'data' => array_map(fn (Task $t): array => TaskView::fields($t), $page['tasks']),
             'next_cursor' => $page['next_cursor'],
         ]);
+    }
+
+    /** The tasks this one waits on (spec 8.1). */
+    public function dependencies(string $slug, string $task, WorkspaceContext $context, ManageDependencies $dependencies): JsonResponse
+    {
+        return new JsonResponse(['data' => $dependencies->of($context, $task)], 200, ['Cache-Control' => 'no-store, private']);
+    }
+
+    public function setDependencies(Request $request, string $slug, string $task, WorkspaceContext $context, ManageDependencies $dependencies): JsonResponse
+    {
+        // Visibility first: for a task one cannot see every answer is 404, never 422.
+        if ($this->access->roleForId($context, $task) === null) {
+            throw new ResourceNotFound;
+        }
+        $input = $request->validate(['blocker_ids' => ['present', 'array', 'max:'.ManageDependencies::MAX], 'blocker_ids.*' => ['string', 'regex:/^[0-9A-HJKMNP-TV-Z]{26}$/']]);
+
+        return new JsonResponse(['data' => $dependencies->set($context, $task, array_values($input['blocker_ids']))]);
     }
 
     private function respond(WorkspaceContext $context, Task $task, int $status = 200): JsonResponse

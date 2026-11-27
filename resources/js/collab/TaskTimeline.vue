@@ -102,6 +102,8 @@ function sentences(a: ActivityItem): string[] {
   if ('due_on' in after || 'due_at' in after) dated('due', before.due_on ?? before.due_at, after.due_on ?? after.due_at)
   if ('start_on' in after) dated('start', before.start_on, after.start_on)
   if ('priority' in after) out.push(t('collab.activity.priority', { name, to: t(`project.priority.${String(after.priority)}`) }))
+  if ('recurrence' in after) out.push(t(after.recurrence ? 'collab.activity.repeatSet' : 'collab.activity.repeatRemoved', { name }))
+  if ('waiting_on' in after) out.push(t('collab.activity.waitingOn', { name, count: Number(after.waiting_on ?? 0) }))
   if ('completed' in after) out.push(t(after.completed ? 'collab.activity.completed' : 'collab.activity.reopened', { name }))
   if (a.description) out.push(t('collab.activity.description', { name }))
   return out.length ? out : [t('collab.activity.changed', { name })]

@@ -36,6 +36,8 @@ final class TaskRequest extends FormRequest
                 'before_id' => ['sometimes', 'nullable', 'string', self::ULID],
             ] : [
                 'completed' => ['sometimes', 'boolean'],
+                // An RRULE subset (spec 8.4); parsed strictly by the action. null = does not repeat.
+                'recurrence' => ['sometimes', 'nullable', 'string', 'max:120'],
             ]),
         ];
     }
