@@ -1,0 +1,85 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Notifications\Application\Actions;
+
+use App\Modules\Notifications\Application\Queries\NotificationSettings;
+use App\Modules\Notifications\Domain\Events\InboxChanged;
+use App\Modules\Platform\Domain\Contracts\Outbox;
+use App\Modules\Tasks\Application\Queries\TaskAccess;
+use App\Modules\Tenancy\Application\Queries\MembershipRole;
+use App\Modules\Tenancy\Domain\WorkspaceContext;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Support\Str;
+
+/**
+ * Writes Inbox lines (spec 10) — call inside the workspace's scope and a transaction. Never to the
+ * one who acted; never to someone who left, cannot see the task, or muted its project; once per
+ * event, person and kind (notify:{event}:{user}:{kind}). E-mail waits for ventMail (M2.4).
+ */
+final class Notify
+{
+    public function __construct(
+        private readonly ConnectionInterface $db,
+        private readonly NotificationSettings $settings,
+        private readonly MembershipRole $members,
+        private readonly TaskAccess $tasks,
+        private readonly Outbox $outbox,
+    ) {}
+
+    /**
+     * @param  list<string>  $recipients
+     * @param  list<string>  $projectIds  the task's projects (for mutes)
+     * @param  array<string, mixed>  $data  what the line shows (an excerpt, a date)
+     * @return list<string> who got a line
+     */
+    public function people(string $eventId, string $workspaceId, string $kind, ?string $taskId, ?string $actor, array $recipients, array $projectIds = [], array $data = []): array
+    {
+        $done = [];
+        foreach (array_unique($recipients) as $sub) {
+            if ($sub === '' || $sub === $actor || str_starts_with($sub, 'system:')) {
+                continue; // never about one's own action
+            }
+            $role = $this->members->of($sub, $workspaceId);
+            if ($role === null) {
+                continue; // left the workspace
+            }
+            if ($taskId !== null && $this->tasks->roleForId(WorkspaceContext::scoped($sub, $workspaceId, $role), $taskId) === null) {
+                continue; // cannot see it (a private task or project): not even its title
+            }
+            if ($projectIds !== [] && $this->db->table('notification_mutes')->where('sub', $sub)->whereIn('project_id', $projectIds)->exists()) {
+                continue;
+            }
+            $wants = $this->settings->forKind($sub, $kind);
+            if (! $wants['app'] && ! $wants['email']) {
+                continue;
+            }
+            $id = (string) Str::ulid();
+            $inserted = $this->db->affectingStatement(
+                'insert into notifications (id, workspace_id, sub, kind, task_id, actor_sub, data, dedupe_key, read_at, archived_at, created_at)
+                 values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, now()) on conflict (dedupe_key) do nothing',
+                // E-mail only: the line exists (the e-mail points at it) but never shows in the Inbox.
+                [$id, $workspaceId, $sub, $kind, $taskId, $actor, json_encode($data, JSON_THROW_ON_ERROR), "notify:{$eventId}:{$sub}:{$kind}", $wants['app'] ? null : now(), $wants['app'] ? null : now()],
+            );
+            if ($inserted === 0) {
+                continue; // this event was already told to this person
+            }
+            if ($wants['email']) {
+                // Comments on a followed task go out together after 15 minutes (spec 10).
+                $this->db->table('notification_deliveries')->insert([
+                    'id' => (string) Str::ulid(), 'workspace_id' => $workspaceId, 'notification_id' => $id, 'sub' => $sub, 'channel' => 'email',
+                    'dedupe_key' => "notify:{$eventId}:{$sub}:email", 'available_at' => $kind === 'commented' ? now()->addMinutes(15) : now(), 'created_at' => now(),
+                ]);
+            }
+            if ($wants['app']) {
+                $done[] = $sub;
+            }
+        }
+        if ($done !== []) {
+            $this->outbox->record(new InboxChanged($workspaceId, $done));
+        }
+
+        return $done;
+    }
+}

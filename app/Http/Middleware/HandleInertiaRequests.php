@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Modules\Accounts\Application\Queries\AccountSettings;
+use App\Modules\Notifications\Application\Queries\Inbox;
 use App\Modules\Projects\Application\Queries\ListProjects;
 use App\Modules\Tasks\Application\Queries\OpenTaskCounts;
+use App\Modules\Tenancy\Application\Queries\AsPerson;
 use App\Modules\Tenancy\Application\Queries\ShellWorkspaces;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Http\Request;
@@ -60,6 +62,8 @@ class HandleInertiaRequests extends Middleware
                     'user' => ['sub' => $sub, 'name' => (string) $user->getAttribute('name')],
                     'workspaces' => app(ShellWorkspaces::class)->handle($sub),
                     'projects' => $this->projects(),
+                    // Unread Inbox lines per workspace (the badge and the switcher's dots), across all of mine.
+                    'unread' => app(AsPerson::class)->run($sub, fn (): array => app(Inbox::class)->unreadByWorkspace($sub)),
                 ];
             },
         ];

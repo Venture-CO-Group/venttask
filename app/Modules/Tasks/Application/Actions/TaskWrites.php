@@ -11,6 +11,7 @@ use App\Modules\Platform\Domain\Forbidden;
 use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Projects\Domain\ProjectRole;
 use App\Modules\Tasks\Application\Queries\TaskAccess;
+use App\Modules\Tasks\Domain\Contracts\Followers;
 use App\Modules\Tasks\Domain\Events\TaskChanged;
 use App\Modules\Tasks\Domain\Models\Task;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
@@ -25,6 +26,7 @@ final class TaskWrites
         private readonly AuditLog $audit,
         private readonly Outbox $outbox,
         private readonly ActivityLog $activities,
+        private readonly Followers $followers,
     ) {}
 
     /** @return array{0: Task, 1: ProjectRole} the locked, visible task and the user's role on it */
@@ -61,9 +63,15 @@ final class TaskWrites
     {
         $this->audit->record("task.{$kind}", $context->workspaceId, 'task', $taskId, $before, $after, $context->sub);
         $this->activities->record($context, $taskId, $kind, $before, $after);
+        // Who follows (spec 8.1): its creator, and whoever it is assigned to.
+        if ($kind === 'created') {
+            $this->followers->add($context, $taskId, array_values(array_filter([$context->sub, is_string($after['assignee_sub'] ?? null) ? $after['assignee_sub'] : null])));
+        } elseif (is_string($after['assignee_sub'] ?? null)) {
+            $this->followers->add($context, $taskId, [$after['assignee_sub']]);
+        }
         // Who must hear that it left them: the project it was moved out of, the previous assignee.
         $formerProjects = array_values(array_filter([is_string($before['project_id'] ?? null) ? $before['project_id'] : null]));
         $formerSubs = array_values(array_filter([is_string($before['assignee_sub'] ?? null) ? $before['assignee_sub'] : null]));
-        $this->outbox->record(new TaskChanged($kind, (string) $context->workspaceId, $taskId, $context->sub, '', $formerProjects, $formerSubs));
+        $this->outbox->record(new TaskChanged($kind, (string) $context->workspaceId, $taskId, $context->sub, '', $formerProjects, $formerSubs, array_keys($after ?? []), array_intersect_key($after ?? [], array_flip(['assignee_sub', 'completed', 'due_on', 'due_at']))));
     }
 }

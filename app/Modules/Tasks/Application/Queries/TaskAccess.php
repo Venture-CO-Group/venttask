@@ -63,10 +63,15 @@ final class TaskAccess
         };
     }
 
-    /** The person's role on a task by its id; null when it does not exist or is not visible to them (404). */
+    /**
+     * The person's role on a task by its id; null when it does not exist or is not visible to them
+     * (404). roleFor is the whole visibility rule for $context, so the request-bound visibility
+     * scope is not applied here — this also answers for someone else (e.g. a notification's
+     * recipient) and outside a request (queue workers).
+     */
     public function roleForId(WorkspaceContext $context, string $taskId): ?ProjectRole
     {
-        $task = Task::query()->whereKey($taskId)->first();
+        $task = Task::query()->withoutGlobalScope('visible')->whereKey($taskId)->first();
 
         return $task === null ? null : $this->roleFor($context, $task);
     }

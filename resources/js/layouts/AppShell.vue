@@ -15,6 +15,8 @@ import MobileTabBar from '@/mobile/MobileTabBar.vue'
 import OfflineBanner from '@/offline/OfflineBanner.vue'
 import { installOfflineSync } from '@/offline/sync'
 import { forgetQueue, useQueueOf } from '@/offline/queue'
+import { onChanges } from '@/realtime/channels'
+import { inboxApi } from '@/inbox/api'
 import type { NavItem, ShellProps, WorkspaceItem } from '@/shell'
 
 /**
@@ -81,7 +83,7 @@ useHotkeys({
 
 const main = computed<NavItem[]>(() => [
   { key: 'myDay', icon: 'home', href: `/w/${props.workspace.slug}` },
-  { key: 'inbox', icon: 'inbox', href: null },
+  { key: 'inbox', icon: 'inbox', href: `/w/${props.workspace.slug}/inbox` },
   { key: 'search', icon: 'search', href: null },
 ])
 // Members · Import · Settings are not shown to a guest at all (§4: absent, not dimmed).
@@ -91,9 +93,18 @@ const workspaceNav = computed<NavItem[]>(() =>
     : [
         { key: 'members', icon: 'users', href: null },
         { key: 'import', icon: 'upload', href: null },
-        { key: 'settings', icon: 'sliders', href: null },
+        { key: 'settings', icon: 'sliders', href: `/w/${props.workspace.slug}/settings/notifications` },
       ],
 )
+
+// The Inbox badge: unread across all my workspaces, live (my own channel says when it changes).
+const unreadTotal = ref(Object.values(shell.value?.unread ?? {}).reduce((a, b) => a + b, 0))
+watch(() => shell.value?.unread, (u) => (unreadTotal.value = Object.values(u ?? {}).reduce((a, b) => a + b, 0)))
+if (shell.value?.user.sub) {
+  onChanges(`user.${shell.value.user.sub}`, (c) => {
+    if (c.type === 'inbox') inboxApi.count().then(({ unread }) => (unreadTotal.value = unread)).catch(() => {})
+  })
+}
 
 const projects = computed(() => shell.value?.projects ?? [])
 // A project's colour is an app identity hue name (spec 7.1); unknown names fall back to ventTask's.
@@ -133,6 +144,7 @@ function signOut() {
             <Link v-if="item.href" :href="item.href" class="shell__item" :aria-current="active === item.key ? 'page' : undefined">
               <VtIcon :name="item.icon" :size="18" />
               <span class="shell__label">{{ t(`nav.${item.key}`) }}</span>
+              <span v-if="item.key === 'inbox' && unreadTotal > 0" class="shell__badge" :aria-label="t('inbox.unreadCount', { count: unreadTotal })">{{ unreadTotal > 99 ? '99+' : unreadTotal }}</span>
             </Link>
             <span v-else class="shell__item is-unavailable" role="link" aria-disabled="true" :title="t('shell.nav.notYet')">
               <VtIcon :name="item.icon" :size="18" />
@@ -238,6 +250,14 @@ function signOut() {
 </template>
 
 <style scoped>
+.shell__badge {
+  margin-left: auto;
+  padding: 0 var(--vt-space-2);
+  border-radius: var(--vt-radius-full);
+  background: var(--vt-accent);
+  color: var(--vt-text-on-accent);
+  font-size: var(--vt-type-caption-size);
+}
 .shell {
   display: grid;
   grid-template-columns: var(--vt-sidebar-width) minmax(0, 1fr);

@@ -1,0 +1,53 @@
+import { requestJson } from '@/http'
+
+/** M2.3: my Inbox across my workspaces, and my notification settings (spec 10). */
+export type InboxFilter = 'all' | 'mentions' | 'assigned' | 'comments' | 'due' | 'archived'
+export type InboxMark = 'read' | 'unread' | 'done' | 'undone' | 'later'
+
+export interface InboxItem {
+  id: string
+  kind: string
+  workspace: { id: string; slug: string; name: string } | null
+  task: { id: string; title: string; completed: boolean } | null
+  actor: { sub: string; name: string } | null
+  excerpt: string | null
+  due_on: string | null
+  due_at: string | null
+  read: boolean
+  archived: boolean
+  created_at: string
+}
+
+export interface InboxPage {
+  items: InboxItem[]
+  unread: number
+  next_cursor: string | null
+  workspaces: { id: string; slug: string; name: string }[]
+}
+
+export interface Channels {
+  app: boolean
+  email: boolean
+  digest: boolean
+}
+
+export interface NotificationSettings {
+  events: Record<string, Channels>
+  digest: { enabled: boolean; time: string; days: number[] }
+  quiet: { enabled: boolean; from: string; to: string }
+}
+
+export const EVENT_GROUPS = ['assigned', 'mentioned', 'commented', 'followed', 'due', 'invited', 'import'] as const
+
+export const inboxApi = {
+  page: (workspace: string, filter: InboxFilter, cursor?: string | null) =>
+    requestJson<InboxPage>('GET', `/api/v1/me/inbox?workspace=${encodeURIComponent(workspace)}&filter=${filter}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`),
+  count: () => requestJson<{ unread: number }>('GET', '/api/v1/me/inbox/count'),
+  mark: (id: string, mark: InboxMark) => requestJson('POST', `/api/v1/me/inbox/${id}/${mark}`),
+  readAll: (workspace: string) => requestJson('POST', '/api/v1/me/inbox/read-all', { workspace }),
+  settings: () => requestJson<{ data: NotificationSettings }>('GET', '/api/v1/me/notification-settings'),
+  saveSettings: (settings: Partial<NotificationSettings>) => requestJson<{ data: NotificationSettings }>('PUT', '/api/v1/me/notification-settings', settings),
+  muted: (slug: string, projectId: string) => requestJson<{ data: { muted: boolean } }>('GET', `/api/v1/w/${encodeURIComponent(slug)}/projects/${projectId}/mute`),
+  mute: (slug: string, projectId: string, on: boolean) => requestJson(on ? 'PUT' : 'DELETE', `/api/v1/w/${encodeURIComponent(slug)}/projects/${projectId}/mute`),
+  follow: (slug: string, taskId: string, on: boolean) => requestJson(on ? 'PUT' : 'DELETE', `/api/v1/w/${encodeURIComponent(slug)}/tasks/${taskId}/follow`),
+}

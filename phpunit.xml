@@ -43,6 +43,7 @@
         <env name="SESSION_DRIVER" value="array" force="true"/>
         <env name="BROADCAST_CONNECTION" value="null" force="true"/>
         <env name="REALTIME_QUEUE_CONNECTION" value="sync" force="true"/>
+        <env name="OUTBOX_DRAIN_ON_COMMIT" value="false" force="true"/>
         <env name="SCOUT_DRIVER" value="null" force="true"/>
         <env name="FILE_STORAGE_DRIVER" value="fake" force="true"/>
         <env name="VENTSSO_ORG_API_LIVE" value="false" force="true"/>

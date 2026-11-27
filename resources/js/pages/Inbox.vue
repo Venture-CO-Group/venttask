@@ -1,0 +1,391 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { Head, Link, usePage } from '@inertiajs/vue3'
+import { VtAvatar, VtButton, VtIcon, VtMenu, useToast, type VtMenuItem } from '@venture-co-group/ui'
+import { useI18n, PSEUDO_LOCALE } from '@/i18n'
+import AppShell from '@/layouts/AppShell.vue'
+import TaskPanel from '@/project/TaskPanel.vue'
+import { projectApi } from '@/project/api'
+import { todayIn } from '@/project/dates'
+import type { Member } from '@/project/types'
+import { onChanges } from '@/realtime/channels'
+import { inboxApi, type InboxFilter, type InboxItem, type InboxPage } from '@/inbox/api'
+import type { ShellProps, WorkspaceItem } from '@/shell'
+
+/**
+ * The Inbox (spec 10, Figma 112:2959): what happened to me across every workspace — newest first,
+ * by day, unread marked. "Done" archives a line, "Later" brings it back tomorrow morning, a click
+ * opens the task right here. Every mark shows at once and jumps back on a refusal (rule 6).
+ */
+const props = defineProps<{ workspace: WorkspaceItem }>()
+const { t, locale: displayLocale } = useI18n()
+const { toast } = useToast()
+const page = usePage<{ shell: ShellProps | null; preferences: { weekStart: 0 | 1 | null; timezone: string } | null }>()
+const locale = computed(() => (displayLocale.value === PSEUDO_LOCALE ? 'en' : displayLocale.value))
+const timeZone = computed(() => page.props.preferences?.timezone)
+const me = computed(() => page.props.shell?.user.sub ?? '')
+
+const FILTERS: InboxFilter[] = ['all', 'mentions', 'assigned', 'comments', 'due', 'archived']
+const filter = ref<InboxFilter>('all')
+const scope = ref<string>('all')
+const data = ref<InboxPage | null>(null)
+const loading = ref(true)
+
+async function load(): Promise<void> {
+  try {
+    data.value = await inboxApi.page(scope.value, filter.value)
+  } catch {
+    toast({ variant: 'error', title: t('inbox.toast.loadFailed') })
+  } finally {
+    loading.value = false
+  }
+}
+async function more(): Promise<void> {
+  if (!data.value?.next_cursor) return
+  try {
+    const next = await inboxApi.page(scope.value, filter.value, data.value.next_cursor)
+    data.value = { ...next, items: [...data.value.items, ...next.items] }
+  } catch {
+    toast({ variant: 'error', title: t('inbox.toast.loadFailed') })
+  }
+}
+onMounted(load)
+watch([filter, scope], () => void load())
+
+// Something new arrived (another device, another person): read the list again, quietly.
+let timer: ReturnType<typeof setTimeout> | undefined
+if (me.value) onChanges(`user.${me.value}`, (c) => {
+  if (c.type !== 'inbox') return
+  clearTimeout(timer)
+  timer = setTimeout(() => void load(), 250)
+})
+onBeforeUnmount(() => clearTimeout(timer))
+
+// ---- reading ------------------------------------------------------------------------------------
+const day = (iso: string): string => new Intl.DateTimeFormat('en-CA', { timeZone: timeZone.value }).format(new Date(iso))
+const groups = computed(() => {
+  const today = todayIn(timeZone.value)
+  const yesterday = new Date(`${today}T12:00:00Z`)
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1)
+  const y = yesterday.toISOString().slice(0, 10)
+  const out: { key: string; label: string; items: InboxItem[] }[] = []
+  for (const item of data.value?.items ?? []) {
+    const d = day(item.created_at)
+    const key = d === today ? 'today' : d === y ? 'yesterday' : d
+    let group = out.find((g) => g.key === key)
+    if (!group) {
+      const label = key === 'today' || key === 'yesterday' ? t(`inbox.day.${key}`)
+        : t('inbox.day.on', { date: new Intl.DateTimeFormat(locale.value, { month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`)) })
+      group = { key, label, items: [] }
+      out.push(group)
+    }
+    group.items.push(item)
+  }
+  return out
+})
+const sentence = (item: InboxItem) => t(`inbox.kind.${item.kind}`, { name: item.actor?.name || t('realtime.someone'), task: item.task?.title ?? '' })
+const when = (iso: string) => t('collab.at', { time: new Intl.DateTimeFormat(locale.value, { hour: '2-digit', minute: '2-digit', timeZone: timeZone.value }).format(new Date(iso)) })
+const header = computed(() => t('inbox.header', { scope: scope.value === 'all' ? t('myDay.allWorkspaces') : (data.value?.workspaces.find((w) => w.id === scope.value)?.name ?? ''), count: data.value?.unread ?? 0 }))
+const scopeItems = computed<VtMenuItem[]>(() => [{ key: 'all', label: t('myDay.allWorkspaces') }, ...(data.value?.workspaces ?? []).map((w) => ({ key: w.id, label: w.name }))])
+
+// ---- marking (optimistic) ------------------------------------------------------------------------
+async function mark(item: InboxItem, what: 'read' | 'done' | 'later' | 'undone'): Promise<void> {
+  if (!data.value) return
+  const before = { items: [...data.value.items], unread: data.value.unread }
+  if (what === 'read' && !item.read) {
+    item.read = true
+    data.value.unread--
+  } else if (what === 'done' || what === 'later' || what === 'undone') {
+    data.value.items = data.value.items.filter((x) => x.id !== item.id)
+    if (!item.read) data.value.unread--
+  }
+  try {
+    await inboxApi.mark(item.id, what)
+    if (what === 'done') toast({ variant: 'success', title: t('inbox.toast.done'), action: { label: t('actions.undo'), onAction: () => void inboxApi.mark(item.id, 'undone').then(load) } })
+    if (what === 'later') toast({ variant: 'success', title: t('inbox.toast.later') })
+  } catch {
+    data.value.items = before.items
+    data.value.unread = before.unread
+    toast({ variant: 'error', title: t('toast.saveFailed') })
+  }
+}
+async function readAll(): Promise<void> {
+  if (!data.value) return
+  const before = data.value.items.map((i) => ({ ...i }))
+  const unread = data.value.unread
+  data.value.items.forEach((i) => (i.read = true))
+  data.value.unread = 0
+  try {
+    await inboxApi.readAll(scope.value)
+  } catch {
+    data.value.items = before
+    data.value.unread = unread
+    toast({ variant: 'error', title: t('toast.saveFailed') })
+  }
+}
+
+// ---- the task, right here -----------------------------------------------------------------------
+const open = ref<InboxItem | null>(null)
+const members = ref<Member[]>([])
+async function openItem(item: InboxItem): Promise<void> {
+  if (!item.task || !item.workspace) return
+  open.value = item
+  void mark(item, 'read')
+  try {
+    members.value = (await projectApi(item.workspace.slug).members()).data
+  } catch {
+    members.value = []
+  }
+}
+const today = computed(() => todayIn(timeZone.value))
+</script>
+
+<template>
+  <Head :title="t('nav.inbox')" />
+  <AppShell :workspace="workspace" :title="t('nav.inbox')" active="inbox">
+    <header class="ib__head">
+      <div>
+        <p class="ib__scope">{{ header }}</p>
+        <h2 class="ib__title">{{ t('nav.inbox') }}</h2>
+        <p class="ib__sub">{{ t('inbox.subtitle') }}</p>
+      </div>
+      <div class="ib__tools">
+        <VtMenu :items="scopeItems" :label="t('myDay.filter')" align="end" @select="(i) => (scope = i.key)">
+          <template #trigger="slot"><button type="button" class="tool" v-bind="slot"><VtIcon name="filter" :size="16" />{{ scope === 'all' ? t('myDay.allWorkspaces') : data?.workspaces.find((w) => w.id === scope)?.name }}</button></template>
+        </VtMenu>
+        <VtButton variant="secondary" icon="check" :disabled="!data?.unread" @click="readAll">{{ t('inbox.readAll') }}</VtButton>
+        <Link :href="`/w/${workspace.slug}/settings/notifications`" class="tool tool--icon" :aria-label="t('inbox.settings')" :title="t('inbox.settings')"><VtIcon name="sliders" :size="16" /></Link>
+      </div>
+    </header>
+
+    <nav class="ib__filters" :aria-label="t('inbox.filters')">
+      <button v-for="f in FILTERS" :key="f" type="button" class="chip" :aria-pressed="filter === f" @click="filter = f">{{ t(`inbox.filter.${f}`) }}</button>
+    </nav>
+
+    <p v-if="loading" class="ib__state">{{ t('project.loading') }}</p>
+    <p v-else-if="!data?.items.length" class="ib__state">{{ t(filter === 'all' ? 'inbox.empty' : 'inbox.emptyFiltered') }}</p>
+
+    <section v-for="g in groups" :key="g.key" class="ib__group" :aria-label="g.label">
+      <h3 class="ib__day">{{ g.label }}</h3>
+      <ul class="ib__list">
+        <li v-for="item in g.items" :key="item.id" class="line" :class="{ 'is-unread': !item.read, 'is-open': open?.id === item.id }">
+          <span class="line__dot" :aria-label="item.read ? undefined : t('inbox.unread')" />
+          <VtAvatar v-if="item.actor" :name="item.actor.name" size="sm" alt="" />
+          <span v-else class="line__icon"><VtIcon name="clock" :size="14" /></span>
+          <button type="button" class="line__main" @click="openItem(item)">
+            <span class="line__text">{{ sentence(item) }}</span>
+            <span v-if="item.excerpt" class="line__excerpt">“{{ item.excerpt }}”</span>
+            <span class="line__meta">
+              <span v-if="item.workspace" class="tag">{{ item.workspace.name }}</span>
+              <time :datetime="item.created_at">{{ when(item.created_at) }}</time>
+            </span>
+          </button>
+          <span v-if="!item.archived" class="line__actions">
+            <button type="button" class="icon" :aria-label="t('inbox.done', { task: item.task?.title ?? '' })" :title="t('inbox.doneShort')" @click="mark(item, 'done')"><VtIcon name="check" :size="16" /></button>
+            <button type="button" class="icon" :aria-label="t('inbox.later', { task: item.task?.title ?? '' })" :title="t('inbox.laterShort')" @click="mark(item, 'later')"><VtIcon name="clock" :size="16" /></button>
+          </span>
+          <button v-else type="button" class="icon" :aria-label="t('inbox.restore')" :title="t('inbox.restore')" @click="mark(item, 'undone')"><VtIcon name="refresh" :size="16" /></button>
+        </li>
+      </ul>
+    </section>
+    <VtButton v-if="data?.next_cursor" variant="ghost" @click="more">{{ t('inbox.more') }}</VtButton>
+
+    <TaskPanel
+      v-if="open?.task && open.workspace"
+      :key="open.id"
+      :task-id="open.task.id"
+      :slug="open.workspace.slug"
+      :api="projectApi(open.workspace.slug)"
+      :me="me"
+      :members="members"
+      project-id=""
+      :sections="[]"
+      :projects="[]"
+      :today="today"
+      :locale="locale"
+      :week-start="page.props.preferences?.weekStart ?? 1"
+      :time-zone="timeZone"
+      @close="open = null"
+      @changed="() => {}"
+      @reload="load"
+    />
+  </AppShell>
+</template>
+
+<style scoped>
+.ib__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vt-space-4);
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: var(--vt-space-4);
+}
+.ib__scope {
+  margin: 0;
+  color: var(--vt-text-tertiary);
+  font-size: var(--vt-type-overline-size);
+  text-transform: uppercase;
+}
+.ib__title {
+  margin: var(--vt-space-1) 0;
+  font: var(--vt-type-heading-h2-size) / 1.2 var(--vt-font-display);
+}
+.ib__sub {
+  margin: 0;
+  color: var(--vt-text-secondary);
+}
+.ib__tools {
+  display: flex;
+  gap: var(--vt-space-2);
+  align-items: center;
+}
+.tool {
+  all: unset;
+  display: inline-flex;
+  gap: var(--vt-space-2);
+  align-items: center;
+  height: var(--vt-space-10);
+  padding: 0 var(--vt-space-3);
+  border: 1px solid var(--vt-border);
+  border-radius: var(--vt-radius-md);
+  color: var(--vt-text-primary);
+  cursor: pointer;
+}
+.tool--icon {
+  justify-content: center;
+  width: var(--vt-space-10);
+  padding: 0;
+}
+.ib__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vt-space-2);
+  margin-bottom: var(--vt-space-4);
+}
+.chip {
+  all: unset;
+  padding: var(--vt-space-1) var(--vt-space-3);
+  border: 1px solid var(--vt-border);
+  border-radius: var(--vt-radius-full);
+  color: var(--vt-text-secondary);
+  cursor: pointer;
+}
+.chip[aria-pressed='true'] {
+  border-color: var(--vt-accent-line);
+  background: var(--vt-accent-soft);
+  color: var(--vt-text-primary);
+}
+.chip:focus-visible,
+.tool:focus-visible {
+  outline: 2px solid var(--vt-accent);
+}
+.ib__state {
+  color: var(--vt-text-tertiary);
+}
+.ib__group {
+  margin-bottom: var(--vt-space-4);
+  border: 1px solid var(--vt-border-subtle);
+  border-radius: var(--vt-radius-lg);
+  background: var(--vt-surface-1);
+}
+.ib__day {
+  margin: 0;
+  padding: var(--vt-space-2) var(--vt-space-4);
+  border-bottom: 1px solid var(--vt-border-subtle);
+  color: var(--vt-text-tertiary);
+  font-size: var(--vt-type-overline-size);
+  text-transform: uppercase;
+}
+.ib__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.line {
+  display: grid;
+  grid-template-columns: var(--vt-space-2) auto minmax(0, 1fr) auto;
+  gap: var(--vt-space-3);
+  align-items: start;
+  padding: var(--vt-space-3) var(--vt-space-4);
+  border-bottom: 1px solid var(--vt-border-subtle);
+}
+.line:last-child {
+  border-bottom: 0;
+}
+.line.is-open {
+  background: var(--vt-surface-hover);
+}
+.line__dot {
+  width: var(--vt-space-2);
+  height: var(--vt-space-2);
+  margin-top: var(--vt-space-2);
+  border-radius: var(--vt-radius-full);
+}
+.line.is-unread .line__dot {
+  background: var(--vt-accent);
+}
+.line__icon {
+  display: inline-grid;
+  place-items: center;
+  width: var(--vt-space-8);
+  height: var(--vt-space-8);
+  border-radius: var(--vt-radius-full);
+  background: var(--vt-surface-2);
+  color: var(--vt-status-warning);
+}
+.line__main {
+  all: unset;
+  display: grid;
+  gap: var(--vt-space-1);
+  min-width: 0;
+  cursor: pointer;
+}
+.line__main:focus-visible {
+  outline: 2px solid var(--vt-accent);
+}
+.line__text {
+  color: var(--vt-text-primary);
+}
+.line.is-unread .line__text {
+  font-weight: var(--vt-weight-medium);
+}
+.line__excerpt {
+  overflow: hidden;
+  color: var(--vt-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.line__meta {
+  display: flex;
+  gap: var(--vt-space-2);
+  align-items: center;
+  color: var(--vt-text-tertiary);
+  font-size: var(--vt-type-caption-size);
+}
+.tag {
+  padding: 0 var(--vt-space-2);
+  border-radius: var(--vt-radius-sm);
+  background: var(--vt-accent-soft);
+  color: var(--vt-accent);
+}
+.line__actions {
+  display: flex;
+  gap: var(--vt-space-1);
+}
+.icon {
+  all: unset;
+  display: inline-grid;
+  place-items: center;
+  width: var(--vt-space-8);
+  height: var(--vt-space-8);
+  border-radius: var(--vt-radius-sm);
+  color: var(--vt-text-secondary);
+  cursor: pointer;
+}
+.icon:hover,
+.icon:focus-visible {
+  background: var(--vt-surface-hover);
+  color: var(--vt-text-primary);
+}
+</style>

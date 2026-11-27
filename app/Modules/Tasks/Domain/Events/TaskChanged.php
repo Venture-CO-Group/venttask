@@ -19,11 +19,19 @@ final readonly class TaskChanged implements OutboxEvent
         public array $formerProjectIds = [],
         /** @var list<string> people it concerned before this change (e.g. the previous assignee) */
         public array $formerSubs = [],
+        /** @var list<string> the fields this change set (e.g. assignee_sub, completed, due_on) */
+        public array $fields = [],
+        /**
+         * @var array<string, mixed> the new values of the fields others are told about (assignee_sub,
+         *                           completed, due_on, due_at) — as this change set them, not as they
+         *                           are when the event is delivered
+         */
+        public array $values = [],
     ) {}
 
     public function outboxPayload(): array
     {
-        return ['kind' => $this->kind, 'workspace_id' => $this->workspaceId, 'task_id' => $this->taskId, 'actor_sub' => $this->actorSub, 'former_project_ids' => $this->formerProjectIds, 'former_subs' => $this->formerSubs];
+        return ['kind' => $this->kind, 'workspace_id' => $this->workspaceId, 'task_id' => $this->taskId, 'actor_sub' => $this->actorSub, 'former_project_ids' => $this->formerProjectIds, 'former_subs' => $this->formerSubs, 'fields' => $this->fields, 'values' => $this->values];
     }
 
     public static function fromOutbox(string $eventId, array $payload): static
@@ -32,6 +40,8 @@ final readonly class TaskChanged implements OutboxEvent
             (string) $payload['kind'], (string) $payload['workspace_id'], (string) $payload['task_id'], (string) $payload['actor_sub'], $eventId,
             array_values(array_map('strval', (array) ($payload['former_project_ids'] ?? []))),
             array_values(array_map('strval', (array) ($payload['former_subs'] ?? []))),
+            array_values(array_map('strval', (array) ($payload['fields'] ?? []))),
+            is_array($payload['values'] ?? null) ? $payload['values'] : [],
         );
     }
 }

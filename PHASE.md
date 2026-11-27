@@ -12,7 +12,7 @@ export, számlázás. Ha egy feladat ezekbe nyúlna, állj meg és kérdezz.
 |---|---|---|---|---|
 | M2.1 | Kommentek, említés, reakció, kitűzés, aktivitás (Tiptap JSON allowlist) | `docs/venttask-fejlesztesi-terv.md` 8. fejezet | venture-reviewer | ✅ kész (2026-11-27); leírás is; Playwright öt nyelven; a „mindenki a projektben” említés és a leírás-zárolás jelzése: M2.3 |
 | M2.2 | Fájlok: `FileStorage` (Wasabi presigned multipart), `MalwareScanner`, állapotgép, kvóta | 8. fejezet (M2.2 közös promptrész) | venture-security | ✅ kész (2026-11-27); presigned PUT (multipart 250 MB fölött: követő), ventSec Null-driverrel (H7), Wasabi-bucket + CORS: H3; PDF-előnézet: követő |
-| M2.3 | Értesítések, átívelő Inbox, beállítások, némítás | 8. fejezet | venture-security (átívelő izoláció) | — |
+| M2.3 | Értesítések, átívelő Inbox, beállítások, némítás | 8. fejezet | venture-security (átívelő izoláció) | ✅ kész (2026-11-27); követők, Inbox, beállítások, némítás, határidő-futás; e-mail kézbesítés (ventMail): M2.4; workspace-szintű felülírás: követő |
 | M2.4 | ventMail-sablonok öt nyelven (meghívó, említés/hozzárendelés, napi összefoglaló) | 8. fejezet | venture-reviewer | — |
 | M2.5 | Meilisearch, ⌘K (this / all workspaces), privát szűrés tokenben + utóellenőrzés | 8. fejezet | venture-security | — |
 

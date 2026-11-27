@@ -24,6 +24,7 @@ export interface TaskPayload {
   description?: RichDoc | null
   comments?: number
   files?: number
+  following?: boolean
 }
 
 export interface TaskPlacement {

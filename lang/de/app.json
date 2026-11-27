@@ -465,5 +465,95 @@
       "removed": "„{name}“ entfernt"
     },
     "count": "{count, plural, one {# Anhang} other {# Anhänge}}"
+  },
+  "inbox": {
+    "header": "{scope} · {count, plural, =0 {nichts ungelesen} one {# ungelesen} other {# ungelesen}}",
+    "subtitle": "Erwähnungen, Zuweisungen und Neues zu Aufgaben, denen du folgst.",
+    "readAll": "Alle als gelesen markieren",
+    "settings": "Benachrichtigungseinstellungen",
+    "filters": "Anzeigen",
+    "unread": "Ungelesen",
+    "unreadCount": "{count, plural, one {# ungelesen} other {# ungelesen}}",
+    "more": "Mehr anzeigen",
+    "restore": "Zurück in den Posteingang",
+    "done": "„{task}“ erledigt",
+    "doneShort": "Erledigt",
+    "later": "Morgen an „{task}“ erinnern",
+    "laterShort": "Später",
+    "follow": "Dieser Aufgabe folgen",
+    "unfollow": "Nicht mehr folgen",
+    "mute": "Benachrichtigungen aus diesem Projekt stummschalten",
+    "unmute": "Stummschaltung aufheben",
+    "muted": "Stumm",
+    "empty": "Du bist auf dem neuesten Stand.",
+    "emptyFiltered": "Hier ist nichts.",
+    "filter": {
+      "all": "Alle",
+      "mentions": "Erwähnungen",
+      "assigned": "Mir zugewiesen",
+      "comments": "Kommentare",
+      "due": "Fälligkeiten",
+      "archived": "Archiviert"
+    },
+    "day": {
+      "today": "Heute",
+      "yesterday": "Gestern",
+      "on": "{date}"
+    },
+    "kind": {
+      "assigned": "{name} hat dir {task} zugewiesen",
+      "mentioned": "{name} hat dich in {task} erwähnt",
+      "commented": "{name} hat {task} kommentiert",
+      "completed": "{name} hat {task} erledigt",
+      "reopened": "{name} hat {task} wieder geöffnet",
+      "due_changed": "{name} hat das Fälligkeitsdatum von {task} geändert",
+      "due_today": "Heute fällig: {task}",
+      "due_tomorrow": "Morgen fällig: {task}",
+      "overdue": "Überfällig: {task}",
+      "invited": "{name} hat dich in ein Projekt eingeladen",
+      "import_finished": "Dein Import ist fertig",
+      "import_failed": "Dein Import wurde mit einem Fehler beendet"
+    },
+    "toast": {
+      "loadFailed": "Der Posteingang konnte nicht geladen werden.",
+      "done": "Als erledigt markiert",
+      "later": "Du siehst es morgen früh wieder."
+    }
+  },
+  "settings": {
+    "notifications": {
+      "title": "Benachrichtigungen",
+      "subtitle": "Standards für dein Konto. Ein Projekt schaltest du auf seiner Seite stumm.",
+      "loadFailed": "Die Einstellungen konnten nicht geladen werden.",
+      "event": "Ereignis",
+      "app": "In der App",
+      "email": "E-Mail",
+      "digest": "Tägliche Übersicht",
+      "batched": "alle 15 Min. gebündelt",
+      "toggle": "{event}: {channel}",
+      "events": {
+        "assigned": "Mir wird eine Aufgabe zugewiesen",
+        "mentioned": "Jemand erwähnt mich",
+        "commented": "Neuer Kommentar zu einer Aufgabe, der ich folge",
+        "followed": "Gefolgte Aufgabe erledigt, wieder geöffnet oder verschoben",
+        "due": "Meine Aufgabe ist morgen / heute fällig oder überfällig",
+        "invited": "Ich werde in ein Projekt eingeladen",
+        "import": "Import oder Export fertig"
+      },
+      "digestTitle": "Tägliche Übersicht per E-Mail",
+      "digestText": "Heutige und überfällige Aufgaben aus allen Arbeitsbereichen, in deiner Sprache.",
+      "sendAt": "Senden um",
+      "days": "Tage",
+      "daysPreset": {
+        "weekdays": "Mo – Fr",
+        "everyday": "Jeden Tag"
+      },
+      "quietTitle": "Ruhezeiten",
+      "quietText": "{from} – {to} · nur in der App, keine E-Mail.",
+      "ownTitle": "Nie über meine eigenen Aktionen benachrichtigen",
+      "ownText": "Immer an.",
+      "pushTitle": "Browser- und Mobil-Push",
+      "pushText": "Kommt in v1.1."
+    }
   }
 }

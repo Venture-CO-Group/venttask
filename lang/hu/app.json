@@ -465,5 +465,95 @@
       "removed": "„{name}” eltávolítva"
     },
     "count": "{count, plural, one {# csatolmány} other {# csatolmány}}"
+  },
+  "inbox": {
+    "header": "{scope} · {count, plural, =0 {nincs olvasatlan} one {# olvasatlan} other {# olvasatlan}}",
+    "subtitle": "Említések, kiosztások és a követett taskok változásai.",
+    "readAll": "Mind olvasott",
+    "settings": "Értesítési beállítások",
+    "filters": "Mutasd",
+    "unread": "Olvasatlan",
+    "unreadCount": "{count, plural, one {# olvasatlan} other {# olvasatlan}}",
+    "more": "Továbbiak",
+    "restore": "Vissza az Inboxba",
+    "done": "Kész: „{task}”",
+    "doneShort": "Kész",
+    "later": "Emlékeztess holnap erre: „{task}”",
+    "laterShort": "Később",
+    "follow": "Task követése",
+    "unfollow": "Követés leállítása",
+    "mute": "Értesítések némítása ebből a projektből",
+    "unmute": "Némítás feloldása",
+    "muted": "Némítva",
+    "empty": "Minden rendben, nincs teendő.",
+    "emptyFiltered": "Itt nincs semmi.",
+    "filter": {
+      "all": "Mind",
+      "mentions": "Említések",
+      "assigned": "Rám osztva",
+      "comments": "Kommentek",
+      "due": "Határidők",
+      "archived": "Archivált"
+    },
+    "day": {
+      "today": "Ma",
+      "yesterday": "Tegnap",
+      "on": "{date}"
+    },
+    "kind": {
+      "assigned": "{name} rád osztotta: {task}",
+      "mentioned": "{name} megemlített itt: {task}",
+      "commented": "{name} kommentelt: {task}",
+      "completed": "{name} késznek jelölte: {task}",
+      "reopened": "{name} újranyitotta: {task}",
+      "due_changed": "{name} módosította a határidőt: {task}",
+      "due_today": "Ma esedékes: {task}",
+      "due_tomorrow": "Holnap esedékes: {task}",
+      "overdue": "Lejárt: {task}",
+      "invited": "{name} meghívott egy projektbe",
+      "import_finished": "Az importálás elkészült",
+      "import_failed": "Az importálás hibával megállt"
+    },
+    "toast": {
+      "loadFailed": "Nem sikerült betölteni az Inboxot.",
+      "done": "Késznek jelölve",
+      "later": "Holnap reggel újra látod."
+    }
+  },
+  "settings": {
+    "notifications": {
+      "title": "Értesítések",
+      "subtitle": "A fiókod alapbeállításai. Projektet a saját oldalán némíthatsz.",
+      "loadFailed": "Nem sikerült betölteni a beállításokat.",
+      "event": "Esemény",
+      "app": "Alkalmazásban",
+      "email": "E-mail",
+      "digest": "Napi összefoglaló",
+      "batched": "15 percenként összevonva",
+      "toggle": "{event}: {channel}",
+      "events": {
+        "assigned": "Rám osztanak egy taskot",
+        "mentioned": "Valaki megemlít",
+        "commented": "Új komment egy követett taskon",
+        "followed": "Követett task kész, újranyitva vagy átütemezve",
+        "due": "A taskom holnap / ma esedékes vagy lejárt",
+        "invited": "Meghívnak egy projektbe",
+        "import": "Import vagy export elkészült"
+      },
+      "digestTitle": "Napi összefoglaló e-mail",
+      "digestText": "A mai és lejárt taskok minden workspace-edből, a nyelveden.",
+      "sendAt": "Küldés ideje",
+      "days": "Napok",
+      "daysPreset": {
+        "weekdays": "H – P",
+        "everyday": "Minden nap"
+      },
+      "quietTitle": "Csendes órák",
+      "quietText": "{from} – {to} · csak az alkalmazásban, e-mail nélkül.",
+      "ownTitle": "Saját műveletemről soha ne kapjak értesítést",
+      "ownText": "Mindig bekapcsolva.",
+      "pushTitle": "Böngésző- és mobilértesítés",
+      "pushText": "A v1.1-ben érkezik."
+    }
   }
 }

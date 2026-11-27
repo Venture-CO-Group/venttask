@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Tasks\Http\Controllers\BoardController;
+use App\Modules\Tasks\Http\Controllers\FollowController;
 use App\Modules\Tasks\Http\Controllers\MyDayController;
 use App\Modules\Tasks\Http\Controllers\TaskController;
 use App\Modules\Tasks\Http\Controllers\TrashController;
@@ -24,6 +25,8 @@ Route::prefix('/api/v1/w/{slug}')
         Route::post('/tasks/{task}/restore', [TaskController::class, 'restore'])->middleware('idempotent')->name('tasks.restore');
         Route::post('/tasks/{task}/move', [TaskController::class, 'move'])->middleware('idempotent')->name('tasks.move');
         Route::get('/tasks/{task}/subtasks', [TaskController::class, 'subtasks'])->name('tasks.subtasks');
+        Route::put('/tasks/{task}/follow', FollowController::class)->name('tasks.follow');
+        Route::delete('/tasks/{task}/follow', FollowController::class)->name('tasks.unfollow');
         Route::post('/tasks/{task}/projects', [TaskController::class, 'addProject'])->middleware('idempotent')->name('tasks.projects.store');
         Route::delete('/tasks/{task}/projects/{project}', [TaskController::class, 'removeProject'])->name('tasks.projects.destroy');
 

@@ -65,6 +65,11 @@ return [
         'wasabi' => null,
     ],
 
+    // The outbox is drained right after each commit (and every minute as a safety net).
+    'outbox' => [
+        'drain_on_commit' => (bool) env('OUTBOX_DRAIN_ON_COMMIT', true),
+    ],
+
     // Realtime (ADR-0012): the queue connection that carries broadcasts (sync in tests).
     'realtime' => [
         'queue_connection' => env('REALTIME_QUEUE_CONNECTION', 'redis-realtime'),

@@ -4,9 +4,15 @@ declare(strict_types=1);
 
 namespace App\Modules\Notifications\Providers;
 
+use App\Modules\Collaboration\Domain\Events\CommentChanged;
+use App\Modules\Notifications\Application\Actions\NotifyOnComment;
+use App\Modules\Notifications\Application\Actions\NotifyOnTaskChange;
+use App\Modules\Notifications\Console\NotifyDueTasksCommand;
 use App\Modules\Notifications\Domain\Contracts\Mailer;
 use App\Modules\Notifications\Infrastructure\NullMailer;
+use App\Modules\Tasks\Domain\Events\TaskChanged;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
 
@@ -30,6 +36,17 @@ class NotificationsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
+
+        if (! $this->app->routesAreCached()) {
+            $this->loadRoutesFrom(__DIR__.'/../Routes/api.php');
+            $this->loadRoutesFrom(__DIR__.'/../Routes/web.php');
+        }
+        if ($this->app->runningInConsole()) {
+            $this->commands([NotifyDueTasksCommand::class]);
+        }
+        // Outbox consumers (durable, once per event): who hears about what.
+        Event::listen(TaskChanged::class, [NotifyOnTaskChange::class, 'handle']);
+        Event::listen(CommentChanged::class, [NotifyOnComment::class, 'handle']);
     }
 
     /**

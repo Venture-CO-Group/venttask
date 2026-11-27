@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Notifications\Application\Actions;
+
+use App\Modules\Platform\Domain\Contracts\ProcessedEvents;
+use App\Modules\Tasks\Application\Queries\TaskFacts;
+use App\Modules\Tasks\Domain\Contracts\Followers;
+use App\Modules\Tasks\Domain\Events\TaskChanged;
+use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
+use App\Modules\Tenancy\Domain\WorkspaceContext;
+
+/**
+ * spec 10: "assigned to me" (the new assignee), "followed task completed / reopened / rescheduled"
+ * (its followers). From the outbox, once per event.
+ */
+final class NotifyOnTaskChange
+{
+    public function __construct(
+        private readonly ProcessedEvents $processed,
+        private readonly WorkspaceScope $scope,
+        private readonly TaskFacts $facts,
+        private readonly Followers $followers,
+        private readonly Notify $notify,
+    ) {}
+
+    public function handle(TaskChanged $event): void
+    {
+        $watched = array_intersect($event->fields, ['assignee_sub', 'completed', 'due_on', 'due_at']);
+        if ($watched === [] || ! in_array($event->kind, ['created', 'updated'], true)) {
+            return;
+        }
+        $this->processed->once('notifications', $event->eventId, function () use ($event): void {
+            $this->scope->run(WorkspaceContext::scoped($event->actorSub, $event->workspaceId, 'member'), function () use ($event): void {
+                $task = $this->facts->of($event->taskId);
+                if ($task === null || $task['deleted']) {
+                    return;
+                }
+                $send = fn (string $kind, array $to, array $data = []) => $this->notify->people(
+                    $event->eventId, $event->workspaceId, $kind, $event->taskId, $event->actorSub, $to, $task['project_ids'], ['title' => $task['title'], ...$data],
+                );
+                // The one this change assigned it to — a later reassignment has its own event.
+                $values = $event->values;
+                if (is_string($values['assignee_sub'] ?? null)) {
+                    $send('assigned', [$values['assignee_sub']]);
+                }
+                if ($event->kind === 'updated') {
+                    $followers = $this->followers->of($event->taskId);
+                    if (array_key_exists('completed', $values)) {
+                        $send($values['completed'] ? 'completed' : 'reopened', $followers);
+                    }
+                    if (array_key_exists('due_on', $values) || array_key_exists('due_at', $values)) {
+                        $send('due_changed', $followers, ['due_on' => $values['due_on'] ?? null, 'due_at' => $values['due_at'] ?? null]);
+                    }
+                }
+            });
+        });
+    }
+}

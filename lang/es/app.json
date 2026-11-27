@@ -465,5 +465,95 @@
       "removed": "«{name}» quitado"
     },
     "count": "{count, plural, one {# adjunto} other {# adjuntos}}"
+  },
+  "inbox": {
+    "header": "{scope} · {count, plural, =0 {nada sin leer} one {# sin leer} other {# sin leer}}",
+    "subtitle": "Menciones, asignaciones y novedades de las tareas que sigues.",
+    "readAll": "Marcar todo como leído",
+    "settings": "Ajustes de notificaciones",
+    "filters": "Mostrar",
+    "unread": "Sin leer",
+    "unreadCount": "{count, plural, one {# sin leer} other {# sin leer}}",
+    "more": "Ver más",
+    "restore": "Devolver a la bandeja",
+    "done": "Hecho: «{task}»",
+    "doneShort": "Hecho",
+    "later": "Recuérdamelo mañana: «{task}»",
+    "laterShort": "Más tarde",
+    "follow": "Seguir esta tarea",
+    "unfollow": "Dejar de seguir",
+    "mute": "Silenciar las notificaciones de este proyecto",
+    "unmute": "Quitar el silencio",
+    "muted": "Silenciado",
+    "empty": "Estás al día.",
+    "emptyFiltered": "Aquí no hay nada.",
+    "filter": {
+      "all": "Todo",
+      "mentions": "Menciones",
+      "assigned": "Asignadas a mí",
+      "comments": "Comentarios",
+      "due": "Fechas límite",
+      "archived": "Archivadas"
+    },
+    "day": {
+      "today": "Hoy",
+      "yesterday": "Ayer",
+      "on": "{date}"
+    },
+    "kind": {
+      "assigned": "{name} te asignó {task}",
+      "mentioned": "{name} te mencionó en {task}",
+      "commented": "{name} comentó en {task}",
+      "completed": "{name} completó {task}",
+      "reopened": "{name} reabrió {task}",
+      "due_changed": "{name} cambió la fecha límite de {task}",
+      "due_today": "Vence hoy: {task}",
+      "due_tomorrow": "Vence mañana: {task}",
+      "overdue": "Vencida: {task}",
+      "invited": "{name} te invitó a un proyecto",
+      "import_finished": "Tu importación terminó",
+      "import_failed": "Tu importación se detuvo con un error"
+    },
+    "toast": {
+      "loadFailed": "No se pudo cargar la bandeja.",
+      "done": "Marcado como hecho",
+      "later": "Lo verás de nuevo mañana por la mañana."
+    }
+  },
+  "settings": {
+    "notifications": {
+      "title": "Notificaciones",
+      "subtitle": "Ajustes predeterminados de tu cuenta. Silencia un proyecto desde su página.",
+      "loadFailed": "No se pudieron cargar los ajustes.",
+      "event": "Evento",
+      "app": "En la app",
+      "email": "Correo",
+      "digest": "Resumen diario",
+      "batched": "agrupado cada 15 min",
+      "toggle": "{event}: {channel}",
+      "events": {
+        "assigned": "Me asignan una tarea",
+        "mentioned": "Alguien me menciona",
+        "commented": "Nuevo comentario en una tarea que sigo",
+        "followed": "Tarea seguida completada, reabierta o reprogramada",
+        "due": "Mi tarea vence mañana / hoy / está vencida",
+        "invited": "Me invitan a un proyecto",
+        "import": "Importación o exportación terminada"
+      },
+      "digestTitle": "Resumen diario por correo",
+      "digestText": "Las tareas de hoy y vencidas de todos tus espacios, en tu idioma.",
+      "sendAt": "Enviar a las",
+      "days": "Días",
+      "daysPreset": {
+        "weekdays": "Lun – Vie",
+        "everyday": "Todos los días"
+      },
+      "quietTitle": "Horas de silencio",
+      "quietText": "{from} – {to} · solo en la app, sin correo.",
+      "ownTitle": "Nunca notificarme mis propias acciones",
+      "ownText": "Siempre activado.",
+      "pushTitle": "Notificaciones push del navegador y del móvil",
+      "pushText": "Llega en la v1.1."
+    }
   }
 }
