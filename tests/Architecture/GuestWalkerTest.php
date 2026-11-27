@@ -1,0 +1,57 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Files\Domain\Contracts\FileStorage;
+use App\Modules\Files\Infrastructure\FakeFileStorage;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
+use Tests\Support\Api;
+use Tests\TestCase;
+
+uses(TestCase::class, DatabaseTransactions::class);
+
+/*
+ * M3 DoD (spec 5.1): a guest reaches nothing that was not shared with them. A project visible to
+ * the whole workspace — but not shared with the guest — is walked with the real ids of its
+ * project, section, task, comment and file, on every workspace route that takes one: every answer
+ * is 404. The lists a guest can read (projects, My Day, search, members) never contain it.
+ */
+it('answers 404 to a guest on every route for a workspace project not shared with them', function () {
+    $storage = new FakeFileStorage;
+    app()->instance(FileStorage::class, $storage);
+    $t = Api::team();
+    $ws = $t['ws'];
+    $this->actingAs(Api::user($t['member2']));
+    $project = $this->postJson(Api::url($ws, 'projects'), ['name' => 'Open to members', 'template' => 'kanban'], Api::key())->json('data');
+    $board = $this->getJson(Api::url($ws, "projects/{$project['id']}/tasks"))->json();
+    $task = $board['data'][0]['id'];
+    $comment = $this->postJson(Api::url($ws, "tasks/{$task}/comments"), ['body' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Inside']]]]]], Api::key())->json('data.id');
+    $file = $this->postJson(Api::url($ws, "tasks/{$task}/files"), ['name' => 'a.txt', 'mime' => 'text/plain', 'bytes' => 3], Api::key())->json('data.id');
+    $ids = ['project' => $project['id'], 'section' => $board['sections'][0]['id'], 'task' => $task, 'comment' => $comment, 'file' => $file];
+
+    $routes = collect(Route::getRoutes()->getRoutes())
+        ->filter(fn ($route) => str_starts_with($route->uri(), 'api/v1/w/{slug}') || str_starts_with($route->uri(), 'w/{slug}/'))
+        ->filter(fn ($route) => preg_match('/\{(project|task|section|comment|file)\}/', $route->uri()) === 1);
+    expect($routes->count())->toBeGreaterThanOrEqual(25);
+
+    $this->actingAs(Api::user($t['guest']));
+    $body = ['title' => 'x', 'name' => 'x', 'project_id' => $ids['project'], 'section_id' => $ids['section'], 'parent_id' => $ids['task'], 'emoji' => '👍'];
+    foreach ($routes as $route) {
+        $uri = preg_replace_callback('/\{(slug|project|task|section|comment|file|emoji)\}/', fn ($m) => match ($m[1]) {
+            'slug' => $ws['slug'], 'emoji' => '👍', default => $ids[$m[1]],
+        }, $route->uri());
+        foreach (array_diff($route->methods(), ['HEAD']) as $method) {
+            $this->json($method, '/'.$uri, $body, ['If-Match' => '"1"', 'Idempotency-Key' => (string) Str::uuid()])
+                ->assertStatus(404, "{$method} /{$uri} as guest");
+        }
+    }
+
+    // The lists a guest reads never mention it.
+    expect(json_encode($this->getJson(Api::url($ws, 'projects'))->assertOk()->json()))->not->toContain($project['id'])
+        ->and(json_encode($this->getJson('/api/v1/me/day')->assertOk()->json()))->not->toContain($task)
+        ->and(json_encode($this->getJson('/api/v1/me/inbox')->assertOk()->json()))->not->toContain($task);
+    $this->getJson(Api::url($ws, 'members/overview'))->assertForbidden();
+    expect(collect($this->getJson(Api::url($ws, 'members'))->assertOk()->json('data'))->pluck('sub')->all())->toBe([$t['guest']]);
+});

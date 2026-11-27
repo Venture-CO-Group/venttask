@@ -58,7 +58,7 @@ final class Invitations
      */
     public function invite(WorkspaceContext $context, array $emails, string $role, ?string $locale, ?string $note, array $projects): array
     {
-        $this->requireInviter($context, $role);
+        $this->requireInviter($context, $role, $projects !== []);
         $emails = array_values(array_unique(array_map(fn (string $e): string => mb_strtolower(trim($e)), $emails)));
         if ($emails === [] || count($emails) > self::MAX_PER_REQUEST) {
             throw ValidationException::withMessages(['emails' => 'errors.invite_emails_count']);
@@ -124,6 +124,7 @@ final class Invitations
     {
         $invitation = $this->pendingOne($context, $invitationId);
         $this->requireInviter($context, (string) $invitation->role);
+        $this->requireOwnInvitation($context, $invitation);
         $this->db->table('invitations')->where('id', $invitationId)->update(['expires_at' => now()->addDays(self::DAYS), 'token_hash' => null, 'updated_at' => now()]);
         $this->audit->record('invitation.resent', $context->workspaceId, 'invitation', $invitationId, null, null, $context->sub);
         SendInvitation::dispatch((string) $context->workspaceId, $invitationId)->afterCommit();
@@ -134,6 +135,7 @@ final class Invitations
     {
         $invitation = $this->pendingOne($context, $invitationId);
         $this->requireInviter($context, (string) $invitation->role);
+        $this->requireOwnInvitation($context, $invitation);
         if (is_string($invitation->sso_invitation_id)) {
             $this->directory->revokeInvitation($this->orgId($context), $invitation->sso_invitation_id);
         }
@@ -150,6 +152,7 @@ final class Invitations
             return; // already invited again meanwhile
         }
         $this->requireInviter($context, (string) $invitation->role);
+        $this->requireOwnInvitation($context, $invitation);
         $ssoId = $this->directory->invite($this->orgId($context), (string) $invitation->email, (string) $invitation->role, (string) ($invitation->locale ?? 'en'), $context->sub);
         $this->db->table('invitations')->where('id', $invitationId)->update(['status' => 'pending', 'sso_invitation_id' => $ssoId, 'updated_at' => now()]);
         $this->audit->record('invitation.restored', $context->workspaceId, 'invitation', $invitationId, null, null, $context->sub);
@@ -265,8 +268,19 @@ final class Invitations
         return $row;
     }
 
-    /** Owners and admins invite anyone; members invite members when the workspace allows it. */
-    private function requireInviter(WorkspaceContext $context, string $role): void
+    /** A member handles only the invitations they sent; owners and admins handle all. */
+    private function requireOwnInvitation(WorkspaceContext $context, object $invitation): void
+    {
+        if (! in_array($context->role, ['owner', 'admin'], true) && $invitation->invited_by !== $context->sub) {
+            throw new Forbidden;
+        }
+    }
+
+    /**
+     * spec 5.3: owners and admins invite anyone; members invite members when the workspace allows
+     * it, and guests into projects they are project admin of (checked per project by invite()).
+     */
+    private function requireInviter(WorkspaceContext $context, string $role, bool $intoProjects = true): void
     {
         if (! in_array($role, self::ROLES, true)) {
             throw ValidationException::withMessages(['role' => 'errors.invite_role']);
@@ -274,8 +288,11 @@ final class Invitations
         if (in_array($context->role, ['owner', 'admin'], true)) {
             return;
         }
-        $allowed = $context->role === 'member' && $role === 'member'
-            && (bool) $this->db->table('workspaces')->where('id', $context->workspaceId)->value('members_can_invite');
+        $allowed = $context->role === 'member' && match ($role) {
+            'member' => (bool) $this->db->table('workspaces')->where('id', $context->workspaceId)->value('members_can_invite'),
+            'guest' => $intoProjects,
+            default => false,
+        };
         if (! $allowed) {
             throw new Forbidden;
         }
