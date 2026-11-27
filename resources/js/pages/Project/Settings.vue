@@ -338,6 +338,7 @@ onMounted(() => {
 .ps__grid,
 .ps__stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--vt-space-4);
 }
 .card,

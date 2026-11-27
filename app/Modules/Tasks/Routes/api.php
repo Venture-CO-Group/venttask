@@ -16,6 +16,10 @@ Route::prefix('/api/v1/w/{slug}')
     ->group(function (): void {
         Route::get('/projects/{project}/tasks', BoardController::class)->name('projects.board');
         Route::get('/trash', TrashController::class)->name('trash.index');
+        // For good (rule 4: the client confirms): one task, one project, or everything the person can see.
+        Route::delete('/trash', [TrashController::class, 'empty'])->name('trash.empty');
+        Route::delete('/trash/tasks/{task}', [TrashController::class, 'purgeTask'])->name('trash.tasks.purge');
+        Route::delete('/trash/projects/{project}', [TrashController::class, 'purgeProject'])->name('trash.projects.purge');
 
         Route::post('/tasks', [TaskController::class, 'store'])->middleware('idempotent')->name('tasks.store');
         Route::post('/tasks/bulk', [TaskController::class, 'bulk'])->middleware('idempotent')->name('tasks.bulk');

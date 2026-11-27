@@ -623,7 +623,8 @@
       "account": "My account",
       "members": "Members",
       "notifications": "Notifications",
-      "labels": "Labels"
+      "labels": "Labels",
+      "trash": "Trash"
     }
   },
   "mail": {
@@ -1010,5 +1011,42 @@
     "newTaskOn": "New task on {day}",
     "moved": "{title} moved to {day}",
     "notInPlan": "The Calendar view is not part of this plan."
+  },
+  "trash": {
+    "title": "Trash",
+    "subtitle": "Deleted tasks and projects stay here for {days} days, then they are removed for good — files included.",
+    "empty": "Empty trash…",
+    "loadFailed": "Could not load the trash.",
+    "none": "The trash is empty.",
+    "workspace": "Workspace",
+    "filter": {
+      "label": "Show",
+      "all": "All · {count}",
+      "task": "Tasks · {count}",
+      "project": "Projects · {count}"
+    },
+    "columns": {
+      "item": "Item",
+      "from": "From",
+      "deletedBy": "Deleted by",
+      "expires": "Expires"
+    },
+    "restore": "Restore",
+    "restoreItem": "Restore {title}",
+    "restored": "{title} was restored.",
+    "restoreFailed": "{title} could not be restored.",
+    "deleteItem": "Delete {title} for good",
+    "purged": "{title} was deleted for good.",
+    "emptied": "The trash is empty now.",
+    "purgeFailed": "Could not delete. Try again.",
+    "hint": "Restoring a task puts it back in its original section. If the section is gone, it lands at the top of the project.",
+    "confirm": {
+      "title": "Delete “{title}” for good?",
+      "text": "This cannot be undone. Its subtasks, comments and files go with it.",
+      "delete": "Delete for good",
+      "emptyTitle": "Empty the trash?",
+      "emptyText": "{count, plural, one {# item is deleted for good.} other {# items are deleted for good.}} This cannot be undone.",
+      "empty": "Empty trash"
+    }
   }
 }

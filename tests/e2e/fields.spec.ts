@@ -28,6 +28,7 @@ for (const locale of LOCALES) {
       await page.getByRole('radio', { name: msg(l, 'labels.hue.studio') }).click()
       await page.getByRole('button', { name: msg(l, 'project.save'), exact: true }).click()
       await expect(page.locator('.tag', { hasText: labelName })).toBeVisible()
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true) // no sideways scroll
 
       // Project settings: a select field shown on cards
       await page.goto(`/w/${ws.slug}/p/${project.id}/settings`)
