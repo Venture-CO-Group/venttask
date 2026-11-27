@@ -100,7 +100,11 @@
     "member_role": "Wähle eine Rolle.",
     "owner_target": "Wähle einen Admin oder ein Mitglied als neuen Inhaber.",
     "handover_target": "Wähle ein Mitglied, das die Aufgaben übernimmt.",
-    "project_member_unknown": "Lade die Person zuerst in den Workspace ein."
+    "project_member_unknown": "Lade die Person zuerst in den Workspace ein.",
+    "labels_unknown": "Wähle vorhandene Labels (höchstens 20).",
+    "field_type": "Wähle einen Feldtyp.",
+    "field_options_count": "Ein Feld kann höchstens 50 Optionen haben.",
+    "field_value": "Dieser Wert passt nicht zum Feld."
   },
   "shell": {
     "switcher": {
@@ -195,7 +199,10 @@
       "status_open": "Offene Aufgaben",
       "status_done": "Erledigte Aufgaben",
       "match": "{shown} von {total} Aufgaben passen",
-      "saved": "Pro Person und Projekt gespeichert"
+      "saved": "Pro Person und Projekt gespeichert",
+      "labels": "Labels",
+      "any": "Beliebig",
+      "checked": "Angehakt"
     },
     "sort": {
       "title": "Sortieren",
@@ -207,7 +214,9 @@
       "title_asc": "Titel, A–Z",
       "title_desc": "Titel, Z–A",
       "created_asc": "Erstellt, älteste zuerst",
-      "created_desc": "Erstellt, neueste zuerst"
+      "created_desc": "Erstellt, neueste zuerst",
+      "field_asc": "{field}, aufsteigend",
+      "field_desc": "{field}, absteigend"
     },
     "group": {
       "title": "Gruppieren",
@@ -445,7 +454,10 @@
       "reopened": "{name} hat diese Aufgabe wieder geöffnet",
       "description": "{name} hat die Beschreibung bearbeitet",
       "file_attached": "{name} hat {file} angehängt",
-      "file_removed": "{name} hat {file} entfernt"
+      "file_removed": "{name} hat {file} entfernt",
+      "labels": "{name} hat die Labels gesetzt: {labels}",
+      "fieldSet": "{name} hat {field} auf {to} gesetzt",
+      "fieldCleared": "{name} hat {field} geleert"
     },
     "at": "{time}"
   },
@@ -577,7 +589,8 @@
       "workspace": "Workspace",
       "account": "Mein Konto",
       "members": "Mitglieder",
-      "notifications": "Benachrichtigungen"
+      "notifications": "Benachrichtigungen",
+      "labels": "Labels"
     }
   },
   "mail": {
@@ -873,6 +886,76 @@
       "deleteText": "Seine Aufgaben kommen für 30 Tage in den Papierkorb.",
       "deleteButton": "Löschen",
       "deleted": "Projekt {name} gelöscht"
+    }
+  },
+  "labels": {
+    "title": "Labels",
+    "subtitle": "Für alle Projekte dieses Workspace.",
+    "new": "Neues Label",
+    "name": "Labelname",
+    "color": "Farbe",
+    "loadFailed": "Die Labels konnten nicht geladen werden.",
+    "nameTaken": "Ein Label mit diesem Namen gibt es schon.",
+    "columns": {
+      "label": "Label",
+      "usedOn": "Verwendet",
+      "createdBy": "Erstellt von"
+    },
+    "tasks": "{count, plural, =0 {Keine Aufgaben} one {# Aufgabe} other {# Aufgaben}}",
+    "edit": "{name} bearbeiten",
+    "delete": "{name} löschen",
+    "mergeInto": "{name} zusammenführen mit…",
+    "deleted": "Label {name} gelöscht",
+    "merged": "{from} wurde mit {into} zusammengeführt.",
+    "none": "Noch keine Labels.",
+    "hint": "Beim Löschen verschwindet das Label von den Aufgaben; die Aufgaben bleiben. Zwei Labels lassen sich zusammenführen.",
+    "hue": {
+      "task": "Gelb",
+      "mail": "Himmelblau",
+      "studio": "Rosa",
+      "pay": "Mint",
+      "support": "Orange",
+      "sso": "Indigo",
+      "vault": "Türkis",
+      "sec": "Rot"
+    }
+  },
+  "fields": {
+    "title": "Eigene Felder",
+    "count": "{count} von {max}",
+    "add": "Feld hinzufügen",
+    "edit": "Feld bearbeiten",
+    "none": "Noch keine eigenen Felder.",
+    "loadFailed": "Die eigenen Felder konnten nicht geladen werden.",
+    "notInPlan": "Eigene Felder gehören nicht zu diesem Tarif. Vorhandene Werte bleiben lesbar.",
+    "limit": "Ein Projekt kann höchstens {max} eigene Felder haben.",
+    "name": "Name",
+    "fieldType": "Feldtyp",
+    "options": "Optionen",
+    "optionName": "Optionsname",
+    "optionColor": "Farbe von {name} ändern",
+    "removeOption": "Option {name} entfernen",
+    "addOption": "Option hinzufügen",
+    "showOnCards": "Auf Karten zeigen",
+    "copy": "Kopieren",
+    "copyTo": "In ein anderes Projekt kopieren",
+    "copied": "{name} wurde nach {project} kopiert.",
+    "delete": "Löschen",
+    "deleted": "Feld {name} gelöscht",
+    "done": "Fertig",
+    "empty": "—",
+    "valueRefused": "Dieser Wert passt nicht zu {field}.",
+    "pickLabels": "Labels wählen",
+    "editLabels": "Bearbeiten",
+    "noLabelsYet": "Noch keine Labels. Lege sie unter Einstellungen · Labels an.",
+    "type": {
+      "text": "Text",
+      "number": "Zahl",
+      "select": "Einfachauswahl",
+      "multi_select": "Mehrfachauswahl",
+      "date": "Datum",
+      "person": "Person",
+      "checkbox": "Kontrollkästchen"
     }
   }
 }

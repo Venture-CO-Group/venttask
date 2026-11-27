@@ -15,6 +15,8 @@ import TaskBoard from '@/project/TaskBoard.vue'
 import BulkBar from '@/project/BulkBar.vue'
 import TaskPanel from '@/project/TaskPanel.vue'
 import { projectSettingsApi } from '@/project/settingsApi'
+import { displayValue, fieldsApi, hueVar, listOf, projectExtrasOf, type CustomField, type Label, type ProjectExtras } from '@/fields/api'
+import { filterByExtras, sortByField } from '@/fields/view'
 import { projectApi } from '@/project/api'
 import { todayIn } from '@/project/dates'
 import { useProjectBoard } from '@/project/useProjectBoard'
@@ -72,7 +74,10 @@ const panelRef = ref<{ remote: (change: { id: string; actor: string; change?: st
 onChanges(channel, (change) => {
   void board.remote(change)
   if (change.type === 'task') panelRef.value?.remote(change)
+  // Labels, field values or field definitions changed: the chips and filters read them again.
+  if ((change.type === 'task' && change.change?.startsWith('fields_')) || (change.type === 'project' && change.change === 'fields')) void loadExtras()
 }, () => {
+  void loadExtras()
   // (Re)connected: catch up on whatever changed while not listening.
   if (!board.loading.value) void board.load(true)
 })
@@ -134,7 +139,73 @@ const filter = computed(() => prefs.value.filter ?? {})
 function setFilter(patch: NonNullable<ViewPreferences['filter']>) {
   prefs.value = { ...prefs.value, filter: { ...filter.value, ...patch } }
 }
-const visibleTasks = computed(() => sortTasks(filterTasks(board.tasks.value, filter.value, me.value, today.value, weekStart.value, timeZone.value), prefs.value.sort, locale.value, timeZone.value))
+// ---- labels and custom fields beside the tasks (M3.4) ------------------------------------------
+const extras = ref<ProjectExtras | null>(null)
+const labelList = ref<Label[]>([])
+async function loadExtras() {
+  try {
+    const api = fieldsApi(props.workspace.slug)
+    const [mine, labels] = await Promise.all([api.projectExtras(props.project.id), api.labels()])
+    extras.value = projectExtrasOf(mine.data)
+    labelList.value = listOf<Label>(labels.data)
+  } catch {
+    // The list and board work without them; the filter simply has no labels to offer.
+  }
+}
+onMounted(loadExtras)
+const peopleNames = computed(() => Object.fromEntries(members.value.map((m) => [m.sub, m.name])))
+const chips = computed(() => {
+  const out: Record<string, { text: string; color: string | null }[]> = {}
+  const data = extras.value
+  if (!data) return out
+  const byId = new Map(labelList.value.map((l) => [l.id, l]))
+  const shown = data.fields.filter((f) => f.show_on_cards)
+  for (const task of board.tasks.value) {
+    const list: { text: string; color: string | null }[] = []
+    for (const id of data.labels[task.id] ?? []) {
+      const label = byId.get(id)
+      if (label) list.push({ text: label.name, color: hueVar(label.color) })
+    }
+    for (const field of shown) {
+      const text = displayValue(field, data.values[task.id]?.[field.id], locale.value, peopleNames.value)
+      if (text !== '') list.push({ text: field.type === 'checkbox' ? field.name : text, color: null })
+    }
+    if (list.length > 0) out[task.id] = list
+  }
+  return out
+})
+const usedLabels = computed(() => {
+  const used = new Set(Object.values(extras.value?.labels ?? {}).flat())
+  return labelList.value.filter((l) => used.has(l.id) || (filter.value.labels ?? []).includes(l.id))
+})
+function toggleLabelFilter(id: string, event: Event) {
+  const on = (event.target as HTMLInputElement).checked
+  const current = filter.value.labels ?? []
+  // The saved view keeps at most 10 labels (the server's limit): the newest ten win.
+  setFilter({ labels: on ? [...current, id].slice(-10) : current.filter((x) => x !== id) })
+}
+// Fields one can filter by: the ones with a closed set of values.
+const filterFields = computed(() => (extras.value?.fields ?? []).filter((f) => ['select', 'multi_select', 'person', 'checkbox'].includes(f.type)))
+function fieldFilterOptions(field: CustomField) {
+  const any = { value: '', label: t('project.filter.any') }
+  if (field.type === 'checkbox') return [any, { value: '1', label: t('project.filter.checked') }]
+  if (field.type === 'person') return [any, ...members.value.map((m) => ({ value: m.sub, label: m.name }))]
+  return [any, ...field.options.map((o) => ({ value: o.id, label: o.name }))]
+}
+function setFieldFilter(fieldId: string, value: string) {
+  const next = { ...(filter.value.fields ?? {}) }
+  if (value === '') delete next[fieldId]
+  else next[fieldId] = value
+  // At most five field filters are kept (the server's limit): the oldest gives way.
+  setFilter({ fields: Object.fromEntries(Object.entries(next).slice(-5)) })
+}
+const narrowed = computed(() => filterByExtras(board.tasks.value, extras.value, filter.value.labels ?? [], filter.value.fields ?? {}))
+const visibleTasks = computed(() => {
+  const filtered = filterTasks(narrowed.value, filter.value, me.value, today.value, weekStart.value, timeZone.value)
+  const sort = prefs.value.sort
+  if (!sort?.field.startsWith('field:')) return sortTasks(filtered, sort, locale.value, timeZone.value)
+  return sortByField(filtered, extras.value?.fields.find((f) => f.id === sort.field.slice(6)), extras.value?.values ?? {}, sort.dir, locale.value, peopleNames.value)
+})
 const groups = computed<TaskGroup[]>(() => groupTasks(visibleTasks.value, board.sections.value, props.view === 'board' ? 'section' : (prefs.value.group ?? 'section'), today.value, timeZone.value))
 const doneCount = computed(() => board.tasks.value.filter((x) => x.completed).length)
 
@@ -147,12 +218,16 @@ const groupLabel = (group: TaskGroup): string => {
   return t(`project.dueBucket.${group.key}`)
 }
 
-const sortItems = computed<VtMenuItem[]>(() =>
-  (['position', 'due', 'priority', 'title', 'created'] as const).flatMap((field) =>
+const sortItems = computed<VtMenuItem[]>(() => [
+  ...(['position', 'due', 'priority', 'title', 'created'] as const).flatMap((field) =>
     field === 'position' ? [{ key: 'position:asc', label: t('project.sort.position') }]
     : (['asc', 'desc'] as const).map((dir) => ({ key: `${field}:${dir}`, label: t(`project.sort.${field}_${dir}`) })),
   ),
-)
+  // The project's custom fields (spec 7.5): by their typed value.
+  ...(extras.value?.fields ?? []).filter((f) => f.type !== 'multi_select').flatMap((f) =>
+    (['asc', 'desc'] as const).map((dir) => ({ key: `field:${f.id}:${dir}`, label: t(`project.sort.field_${dir}`, { field: f.name }) })),
+  ),
+])
 const groupItems = computed<VtMenuItem[]>(() => (['section', 'assignee', 'priority', 'due'] as const).map((g) => ({ key: g, label: t(`project.group.${g}`) })))
 const statusOptions = computed(() => (['all', 'open', 'done'] as const).map((s) => ({ value: s, label: t(`project.filter.status_${s}`) })))
 const filterOpen = ref(false)
@@ -161,7 +236,7 @@ function toggleAssignee(sub: string, event: Event) {
   const current = filter.value.assignees ?? []
   setFilter({ assignees: on ? [...current, sub] : current.filter((s) => s !== sub) })
 }
-const activeFilters = computed(() => [filter.value.mine, filter.value.week, filter.value.overdue, (filter.value.assignees?.length ?? 0) > 0, filter.value.status && filter.value.status !== 'all'].filter(Boolean).length)
+const activeFilters = computed(() => [filter.value.mine, filter.value.week, filter.value.overdue, (filter.value.assignees?.length ?? 0) > 0, (filter.value.labels?.length ?? 0) > 0, Object.keys(filter.value.fields ?? {}).length > 0, filter.value.status && filter.value.status !== 'all'].filter(Boolean).length)
 
 // ---- detail panel: its own URL (?task=), the Back button closes it (UI/UX 4) ------------------
 const openTask = ref<string | null>(null)
@@ -399,6 +474,17 @@ function newTask() {
                 {{ m.name }}
               </label>
             </fieldset>
+            <fieldset v-if="usedLabels.length > 0" class="filter__row">
+              <legend>{{ t('project.filter.labels') }}</legend>
+              <label v-for="l in usedLabels" :key="l.id" class="filter__check">
+                <input type="checkbox" :checked="filter.labels?.includes(l.id)" @change="toggleLabelFilter(l.id, $event)" />
+                {{ l.name }}
+              </label>
+            </fieldset>
+            <label v-for="f in filterFields" :key="f.id" class="filter__row">
+              <span>{{ f.name }}</span>
+              <VtSelect :model-value="filter.fields?.[f.id] ?? ''" :options="fieldFilterOptions(f)" size="sm" @update:model-value="(v) => setFieldFilter(f.id, String(v))" />
+            </label>
             <label class="filter__row">
               <span>{{ t('project.filter.status') }}</span>
               <VtSelect :model-value="filter.status ?? 'all'" :options="statusOptions" size="sm" @update:model-value="(v) => setFilter({ status: v as 'all' | 'open' | 'done' })" />
@@ -409,7 +495,7 @@ function newTask() {
             </p>
           </div>
         </VtPopover>
-        <VtMenu :items="sortItems" :label="t('project.sort.title')" align="end" @select="(item) => { const [field, dir] = item.key.split(':'); prefs = { ...prefs, sort: { field: field as 'due', dir: dir as 'asc' } } }">
+        <VtMenu :items="sortItems" :label="t('project.sort.title')" align="end" @select="(item) => { const at = item.key.lastIndexOf(':'); prefs = { ...prefs, sort: { field: item.key.slice(0, at) as 'due', dir: item.key.slice(at + 1) as 'asc' } } }">
           <template #trigger="slot"><button type="button" class="tool" v-bind="slot"><VtIcon name="sliders" :size="16" />{{ t('project.sort.title') }}</button></template>
         </VtMenu>
         <VtMenu v-if="view === 'list'" :items="groupItems" :label="t('project.group.title')" align="end" @select="(item) => (prefs = { ...prefs, group: item.key as 'section' })">
@@ -431,6 +517,7 @@ function newTask() {
       :locale="locale"
       :week-start="weekStart"
       :group-label="groupLabel"
+      :chips="chips"
       :time-zone="timeZone"
       @toggle-group="toggleGroup"
       @select="select"
@@ -450,6 +537,7 @@ function newTask() {
       :locale="locale"
       :week-start="weekStart"
       :over-limit="board.overLimit"
+      :chips="chips"
       :time-zone="timeZone"
       @drop="moveTo"
       @scroll-x="onBoardScroll"
@@ -481,6 +569,7 @@ function newTask() {
       @close="closeTask"
       @open="showTask"
       @changed="board.applyServer"
+      :on-extras-saved="loadExtras"
       @reload="board.load"
     />
 
@@ -653,7 +742,23 @@ function newTask() {
   flex-direction: column;
   gap: var(--vt-space-3);
   width: calc(var(--vt-space-14) * 5.5);
+  max-height: 70vh;
   padding: var(--vt-space-2);
+  overflow: auto;
+}
+/* Phones: the filter is a sheet above the tab bar — never wider or taller than the screen. */
+@media (max-width: 767.98px) {
+  .tools :deep(.vt-popover__panel) {
+    position: fixed;
+    inset: auto var(--vt-space-4) calc(var(--shell-bottom-inset, 0px) + var(--vt-space-4)) var(--vt-space-4);
+    max-height: 70vh;
+    overflow: auto;
+  }
+  .filter {
+    width: auto;
+    max-height: none;
+    overflow: visible;
+  }
 }
 .filter__head,
 .filter__foot {

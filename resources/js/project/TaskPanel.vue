@@ -7,6 +7,7 @@ import AssigneePicker from './cells/AssigneePicker.vue'
 import DuePicker from './cells/DuePicker.vue'
 import { shortDate, utcToZoned } from './dates'
 import { useTaskDetail } from './useTaskDetail'
+import TaskExtras from '@/fields/TaskExtras.vue'
 import type { ProjectApi, TaskPayload } from './api'
 import type { Member, Priority, Section } from './types'
 import TaskTimeline from '@/collab/TaskTimeline.vue'
@@ -38,6 +39,8 @@ const props = defineProps<{
   viewers?: { sub: string; name: string }[]
   /** The workspace (comments live under it). */
   slug: string
+  /** Labels or a custom field value were saved (a function, so it still arrives if the panel closed meanwhile). */
+  onExtrasSaved?: () => void
 }>()
 const emit = defineEmits<{ close: []; open: [id: string]; changed: [task: TaskPayload]; reload: [] }>()
 const { t } = useI18n()
@@ -129,6 +132,8 @@ async function toggleFollow() {
   }
 }
 const attachments = ref<InstanceType<typeof TaskAttachments>>()
+const extras = ref<InstanceType<typeof TaskExtras>>()
+
 // A saved change of the task (mine or a re-read of theirs) is a new line of its timeline.
 watch(() => task.value?.version, (now, before) => {
   if (now && before && now > before) void timeline.value?.reload()
@@ -172,6 +177,10 @@ function remote(change: { id: string; actor: string; change?: string }) {
   if (change.id !== props.taskId && !detail.subtasks.value.some((s) => s.id === change.id)) return
   // The conversation changed: the timeline reads itself again (the task's fields did not move).
   if ((change as { change?: string }).change?.startsWith('comment_')) return void timeline.value?.reload()
+  if ((change as { change?: string }).change?.startsWith('fields_')) {
+    void extras.value?.reload()
+    return void timeline.value?.reload()
+  }
   if ((change as { change?: string }).change?.startsWith('file_')) {
     void attachments.value?.reload()
     return void timeline.value?.reload()
@@ -312,8 +321,7 @@ function addSubtask() {
           <span v-else class="value" :data-priority="task.priority">{{ t(`project.priority.${task.priority}`) }}</span>
         </dd>
 
-        <dt><VtIcon name="tag" :size="14" />{{ t('project.panel.labels') }}</dt>
-        <dd><span class="value is-empty" aria-disabled="true" :title="t('shell.nav.notYet')">{{ t('project.panel.noLabels') }}</span></dd>
+        <TaskExtras ref="extras" :slug="slug" :task-id="task.id" :can-edit="canEdit" :members="members" :locale="locale" @changed="timeline?.reload()" :on-saved="onExtrasSaved" />
 
         <dt><VtIcon name="folder" :size="14" />{{ t('project.panel.projects') }}</dt>
         <dd class="projects">

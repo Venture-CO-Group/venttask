@@ -25,6 +25,8 @@ const props = defineProps<{
   weekStart: number
   groupLabel: (group: TaskGroup) => string
   timeZone?: string
+  /** Labels and "show on cards" field values per task (M3.4); a colour is a design token reference. */
+  chips?: Record<string, { text: string; color: string | null }[]>
 }>()
 const emit = defineEmits<{
   toggleGroup: [key: string]
@@ -222,6 +224,7 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
                 @blur="commitEdit(row.task)"
                />
               <button v-else type="button" class="row__text" @click="onTitleClick($event, row.task)">{{ row.task.title }}</button>
+              <span v-for="chip in chips?.[row.task.id] ?? []" :key="chip.text" class="row__chip" :class="{ 'is-plain': !chip.color }" :style="chip.color ? { '--chip': chip.color } : undefined">{{ chip.text }}</span>
               <span v-if="row.task.subtasks.total > 0" class="row__sub" :title="t('project.subtasks', { done: row.task.subtasks.done, total: row.task.subtasks.total })">
                 <VtIcon name="branch" :size="12" /><span aria-hidden="true">{{ row.task.subtasks.done }}/{{ row.task.subtasks.total }}</span>
                 <span class="sr">{{ t('project.subtasks', { done: row.task.subtasks.done, total: row.task.subtasks.total }) }}</span>
@@ -266,6 +269,22 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
 </template>
 
 <style scoped>
+.row__chip {
+  flex: none;
+  max-width: calc(var(--vt-space-14) * 2);
+  padding: 0 var(--vt-space-2);
+  overflow: hidden;
+  border-radius: var(--vt-radius-full);
+  background: color-mix(in srgb, var(--chip) 16%, transparent);
+  color: var(--chip);
+  font: var(--vt-type-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.row__chip.is-plain {
+  background: var(--vt-surface-3);
+  color: var(--vt-text-secondary);
+}
 .list {
   display: flex;
   flex-direction: column;

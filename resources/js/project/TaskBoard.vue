@@ -24,6 +24,8 @@ const props = defineProps<{
   weekStart: number
   overLimit: (sectionId: string) => boolean
   timeZone?: string
+  /** Labels and "show on cards" field values per task (M3.4). */
+  chips?: Record<string, { text: string; color: string | null }[]>
 }>()
 const emit = defineEmits<{
   drop: [id: string, sectionId: string, at: { afterId?: string | null; beforeId?: string | null }]
@@ -230,6 +232,9 @@ defineExpose({ focusTask, scroller: board })
             @keydown.enter.self="emit('open', item.task.id)"
           >
             <p class="card__title">{{ item.task.title }}</p>
+            <p v-if="(chips?.[item.task.id] ?? []).length > 0" class="card__chips">
+              <span v-for="chip in chips?.[item.task.id] ?? []" :key="chip.text" class="card__chip" :class="{ 'is-plain': !chip.color }" :style="chip.color ? { '--chip': chip.color } : undefined">{{ chip.text }}</span>
+            </p>
             <div class="card__meta">
               <DueCell :task="item.task" :today="today" :locale="locale" :week-start="weekStart" :time-zone="timeZone" :disabled="!canEdit" @change="(iso) => emit('update', item.task.id, { due_on: iso })" />
               <span v-if="item.task.subtasks.total > 0" class="card__sub" :title="t('project.subtasks', { done: item.task.subtasks.done, total: item.task.subtasks.total })">
@@ -277,6 +282,27 @@ defineExpose({ focusTask, scroller: board })
 </template>
 
 <style scoped>
+.card__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vt-space-1);
+  margin: 0;
+}
+.card__chip {
+  max-width: 100%;
+  padding: 0 var(--vt-space-2);
+  overflow: hidden;
+  border-radius: var(--vt-radius-full);
+  background: color-mix(in srgb, var(--chip) 16%, transparent);
+  color: var(--chip);
+  font: var(--vt-type-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card__chip.is-plain {
+  background: var(--vt-surface-3);
+  color: var(--vt-text-secondary);
+}
 .board {
   display: flex;
   align-items: flex-start;

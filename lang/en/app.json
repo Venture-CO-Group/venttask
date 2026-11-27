@@ -100,7 +100,11 @@
     "member_role": "Choose a role.",
     "owner_target": "Choose an admin or member as the new owner.",
     "handover_target": "Choose a member to take over the tasks.",
-    "project_member_unknown": "Invite them to the workspace first."
+    "project_member_unknown": "Invite them to the workspace first.",
+    "labels_unknown": "Choose existing labels (at most 20).",
+    "field_type": "Choose a field type.",
+    "field_options_count": "A field can have at most 50 options.",
+    "field_value": "This value does not fit the field."
   },
   "shell": {
     "switcher": {
@@ -195,7 +199,10 @@
       "status_open": "Open tasks",
       "status_done": "Completed tasks",
       "match": "{shown} of {total} tasks match",
-      "saved": "Saved per person, per project"
+      "saved": "Saved per person, per project",
+      "labels": "Labels",
+      "any": "Any",
+      "checked": "Checked"
     },
     "sort": {
       "title": "Sort",
@@ -207,7 +214,9 @@
       "title_asc": "Title, A to Z",
       "title_desc": "Title, Z to A",
       "created_asc": "Created, oldest first",
-      "created_desc": "Created, newest first"
+      "created_desc": "Created, newest first",
+      "field_asc": "{field}, ascending",
+      "field_desc": "{field}, descending"
     },
     "group": {
       "title": "Group",
@@ -445,7 +454,10 @@
       "reopened": "{name} reopened this task",
       "description": "{name} edited the description",
       "file_attached": "{name} attached {file}",
-      "file_removed": "{name} removed {file}"
+      "file_removed": "{name} removed {file}",
+      "labels": "{name} set the labels to {labels}",
+      "fieldSet": "{name} set {field} to {to}",
+      "fieldCleared": "{name} cleared {field}"
     },
     "at": "{time}"
   },
@@ -577,7 +589,8 @@
       "workspace": "Workspace",
       "account": "My account",
       "members": "Members",
-      "notifications": "Notifications"
+      "notifications": "Notifications",
+      "labels": "Labels"
     }
   },
   "mail": {
@@ -873,6 +886,76 @@
       "deleteText": "Its tasks go to the Trash for 30 days.",
       "deleteButton": "Delete",
       "deleted": "Project {name} deleted"
+    }
+  },
+  "labels": {
+    "title": "Labels",
+    "subtitle": "Shared across every project in this workspace.",
+    "new": "New label",
+    "name": "Label name",
+    "color": "Colour",
+    "loadFailed": "Could not load the labels.",
+    "nameTaken": "A label with this name already exists.",
+    "columns": {
+      "label": "Label",
+      "usedOn": "Used on",
+      "createdBy": "Created by"
+    },
+    "tasks": "{count, plural, =0 {No tasks} one {# task} other {# tasks}}",
+    "edit": "Edit {name}",
+    "delete": "Delete {name}",
+    "mergeInto": "Merge {name} into…",
+    "deleted": "Label {name} deleted",
+    "merged": "{from} was merged into {into}.",
+    "none": "No labels yet.",
+    "hint": "Deleting a label removes it from tasks; the tasks stay. Two labels can be merged into one.",
+    "hue": {
+      "task": "Yellow",
+      "mail": "Sky blue",
+      "studio": "Pink",
+      "pay": "Mint",
+      "support": "Orange",
+      "sso": "Indigo",
+      "vault": "Teal",
+      "sec": "Red"
+    }
+  },
+  "fields": {
+    "title": "Custom fields",
+    "count": "{count} of {max}",
+    "add": "Add field",
+    "edit": "Edit field",
+    "none": "No custom fields yet.",
+    "loadFailed": "Could not load the custom fields.",
+    "notInPlan": "Custom fields are not part of this plan. Existing values stay readable.",
+    "limit": "A project can have at most {max} custom fields.",
+    "name": "Name",
+    "fieldType": "Field type",
+    "options": "Options",
+    "optionName": "Option name",
+    "optionColor": "Change the colour of {name}",
+    "removeOption": "Remove the option {name}",
+    "addOption": "Add option",
+    "showOnCards": "Show on cards",
+    "copy": "Copy",
+    "copyTo": "Copy to another project",
+    "copied": "{name} was copied to {project}.",
+    "delete": "Delete",
+    "deleted": "Field {name} deleted",
+    "done": "Done",
+    "empty": "—",
+    "valueRefused": "This value does not fit {field}.",
+    "pickLabels": "Choose labels",
+    "editLabels": "Edit",
+    "noLabelsYet": "No labels yet. Create them in Settings · Labels.",
+    "type": {
+      "text": "Text",
+      "number": "Number",
+      "select": "Single select",
+      "multi_select": "Multi select",
+      "date": "Date",
+      "person": "Person",
+      "checkbox": "Checkbox"
     }
   }
 }

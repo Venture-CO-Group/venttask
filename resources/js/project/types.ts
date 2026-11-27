@@ -50,8 +50,10 @@ export interface ProjectSummary {
 }
 
 export interface ViewPreferences {
-  filter?: { mine?: boolean; week?: boolean; overdue?: boolean; assignees?: string[]; status?: 'open' | 'done' | 'all' }
-  sort?: { field: 'position' | 'due' | 'priority' | 'title' | 'created'; dir: 'asc' | 'desc' }
+  /** `fields`: custom field id → the option, person or '1' (checked) a task must have. */
+  filter?: { mine?: boolean; week?: boolean; overdue?: boolean; assignees?: string[]; labels?: string[]; fields?: Record<string, string>; status?: 'open' | 'done' | 'all' }
+  /** `field:{id}` sorts by a custom field's value. */
+  sort?: { field: 'position' | 'due' | 'priority' | 'title' | 'created' | `field:${string}`; dir: 'asc' | 'desc' }
   group?: 'section' | 'assignee' | 'priority' | 'due'
   collapsed?: string[]
   board_scroll?: number

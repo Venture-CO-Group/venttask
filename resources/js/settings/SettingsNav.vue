@@ -11,7 +11,12 @@ const { t } = useI18n()
 const sections = computed(() => {
   const base = `/w/${props.workspace.slug}/settings`
   const workspace: { key: string; icon: VtIconName; href: string }[] =
-    props.workspace.role === 'guest' ? [] : [{ key: 'members', icon: 'users', href: `${base}/members` }]
+    props.workspace.role === 'guest'
+      ? []
+      : [
+          { key: 'members', icon: 'users', href: `${base}/members` },
+          { key: 'labels', icon: 'tag', href: `${base}/labels` },
+        ]
   const account: { key: string; icon: VtIconName; href: string }[] = [{ key: 'notifications', icon: 'bell', href: `${base}/notifications` }]
   return [
     { key: 'workspace', items: workspace },

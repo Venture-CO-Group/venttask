@@ -100,7 +100,11 @@
     "member_role": "Válassz szerepet.",
     "owner_target": "Új tulajdonosnak egy admint vagy tagot válassz.",
     "handover_target": "Válaszd ki, melyik tag vegye át a feladatokat.",
-    "project_member_unknown": "Előbb hívd meg a workspace-be."
+    "project_member_unknown": "Előbb hívd meg a workspace-be.",
+    "labels_unknown": "Létező címkéket válassz (legfeljebb 20-at).",
+    "field_type": "Válassz mezőtípust.",
+    "field_options_count": "Egy mezőnek legfeljebb 50 opciója lehet.",
+    "field_value": "Ez az érték nem illik a mezőhöz."
   },
   "shell": {
     "switcher": {
@@ -195,7 +199,10 @@
       "status_open": "Nyitott feladatok",
       "status_done": "Kész feladatok",
       "match": "{total} feladatból {shown} felel meg",
-      "saved": "Személyenként és projektenként mentve"
+      "saved": "Személyenként és projektenként mentve",
+      "labels": "Címkék",
+      "any": "Bármi",
+      "checked": "Bejelölve"
     },
     "sort": {
       "title": "Rendezés",
@@ -207,7 +214,9 @@
       "title_asc": "Cím, A–Z",
       "title_desc": "Cím, Z–A",
       "created_asc": "Létrehozás, legrégebbi elöl",
-      "created_desc": "Létrehozás, legújabb elöl"
+      "created_desc": "Létrehozás, legújabb elöl",
+      "field_asc": "{field}, növekvő",
+      "field_desc": "{field}, csökkenő"
     },
     "group": {
       "title": "Csoportosítás",
@@ -445,7 +454,10 @@
       "reopened": "{name} újranyitotta a taskot",
       "description": "{name} szerkesztette a leírást",
       "file_attached": "{name} csatolta: {file}",
-      "file_removed": "{name} eltávolította: {file}"
+      "file_removed": "{name} eltávolította: {file}",
+      "labels": "{name} beállította a címkéket: {labels}",
+      "fieldSet": "{name} beállította: {field} → {to}",
+      "fieldCleared": "{name} törölte ezt a mezőt: {field}"
     },
     "at": "{time}"
   },
@@ -577,7 +589,8 @@
       "workspace": "Workspace",
       "account": "Saját fiók",
       "members": "Tagok",
-      "notifications": "Értesítések"
+      "notifications": "Értesítések",
+      "labels": "Címkék"
     }
   },
   "mail": {
@@ -873,6 +886,76 @@
       "deleteText": "A feladatai 30 napra a lomtárba kerülnek.",
       "deleteButton": "Törlés",
       "deleted": "{name} projekt törölve"
+    }
+  },
+  "labels": {
+    "title": "Címkék",
+    "subtitle": "A workspace minden projektjében közösek.",
+    "new": "Új címke",
+    "name": "Címke neve",
+    "color": "Szín",
+    "loadFailed": "Nem sikerült betölteni a címkéket.",
+    "nameTaken": "Ilyen nevű címke már van.",
+    "columns": {
+      "label": "Címke",
+      "usedOn": "Használat",
+      "createdBy": "Létrehozta"
+    },
+    "tasks": "{count, plural, =0 {Nincs feladat} one {# feladat} other {# feladat}}",
+    "edit": "{name} szerkesztése",
+    "delete": "{name} törlése",
+    "mergeInto": "{name} összevonása ezzel…",
+    "deleted": "{name} címke törölve",
+    "merged": "{from} összevonva ezzel: {into}.",
+    "none": "Még nincs címke.",
+    "hint": "A címke törlése leveszi a feladatokról; a feladatok megmaradnak. Két címke összevonható.",
+    "hue": {
+      "task": "Sárga",
+      "mail": "Égkék",
+      "studio": "Rózsaszín",
+      "pay": "Menta",
+      "support": "Narancs",
+      "sso": "Indigó",
+      "vault": "Türkiz",
+      "sec": "Piros"
+    }
+  },
+  "fields": {
+    "title": "Egyedi mezők",
+    "count": "{count} / {max}",
+    "add": "Új mező",
+    "edit": "Mező szerkesztése",
+    "none": "Még nincs egyedi mező.",
+    "loadFailed": "Nem sikerült betölteni az egyedi mezőket.",
+    "notInPlan": "Az egyedi mezők nem részei ennek a csomagnak. A meglévő értékek olvashatók maradnak.",
+    "limit": "Egy projektnek legfeljebb {max} egyedi mezője lehet.",
+    "name": "Név",
+    "fieldType": "Mezőtípus",
+    "options": "Opciók",
+    "optionName": "Opció neve",
+    "optionColor": "{name} színének váltása",
+    "removeOption": "{name} opció törlése",
+    "addOption": "Új opció",
+    "showOnCards": "Megjelenik a kártyákon",
+    "copy": "Másolás",
+    "copyTo": "Másolás másik projektbe",
+    "copied": "{name} átmásolva ide: {project}.",
+    "delete": "Törlés",
+    "deleted": "{name} mező törölve",
+    "done": "Kész",
+    "empty": "—",
+    "valueRefused": "Ez az érték nem illik ehhez a mezőhöz: {field}.",
+    "pickLabels": "Címkék kiválasztása",
+    "editLabels": "Szerkesztés",
+    "noLabelsYet": "Még nincs címke. A Beállítások · Címkék alatt hozhatsz létre.",
+    "type": {
+      "text": "Szöveg",
+      "number": "Szám",
+      "select": "Egyszeres választó",
+      "multi_select": "Többszörös választó",
+      "date": "Dátum",
+      "person": "Személy",
+      "checkbox": "Jelölőnégyzet"
     }
   }
 }
