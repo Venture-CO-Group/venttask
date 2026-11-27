@@ -47,6 +47,7 @@ final class DatabaseProjectMemberships implements ProjectMemberships
     {
         $projects = $this->db->table('project_members')->where('sub', $sub)->pluck('project_id')->map(fn ($id): string => trim((string) $id))->all();
         $this->db->table('project_members')->where('sub', $sub)->delete();
+        $this->db->table('view_preferences')->where('sub', $sub)->delete(); // personal rows leave with the person (GDPR)
         foreach ($projects as $projectId) {
             $this->audit->record('project.member_removed', $context->workspaceId, 'project', $projectId, ['sub' => $sub], null, $context->sub);
             $this->outbox->record(new ProjectChanged('members', (string) $context->workspaceId, $projectId, $context->sub));

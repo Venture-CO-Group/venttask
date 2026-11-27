@@ -28,6 +28,7 @@ final class EmptyTrash
         private readonly ProjectAccess $projects,
         private readonly AuditLog $audit,
         private readonly Outbox $outbox,
+        private readonly HardDeleteTasks $hard,
     ) {}
 
     public function task(WorkspaceContext $context, string $taskId): void
@@ -72,16 +73,16 @@ final class EmptyTrash
     }
 
     /**
-     * The task and what was deleted with it (its subtasks), if still in the trash.
+     * The task and what was deleted with it (its subtasks), if still in the trash — files included.
      *
      * @return list<string>
      */
     private function deleteBatch(Task $task): array
     {
-        return array_map(fn (object $r): string => trim((string) $r->id), $this->db->select(
-            'delete from tasks where deleted_at is not null and (id = ? or (deleted_batch is not null and deleted_batch = ?)) returning id',
+        return $this->hard->handle(array_map(fn (object $r): string => trim((string) $r->id), $this->db->select(
+            'select id from tasks where deleted_at is not null and (id = ? or (deleted_batch is not null and deleted_batch = ?)) for update',
             [$task->id, $task->deleted_batch],
-        ));
+        )));
     }
 
     /**
@@ -96,13 +97,13 @@ final class EmptyTrash
             return [];
         }
         $list = '{'.implode(',', $projectIds).'}';
-        $tasks = array_map(fn (object $r): string => trim((string) $r->id), $this->db->select(
-            'delete from tasks t
+        $tasks = $this->hard->handle(array_map(fn (object $r): string => trim((string) $r->id), $this->db->select(
+            'select t.id from tasks t
              where exists (select 1 from project_tasks pt where pt.task_id = t.id and pt.project_id = any(?::char(26)[]))
                and not exists (select 1 from project_tasks pt where pt.task_id = t.id and pt.project_id <> all(?::char(26)[]))
-             returning t.id',
+             for update',
             [$list, $list],
-        ));
+        )));
         $this->db->table('projects')->whereIn('id', $projectIds)->whereNotNull('deleted_at')->delete();
 
         return $tasks;

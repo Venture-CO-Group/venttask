@@ -55,7 +55,9 @@ final class MembersController
 
     public function role(Request $request, WorkspaceContext $context, ManageMembers $members, string $slug, string $sub): JsonResponse
     {
-        $members->changeRole($context, $sub, (string) $request->validate(['role' => ['required', 'string']])['role']);
+        // The action validates the role after it found the member: an unknown member is 404, never 422.
+        $role = $request->input('role');
+        $members->changeRole($context, $sub, is_string($role) ? $role : '');
 
         return new JsonResponse(['data' => ['sub' => $sub]]);
     }

@@ -55,3 +55,41 @@ it('answers 404 to a guest on every route for a workspace project not shared wit
     $this->getJson(Api::url($ws, 'members/overview'))->assertForbidden();
     expect(collect($this->getJson(Api::url($ws, 'members'))->assertOk()->json('data'))->pluck('sub')->all())->toBe([$t['guest']]);
 });
+
+/*
+ * M3 review: the ids introduced in M3 — field, label, invitation, member — are walked from another
+ * workspace by its owner, with an empty body. Every answer is 404: never 422 (validation ran
+ * first), never 403 (the thing exists).
+ */
+it('answers 404 on every field, label, invitation and member route for another workspace\'s ids', function () {
+    $t = Api::team();
+    $ws = $t['ws'];
+    $this->actingAs(Api::user($t['owner']));
+    $project = $this->postJson(Api::url($ws, 'projects'), ['name' => 'Launch'], Api::key())->json('data');
+    $ids = [
+        'project' => $project['id'],
+        'task' => $this->postJson(Api::url($ws, 'tasks'), ['title' => 'Hero', 'project_id' => $project['id']], Api::key())->json('data.id'),
+        'field' => $this->postJson(Api::url($ws, "projects/{$project['id']}/fields"), ['name' => 'Budget', 'type' => 'number'], Api::key())->assertCreated()->json('data.id'),
+        'label' => $this->postJson(Api::url($ws, 'labels'), ['name' => 'Copy', 'color' => 'mail'], Api::key())->assertCreated()->json('data.id'),
+        'invitation' => $this->postJson(Api::url($ws, 'invitations'), ['emails' => ['walker@example.test'], 'role' => 'member'], Api::key())->assertCreated()->json('data.invited.0.id'),
+        'sub' => $t['member'],
+    ];
+
+    $routes = collect(Route::getRoutes()->getRoutes())
+        ->filter(fn ($route) => str_starts_with($route->uri(), 'api/v1/w/{slug}') && preg_match('/\{(field|label|invitation|sub)\}/', $route->uri()) === 1);
+    expect($routes->count())->toBeGreaterThanOrEqual(13);
+
+    $other = Api::team('Beta');
+    $this->actingAs(Api::user($other['owner']));
+    $wrong = [];
+    foreach ($routes as $route) {
+        $uri = preg_replace_callback('/\{(\w+)\}/', fn ($m) => $m[1] === 'slug' ? $other['ws']['slug'] : $ids[$m[1]], $route->uri());
+        foreach (array_diff($route->methods(), ['HEAD']) as $method) {
+            $status = $this->json($method, '/'.$uri, [], ['Idempotency-Key' => (string) Str::uuid()])->status();
+            if ($status !== 404) {
+                $wrong[] = "{$method} ".$route->uri()." → {$status}";
+            }
+        }
+    }
+    expect($wrong)->toBe([]);
+});

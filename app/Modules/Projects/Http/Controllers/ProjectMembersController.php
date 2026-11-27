@@ -20,7 +20,9 @@ final class ProjectMembersController
 
     public function update(Request $request, WorkspaceContext $context, ManageProjectMembers $members, string $slug, string $project, string $sub): JsonResponse
     {
-        $members->set($context, $project, $sub, (string) $request->validate(['role' => ['required', 'string']])['role']);
+        // The action validates the role after it found the project: a hidden project is 404, never 422.
+        $role = $request->input('role');
+        $members->set($context, $project, $sub, is_string($role) ? $role : '');
 
         return new JsonResponse(['data' => ['sub' => $sub]]);
     }

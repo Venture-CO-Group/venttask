@@ -17,7 +17,6 @@ use Illuminate\Database\ConnectionInterface;
  * audited (actor system:trash) and announced through the outbox. A purged project takes the tasks
  * that were only in it; tasks also in other projects stay there. Subtasks go with their parent.
  * Rows are locked and re-checked, so a restore racing the purge wins or waits, never loses data.
- * TODO ventVault: attachments of purged tasks (M2.2).
  */
 final class PurgeTrash
 {
@@ -28,6 +27,7 @@ final class PurgeTrash
         private readonly WorkspaceScope $scope,
         private readonly AuditLog $audit,
         private readonly Outbox $outbox,
+        private readonly HardDeleteTasks $hard,
     ) {}
 
     /** @return array{projects: int, project_only_tasks: int, tasks: int} */
@@ -39,19 +39,20 @@ final class PurgeTrash
                 ->lockForUpdate()->pluck('id')->all());
             $list = '{'.implode(',', $projects).'}';
 
-            $projectOnly = $projects === [] ? [] : array_map(fn (object $r): string => (string) $r->id, $this->db->select(
-                'delete from tasks t
+            // The attachments' bytes are released with the rows (HardDeleteTasks): "for good" means both.
+            $projectOnly = $projects === [] ? [] : $this->hard->handle(array_map(fn (object $r): string => trim((string) $r->id), $this->db->select(
+                'select t.id from tasks t
                  where exists (select 1 from project_tasks pt where pt.task_id = t.id and pt.project_id = any(?::char(26)[]))
                    and not exists (select 1 from project_tasks pt where pt.task_id = t.id and pt.project_id <> all(?::char(26)[]))
-                 returning t.id',
+                 for update',
                 [$list, $list],
-            ));
+            )));
             $purgedProjects = $projects === [] ? 0 : $this->db->table('projects')->whereIn('id', $projects)
                 ->whereNotNull('deleted_at')->where('deleted_at', '<', $cutoff)->delete();
-            $tasks = array_map(fn (object $r): string => (string) $r->id, $this->db->select(
-                'delete from tasks where deleted_at is not null and deleted_at < ? returning id',
+            $tasks = $this->hard->handle(array_map(fn (object $r): string => trim((string) $r->id), $this->db->select(
+                'select id from tasks where deleted_at is not null and deleted_at < ? for update',
                 [$cutoff],
-            ));
+            )));
 
             if ($projects !== [] || $tasks !== [] || $projectOnly !== []) {
                 $taskIds = [...$projectOnly, ...$tasks];

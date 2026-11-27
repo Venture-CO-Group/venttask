@@ -107,7 +107,8 @@
     "field_value": "Este valor no encaja con el campo.",
     "recurrence_invalid": "Esta regla de repetición no es compatible.",
     "dependency_invalid": "Elige tareas que puedas ver (20 como máximo), no la propia tarea.",
-    "dependency_circle": "Estas tareas se esperarían unas a otras en círculo."
+    "dependency_circle": "Estas tareas se esperarían unas a otras en círculo.",
+    "guest_project_admin": "Un invitado no puede administrar un proyecto."
   },
   "shell": {
     "switcher": {
@@ -786,7 +787,8 @@
       "revokeFor": "Revocar la invitación de {email}",
       "revoked": "Invitación revocada",
       "expired": "Caducada",
-      "expiresIn": "{count, plural, one {Caduca en # día} other {Caduca en # días}}"
+      "expiresIn": "{count, plural, one {Caduca en # día} other {Caduca en # días}}",
+      "limit": "Demasiadas invitaciones por ahora. Inténtalo de nuevo un poco más tarde."
     },
     "link": {
       "title": "Enlace de invitación",

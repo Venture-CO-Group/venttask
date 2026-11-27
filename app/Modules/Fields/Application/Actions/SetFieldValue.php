@@ -14,6 +14,7 @@ use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Platform\Domain\Contracts\Outbox;
 use App\Modules\Platform\Domain\Forbidden;
 use App\Modules\Platform\Domain\ResourceNotFound;
+use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Tasks\Application\Queries\TaskAccess;
 use App\Modules\Tasks\Application\Queries\TaskIds;
 use App\Modules\Tenancy\Application\Queries\MembershipRole;
@@ -33,6 +34,7 @@ final class SetFieldValue
         private readonly ConnectionInterface $db,
         private readonly TaskAccess $tasks,
         private readonly TaskIds $taskIds,
+        private readonly ProjectAccess $projects,
         private readonly MembershipRole $members,
         private readonly ProfileNames $names,
         private readonly Billing $billing,
@@ -46,7 +48,10 @@ final class SetFieldValue
     {
         $role = $this->tasks->roleForId($context, $taskId);
         $field = $this->db->table('custom_fields')->where('id', $fieldId)->whereNull('deleted_at')->first();
-        if ($role === null || $field === null || ! in_array(trim((string) $field->project_id), $this->taskIds->projectsOf($taskId), true)) {
+        // The field must belong to one of the task's projects — and to one the person can see: a task
+        // may also sit in a project hidden from them, whose fields are not theirs to write.
+        if ($role === null || $field === null || ! in_array(trim((string) $field->project_id), $this->taskIds->projectsOf($taskId), true)
+            || $this->projects->roleFor($context, trim((string) $field->project_id)) === null) {
             throw new ResourceNotFound;
         }
         if (! $role->canEditTasks()) {

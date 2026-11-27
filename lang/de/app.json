@@ -107,7 +107,8 @@
     "field_value": "Dieser Wert passt nicht zum Feld.",
     "recurrence_invalid": "Diese Wiederholungsregel wird nicht unterstützt.",
     "dependency_invalid": "Wähle Aufgaben, die du sehen kannst (höchstens 20), nicht die Aufgabe selbst.",
-    "dependency_circle": "Diese Aufgaben würden im Kreis aufeinander warten."
+    "dependency_circle": "Diese Aufgaben würden im Kreis aufeinander warten.",
+    "guest_project_admin": "Ein Gast kann kein Projektadmin sein."
   },
   "shell": {
     "switcher": {
@@ -786,7 +787,8 @@
       "revokeFor": "Einladung von {email} widerrufen",
       "revoked": "Einladung widerrufen",
       "expired": "Abgelaufen",
-      "expiresIn": "{count, plural, one {Läuft in # Tag ab} other {Läuft in # Tagen ab}}"
+      "expiresIn": "{count, plural, one {Läuft in # Tag ab} other {Läuft in # Tagen ab}}",
+      "limit": "Im Moment zu viele Einladungen. Versuche es etwas später noch einmal."
     },
     "link": {
       "title": "Einladungslink",

@@ -13,6 +13,7 @@ use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Projects\Domain\Contracts\ProjectMemberships;
 use App\Modules\Projects\Domain\ProjectRole;
+use App\Modules\Tenancy\Application\Queries\MembershipRole;
 use App\Modules\Tenancy\Application\Queries\WorkspaceMembers;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Database\ConnectionInterface;
@@ -33,6 +34,7 @@ final class ManageProjectMembers
         private readonly ProfileNames $names,
         private readonly AccountSettings $accounts,
         private readonly UndoTokens $undo,
+        private readonly MembershipRole $roles,
     ) {}
 
     /** @return list<array{sub: string, name: string, email: string|null, workspace_role: string, role: string, locked: bool, added_at: string|null}> */
@@ -67,12 +69,15 @@ final class ManageProjectMembers
         if (ProjectRole::tryFrom($role) === null) {
             throw ValidationException::withMessages(['role' => 'errors.member_role']);
         }
-        $workspaceRole = $this->db->table('workspace_members')->where('sub', $sub)->value('role');
-        if (! is_string($workspaceRole)) {
+        $workspaceRole = $this->roles->of($sub, (string) $context->workspaceId);
+        if ($workspaceRole === null) {
             throw ValidationException::withMessages(['sub' => 'errors.project_member_unknown']); // invite them first
         }
         if (in_array($workspaceRole, ['owner', 'admin'], true)) {
             throw new Forbidden; // they are project admins everywhere
+        }
+        if ($workspaceRole === 'guest' && $role === ProjectRole::Admin->value) {
+            throw ValidationException::withMessages(['role' => 'errors.guest_project_admin']); // a guest never administers a project
         }
         $this->memberships->grant($context, $projectId, $sub, $role);
     }

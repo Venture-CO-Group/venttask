@@ -49,7 +49,8 @@ final class FieldsController
 
     public function mergeLabel(Request $request, WorkspaceContext $context, ManageLabels $labels, string $slug, string $label): JsonResponse
     {
-        $into = (string) $request->validate(['into' => ['required', 'string', 'size:26']])['into'];
+        // The action validates the target after it found the label: an unknown label is 404, never 422.
+        $into = is_string($request->input('into')) ? (string) $request->input('into') : '';
 
         return new JsonResponse(['data' => ['id' => $into, 'tasks' => $labels->merge($context, $label, $into)]]);
     }
@@ -89,6 +90,7 @@ final class FieldsController
 
     public function updateField(Request $request, WorkspaceContext $context, ManageFields $fields, string $slug, string $field): JsonResponse
     {
+        $fields->requireVisible($context, $field); // before validation: never 422 for a field one cannot see
         $fields->update($context, $field, $request->validate([
             'name' => ['sometimes', 'string', 'min:1', 'max:80'],
             'show_on_cards' => ['sometimes', 'boolean'],
@@ -106,6 +108,7 @@ final class FieldsController
 
     public function copyField(Request $request, WorkspaceContext $context, ManageFields $fields, string $slug, string $field): JsonResponse
     {
+        $fields->requireVisible($context, $field); // before validation: never 422 for a field one cannot see
         $to = (string) $request->validate(['project_id' => ['required', 'string', 'size:26']])['project_id'];
 
         return new JsonResponse(['data' => ['id' => $fields->copy($context, $field, $to)]], 201);

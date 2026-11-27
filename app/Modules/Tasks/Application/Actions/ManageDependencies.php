@@ -45,7 +45,9 @@ final class ManageDependencies
             if ($add !== [] && $this->reaches($add, $taskId)) {
                 throw ValidationException::withMessages(['blocker_ids' => 'errors.dependency_circle']);
             }
-            $remove = array_values(array_diff($had, $blockerIds));
+            // The person chose among what they see: a blocker hidden from them (someone else's
+            // private task) was never theirs to drop, so it stays.
+            $remove = array_values(array_diff($this->access->visibleIds($context, $had), $blockerIds));
             if ($add === [] && $remove === []) {
                 return $this->of($context, $taskId);
             }

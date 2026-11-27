@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { Head, router, usePage } from '@inertiajs/vue3'
 import { VtAvatar, VtButton, VtIcon, VtInput, VtMenu, VtModal, VtSegmented, VtSelect, VtTabs, useToast, type VtMenuItem } from '@venture-co-group/ui'
+import { HttpError } from '@/http'
 import { useI18n } from '@/i18n'
 import AppShell from '@/layouts/AppShell.vue'
 import SettingsNav from '@/settings/SettingsNav.vue'
@@ -130,8 +131,8 @@ async function resend(id: string) {
     await api.value.resend(id)
     toast({ variant: 'success', title: t('members.invitations.resent') })
     void load()
-  } catch {
-    toast({ variant: 'error', title: t('toast.saveFailed') })
+  } catch (error) {
+    toast({ variant: 'error', title: error instanceof HttpError && error.code === 'invitations_limit' ? t('members.invitations.limit') : t('toast.saveFailed') })
   }
 }
 async function revoke(id: string) {

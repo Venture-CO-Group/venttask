@@ -197,3 +197,29 @@ describe('custom fields — M3.4', function () {
         setField($this, $field, 5)->assertNotFound(); // a visible task, but the field is not its project's
     });
 });
+
+describe('visibility — M3 review', function () {
+    beforeEach(function () {
+        // The task also sits in a private project of the owner's, with a field of its own.
+        $this->hidden = $this->postJson(Api::url($this->ws, 'projects'), ['name' => 'Board only', 'visibility' => 'private'], Api::key())->assertCreated()->json('data');
+        $this->postJson(Api::url($this->ws, "tasks/{$this->task['id']}/projects"), ['project_id' => $this->hidden['id']], Api::key())->assertSuccessful();
+        $this->secret = $this->postJson(Api::url($this->ws, "projects/{$this->hidden['id']}/fields"), ['name' => 'Budget', 'type' => 'number'], Api::key())->assertCreated()->json('data.id');
+        setField($this, $this->secret, 1200)->assertOk();
+    });
+
+    it('answers 404 for a hidden project\'s field — setting its value, or editing it with a bad body', function () {
+        $this->actingAs(Api::user($this->t['member']));
+        $this->getJson(Api::url($this->ws, "tasks/{$this->task['id']}"))->assertOk(); // the task itself is theirs to see
+        setField($this, $this->secret, 5)->assertNotFound();
+        $this->patchJson(Api::url($this->ws, "fields/{$this->secret}"), ['name' => ''])->assertNotFound();
+        $this->postJson(Api::url($this->ws, "fields/{$this->secret}/copy"), [], Api::key())->assertNotFound();
+        expect($this->getJson(Api::url($this->ws, "tasks/{$this->task['id']}/extras"))->assertOk()->json('data.values'))->not->toHaveKey($this->secret);
+    });
+
+    it('does not show in a project the values of a task that has left it', function () {
+        $extras = fn () => $this->getJson(Api::url($this->ws, "projects/{$this->hidden['id']}/extras"))->assertOk()->json('data.values');
+        expect($extras())->toHaveKey($this->task['id']);
+        $this->deleteJson(Api::url($this->ws, "tasks/{$this->task['id']}/projects/{$this->hidden['id']}"))->assertSuccessful();
+        expect($extras())->not->toHaveKey($this->task['id']);
+    });
+});

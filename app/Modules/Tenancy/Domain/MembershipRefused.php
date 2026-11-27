@@ -45,6 +45,11 @@ final class MembershipRefused extends HttpException implements HasErrorCode
         return new self(403, 'invite_link_domain', 'This invite link is for another e-mail domain.');
     }
 
+    public static function tooManyInvitations(): self
+    {
+        return new self(429, 'invitations_limit', 'Too many invitations for now. Try again later.');
+    }
+
     public static function notConfirmed(): self
     {
         return new self(409, 'membership_not_confirmed', 'ventSSO has not confirmed the membership yet. Try again in a moment.');

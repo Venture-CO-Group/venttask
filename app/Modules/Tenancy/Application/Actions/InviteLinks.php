@@ -107,7 +107,10 @@ final class InviteLinks
             throw MembershipRefused::invitationGone();
         }
         $email = $this->accounts->email($sub);
-        if ($email === null || ($link->allowed_domain !== null && ! str_ends_with(mb_strtolower($email), '@'.$link->allowed_domain))) {
+        // Byte-wise on plain ASCII only: a look-alike letter (e.g. the Kelvin sign for "k") folds to
+        // the allowed domain under Unicode lower-casing but is another domain.
+        $domain = $email === null ? '' : substr((string) strrchr($email, '@'), 1);
+        if ($email === null || ($link->allowed_domain !== null && (preg_match('/^[\x21-\x7e]+$/', $domain) !== 1 || strtolower($domain) !== $link->allowed_domain))) {
             throw MembershipRefused::domainNotAllowed();
         }
         $already = collect($this->mirror->syncFor($sub))->contains(fn ($m): bool => $m->workspaceId === $link->workspace_id);
