@@ -104,7 +104,10 @@
     "labels_unknown": "Wähle vorhandene Labels (höchstens 20).",
     "field_type": "Wähle einen Feldtyp.",
     "field_options_count": "Ein Feld kann höchstens 50 Optionen haben.",
-    "field_value": "Dieser Wert passt nicht zum Feld."
+    "field_value": "Dieser Wert passt nicht zum Feld.",
+    "recurrence_invalid": "Diese Wiederholungsregel wird nicht unterstützt.",
+    "dependency_invalid": "Wähle Aufgaben, die du sehen kannst (höchstens 20), nicht die Aufgabe selbst.",
+    "dependency_circle": "Diese Aufgaben würden im Kreis aufeinander warten."
   },
   "shell": {
     "switcher": {

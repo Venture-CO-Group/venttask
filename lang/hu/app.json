@@ -104,7 +104,10 @@
     "labels_unknown": "Létező címkéket válassz (legfeljebb 20-at).",
     "field_type": "Válassz mezőtípust.",
     "field_options_count": "Egy mezőnek legfeljebb 50 opciója lehet.",
-    "field_value": "Ez az érték nem illik a mezőhöz."
+    "field_value": "Ez az érték nem illik a mezőhöz.",
+    "recurrence_invalid": "Ez az ismétlődési szabály nem támogatott.",
+    "dependency_invalid": "Általad látható feladatokat válassz (legfeljebb 20-at), ne magát a feladatot.",
+    "dependency_circle": "Ezek a feladatok körben várnának egymásra."
   },
   "shell": {
     "switcher": {

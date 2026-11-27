@@ -10,7 +10,10 @@ use App\Modules\Platform\Domain\VersionConflict;
 use App\Modules\Tasks\Application\Queries\TaskAccess;
 use App\Modules\Tasks\Application\Queries\TaskView;
 use App\Modules\Tasks\Domain\Models\Task;
+use App\Modules\Tasks\Domain\Recurrence;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 
 /** Changes a task's fields with If-Match (rule 7): a stale version gets 409 with the current task. */
 final class UpdateTask
@@ -21,6 +24,7 @@ final class UpdateTask
         private readonly TaskWrites $writes,
         private readonly TaskView $view,
         private readonly CreateTask $create,
+        private readonly SpawnNextOccurrence $recur,
     ) {}
 
     /** @param  array<string, mixed>  $changes  validated UpdateTaskRequest */
@@ -60,9 +64,14 @@ final class UpdateTask
             if (array_key_exists('due_at', $changes) && $changes['due_at'] !== null) {
                 $task->due_on = null;
             }
+            $completedNow = false;
+            if (array_key_exists('recurrence', $changes)) {
+                $task->recurrence = $this->recurrenceOf($task, $changes['recurrence']);
+            }
             if (array_key_exists('completed', $changes)) {
                 $done = (bool) $changes['completed'];
                 if ($done && $task->completed_at === null) {
+                    $completedNow = true;
                     $task->completed_at = now();
                     $task->completed_by = $context->sub;
                 } elseif (! $done) {
@@ -83,8 +92,28 @@ final class UpdateTask
                 $afterLine['description'] = true;
             }
             $this->writes->record($context, 'updated', $task->id, $beforeLine, $afterLine);
+            if ($completedNow) {
+                $this->recur->handle($context, $task); // spec 8.4: the next instance, once per occurrence
+            }
 
             return $task;
         });
+    }
+
+    /** The rule in its canonical form, or null ("does not repeat"); only a top-level task repeats. */
+    private function recurrenceOf(Task $task, mixed $rule): ?string
+    {
+        if ($rule === null || $rule === '') {
+            return null;
+        }
+        try {
+            if (! is_string($rule) || $task->parent_id !== null) {
+                throw new InvalidArgumentException;
+            }
+
+            return Recurrence::parse($rule)->toString();
+        } catch (InvalidArgumentException) {
+            throw ValidationException::withMessages(['recurrence' => 'errors.recurrence_invalid']);
+        }
     }
 }

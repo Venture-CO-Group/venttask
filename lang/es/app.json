@@ -104,7 +104,10 @@
     "labels_unknown": "Elige etiquetas existentes (20 como máximo).",
     "field_type": "Elige un tipo de campo.",
     "field_options_count": "Un campo puede tener 50 opciones como máximo.",
-    "field_value": "Este valor no encaja con el campo."
+    "field_value": "Este valor no encaja con el campo.",
+    "recurrence_invalid": "Esta regla de repetición no es compatible.",
+    "dependency_invalid": "Elige tareas que puedas ver (20 como máximo), no la propia tarea.",
+    "dependency_circle": "Estas tareas se esperarían unas a otras en círculo."
   },
   "shell": {
     "switcher": {

@@ -22,6 +22,7 @@ final class TaskView
         private readonly ProjectNames $names,
         private readonly CommentCounts $comments,
         private readonly FileCounts $files,
+        private readonly BlockedTasks $blocked,
     ) {}
 
     /**
@@ -58,6 +59,7 @@ final class TaskView
             'subtasks' => ['total' => (int) ($counts->total ?? 0), 'done' => (int) ($counts->done ?? 0)],
             'comments' => $this->comments->forTasks([$task->id])[$task->id] ?? 0,
             'files' => $this->files->forTasks([$task->id])[$task->id] ?? 0,
+            'blocked' => isset($this->blocked->among([$task->id])[$task->id]),
             'following' => $this->db->table('task_followers')->where('task_id', $task->id)->where('sub', $context->sub)->exists(),
             'projects' => $projects,
             // Allowlisted Tiptap JSON (RichText); the client renders it node by node, never as HTML.
@@ -80,6 +82,7 @@ final class TaskView
             'due_on' => $task->due_on?->format('Y-m-d'),
             'due_at' => $task->due_at?->utc()->toIso8601ZuluString(),
             'position' => $task->position,
+            'recurrence' => $task->recurrence,
             'completed' => $task->completed_at !== null,
             'completed_at' => $task->completed_at?->utc()->toIso8601ZuluString(),
             'completed_by' => $task->completed_by,

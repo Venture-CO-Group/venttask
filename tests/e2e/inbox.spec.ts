@@ -7,7 +7,7 @@ import { cleanUp, isoDay, LOCALES, msg, newProject, newTask, unique, useLocale, 
  * workspaces and is never told about its own actions — so the line comes from the system: the daily
  * "due today" run (notifications:due), run here as the scheduler would.
  */
-const runDue = () => execSync('docker compose exec -T app php artisan notifications:due', { stdio: 'pipe' })
+const runDue = () => execSync('docker compose exec -T app php artisan notifications:due --any-hour', { stdio: 'pipe' })
 
 for (const locale of LOCALES) {
   const l = locale as Locale
