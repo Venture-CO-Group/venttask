@@ -1,0 +1,210 @@
+<script setup lang="ts">
+import { onBeforeUnmount, watch } from 'vue'
+import { Editor, EditorContent, VueRenderer } from '@tiptap/vue-3'
+import StarterKit from '@tiptap/starter-kit'
+import Mention from '@tiptap/extension-mention'
+import { TaskItem, TaskList } from '@tiptap/extension-list'
+import { Placeholder } from '@tiptap/extensions'
+import { VtIcon } from '@venture-co-group/ui'
+import { useI18n } from '@/i18n'
+import MentionList, { type MentionCandidate } from './MentionList.vue'
+import { safeHref, type RichDoc } from './types'
+
+/**
+ * Formatted text (spec 8.1, 8.2): bold, italic, strike, lists, checklist, link, code, quote and
+ * @mention — exactly the allowlist the server keeps (RichText). It edits Tiptap JSON; nothing is
+ * read or written as HTML here. ⌘/Ctrl+Enter submits.
+ */
+const props = defineProps<{
+  modelValue: RichDoc | null
+  people: MentionCandidate[]
+  placeholder: string
+  label: string
+  autofocus?: boolean
+  compact?: boolean
+}>()
+const emit = defineEmits<{ 'update:modelValue': [doc: RichDoc]; submit: []; blur: [] }>()
+const { t } = useI18n()
+
+const empty = (): RichDoc => ({ type: 'doc', content: [{ type: 'paragraph' }] })
+
+const editor = new Editor({
+  content: props.modelValue ?? empty(),
+  autofocus: props.autofocus ? 'end' : false,
+  editorProps: {
+    attributes: { class: 'rte__area', role: 'textbox', 'aria-multiline': 'true', 'aria-label': props.label },
+    handleKeyDown: (_view, event) => {
+      if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+        emit('submit')
+        return true
+      }
+      return false
+    },
+  },
+  extensions: [
+    StarterKit.configure({
+      heading: false,
+      horizontalRule: false,
+      underline: false,
+      link: { openOnClick: false, autolink: true, isAllowedUri: (url) => safeHref(url) !== null, HTMLAttributes: { rel: 'noopener noreferrer nofollow ugc', target: '_blank' } },
+    }),
+    TaskList,
+    TaskItem.configure({ nested: true }),
+    Placeholder.configure({ placeholder: props.placeholder }),
+    Mention.configure({
+      HTMLAttributes: { class: 'rte__mention' },
+      renderText: ({ node }) => `@${node.attrs.label ?? ''}`,
+      suggestion: {
+        items: ({ query }) => {
+          const q = query.toLocaleLowerCase()
+          return props.people.filter((p) => p.label.toLocaleLowerCase().includes(q)).slice(0, 8)
+        },
+        render: () => {
+          let list: VueRenderer | null = null
+          const place = (rect: (() => DOMRect | null) | null | undefined) => {
+            const box = rect?.()
+            const el = list?.element as HTMLElement | undefined
+            if (!box || !el) return
+            Object.assign(el.style, { position: 'fixed', left: `${box.left}px`, top: `${box.bottom + 4}px`, zIndex: 'calc(var(--vt-z-modal) + 1)' })
+          }
+          return {
+            onStart: (props) => {
+              list = new VueRenderer(MentionList, { props, editor: props.editor })
+              if (list.element) document.body.appendChild(list.element)
+              place(props.clientRect)
+            },
+            onUpdate: (props) => {
+              list?.updateProps(props)
+              place(props.clientRect)
+            },
+            onKeyDown: ({ event }) => {
+              if (event.key === 'Escape') {
+                list?.element?.remove()
+                return true
+              }
+              return (list?.ref as { onKeyDown?: (e: KeyboardEvent) => boolean } | undefined)?.onKeyDown?.(event) ?? false
+            },
+            onExit: () => {
+              list?.element?.remove()
+              list?.destroy()
+              list = null
+            },
+          }
+        },
+      },
+    }),
+  ],
+  onUpdate: ({ editor: e }) => emit('update:modelValue', e.getJSON() as RichDoc),
+  onBlur: () => emit('blur'),
+})
+
+// A new value from outside (sent, reset, someone else's description) replaces the content.
+watch(() => props.modelValue, (doc) => {
+  if (JSON.stringify(doc ?? empty()) !== JSON.stringify(editor.getJSON())) editor.commands.setContent(doc ?? empty(), { emitUpdate: false })
+})
+onBeforeUnmount(() => editor.destroy())
+
+function link() {
+  const current = editor.getAttributes('link').href as string | undefined
+  const href = window.prompt(t('collab.editor.linkPrompt'), current ?? 'https://')
+  if (href === null) return
+  if (href === '' || !safeHref(href)) editor.chain().focus().extendMarkRange('link').unsetLink().run()
+  else editor.chain().focus().extendMarkRange('link').setLink({ href }).run()
+}
+const tools = [
+  { key: 'bold', icon: 'type', run: () => editor.chain().focus().toggleBold().run() },
+  { key: 'list', icon: 'list', run: () => editor.chain().focus().toggleBulletList().run() },
+  { key: 'checklist', icon: 'check', run: () => editor.chain().focus().toggleTaskList().run() },
+  { key: 'code', icon: 'code', run: () => editor.chain().focus().toggleCode().run() },
+  { key: 'link', icon: 'link', run: link },
+  { key: 'mention', icon: 'user', run: () => editor.chain().focus().insertContent('@').run() },
+] as const
+
+defineExpose({ focus: () => editor.commands.focus('end'), clear: () => editor.commands.setContent(empty(), { emitUpdate: true }) })
+</script>
+
+<template>
+  <div class="rte" :class="{ 'rte--compact': compact }">
+    <EditorContent :editor="editor" />
+    <div class="rte__bar">
+      <div class="rte__tools" role="toolbar" :aria-label="t('collab.editor.tools')">
+        <button v-for="tool in tools" :key="tool.key" type="button" class="rte__tool" :title="t(`collab.editor.${tool.key}`)" :aria-label="t(`collab.editor.${tool.key}`)" @mousedown.prevent @click="tool.run()">
+          <VtIcon :name="tool.icon" :size="14" />
+        </button>
+      </div>
+      <slot name="actions" />
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.rte {
+  display: grid;
+  gap: var(--vt-space-2);
+  padding: var(--vt-space-3);
+  border: 1px solid var(--vt-border);
+  border-radius: var(--vt-radius-lg);
+  background: var(--vt-surface-1);
+}
+.rte:focus-within {
+  border-color: var(--vt-accent-line);
+}
+.rte :deep(.rte__area) {
+  min-height: calc(var(--vt-space-8) * 1.5);
+  max-height: calc(var(--vt-space-14) * 4);
+  overflow-y: auto;
+  color: var(--vt-text-primary);
+  font: var(--vt-type-body-m-size) / var(--vt-type-body-m-line-height) var(--vt-font-body);
+  outline: none;
+}
+.rte--compact :deep(.rte__area) {
+  min-height: var(--vt-space-6);
+}
+.rte :deep(.rte__area p) {
+  margin: 0 0 var(--vt-space-1);
+}
+.rte :deep(.rte__area p.is-editor-empty:first-child::before) {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--vt-text-tertiary);
+  pointer-events: none;
+}
+.rte :deep(.rte__mention) {
+  color: var(--vt-accent);
+  font-weight: var(--vt-weight-medium);
+}
+.rte :deep(ul[data-type='taskList']) {
+  padding-left: 0;
+  list-style: none;
+}
+.rte :deep(ul[data-type='taskList'] li) {
+  display: flex;
+  gap: var(--vt-space-2);
+}
+.rte__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vt-space-2);
+}
+.rte__tools {
+  display: flex;
+  gap: var(--vt-space-1);
+}
+.rte__tool {
+  all: unset;
+  display: inline-grid;
+  place-items: center;
+  width: var(--vt-space-6);
+  height: var(--vt-space-6);
+  border-radius: var(--vt-radius-sm);
+  color: var(--vt-text-secondary);
+  cursor: pointer;
+}
+.rte__tool:hover,
+.rte__tool:focus-visible {
+  background: var(--vt-surface-hover);
+  color: var(--vt-text-primary);
+}
+</style>

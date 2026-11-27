@@ -63,6 +63,14 @@ final class TaskAccess
         };
     }
 
+    /** The person's role on a task by its id; null when it does not exist or is not visible to them (404). */
+    public function roleForId(WorkspaceContext $context, string $taskId): ?ProjectRole
+    {
+        $task = Task::query()->whereKey($taskId)->first();
+
+        return $task === null ? null : $this->roleFor($context, $task);
+    }
+
     /** Complete / reopen: editors, and a commenter on a task assigned to them (spec 5.2). */
     public static function canComplete(?ProjectRole $role, Task $task, WorkspaceContext $context): bool
     {

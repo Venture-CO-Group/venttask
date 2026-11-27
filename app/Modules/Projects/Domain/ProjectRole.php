@@ -24,6 +24,12 @@ enum ProjectRole: string
         return $this === self::Admin || $this === self::Editor;
     }
 
+    /** Comment, react (spec 5.2: commenters and up). */
+    public function canComment(): bool
+    {
+        return $this !== self::Viewer;
+    }
+
     public function rank(): int
     {
         return match ($this) {

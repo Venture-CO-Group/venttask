@@ -90,7 +90,8 @@
   "errors": {
     "workspace_limit_reached": "Puedes crear como máximo {max} espacios gratuitos.",
     "validation_failed": "Revisa los campos marcados.",
-    "quick_add_needs_title": "La tarea necesita un título además de la fecha, el proyecto, la persona o la prioridad."
+    "quick_add_needs_title": "La tarea necesita un título además de la fecha, el proyecto, la persona o la prioridad.",
+    "rich_text_invalid": "Este texto no se puede guardar: escribe algo y usa solo el formato del editor."
   },
   "shell": {
     "switcher": {
@@ -317,7 +318,8 @@
       "dateAt": "{date} a las {time}",
       "todayAt": "Hoy · {date} a las {time}",
       "movedTo": "Movida a {section}"
-    }
+    },
+    "commentCount": "{count, plural, one {# comentario} other {# comentarios}}"
   },
   "realtime": {
     "changed": "{name} cambió {field, select, title {el título} assignee {el responsable} due {la fecha límite} start {la fecha de inicio} priority {la prioridad} status {el estado} other {la tarea}}",
@@ -347,5 +349,87 @@
     "notSaved": "Tu cambio no se guardó: {what}.",
     "signInAgain": "Vuelve a iniciar sesión para enviar tus cambios pendientes.",
     "notYet": "Esta tarea se guarda cuando vuelvas a estar en línea."
+  },
+  "collab": {
+    "timeline": "Comentarios y actividad",
+    "tabs": {
+      "comments": "{count, plural, =0 {Comentarios} other {Comentarios · #}}",
+      "all": "Toda la actividad"
+    },
+    "older": "Ver anteriores",
+    "empty": "Aquí todavía no ha pasado nada.",
+    "emptyComments": "Aún no hay comentarios. Empieza la conversación abajo.",
+    "comment": {
+      "edit": "Editar",
+      "pin": "Fijar arriba",
+      "unpin": "Desfijar",
+      "delete": "Eliminar",
+      "pinned": "Fijado",
+      "edited": "editado",
+      "deletedText": "Este comentario se eliminó.",
+      "actions": "Acciones del comentario",
+      "editLabel": "Editar comentario",
+      "cancel": "Cancelar",
+      "save": "Guardar"
+    },
+    "reaction": {
+      "toggle": "Reacción {emoji}, {count}",
+      "add": "Añadir reacción",
+      "react": "Reaccionar con {emoji}"
+    },
+    "composer": {
+      "placeholder": "Escribe un comentario… @ para mencionar",
+      "label": "Nuevo comentario",
+      "send": "Enviar"
+    },
+    "editor": {
+      "tools": "Formato",
+      "bold": "Negrita",
+      "list": "Lista con viñetas",
+      "checklist": "Lista de control",
+      "code": "Código",
+      "link": "Enlace",
+      "mention": "Mencionar a alguien",
+      "linkPrompt": "Dirección del enlace (https://…)"
+    },
+    "mention": {
+      "label": "Personas para mencionar",
+      "people": "Personas en este espacio de trabajo",
+      "none": "Nadie con ese nombre"
+    },
+    "toast": {
+      "loadFailed": "No se pudieron cargar los comentarios.",
+      "conflict": "Este comentario se cambió en otro lugar. Ves la versión más reciente.",
+      "deleted": "Comentario eliminado"
+    },
+    "description": {
+      "label": "Descripción",
+      "placeholder": "Añade una descripción…",
+      "edit": "Editar descripción",
+      "empty": "Aún no hay descripción."
+    },
+    "activity": {
+      "created": "{name} creó esta tarea",
+      "moved": "{name} movió esta tarea",
+      "deleted": "{name} eliminó esta tarea",
+      "restored": "{name} restauró esta tarea",
+      "project_added": "{name} añadió esta tarea a un proyecto",
+      "project_removed": "{name} quitó esta tarea de un proyecto",
+      "changed": "{name} cambió esta tarea",
+      "title": "{name} la renombró a «{to}»",
+      "assigned": "{name} la asignó a {to}",
+      "unassigned": "{name} quitó el responsable",
+      "dueSet": "{name} fijó la fecha límite en {to}",
+      "dueChanged": "{name} cambió la fecha límite de {from} a {to}",
+      "dueRemoved": "{name} quitó la fecha límite",
+      "startSet": "{name} fijó la fecha de inicio en {to}",
+      "startChanged": "{name} cambió la fecha de inicio de {from} a {to}",
+      "startRemoved": "{name} quitó la fecha de inicio",
+      "priority": "{name} puso la prioridad en {to}",
+      "completed": "{name} completó esta tarea",
+      "reopened": "{name} reabrió esta tarea",
+      "description": "{name} editó la descripción"
+    },
+    "at": "{time}"
   }
 }

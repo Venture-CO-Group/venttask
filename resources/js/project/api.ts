@@ -1,4 +1,5 @@
 import { idempotencyKey, requestJson, type QueueOptions } from '@/http'
+import type { RichDoc } from '@/richtext/types'
 import type { BoardTask, Member, Priority, ProjectRole, Section, ViewPreferences } from './types'
 
 /** The /api/v1/w/{slug} calls of the list and board views. */
@@ -19,6 +20,9 @@ export interface TaskPayload {
   projects?: TaskPlacement[]
   parent_id?: string | null
   role?: string | null
+  /** Allowlisted Tiptap JSON (rendered by RichTextView, never as HTML). */
+  description?: RichDoc | null
+  comments?: number
 }
 
 export interface TaskPlacement {

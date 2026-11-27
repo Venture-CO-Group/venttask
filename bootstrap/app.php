@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Middleware\ConvertEmptyStringsToNullExceptRichText;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Modules\Localization\Http\Middleware\SetLocale;
 use App\Modules\Platform\Domain\Contracts\HasErrorCode;
@@ -13,6 +14,7 @@ use App\Modules\Tenancy\Http\Middleware\ScopeToWorkspace;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -33,6 +35,10 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->prepend(AssignRequestId::class);
+
+        // Rich text (Tiptap JSON) is kept as typed: a text node " " trimmed to "" (or null) is a broken document.
+        $middleware->trimStrings(except: ConvertEmptyStringsToNullExceptRichText::RICH_TEXT);
+        $middleware->replace(ConvertEmptyStringsToNull::class, ConvertEmptyStringsToNullExceptRichText::class);
 
         // Each entry lands right before SubstituteBindings, in this order: Idempotent claims its key
         // outside the scope transaction (its rows commit on their own), then the scopes, then

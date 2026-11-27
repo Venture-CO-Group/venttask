@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Tasks\Application\Actions;
 
+use App\Modules\Collaboration\Domain\Contracts\ActivityLog;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Platform\Domain\Contracts\Outbox;
 use App\Modules\Platform\Domain\Forbidden;
@@ -23,6 +24,7 @@ final class TaskWrites
         public readonly TaskAccess $access,
         private readonly AuditLog $audit,
         private readonly Outbox $outbox,
+        private readonly ActivityLog $activities,
     ) {}
 
     /** @return array{0: Task, 1: ProjectRole} the locked, visible task and the user's role on it */
@@ -58,6 +60,7 @@ final class TaskWrites
     public function record(WorkspaceContext $context, string $kind, string $taskId, ?array $before, ?array $after): void
     {
         $this->audit->record("task.{$kind}", $context->workspaceId, 'task', $taskId, $before, $after, $context->sub);
+        $this->activities->record($context, $taskId, $kind, $before, $after);
         // Who must hear that it left them: the project it was moved out of, the previous assignee.
         $formerProjects = array_values(array_filter([is_string($before['project_id'] ?? null) ? $before['project_id'] : null]));
         $formerSubs = array_values(array_filter([is_string($before['assignee_sub'] ?? null) ? $before['assignee_sub'] : null]));

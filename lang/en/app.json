@@ -90,7 +90,8 @@
   "errors": {
     "workspace_limit_reached": "You can create at most {max} free workspaces.",
     "validation_failed": "Please check the highlighted fields.",
-    "quick_add_needs_title": "Give the task a title besides its date, project, person or priority."
+    "quick_add_needs_title": "Give the task a title besides its date, project, person or priority.",
+    "rich_text_invalid": "This text could not be saved: write something, and use only the formatting the editor offers."
   },
   "shell": {
     "switcher": {
@@ -317,7 +318,8 @@
       "dateAt": "{date} at {time}",
       "todayAt": "Today · {date} at {time}",
       "movedTo": "Moved to {section}"
-    }
+    },
+    "commentCount": "{count, plural, one {# comment} other {# comments}}"
   },
   "realtime": {
     "changed": "{name} changed {field, select, title {the title} assignee {the assignee} due {the due date} start {the start date} priority {the priority} status {the status} other {the task}}",
@@ -347,5 +349,87 @@
     "notSaved": "Your change was not saved: {what}.",
     "signInAgain": "Sign in again to send your waiting changes.",
     "notYet": "This task is saved once you are back online."
+  },
+  "collab": {
+    "timeline": "Comments and activity",
+    "tabs": {
+      "comments": "{count, plural, =0 {Comments} other {Comments · #}}",
+      "all": "All activity"
+    },
+    "older": "Show earlier",
+    "empty": "Nothing has happened here yet.",
+    "emptyComments": "No comments yet. Start the conversation below.",
+    "comment": {
+      "edit": "Edit",
+      "pin": "Pin to top",
+      "unpin": "Unpin",
+      "delete": "Delete",
+      "pinned": "Pinned",
+      "edited": "edited",
+      "deletedText": "This comment was deleted.",
+      "actions": "Comment actions",
+      "editLabel": "Edit comment",
+      "cancel": "Cancel",
+      "save": "Save"
+    },
+    "reaction": {
+      "toggle": "Reaction {emoji}, {count}",
+      "add": "Add reaction",
+      "react": "React with {emoji}"
+    },
+    "composer": {
+      "placeholder": "Write a comment… @ to mention someone",
+      "label": "New comment",
+      "send": "Send"
+    },
+    "editor": {
+      "tools": "Formatting",
+      "bold": "Bold",
+      "list": "Bulleted list",
+      "checklist": "Checklist",
+      "code": "Code",
+      "link": "Link",
+      "mention": "Mention someone",
+      "linkPrompt": "Link address (https://…)"
+    },
+    "mention": {
+      "label": "People to mention",
+      "people": "People in this workspace",
+      "none": "Nobody by that name"
+    },
+    "toast": {
+      "loadFailed": "Could not load the comments.",
+      "conflict": "This comment was changed elsewhere. You see the latest version.",
+      "deleted": "Comment deleted"
+    },
+    "description": {
+      "label": "Description",
+      "placeholder": "Add a description…",
+      "edit": "Edit description",
+      "empty": "No description yet."
+    },
+    "activity": {
+      "created": "{name} created this task",
+      "moved": "{name} moved this task",
+      "deleted": "{name} deleted this task",
+      "restored": "{name} restored this task",
+      "project_added": "{name} added this task to a project",
+      "project_removed": "{name} removed this task from a project",
+      "changed": "{name} changed this task",
+      "title": "{name} renamed this to “{to}”",
+      "assigned": "{name} assigned this to {to}",
+      "unassigned": "{name} removed the assignee",
+      "dueSet": "{name} set the due date to {to}",
+      "dueChanged": "{name} changed the due date from {from} to {to}",
+      "dueRemoved": "{name} removed the due date",
+      "startSet": "{name} set the start date to {to}",
+      "startChanged": "{name} changed the start date from {from} to {to}",
+      "startRemoved": "{name} removed the start date",
+      "priority": "{name} set the priority to {to}",
+      "completed": "{name} completed this task",
+      "reopened": "{name} reopened this task",
+      "description": "{name} edited the description"
+    },
+    "at": "{time}"
   }
 }

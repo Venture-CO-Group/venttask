@@ -226,6 +226,10 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
                 <VtIcon name="branch" :size="12" /><span aria-hidden="true">{{ row.task.subtasks.done }}/{{ row.task.subtasks.total }}</span>
                 <span class="sr">{{ t('project.subtasks', { done: row.task.subtasks.done, total: row.task.subtasks.total }) }}</span>
               </span>
+              <span v-if="(row.task.comments ?? 0) > 0" class="row__sub" :title="t('project.commentCount', { count: row.task.comments ?? 0 })">
+                <VtIcon name="message" :size="12" /><span aria-hidden="true">{{ row.task.comments }}</span>
+                <span class="sr">{{ t('project.commentCount', { count: row.task.comments ?? 0 }) }}</span>
+              </span>
             </span>
             <span class="list__due" role="gridcell">
               <DueCell :task="row.task" :today="today" :locale="locale" :week-start="weekStart" :time-zone="timeZone" :disabled="!canEdit" @change="(iso) => emit('update', row.task.id, { due_on: iso })" />

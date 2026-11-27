@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tasks\Http\Controllers;
 
 use App\Modules\Platform\Domain\IfMatchRequired;
+use App\Modules\Platform\Domain\InvalidRichText;
 use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Tasks\Application\Actions\BulkTasks;
 use App\Modules\Tasks\Application\Actions\CreateTask;
@@ -61,8 +62,11 @@ final class TaskController
     public function update(TaskRequest $request, string $slug, string $task, WorkspaceContext $context, UpdateTask $update): JsonResponse
     {
         $version = IfMatchRequired::versionFrom($request->header('If-Match'));
-
-        return $this->respond($context, $update->handle($context, $task, $version, $request->taskData()));
+        try {
+            return $this->respond($context, $update->handle($context, $task, $version, $request->taskData()));
+        } catch (InvalidRichText $e) {
+            throw $e->toValidation('description');
+        }
     }
 
     public function destroy(string $slug, string $task, WorkspaceContext $context, DeleteTask $delete): JsonResponse

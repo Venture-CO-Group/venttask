@@ -9,6 +9,10 @@ import { shortDate, utcToZoned } from './dates'
 import { useTaskDetail } from './useTaskDetail'
 import type { ProjectApi, TaskPayload } from './api'
 import type { Member, Priority, Section } from './types'
+import TaskTimeline from '@/collab/TaskTimeline.vue'
+import RichTextEditor from '@/richtext/RichTextEditor.vue'
+import RichTextView from '@/richtext/RichTextView.vue'
+import { hasContent, type RichDoc } from '@/richtext/types'
 
 /**
  * Task detail panel (Figma 114:3248, UI/UX 5.6, spec 8.2): 620 px from the right; the view behind
@@ -30,6 +34,8 @@ const props = defineProps<{
   timeZone?: string
   /** Others looking at this task right now (presence). */
   viewers?: { sub: string; name: string }[]
+  /** The workspace (comments live under it). */
+  slug: string
 }>()
 const emit = defineEmits<{ close: []; open: [id: string]; changed: [task: TaskPayload]; reload: [] }>()
 const { t } = useI18n()
@@ -90,6 +96,27 @@ function onKeydown(event: KeyboardEvent) {
 // ---- derived ----------------------------------------------------------------------------------
 const canEdit = computed(() => task.value?.role === 'admin' || task.value?.role === 'editor')
 const canComplete = computed(() => canEdit.value || (task.value?.role === 'commenter' && task.value.assignee_sub === props.me))
+const canComment = computed(() => task.value?.role === 'admin' || task.value?.role === 'editor' || task.value?.role === 'commenter')
+
+// ---- description (spec 8.1): allowlisted Tiptap JSON, saved when leaving the editor ------------------
+const people = computed(() => props.members.map((m) => ({ id: m.sub, label: m.name })))
+const describing = ref(false)
+const description = ref<RichDoc | null>(null)
+function editDescription() {
+  description.value = (task.value?.description as RichDoc | null | undefined) ?? null
+  describing.value = true
+}
+function saveDescription() {
+  describing.value = false
+  const next = description.value && hasContent(description.value) ? description.value : null
+  if (JSON.stringify(next) === JSON.stringify(task.value?.description ?? null)) return
+  void detail.update({ description: next })
+}
+const timeline = ref<InstanceType<typeof TaskTimeline>>()
+// A saved change of the task (mine or a re-read of theirs) is a new line of its timeline.
+watch(() => task.value?.version, (now, before) => {
+  if (now && before && now > before) void timeline.value?.reload()
+})
 const inThisProject = computed(() => !task.value?.parent_id && (task.value?.projects ?? []).some((p) => p.project_id === props.projectId))
 const here = computed(() => task.value?.projects?.find((p) => p.project_id === props.projectId) ?? task.value?.projects?.[0] ?? null)
 const assignee = computed(() => props.members.find((m) => m.sub === task.value?.assignee_sub) ?? null)
@@ -125,8 +152,10 @@ watch(() => task.value?.title, (v) => {
 }, { immediate: true })
 
 /** A realtime change of this task or one of its subtasks (ADR-0012). */
-function remote(change: { id: string; actor: string }) {
+function remote(change: { id: string; actor: string; change?: string }) {
   if (change.id !== props.taskId && !detail.subtasks.value.some((s) => s.id === change.id)) return
+  // The conversation changed: the timeline reads itself again (the task's fields did not move).
+  if ((change as { change?: string }).change?.startsWith('comment_')) return void timeline.value?.reload()
   // No actor: my own waiting changes were just sent (offline sync) — read it again, quietly.
   if (!change.actor) return void detail.open(props.taskId)
   const name = props.members.find((m) => m.sub === change.actor)?.name ?? t('realtime.someone')
@@ -280,6 +309,17 @@ function addSubtask() {
         </dd>
       </dl>
 
+      <section class="desc" :aria-label="t('collab.description.label')">
+        <h3 class="desc__head">{{ t('collab.description.label') }}</h3>
+        <RichTextEditor v-if="describing" v-model="description" :people="people" :placeholder="t('collab.description.placeholder')" :label="t('collab.description.label')" autofocus @blur="saveDescription" @submit="saveDescription" />
+        <button v-else-if="canEdit" type="button" class="desc__view" :aria-label="t('collab.description.edit')" @click="editDescription">
+          <RichTextView v-if="task.description" :doc="(task.description as RichDoc)" />
+          <span v-else class="desc__empty">{{ t('collab.description.placeholder') }}</span>
+        </button>
+        <RichTextView v-else-if="task.description" :doc="(task.description as RichDoc)" />
+        <p v-else class="desc__empty">{{ t('collab.description.empty') }}</p>
+      </section>
+
       <section class="subtasks" :aria-label="t('project.panel.subtasks')">
         <h3 class="subtasks__head">
           {{ t('project.panel.subtasks') }}
@@ -299,11 +339,38 @@ function addSubtask() {
           <input v-model="newSubtask" maxlength="500" :placeholder="t('project.panel.addSubtask')" :aria-label="t('project.panel.addSubtask')" @keydown.enter.prevent="addSubtask" />
         </label>
       </section>
+
+      <TaskTimeline ref="timeline" :slug="slug" :task-id="task.id" :me="me" :people="people" :can-comment="canComment" :locale="locale" :time-zone="timeZone" />
     </div>
   </aside>
 </template>
 
 <style scoped>
+.desc {
+  display: grid;
+  gap: var(--vt-space-2);
+}
+.desc__head {
+  margin: 0;
+  color: var(--vt-text-tertiary);
+  font-size: var(--vt-type-overline-size);
+  text-transform: uppercase;
+}
+.desc__view {
+  all: unset;
+  display: block;
+  padding: var(--vt-space-2);
+  border-radius: var(--vt-radius-md);
+  cursor: text;
+}
+.desc__view:hover,
+.desc__view:focus-visible {
+  background: var(--vt-surface-hover);
+}
+.desc__empty {
+  margin: 0;
+  color: var(--vt-text-tertiary);
+}
 .panel__viewers {
   display: inline-flex;
   gap: var(--vt-space-1);
