@@ -17,7 +17,7 @@
         "laravel/tinker": "^2.10.1",
         "league/flysystem-aws-s3-v3": "^3.35",
         "meilisearch/meilisearch-php": "^1.17",
-        "venture/crypto-core": "^0.1",
+        "venture/crypto-core": "^0.2.1",
         "venture/socialite-ventsso": "^0.1.0"
     },
     "require-dev": {

@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Modules\Files\Infrastructure\VentSec;
 
+use App\Modules\Platform\Domain\Contracts\Signatures;
 use InvalidArgumentException;
 use stdClass;
 use Throwable;
 
 /**
- * Checks the Ed25519 signature ventSec puts on a scan verdict (libsodium; no crypto of our own).
+ * Checks the Ed25519 signature ventSec puts on a scan verdict — through @venture/crypto-core
+ * (Signatures; strict verification), no crypto of our own.
  * The signed message is the prefix plus the JCS form of the signed fields only — transport fields
  * (cached, stale, declared_ext…) are not part of it. Ported from ventMail; vectors in
  * tests/Fixtures/ventsec/scan-verdict.json come from ventSec's generator, not from this code.
@@ -17,6 +19,12 @@ use Throwable;
 final class VerdictVerifier
 {
     private const PREFIX = "ventsec.scan-verdict.v1\n";
+
+    private const PUBLIC_KEY_BYTES = 32;
+
+    private const SIGNATURE_BYTES = 64;
+
+    public function __construct(private readonly Signatures $signatures) {}
 
     /** All required except `ref`, which is left out of the signature when null or missing. */
     public const SIGNED_FIELDS = [
@@ -27,7 +35,7 @@ final class VerdictVerifier
     /** @param  stdClass  $response  the body as `json_decode(…, false)` gives it */
     public function verify(stdClass $response, string $publicKey): bool
     {
-        if (strlen($publicKey) !== SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES) {
+        if (strlen($publicKey) !== self::PUBLIC_KEY_BYTES) {
             return false;
         }
         $signature = $response->signature ?? null;
@@ -35,12 +43,12 @@ final class VerdictVerifier
             return false;
         }
         $raw = base64_decode(strtr($signature, '-_', '+/').'==', true);
-        if ($raw === false || strlen($raw) !== SODIUM_CRYPTO_SIGN_BYTES) {
+        if ($raw === false || strlen($raw) !== self::SIGNATURE_BYTES) {
             return false;
         }
 
         try {
-            return sodium_crypto_sign_verify_detached($raw, self::PREFIX.Jcs::canonicalize($this->signedPayload($response)), $publicKey);
+            return $this->signatures->verifyEd25519($publicKey, self::PREFIX.Jcs::canonicalize($this->signedPayload($response)), $raw);
         } catch (Throwable) {
             return false;
         }

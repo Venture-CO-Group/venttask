@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "46d673a79e467524adafe41ba42d38c4",
+    "content-hash": "f45ebe0903f487d7b50757cd28f42e1d",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -8454,16 +8454,16 @@
         },
         {
             "name": "venture/crypto-core",
-            "version": "v0.1.0",
+            "version": "v0.2.1",
             "source": {
                 "type": "git",
                 "url": "git@github.com:Venture-CO-Group/venture-crypto-core.git",
-                "reference": "72842c39aeb4b3925b822e9e4992dbc393f526fb"
+                "reference": "8c1c78f28e0182e2bc40fdb37928cfcfc2365b56"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Venture-CO-Group/venture-crypto-core/zipball/72842c39aeb4b3925b822e9e4992dbc393f526fb",
-                "reference": "72842c39aeb4b3925b822e9e4992dbc393f526fb",
+                "url": "https://api.github.com/repos/Venture-CO-Group/venture-crypto-core/zipball/8c1c78f28e0182e2bc40fdb37928cfcfc2365b56",
+                "reference": "8c1c78f28e0182e2bc40fdb37928cfcfc2365b56",
                 "shasum": ""
             },
             "require": {
@@ -8481,10 +8481,10 @@
             ],
             "description": "PHP-FFI binding of venture-crypto-core: XChaCha20-Poly1305 AEAD, HKDF-SHA256, Argon2id, key wrapping. The shared library is a release asset (see the README).",
             "support": {
-                "source": "https://github.com/Venture-CO-Group/venture-crypto-core/tree/v0.1.0",
+                "source": "https://github.com/Venture-CO-Group/venture-crypto-core/tree/v0.2.1",
                 "issues": "https://github.com/Venture-CO-Group/venture-crypto-core/issues"
             },
-            "time": "2026-10-09T23:26:03+00:00"
+            "time": "2026-11-28T23:03:53+00:00"
         },
         {
             "name": "venture/socialite-ventsso",
