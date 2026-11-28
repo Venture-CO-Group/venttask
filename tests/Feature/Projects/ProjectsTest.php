@@ -201,3 +201,11 @@ describe('sections — M1.1', function () {
         expect($this->getJson(Api::url($this->ws, "projects/{$project['id']}/tasks"))->json('sections'))->toEqual($sections);
     });
 });
+
+it('lists the workspace\'s projects on their own page — the phone\'s Projects tab (Figma 122:11519)', function () {
+    $t = Api::team();
+    $this->actingAs(Api::user($t['member']));
+    $this->get("/w/{$t['ws']['slug']}/projects")
+        ->assertOk()
+        ->assertInertia(fn ($p) => $p->component('Project/Index')->where('workspace.slug', $t['ws']['slug'])->has('shell.projects'));
+});

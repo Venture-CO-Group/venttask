@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Platform\Http\Controllers\IntegrationStatusController;
+use App\Modules\Platform\Http\Controllers\OfflinePageController;
 use App\Modules\Platform\Http\Controllers\UndoController;
 use App\Modules\Platform\Http\Middleware\RequireOpsToken;
 use Illuminate\Support\Facades\Route;
@@ -16,3 +17,8 @@ Route::post('/api/v1/undo/{token}', UndoController::class)
     ->where('token', '[A-Za-z0-9_-]{43}')
     ->middleware(['web', 'auth', 'throttle:60,1,undo', 'workspace.personal'])
     ->name('platform.undo');
+
+// M5.4: the installable app's offline page (cached by public/sw.js). No session data in it.
+Route::get('/offline', OfflinePageController::class)
+    ->middleware(['web', 'throttle:60,1'])
+    ->name('platform.offline');

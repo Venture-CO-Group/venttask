@@ -379,6 +379,10 @@
       "blocked": "Waiting on another task",
       "loadFailed": "Could not load the tasks.",
       "refused": "These tasks would wait on each other in a circle."
+    },
+    "board": {
+      "position": "{name} · {n} of {total}",
+      "touchHint": "Long-press a card to drag it · hold it at the edge of the screen to change column"
     }
   },
   "realtime": {
@@ -1496,6 +1500,11 @@
       "kicker": "{status} · Temporarily unavailable",
       "title": "We will be right back",
       "body": "A service ventTask relies on is not responding. You stay signed in; try again shortly."
+    },
+    "offline": {
+      "kicker": "Offline",
+      "title": "You are offline",
+      "body": "ventTask needs a connection to show this page. What you changed is saved on this device and sent once you are back online."
     }
   },
   "states": {
@@ -1509,5 +1518,13 @@
       "title": "A new version of ventTask is ready",
       "body": "Reload when it suits you — nothing is lost."
     }
+  },
+  "projectsPage": {
+    "new": "New project",
+    "empty": "No projects here yet.",
+    "name": "Project name",
+    "cancel": "Cancel",
+    "create": "Create project",
+    "createFailed": "The project could not be created. Try again."
   }
 }

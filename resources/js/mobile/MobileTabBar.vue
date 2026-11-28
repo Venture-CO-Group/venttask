@@ -1,49 +1,39 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3'
-import { VtIcon } from '@venture-co-group/ui'
+import { VtIcon, type VtIconName } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 
 /**
  * Mobile tab bar (< 768 px, UI/UX plan §4, Figma 122:11405): My Day · Projects · + · Inbox · Me.
- * "Me" opens the workspace switcher as a sheet. A feature that has not shipped yet keeps its place
- * but is not a link (aria-disabled), so the bar never leads to a dead page.
+ * + opens quick add as a bottom sheet; Me opens the workspace switcher as a sheet.
  */
-const props = defineProps<{ slug: string; active?: string }>()
-const emit = defineEmits<{ me: [] }>()
+const props = defineProps<{ slug: string; active?: string; unread?: number }>()
+const emit = defineEmits<{ me: []; add: [] }>()
 const { t } = useI18n()
 
-const tabs = [
+const links: { key: string; icon: VtIconName; label: string; href: () => string }[] = [
   { key: 'myDay', icon: 'home', label: 'nav.myDay', href: () => `/w/${props.slug}` },
-  { key: 'projects', icon: 'folder', label: 'nav.projects', href: () => null },
-  { key: 'newTask', icon: 'plus', label: 'shell.newTask', href: () => null, primary: true },
-  { key: 'inbox', icon: 'inbox', label: 'nav.inbox', href: () => `/w/${props.slug}/inbox` },
-] as const
+  { key: 'projects', icon: 'folder', label: 'nav.projects', href: () => `/w/${props.slug}/projects` },
+]
 </script>
 
 <template>
   <nav class="tabbar" :aria-label="t('shell.nav.tabs')">
-    <template v-for="tab in tabs" :key="tab.key">
-      <Link
-        v-if="tab.href()"
-        :href="tab.href()!"
-        class="tabbar__tab"
-        :aria-current="active === tab.key ? 'page' : undefined"
-      >
-        <VtIcon :name="tab.icon" :size="20" />
-        <span class="tabbar__label">{{ t(tab.label) }}</span>
-      </Link>
-      <span
-        v-else
-        class="tabbar__tab is-unavailable"
-        :class="{ 'tabbar__tab--primary': 'primary' in tab }"
-        role="link"
-        aria-disabled="true"
-        :title="t('shell.nav.notYet')"
-      >
-        <VtIcon :name="tab.icon" :size="20" />
-        <span class="tabbar__label">{{ t(tab.label) }}</span>
+    <Link v-for="tab in links" :key="tab.key" :href="tab.href()" class="tabbar__tab" :aria-current="active === tab.key ? 'page' : undefined">
+      <VtIcon :name="tab.icon" :size="20" />
+      <span class="tabbar__label">{{ t(tab.label) }}</span>
+    </Link>
+    <button type="button" class="tabbar__tab tabbar__tab--primary" data-testid="tab-add" aria-keyshortcuts="Q" @click="emit('add')">
+      <span class="tabbar__fab"><VtIcon name="plus" :size="22" /></span>
+      <span class="tabbar__sr">{{ t('shell.newTask') }}</span>
+    </button>
+    <Link :href="`/w/${slug}/inbox`" class="tabbar__tab" :aria-current="active === 'inbox' ? 'page' : undefined">
+      <span class="tabbar__icon">
+        <VtIcon name="inbox" :size="20" />
+        <span v-if="(unread ?? 0) > 0" class="tabbar__badge" :aria-label="t('inbox.unreadCount', { count: unread ?? 0 })">{{ (unread ?? 0) > 99 ? '99+' : unread }}</span>
       </span>
-    </template>
+      <span class="tabbar__label">{{ t('nav.inbox') }}</span>
+    </Link>
     <button type="button" class="tabbar__tab" @click="emit('me')">
       <VtIcon name="user" :size="20" />
       <span class="tabbar__label">{{ t('shell.me') }}</span>
@@ -55,6 +45,7 @@ const tabs = [
 .tabbar {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
+  align-items: center;
   padding: var(--vt-space-2) var(--vt-space-2) calc(var(--vt-space-2) + env(safe-area-inset-bottom));
   border-top: 1px solid var(--vt-border-subtle);
   background: var(--vt-bg-raised);
@@ -78,20 +69,42 @@ const tabs = [
   outline: 2px solid var(--vt-accent);
   outline-offset: 2px;
 }
-.tabbar__tab.is-unavailable {
-  color: var(--vt-text-tertiary);
-  cursor: default;
-}
-.tabbar__tab--primary :deep(svg) {
-  padding: var(--vt-space-1);
+.tabbar__fab {
+  display: inline-grid;
+  place-items: center;
+  width: var(--vt-space-12);
+  height: var(--vt-space-12);
   border-radius: var(--vt-radius-full);
-  background: var(--vt-surface-3);
+  background: var(--vt-accent);
+  color: var(--vt-text-on-accent);
+}
+.tabbar__icon {
+  position: relative;
+  display: inline-grid;
+}
+.tabbar__badge {
+  position: absolute;
+  top: calc(var(--vt-space-1) * -1);
+  left: 60%;
+  padding: 0 var(--vt-space-1);
+  border-radius: var(--vt-radius-full);
+  background: var(--vt-accent);
+  color: var(--vt-text-on-accent);
+  font: var(--vt-type-caption);
 }
 .tabbar__label {
   max-width: 100%;
   overflow: hidden;
   font: var(--vt-type-caption);
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tabbar__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
   white-space: nowrap;
 }
 </style>

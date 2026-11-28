@@ -379,6 +379,10 @@
       "blocked": "Espera a otra tarea",
       "loadFailed": "No se pudieron cargar las tareas.",
       "refused": "Estas tareas se esperarían unas a otras en círculo."
+    },
+    "board": {
+      "position": "{name} · {n} de {total}",
+      "touchHint": "Mantén pulsada una tarjeta para arrastrarla · en el borde de la pantalla cambia de columna"
     }
   },
   "realtime": {
@@ -1496,6 +1500,11 @@
       "kicker": "{status} · No disponible por ahora",
       "title": "Volvemos enseguida",
       "body": "Un servicio del que depende ventTask no responde. Sigues con la sesión iniciada; inténtalo de nuevo en breve."
+    },
+    "offline": {
+      "kicker": "Sin conexión",
+      "title": "No tienes conexión",
+      "body": "ventTask necesita conexión para mostrar esta página. Tus cambios se guardan en este dispositivo y se enviarán cuando vuelvas a estar en línea."
     }
   },
   "states": {
@@ -1509,5 +1518,13 @@
       "title": "Hay una versión nueva de ventTask",
       "body": "Recarga cuando te venga bien: no se pierde nada."
     }
+  },
+  "projectsPage": {
+    "new": "Nuevo proyecto",
+    "empty": "Aún no hay proyectos.",
+    "name": "Nombre del proyecto",
+    "cancel": "Cancelar",
+    "create": "Crear proyecto",
+    "createFailed": "No se pudo crear el proyecto. Inténtalo de nuevo."
   }
 }

@@ -169,12 +169,40 @@ describe('AppShell (Figma 112:736)', () => {
     const tabs = w.get('.shell__tabbar')
     expect(tabs.findAll('.tabbar__tab')).toHaveLength(5)
     expect(tabs.get('a[href="/w/alpha"]').attributes('aria-current')).toBe('page')
-    await tabs.get('button.tabbar__tab').trigger('click')
+    await tabs.findAll('button.tabbar__tab').at(-1)!.trigger('click') // Me
     await nextTick()
     await nextTick()
     const sheet = document.querySelector('[role="dialog"][aria-modal="true"]')
     expect(sheet?.getAttribute('data-side')).toBe('bottom')
     expect(sheet?.querySelectorAll('[data-switcher-item]')).toHaveLength(3)
+  })
+
+  it('leads every phone tab somewhere: Projects to its page, + to quick add in a bottom sheet (Figma 122:11990)', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: { title: '', tokens: [] } }), { status: 200 })))
+    setViewport(390)
+    shell.value = { ...shell.value!, unread: { A: 3 } }
+    const w = render()
+    const tabs = w.get('.shell__tabbar')
+    expect(tabs.find('[aria-disabled="true"]').exists()).toBe(false)
+    expect(tabs.get('a[href="/w/alpha/projects"]').text()).toContain('Projects')
+    expect(tabs.get('a[href="/w/alpha/inbox"]').text()).toContain('3')
+    await tabs.get('[data-testid="tab-add"]').trigger('click')
+    await nextTick()
+    await nextTick()
+    const sheet = document.querySelector('[role="dialog"][aria-modal="true"]')
+    expect(sheet?.getAttribute('data-side')).toBe('bottom')
+    expect(sheet?.querySelector('.quick__input')).not.toBeNull()
+    vi.unstubAllGlobals()
+  })
+
+  it('marks Projects as the current tab inside a project', () => {
+    setViewport(390)
+    const w = mount(AppShell, {
+      attachTo: document.body,
+      props: { workspace: alpha, title: 'Launch', activeProject: 'P1' },
+      global: { provide: { [I18N_KEY as symbol]: createI18n('en') } },
+    })
+    expect(w.get('.shell__tabbar a[href="/w/alpha/projects"]').attributes('aria-current')).toBe('page')
   })
 
   it('opens the same sheet from the workspace mark in the phone topbar', async () => {

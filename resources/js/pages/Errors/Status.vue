@@ -8,10 +8,11 @@ import { useI18n } from '@/i18n'
  * M5.5 (Figma 121:10462): a page that cannot be shown says why, in the reader's language, and
  * offers the way on. Another workspace's resource is always "not found", never "forbidden".
  */
-const props = defineProps<{ status: 403 | 404 | 500 | 503; reference?: string | null }>()
+// status 0: no network (M5.4) — the service worker's offline page.
+const props = defineProps<{ status: 0 | 403 | 404 | 500 | 503; reference?: string | null }>()
 const { t } = useI18n()
-const kind = computed(() => ({ 403: 'forbidden', 404: 'notFound', 500: 'broken', 503: 'unavailable' })[props.status] ?? 'broken')
-const icon = computed<VtIconName>(() => ({ forbidden: 'lock', notFound: 'search', broken: 'alert', unavailable: 'key' } as Record<string, VtIconName>)[kind.value] ?? 'alert')
+const kind = computed(() => ({ 0: 'offline', 403: 'forbidden', 404: 'notFound', 500: 'broken', 503: 'unavailable' })[props.status] ?? 'broken')
+const icon = computed<VtIconName>(() => ({ forbidden: 'lock', notFound: 'search', broken: 'alert', unavailable: 'key', offline: 'refresh' } as Record<string, VtIconName>)[kind.value] ?? 'alert')
 const retry = () => window.location.reload()
 const home = () => window.location.assign('/')
 </script>
@@ -25,8 +26,8 @@ const home = () => window.location.assign('/')
       <h1 id="err-title" class="title">{{ t(`errorPages.${kind}.title`) }}</h1>
       <p class="body">{{ t(`errorPages.${kind}.body`) }}</p>
       <div class="actions">
-        <VtButton v-if="kind === 'broken' || kind === 'unavailable'" @click="retry">{{ t('errorPages.retry') }}</VtButton>
-        <VtButton :variant="kind === 'broken' || kind === 'unavailable' ? 'ghost' : 'primary'" @click="home">{{ t('errorPages.home') }}</VtButton>
+        <VtButton v-if="kind === 'broken' || kind === 'unavailable' || kind === 'offline'" @click="retry">{{ t('errorPages.retry') }}</VtButton>
+        <VtButton :variant="kind === 'broken' || kind === 'unavailable' || kind === 'offline' ? 'ghost' : 'primary'" @click="home">{{ t('errorPages.home') }}</VtButton>
       </div>
       <p v-if="reference && (kind === 'broken' || kind === 'unavailable')" class="ref">{{ t('errorPages.reference', { reference }) }}</p>
     </section>
