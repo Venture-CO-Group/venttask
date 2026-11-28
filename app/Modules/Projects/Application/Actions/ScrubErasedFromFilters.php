@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Projects\Application\Actions;
+
+use App\Modules\Accounts\Domain\Events\AccountErased;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * spec 18 (H33, H19): an erased account's id leaves other people's saved filters ("assigned to …"),
+ * in every workspace.
+ */
+final class ScrubErasedFromFilters
+{
+    public function handle(AccountErased $event): void
+    {
+        DB::connection('pgsql_owner')->update(
+            "update view_preferences
+                set preferences = jsonb_set(preferences, '{filter,assignees}',
+                    coalesce((select jsonb_agg(a) from jsonb_array_elements(preferences->'filter'->'assignees') a where a <> to_jsonb(?::text)), '[]'::jsonb)),
+                    updated_at = now()
+              where jsonb_typeof(preferences->'filter'->'assignees') = 'array'
+                and jsonb_exists(preferences->'filter'->'assignees', ?)",
+            [$event->sub, $event->sub],
+        );
+    }
+}

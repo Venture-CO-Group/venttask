@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Platform\Providers;
 
+use App\Modules\Accounts\Domain\Events\AccountErased;
+use App\Modules\Platform\Application\Actions\ForgetErasedKeys;
 use App\Modules\Platform\Application\Jobs\DrainOutboxSoon;
 use App\Modules\Platform\Console\DrainOutboxCommand;
 use App\Modules\Platform\Console\PruneCommand;
@@ -36,6 +38,8 @@ class PlatformServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // spec 18 (H33): an account erased in ventSSO.
+        Event::listen(AccountErased::class, [ForgetErasedKeys::class, 'handle']);
         // A committed domain event is delivered within seconds (DrainOutboxSoon), not a minute.
         if (config('venttask.outbox.drain_on_commit')) {
             Event::listen(OutboxRecorded::class, fn () => DrainOutboxSoon::dispatch());

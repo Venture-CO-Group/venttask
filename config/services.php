@@ -36,6 +36,8 @@ return [
         'client_secret' => env('VENTSSO_CLIENT_SECRET', ''),
         'redirect' => env('VENTSSO_REDIRECT_URI'),
         'base_url' => env('VENTSSO_BASE_URL', 'https://sso.ventureco.app'),
+        // spec 18 (H33): the signing secret of ventSSO's webhook endpoint (whsec_…); empty = no endpoint.
+        'webhook_secret' => env('VENTSSO_WEBHOOK_SECRET', ''),
     ],
 
     'slack' => [

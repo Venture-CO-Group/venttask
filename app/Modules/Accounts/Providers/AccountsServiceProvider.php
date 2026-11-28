@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Accounts\Providers;
 
 use App\Modules\Accounts\Application\Listeners\RememberLastWorkspace;
+use App\Modules\Accounts\Application\Queries\ProfileData;
 use App\Modules\Accounts\Domain\Contracts\IdentityDirectory;
 use App\Modules\Accounts\Infrastructure\FakeIdentityDirectory;
 use App\Modules\Accounts\Infrastructure\VentSsoIdentityDirectory;
@@ -19,6 +20,8 @@ class AccountsServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // spec 18 (H33): this module's share of the personal data export.
+        $this->app->tag([ProfileData::class], 'personal-data');
 
         $this->app->singleton(IdentityDirectory::class, function ($app): IdentityDirectory {
             return match (config('venttask.drivers.identity')) {

@@ -33,7 +33,7 @@ final class SignInWithVentSso
         }
 
         // Name and e-mail follow ventSSO; locale and timezone are the user's own after the first sign-in.
-        $profile->fill(['name' => $ventUser->getName(), 'email' => self::verifiedEmail($ventUser)])->save();
+        $profile->fill(['name' => $ventUser->getName(), 'email' => self::verifiedEmail($ventUser)])->forceFill(['erased_at' => null])->save();
 
         $this->memberships->syncFor($sub);
 

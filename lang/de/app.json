@@ -640,7 +640,22 @@
       "notifications": "Benachrichtigungen",
       "labels": "Labels",
       "trash": "Papierkorb",
-      "importExport": "Import & Export"
+      "importExport": "Import & Export",
+      "myData": "Meine Daten"
+    },
+    "account": {
+      "title": "Meine Daten",
+      "subtitle": "Deine Daten in ventTask: Du kannst jederzeit eine Kopie herunterladen. Dein Konto selbst liegt in ventSSO.",
+      "export": {
+        "title": "Meine Daten herunterladen",
+        "body": "Eine JSON-Datei: dein Profil, deine Workspaces, die Aufgaben, die du erstellt hast oder die dir zugewiesen sind, dein Mein Tag, deine Kommentare und Benachrichtigungseinstellungen.",
+        "action": "Herunterladen"
+      },
+      "delete": {
+        "title": "Mein Konto löschen",
+        "body": "Dein Venture-Konto löschst du in ventSSO. ventTask entfernt dann deinen Namen, deine Adresse und alles, was nur dir gehörte; was du in einem Workspace geschrieben hast, bleibt dort als „Gelöschter Benutzer“.",
+        "action": "Datenschutz in ventSSO öffnen"
+      }
     }
   },
   "mail": {
@@ -1533,5 +1548,8 @@
       "body": "Du bist auf diesem Gerät von ventTask und ventSSO abgemeldet.",
       "signIn": "Anmelden"
     }
+  },
+  "people": {
+    "deleted": "Gelöschter Benutzer"
   }
 }

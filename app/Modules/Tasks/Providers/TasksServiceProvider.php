@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Tasks\Providers;
 
+use App\Modules\Accounts\Domain\Events\AccountErased;
 use App\Modules\Projects\Domain\Contracts\SectionContents;
 use App\Modules\Projects\Domain\Contracts\TemplateTaskWriter;
+use App\Modules\Tasks\Application\Actions\ForgetErasedMyDay;
+use App\Modules\Tasks\Application\Queries\TaskData;
 use App\Modules\Tasks\Console\PurgeTrashCommand;
 use App\Modules\Tasks\Domain\Contracts\Followers;
 use App\Modules\Tasks\Domain\Contracts\MemberHandover;
@@ -16,12 +19,15 @@ use App\Modules\Tasks\Infrastructure\DatabaseMemberHandover;
 use App\Modules\Tasks\Infrastructure\DatabaseTaskImports;
 use App\Modules\Tasks\Infrastructure\TemplateTasks;
 use App\Modules\Tasks\Infrastructure\VisibleTasksScope;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 class TasksServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // spec 18 (H33): this module's share of the personal data export.
+        $this->app->tag([TaskData::class], 'personal-data');
         $this->app->bind(TemplateTaskWriter::class, TemplateTasks::class);
         $this->app->bind(SectionContents::class, TemplateTasks::class);
         $this->app->bind(Followers::class, DatabaseFollowers::class);
@@ -31,6 +37,8 @@ class TasksServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // spec 18 (H33): an account erased in ventSSO.
+        Event::listen(AccountErased::class, [ForgetErasedMyDay::class, 'handle']);
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
         Task::addGlobalScope('visible', new VisibleTasksScope);
 

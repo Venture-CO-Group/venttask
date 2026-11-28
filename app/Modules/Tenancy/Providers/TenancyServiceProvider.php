@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Tenancy\Providers;
 
+use App\Modules\Accounts\Domain\Events\AccountErased;
+use App\Modules\Tenancy\Application\Actions\ForgetErasedMember;
+use App\Modules\Tenancy\Application\Queries\MembershipData;
 use App\Modules\Tenancy\Database\Rls;
 use App\Modules\Tenancy\Domain\Contracts\MemberInvitations;
 use App\Modules\Tenancy\Domain\Contracts\MembershipMirror;
@@ -16,12 +19,15 @@ use App\Modules\Tenancy\Infrastructure\PostgresWorkspaceScope;
 use Closure;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Schema\Builder;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 class TenancyServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // spec 18 (H33): this module's share of the personal data export.
+        $this->app->tag([MembershipData::class], 'personal-data');
         $this->app->bind(MemberInvitations::class, ActionMemberInvitations::class);
         $this->app->bind(WorkspaceScope::class, fn ($app): WorkspaceScope => new PostgresWorkspaceScope($app['db']->connection()));
         $this->app->bind(MembershipMirror::class, DirectoryMembershipMirror::class);
@@ -29,6 +35,8 @@ class TenancyServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // spec 18 (H33): an account erased in ventSSO.
+        Event::listen(AccountErased::class, [ForgetErasedMember::class, 'handle']);
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
 
         // Aliases let other modules' routes use the scopes without importing Tenancy\Http.
