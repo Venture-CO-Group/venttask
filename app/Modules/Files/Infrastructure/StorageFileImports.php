@@ -44,4 +44,11 @@ final class StorageFileImports implements FileImports
 
         return $id;
     }
+
+    public function remove(WorkspaceContext $context, array $fileIds): void
+    {
+        foreach (array_chunk($fileIds, 1000) as $chunk) {
+            $this->db->table('files')->whereIn('id', $chunk)->whereNull('deleted_at')->update(['deleted_at' => now(), 'deleted_by' => $context->sub, 'updated_at' => now()]);
+        }
+    }
 }

@@ -42,6 +42,15 @@ Review-rend: fázisonként egy venture-reviewer (+ venture-security) a fázis v�
 
 A fázis végén: tag `m4`, ez a fájl átáll **M5**-re a `BACKLOG.md` alapján.
 
+## A fázisvégi review után nyitva (M4)
+
+- Ugyanaz a projekt más formátumban (pl. előbb CSV, aztán JSON) újraimportálva a taskokat a
+  régi helyükön frissíti, de új, üres projektet is létrehoz (a CSV-ben nincs projektazonosító) —
+  egy projektet egy formátumban érdemes behozni.
+- A visszavonás a meglévő projektben létrehozott szekciókat és a futás meghívóit nem vonja vissza;
+  a frissített taskok követőit, címkéit és mezőértékeit sem állítja vissza (ezeket csak hozzáadja).
+- A munkaterület-archívum egyetlen JSON-ként épül a memóriában (nagy munkaterületnél streamelni kell).
+
 ## Az M4.4 nyitott követői
 
 - Az export a projektek, taskok, mezők és kommentek tábláit közvetlenül olvassa (csak olvasás, RLS

@@ -24,8 +24,15 @@ interface TaskImports
      */
     public function write(WorkspaceContext $context, array $task): array;
 
-    /** The task also lives in this project (Asana multi-homing); nothing if it already does. */
-    public function addToProject(WorkspaceContext $context, string $taskId, string $projectId, ?string $sectionId): void;
+    /** The task also lives in this project (Asana multi-homing); the new membership row, or null if it already did. */
+    public function addToProject(WorkspaceContext $context, string $taskId, string $projectId, ?string $sectionId): ?string;
+
+    /**
+     * Undo of a run: the project memberships it added to tasks it did not create.
+     *
+     * @param  list<string>  $rowIds
+     */
+    public function unlink(WorkspaceContext $context, array $rowIds): void;
 
     /** @param  list<string>  $blockerIds  tasks this one waits on (added; existing ones kept) */
     public function waitOn(WorkspaceContext $context, string $taskId, array $blockerIds): void;

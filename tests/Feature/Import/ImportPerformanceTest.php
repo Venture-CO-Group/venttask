@@ -45,5 +45,5 @@ it('imports 10 000 tasks well within five minutes', function () {
 
     $report = $this->getJson(Api::url($t['ws'], "imports/{$run}"))->json('data.report.files.0');
     fwrite(STDERR, sprintf("\n10 000 tasks imported in %.1f s\n", $seconds));
-    expect($report['created'])->toBe(10000)->and($report['subtasks'])->toBe(1000)->and($seconds)->toBeLessThan(300.0);
+    expect($report['created'])->toBe(10000)->and($report['subtasks'])->toBe(1000)->and($seconds)->toBeLessThan(120.0); // the spec allows 300 s; locally it takes ~20 s — this catches a regression early
 })->group('performance');

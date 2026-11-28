@@ -13,4 +13,11 @@ use App\Modules\Tenancy\Domain\WorkspaceContext;
 interface FileImports
 {
     public function store(WorkspaceContext $context, string $taskId, string $name, string $bytes): ?string;
+
+    /**
+     * Undo of a run: its files are removed like a removal in the UI (the bytes go with the 30-day purge).
+     *
+     * @param  list<string>  $fileIds
+     */
+    public function remove(WorkspaceContext $context, array $fileIds): void;
 }

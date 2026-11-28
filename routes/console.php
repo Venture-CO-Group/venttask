@@ -21,6 +21,7 @@ Schedule::command('platform:prune')->dailyAt('03:30')->onOneServer();
 Schedule::command('files:purge')->dailyAt('03:40')->onOneServer();
 Schedule::command('tasks:purge-trash')->dailyAt('03:45')->onOneServer();
 Schedule::command('exports:expire')->dailyAt('03:50')->onOneServer();
+Schedule::command('imports:prune')->dailyAt('03:55')->onOneServer(); // GDPR: sources, logs, idle drafts
 Schedule::command('imports:forget-tokens')->hourly()->onOneServer(); // ADR-0010: no token waits more than a day
 // spec 10: notification e-mails through ventMail every minute; daily digests at the top of each hour.
 Schedule::command('notifications:send')->everyMinute()->withoutOverlapping()->onOneServer();

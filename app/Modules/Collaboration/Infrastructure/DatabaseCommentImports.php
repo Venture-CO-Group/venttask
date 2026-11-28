@@ -39,4 +39,11 @@ final class DatabaseCommentImports implements CommentImports
 
         return $id;
     }
+
+    public function remove(WorkspaceContext $context, array $commentIds): void
+    {
+        foreach (array_chunk($commentIds, 1000) as $chunk) {
+            $this->db->table('comments')->whereIn('id', $chunk)->whereNull('deleted_at')->update(['deleted_at' => now(), 'deleted_by' => $context->sub, 'updated_at' => now()]);
+        }
+    }
 }

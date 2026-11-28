@@ -8,6 +8,7 @@ use App\Modules\Files\Infrastructure\FakeFileStorage;
 use App\Modules\Platform\Application\Actions\DrainOutbox;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\Support\Api;
 
 uses(DatabaseTransactions::class);
@@ -109,6 +110,27 @@ it('builds the workspace archive in the background, tells the requester, and let
     expect(Api::inScope($this->ws, $this->t['owner'], fn () => app(WorkspaceExports::class)->expire(DB::connection())))->toBe(1)
         ->and($this->storage->exists($key))->toBeFalse();
     $this->getJson(Api::url($this->ws, "exports/{$id}/download"))->assertNotFound();
+});
+
+it('lists only the files of tasks in the archive, and gives the archive to its requester alone', function () {
+    // Someone's private task (no project) with a file: an admin sees neither.
+    $this->actingAs(Api::user($this->t['member']));
+    $private = $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'My own'], Api::key())->assertCreated()->json('data.id');
+    Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('files')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->ws['id'], 'task_id' => $private, 'uploaded_by' => $this->t['member'], 'name' => 'notice_X.pdf', 'mime' => 'application/pdf', 'bytes' => 10, 'storage_key' => 'k/private', 'upload_status' => 'complete', 'scan_status' => 'clean', 'created_at' => now(), 'updated_at' => now()]));
+    $this->actingAs(Api::user($this->t['admin']));
+    $id = $this->postJson(Api::url($this->ws, 'exports'), [], Api::key())->assertStatus(202)->json('data.id');
+    $key = Api::inScope($this->ws, $this->t['owner'], fn () => (string) DB::table('export_runs')->where('id', $id)->value('file_key'));
+    expect($this->storage->get($key))->not->toContain('notice_X.pdf')->and($this->storage->get($key))->not->toContain($private);
+
+    // The archive holds what its requester sees: another admin or the owner cannot download it.
+    $this->actingAs(Api::user($this->t['owner']));
+    $this->getJson(Api::url($this->ws, "exports/{$id}/download"))->assertNotFound();
+});
+
+it('writes a cell that only starts like a number as text', function () {
+    $project = $this->postJson(Api::url($this->ws, 'projects'), ['name' => 'P'], Api::key())->json('data');
+    $this->postJson(Api::url($this->ws, 'tasks'), ['title' => "-1+cmd|' /C calc'!A0", 'project_id' => $project['id']], Api::key())->assertCreated();
+    expect((string) $this->get(Api::url($this->ws, "projects/{$project['id']}/export?format=csv"))->getContent())->toContain("'-1+cmd");
 });
 
 it('lets only owners and admins export the workspace; another workspace\'s archive does not exist', function () {

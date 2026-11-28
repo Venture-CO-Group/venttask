@@ -12,6 +12,6 @@ Route::prefix('/api/v1/w/{slug}')
     ->group(function (): void {
         Route::get('/projects/{project}/export', [ExportController::class, 'project'])->middleware('throttle:30,1,project-export')->name('projects.export');
         Route::get('/exports', [ExportController::class, 'index'])->name('exports.index');
-        Route::post('/exports', [ExportController::class, 'request'])->middleware(['idempotent', 'throttle:20,60,workspace-export'])->name('exports.store');
+        Route::post('/exports', [ExportController::class, 'request'])->middleware(['idempotent', 'throttle:60,60,workspace-export'])->name('exports.store');
         Route::get('/exports/{export}/download', [ExportController::class, 'download'])->name('exports.download');
     });

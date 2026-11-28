@@ -14,4 +14,11 @@ use App\Modules\Tenancy\Domain\WorkspaceContext;
 interface CommentImports
 {
     public function add(WorkspaceContext $context, string $taskId, ?string $authorSub, string $authorName, string $text, ?string $createdAt, string $source): ?string;
+
+    /**
+     * Undo of a run: its comments go (deleted, like a deletion in the UI).
+     *
+     * @param  list<string>  $commentIds
+     */
+    public function remove(WorkspaceContext $context, array $commentIds): void;
 }
