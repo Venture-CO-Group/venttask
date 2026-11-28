@@ -12,6 +12,7 @@ use App\Modules\Import\Domain\ImportRefused;
 use App\Modules\Import\Domain\SecretToken;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Platform\Domain\ResourceNotFound;
+use App\Modules\Tenancy\Application\Queries\MembershipRole;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Database\ConnectionInterface;
@@ -33,6 +34,7 @@ final class AsanaConnection
         private readonly FileStorage $storage,
         private readonly ImportDrafts $drafts,
         private readonly AuditLog $audit,
+        private readonly MembershipRole $roles,
     ) {}
 
     public function available(): bool
@@ -99,7 +101,14 @@ final class AsanaConnection
         if ($run === null || $source === null || $run->status !== 'draft' || ! is_string($run->token_sealed)) {
             return;
         }
-        $context = WorkspaceContext::scoped((string) $run->created_by, $workspaceId, 'owner');
+        // Who started it must still be allowed to import (spec 5.3) — as they are now.
+        $role = $this->scope->run($system, fn (): ?string => $this->roles->of((string) $run->created_by, $workspaceId));
+        if (! in_array($role, ['owner', 'admin'], true)) {
+            $this->scope->run($system, fn () => $this->forget($runId));
+
+            return;
+        }
+        $context = WorkspaceContext::scoped((string) $run->created_by, $workspaceId, $role);
         $token = $this->sealer->open((string) $run->token_sealed, $this->aad($context, $runId));
         $project = $this->asana->project($token, (string) $source->external_id);
         $tasks = $this->asana->tasks($token, (string) $source->external_id);
@@ -118,6 +127,23 @@ final class AsanaConnection
         $sealed = $this->db->table('import_runs')->where('id', $runId)->value('token_sealed');
 
         return is_string($sealed) ? $this->sealer->open($sealed, $this->aad($context, $runId)) : null;
+    }
+
+    /** The background read gave up: the project row says so instead of waiting forever. */
+    public function fetchFailed(string $workspaceId, string $sourceId): void
+    {
+        $this->scope->run(WorkspaceContext::scoped('system:import', $workspaceId, 'owner'), fn () => $this->db->table('import_sources')
+            ->where('id', $sourceId)->where('status', 'uploading')->update(['status' => 'unreadable', 'error_code' => 'import_asana_unreachable', 'updated_at' => now()]));
+    }
+
+    /**
+     * ADR-0010: a token of a draft left alone does not wait for the user — after a day it is gone
+     * (they connect again). Returns how many were forgotten.
+     */
+    public function forgetStale(ConnectionInterface $owner): int
+    {
+        return $owner->table('import_runs')->whereNotNull('token_sealed')->where('updated_at', '<', now()->subDay())
+            ->whereNotIn('status', ['queued', 'running'])->update(['token_sealed' => null]);
     }
 
     /** ADR-0010: the token does not outlive the run. */

@@ -34,4 +34,9 @@ final class FetchAsanaProject implements ShouldQueue
     {
         $asana->fetch($this->workspaceId, $this->runId, $this->sourceId);
     }
+
+    public function failed(): void
+    {
+        app(AsanaConnection::class)->fetchFailed($this->workspaceId, $this->sourceId);
+    }
 }

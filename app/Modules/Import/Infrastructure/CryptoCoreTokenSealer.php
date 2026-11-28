@@ -46,13 +46,18 @@ final class CryptoCoreTokenSealer implements TokenSealer
     public function seal(SecretToken $token, string $aad): string
     {
         [$crypto, $kek] = $this->ready();
-        $dek = $crypto->randomBytes(32);
 
-        return base64_encode((string) json_encode([
-            'v' => self::VERSION,
-            'dek' => base64_encode($crypto->wrapKey($kek, $dek)),
-            'ct' => base64_encode($crypto->seal($dek, $aad, $token->reveal())),
-        ], JSON_THROW_ON_ERROR));
+        try {
+            $dek = $crypto->randomBytes(32);
+
+            return base64_encode((string) json_encode([
+                'v' => self::VERSION,
+                'dek' => base64_encode($crypto->wrapKey($kek, $dek)),
+                'ct' => base64_encode($crypto->seal($dek, $aad, $token->reveal())),
+            ], JSON_THROW_ON_ERROR));
+        } catch (Throwable) {
+            throw ImportRefused::apiUnavailable(); // never a trace with key or token arguments in it
+        }
     }
 
     public function open(string $sealed, string $aad): SecretToken

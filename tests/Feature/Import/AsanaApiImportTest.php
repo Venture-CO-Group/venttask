@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Files\Domain\Contracts\FileStorage;
 use App\Modules\Files\Infrastructure\FakeFileStorage;
+use App\Modules\Import\Application\Actions\AsanaConnection;
 use App\Modules\Import\Domain\Contracts\AsanaApi;
 use App\Modules\Import\Domain\Contracts\TokenSealer;
 use App\Modules\Import\Domain\SecretToken;
@@ -154,6 +155,31 @@ it('waits as Asana tells on a 429, and never downloads from a host that is not A
         expect($api->download($token, $url, 1000))->toBeNull($url);
     }
     Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'evil.test') || str_starts_with($r->url(), 'http://') || str_contains($r->url(), ':8443'));
+});
+
+it('forgets the token when a queued run is cancelled, and when a draft is left alone for a day', function () {
+    fakeAsana($this);
+    connectAndChoose($this);
+    $sealed = fn () => inScope($this, fn () => DB::table('import_runs')->where('id', $this->run)->value('token_sealed'));
+    expect($sealed())->not->toBeNull();
+    $this->travel(25)->hours();
+    // The hourly imports:forget-tokens runs this on the owner connection; the test's rows live in its transaction.
+    expect(inScope($this, fn () => app(AsanaConnection::class)->forgetStale(DB::connection())))->toBe(1);
+    expect($sealed())->toBeNull();
+    $this->travelBack();
+
+    $this->run = $this->postJson(Api::url($this->ws, 'imports'), [], Api::key())->json('data.id');
+    connectAndChoose($this);
+    inScope($this, fn () => DB::table('import_runs')->where('id', $this->run)->update(['status' => 'queued']));
+    $this->postJson(Api::url($this->ws, "imports/{$this->run}/cancel"))->assertOk()->assertJsonPath('data.status', 'cancelled');
+    expect($sealed())->toBeNull();
+});
+
+it('stops a download as soon as it passes the limit, announced or not', function () {
+    Http::fake(['asana-user-private-us-east-1.s3.amazonaws.com/*' => Http::response(str_repeat('x', 5000))]);
+    expect(app(AsanaApi::class)->download(new SecretToken(PAT), 'https://asana-user-private-us-east-1.s3.amazonaws.com/big?sig=1', 1000))->toBeNull()
+        ->and(app(AsanaApi::class)->download(new SecretToken(PAT), 'https://asana-user-private-us-east-1.s3.amazonaws.com/big?sig=1', 10000))->toHaveLength(5000);
+    Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 's3.amazonaws.com') && $r->hasHeader('Authorization'));
 });
 
 it('lets only owners and admins connect', function () {

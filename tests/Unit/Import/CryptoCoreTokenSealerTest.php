@@ -31,6 +31,12 @@ it('seals and opens a token for its own run only', function () {
     expect(fn () => $sealer->open($sealed, 'venttask:import:ws:run-b'))->toThrow(ImportRefused::class);
 });
 
+it('opens a fixed v1 envelope to its known token — a library upgrade that broke old envelopes would fail here', function () {
+    // Made once with crypto-core v0.1.0: KEK = 32 × 0x07, aad = "venttask:import:kat:v1", token "2/kat/known-answer-token".
+    $envelope = 'eyJ2IjoxLCJkZWsiOiJvbXJjWVhuNm92XC9TWks2b1dtdkVSQTNcL25pOUp0U3lxR0hhTk45YjhmMkpnQUIzNU10bHJ4WHZ0XC9uWGRjdWpzYXk1anJybTJPRURtZXp3a1hqQ2QrbCtxaVlIVDdsbHEiLCJjdCI6IlJKT1hEbGpmMkV6cDMyb3BadHUrUlV5Nk9sVjBsSXZUSkRBMEQ3cGl2YXBIbXk4T3hWaXNpNmY2XC9tOW5manBGVHlSalRTTUxsS0lCZnk3MXEyV3VcL1E9PSJ9';
+    expect(sealer()->open($envelope, 'venttask:import:kat:v1')->reveal())->toBe('2/kat/known-answer-token');
+});
+
 it('opens nothing with another key-encryption key or after a changed byte', function () {
     $sealed = sealer()->seal(new SecretToken('2/123/secret-token'), 'aad');
     expect(fn () => sealer(base64_encode(str_repeat("\x08", 32)))->open($sealed, 'aad'))->toThrow(ImportRefused::class);

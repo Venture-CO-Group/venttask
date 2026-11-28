@@ -99,14 +99,26 @@ final class HttpAsanaApi implements AsanaApi
         }
 
         try {
-            // Asana's own API host needs the token; a presigned storage URL must not get it.
-            $request = $this->http->withOptions(['allow_redirects' => false, 'stream' => false])->timeout(60);
+            // Asana's own API host needs the token; a presigned storage URL must not get it. The body is
+            // cut off as soon as it passes the limit — announced or not — so memory stays bounded.
+            $request = $this->http->withOptions([
+                'allow_redirects' => false,
+                'on_headers' => function ($response) use ($maxBytes): void {
+                    if ((int) ($response->getHeaderLine('Content-Length') ?: 0) > $maxBytes) {
+                        throw new \RuntimeException('too large');
+                    }
+                },
+                'progress' => function ($total, $downloaded) use ($maxBytes): void {
+                    if ($downloaded > $maxBytes) {
+                        throw new \RuntimeException('too large');
+                    }
+                },
+            ])->timeout(60);
             $response = ($host === parse_url($this->baseUrl, PHP_URL_HOST) ? $request->withToken($token->reveal()) : $request)->get($url);
-        } catch (ConnectionException) {
-            return null;
+        } catch (\Throwable) {
+            return null; // nothing reported: the exception would carry the signed URL
         }
-        $length = (int) ($response->header('Content-Length') ?: 0);
-        if (! $response->successful() || $length > $maxBytes || strlen($response->body()) > $maxBytes) {
+        if (! $response->successful() || strlen($response->body()) > $maxBytes) {
             return null;
         }
 

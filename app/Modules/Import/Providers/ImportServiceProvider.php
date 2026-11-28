@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Import\Providers;
 
 use App\Modules\Import\Application\Actions\AssignOnJoin;
+use App\Modules\Import\Console\ForgetImportTokensCommand;
 use App\Modules\Import\Domain\Contracts\AsanaApi;
 use App\Modules\Import\Domain\Contracts\TokenSealer;
 use App\Modules\Import\Infrastructure\CryptoCoreTokenSealer;
@@ -37,6 +38,9 @@ class ImportServiceProvider extends ServiceProvider
     {
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
         Event::listen(MemberJoined::class, AssignOnJoin::class);
+        if ($this->app->runningInConsole()) {
+            $this->commands([ForgetImportTokensCommand::class]);
+        }
 
         if (! $this->app->routesAreCached()) {
             $this->loadRoutesFrom(__DIR__.'/../Routes/api.php');

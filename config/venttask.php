@@ -151,7 +151,8 @@ return [
 
     'asana' => [
         'api_base_url' => env('ASANA_API_BASE_URL', 'https://app.asana.com/api/1.0'),
-        'allowed_download_hosts' => ['app.asana.com', 'asana-user-private-us-east-1.s3.amazonaws.com', 's3.amazonaws.com'],
+        // Only Asana's API host and its attachment bucket (a path-style s3.amazonaws.com would match any bucket).
+        'allowed_download_hosts' => ['app.asana.com', 'asana-user-private-us-east-1.s3.amazonaws.com'],
         'attachment_max_bytes' => 100 * 1024 * 1024,
         'undo_days' => 7,
     ],
