@@ -51,6 +51,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustHosts();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // ADR-0010: the Asana token is never flashed back to a form or kept with a validation error.
+        $exceptions->dontFlash(['token', 'password', 'password_confirmation', 'current_password']);
         // Project error format { message, errors, code } for API and ops callers, Accept header or not.
         $exceptions->render(function (ThrottleRequestsException $e, Request $request): ?JsonResponse {
             if (! $request->expectsJson() && ! $request->is('api/*', 'up/*')) {

@@ -425,7 +425,9 @@
       "actions": "Comment actions",
       "editLabel": "Edit comment",
       "cancel": "Cancel",
-      "save": "Save"
+      "save": "Save",
+      "imported": "Imported from Asana",
+      "external": "External author"
     },
     "reaction": {
       "toggle": "Reaction {emoji}, {count}",
@@ -1292,6 +1294,27 @@
       "changed": "{count, plural, one {# of these tasks was changed since the import.} other {# of these tasks were changed since the import.}}",
       "cancel": "Keep it",
       "confirm": "Undo import"
+    },
+    "api": {
+      "title": "Connect with an Asana token",
+      "complete": "Complete",
+      "brings": "Also brings comments, attachments, followers, dependencies and tasks that live in several projects.",
+      "unavailable": "The token import is not switched on here yet. Use export files for now.",
+      "token": "Personal access token",
+      "placeholder": "Paste the token from Asana → My settings → Apps",
+      "connect": "Connect",
+      "connected": "Connected as {name}",
+      "workspace": "Asana workspace",
+      "projects": "Asana projects",
+      "archived": "{name} (archived)",
+      "choose": "{count, plural, one {Import # project} other {Import # projects}}",
+      "safety": "The token is encrypted, used only for this import and deleted when it ends. It never appears in logs.",
+      "errors": {
+        "import_token_rejected": "Asana did not accept this token.",
+        "import_asana_unreachable": "Asana could not be reached. Try again in a moment.",
+        "import_api_unavailable": "The token import is not switched on here yet.",
+        "failed": "Something went wrong with Asana. Try again."
+      }
     }
   }
 }

@@ -6,6 +6,7 @@ import { useI18n } from '@/i18n'
 import { HttpError } from '@/http'
 import AppShell from '@/layouts/AppShell.vue'
 import { COLUMN_ROLES, MAX_BYTES, MAX_FILES, acceptable, importApi, putFile, type FieldChoice, type ImportFile, type ImportOptions, type ImportPlan, type ImportRun, type PersonChoice } from '@/import/api'
+import AsanaTokenCard from '@/import/AsanaTokenCard.vue'
 import MapStep from '@/import/MapStep.vue'
 import OptionsStep from '@/import/OptionsStep.vue'
 import RunStep from '@/import/RunStep.vue'
@@ -17,7 +18,7 @@ import type { ShellProps, WorkspaceItem } from '@/shell'
  * storage, each one is recognised on the server; the draft is kept under its own URL, so the
  * wizard can be left and picked up again (uiux 5.10). Steps 3–6 arrive with M4.2.
  */
-const props = defineProps<{ workspace: WorkspaceItem; runId: string | null }>()
+const props = defineProps<{ workspace: WorkspaceItem; runId: string | null; asanaAvailable?: boolean }>()
 const { t, locale } = useI18n()
 const { toast } = useToast()
 const api = computed(() => importApi(props.workspace.slug))
@@ -60,6 +61,27 @@ onMounted(async () => {
     toast({ variant: 'error', title: t('import.loadFailed') })
   }
 })
+
+// Projects chosen through the token are read in the background: their rows wait as "uploading".
+let fetching: ReturnType<typeof setInterval> | null = null
+async function watchFetching() {
+  if (!run.value) return
+  run.value = await api.value.get(run.value.id)
+  if (fetching) clearInterval(fetching)
+  fetching = setInterval(async () => {
+    if (!run.value) return
+    try {
+      run.value = await api.value.get(run.value.id)
+    } catch {
+      return
+    }
+    if (!run.value.files.some((f) => f.status === 'uploading') && fetching) {
+      clearInterval(fetching)
+      fetching = null
+    }
+  }, 2500)
+}
+onBeforeUnmount(() => fetching && clearInterval(fetching))
 
 // Steps 3–4: the plan of the run, the choices made on it.
 const page = usePage()
@@ -342,8 +364,9 @@ async function setRole(role: string, column: string) {
       </header>
       <div class="im__steps"><VtStepper :steps="steps" :current="step" :label="t('import.steps.label')" :status-labels="{ complete: t('import.steps.complete'), current: t('import.steps.current'), upcoming: t('import.steps.upcoming') }" /></div>
 
-      <!-- 1 · Source -->
-      <section v-if="step === 0" class="card" :aria-labelledby="'im-upload'">
+      <!-- 1 · Source: export files, or an Asana token (spec 11.1 A / B) -->
+      <div v-if="step === 0" class="sources">
+      <section class="card" :aria-labelledby="'im-upload'">
         <div class="card__head">
           <h2 id="im-upload" class="card__title"><VtIcon name="file" :size="18" />{{ t('import.source.files') }}</h2>
           <VtBadge tone="accent">{{ t('import.source.quickest') }}</VtBadge>
@@ -368,6 +391,8 @@ async function setRole(role: string, column: string) {
         </ul>
         <p class="muted">{{ t('import.source.brings') }}</p>
       </section>
+      <AsanaTokenCard :available="asanaAvailable === true" :api="api" :ensure-run="ensureRun" :on-chosen="watchFetching" />
+      </div>
 
       <!-- 2 · Detect -->
       <template v-else-if="step === 1 && current">
@@ -480,6 +505,17 @@ async function setRole(role: string, column: string) {
 .scroll {
   max-width: 100%;
   overflow-x: auto;
+}
+.sources {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--vt-space-4);
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .sources {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .card {
   display: grid;

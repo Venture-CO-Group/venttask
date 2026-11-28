@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Import\Http\Controllers;
 
 use App\Modules\Files\Domain\Contracts\FileStorage;
+use App\Modules\Import\Application\Actions\AsanaConnection;
 use App\Modules\Import\Application\Actions\ControlImport;
 use App\Modules\Import\Application\Actions\ImportDrafts;
 use App\Modules\Import\Application\Queries\ImportPlan;
@@ -151,6 +152,38 @@ final class ImportController
         return new JsonResponse(['data' => ['url' => $storage->presignDownload($key, "import-{$run}.csv", 300)]], 200, ['Cache-Control' => 'no-store, private']);
     }
 
+    /** spec 11.1 B: the token is checked with Asana and sealed for this run; it never comes back. */
+    public function asanaConnect(Request $request, WorkspaceContext $context, AsanaConnection $asana, ImportRuns $runs, string $slug, string $run): JsonResponse
+    {
+        $this->visible($context, $runs, $run);
+        $token = $request->validate(['token' => ['required', 'string', 'min:10', 'max:200']])['token'];
+        $request->request->remove('token'); // nothing further down the request sees it
+
+        return new JsonResponse(['data' => $asana->connect($context, $run, (string) $token)], 200, ['Cache-Control' => 'no-store, private']);
+    }
+
+    public function asanaProjects(Request $request, WorkspaceContext $context, AsanaConnection $asana, ImportRuns $runs, string $slug, string $run): JsonResponse
+    {
+        $this->visible($context, $runs, $run);
+        $workspace = (string) $request->validate(['workspace' => ['required', 'string', 'regex:/^\d{1,32}$/']])['workspace'];
+
+        return new JsonResponse(['data' => $asana->projects($context, $run, $workspace)], 200, ['Cache-Control' => 'no-store, private']);
+    }
+
+    public function asanaChoose(Request $request, WorkspaceContext $context, AsanaConnection $asana, ImportRuns $runs, string $slug, string $run): JsonResponse
+    {
+        $this->visible($context, $runs, $run);
+        $input = $request->validate([
+            'workspace' => ['required', 'string', 'regex:/^\d{1,32}$/'],
+            'projects' => ['required', 'array', 'min:1', 'max:'.ImportDrafts::MAX_FILES],
+            'projects.*.gid' => ['required', 'string', 'regex:/^\d{1,32}$/'],
+            'projects.*.name' => ['required', 'string', 'max:255'],
+        ]);
+        $asana->choose($context, $run, (string) $input['workspace'], array_values($input['projects']));
+
+        return new JsonResponse(['data' => $runs->one($run)], 202);
+    }
+
     /** The wizard, inside the workspace shell; only owners and admins see it. */
     public function page(WorkspaceContext $context, WorkspaceSummary $summary, string $slug, ?string $run = null): Response
     {
@@ -158,7 +191,7 @@ final class ImportController
             throw new ResourceNotFound;
         }
 
-        return Inertia::render('Import/Wizard', ['workspace' => $summary->handle($context) ?? abort(404), 'runId' => $run]);
+        return Inertia::render('Import/Wizard', ['workspace' => $summary->handle($context) ?? abort(404), 'runId' => $run, 'asanaAvailable' => app(AsanaConnection::class)->available()]);
     }
 
     /** Visibility before validation: another workspace's import is 404, never 422. */

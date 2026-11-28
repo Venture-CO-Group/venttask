@@ -25,4 +25,8 @@ Route::prefix('/api/v1/w/{slug}')
         Route::post('/imports/{run}/cancel', [ImportController::class, 'cancel'])->name('imports.cancel');
         Route::post('/imports/{run}/undo', [ImportController::class, 'undo'])->name('imports.undo');
         Route::get('/imports/{run}/log', [ImportController::class, 'log'])->name('imports.log');
+        // spec 11.1 B, ADR-0010: tighter limit on the token check (it calls Asana).
+        Route::post('/imports/{run}/asana/connect', [ImportController::class, 'asanaConnect'])->middleware('throttle:10,1,asana-connect')->name('imports.asana.connect');
+        Route::get('/imports/{run}/asana/projects', [ImportController::class, 'asanaProjects'])->name('imports.asana.projects');
+        Route::post('/imports/{run}/asana/projects', [ImportController::class, 'asanaChoose'])->name('imports.asana.choose');
     });

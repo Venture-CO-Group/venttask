@@ -6,12 +6,14 @@ namespace App\Modules\Files\Providers;
 
 use App\Modules\Files\Console\PurgeFilesCommand;
 use App\Modules\Files\Console\RescanFilesCommand;
+use App\Modules\Files\Domain\Contracts\FileImports;
 use App\Modules\Files\Domain\Contracts\FileStorage;
 use App\Modules\Files\Domain\Contracts\MalwareScanner;
 use App\Modules\Files\Domain\Contracts\TaskFileBytes;
 use App\Modules\Files\Infrastructure\DatabaseTaskFileBytes;
 use App\Modules\Files\Infrastructure\FakeFileStorage;
 use App\Modules\Files\Infrastructure\NullMalwareScanner;
+use App\Modules\Files\Infrastructure\StorageFileImports;
 use App\Modules\Files\Infrastructure\VentSec\VentSecScanner;
 use App\Modules\Files\Infrastructure\WasabiS3Storage;
 use Illuminate\Support\ServiceProvider;
@@ -21,6 +23,7 @@ class FilesServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->bind(FileImports::class, StorageFileImports::class);
         $this->app->bind(TaskFileBytes::class, DatabaseTaskFileBytes::class);
         $this->app->singleton(FileStorage::class, function (): FileStorage {
             return match (config('venttask.drivers.file_storage')) {

@@ -425,7 +425,9 @@
       "actions": "Komment műveletei",
       "editLabel": "Komment szerkesztése",
       "cancel": "Mégse",
-      "save": "Mentés"
+      "save": "Mentés",
+      "imported": "Asanából importálva",
+      "external": "Külső szerző"
     },
     "reaction": {
       "toggle": "{emoji} reakció, {count}",
@@ -1292,6 +1294,27 @@
       "changed": "Ezek közül {count} taskot módosítottak az import óta.",
       "cancel": "Megtartom",
       "confirm": "Visszavonás"
+    },
+    "api": {
+      "title": "Csatlakozás Asana-tokennel",
+      "complete": "Teljes",
+      "brings": "A kommenteket, csatolmányokat, követőket, függőségeket és a több projektben szereplő taskokat is áthozza.",
+      "unavailable": "A tokenes import itt még nincs bekapcsolva. Addig használd az exportfájlokat.",
+      "token": "Személyes hozzáférési token",
+      "placeholder": "Másold be a tokent: Asana → My settings → Apps",
+      "connect": "Csatlakozás",
+      "connected": "Csatlakozva mint {name}",
+      "workspace": "Asana-munkaterület",
+      "projects": "Asana-projektek",
+      "archived": "{name} (archivált)",
+      "choose": "{count} projekt importálása",
+      "safety": "A token titkosítva, csak ehhez az importhoz használjuk, és a végén töröljük. Naplóba soha nem kerül.",
+      "errors": {
+        "import_token_rejected": "Az Asana nem fogadta el ezt a tokent.",
+        "import_asana_unreachable": "Az Asana nem érhető el. Próbáld újra kicsit később.",
+        "import_api_unavailable": "A tokenes import itt még nincs bekapcsolva.",
+        "failed": "Hiba történt az Asanával. Próbáld újra."
+      }
     }
   }
 }

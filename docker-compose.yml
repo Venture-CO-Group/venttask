@@ -5,6 +5,8 @@ x-app: &app
     context: .
     dockerfile: docker/php/Dockerfile
     target: dev
+    secrets:
+      - composer_auth
   image: venttask-app:dev
   working_dir: /var/www/html
   volumes:
@@ -140,3 +142,9 @@ volumes:
   pgdata:
   meilidata:
   s3data:
+
+secrets:
+  # {"github-oauth":{"github.com":"<token>"}} for the crypto-core source build (arm64) and private packages.
+  # `make` sets it from gh; for a bare `docker compose build` export COMPOSER_AUTH yourself.
+  composer_auth:
+    environment: COMPOSER_AUTH

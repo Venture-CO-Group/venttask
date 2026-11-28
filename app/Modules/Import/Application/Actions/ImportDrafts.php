@@ -85,6 +85,13 @@ final class ImportDrafts
         if ($stat === null || $stat['bytes'] !== (int) $file->file_bytes) {
             throw ValidationException::withMessages(['file' => 'errors.import_not_arrived']);
         }
+        $this->recognise($context, $runId, $sourceId);
+    }
+
+    /** What the stored source is: its format, a preview and counts — or unreadable, with why. */
+    public function recognise(WorkspaceContext $context, string $runId, string $sourceId): void
+    {
+        $file = $this->db->table('import_sources')->where('id', $sourceId)->where('run_id', $runId)->first() ?? throw new ResourceNotFound;
         $source = new Source((string) $file->file_name, $this->storage->get((string) $file->file_key));
 
         try {
@@ -146,7 +153,7 @@ final class ImportDrafts
     {
         $this->draft($context, $runId);
         $keys = $this->db->table('import_sources')->where('run_id', $runId)->pluck('file_key')->all();
-        $this->db->table('import_runs')->where('id', $runId)->delete();
+        $this->db->table('import_runs')->where('id', $runId)->delete(); // the sealed token goes with the row
         foreach ($keys as $key) {
             $this->storage->delete((string) $key);
         }
