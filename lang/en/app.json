@@ -1526,5 +1526,12 @@
     "cancel": "Cancel",
     "create": "Create project",
     "createFailed": "The project could not be created. Try again."
+  },
+  "auth": {
+    "signedOut": {
+      "title": "You are signed out",
+      "body": "You are signed out of ventTask and ventSSO on this device.",
+      "signIn": "Sign in"
+    }
   }
 }

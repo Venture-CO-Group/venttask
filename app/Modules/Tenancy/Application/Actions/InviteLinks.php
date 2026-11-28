@@ -125,7 +125,7 @@ final class InviteLinks
                 $this->db->table('invite_links')->where('id', $link->id)->update(['uses' => $this->db->raw('uses + 1'), 'last_used_at' => now()]);
                 $this->audit->record('invite_link.joined', (string) $link->workspace_id, 'member', $sub, null, ['role' => 'member'], $sub);
             });
-            event(new MemberJoined((string) $link->workspace_id, $sub));
+            event(new MemberJoined((string) $link->workspace_id, $sub, via: 'link'));
         }
 
         return ['slug' => (string) $link->slug];

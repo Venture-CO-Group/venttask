@@ -138,7 +138,7 @@ const remove = (id: string) => save(blockers.value.filter((b) => b.id !== id).ma
 }
 .ts__value.is-empty,
 .ts__hint {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
 }
 .ts__hint {
   display: block;
@@ -162,7 +162,7 @@ const remove = (id: string) => save(blockers.value.filter((b) => b.id !== id).ma
   font: var(--vt-type-caption);
 }
 .ts__chip.is-done {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   text-decoration: line-through;
 }
 .ts__x {

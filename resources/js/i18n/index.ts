@@ -8,7 +8,10 @@ export const FALLBACK_LOCALE: Locale = 'en'
 type Messages = Record<string, unknown>
 type Values = Record<string, string | number | Date>
 
-const files = import.meta.glob<Messages>('../../../lang/*/*.json', { eager: true, import: 'default' })
+// English is the base every page needs (and the fallback for a missing key); the other languages
+// are their own chunks, loaded before the first render in that language (M5.6, spec 19: LCP).
+const base = import.meta.glob<Messages>('../../../lang/en/*.json', { eager: true, import: 'default' })
+const others = import.meta.glob<Messages>(['../../../lang/*/*.json', '!../../../lang/en/*.json'], { import: 'default' })
 
 const catalog: Record<string, Record<string, string>> = {}
 
@@ -21,15 +24,29 @@ function flatten(input: Messages, prefix = '', out: Record<string, string> = {})
   return out
 }
 
-for (const [path, messages] of Object.entries(files)) {
+function add(path: string, messages: Messages): void {
   const match = path.match(/lang\/([a-z]{2})\/([\w-]+)\.json$/)
-  if (!match) continue
+  if (!match) return
   const [, locale, namespace] = match
-  const flat = flatten(messages)
   catalog[locale] ??= {}
-  for (const [key, value] of Object.entries(flat)) {
+  for (const [key, value] of Object.entries(flatten(messages))) {
     catalog[locale][namespace === 'app' ? key : `${namespace}.${key}`] = value
   }
+}
+
+for (const [path, messages] of Object.entries(base)) add(path, messages)
+
+const loading = new Map<string, Promise<void>>()
+/** Makes a language's messages available; resolves at once for English or one already loaded. */
+export function loadLocale(locale: string): Promise<void> {
+  if (!isLocale(locale) || locale === FALLBACK_LOCALE) return Promise.resolve()
+  let pending = loading.get(locale)
+  if (!pending) {
+    const files = Object.entries(others).filter(([path]) => path.includes(`/lang/${locale}/`))
+    pending = Promise.all(files.map(async ([path, load]) => add(path, await load()))).then(() => undefined)
+    loading.set(locale, pending)
+  }
+  return pending
 }
 
 export function isLocale(value: unknown): value is Locale {
@@ -101,9 +118,11 @@ export function createI18n(initial: string | undefined): I18n {
 }
 
 /** Inertia sends the account language with every page; switching it needs no reload. */
-export function syncLocaleFromPage(i18n: I18n, page: { props: Record<string, unknown> }): void {
+export function syncLocaleFromPage(i18n: I18n, page: { props: Record<string, unknown> }): Promise<void> {
   const next = page.props.locale
-  if ((isLocale(next) || next === PSEUDO_LOCALE) && next !== i18n.locale.value) i18n.setLocale(next)
+  if (!(isLocale(next) || next === PSEUDO_LOCALE) || next === i18n.locale.value) return Promise.resolve()
+  // The new language's messages first, then the switch: no flash of English in between.
+  return loadLocale(next).then(() => i18n.setLocale(next))
 }
 
 interface PageEventRouter {

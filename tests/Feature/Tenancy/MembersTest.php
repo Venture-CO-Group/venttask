@@ -303,3 +303,16 @@ describe('phase review — M3', function () {
         expect($members[$this->t['member']]['email'])->toBe($this->t['member'].'@example.test')->and($members[$this->t['owner']]['email'])->toBeNull();
     });
 });
+
+it('keeps no copy of a fresh invite link in the idempotency store; a replay asks for a new request (M5.6 security S9)', function () {
+    $key = Api::key();
+    $url = $this->withHeaders($key)->postJson(Api::url($this->ws, 'invite-link'), [])->assertCreated()->json('data.url');
+    $token = basename((string) $url);
+
+    $stored = DB::table('idempotency_keys')->where('key', $key['Idempotency-Key'])->first();
+    expect($stored)->not->toBeNull()
+        ->and((string) $stored->response_body)->not->toContain($token);
+
+    $this->withHeaders($key)->postJson(Api::url($this->ws, 'invite-link'), [])
+        ->assertStatus(409)->assertJsonPath('code', 'idempotency_not_replayable');
+});

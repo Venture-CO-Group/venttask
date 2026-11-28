@@ -14,6 +14,7 @@ use App\Modules\Notifications\Application\Actions\NotifyOnImport;
 use App\Modules\Notifications\Application\Actions\NotifyOnInfectedFile;
 use App\Modules\Notifications\Application\Actions\NotifyOnTaskChange;
 use App\Modules\Notifications\Console\NotifyDueTasksCommand;
+use App\Modules\Notifications\Console\PruneNotificationsCommand;
 use App\Modules\Notifications\Console\SendEmailsCommand;
 use App\Modules\Notifications\Domain\Contracts\Mailer;
 use App\Modules\Notifications\Infrastructure\NullMailer;
@@ -57,7 +58,7 @@ class NotificationsServiceProvider extends ServiceProvider
             $this->loadRoutesFrom(__DIR__.'/../Routes/web.php');
         }
         if ($this->app->runningInConsole()) {
-            $this->commands([NotifyDueTasksCommand::class, SendEmailsCommand::class]);
+            $this->commands([NotifyDueTasksCommand::class, SendEmailsCommand::class, PruneNotificationsCommand::class]);
         }
         // Outbox consumers (durable, once per event): who hears about what.
         Event::listen(TaskChanged::class, [NotifyOnTaskChange::class, 'handle']);

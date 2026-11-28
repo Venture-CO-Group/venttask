@@ -239,7 +239,7 @@ function commit() {
 .cal__weekday {
   padding: var(--vt-space-2) var(--vt-space-3);
   border-bottom: 1px solid var(--vt-border-subtle);
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-overline);
   text-transform: uppercase;
 }
@@ -260,7 +260,7 @@ function commit() {
   border-right: 0;
 }
 .cal__day.is-outside .cal__num {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
 }
 .cal__day.is-today {
   background: var(--vt-accent-soft);
@@ -303,7 +303,7 @@ function commit() {
   border-left: 2px solid var(--vt-accent);
 }
 .cal__task.is-done {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   text-decoration: line-through;
 }
 .cal__task.is-dragging {
@@ -347,7 +347,7 @@ function commit() {
 }
 .cal__hint {
   margin: 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-caption);
 }
 .cal__sr {
@@ -378,7 +378,7 @@ function commit() {
   }
   .cal__grid--week .cal__day::before {
     content: attr(aria-label);
-    color: var(--vt-text-tertiary);
+    color: var(--vt-text-secondary);
     font: var(--vt-type-overline);
     text-transform: uppercase;
   }

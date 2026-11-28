@@ -150,7 +150,7 @@ const shown = (field: CustomField) => displayValue(field, extras.value?.values[f
   cursor: default;
 }
 .tx__value.is-empty {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
 }
 .tx__list {
   display: grid;
@@ -174,7 +174,7 @@ const shown = (field: CustomField) => displayValue(field, extras.value?.values[f
 }
 .tx__none {
   margin: 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-caption);
 }
 .tx__date {

@@ -7,6 +7,7 @@ use App\Modules\Accounts\Domain\Models\UserProfile;
 use App\Modules\Accounts\Infrastructure\FakeIdentityDirectory;
 use App\Modules\Tenancy\Application\Queries\WorkspaceContextResolver;
 use App\Modules\Tenancy\Domain\BelongsToWorkspace;
+use App\Modules\Tenancy\Domain\Contracts\MembershipMirror;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use App\Modules\Tenancy\Http\Middleware\ScopeToWorkspace;
@@ -18,6 +19,7 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
+use Tests\Support\Api;
 use Tests\Support\Tenancy;
 
 uses(DatabaseTransactions::class);
@@ -174,3 +176,17 @@ final class ProbeMembership extends Model
 
     protected $table = 'workspace_members';
 }
+
+it('forgets the private-project memberships of someone removed in ventSSO, so a later return starts clean (M5.6 security S4)', function () {
+    $t = Api::team();
+    $this->actingAs(UserProfile::query()->findOrFail($t['owner']));
+    $project = $this->postJson(Api::url($t['ws'], 'projects'), ['name' => 'Board only', 'visibility' => 'private'], Api::key())->assertCreated()->json('data.id');
+    Api::addToProject($t['ws'], $t['owner'], $project, $t['member2'], 'admin');
+
+    Tenancy::directory()->removeMember($t['ws']['org_id'], $t['member2']);
+    app(MembershipMirror::class)->syncFor($t['member2']);
+
+    $left = Api::inScope($t['ws'], $t['owner'], fn () => DB::table('project_members')->where('sub', $t['member2'])->count());
+    expect($left)->toBe(0)
+        ->and(Api::inScope($t['ws'], $t['owner'], fn () => DB::table('audit_logs')->where('action', 'project.member_removed')->where('subject_id', $project)->exists()))->toBeTrue();
+});

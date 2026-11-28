@@ -13,7 +13,7 @@ export function registerServiceWorker(enabled: boolean = import.meta.env.PROD): 
   else window.addEventListener('load', register, { once: true })
 }
 
-const OFFLINE_LOCALE_KEY = 'vt-offline-locale'
+const OFFLINE_LOCALE_KEY = 'vt-offline-locale:v2'
 
 /** Sign-out: nothing cached stays behind on a shared device (the next sign-in fetches it again). */
 export function forgetCachedApp(): void {
@@ -40,7 +40,7 @@ export function keepOfflinePageIn(locale: string): void {
   }
   void navigator.serviceWorker.ready
     .then((registration) => {
-      registration.active?.postMessage('venttask:refresh-offline')
+      registration.active?.postMessage({ type: 'venttask:refresh-offline', locale })
       try {
         localStorage.setItem(OFFLINE_LOCALE_KEY, locale)
       } catch {

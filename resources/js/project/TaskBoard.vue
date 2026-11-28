@@ -393,7 +393,7 @@ defineExpose({ focusTask, scroller: board })
   align-items: center;
   gap: var(--vt-space-2);
   margin: 0 0 var(--vt-space-2);
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-caption);
 }
 .where__dots {
@@ -419,7 +419,7 @@ defineExpose({ focusTask, scroller: board })
 }
 .touch-hint {
   margin: var(--vt-space-2) 0 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-caption);
   text-align: center;
 }
@@ -528,7 +528,7 @@ defineExpose({ focusTask, scroller: board })
   width: var(--vt-space-6);
   height: var(--vt-space-6);
   border-radius: var(--vt-radius-sm);
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   cursor: pointer;
 }
 .icon:hover {
@@ -564,7 +564,7 @@ defineExpose({ focusTask, scroller: board })
   opacity: 0.35;
 }
 .card.is-done .card__title {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   text-decoration: line-through;
 }
 .card__title {
@@ -582,7 +582,7 @@ defineExpose({ focusTask, scroller: board })
   display: inline-flex;
   align-items: center;
   gap: var(--vt-space-1);
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-caption);
 }
 .gap {
@@ -608,7 +608,7 @@ defineExpose({ focusTask, scroller: board })
   align-items: center;
   gap: var(--vt-space-2);
   padding: var(--vt-space-2) var(--vt-space-1);
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-body-s);
   cursor: pointer;
 }

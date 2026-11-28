@@ -311,7 +311,7 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
   height: var(--vt-space-8);
   border-bottom: 1px solid var(--vt-border-subtle);
   background: var(--vt-bg-raised);
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-overline);
   text-transform: uppercase;
 }
@@ -399,7 +399,7 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
 }
 .group__hint {
   margin-left: auto;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-caption);
 }
 .count {
@@ -459,7 +459,7 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
   white-space: nowrap;
 }
 .row.is-done .row__text {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   text-decoration: line-through;
 }
 .row__edit,
@@ -478,16 +478,16 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
   flex: none;
   align-items: center;
   gap: var(--vt-space-1);
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-caption);
 }
 .add {
   height: var(--vt-space-10);
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
 }
 .add__button {
   all: unset;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-body-s);
   cursor: pointer;
 }

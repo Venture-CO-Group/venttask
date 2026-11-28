@@ -130,7 +130,7 @@ const tags = computed(() => new Set(props.plan.files.flatMap((f) => f.tags.map((
 }
 .muted {
   margin: 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-body-s);
 }
 .rows {

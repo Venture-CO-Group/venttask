@@ -58,7 +58,7 @@ defineExpose({ onKeyDown })
 .mentions__empty {
   margin: 0;
   padding: var(--vt-space-1) var(--vt-space-2);
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font-size: var(--vt-type-overline-size);
   text-transform: uppercase;
 }

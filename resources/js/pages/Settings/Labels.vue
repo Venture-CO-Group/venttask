@@ -169,7 +169,7 @@ async function merge(label: Label, into: string) {
 .lb__empty,
 .muted {
   margin: 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-body-s);
 }
 .lb__empty {
@@ -197,7 +197,7 @@ async function merge(label: Label, into: string) {
   border-bottom: 0;
 }
 .tbl__row--head {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-overline);
   text-transform: uppercase;
 }
@@ -237,7 +237,7 @@ async function merge(label: Label, into: string) {
   border: 0;
   border-radius: var(--vt-radius-sm);
   background: none;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   cursor: pointer;
 }
 .act:hover {

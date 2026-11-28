@@ -91,7 +91,7 @@ const render = () => h('div', { class: 'rt' }, props.doc?.type === 'doc' ? (prop
   align-items: baseline;
 }
 .rt :deep(.rt__task[data-checked='true'] > div) {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   text-decoration: line-through;
 }
 .rt :deep(.rt__code),

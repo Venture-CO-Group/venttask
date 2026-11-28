@@ -8,16 +8,54 @@
  * offline. Signing out clears the cache, a language change fetches the offline page again (messages
  * from the page).
  */
-const CACHE = 'venttask-static-v1'
+// v2 (M5.6): drops v1, whose offline page could hold the signed-in shell.
+const CACHE = 'venttask-static-v2'
 const OFFLINE = '/offline'
 const BUILD = '/build/'
 const MAX_BUILD_FILES = 120
 
-// The offline page in the account's current language (fetched again when it changes).
-const keepOffline = () => caches.open(CACHE).then((cache) => cache.add(new Request(OFFLINE, { credentials: 'same-origin', headers: { Accept: 'text/html' } })))
+// The offline page in the account's language (the page tells which; fetched again when it
+// changes). Fetched without cookies: the server answers the same data-free page to everyone.
+const LOCALES = ['en', 'hu', 'de', 'ru', 'es']
+async function keepOffline(locale) {
+  const language = LOCALES.includes(locale) ? locale : ''
+  const response = await fetch(`${OFFLINE}/${language}`.replace(/\/$/, ''), { credentials: 'omit', headers: { Accept: 'text/html' } })
+  if (!response.ok) return
+  const cache = await caches.open(CACHE)
+  await cache.put(OFFLINE, response)
+  await keepOfflineFiles(cache, language)
+}
+
+/**
+ * Pages and languages are loaded on demand (M5.6), so the offline page's own chunks may never have
+ * been fetched online: take them from the build manifest — the app entry, the status page and the
+ * language, with everything they import — and keep them too.
+ */
+async function keepOfflineFiles(cache, language) {
+  const answer = await fetch(`${BUILD}manifest.json`, { credentials: 'omit', cache: 'no-store' })
+  if (!answer.ok) return
+  const manifest = await answer.json()
+  const files = new Set()
+  const visit = (key) => {
+    const chunk = manifest[key]
+    if (!chunk || files.has(chunk.file)) return
+    files.add(chunk.file)
+    for (const css of chunk.css ?? []) files.add(css)
+    for (const next of chunk.imports ?? []) visit(next)
+  }
+  visit('resources/js/app.ts')
+  visit('resources/js/pages/Errors/Status.vue')
+  if (language && language !== 'en') visit(`lang/${language}/app.json`)
+  await Promise.all(
+    [...files].map(async (file) => {
+      const url = `${BUILD}${file}`
+      if (!(await cache.match(url))) await cache.add(new Request(url, { credentials: 'omit' })).catch(() => undefined)
+    }),
+  )
+}
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(keepOffline().then(() => self.skipWaiting()))
+  event.waitUntil(keepOffline(null).then(() => self.skipWaiting()))
 })
 
 self.addEventListener('activate', (event) => {
@@ -71,5 +109,5 @@ self.addEventListener('fetch', (event) => {
 
 self.addEventListener('message', (event) => {
   if (event.data === 'venttask:sign-out') event.waitUntil(caches.delete(CACHE))
-  if (event.data === 'venttask:refresh-offline') event.waitUntil(keepOffline().catch(() => undefined))
+  if (event.data?.type === 'venttask:refresh-offline') event.waitUntil(keepOffline(event.data.locale).catch(() => undefined))
 })

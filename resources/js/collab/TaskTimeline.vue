@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { VtAvatar, VtButton, VtIcon, VtMenu, VtPopover, useToast, type VtMenuItem } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 import { HttpError } from '@/http'
 import { useUndo } from '@/composables/useUndo'
 import { shortDate } from '@/project/dates'
-import RichTextEditor from '@/richtext/RichTextEditor.vue'
 import RichTextView from '@/richtext/RichTextView.vue'
 import { hasContent, type RichDoc } from '@/richtext/types'
 import type { MentionCandidate } from '@/richtext/MentionList.vue'
 import { collabApi, EMOJI, type ActivityItem, type CommentItem, type Timeline, type TimelineItem } from './api'
+// M5.6 (spec 19): the editor (Tiptap/ProseMirror) loads only when a task is open.
+const RichTextEditor = defineAsyncComponent(() => import('@/richtext/RichTextEditor.vue'))
 
 /**
  * Comments and activity on one timeline (spec 8.2, Figma 114:4199): "Comments · n" or "All
@@ -115,7 +116,7 @@ const iconOf = (a: ActivityItem): string =>
 
 // ---- writing --------------------------------------------------------------------------------------
 const draft = ref<RichDoc | null>(null)
-const composer = ref<InstanceType<typeof RichTextEditor>>()
+const composer = ref<{ focus: () => void; clear: () => void }>()
 const sending = ref(false)
 async function send(current?: RichDoc): Promise<void> {
   const body = current ?? draft.value
@@ -334,7 +335,7 @@ defineExpose({ reload: load })
 }
 .tl__state,
 .tl__older {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
 }
 .tl__older {
   all: unset;
@@ -365,7 +366,7 @@ defineExpose({ reload: load })
   gap: var(--vt-space-1);
   align-items: center;
   margin: 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
 }
 .comment__meta strong {
   color: var(--vt-text-primary);
@@ -381,7 +382,7 @@ defineExpose({ reload: load })
 }
 .comment__deleted {
   margin: 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font-style: italic;
 }
 .comment__editactions,
@@ -391,7 +392,7 @@ defineExpose({ reload: load })
   align-items: center;
 }
 .tl__kbd {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font-family: var(--vt-font-mono);
 }
 .reactions {
@@ -414,7 +415,7 @@ defineExpose({ reload: load })
   background: var(--vt-accent-soft);
 }
 .reaction--add {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
 }
 .emoji {
   display: flex;
@@ -439,13 +440,13 @@ defineExpose({ reload: load })
   color: var(--vt-text-secondary);
 }
 .activity__icon {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
 }
 .activity__text {
   display: grid;
 }
 .activity__time {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   white-space: nowrap;
 }
 .icon {

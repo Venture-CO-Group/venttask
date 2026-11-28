@@ -15,6 +15,8 @@ use Symfony\Component\HttpFoundation\Response;
  * Idempotency-Key (CLAUDE.md conventions, spec 17): the same key from the same account runs the
  * effect once and replays the first response; the same key with another payload is 409. Server
  * errors release the key so the client can retry. `idempotent:required` makes the header mandatory.
+ * `idempotent:secret` (a response that carries a secret, e.g. a fresh invite link): the effect still
+ * runs once, but the body is not kept — a replay answers 409 and the client asks again with a new key.
  */
 final class Idempotent
 {
@@ -64,6 +66,10 @@ final class Idempotent
                 return self::error(409, 'idempotency_key_reused', 'This Idempotency-Key was used for a different request.');
             }
 
+            if ($existing->response_body === null && $mode === 'secret') {
+                return self::error(409, 'idempotency_not_replayable', 'This response held a secret and is not kept; send a new request.');
+            }
+
             /** @var array<string, string> $headers */
             $headers = json_decode((string) $existing->response_headers, true) ?: [];
 
@@ -80,7 +86,7 @@ final class Idempotent
 
         $this->db->table('idempotency_keys')->where('id', $id)->update([
             'status' => $response->getStatusCode(),
-            'response_body' => (string) $response->getContent(),
+            'response_body' => $mode === 'secret' ? null : (string) $response->getContent(),
             'response_headers' => json_encode(array_filter([
                 'Content-Type' => $response->headers->get('Content-Type'),
                 'Location' => $response->headers->get('Location'),

@@ -205,7 +205,7 @@ async function download(run: ExportRow) {
 .muted {
   display: block;
   margin: 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-body-s);
 }
 .strong {
@@ -256,7 +256,7 @@ async function download(run: ExportRow) {
 .tbl th {
   padding: var(--vt-space-2) var(--vt-space-3);
   border-bottom: 1px solid var(--vt-border-subtle);
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-overline);
   text-align: start;
   text-transform: uppercase;

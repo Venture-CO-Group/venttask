@@ -135,7 +135,7 @@ const canUndo = computed(() => props.run.undo_until !== null && new Date(props.r
 .muted {
   display: block;
   margin: 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-body-s);
 }
 .note {
@@ -188,7 +188,7 @@ const canUndo = computed(() => props.run.undo_until !== null && new Date(props.r
 .tbl th {
   padding: var(--vt-space-2) var(--vt-space-4);
   border-bottom: 1px solid var(--vt-border-subtle);
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-overline);
   text-align: start;
   text-transform: uppercase;
@@ -203,7 +203,7 @@ const canUndo = computed(() => props.run.undo_until !== null && new Date(props.r
   padding: 0 var(--vt-space-2);
   border: 1px solid var(--vt-border-subtle);
   border-radius: var(--vt-radius-sm);
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-body-s);
 }
 .badge--ok {

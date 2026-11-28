@@ -52,6 +52,6 @@ describe('the offline page follows the account language', () => {
     keepOfflinePageIn('hu')
     await Promise.resolve()
     expect(postMessage).toHaveBeenCalledTimes(1)
-    expect(postMessage).toHaveBeenCalledWith('venttask:refresh-offline')
+    expect(postMessage).toHaveBeenCalledWith({ type: 'venttask:refresh-offline', locale: 'hu' })
   })
 })

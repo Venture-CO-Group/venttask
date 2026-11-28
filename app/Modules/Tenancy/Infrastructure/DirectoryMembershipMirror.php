@@ -6,6 +6,7 @@ namespace App\Modules\Tenancy\Infrastructure;
 
 use App\Modules\Accounts\Domain\Contracts\IdentityDirectory;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
+use App\Modules\Projects\Domain\Contracts\ProjectMemberships;
 use App\Modules\Tenancy\Domain\Contracts\MembershipMirror;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
 use App\Modules\Tenancy\Domain\Membership;
@@ -26,6 +27,7 @@ final class DirectoryMembershipMirror implements MembershipMirror
         private readonly ConnectionInterface $db,
         private readonly Repository $cache,
         private readonly AuditLog $audit,
+        private readonly ProjectMemberships $projects,
     ) {}
 
     public function syncFor(string $sub): array
@@ -96,6 +98,10 @@ final class DirectoryMembershipMirror implements MembershipMirror
                     $this->db->table('workspace_members')->where('sub', $sub)->whereIn('workspace_id', $lost)->delete();
                     foreach ($lost as $workspaceId) {
                         $this->audit->record('membership.removed', $workspaceId, 'member', $sub, ['role' => $roles[$workspaceId] ?? null], null, self::ACTOR);
+                        // Removed in ventSSO (not through Members): their project memberships go too,
+                        // as ManageMembers does — a later return must not bring private projects back.
+                        $system = WorkspaceContext::scoped(self::ACTOR, $workspaceId, 'owner');
+                        $this->scope->run($system, fn (): int => $this->projects->forget($system, $sub));
                     }
                 }
             });

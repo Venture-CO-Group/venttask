@@ -172,7 +172,7 @@ const projectRoles = computed(() => ['admin', 'editor', 'commenter', 'viewer'].m
 }
 .inv__expiry {
   margin-right: auto;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
 }
 .inv__label {
   color: var(--vt-text-secondary);

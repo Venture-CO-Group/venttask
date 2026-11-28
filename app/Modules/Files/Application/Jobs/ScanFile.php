@@ -68,6 +68,18 @@ final class ScanFile implements ShouldQueue
         });
     }
 
+    /**
+     * Whether the picture may be decoded: its header (read without decoding) declares no more pixels
+     * than the limit. A decompression bomb would otherwise take the worker down on every retry.
+     */
+    public static function decodable(string $bytes): bool
+    {
+        $size = @getimagesizefromstring($bytes);
+
+        return is_array($size) && $size[0] > 0 && $size[1] > 0
+            && (int) config('venttask.files.thumbnail_max_pixels') >= $size[0] * $size[1];
+    }
+
     /** A re-encoded JPEG, at most 640 px: no EXIF, no script, nothing of the original survives. */
     private function thumbnail(FileStorage $storage, object $file): ?string
     {
@@ -75,7 +87,11 @@ final class ScanFile implements ShouldQueue
             return null;
         }
         try {
-            $image = @imagecreatefromstring($storage->get((string) $file->storage_key));
+            $bytes = $storage->get((string) $file->storage_key);
+            if (! self::decodable($bytes)) {
+                return null;
+            }
+            $image = @imagecreatefromstring($bytes);
             if ($image === false) {
                 return null;
             }

@@ -111,6 +111,8 @@ jobs:
         run: npx vue-tsc --noEmit
       - name: Vitest
         run: npx vitest run
+      - name: Bundle budget (spec 19, first visit per page)
+        run: npm run build && node scripts/check-bundle.mjs
       - name: Migrate the test database (owner role)
         env:
           DB_DATABASE: venttask_test

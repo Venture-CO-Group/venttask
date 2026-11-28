@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { VtAvatar, VtIcon, VtMenu, VtPopover, useToast, type VtMenuItem } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 import { isTyping } from '@/composables/useHotkeys'
@@ -14,9 +14,10 @@ import type { Member, Priority, Section } from './types'
 import TaskTimeline from '@/collab/TaskTimeline.vue'
 import TaskAttachments from '@/files/TaskAttachments.vue'
 import { inboxApi } from '@/inbox/api'
-import RichTextEditor from '@/richtext/RichTextEditor.vue'
 import RichTextView from '@/richtext/RichTextView.vue'
 import { hasContent, type RichDoc } from '@/richtext/types'
+// M5.6 (spec 19): the editor (Tiptap/ProseMirror) loads only when a task is open.
+const RichTextEditor = defineAsyncComponent(() => import('@/richtext/RichTextEditor.vue'))
 
 /**
  * Task detail panel (Figma 114:3248, UI/UX 5.6, spec 8.2): 620 px from the right; the view behind
@@ -401,7 +402,7 @@ function addSubtask() {
 }
 .desc__head {
   margin: 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font-size: var(--vt-type-overline-size);
   text-transform: uppercase;
 }
@@ -418,7 +419,7 @@ function addSubtask() {
 }
 .desc__empty {
   margin: 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
 }
 .panel__viewers {
   display: inline-flex;
@@ -495,6 +496,7 @@ function addSubtask() {
 .icon {
   all: unset;
   display: inline-grid;
+  flex: none;
   place-items: center;
   width: var(--vt-space-8);
   height: var(--vt-space-8);
@@ -595,7 +597,7 @@ function addSubtask() {
   background: var(--vt-surface-hover);
 }
 .value.is-empty {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
 }
 .value[data-priority='high'],
 .value[data-priority='medium'] {
@@ -605,7 +607,7 @@ function addSubtask() {
   color: var(--vt-status-danger);
 }
 .meta {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-caption);
 }
 .chip {
@@ -619,11 +621,21 @@ function addSubtask() {
   font: var(--vt-type-caption);
 }
 .chip--add {
+  box-sizing: border-box;
+  min-width: var(--vt-space-6); /* WCAG 2.5.8: a 24 px target (M5.6) */
+  min-height: var(--vt-space-6);
+  justify-content: center;
   cursor: pointer;
 }
 .chip__x {
   all: unset;
   display: inline-grid;
+  place-items: center;
+  /* WCAG 2.5.8: a 24 px target, drawn into the chip's own padding so the chip keeps its size. */
+  width: var(--vt-space-6);
+  height: var(--vt-space-6);
+  margin: calc(var(--vt-space-1) * -1) calc(var(--vt-space-2) * -1) calc(var(--vt-space-1) * -1) 0;
+  border-radius: var(--vt-radius-full);
   cursor: pointer;
 }
 .list {
@@ -651,7 +663,7 @@ function addSubtask() {
   align-items: center;
   gap: var(--vt-space-2);
   margin: 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-overline);
   text-transform: uppercase;
 }
@@ -693,7 +705,7 @@ function addSubtask() {
   cursor: pointer;
 }
 .subtask.is-done .subtask__title {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   text-decoration: line-through;
 }
 .subtasks__add {
@@ -701,7 +713,7 @@ function addSubtask() {
   align-items: center;
   gap: var(--vt-space-2);
   padding: var(--vt-space-2) 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
 }
 .subtasks__add input {
   flex: 1;

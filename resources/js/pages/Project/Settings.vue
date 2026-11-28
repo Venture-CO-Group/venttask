@@ -312,7 +312,7 @@ onMounted(() => {
 }
 .ps__overline {
   margin: 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-overline);
   text-transform: uppercase;
 }
@@ -324,7 +324,7 @@ onMounted(() => {
 .ps__saved,
 .muted {
   margin: 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-body-s);
 }
 .ps__back {
@@ -415,7 +415,7 @@ onMounted(() => {
   border-bottom: 0;
 }
 .tbl__row--head {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-overline);
   text-transform: uppercase;
 }
@@ -430,7 +430,7 @@ onMounted(() => {
   white-space: nowrap;
 }
 .who__mail {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-caption);
 }
 .pill {
@@ -462,7 +462,7 @@ onMounted(() => {
 }
 .legend dd {
   margin: 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-caption);
 }
 .danger__row {
@@ -477,7 +477,7 @@ onMounted(() => {
 }
 .danger__text {
   margin: 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-caption);
 }
 .sr {

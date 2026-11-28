@@ -369,7 +369,7 @@ const panelApi = computed(() => projectApi(openSlug.value))
   padding: var(--vt-space-2) var(--vt-space-3);
   border: 1px solid var(--vt-border-subtle);
   border-radius: var(--vt-radius-md);
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-body-s);
 }
 .day__alone-link {
@@ -383,7 +383,7 @@ const panelApi = computed(() => projectApi(openSlug.value))
   padding: var(--vt-space-1);
   border: 0;
   background: none;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   cursor: pointer;
 }
 .day__head {
@@ -397,7 +397,7 @@ const panelApi = computed(() => projectApi(openSlug.value))
 }
 .day__date {
   margin: 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-overline);
   text-transform: uppercase;
 }
@@ -465,7 +465,7 @@ const panelApi = computed(() => projectApi(openSlug.value))
 }
 .block__hint {
   margin-left: auto;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-caption);
 }
 .count {
@@ -493,7 +493,7 @@ const panelApi = computed(() => projectApi(openSlug.value))
   background: var(--vt-surface-hover);
 }
 .row.is-done .row__title {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   text-decoration: line-through;
 }
 .row:focus-visible,
@@ -579,7 +579,7 @@ const panelApi = computed(() => projectApi(openSlug.value))
   flex: none;
   place-items: center;
   width: var(--vt-space-5);
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
 }
 .row__prio[data-priority='high'],
 .row__prio[data-priority='medium'] {
@@ -596,7 +596,7 @@ const panelApi = computed(() => projectApi(openSlug.value))
   width: var(--vt-space-6);
   height: var(--vt-space-6);
   border-radius: var(--vt-radius-sm);
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   cursor: pointer;
 }
 .icon:hover {

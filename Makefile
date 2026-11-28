@@ -11,7 +11,7 @@ WITH_COMPOSER_AUTH := COMPOSER_AUTH="$${COMPOSER_AUTH:-{\"github-oauth\":{\"gith
 WITH_NODE_AUTH := NODE_AUTH_TOKEN="$${NODE_AUTH_TOKEN:-$$($(GH_TOKEN_CMD))}"
 
 .PHONY: help bootstrap init deps up down restart ps logs sh tinker migrate fresh seed \
-        check pint pint-fix stan test test-db test-arch typecheck vitest i18n e2e horizon build smoke
+        check pint pint-fix stan test test-db test-arch typecheck vitest i18n e2e horizon build bundle smoke
 
 help:
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[33m%-14s\033[0m %s\n", $$1, $$2}'
@@ -66,7 +66,7 @@ fresh: ## Dev adatbázis újraépítése (csak local)
 seed: ## Seed
 	$(APP) php artisan db:seed
 
-check: pint stan test typecheck vitest i18n ## Teljes ellenőrzés (CI-vel azonos)
+check: pint stan test typecheck vitest i18n bundle ## Teljes ellenőrzés (CI-vel azonos)
 
 pint: ## Kódstílus ellenőrzés
 	$(RUN) vendor/bin/pint --test
@@ -109,3 +109,6 @@ horizon: ## Horizon logok
 
 build: ## Frontend build
 	npm run build
+
+bundle: build ## Csomagméret-budget (spec 19): első látogatás JS/CSS gzip oldalanként
+	node scripts/check-bundle.mjs

@@ -141,7 +141,7 @@ watch(
 }
 .switcher__kbd {
   flex: none;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
 }
 .switcher__panel {
   display: flex;
@@ -151,7 +151,7 @@ watch(
 }
 .switcher__heading {
   margin: var(--vt-space-2) var(--vt-space-2) 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-overline);
   text-transform: uppercase;
 }

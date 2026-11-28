@@ -49,3 +49,8 @@ it('runs the test suite against the test database, whatever the container enviro
         ->and(config('database.connections.pgsql.database'))->toBe('venttask_test')
         ->and(config('mail.default'))->toBe('array');
 });
+
+it('keeps the Inertia DevTools recorder off unless switched on explicitly (M5.6 security S5)', function () {
+    expect(config('inertia.devtools.enabled'))->toBeFalse()
+        ->and(config('inertia.devtools.storage.path'))->toBeString(); // the rest of the package's settings stay
+});

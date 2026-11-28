@@ -161,7 +161,7 @@ defineExpose({ reload: load })
 }
 .att__title {
   margin: 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font-size: var(--vt-type-overline-size);
   text-transform: uppercase;
 }
@@ -178,7 +178,7 @@ defineExpose({ reload: load })
 .att__drop,
 .att__empty {
   margin: 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
 }
 .att__list {
   display: grid;
@@ -225,7 +225,7 @@ defineExpose({ reload: load })
   text-decoration: underline;
 }
 .file__meta {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font-size: var(--vt-type-caption-size);
 }
 .file__bar {

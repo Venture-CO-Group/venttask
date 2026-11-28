@@ -123,6 +123,20 @@ it('stops between chunks when cancelled mid-run', function () {
     expect($result['status'])->toBe('cancelled')->and($result['report']['files'][0]['created'])->toBe(0);
 });
 
+it('opens no private project to someone who joined through the invite link (M5.6 security B1)', function () {
+    $run = reviewRun($this, ['sub.csv' => (string) file_get_contents(base_path('tests/Fixtures/import/asana-subtasks.csv'))], ['visibility' => 'private'], ['anna@example.test' => ['action' => 'invite']]);
+    $project = runState($this, $run)['report']['files'][0]['project_id'];
+    $task = inRun($this, fn () => trim((string) DB::table('external_refs')->where('external_id', '1')->where('source', 'asana')->value('entity_id')));
+    DB::table('user_profiles')->where('sub', $this->t['member2'])->update(['email' => 'anna@example.test']);
+
+    event(new MemberJoined($this->ws['id'], $this->t['member2'], via: 'link'));
+
+    expect(inRun($this, fn () => DB::table('tasks')->where('id', $task)->value('assignee_sub')))->toBeNull()
+        ->and(inRun($this, fn () => DB::table('project_members')->where('project_id', $project)->where('sub', $this->t['member2'])->exists()))->toBeFalse()
+        // The invitation is still the way in: it hands the task over when accepted.
+        ->and(inRun($this, fn () => DB::table('import_pending_assignees')->where('email', 'anna@example.test')->exists()))->toBeTrue();
+});
+
 it('gives a joining member their task and opens its private project; a guest gets nothing', function () {
     $run = reviewRun($this, ['sub.csv' => (string) file_get_contents(base_path('tests/Fixtures/import/asana-subtasks.csv'))], ['visibility' => 'private'], ['anna@example.test' => ['action' => 'invite']]);
     $project = runState($this, $run)['report']['files'][0]['project_id'];

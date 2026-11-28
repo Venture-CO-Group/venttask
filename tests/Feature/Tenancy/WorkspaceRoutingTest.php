@@ -219,7 +219,10 @@ describe('workspace routing — M0.3', function () {
         $sub = Tenancy::sub();
         Tenancy::profile($sub);
 
-        $this->actingAs(UserProfile::query()->findOrFail($sub))->post('/auth/logout')->assertRedirect('/');
+        $response = $this->actingAs(UserProfile::query()->findOrFail($sub))->post('/auth/logout');
+        expect($response->headers->get('Location'))->toStartWith(config('services.ventsso.base_url').'/oauth/logout?');
         $this->assertGuest();
+        // The page ventSSO sends back to does not sign in again by itself (a shared device stays signed out).
+        $this->get('/signed-out')->assertOk()->assertInertia(fn ($p) => $p->component('Auth/SignedOut'));
     });
 });
