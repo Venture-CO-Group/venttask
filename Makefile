@@ -84,7 +84,7 @@ TEST_DB := DB_DATABASE=venttask_test php artisan migrate:fresh --database=pgsql_
 
 test: ## Pest (párhuzamos, valódi PostgreSQL; architektúra-tesztekkel)
 	$(APP) php artisan config:clear --ansi
-	$(DC) exec -T app $(TEST_LOCK) sh -c '$(TEST_DB) && vendor/bin/pest --parallel'
+	$(DC) exec -T app $(TEST_LOCK) sh -c '$(TEST_DB) && vendor/bin/pest --parallel --exclude-group=performance && vendor/bin/pest --group=performance'
 
 test-db: ## A venttask_test séma újraépítése az owner szereppel (a tesztek az app szereppel, tranzakcióban futnak)
 	$(DC) exec -T app $(TEST_LOCK) sh -c '$(TEST_DB)'

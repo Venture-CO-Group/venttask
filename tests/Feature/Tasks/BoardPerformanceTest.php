@@ -61,7 +61,7 @@ it('serves a board of 500 tasks with p95 ≤ 600 ms (benchmark, spec 19)', funct
     $p95 = $timings[(int) ceil(0.95 * count($timings)) - 1];
 
     expect($p95)->toBeLessThanOrEqual(600.0);
-})->group('benchmark');
+})->group('performance');
 
 it('reads a board with a constant number of queries, however many tasks (no N+1)', function () {
     $project = $this->postJson(Api::url($this->ws, 'projects'), ['name' => 'Count', 'template' => 'kanban'], Api::key())->json('data');
