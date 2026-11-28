@@ -170,6 +170,11 @@
       "client2": "Küldd el az első vázlatot jóváhagyásra",
       "grant1": "Nézd át a jogosultsági feltételeket",
       "grant2": "Készítsd el a költségvetést"
+    },
+    "tutorial": {
+      "tick": "Pipálj ki — kattints a bal oldali körre",
+      "drag": "Húzz át egy másik oszlopba (vagy nyiss meg, és válaszd az „Áthelyezés ide” pontot)",
+      "add": "Nyomd meg a Q-t, és vegyél fel egy saját taskot"
     }
   },
   "project": {
@@ -1372,5 +1377,100 @@
       "downloadFailed": "A letöltés nem indult el."
     },
     "loadFailed": "Az importokat és exportokat nem sikerült betölteni."
+  },
+  "onboarding": {
+    "title": "Üdv a ventTaskban",
+    "steps": "{total} lépésből a(z) {step}.",
+    "continue": "Tovább",
+    "back": "Vissza",
+    "languages": {
+      "en": "English (EN)",
+      "hu": "Magyar (HU)",
+      "de": "Deutsch (DE)",
+      "ru": "Русский (RU)",
+      "es": "Español (ES)"
+    },
+    "invited": {
+      "title": "Meghívtak",
+      "subtitle": "Valaki vár egy munkaterületen. Csatlakozz — vagy hozd létre a sajátodat lent.",
+      "by": "Meghívó: {name}",
+      "open": "Meghívó megnyitása"
+    },
+    "create": {
+      "title": "Nevezd el a munkaterületed",
+      "ownTitle": "Vagy hozd létre a saját munkaterületedet",
+      "subtitle": "Általában a céged vagy a csapatod. Később további munkaterületeket is létrehozhatsz vagy csatlakozhatsz hozzájuk.",
+      "placeholder": "pl. Venture Co Group",
+      "language": "A munkaterület nyelve",
+      "haveLink": "Meghívó-linked van inkább?",
+      "pasteLink": "Illeszd be a meghívó-linket",
+      "openLink": "Megnyitás",
+      "badLink": "Ez nem ventTask-meghívólink.",
+      "continue": "Tovább"
+    },
+    "start": {
+      "title": "Hogyan szeretnél kezdeni?",
+      "toImport": "Tovább az importhoz",
+      "fresh": {
+        "title": "Üres lappal",
+        "body": "Egy üres munkaterület és egy első projekt sablonból."
+      },
+      "asana": {
+        "title": "Költözés az Asanából",
+        "body": "Projektek, taskok, kommentek és fájlok áthozása. Pár perc."
+      },
+      "other": {
+        "title": "Más eszközből",
+        "body": "Most bármilyen CSV. A Trello és a monday.com hamarosan."
+      }
+    },
+    "project": {
+      "title": "Hozd létre az első projektedet",
+      "subtitle": "Három minta-task megmutatja a fogásokat — pipáld ki őket menet közben.",
+      "template": "Sablon",
+      "templates": {
+        "kanban": "Kanban",
+        "weekly": "Heti terv",
+        "client": "Ügyfélprojekt",
+        "grant": "Pályázat",
+        "blank": "Üres"
+      },
+      "name": "A projekt neve",
+      "defaultName": {
+        "kanban": "Weboldal-megújítás",
+        "weekly": "Ez a hét",
+        "client": "Ügyfélprojekt",
+        "grant": "Pályázat",
+        "blank": "Az első projektem"
+      },
+      "preview": {
+        "kanban": "Teendő|Folyamatban|Kész",
+        "weekly": "Hétfő|Szerda|Péntek",
+        "client": "Beérkezett|Gyártás|Jóváhagyás",
+        "grant": "Előkészítés|Beadás|Elszámolás"
+      },
+      "create": "Projekt létrehozása",
+      "failed": "A projektet nem sikerült létrehozni."
+    },
+    "team": {
+      "title": "Hívd meg a csapatodat",
+      "subtitle": "A taskok emberekkel jobbak. Ezt kihagyhatod, és később a Tagoknál megteheted.",
+      "placeholder": "nev@ceg.hu",
+      "email": "{n}. e-mail-cím",
+      "role": "A(z) {n}. ember szerepe",
+      "share": "Vagy oszd meg a meghívó-linket",
+      "copy": "Link másolása",
+      "copied": "Meghívó-link kimásolva",
+      "linkFailed": "A meghívó-linket nem sikerült elkészíteni.",
+      "skip": "Most kihagyom",
+      "send": "Meghívók küldése és befejezés",
+      "sent": "Meghívók elküldve",
+      "failed": "A meghívókat nem sikerült elküldeni."
+    },
+    "reminder": {
+      "text": "Egyedül vagy itt — a taskok emberekkel jobbak.",
+      "invite": "Hívd meg a csapatodat",
+      "dismiss": "Elrejtés"
+    }
   }
 }

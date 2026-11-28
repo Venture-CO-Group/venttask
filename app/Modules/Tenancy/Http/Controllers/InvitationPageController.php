@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Tenancy\Http\Controllers;
 
+use App\Modules\Accounts\Application\Queries\AccountSettings;
 use App\Modules\Accounts\Application\Queries\ProfileNames;
 use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Tenancy\Application\Actions\Invitations;
@@ -31,6 +32,19 @@ final class InvitationPageController
         $mine = collect($invitations->mine($sub))->firstWhere('id', $invitation);
 
         return $this->page($mine === null ? null : [...$mine, 'for_me' => true], $names);
+    }
+
+    /** spec 12 step 1 (Figma 119:8896, 119:8841): a new workspace — or the invitations waiting for me first. */
+    public function createPage(Request $request, Invitations $invitations, ProfileNames $names, AccountSettings $settings): Response
+    {
+        $sub = (string) $request->user()?->getAuthIdentifier();
+        $pending = array_values(array_filter($invitations->mine($sub), fn (array $i): bool => $i['state'] === 'pending'));
+        $inviters = $names->of(array_values(array_unique(array_column($pending, 'invited_by'))));
+
+        return Inertia::render('Workspace/Create', [
+            'invitations' => array_map(fn (array $i): array => ['id' => $i['id'], 'workspace' => $i['workspace']['name'], 'invited_by' => $inviters[$i['invited_by']] ?? '', 'role' => $i['role']], $pending),
+            'workspaceLanguage' => $settings->locale($sub), // not "locale": that prop is the page's own language
+        ]);
     }
 
     public function accept(Request $request, Invitations $invitations, string $invitation): JsonResponse

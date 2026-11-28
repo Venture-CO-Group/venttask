@@ -30,7 +30,7 @@ final class TemplateTasks implements SectionContents, TemplateTaskWriter
                 ]);
                 ProjectTask::query()->create([
                     'workspace_id' => $context->workspaceId, 'project_id' => $projectId, 'task_id' => $id,
-                    'section_id' => $sectionId, 'position' => $sectionPosition,
+                    'section_id' => $sectionId === '' ? null : $sectionId, 'position' => $sectionPosition, // '' = no section (a blank project)
                 ]);
             }
         }

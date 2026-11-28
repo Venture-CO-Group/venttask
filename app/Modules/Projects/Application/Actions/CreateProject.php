@@ -30,7 +30,7 @@ final class CreateProject
         private readonly TemplateTaskWriter $tasks,
     ) {}
 
-    /** @param  array{name: string, visibility?: string, default_view?: string, color?: string|null, icon?: string|null, template?: string|null}  $data */
+    /** @param  array{name: string, visibility?: string, default_view?: string, color?: string|null, icon?: string|null, template?: string|null, tutorial?: bool}  $data */
     public function handle(WorkspaceContext $context, array $data, string $locale): Project
     {
         if (! ProjectAccess::canCreate($context)) {
@@ -65,6 +65,12 @@ final class CreateProject
                     'is_done_column' => $section['done'],
                 ]);
                 $titles[$row->id] = array_map(fn (string $key): string => $this->messages->text($locale, $key), $section['tasks']);
+            }
+            if ($data['tutorial'] ?? false) {
+                // spec 12 step 3: three tasks that teach by being done — tick, drag, quick add — at the top of the first column.
+                $tutorial = array_map(fn (string $key): string => $this->messages->text($locale, "templates.tutorial.{$key}"), ['tick', 'drag', 'add']);
+                $first = array_key_first($titles);
+                $titles = $first === null ? ['' => $tutorial] : [$first => [...$tutorial, ...$titles[$first]], ...array_slice($titles, 1, null, true)];
             }
             if (array_filter($titles) !== []) {
                 $this->tasks->write($context, $project->id, $titles);

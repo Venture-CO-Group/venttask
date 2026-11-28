@@ -15,8 +15,10 @@ final class CreateWorkspaceController
     {
         $sub = (string) $request->user()?->getAuthIdentifier();
         $key = $request->header('Idempotency-Key');
-        $membership = $create->handle($sub, (string) $request->validated('name'), $settings->locale($sub), is_string($key) && $key !== '' ? $key : null);
+        $locale = is_string($request->validated('locale')) ? (string) $request->validated('locale') : $settings->locale($sub);
+        $membership = $create->handle($sub, (string) $request->validated('name'), $locale, is_string($key) && $key !== '' ? $key : null);
 
-        return redirect('/w/'.$membership->slug);
+        // spec 12 steps 2–4: how to start, a first project, the team.
+        return redirect('/w/'.$membership->slug.'/welcome');
     }
 }

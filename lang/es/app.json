@@ -170,6 +170,11 @@
       "client2": "Enviar el primer borrador para aprobación",
       "grant1": "Revisar los requisitos",
       "grant2": "Preparar el presupuesto"
+    },
+    "tutorial": {
+      "tick": "Márcame como hecha: haz clic en el círculo de la izquierda",
+      "drag": "Arrástrame a otra columna (o ábreme y elige «Mover a»)",
+      "add": "Pulsa Q y añade una tarea tuya"
     }
   },
   "project": {
@@ -1372,5 +1377,100 @@
       "downloadFailed": "La descarga no pudo empezar."
     },
     "loadFailed": "No se pudieron cargar las importaciones y exportaciones."
+  },
+  "onboarding": {
+    "title": "Te damos la bienvenida a ventTask",
+    "steps": "Paso {step} de {total}",
+    "continue": "Continuar",
+    "back": "Atrás",
+    "languages": {
+      "en": "English (EN)",
+      "hu": "Magyar (HU)",
+      "de": "Deutsch (DE)",
+      "ru": "Русский (RU)",
+      "es": "Español (ES)"
+    },
+    "invited": {
+      "title": "Te han invitado",
+      "subtitle": "Alguien te espera en un espacio de trabajo. Únete, o crea el tuyo abajo.",
+      "by": "Te invitó {name}",
+      "open": "Abrir invitación"
+    },
+    "create": {
+      "title": "Ponle nombre a tu espacio de trabajo",
+      "ownTitle": "O crea tu propio espacio de trabajo",
+      "subtitle": "Normalmente tu empresa o tu equipo. Más adelante puedes crear otros espacios o unirte a ellos.",
+      "placeholder": "p. ej., Venture Co Group",
+      "language": "Idioma del espacio de trabajo",
+      "haveLink": "¿Tienes un enlace de invitación?",
+      "pasteLink": "Pega el enlace de invitación",
+      "openLink": "Abrir",
+      "badLink": "No es un enlace de invitación de ventTask.",
+      "continue": "Continuar"
+    },
+    "start": {
+      "title": "¿Cómo quieres empezar?",
+      "toImport": "Continuar a la importación",
+      "fresh": {
+        "title": "Empezar de cero",
+        "body": "Un espacio vacío y un primer proyecto a partir de una plantilla."
+      },
+      "asana": {
+        "title": "Mudarse desde Asana",
+        "body": "Importa proyectos, tareas, comentarios y archivos. Lleva unos minutos."
+      },
+      "other": {
+        "title": "Otra herramienta",
+        "body": "Ahora, cualquier CSV. Trello y monday.com, pronto."
+      }
+    },
+    "project": {
+      "title": "Crea tu primer proyecto",
+      "subtitle": "Tres tareas de ejemplo te enseñan lo básico: márcalas a medida que avanzas.",
+      "template": "Plantilla",
+      "templates": {
+        "kanban": "Kanban",
+        "weekly": "Plan semanal",
+        "client": "Proyecto de cliente",
+        "grant": "Subvención",
+        "blank": "En blanco"
+      },
+      "name": "Nombre del proyecto",
+      "defaultName": {
+        "kanban": "Renovación del sitio web",
+        "weekly": "Esta semana",
+        "client": "Proyecto de cliente",
+        "grant": "Solicitud de subvención",
+        "blank": "Mi primer proyecto"
+      },
+      "preview": {
+        "kanban": "Por hacer|En curso|Hecho",
+        "weekly": "Lunes|Miércoles|Viernes",
+        "client": "Entrada|Producción|Aprobación",
+        "grant": "Preparación|Presentación|Liquidación"
+      },
+      "create": "Crear proyecto",
+      "failed": "No se pudo crear el proyecto."
+    },
+    "team": {
+      "title": "Invita a tu equipo",
+      "subtitle": "Las tareas son mejores con personas. Puedes saltar este paso y hacerlo más tarde desde Miembros.",
+      "placeholder": "nombre@empresa.com",
+      "email": "Correo electrónico {n}",
+      "role": "Rol de la persona {n}",
+      "share": "O comparte un enlace de invitación",
+      "copy": "Copiar enlace",
+      "copied": "Enlace de invitación copiado",
+      "linkFailed": "No se pudo crear el enlace de invitación.",
+      "skip": "Saltar por ahora",
+      "send": "Enviar invitaciones y terminar",
+      "sent": "Invitaciones enviadas",
+      "failed": "No se pudieron enviar las invitaciones."
+    },
+    "reminder": {
+      "text": "Estás solo aquí: las tareas son mejores con personas.",
+      "invite": "Invitar a tu equipo",
+      "dismiss": "Ocultar"
+    }
   }
 }
