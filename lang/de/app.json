@@ -577,7 +577,9 @@
       "invited": "{name} hat dich in ein Projekt eingeladen",
       "import_finished": "Dein Import ist fertig",
       "import_failed": "Dein Import wurde mit einem Fehler beendet",
-      "file_infected": "Infizierte Datei isoliert: {file} bei {task}"
+      "file_infected": "Infizierte Datei isoliert: {file} bei {task}",
+      "export_ready": "Dein Workspace-Export steht zum Download bereit",
+      "export_failed": "Dein Workspace-Export konnte nicht erstellt werden"
     },
     "toast": {
       "loadFailed": "Der Posteingang konnte nicht geladen werden.",
@@ -628,7 +630,8 @@
       "members": "Mitglieder",
       "notifications": "Benachrichtigungen",
       "labels": "Labels",
-      "trash": "Papierkorb"
+      "trash": "Papierkorb",
+      "importExport": "Import & Export"
     }
   },
   "mail": {
@@ -645,7 +648,9 @@
       "invited": "{name} hat dich zu einem Projekt eingeladen",
       "import_finished": "Dein Import ist abgeschlossen",
       "import_failed": "Dein Import wurde mit einem Fehler beendet",
-      "file_infected": "Infizierte Datei isoliert: {file} bei {task}"
+      "file_infected": "Infizierte Datei isoliert: {file} bei {task}",
+      "export_ready": "Dein Workspace-Export steht zum Download bereit",
+      "export_failed": "Dein Workspace-Export konnte nicht erstellt werden"
     },
     "context": "Im Workspace {workspace}",
     "open": "In ventTask öffnen",
@@ -1316,5 +1321,56 @@
         "failed": "Mit Asana ist etwas schiefgelaufen. Versuche es noch einmal."
       }
     }
+  },
+  "importExport": {
+    "title": "Import & Export",
+    "subtitle": "Deine Daten gehören dir. Hol sie herein, nimm sie mit — jederzeit, in jedem Tarif.",
+    "newImport": "Neuer Import",
+    "history": "Importverlauf",
+    "when": "Lauf",
+    "source": "Quelle",
+    "result": "Ergebnis",
+    "by": "Von",
+    "none": "Noch keine Importe.",
+    "summary": "{projects, plural, one {# Projekt} other {# Projekte}} · {tasks, plural, one {# Aufgabe} other {# Aufgaben}}",
+    "files": "{count, plural, one {# Datei} other {# Dateien}}",
+    "open": "Bericht öffnen",
+    "sources": {
+      "file": "Asana-Dateien",
+      "api": "Asana-API",
+      "generic": "CSV"
+    },
+    "status": {
+      "draft": "Entwurf",
+      "queued": "Wartet",
+      "running": "Läuft",
+      "done": "Fertig",
+      "failed": "Fehler",
+      "cancelled": "Abgebrochen",
+      "undone": "Rückgängig gemacht"
+    },
+    "undoLeft": "{days, plural, one {Rückgängig · # Tag} other {Rückgängig · # Tage}}",
+    "project": {
+      "title": "Ein Projekt exportieren",
+      "hint": "CSV für Tabellen oder JSON mit allem, auch den Kommentaren.",
+      "label": "Projekt",
+      "csv": "CSV",
+      "json": "JSON",
+      "none": "Keine Projekte zum Exportieren."
+    },
+    "workspace": {
+      "title": "Den ganzen Workspace exportieren",
+      "hint": "Ein JSON-Archiv: Projekte, Aufgaben, Kommentare, Mitglieder und eine Liste der Anhänge mit Download-Links. Wird im Hintergrund erstellt; du bekommst eine E-Mail und einen Eintrag im Posteingang.",
+      "request": "Export anfordern",
+      "requested": "Export angefordert — du erfährst, wenn er fertig ist.",
+      "failed": "Der Export konnte nicht angefordert werden.",
+      "last": "Letzter Export: {date} · {size}",
+      "download": "Herunterladen",
+      "expired": "Link abgelaufen",
+      "preparing": "Wird erstellt …",
+      "failedRun": "Der letzte Export ist fehlgeschlagen. Versuche es noch einmal.",
+      "downloadFailed": "Der Download konnte nicht starten."
+    },
+    "loadFailed": "Importe und Exporte konnten nicht geladen werden."
   }
 }

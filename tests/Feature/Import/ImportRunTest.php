@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Files\Domain\Contracts\FileStorage;
 use App\Modules\Files\Infrastructure\FakeFileStorage;
 use App\Modules\Notifications\Domain\Contracts\Mailer;
+use App\Modules\Platform\Application\Actions\DrainOutbox;
 use App\Modules\Tenancy\Domain\Events\MemberJoined;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -76,6 +77,9 @@ describe('the run — M4.2', function () {
             ->and(inWs($this, fn () => DB::table('activities')->whereIn('task_id', $tasks->pluck('id'))->count()))->toBe(82)
             ->and(inWs($this, fn () => DB::table('notifications')->count()))->toBe($notificationsBefore);
         $this->getJson(Api::url($this->ws, "imports/{$result['id']}/log"))->assertOk()->assertJsonStructure(['data' => ['url']]);
+        // With the wizard closed, the end of the import is in the Inbox and opens its report.
+        app(DrainOutbox::class)->handle(500);
+        expect(collect($this->getJson('/api/v1/me/inbox')->json('items'))->firstWhere('kind', 'import_finished')['link'])->toBe("/w/{$this->ws['slug']}/import/{$result['id']}");
     });
 
     it('updates instead of duplicating when the same source comes again', function () {

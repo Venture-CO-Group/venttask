@@ -19,7 +19,7 @@ final class NotificationSettings
         'assigned' => 'assigned', 'mentioned' => 'mentioned', 'commented' => 'commented',
         'completed' => 'followed', 'reopened' => 'followed', 'due_changed' => 'followed',
         'due_today' => 'due', 'due_tomorrow' => 'due', 'overdue' => 'due',
-        'invited' => 'invited', 'file_infected' => 'files', 'import_finished' => 'import', 'import_failed' => 'import',
+        'invited' => 'invited', 'file_infected' => 'files', 'import_finished' => 'import', 'import_failed' => 'import', 'export_ready' => 'import', 'export_failed' => 'import',
     ];
 
     public function __construct(private readonly ConnectionInterface $db) {}

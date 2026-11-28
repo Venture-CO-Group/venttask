@@ -105,7 +105,11 @@ final class SendNotificationEmails
             'context' => $this->messages->format($locale, 'mail.context', $values),
             'excerpt' => isset($data['excerpt']) ? (string) $data['excerpt'] : null,
             'cta_label' => $this->messages->format($locale, 'mail.open'),
-            'cta_url' => $row->task_id !== null ? "{$base}/w/{$slug}?task={$row->task_id}" : "{$base}/w/{$slug}/inbox",
+            'cta_url' => match (true) {
+                $row->task_id !== null => "{$base}/w/{$slug}?task={$row->task_id}",
+                str_starts_with((string) $row->kind, 'export_') => "{$base}/w/{$slug}/settings/import-export",
+                default => "{$base}/w/{$slug}/inbox",
+            },
             'settings_label' => $this->messages->format($locale, 'mail.settings'),
             'settings_url' => "{$base}/w/{$slug}/settings/notifications",
             'footer' => $this->messages->format($locale, 'mail.footer'),

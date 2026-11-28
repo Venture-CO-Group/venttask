@@ -68,6 +68,12 @@ final class Inbox
                 'workspace' => $ws === null ? null : ['id' => $ws['id'], 'slug' => $ws['slug'], 'name' => $ws['name']],
                 'task' => $n->task_id === null ? null : ['id' => (string) $n->task_id, 'title' => $titles[(string) $n->task_id]['title'] ?? (string) ($data['title'] ?? ''), 'completed' => $titles[(string) $n->task_id]['completed'] ?? false],
                 'actor' => is_string($n->actor_sub) && ! str_starts_with($n->actor_sub, 'system:') ? ['sub' => $n->actor_sub, 'name' => $people[$n->actor_sub] ?? ''] : null,
+                // A line not about a task opens its own page: the import's report, the export list.
+                'link' => $ws === null ? null : match ((string) $n->kind) {
+                    'import_finished', 'import_failed' => is_string($data['run_id'] ?? null) ? "/w/{$ws['slug']}/import/{$data['run_id']}" : null,
+                    'export_ready', 'export_failed' => "/w/{$ws['slug']}/settings/import-export",
+                    default => null,
+                },
                 'excerpt' => $data['excerpt'] ?? null,
                 'due_on' => $data['due_on'] ?? null,
                 'due_at' => $data['due_at'] ?? null,

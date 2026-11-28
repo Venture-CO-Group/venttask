@@ -577,7 +577,9 @@
       "invited": "{name} invited you to a project",
       "import_finished": "Your import finished",
       "import_failed": "Your import stopped with an error",
-      "file_infected": "Infected file removed: {file} on {task}"
+      "file_infected": "Infected file removed: {file} on {task}",
+      "export_ready": "Your workspace export is ready to download",
+      "export_failed": "Your workspace export could not be prepared"
     },
     "toast": {
       "loadFailed": "Could not load your Inbox.",
@@ -628,7 +630,8 @@
       "members": "Members",
       "notifications": "Notifications",
       "labels": "Labels",
-      "trash": "Trash"
+      "trash": "Trash",
+      "importExport": "Import & export"
     }
   },
   "mail": {
@@ -645,7 +648,9 @@
       "invited": "{name} invited you to a project",
       "import_finished": "Your import finished",
       "import_failed": "Your import stopped with an error",
-      "file_infected": "Infected file removed: {file} on {task}"
+      "file_infected": "Infected file removed: {file} on {task}",
+      "export_ready": "Your workspace export is ready to download",
+      "export_failed": "Your workspace export could not be prepared"
     },
     "context": "In the {workspace} workspace",
     "open": "Open in ventTask",
@@ -1316,5 +1321,56 @@
         "failed": "Something went wrong with Asana. Try again."
       }
     }
+  },
+  "importExport": {
+    "title": "Import & export",
+    "subtitle": "Your data is yours. Bring it in, take it out, any time, on every plan.",
+    "newImport": "New import",
+    "history": "Import history",
+    "when": "Run",
+    "source": "Source",
+    "result": "Result",
+    "by": "By",
+    "none": "No imports yet.",
+    "summary": "{projects, plural, one {# project} other {# projects}} · {tasks, plural, one {# task} other {# tasks}}",
+    "files": "{count, plural, one {# file} other {# files}}",
+    "open": "Open report",
+    "sources": {
+      "file": "Asana files",
+      "api": "Asana API",
+      "generic": "CSV"
+    },
+    "status": {
+      "draft": "Draft",
+      "queued": "Queued",
+      "running": "Running",
+      "done": "Done",
+      "failed": "Failed",
+      "cancelled": "Cancelled",
+      "undone": "Undone"
+    },
+    "undoLeft": "{days, plural, one {Undo · # day} other {Undo · # days}}",
+    "project": {
+      "title": "Export a project",
+      "hint": "CSV for spreadsheets or JSON with everything, comments included.",
+      "label": "Project",
+      "csv": "CSV",
+      "json": "JSON",
+      "none": "No projects to export."
+    },
+    "workspace": {
+      "title": "Export the whole workspace",
+      "hint": "One JSON archive: projects, tasks, comments, members, plus a list of attachments with their download links. Prepared in the background; you get an e-mail and an Inbox item.",
+      "request": "Request export",
+      "requested": "Export requested — you will be told when it is ready.",
+      "failed": "The export could not be requested.",
+      "last": "Last export: {date} · {size}",
+      "download": "Download",
+      "expired": "Link expired",
+      "preparing": "Being prepared…",
+      "failedRun": "The last export failed. Try again.",
+      "downloadFailed": "The download could not start."
+    },
+    "loadFailed": "Could not load imports and exports."
   }
 }

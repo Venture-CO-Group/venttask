@@ -577,7 +577,9 @@
       "invited": "{name} meghívott egy projektbe",
       "import_finished": "Az importálás elkészült",
       "import_failed": "Az importálás hibával megállt",
-      "file_infected": "Fertőzött fájl elkülönítve: {file} ({task})"
+      "file_infected": "Fertőzött fájl elkülönítve: {file} ({task})",
+      "export_ready": "Letölthető a munkaterület exportja",
+      "export_failed": "A munkaterület exportját nem sikerült elkészíteni"
     },
     "toast": {
       "loadFailed": "Nem sikerült betölteni az Inboxot.",
@@ -628,7 +630,8 @@
       "members": "Tagok",
       "notifications": "Értesítések",
       "labels": "Címkék",
-      "trash": "Lomtár"
+      "trash": "Lomtár",
+      "importExport": "Import és export"
     }
   },
   "mail": {
@@ -645,7 +648,9 @@
       "invited": "{name} meghívott egy projektbe",
       "import_finished": "Az importálás befejeződött",
       "import_failed": "Az importálás hibával leállt",
-      "file_infected": "Fertőzött fájl elkülönítve: {file} ({task})"
+      "file_infected": "Fertőzött fájl elkülönítve: {file} ({task})",
+      "export_ready": "Letölthető a munkaterület exportja",
+      "export_failed": "A munkaterület exportját nem sikerült elkészíteni"
     },
     "context": "Workspace: {workspace}",
     "open": "Megnyitás a ventTaskban",
@@ -1316,5 +1321,56 @@
         "failed": "Hiba történt az Asanával. Próbáld újra."
       }
     }
+  },
+  "importExport": {
+    "title": "Import és export",
+    "subtitle": "Az adat a tiéd. Hozd be, vidd ki, bármikor, minden csomagban.",
+    "newImport": "Új import",
+    "history": "Importok",
+    "when": "Futás",
+    "source": "Forrás",
+    "result": "Eredmény",
+    "by": "Ki",
+    "none": "Még nem volt import.",
+    "summary": "{projects} projekt · {tasks} task",
+    "files": "{count} fájl",
+    "open": "Jelentés megnyitása",
+    "sources": {
+      "file": "Asana-fájlok",
+      "api": "Asana API",
+      "generic": "CSV"
+    },
+    "status": {
+      "draft": "Vázlat",
+      "queued": "Sorban áll",
+      "running": "Fut",
+      "done": "Kész",
+      "failed": "Hiba",
+      "cancelled": "Megszakítva",
+      "undone": "Visszavonva"
+    },
+    "undoLeft": "Visszavonás · {days} nap",
+    "project": {
+      "title": "Projekt exportja",
+      "hint": "CSV táblázatkezelőhöz, vagy JSON mindennel, a kommentekkel együtt.",
+      "label": "Projekt",
+      "csv": "CSV",
+      "json": "JSON",
+      "none": "Nincs exportálható projekt."
+    },
+    "workspace": {
+      "title": "A teljes munkaterület exportja",
+      "hint": "Egyetlen JSON-archívum: projektek, taskok, kommentek, tagok, és a csatolmányok listája letöltési linkekkel. A háttérben készül; e-mailt és Inbox-értesítést kapsz.",
+      "request": "Export kérése",
+      "requested": "Kérted az exportot — szólunk, ha elkészült.",
+      "failed": "Az exportot nem sikerült kérni.",
+      "last": "Utolsó export: {date} · {size}",
+      "download": "Letöltés",
+      "expired": "A link lejárt",
+      "preparing": "Készül…",
+      "failedRun": "Az utolsó export nem sikerült. Próbáld újra.",
+      "downloadFailed": "A letöltés nem indult el."
+    },
+    "loadFailed": "Az importokat és exportokat nem sikerült betölteni."
   }
 }
