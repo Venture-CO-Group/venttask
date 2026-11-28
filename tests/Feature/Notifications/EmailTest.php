@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Notifications\Application\Actions\SendDigests;
 use App\Modules\Notifications\Application\Actions\SendNotificationEmails;
 use App\Modules\Notifications\Domain\Contracts\Mailer;
+use App\Modules\Notifications\Domain\MailRejected;
 use App\Modules\Platform\Application\Actions\DrainOutbox;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -152,6 +153,26 @@ describe('review fixes — M2', function () {
 
         expect(count($failing->sent))->toBe(2)
             ->and(DB::table('digest_runs')->where('local_date', '2026-11-26')->whereIn('sub', [$this->t['member'], $this->t['owner']])->count())->toBe(1); // the failed one may run again
+    });
+
+    it('does not try every hour a digest ventMail refused for good', function () {
+        $this->actingAs(Api::user($this->t['owner']));
+        $this->withHeaders(Api::key())->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Due today', 'project_id' => $this->project['id'], 'assignee_sub' => $this->t['member'], 'due_on' => '2026-11-26'])->assertCreated();
+        $refusing = new class implements Mailer
+        {
+            public int $tries = 0;
+
+            public function send(string $template, string $to, string $locale, array $variables, string $idempotencyKey): void
+            {
+                $this->tries++;
+                throw new MailRejected(422, 'SUPPRESSED');
+            }
+        };
+        $this->app->instance(Mailer::class, $refusing);
+        foreach (['08:00', '09:00'] as $hour) {
+            Api::inScope($this->ws, $this->t['owner'], fn () => app(SendDigests::class)->run(DB::connection(), new DateTimeImmutable("2026-11-26 {$hour}:00 UTC")));
+        }
+        expect($refusing->tries)->toBe(1);
     });
 
     it('saves a subset of weekdays as it is', function () {

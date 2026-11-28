@@ -113,9 +113,22 @@ return [
         'grace_hours' => 72,
     ],
 
+    // ventSec Scan API (H7): a ventSSO machine-to-machine token, the synchronous scan on the private
+    // network (the public 443 answers 404 for /scan/*), signed verdicts checked against ventSec's keys.
     'ventsec' => [
-        'base_url' => env('VENTSEC_BASE_URL', 'https://sec.ventureco.app'),
-        'api_key' => env('VENTSEC_API_KEY'),
+        'scan_url' => env('VENTSEC_SCAN_URL', ''),
+        'token_url' => env('VENTSEC_TOKEN_URL', ''),
+        'client_id' => env('VENTSEC_CLIENT_ID', ''),
+        'client_secret' => env('VENTSEC_CLIENT_SECRET', ''),
+        'resource' => env('VENTSEC_RESOURCE', 'https://sec.ventureco.app'),
+        'scope' => 'ventsec.scan',
+        'scan_profile' => 'member-upload',
+        'scan_timeout' => (int) env('VENTSEC_SCAN_TIMEOUT', 30),
+        'scan_max_bytes' => 25 * 1024 * 1024,
+        'verdict_max_age' => 600,
+        'verdict_key_pins' => array_values(array_filter(array_map('trim', explode(',', (string) env('VENTSEC_VERDICT_KEY_PINS', ''))))),
+        'keys_url' => env('VENTSEC_KEYS_URL', ''),
+        'keys_cache_ttl' => 300,
     ],
 
     'wasabi' => [

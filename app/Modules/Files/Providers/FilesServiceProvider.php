@@ -12,6 +12,7 @@ use App\Modules\Files\Domain\Contracts\TaskFileBytes;
 use App\Modules\Files\Infrastructure\DatabaseTaskFileBytes;
 use App\Modules\Files\Infrastructure\FakeFileStorage;
 use App\Modules\Files\Infrastructure\NullMalwareScanner;
+use App\Modules\Files\Infrastructure\VentSec\VentSecScanner;
 use App\Modules\Files\Infrastructure\WasabiS3Storage;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
@@ -31,6 +32,7 @@ class FilesServiceProvider extends ServiceProvider
         $this->app->singleton(MalwareScanner::class, function (): MalwareScanner {
             return match (config('venttask.drivers.malware_scanner')) {
                 'null' => new NullMalwareScanner,
+                'ventsec' => $this->app->make(VentSecScanner::class),
                 default => throw new RuntimeException('Unknown malware scanner driver: '.config('venttask.drivers.malware_scanner')),
             };
         });

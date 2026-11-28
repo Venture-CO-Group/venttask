@@ -3,7 +3,7 @@
 A ventTask levelet **csak** a ventMailen át küld (`Mailer` kontrakt, `VentMailMailer`,
 `POST /v1/messages`, `channel=transactional`, `Idempotency-Key`). A szöveget a ventTask a saját
 ötnyelvű üzenetkatalógusából (`lang/*/app.json` → `mail.*`) a **címzett nyelvén** állítja elő; a
-ventMail a két általános, márkázott sablonnal csak elrendez és küld. Így a ventMail-oldali sablon
+ventMail a három általános, márkázott sablonnal csak elrendez és küld. Így a ventMail-oldali sablon
 nyelvfüggetlen, a fordítás egy helyen (a ventTask katalógusában) él, és a `check:i18n` őrzi.
 
 Minden változó sima szöveg (escapelendő), HTML soha nem érkezik.
@@ -48,7 +48,7 @@ Meghívó egy workspace-be (spec 5.4). A nyelvet a meghívó választja; ha nem 
 | `expires` | „A meghívó 7 nap múlva lejár.” |
 | `footer`, `locale` | mint fent |
 
-Idempotencia-kulcs: `invite:{invitation_id}:{token-hash eleje}` — az újraküldés új linket és új levelet jelent.
+Idempotencia-kulcs: `invitation:{invitation_id}:{token-hash eleje}` (az `invite:` előtagot a ventMail fenntartja) — az újraküldés új linket és új levelet jelent.
 
 ## Kézbesítés
 
@@ -59,4 +59,17 @@ Idempotencia-kulcs: `invite:{invitation_id}:{token-hash eleje}` — az újrakül
   (`digest_runs`), és csak ha van mit mondani.
 - Idempotencia-kulcs: `mail:{delivery_id}`, `digest:{sub}:{helyi dátum}`.
 
-Élesítés: HUMAN-QUEUE H4 (a két sablon felvétele a ventMailben, API-kulcs, `VENTMAIL_LIVE`).
+Élesítés: HUMAN-QUEUE H4 (a három sablon felvétele a ventMailben, API-kulcs, `VENTMAIL_LIVE`).
+
+## A kérés alakja (ventMail OpenAPI, `POST /v1/messages`)
+
+- `Authorization: Bearer <VENTMAIL_API_KEY>` (scope `messages:send`, csatorna `transactional`), `Idempotency-Key`.
+- Mezők: `from`, `to`, `subject` (a `subject` változóból), `template`, `o:tag=venttask`,
+  `o:channel=transactional`, `v:locale`, és **`t:variables`**: az összes változó JSON-objektumként.
+  A `t:variables` csak a rendereléshez kell, a ventMail eseményeiben nem jelenik meg — ezért kerül
+  ide a tokenes link és a nevek is.
+- Válasz: 202 elküldve; 409 `IDEMPOTENCY_KEY_REUSED` = ez a levél már elment (kész); 408, 409
+  „folyamatban”, 429, 5xx = a következő futás újrapróbálja ugyanazzal a kulccsal; minden más 4xx
+  végleges elutasítás (`MailRejected`): az értesítés `failed`, az összefoglaló aznapra kimarad, a
+  meghívó nem próbálkozik tovább.
+

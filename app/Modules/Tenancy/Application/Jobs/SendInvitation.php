@@ -7,6 +7,7 @@ namespace App\Modules\Tenancy\Application\Jobs;
 use App\Modules\Accounts\Application\Queries\ProfileNames;
 use App\Modules\Localization\Application\Queries\Messages;
 use App\Modules\Notifications\Domain\Contracts\Mailer;
+use App\Modules\Notifications\Domain\MailRejected;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Bus\Queueable;
@@ -14,6 +15,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 /**
@@ -55,17 +57,23 @@ final class SendInvitation implements ShouldQueue
                 'workspace' => (string) $invitation->workspace,
                 'role' => (string) $invitation->role,
             ];
-            $mailer->send('venttask_invitation', (string) $invitation->email, $locale, [
-                'subject' => $messages->format($locale, 'mail.invite.subject', $values),
-                'heading' => $messages->format($locale, 'mail.invite.heading', $values),
-                'intro' => $messages->format($locale, 'mail.invite.intro', $values),
-                'note' => is_string($invitation->note) && $invitation->note !== '' ? $invitation->note : null,
-                'cta_label' => $messages->format($locale, 'mail.invite.accept'),
-                'cta_url' => rtrim((string) config('app.url'), '/').'/invite/'.$token,
-                'expires' => $messages->format($locale, 'mail.invite.expires', ['days' => 7]),
-                'footer' => $messages->format($locale, 'mail.invite.footer'),
-                'locale' => $locale,
-            ], "invite:{$this->invitationId}:".substr(hash('sha256', $token), 0, 16));
+            try {
+                $mailer->send('venttask_invitation', (string) $invitation->email, $locale, [
+                    'subject' => $messages->format($locale, 'mail.invite.subject', $values),
+                    'heading' => $messages->format($locale, 'mail.invite.heading', $values),
+                    'intro' => $messages->format($locale, 'mail.invite.intro', $values),
+                    'note' => is_string($invitation->note) && $invitation->note !== '' ? $invitation->note : null,
+                    'cta_label' => $messages->format($locale, 'mail.invite.accept'),
+                    'cta_url' => rtrim((string) config('app.url'), '/').'/invite/'.$token,
+                    'expires' => $messages->format($locale, 'mail.invite.expires', ['days' => 7]),
+                    'footer' => $messages->format($locale, 'mail.invite.footer'),
+                    'locale' => $locale,
+                ], "invitation:{$this->invitationId}:".substr(hash('sha256', $token), 0, 16)); // ventMail reserves "invite:"
+            } catch (MailRejected $e) {
+                // Refused for good (e.g. a suppressed address): five more tries would not help. The
+                // inviter can resend once the address is fixed.
+                Log::warning('invitation.mail_rejected', ['event' => 'invitation.mail_rejected', 'workspace_id' => $this->workspaceId, 'invitation_id' => $this->invitationId, 'code' => $e->reason]);
+            }
         });
     }
 }
