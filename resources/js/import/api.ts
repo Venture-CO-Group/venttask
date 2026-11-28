@@ -32,10 +32,72 @@ export interface ImportFile {
   error_code: string | null
 }
 
+export interface ImportFileReport {
+  file_id: string
+  file: string
+  project_id: string | null
+  project: string
+  project_new: boolean
+  source: number
+  selected: number
+  skipped: number
+  created: number
+  updated: number
+  unchanged: number
+  linked: number
+  subtasks: number
+  fields_skipped: number
+}
+
 export interface ImportRun {
   id: string
-  status: 'draft' | 'queued' | 'running' | 'done' | 'failed' | 'undone'
+  status: 'draft' | 'queued' | 'running' | 'done' | 'failed' | 'cancelled' | 'undone'
   files: ImportFile[]
+  progress: { step: string; file: string; done: number; total: number } | null
+  cancel_requested: boolean
+  has_log: boolean
+  undo_until: string | null
+  error_code: string | null
+  report: { files: ImportFileReport[]; warnings: { code: string; count: number }[]; invited: number; error?: string } | null
+}
+
+export type FieldType = 'text' | 'number' | 'select' | 'multi_select' | 'date' | 'person' | 'checkbox'
+export const FIELD_TYPES: FieldType[] = ['text', 'number', 'select', 'multi_select', 'date', 'person', 'checkbox']
+
+export interface PersonChoice {
+  action: 'member' | 'invite' | 'none'
+  sub?: string | null
+}
+export interface FieldChoice {
+  action: 'create' | 'skip'
+  type?: FieldType | null
+}
+export interface ImportOptions {
+  completed: 'all' | 'recent' | 'open'
+  visibility: 'workspace' | 'private'
+  keep_dates: boolean
+  milestones: boolean
+  email_report: boolean
+  targets: Record<string, { mode: 'new' | 'existing'; project_id?: string | null; name?: string | null }>
+}
+
+export interface ImportPlan {
+  people: { key: string; name: string; email: string | null; tasks: number; suggested: string | null }[]
+  members: { sub: string; name: string; role: string }[]
+  files: {
+    id: string
+    name: string
+    project: string
+    counts: ImportCounts
+    completed: { all: number; recent: number; open: number }
+    fields: { key: string; name: string; type: FieldType; options: number; inferred: boolean }[]
+    sections: string[]
+    tags: string[]
+    milestones: number
+  }[]
+  mapping: { people: Record<string, PersonChoice>; fields: Record<string, Record<string, FieldChoice>> } | null
+  options: ImportOptions | null
+  changed_since: number
 }
 
 export const COLUMN_ROLES = ['title', 'notes', 'section', 'assignee', 'assignee_email', 'start_on', 'due_on', 'completed_at', 'tags', 'parent'] as const
@@ -57,6 +119,14 @@ export function importApi(slug: string) {
     columns: (run: string, file: string, columns: Record<string, string>, skip: string[]) =>
       data(requestJson<{ data: ImportRun }>('PUT', `${base}/${run}/files/${file}/columns`, { columns, skip })),
     removeFile: (run: string, file: string) => data(requestJson<{ data: ImportRun }>('DELETE', `${base}/${run}/files/${file}`)),
+    plan: (run: string) => data(requestJson<{ data: ImportPlan }>('GET', `${base}/${run}/plan`)),
+    map: (run: string, people: Record<string, PersonChoice>, fields: Record<string, Record<string, FieldChoice>>) =>
+      data(requestJson<{ data: ImportRun }>('PUT', `${base}/${run}/mapping`, { people, fields })),
+    configure: (run: string, options: ImportOptions) => data(requestJson<{ data: ImportRun }>('PUT', `${base}/${run}/options`, options)),
+    start: (run: string) => data(requestJson<{ data: ImportRun }>('POST', `${base}/${run}/start`, {})),
+    cancel: (run: string) => data(requestJson<{ data: ImportRun }>('POST', `${base}/${run}/cancel`, {})),
+    undo: (run: string) => data(requestJson<{ data: ImportRun }>('POST', `${base}/${run}/undo`, {})),
+    log: (run: string) => data(requestJson<{ data: { url: string } }>('GET', `${base}/${run}/log`)),
   }
 }
 

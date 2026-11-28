@@ -260,6 +260,9 @@ return [
             'app' => [
                 'maxProcesses' => 3,
             ],
+            'import' => [
+                'maxProcesses' => 1,
+            ],
         ],
     ],
 

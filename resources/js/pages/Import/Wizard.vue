@@ -1,12 +1,16 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { Head } from '@inertiajs/vue3'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { Head, usePage } from '@inertiajs/vue3'
 import { VtBadge, VtButton, VtIcon, VtModal, VtSelect, VtStepper, VtTabs, useToast } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 import { HttpError } from '@/http'
 import AppShell from '@/layouts/AppShell.vue'
-import { COLUMN_ROLES, MAX_BYTES, MAX_FILES, acceptable, importApi, putFile, type ImportFile, type ImportRun } from '@/import/api'
-import type { WorkspaceItem } from '@/shell'
+import { COLUMN_ROLES, MAX_BYTES, MAX_FILES, acceptable, importApi, putFile, type FieldChoice, type ImportFile, type ImportOptions, type ImportPlan, type ImportRun, type PersonChoice } from '@/import/api'
+import MapStep from '@/import/MapStep.vue'
+import OptionsStep from '@/import/OptionsStep.vue'
+import RunStep from '@/import/RunStep.vue'
+import { onChanges } from '@/realtime/channels'
+import type { ShellProps, WorkspaceItem } from '@/shell'
 
 /**
  * Import from Asana (spec 11.2, Figma 118:7908 Source, 118:8270 Detect). Files go straight to the
@@ -49,9 +53,141 @@ onMounted(async () => {
   if (!props.runId) return
   try {
     run.value = await api.value.get(props.runId)
+    // A run that left the draft opens where it stands: running (5) or its report (6).
+    if (run.value.status !== 'draft') step.value = run.value.status === 'queued' || run.value.status === 'running' ? 4 : 5
+    if (step.value >= 4) follow()
   } catch {
     toast({ variant: 'error', title: t('import.loadFailed') })
   }
+})
+
+// Steps 3–4: the plan of the run, the choices made on it.
+const page = usePage()
+const shell = computed(() => (page?.props?.shell ?? null) as ShellProps | null)
+const plan = ref<ImportPlan | null>(null)
+const people = ref<Record<string, PersonChoice>>({})
+const fieldChoices = ref<Record<string, Record<string, FieldChoice>>>({})
+const options = ref<ImportOptions>({ completed: 'all', visibility: 'workspace', keep_dates: true, milestones: true, email_report: true, targets: {} })
+const projects = computed(() => (shell.value?.projects ?? []).map((p) => ({ id: p.id, name: p.name })))
+const working = ref(false)
+
+async function goMap() {
+  if (!run.value) return
+  working.value = true
+  try {
+    plan.value = await api.value.plan(run.value.id)
+    // Matched by e-mail where it is a member; nobody is invited or guessed (spec 11.2).
+    people.value = Object.fromEntries(plan.value.people.map((p) => [p.key, plan.value?.mapping?.people[p.key] ?? (p.suggested ? { action: 'member', sub: p.suggested } : { action: 'none' })]))
+    fieldChoices.value = plan.value.mapping?.fields ?? {}
+    if (plan.value.options) options.value = plan.value.options
+    step.value = 2
+  } catch {
+    toast({ variant: 'error', title: t('import.map.loadFailed') })
+  } finally {
+    working.value = false
+  }
+}
+async function goOptions() {
+  if (!run.value) return
+  working.value = true
+  try {
+    await api.value.map(run.value.id, people.value, fieldChoices.value)
+    step.value = 3
+  } catch {
+    toast({ variant: 'error', title: t('import.map.saveFailed') })
+  } finally {
+    working.value = false
+  }
+}
+async function startImport() {
+  if (!run.value) return
+  working.value = true
+  try {
+    await api.value.configure(run.value.id, options.value)
+    run.value = await api.value.start(run.value.id)
+    step.value = 4
+    follow()
+  } catch (error) {
+    toast({ variant: 'error', title: error instanceof HttpError && error.status === 422 ? t('import.options.invalid') : t('import.options.startFailed') })
+  } finally {
+    working.value = false
+  }
+}
+
+// Steps 5–6: the run reports on my own channel; a slow poll covers a missed message.
+let stopChannel: (() => void) | null = null
+let poll: ReturnType<typeof setInterval> | null = null
+const changedSince = ref(0)
+async function refresh() {
+  if (!run.value) return
+  try {
+    run.value = await api.value.get(run.value.id)
+    if (run.value.status !== 'queued' && run.value.status !== 'running') {
+      step.value = 5
+      stopFollowing()
+    }
+  } catch {
+    // the next message or poll tries again
+  }
+}
+function follow() {
+  stopFollowing()
+  const sub = shell.value?.user.sub
+  if (sub) stopChannel = onChanges(`user.${sub}`, (change) => change.type === 'import' && change.id === run.value?.id && void refresh())
+  poll = setInterval(() => void refresh(), 3000)
+}
+function stopFollowing() {
+  stopChannel?.()
+  stopChannel = null
+  if (poll) clearInterval(poll)
+  poll = null
+}
+onBeforeUnmount(stopFollowing)
+
+async function cancelRun() {
+  if (!run.value) return
+  try {
+    run.value = await api.value.cancel(run.value.id)
+    if (run.value.status === 'cancelled') step.value = 5
+  } catch {
+    toast({ variant: 'error', title: t('import.run.cancelFailed') })
+  }
+}
+const confirmUndo = ref(false)
+async function askUndo() {
+  if (!run.value) return
+  try {
+    changedSince.value = (await api.value.plan(run.value.id)).changed_since
+  } catch {
+    changedSince.value = 0
+  }
+  confirmUndo.value = true
+}
+async function undo() {
+  confirmUndo.value = false
+  if (!run.value) return
+  try {
+    run.value = await api.value.undo(run.value.id)
+    toast({ variant: 'success', title: t('import.report.undoneToast') })
+  } catch {
+    toast({ variant: 'error', title: t('import.report.undoFailed') })
+  }
+}
+async function downloadLog() {
+  if (!run.value) return
+  try {
+    window.location.assign((await api.value.log(run.value.id)).url)
+  } catch {
+    toast({ variant: 'error', title: t('import.report.logFailed') })
+  }
+}
+function importMore() {
+  window.location.assign(`/w/${props.workspace.slug}/import`)
+}
+const pageHeading = computed(() => {
+  const key = ['source', 'detect', 'map', 'options', 'run', 'report'][step.value] ?? 'source'
+  if (step.value === 5 && run.value?.status === 'failed') return { title: t('import.run.failedTitle'), sub: '' }
+  return { title: t(`import.${key}.title`), sub: t(`import.${key}.subtitle`) }
 })
 
 async function ensureRun(): Promise<ImportRun> {
@@ -201,8 +337,8 @@ async function setRole(role: string, column: string) {
     <div class="im">
       <header class="im__head">
         <p class="im__eyebrow">{{ t('import.eyebrow', { workspace: workspace.name }) }}</p>
-        <h1 class="im__title">{{ step === 0 ? t('import.source.title') : t('import.detect.title') }}</h1>
-        <p class="im__sub">{{ step === 0 ? t('import.source.subtitle') : t('import.detect.subtitle') }}</p>
+        <h1 class="im__title">{{ pageHeading.title }}</h1>
+        <p v-if="pageHeading.sub" class="im__sub">{{ pageHeading.sub }}</p>
       </header>
       <div class="im__steps"><VtStepper :steps="steps" :current="step" :label="t('import.steps.label')" :status-labels="{ complete: t('import.steps.complete'), current: t('import.steps.current'), upcoming: t('import.steps.upcoming') }" /></div>
 
@@ -272,20 +408,38 @@ async function setRole(role: string, column: string) {
         </p>
       </template>
 
-      <footer class="im__foot">
+      <MapStep v-else-if="step === 2 && plan" :plan="plan" :people="people" :fields="fieldChoices"
+        :on-person="(key: string, choice: PersonChoice) => (people = { ...people, [key]: choice })"
+        :on-field="(file: string, key: string, choice: FieldChoice) => (fieldChoices = { ...fieldChoices, [file]: { ...(fieldChoices[file] ?? {}), [key]: choice } })" />
+      <OptionsStep v-else-if="step === 3 && plan" :plan="plan" :options="options" :people="people" :projects="projects" :on-change="(o: ImportOptions) => (options = o)" />
+      <RunStep v-else-if="step >= 4 && run" :run="run" :slug="workspace.slug" :changed-since="changedSince" :on-cancel="cancelRun" :on-undo="askUndo" :on-log="downloadLog" :on-more="importMore" />
+
+      <footer v-if="step < 4" class="im__foot">
         <span class="muted">
           <template v-if="step === 0 && run">{{ t('import.source.otherSources') }}</template>
           <template v-else-if="step === 1">{{ t('import.detect.totals', { files: ready.length, tasks: number(totals.tasks), subtasks: number(totals.subtasks) }) }}</template>
+          <template v-else-if="step === 2">{{ t('import.map.footer', { invited: Object.values(people).filter((p) => p.action === 'invite').length, fields: plan?.files.reduce((n, f) => n + f.fields.filter((x) => fieldChoices[f.id]?.[x.key]?.action !== 'skip').length, 0) ?? 0 }) }}</template>
+          <template v-else-if="step === 3">{{ t('import.options.footer') }}</template>
         </span>
         <span class="im__actions">
           <VtButton v-if="run" variant="ghost" @click="confirmDiscard = true">{{ t('import.discard') }}</VtButton>
-          <VtButton v-if="step === 1" variant="ghost" @click="step = 0">{{ t('import.back') }}</VtButton>
+          <VtButton v-if="step > 0" variant="ghost" @click="step = step - 1">{{ t('import.back') }}</VtButton>
           <VtButton v-if="step === 0" :disabled="ready.length === 0 || busy" @click="goDetect">{{ t('import.source.continue', { count: ready.length }) }}</VtButton>
-          <VtButton v-else :disabled="true" :title="t('shell.nav.notYet')">{{ t('import.detect.continue') }}</VtButton>
+          <VtButton v-else-if="step === 1" :disabled="working || ready.some((f) => !f.counts)" @click="goMap">{{ t('import.detect.continue') }}</VtButton>
+          <VtButton v-else-if="step === 2" :disabled="working" @click="goOptions">{{ t('import.map.continue') }}</VtButton>
+          <VtButton v-else :disabled="working" @click="startImport">{{ t('import.options.start') }}</VtButton>
         </span>
       </footer>
     </div>
 
+    <VtModal :open="confirmUndo" :title="t('import.confirmUndo.title')" @close="confirmUndo = false">
+      <p>{{ t('import.confirmUndo.body') }}</p>
+      <p v-if="changedSince > 0" class="im__warn">{{ t('import.confirmUndo.changed', { count: changedSince }) }}</p>
+      <template #footer>
+        <VtButton variant="ghost" @click="confirmUndo = false">{{ t('import.confirmUndo.cancel') }}</VtButton>
+        <VtButton variant="danger" @click="undo">{{ t('import.confirmUndo.confirm') }}</VtButton>
+      </template>
+    </VtModal>
     <VtModal :open="confirmDiscard" :title="t('import.confirmDiscard.title')" @close="confirmDiscard = false">
       <p>{{ t('import.confirmDiscard.body') }}</p>
       <template #footer>

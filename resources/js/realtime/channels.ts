@@ -3,7 +3,7 @@ import { realtime } from './connection'
 
 /** The thin realtime message (ADR-0012): read the resource again through the API. */
 export interface Change {
-  type: 'task' | 'project' | 'my_day' | 'inbox'
+  type: 'task' | 'project' | 'my_day' | 'inbox' | 'import'
   id: string
   change: string
   actor: string
