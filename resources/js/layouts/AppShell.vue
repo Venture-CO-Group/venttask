@@ -107,7 +107,8 @@ const workspaceNav = computed<NavItem[]>(() =>
     ? []
     : [
         { key: 'members', icon: 'users', href: `/w/${props.workspace.slug}/settings/members` },
-        { key: 'import', icon: 'upload', href: null },
+        // Import is for owners and admins (spec 5.3); a member sees it unavailable.
+        { key: 'import', icon: 'upload', href: props.workspace.role === 'owner' || props.workspace.role === 'admin' ? `/w/${props.workspace.slug}/import` : null },
         { key: 'settings', icon: 'sliders', href: `/w/${props.workspace.slug}/settings/notifications` },
       ],
 )

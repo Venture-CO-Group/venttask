@@ -1050,5 +1050,125 @@
       "emptyText": "{count, plural, one {# elemento se elimina para siempre.} other {# elementos se eliminan para siempre.}} No se puede deshacer.",
       "empty": "Vaciar papelera"
     }
+  },
+  "import": {
+    "title": "Importar",
+    "eyebrow": "Importar desde Asana · {workspace}",
+    "loadFailed": "No se pudo cargar la importación.",
+    "discard": "Descartar importación",
+    "discarded": "Importación descartada",
+    "discardFailed": "No se pudo descartar la importación.",
+    "back": "Atrás",
+    "steps": {
+      "label": "Pasos de la importación",
+      "source": "Origen",
+      "detect": "Detección",
+      "map": "Correspondencia",
+      "options": "Opciones",
+      "run": "Importar",
+      "report": "Informe",
+      "complete": "completado",
+      "current": "paso actual",
+      "upcoming": "sin empezar"
+    },
+    "source": {
+      "title": "Trae tus proyectos de Asana",
+      "subtitle": "Gratis en todos los planes. Ejecútala cuantas veces quieras: volver a importar actualiza las tareas en lugar de duplicarlas.",
+      "files": "Subir archivos exportados",
+      "quickest": "Lo más rápido",
+      "howTo": "En Asana: menú del proyecto → Export/Print → JSON (lo mejor) o CSV. Un archivo por proyecto.",
+      "drop": "Arrastra archivos .json o .csv, o búscalos",
+      "limits": "Hasta {files} archivos · {mb} MB cada uno",
+      "list": "Archivos de esta importación",
+      "uploading": "Subiendo y comprobando…",
+      "holds": "{kind} · {tasks, plural, one {# tarea} other {# tareas}} · {subtasks, plural, one {# subtarea} other {# subtareas}}",
+      "rows": "{kind} · {rows, plural, one {# fila} other {# filas}}",
+      "remove": "Quitar {name}",
+      "removeFailed": "No se pudo quitar el archivo.",
+      "uploadFailed": "No se pudo subir {name}.",
+      "tooMany": "Una importación admite como máximo {max} archivos.",
+      "brings": "Trae: tareas, subtareas, secciones, responsables, fechas, etiquetas y campos personalizados. No están en los archivos: comentarios ni adjuntos.",
+      "otherSources": "También sirve cualquier otro CSV: tú eliges qué columna es qué.",
+      "continue": "{count, plural, one {Continuar con # archivo} other {Continuar con # archivos}}"
+    },
+    "status": {
+      "uploading": "Subiendo",
+      "ready": "Listo",
+      "unreadable": "No compatible",
+      "refused": "No compatible"
+    },
+    "errors": {
+      "import_unreadable": "No es una exportación de Asana ni un CSV legible",
+      "import_empty": "Este archivo no tiene tareas",
+      "import_too_large": "Más de 50 MB",
+      "import_too_many_files": "Demasiados archivos en una importación",
+      "import_upload_failed": "La subida no terminó"
+    },
+    "format": {
+      "asana_json": "Asana JSON",
+      "asana_csv": "Asana CSV",
+      "generic_csv": "CSV"
+    },
+    "encoding": {
+      "utf-8": "UTF-8",
+      "utf-8-bom": "UTF-8 (BOM)",
+      "windows-1250": "Windows-1250"
+    },
+    "delimiter": {
+      "comma": "Coma",
+      "semicolon": "Punto y coma",
+      "tab": "Tabulador",
+      "pipe": "Barra vertical"
+    },
+    "detect": {
+      "title": "Esto es lo que encontramos",
+      "subtitle": "Comprueba que las columnas estén bien antes de hacer la correspondencia.",
+      "files": "Archivos",
+      "format": "Formato",
+      "encoding": "Codificación",
+      "delimiter": "Separador",
+      "rows": "Filas",
+      "subtasks": "Subtareas",
+      "fields": "Columnas propias",
+      "none": "—",
+      "rowsValue": "{tasks, plural, one {# tarea} other {# tareas}} · {sections, plural, one {# sección} other {# secciones}}",
+      "showing": "Se muestran {shown} de {total} filas.",
+      "csvLacks": "Un CSV no tiene comentarios ni adjuntos.",
+      "totals": "En total: {files, plural, one {# archivo} other {# archivos}} · {tasks, plural, one {# tarea} other {# tareas}} · {subtasks, plural, one {# subtarea} other {# subtareas}}",
+      "continue": "Continuar a la correspondencia"
+    },
+    "columns": {
+      "title": "Qué columna es qué",
+      "subtitle": "Las columnas que no elijas aquí se convierten en campos personalizados.",
+      "none": "No está en este archivo",
+      "failed": "No se pudo cambiar la columna.",
+      "needTitle": "Elige la columna con los nombres de las tareas.",
+      "roles": {
+        "title": "Nombre de la tarea",
+        "notes": "Descripción",
+        "section": "Sección",
+        "assignee": "Responsable",
+        "assignee_email": "Correo del responsable",
+        "start_on": "Fecha de inicio",
+        "due_on": "Fecha de vencimiento",
+        "completed_at": "Completada",
+        "tags": "Etiquetas",
+        "parent": "Tarea principal"
+      }
+    },
+    "confirmDiscard": {
+      "title": "¿Descartar esta importación?",
+      "body": "Se eliminan los archivos subidos y los ajustes de esta importación. Aún no se importó nada, así que ninguna tarea cambia.",
+      "cancel": "Conservar",
+      "confirm": "Descartar"
+    },
+    "preview": {
+      "name": "Nombre",
+      "section": "Sección",
+      "assignee": "Responsable",
+      "due_on": "Vencimiento",
+      "completed": "Completada",
+      "done": "Completada"
+    }
   }
 }

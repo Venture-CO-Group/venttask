@@ -45,12 +45,13 @@ final class AsanaJsonImporter implements Importer
     {
         $tasks = array_slice($this->flatten($this->decode($source)), 0, $limit);
 
+        // Field keys, not words: the wizard names them in the reader's language (import.preview.*).
         return ['columns' => ['name', 'section', 'assignee', 'due_on', 'completed'], 'rows' => array_map(fn (array $t): array => [
             'name' => (string) ($t['name'] ?? ''),
             'section' => (string) ($this->section($t, null) ?? ''),
             'assignee' => (string) ($t['assignee']['name'] ?? ''),
             'due_on' => (string) ($t['due_on'] ?? ''),
-            'completed' => ($t['completed'] ?? false) ? 'yes' : '',
+            'completed' => ($t['completed'] ?? false) ? '1' : '', // a flag; the wizard says it in the reader's language
         ], $tasks)];
     }
 

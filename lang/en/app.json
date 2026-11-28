@@ -1050,5 +1050,125 @@
       "emptyText": "{count, plural, one {# item is deleted for good.} other {# items are deleted for good.}} This cannot be undone.",
       "empty": "Empty trash"
     }
+  },
+  "import": {
+    "title": "Import",
+    "eyebrow": "Import from Asana · {workspace}",
+    "loadFailed": "The import could not be loaded.",
+    "discard": "Discard import",
+    "discarded": "Import discarded",
+    "discardFailed": "The import could not be discarded.",
+    "back": "Back",
+    "steps": {
+      "label": "Import steps",
+      "source": "Source",
+      "detect": "Detect",
+      "map": "Map",
+      "options": "Options",
+      "run": "Import",
+      "report": "Report",
+      "complete": "completed",
+      "current": "current step",
+      "upcoming": "not started"
+    },
+    "source": {
+      "title": "Bring your Asana projects over",
+      "subtitle": "Free on every plan. Run it as often as you like — re-importing updates tasks instead of duplicating them.",
+      "files": "Upload export files",
+      "quickest": "Quickest",
+      "howTo": "In Asana: project menu → Export/Print → JSON (best) or CSV. One file per project.",
+      "drop": "Drop .json or .csv files, or browse",
+      "limits": "Up to {files} files · {mb} MB each",
+      "list": "Files in this import",
+      "uploading": "Uploading and checking…",
+      "holds": "{kind} · {tasks, plural, one {# task} other {# tasks}} · {subtasks, plural, one {# subtask} other {# subtasks}}",
+      "rows": "{kind} · {rows, plural, one {# row} other {# rows}}",
+      "remove": "Remove {name}",
+      "removeFailed": "The file could not be removed.",
+      "uploadFailed": "{name} could not be uploaded.",
+      "tooMany": "One import takes at most {max} files.",
+      "brings": "Brings: tasks, subtasks, sections, assignees, dates, tags, custom fields. Not in the files: comments and attachments.",
+      "otherSources": "Any other CSV works too — you choose which column is what.",
+      "continue": "{count, plural, one {Continue with # file} other {Continue with # files}}"
+    },
+    "status": {
+      "uploading": "Uploading",
+      "ready": "Ready",
+      "unreadable": "Unsupported",
+      "refused": "Unsupported"
+    },
+    "errors": {
+      "import_unreadable": "Not an Asana export or a readable CSV",
+      "import_empty": "No tasks in this file",
+      "import_too_large": "Larger than 50 MB",
+      "import_too_many_files": "Too many files in one import",
+      "import_upload_failed": "The upload did not finish"
+    },
+    "format": {
+      "asana_json": "Asana JSON",
+      "asana_csv": "Asana CSV",
+      "generic_csv": "CSV"
+    },
+    "encoding": {
+      "utf-8": "UTF-8",
+      "utf-8-bom": "UTF-8 (BOM)",
+      "windows-1250": "Windows-1250"
+    },
+    "delimiter": {
+      "comma": "Comma",
+      "semicolon": "Semicolon",
+      "tab": "Tab",
+      "pipe": "Vertical bar"
+    },
+    "detect": {
+      "title": "Here is what we found",
+      "subtitle": "Check that the columns look right before mapping.",
+      "files": "Files",
+      "format": "Format",
+      "encoding": "Encoding",
+      "delimiter": "Delimiter",
+      "rows": "Rows",
+      "subtasks": "Subtasks",
+      "fields": "Custom columns",
+      "none": "—",
+      "rowsValue": "{tasks, plural, one {# task} other {# tasks}} · {sections, plural, one {# section} other {# sections}}",
+      "showing": "Showing {shown} of {total} rows.",
+      "csvLacks": "A CSV has no comments or attachments.",
+      "totals": "{files, plural, one {# file} other {# files}} · {tasks, plural, one {# task} other {# tasks}} · {subtasks, plural, one {# subtask} other {# subtasks}} in total",
+      "continue": "Continue to mapping"
+    },
+    "columns": {
+      "title": "Which column is what",
+      "subtitle": "Columns not chosen here become custom fields.",
+      "none": "Not in this file",
+      "failed": "The column could not be changed.",
+      "needTitle": "Choose the column that holds the task names.",
+      "roles": {
+        "title": "Task name",
+        "notes": "Description",
+        "section": "Section",
+        "assignee": "Assignee",
+        "assignee_email": "Assignee e-mail",
+        "start_on": "Start date",
+        "due_on": "Due date",
+        "completed_at": "Completed",
+        "tags": "Tags",
+        "parent": "Parent task"
+      }
+    },
+    "confirmDiscard": {
+      "title": "Discard this import?",
+      "body": "The uploaded files and the settings of this import are deleted. Nothing was imported yet, so no task is touched.",
+      "cancel": "Keep it",
+      "confirm": "Discard"
+    },
+    "preview": {
+      "name": "Name",
+      "section": "Section",
+      "assignee": "Assignee",
+      "due_on": "Due date",
+      "completed": "Completed",
+      "done": "Done"
+    }
   }
 }

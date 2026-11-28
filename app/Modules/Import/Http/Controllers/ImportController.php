@@ -42,7 +42,7 @@ final class ImportController
         $input = $request->validate(['name' => ['required', 'string', 'min:1', 'max:255'], 'bytes' => ['required', 'integer', 'min:1']]);
         [$id, $upload] = $drafts->addFile($context, $run, (string) $input['name'], (int) $input['bytes']);
 
-        return new JsonResponse(['data' => ['id' => $id, 'upload' => ['url' => $upload->url, 'headers' => $upload->headers, 'expires_at' => $upload->expiresAt->format(DATE_ATOM)]]], 201);
+        return new JsonResponse(['data' => ['id' => $id, 'upload' => ['url' => $upload->url, 'method' => 'PUT', 'headers' => $upload->headers, 'expires_at' => $upload->expiresAt->format(DATE_ATOM)]]], 201);
     }
 
     public function uploaded(WorkspaceContext $context, ImportDrafts $drafts, ImportRuns $runs, string $slug, string $run, string $file): JsonResponse

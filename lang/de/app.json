@@ -1050,5 +1050,125 @@
       "emptyText": "{count, plural, one {# Element wird endgültig gelöscht.} other {# Elemente werden endgültig gelöscht.}} Das lässt sich nicht rückgängig machen.",
       "empty": "Papierkorb leeren"
     }
+  },
+  "import": {
+    "title": "Import",
+    "eyebrow": "Import aus Asana · {workspace}",
+    "loadFailed": "Der Import konnte nicht geladen werden.",
+    "discard": "Import verwerfen",
+    "discarded": "Import verworfen",
+    "discardFailed": "Der Import konnte nicht verworfen werden.",
+    "back": "Zurück",
+    "steps": {
+      "label": "Schritte des Imports",
+      "source": "Quelle",
+      "detect": "Erkennen",
+      "map": "Zuordnen",
+      "options": "Optionen",
+      "run": "Import",
+      "report": "Bericht",
+      "complete": "erledigt",
+      "current": "aktueller Schritt",
+      "upcoming": "noch nicht begonnen"
+    },
+    "source": {
+      "title": "Hol deine Asana-Projekte herüber",
+      "subtitle": "In jedem Tarif kostenlos. So oft du willst — ein erneuter Import aktualisiert Aufgaben, statt sie zu verdoppeln.",
+      "files": "Exportdateien hochladen",
+      "quickest": "Am schnellsten",
+      "howTo": "In Asana: Projektmenü → Export/Print → JSON (am besten) oder CSV. Eine Datei pro Projekt.",
+      "drop": ".json- oder .csv-Dateien hierher ziehen oder auswählen",
+      "limits": "Bis zu {files} Dateien · je {mb} MB",
+      "list": "Dateien in diesem Import",
+      "uploading": "Wird hochgeladen und geprüft …",
+      "holds": "{kind} · {tasks, plural, one {# Aufgabe} other {# Aufgaben}} · {subtasks, plural, one {# Unteraufgabe} other {# Unteraufgaben}}",
+      "rows": "{kind} · {rows, plural, one {# Zeile} other {# Zeilen}}",
+      "remove": "{name} entfernen",
+      "removeFailed": "Die Datei konnte nicht entfernt werden.",
+      "uploadFailed": "{name} konnte nicht hochgeladen werden.",
+      "tooMany": "Ein Import nimmt höchstens {max} Dateien.",
+      "brings": "Übernimmt: Aufgaben, Unteraufgaben, Abschnitte, Zuständige, Daten, Tags, benutzerdefinierte Felder. Nicht in den Dateien: Kommentare und Anhänge.",
+      "otherSources": "Jede andere CSV geht auch — du legst fest, welche Spalte was ist.",
+      "continue": "{count, plural, one {Weiter mit # Datei} other {Weiter mit # Dateien}}"
+    },
+    "status": {
+      "uploading": "Hochladen",
+      "ready": "Bereit",
+      "unreadable": "Nicht unterstützt",
+      "refused": "Nicht unterstützt"
+    },
+    "errors": {
+      "import_unreadable": "Weder ein Asana-Export noch eine lesbare CSV",
+      "import_empty": "Keine Aufgaben in dieser Datei",
+      "import_too_large": "Größer als 50 MB",
+      "import_too_many_files": "Zu viele Dateien in einem Import",
+      "import_upload_failed": "Das Hochladen wurde nicht abgeschlossen"
+    },
+    "format": {
+      "asana_json": "Asana JSON",
+      "asana_csv": "Asana CSV",
+      "generic_csv": "CSV"
+    },
+    "encoding": {
+      "utf-8": "UTF-8",
+      "utf-8-bom": "UTF-8 (BOM)",
+      "windows-1250": "Windows-1250"
+    },
+    "delimiter": {
+      "comma": "Komma",
+      "semicolon": "Semikolon",
+      "tab": "Tabulator",
+      "pipe": "Senkrechter Strich"
+    },
+    "detect": {
+      "title": "Das haben wir gefunden",
+      "subtitle": "Prüfe vor dem Zuordnen, ob die Spalten stimmen.",
+      "files": "Dateien",
+      "format": "Format",
+      "encoding": "Kodierung",
+      "delimiter": "Trennzeichen",
+      "rows": "Zeilen",
+      "subtasks": "Unteraufgaben",
+      "fields": "Eigene Spalten",
+      "none": "—",
+      "rowsValue": "{tasks, plural, one {# Aufgabe} other {# Aufgaben}} · {sections, plural, one {# Abschnitt} other {# Abschnitte}}",
+      "showing": "{shown} von {total} Zeilen werden angezeigt.",
+      "csvLacks": "Eine CSV enthält keine Kommentare oder Anhänge.",
+      "totals": "Insgesamt {files, plural, one {# Datei} other {# Dateien}} · {tasks, plural, one {# Aufgabe} other {# Aufgaben}} · {subtasks, plural, one {# Unteraufgabe} other {# Unteraufgaben}}",
+      "continue": "Weiter zum Zuordnen"
+    },
+    "columns": {
+      "title": "Welche Spalte was ist",
+      "subtitle": "Hier nicht gewählte Spalten werden zu benutzerdefinierten Feldern.",
+      "none": "Nicht in dieser Datei",
+      "failed": "Die Spalte konnte nicht geändert werden.",
+      "needTitle": "Wähle die Spalte mit den Aufgabennamen.",
+      "roles": {
+        "title": "Aufgabenname",
+        "notes": "Beschreibung",
+        "section": "Abschnitt",
+        "assignee": "Zuständig",
+        "assignee_email": "E-Mail der zuständigen Person",
+        "start_on": "Startdatum",
+        "due_on": "Fälligkeitsdatum",
+        "completed_at": "Erledigt",
+        "tags": "Tags",
+        "parent": "Übergeordnete Aufgabe"
+      }
+    },
+    "confirmDiscard": {
+      "title": "Diesen Import verwerfen?",
+      "body": "Die hochgeladenen Dateien und die Einstellungen dieses Imports werden gelöscht. Es wurde noch nichts importiert, keine Aufgabe ist betroffen.",
+      "cancel": "Behalten",
+      "confirm": "Verwerfen"
+    },
+    "preview": {
+      "name": "Name",
+      "section": "Abschnitt",
+      "assignee": "Zuständig",
+      "due_on": "Fällig",
+      "completed": "Erledigt",
+      "done": "Erledigt"
+    }
   }
 }
