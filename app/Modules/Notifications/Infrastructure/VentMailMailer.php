@@ -23,6 +23,13 @@ final class VentMailMailer implements Mailer
     /** A key already used for a letter: that letter left, so this one is done. */
     private const ALREADY_SENT = 'IDEMPOTENCY_KEY_REUSED';
 
+    /**
+     * ventMail's request-bound refusals (its GateReason, not transient): sending the same letter
+     * again cannot succeed. Every other refusal — unverified domain, quota, rate limit, seed mode,
+     * disabled channel, a rotated key (401/403) — clears up and is tried again.
+     */
+    private const PERMANENT = ['SUPPRESSED', 'NO_CONSENT', 'VALIDATION_RISK', 'INVALID_REQUEST'];
+
     public function __construct(
         private readonly Http $http,
         private readonly string $baseUrl,
@@ -53,7 +60,7 @@ final class VentMailMailer implements Mailer
 
             return;
         }
-        // 408, 409 "in progress", 429 and 5xx pass; the next run tries again with the same key.
+        // Anything transient passes; the next run tries again with the same key.
         if ($response->clientError() && ! $this->transient($response)) {
             Log::warning('mail.rejected', ['event' => 'mail.rejected', 'template' => $template, 'status' => $response->status(), 'code' => $code, 'idempotency_key' => $idempotencyKey]);
 
@@ -65,8 +72,14 @@ final class VentMailMailer implements Mailer
     /** Worth another try with the same key: the network, ventMail's load, or a parallel send still deciding. */
     private function transient(Response $response): bool
     {
-        return $response->serverError() || in_array($response->status(), [408, 429], true)
-            || ($response->status() === 409 && $this->codeOf($response) !== self::ALREADY_SENT);
+        $code = $this->codeOf($response);
+
+        return match (true) {
+            $response->status() === 409 => $code !== self::ALREADY_SENT,
+            $response->status() === 400 => false, // a malformed request (our bug): no retry fixes it
+            $response->status() === 422 => ! in_array($code, self::PERMANENT, true),
+            default => ! $response->successful(),
+        };
     }
 
     private function codeOf(Response $response): string

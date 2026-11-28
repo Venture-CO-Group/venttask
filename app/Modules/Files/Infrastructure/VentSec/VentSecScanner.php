@@ -96,6 +96,12 @@ final class VentSecScanner implements MalwareScanner
             return $this->unscanned('stale_signatures'); // an infected verdict stays infected
         }
 
+        // `clean` means looked at and found clean: an unscannable file (e.g. an encrypted archive)
+        // comes as binary clean but flagged, and must not be previewed (rule 9).
+        if ($binary === 'clean' && (($verdict->verdict ?? null) !== 'clean' || ($verdict->flagged ?? true) !== false)) {
+            return $this->unscanned('flagged');
+        }
+
         return match ($binary) {
             'clean' => ScanStatus::Clean,
             'infected' => ScanStatus::Infected,

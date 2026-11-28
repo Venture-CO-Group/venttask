@@ -42,14 +42,14 @@ it('takes a key already used for a letter as sent', function () {
     Http::assertSentCount(1);
 });
 
-it('gives up for good on a refusal that a retry cannot fix', function () {
-    Http::fake(['mail.test/*' => Http::response(['error' => ['code' => 'SUPPRESSED']], 422)]);
+it('gives up for good on a refusal that a retry cannot fix', function (int $status, string $code) {
+    Http::fake(['mail.test/*' => Http::response(['error' => ['code' => $code]], $status)]);
     expect(fn () => ventMail()->send('t', 'a@example.test', 'en', [], 'mail:01'))
-        ->toThrow(fn (MailRejected $e) => expect($e->status)->toBe(422)->and($e->reason)->toBe('SUPPRESSED'));
+        ->toThrow(fn (MailRejected $e) => expect($e->status)->toBe($status)->and($e->reason)->toBe($code));
     Http::assertSentCount(1);
-});
+})->with([[422, 'SUPPRESSED'], [422, 'NO_CONSENT'], [400, 'UNKNOWN_TEMPLATE']]);
 
 it('leaves transient trouble to the next run', function (int $status, string $code) {
     Http::fake(['mail.test/*' => Http::response(['error' => ['code' => $code]], $status)]);
     expect(fn () => ventMail()->send('t', 'a@example.test', 'en', [], 'mail:01'))->toThrow(RequestException::class);
-})->with([[503, 'UNAVAILABLE'], [429, 'RATE_LIMITED'], [409, 'IN_PROGRESS']]);
+})->with([[503, 'UNAVAILABLE'], [429, 'RATE_LIMITED'], [409, 'IN_PROGRESS'], [422, 'QUOTA_EXCEEDED'], [422, 'DOMAIN_UNVERIFIED'], [422, 'SENDING_RESTRICTED'], [401, 'UNAUTHENTICATED'], [403, 'INSUFFICIENT_SCOPE']]);

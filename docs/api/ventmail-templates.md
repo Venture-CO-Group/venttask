@@ -68,8 +68,11 @@ Idempotencia-kulcs: `invitation:{invitation_id}:{token-hash eleje}` (az `invite:
   `o:channel=transactional`, `v:locale`, és **`t:variables`**: az összes változó JSON-objektumként.
   A `t:variables` csak a rendereléshez kell, a ventMail eseményeiben nem jelenik meg — ezért kerül
   ide a tokenes link és a nevek is.
-- Válasz: 202 elküldve; 409 `IDEMPOTENCY_KEY_REUSED` = ez a levél már elment (kész); 408, 409
-  „folyamatban”, 429, 5xx = a következő futás újrapróbálja ugyanazzal a kulccsal; minden más 4xx
-  végleges elutasítás (`MailRejected`): az értesítés `failed`, az összefoglaló aznapra kimarad, a
-  meghívó nem próbálkozik tovább.
+- Válasz: 202 elküldve; 409 `IDEMPOTENCY_KEY_REUSED` = ezzel a kulccsal már ment levél (kész).
+  Végleges elutasítás (`MailRejected`) csak a kéréshez kötött okoknál: 422 `SUPPRESSED`,
+  `NO_CONSENT`, `VALIDATION_RISK`, `INVALID_REQUEST`, és a 400-as formai hiba — ilyenkor az
+  értesítés `failed`, az összefoglaló aznapra kimarad, a meghívó nem próbálkozik tovább. Minden más
+  (a ventMail átmeneti kapu-okai: `DOMAIN_UNVERIFIED`, `QUOTA_EXCEEDED`, `RATE_LIMITED`,
+  `SENDING_RESTRICTED`, `CHANNEL_DISABLED`, `GATE_ERROR`; 401/403 kulcscserénél; 409 „folyamatban”;
+  429, 5xx) a következő futásban újra megy, ugyanazzal a kulccsal.
 

@@ -85,6 +85,7 @@ it('leaves the file unscanned when the verdict cannot be trusted', function (Clo
     'old' => [fn ($t) => signedFor($t, SCANNED, ['scanned_at' => now()->subHour()->utc()->format('Y-m-d\TH:i:s.v\Z')])],
     'stale signatures' => [fn ($t) => signedFor($t, SCANNED, ['stale_signatures' => true])],
     'unavailable' => [fn ($t) => signedFor($t, SCANNED, ['verdict' => 'unavailable', 'binary_verdict' => 'unavailable'])],
+    'unscannable (binary clean, flagged)' => [fn ($t) => signedFor($t, SCANNED, ['verdict' => 'unscannable', 'flagged' => true])],
 ]);
 
 it('leaves the file unscanned on errors, without a token, or over the synchronous limit', function () {
