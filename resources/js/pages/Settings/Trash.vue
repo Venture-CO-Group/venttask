@@ -187,7 +187,7 @@ async function purge() {
 .tr__empty,
 .muted {
   margin: 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-body-s);
 }
 .tr__empty {
@@ -214,7 +214,7 @@ async function purge() {
   border-bottom: 0;
 }
 .tbl__row--head {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-overline);
   text-transform: uppercase;
 }
@@ -243,7 +243,7 @@ async function purge() {
   border: 0;
   border-radius: var(--vt-radius-sm);
   background: none;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   cursor: pointer;
 }
 .act:hover {

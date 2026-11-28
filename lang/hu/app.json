@@ -1526,5 +1526,12 @@
     "cancel": "Mégse",
     "create": "Projekt létrehozása",
     "createFailed": "A projektet nem sikerült létrehozni. Próbáld újra."
+  },
+  "auth": {
+    "signedOut": {
+      "title": "Kijelentkeztél",
+      "body": "Ezen az eszközön kijelentkeztél a ventTaskból és a ventSSO-ból.",
+      "signIn": "Bejelentkezés"
+    }
   }
 }

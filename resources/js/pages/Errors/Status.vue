@@ -75,7 +75,7 @@ const home = () => window.location.assign('/')
 }
 .kicker {
   margin: 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-overline);
   text-transform: uppercase;
 }
@@ -86,7 +86,7 @@ const home = () => window.location.assign('/')
 .body,
 .ref {
   margin: 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-body-s);
 }
 .actions {

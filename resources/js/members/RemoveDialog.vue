@@ -113,7 +113,7 @@ async function confirm() {
   font: var(--vt-type-heading-h3);
 }
 .rm__stat dt {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-caption);
 }
 .rm__choice {
@@ -144,7 +144,7 @@ async function confirm() {
   margin-left: auto;
 }
 .rm__hint {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-caption);
 }
 @media (max-width: 640px) {

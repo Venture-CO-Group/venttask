@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 use Laravel\Socialite\Facades\Socialite;
 use Symfony\Component\HttpFoundation\RedirectResponse as SymfonyRedirect;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -36,16 +37,30 @@ final class VentSsoController
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        // From the shell (an Inertia XHR) the redirect chain ends on ventSSO's own domain, which an
-        // XHR cannot follow: ask Inertia for a full page visit instead (409 + X-Inertia-Location).
+        // M5.6 security S1: ventSSO ends its own session as well (OIDC RP-initiated logout) — else the
+        // next visit would sign the same person in again without a word, on a shared device too. It
+        // sends the browser back to /signed-out, which does not sign in by itself.
+        $endSession = rtrim((string) config('services.ventsso.base_url'), '/').'/oauth/logout?'.http_build_query([
+            'client_id' => config('services.ventsso.client_id'),
+            'post_logout_redirect_uri' => url('/signed-out'),
+        ]);
+
+        // From the shell (an Inertia XHR) the redirect ends on ventSSO's own domain, which an XHR
+        // cannot follow: ask Inertia for a full page visit instead (409 + X-Inertia-Location).
         // The browser forgets what this person kept on the device (offline queue, view drafts).
         if ($request->header('X-Inertia')) {
-            $response = Inertia::location('/');
+            $response = Inertia::location($endSession);
             $response->headers->set('Clear-Site-Data', '"storage"');
 
             return $response;
         }
 
-        return redirect('/')->withHeaders(['Clear-Site-Data' => '"storage"']);
+        return redirect()->away($endSession)->withHeaders(['Clear-Site-Data' => '"storage"']);
+    }
+
+    /** Where ventSSO sends the browser after signing out: says so, and offers to sign in again. */
+    public function signedOut(): InertiaResponse
+    {
+        return Inertia::render('Auth/SignedOut');
     }
 }

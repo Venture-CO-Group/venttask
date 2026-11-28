@@ -62,7 +62,8 @@ describe('app shell props — M0.5', function () {
         $this->actingAs(UserProfile::query()->findOrFail($sub))
             ->post('/auth/logout', [], ['X-Inertia' => 'true'])
             ->assertStatus(409)
-            ->assertHeader('X-Inertia-Location', '/')
+            // M5.6 security S1: ventSSO ends its own session too, then sends the person to "signed out".
+            ->assertHeader('X-Inertia-Location', config('services.ventsso.base_url').'/oauth/logout?'.http_build_query(['client_id' => config('services.ventsso.client_id'), 'post_logout_redirect_uri' => url('/signed-out')]))
             // Nothing of this person stays on a shared device (offline queue: M1 security review B1).
             ->assertHeader('Clear-Site-Data', '"storage"');
         $this->assertGuest();

@@ -36,7 +36,7 @@ const items = computed<VtMenuItem[]>(() => levels.map((p) => ({ key: p, label: t
   width: var(--vt-space-5);
   height: var(--vt-space-5);
   border-radius: var(--vt-radius-sm);
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   cursor: pointer;
 }
 .prio:focus-visible {

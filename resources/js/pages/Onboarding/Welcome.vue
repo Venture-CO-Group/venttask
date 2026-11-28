@@ -170,7 +170,7 @@ function finish() {
   align-items: center;
   gap: var(--vt-space-1);
   margin: 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-body-s);
 }
 .strong {

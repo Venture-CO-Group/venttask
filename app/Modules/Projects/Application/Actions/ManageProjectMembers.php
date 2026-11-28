@@ -50,11 +50,14 @@ final class ManageProjectMembers
         $names = $this->names->of($subs);
         $contacts = $this->accounts->contacts($subs);
         $order = ['admin' => 0, 'editor' => 1, 'commenter' => 2, 'viewer' => 3];
-        $list = array_map(function (string $sub) use ($roles, $rows, $names, $contacts): array {
+        // Others' addresses only for workspace owners and admins (H27 (2)); a project admin who is a
+        // plain member sees their own (M5.6 security S10).
+        $seesEmails = in_array($context->role, ['owner', 'admin'], true);
+        $list = array_map(function (string $sub) use ($roles, $rows, $names, $contacts, $seesEmails, $context): array {
             $locked = in_array($roles[$sub] ?? '', ['owner', 'admin'], true);
 
             return [
-                'sub' => $sub, 'name' => $names[$sub] ?? '', 'email' => $contacts[$sub]['email'] ?? null, 'workspace_role' => $roles[$sub] ?? 'guest',
+                'sub' => $sub, 'name' => $names[$sub] ?? '', 'email' => $seesEmails || $sub === $context->sub ? ($contacts[$sub]['email'] ?? null) : null, 'workspace_role' => $roles[$sub] ?? 'guest',
                 'role' => $locked ? 'admin' : (string) $rows[$sub]->role, 'locked' => $locked, 'added_at' => isset($rows[$sub]) ? (string) $rows[$sub]->created_at : null,
             ];
         }, array_values(array_filter($subs, fn (string $s): bool => isset($roles[$s]))));

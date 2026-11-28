@@ -486,7 +486,7 @@ async function setRole(role: string, column: string) {
 }
 .im__eyebrow {
   margin: 0 0 var(--vt-space-1);
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-overline);
   text-transform: uppercase;
 }
@@ -497,7 +497,7 @@ async function setRole(role: string, column: string) {
 .im__sub,
 .muted {
   margin: 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-body-s);
 }
 .im__steps,
@@ -599,7 +599,7 @@ async function setRole(role: string, column: string) {
   border: 0;
   border-radius: var(--vt-radius-sm);
   background: transparent;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   cursor: pointer;
 }
 .files__x:hover,
@@ -642,7 +642,7 @@ async function setRole(role: string, column: string) {
 .tbl th {
   padding: var(--vt-space-2) var(--vt-space-4);
   border-bottom: 1px solid var(--vt-border-subtle);
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-overline);
   text-align: start;
   text-transform: uppercase;

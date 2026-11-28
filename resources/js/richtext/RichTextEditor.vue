@@ -172,7 +172,7 @@ defineExpose({ focus: () => editor.commands.focus('end'), clear: () => editor.co
   content: attr(data-placeholder);
   float: left;
   height: 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   pointer-events: none;
 }
 .rte :deep(.rte__mention) {

@@ -393,7 +393,7 @@ function status(i: { sent_at: string | null; expires_at: string; expired: boolea
 }
 .mb__row--head {
   min-height: 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-overline);
   text-transform: uppercase;
 }
@@ -416,7 +416,7 @@ function status(i: { sent_at: string | null; expires_at: string; expired: boolea
 .mb__you,
 .mb__email,
 .mb__muted {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-caption);
 }
 .mb__email {
@@ -458,7 +458,7 @@ function status(i: { sent_at: string | null; expires_at: string; expired: boolea
   border: 0;
   border-radius: var(--vt-radius-sm);
   background: none;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   cursor: pointer;
 }
 .mb__more:hover {
@@ -493,7 +493,7 @@ function status(i: { sent_at: string | null; expires_at: string; expired: boolea
 }
 .link__sub {
   margin: 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-caption);
 }
 .link__switch input {
@@ -519,7 +519,7 @@ function status(i: { sent_at: string | null; expires_at: string; expired: boolea
   font: var(--vt-type-body-s);
 }
 .link__field > span {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-caption);
 }
 @media (max-width: 1023.98px) {

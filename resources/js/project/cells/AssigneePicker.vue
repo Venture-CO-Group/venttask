@@ -57,7 +57,7 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
   padding: var(--vt-space-2);
   border: 1px solid var(--vt-border);
   border-radius: var(--vt-radius-md);
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
 }
 .picker__search input {
   flex: 1;
@@ -119,7 +119,7 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
 }
 .picker__meta,
 .picker__empty {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-caption);
 }
 .picker__empty {

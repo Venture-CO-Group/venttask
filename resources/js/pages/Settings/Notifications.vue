@@ -184,7 +184,7 @@ const dayPresets = [
   text-align: left;
 }
 .grid thead th {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font-size: var(--vt-type-overline-size);
   text-transform: uppercase;
 }
@@ -193,7 +193,7 @@ const dayPresets = [
 }
 .grid__note {
   margin-left: var(--vt-space-2);
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font-size: var(--vt-type-caption-size);
 }
 .grid__check {
@@ -226,7 +226,7 @@ const dayPresets = [
 }
 .card__text {
   margin: 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font-size: var(--vt-type-caption-size);
 }
 .card__fields {
@@ -237,7 +237,7 @@ const dayPresets = [
 .field {
   display: grid;
   gap: var(--vt-space-1);
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font-size: var(--vt-type-caption-size);
 }
 </style>

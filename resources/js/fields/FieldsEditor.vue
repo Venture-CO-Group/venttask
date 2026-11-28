@@ -184,7 +184,7 @@ async function copy(field: CustomField) {
 .fe__note,
 .fe__opts {
   margin: 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-caption);
 }
 .fe__rows {
@@ -250,7 +250,7 @@ async function copy(field: CustomField) {
   padding: var(--vt-space-1);
   border: 0;
   background: none;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-body-s);
   cursor: pointer;
 }

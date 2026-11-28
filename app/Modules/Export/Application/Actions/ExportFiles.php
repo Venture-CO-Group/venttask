@@ -22,7 +22,8 @@ final class ExportFiles
             return '';
         }
         $fieldNames = array_map(fn (array $f): string => (string) $f['name'], $export['fields']);
-        fputcsv($stream, [...self::CSV_COLUMNS, ...$fieldNames], ',', '"', '');
+        // Field names are typed by project editors: the header is neutralised like every cell.
+        fputcsv($stream, array_map(self::cell(...), [...self::CSV_COLUMNS, ...$fieldNames]), ',', '"', '');
         foreach ($export['tasks'] as $t) {
             $row = [
                 $t['id'], substr((string) $t['created_at'], 0, 10), $t['completed_at'] === null ? '' : substr((string) $t['completed_at'], 0, 10), substr((string) $t['updated_at'], 0, 10),

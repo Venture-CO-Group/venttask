@@ -199,6 +199,8 @@ return [
         // Server-side thumbnails only for these, and only once the file is clean.
         'thumbnail_types' => ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
         'thumbnail_max_bytes' => 20 * 1024 * 1024,
+        // M5.6 security S8: a small file can declare a huge picture; decoding it would exhaust the worker.
+        'thumbnail_max_pixels' => 40_000_000,
     ],
 
     // Until billing exists (M5.1, M5.2 in the backlog) every workspace gets every feature for free.

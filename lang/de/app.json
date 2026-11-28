@@ -1526,5 +1526,12 @@
     "cancel": "Abbrechen",
     "create": "Projekt erstellen",
     "createFailed": "Das Projekt konnte nicht erstellt werden. Versuche es erneut."
+  },
+  "auth": {
+    "signedOut": {
+      "title": "Du bist abgemeldet",
+      "body": "Du bist auf diesem Gerät von ventTask und ventSSO abgemeldet.",
+      "signIn": "Anmelden"
+    }
   }
 }

@@ -59,7 +59,7 @@ Route::middleware(['web', 'auth'])->group(function (): void {
             Route::post('/invitations', [MembersController::class, 'invite'])->middleware('idempotent')->name('invitations.store');
             Route::post('/invitations/{invitation}/resend', [MembersController::class, 'resend'])->name('invitations.resend');
             Route::delete('/invitations/{invitation}', [MembersController::class, 'revoke'])->name('invitations.revoke');
-            Route::post('/invite-link', [MembersController::class, 'renewLink'])->middleware('idempotent')->name('invite-link.renew');
+            Route::post('/invite-link', [MembersController::class, 'renewLink'])->middleware('idempotent:secret')->name('invite-link.renew');
             Route::delete('/invite-link', [MembersController::class, 'revokeLink'])->name('invite-link.revoke');
             Route::post('/members/me/leave', [MembersController::class, 'leave'])->name('members.leave');
             Route::post('/ownership', [MembersController::class, 'transfer'])->name('members.transfer');

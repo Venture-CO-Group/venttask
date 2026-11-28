@@ -13,6 +13,7 @@ Route::middleware('web')->group(function (): void {
     });
 
     Route::post('/auth/logout', [VentSsoController::class, 'logout'])->middleware('auth')->name('logout');
+    Route::get('/signed-out', [VentSsoController::class, 'signedOut'])->name('signed-out');
 
     Route::patch('/me/profile', [ProfileController::class, 'update'])->middleware(['auth', 'throttle:30,1,profile'])->name('me.profile.update');
 });

@@ -43,6 +43,11 @@ final class AssignOnJoin
                 return;
             }
             $pending = $this->db->table('import_pending_assignees')->where('email', mb_strtolower($email))->get(['task_id', 'project_id']);
+            // Someone who came in through the invite link was not invited by name (M5.6 security B1):
+            // they get the tasks of open projects only; a private project waits for an invitation.
+            if ($event->via !== 'invitation') {
+                $pending = $pending->reject(fn (object $row): bool => $row->project_id !== null && $this->projects->isPrivate(trim((string) $row->project_id)))->values();
+            }
             if ($pending->isEmpty()) {
                 return;
             }
@@ -53,7 +58,7 @@ final class AssignOnJoin
                 }
             }
             $this->tasks->assign($system, $pending->pluck('task_id')->map(fn ($id): string => trim((string) $id))->all(), $event->sub);
-            $this->db->table('import_pending_assignees')->where('email', mb_strtolower($email))->delete();
+            $this->db->table('import_pending_assignees')->where('email', mb_strtolower($email))->whereIn('task_id', $pending->pluck('task_id')->all())->delete();
         });
     }
 }

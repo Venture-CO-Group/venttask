@@ -454,12 +454,12 @@ function signOut() {
 }
 .shell__open {
   margin-left: auto;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-caption);
 }
 .shell__section {
   margin: var(--vt-space-3) var(--vt-space-2) 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-overline);
   text-transform: uppercase;
 }
@@ -559,7 +559,7 @@ function signOut() {
   border: 1px solid var(--vt-border-subtle);
   border-radius: var(--vt-radius-md);
   background: var(--vt-surface-1);
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: inherit;
   font-size: var(--vt-type-body-s-size);
   cursor: pointer;

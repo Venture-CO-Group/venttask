@@ -79,3 +79,15 @@ it('opens the calendar view; without it in the plan the page falls back to the l
     $this->actingAs(Api::user($this->t['member']));
     $this->get($url)->assertNotFound(); // a private project of someone else
 });
+
+it('shows a project admin who is a plain member only their own e-mail address (M5.6 security S10, H27)', function () {
+    $rows = collect($this->getJson(Api::url($this->ws, "projects/{$this->project['id']}/members"))->assertOk()->json('data'))->keyBy('sub');
+
+    expect($rows[$this->t['member2']]['email'])->not->toBeNull() // their own
+        ->and($rows[$this->t['owner']]['email'])->toBeNull()
+        ->and($rows[$this->t['admin']]['email'])->toBeNull();
+
+    $this->actingAs(Api::user($this->t['owner']));
+    $rows = collect($this->getJson(Api::url($this->ws, "projects/{$this->project['id']}/members"))->assertOk()->json('data'))->keyBy('sub');
+    expect($rows[$this->t['member2']]['email'])->not->toBeNull();
+});

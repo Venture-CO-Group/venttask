@@ -80,7 +80,7 @@ async function create() {
 <style scoped>
 .empty {
   margin: 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-body-s);
 }
 .list {
@@ -130,7 +130,7 @@ async function create() {
   white-space: nowrap;
 }
 .row__meta {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-caption);
 }
 .row__count {

@@ -7,10 +7,27 @@ declare(strict_types=1);
  * only the build's own files and one offline page — never an API answer, never a page with data.
  */
 
+use Tests\Support\Api;
+
 it('serves an offline page to anyone, in the reader\'s language, without data', function () {
-    $this->get('/offline')
+    $this->get('/offline/hu')
         ->assertOk()
-        ->assertInertia(fn ($p) => $p->component('Errors/Status')->where('status', 0)->where('reference', null));
+        ->assertInertia(fn ($p) => $p->component('Errors/Status')->where('status', 0)->where('reference', null)->where('locale', 'hu'));
+    $this->withHeader('Accept-Language', 'de-DE,de;q=0.9')->get('/offline')
+        ->assertOk()->assertInertia(fn ($p) => $p->where('locale', 'de'));
+    $this->get('/offline/xx')->assertNotFound();
+});
+
+it('keeps the cached offline page free of anything personal, even when signed in (M5.6 security S2)', function () {
+    $t = Api::team('Secret Workspace');
+    $this->actingAs(Api::user($t['owner']));
+
+    $response = $this->get('/offline/en')->assertOk();
+
+    // No shared props (name, workspaces, invitations, unread), no session, no cookie.
+    $response->assertInertia(fn ($p) => $p->missing('shell')->missing('preferences'));
+    expect($response->getContent())->not->toContain('Secret Workspace')
+        ->and($response->headers->getCookies())->toBe([]);
 });
 
 it('describes an installable app whose icons exist', function () {
@@ -31,7 +48,7 @@ it('describes an installable app whose icons exist', function () {
 });
 
 it('links the manifest from every page', function () {
-    $html = $this->get('/offline')->getContent();
+    $html = $this->get('/offline/en')->getContent();
 
     expect($html)->toContain('rel="manifest" href="/manifest.webmanifest"')
         ->toContain('name="theme-color"')

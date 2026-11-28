@@ -121,7 +121,7 @@ async function decline() {
   font: var(--vt-type-body-s);
 }
 .card__foot {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
 }
 .card__overline {
   margin: 0;

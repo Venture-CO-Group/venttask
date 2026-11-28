@@ -191,7 +191,7 @@ defineExpose({ focus })
   box-shadow: var(--vt-glow-accent);
 }
 .quick__plus {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
 }
 .quick__field {
   position: relative;
@@ -270,7 +270,7 @@ defineExpose({ focus })
   outline-offset: 2px;
 }
 .quick__hint {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-caption);
 }
 </style>

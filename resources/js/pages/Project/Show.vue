@@ -707,7 +707,7 @@ function newTask() {
 .tab {
   padding: calc(var(--vt-space-2) + var(--vt-space-1) / 2) calc(var(--vt-space-1) / 2);
   border-bottom: 2px solid transparent;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-body-s-medium);
   text-decoration: none;
 }
@@ -785,7 +785,7 @@ function newTask() {
   font: var(--vt-type-body-s);
 }
 .filter__foot {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-caption);
 }
 .filter__row {

@@ -48,21 +48,22 @@ describe('i18n', () => {
     expect(moved).toMatch(/ţášķš/)
   })
 
-  it('switches on the same-URL redirect after PATCH /me/profile (Inertia success event)', () => {
+  it('switches on the same-URL redirect after PATCH /me/profile (Inertia success event)', async () => {
     const i18n = createI18n('en')
     const listeners: Record<string, (event: { detail: { page: { props: Record<string, unknown> } } }) => void> = {}
     installLocaleSync({ on: (name, callback) => (listeners[name] = callback) }, i18n)
 
     expect(Object.keys(listeners)).toEqual(['success'])
     listeners.success({ detail: { page: { props: { locale: 'de' } } } })
+    await new Promise((done) => setTimeout(done)) // the language's messages load first
     expect(i18n.t('nav.myDay')).toBe('Mein Tag')
   })
 
-  it('follows the locale of each Inertia page, without reload', () => {
+  it('follows the locale of each Inertia page, without reload', async () => {
     const i18n = createI18n('en')
-    syncLocaleFromPage(i18n, { props: { locale: 'ru' } })
+    await syncLocaleFromPage(i18n, { props: { locale: 'ru' } })
     expect(i18n.locale.value).toBe('ru')
-    syncLocaleFromPage(i18n, { props: { locale: 'nope' } })
+    await syncLocaleFromPage(i18n, { props: { locale: 'nope' } })
     expect(i18n.locale.value).toBe('ru')
   })
 

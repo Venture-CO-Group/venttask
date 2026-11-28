@@ -228,7 +228,7 @@ const today = computed(() => todayIn(timeZone.value))
 }
 .ib__scope {
   margin: 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font-size: var(--vt-type-overline-size);
   text-transform: uppercase;
 }
@@ -286,7 +286,7 @@ const today = computed(() => todayIn(timeZone.value))
   outline: 2px solid var(--vt-accent);
 }
 .ib__state {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
 }
 .ib__group {
   margin-bottom: var(--vt-space-4);
@@ -298,7 +298,7 @@ const today = computed(() => todayIn(timeZone.value))
   margin: 0;
   padding: var(--vt-space-2) var(--vt-space-4);
   border-bottom: 1px solid var(--vt-border-subtle);
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font-size: var(--vt-type-overline-size);
   text-transform: uppercase;
 }
@@ -365,14 +365,14 @@ const today = computed(() => todayIn(timeZone.value))
   display: flex;
   gap: var(--vt-space-2);
   align-items: center;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font-size: var(--vt-type-caption-size);
 }
 .tag {
   padding: 0 var(--vt-space-2);
   border-radius: var(--vt-radius-sm);
   background: var(--vt-accent-soft);
-  color: var(--vt-accent);
+  color: var(--vt-accent-hover); /* AA on the soft fill (M5.6) */
 }
 .line__actions {
   display: flex;

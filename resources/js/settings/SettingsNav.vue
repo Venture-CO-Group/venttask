@@ -53,7 +53,7 @@ const sections = computed(() => {
 .sn__heading {
   margin: var(--vt-space-3) 0 var(--vt-space-1);
   padding: 0 var(--vt-space-2);
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-overline);
   text-transform: uppercase;
 }

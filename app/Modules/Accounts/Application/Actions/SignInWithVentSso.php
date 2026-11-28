@@ -33,11 +33,26 @@ final class SignInWithVentSso
         }
 
         // Name and e-mail follow ventSSO; locale and timezone are the user's own after the first sign-in.
-        $profile->fill(['name' => $ventUser->getName(), 'email' => $ventUser->getEmail()])->save();
+        $profile->fill(['name' => $ventUser->getName(), 'email' => self::verifiedEmail($ventUser)])->save();
 
         $this->memberships->syncFor($sub);
 
         return $profile;
+    }
+
+    /**
+     * Invitations, invite-link domains and import hand-overs trust this address (M5.6 security B1):
+     * an explicit `email_verified` other than true drops it. ventSSO sends verified addresses only
+     * (HUMAN-QUEUE H26), so an absent claim keeps it.
+     */
+    private static function verifiedEmail(SocialiteUser $ventUser): ?string
+    {
+        $raw = $ventUser instanceof AbstractUser ? $ventUser->getRaw() : [];
+        if (array_key_exists('email_verified', $raw) && $raw['email_verified'] !== true) {
+            return null;
+        }
+
+        return $ventUser->getEmail();
     }
 
     private static function claimedLocale(mixed $claim): ?SupportedLocale

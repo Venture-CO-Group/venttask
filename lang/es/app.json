@@ -1526,5 +1526,12 @@
     "cancel": "Cancelar",
     "create": "Crear proyecto",
     "createFailed": "No se pudo crear el proyecto. Inténtalo de nuevo."
+  },
+  "auth": {
+    "signedOut": {
+      "title": "Has cerrado la sesión",
+      "body": "Has cerrado la sesión de ventTask y ventSSO en este dispositivo.",
+      "signIn": "Iniciar sesión"
+    }
   }
 }
