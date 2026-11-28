@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Accounts\Application\Queries\ProfileNames;
+use App\Modules\Accounts\Domain\Models\UserProfile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Tests\Support\Api;
+use Tests\Support\Tenancy;
+
+/*
+ * spec 18 / HUMAN-QUEUE H33: ventSSO erases an account (DSAR) and tells ventTask with a signed
+ * webhook. The person's name and address leave; what they wrote stays with the workspace under
+ * "Deleted user"; every row that was only theirs goes. A removal from an organisation in ventSSO
+ * takes effect at once.
+ *
+ * The effects run on the owner connection across workspaces (like the prune commands), so this
+ * test commits its own rows and cleans them up — no DatabaseTransactions.
+ */
+const HOOK_SECRET = 'whsec_test_only_not_a_secret';
+
+beforeEach(function () {
+    config(['services.ventsso.webhook_secret' => HOOK_SECRET]);
+});
+
+/** POSTs a ventSSO webhook, signed like ventSSO signs it (HMAC-SHA256 over "<t>.<raw body>"). */
+function hook(object $test, string $type, array $data, ?int $at = null, ?string $secret = null, ?string $id = null)
+{
+    $id ??= (string) Str::ulid();
+    $body = json_encode(['id' => $id, 'type' => $type, 'created_at' => now()->toIso8601String(), 'data' => $data], JSON_THROW_ON_ERROR);
+    $t = $at ?? time();
+    $signature = 't='.$t.',v1='.hash_hmac('sha256', $t.'.'.$body, $secret ?? HOOK_SECRET);
+
+    return $test->call('POST', '/hooks/ventsso', [], [], [], [
+        'CONTENT_TYPE' => 'application/json',
+        'HTTP_X_VENTSSO_EVENT' => $type,
+        'HTTP_X_VENTSSO_DELIVERY' => $id,
+        'HTTP_X_VENTSSO_SIGNATURE' => $signature,
+    ], $body);
+}
+
+it('refuses an unsigned, a wrongly signed and a stale delivery, and anything while no secret is set', function () {
+    $sub = Tenancy::sub();
+    expect(hook($this, 'user.deleted', ['user' => $sub], secret: 'whsec_wrong')->status())->toBe(401)
+        ->and(hook($this, 'user.deleted', ['user' => $sub], at: time() - 301)->status())->toBe(401)
+        ->and($this->call('POST', '/hooks/ventsso', [], [], [], ['CONTENT_TYPE' => 'application/json'], '{}')->status())->toBe(401);
+
+    config(['services.ventsso.webhook_secret' => '']);
+    expect(hook($this, 'webhook.test', ['endpoint_id' => '1'])->status())->toBe(404);
+});
+
+it('answers a test delivery and ignores events it does not know', function () {
+    expect(hook($this, 'webhook.test', ['endpoint_id' => '1'])->status())->toBe(204)
+        ->and(hook($this, 'user.mfa.enabled', ['user' => '1'])->status())->toBe(204);
+});
+
+it('erases an account: name and address go, its own rows go, what it wrote stays as "Deleted user"', function () {
+    $t = Api::team();
+    $gone = $t['member2'];
+    $ws = $t['ws'];
+    $this->actingAs(Api::user($t['owner']));
+    $project = $this->postJson(Api::url($ws, 'projects'), ['name' => 'Kept', 'visibility' => 'private'], Api::key())->assertCreated()->json('data.id');
+    Api::addToProject($ws, $t['owner'], $project, $gone, 'editor');
+    $task = $this->postJson(Api::url($ws, 'tasks'), ['title' => 'Stays', 'project_id' => $project, 'assignee_sub' => $gone], Api::key())->assertCreated()->json('data.id');
+    // Someone else's saved filter names the person.
+    $this->putJson(Api::url($ws, "projects/{$project}/view-preferences"), ['filter' => ['assignees' => [$gone, $t['owner']]]])->assertSuccessful();
+
+    $this->actingAs(Api::user($gone));
+    $this->postJson(Api::url($ws, "tasks/{$task}/comments"), ['body' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'My words stay']]]]]], Api::key())->assertCreated();
+    $this->putJson(Api::url($ws, "tasks/{$task}/my-day"), ['date' => now()->toDateString()])->assertSuccessful();
+
+    $owner = DB::connection('pgsql_owner');
+    try {
+        expect(hook($this, 'user.deleted', ['user' => $gone])->status())->toBe(204);
+
+        $profile = $owner->table('user_profiles')->where('sub', $gone)->first();
+        expect($profile->name)->toBeNull()->and($profile->email)->toBeNull()->and($profile->erased_at)->not->toBeNull()
+            ->and(app(ProfileNames::class)->of([$gone])[$gone])->toBe('Deleted user')
+            ->and($owner->table('workspace_members')->where('sub', $gone)->count())->toBe(0)
+            ->and($owner->table('project_members')->where('sub', $gone)->count())->toBe(0)
+            ->and($owner->table('my_day_entries')->where('sub', $gone)->count())->toBe(0)
+            ->and($owner->table('notification_preferences')->where('sub', $gone)->count())->toBe(0)
+            ->and($owner->table('idempotency_keys')->where('sub', $gone)->count())->toBe(0)
+            // the workspace keeps what they wrote and the task they had
+            ->and($owner->table('comments')->where('author_sub', $gone)->count())->toBe(1)
+            ->and(trim((string) $owner->table('tasks')->where('id', $task)->value('title')))->toBe('Stays');
+        $filters = $owner->table('view_preferences')->where('project_id', $project)->pluck('preferences')->map(fn ($p) => json_decode((string) $p, true)['filter']['assignees'] ?? [])->flatten()->all();
+        expect($filters)->not->toContain($gone)->toContain($t['owner']);
+
+        // A session still open for the erased account ends at the next request.
+        $this->actingAs(UserProfile::query()->findOrFail($gone))->get('/me/workspaces')->assertRedirect(route('login'));
+    } finally {
+        $owner->table('comments')->where('workspace_id', $ws['id'])->delete();
+        $owner->table('activities')->where('workspace_id', $ws['id'])->delete();
+        $owner->table('view_preferences')->where('workspace_id', $ws['id'])->delete();
+    }
+});
+
+it('processes a delivery once, however often it arrives', function () {
+    $sub = Tenancy::sub();
+    Tenancy::profile($sub);
+    $id = (string) Str::ulid();
+
+    expect(hook($this, 'user.deleted', ['user' => $sub], id: $id)->status())->toBe(204);
+    DB::connection('pgsql_owner')->table('user_profiles')->where('sub', $sub)->update(['name' => 'Back again']);
+    expect(hook($this, 'user.deleted', ['user' => $sub], id: $id)->status())->toBe(204)
+        ->and(DB::connection('pgsql_owner')->table('user_profiles')->where('sub', $sub)->value('name'))->toBe('Back again');
+});
+
+it('removes a membership ventSSO just ended, without waiting for the next sync', function () {
+    $sub = Tenancy::sub();
+    Tenancy::profile($sub);
+    $ws = Tenancy::workspace('Gamma', [$sub => 'member', Tenancy::sub() => 'owner']);
+    Tenancy::directory()->removeMember($ws['org_id'], $sub);
+
+    expect(hook($this, 'organization.member.removed', ['organization_id' => $ws['org_id'], 'user' => $sub, 'role' => 'member', 'status' => 'removed'])->status())->toBe(204)
+        ->and(DB::connection('pgsql_owner')->table('workspace_members')->where('sub', $sub)->where('workspace_id', $ws['id'])->exists())->toBeFalse();
+});

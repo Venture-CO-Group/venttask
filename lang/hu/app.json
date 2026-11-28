@@ -640,7 +640,22 @@
       "notifications": "Értesítések",
       "labels": "Címkék",
       "trash": "Lomtár",
-      "importExport": "Import és export"
+      "importExport": "Import és export",
+      "myData": "Saját adataim"
+    },
+    "account": {
+      "title": "Saját adataim",
+      "subtitle": "Az adataid a ventTaskban: bármikor letöltheted. Maga a fiókod a ventSSO-ban van.",
+      "export": {
+        "title": "Adataim letöltése",
+        "body": "Egy JSON-fájl: a profilod, a munkaterületeid, az általad létrehozott vagy rád bízott taskok, a Saját napod, a kommentjeid és az értesítési beállításaid.",
+        "action": "Letöltés"
+      },
+      "delete": {
+        "title": "Fiókom törlése",
+        "body": "A Venture-fiókodat a ventSSO-ban tudod törölni. Ezután a ventTask törli a nevedet, az e-mail-címedet és mindent, ami csak a tiéd volt; amit egy munkaterületen írtál, ott marad „Törölt felhasználó” néven.",
+        "action": "ventSSO adatvédelmi beállítások"
+      }
     }
   },
   "mail": {
@@ -1533,5 +1548,8 @@
       "body": "Ezen az eszközön kijelentkeztél a ventTaskból és a ventSSO-ból.",
       "signIn": "Bejelentkezés"
     }
+  },
+  "people": {
+    "deleted": "Törölt felhasználó"
   }
 }

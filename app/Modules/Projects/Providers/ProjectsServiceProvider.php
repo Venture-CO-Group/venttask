@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Modules\Projects\Providers;
 
+use App\Modules\Accounts\Domain\Events\AccountErased;
+use App\Modules\Projects\Application\Actions\ScrubErasedFromFilters;
 use App\Modules\Projects\Domain\Contracts\ProjectImports;
 use App\Modules\Projects\Domain\Contracts\ProjectMemberships;
 use App\Modules\Projects\Domain\Models\Project;
 use App\Modules\Projects\Infrastructure\DatabaseProjectImports;
 use App\Modules\Projects\Infrastructure\DatabaseProjectMemberships;
 use App\Modules\Projects\Infrastructure\VisibleProjectsScope;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 class ProjectsServiceProvider extends ServiceProvider
@@ -22,6 +25,8 @@ class ProjectsServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // spec 18 (H33): an account erased in ventSSO.
+        Event::listen(AccountErased::class, [ScrubErasedFromFilters::class, 'handle']);
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
         Project::addGlobalScope('visible', new VisibleProjectsScope);
 

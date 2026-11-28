@@ -640,7 +640,22 @@
       "notifications": "Notifications",
       "labels": "Labels",
       "trash": "Trash",
-      "importExport": "Import & export"
+      "importExport": "Import & export",
+      "myData": "My data"
+    },
+    "account": {
+      "title": "My data",
+      "subtitle": "Your data in ventTask: take a copy any time. Your account itself lives in ventSSO.",
+      "export": {
+        "title": "Download my data",
+        "body": "One JSON file: your profile, workspaces, the tasks you created or were given, your My Day, comments and notification settings.",
+        "action": "Download"
+      },
+      "delete": {
+        "title": "Delete my account",
+        "body": "Deleting your Venture account happens in ventSSO. ventTask then removes your name and address, and everything that was only yours; what you wrote in a workspace stays there as “Deleted user”.",
+        "action": "Open ventSSO privacy settings"
+      }
     }
   },
   "mail": {
@@ -1533,5 +1548,8 @@
       "body": "You are signed out of ventTask and ventSSO on this device.",
       "signIn": "Sign in"
     }
+  },
+  "people": {
+    "deleted": "Deleted user"
   }
 }

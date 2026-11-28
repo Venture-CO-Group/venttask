@@ -20,7 +20,10 @@ const sections = computed(() => {
           ...(props.workspace.role === 'owner' || props.workspace.role === 'admin' ? [{ key: 'importExport', icon: 'download' as VtIconName, href: `${base}/import-export` }] : []),
           { key: 'trash', icon: 'trash', href: `${base}/trash` },
         ]
-  const account: { key: string; icon: VtIconName; href: string }[] = [{ key: 'notifications', icon: 'bell', href: `${base}/notifications` }]
+  const account: { key: string; icon: VtIconName; href: string }[] = [
+    { key: 'notifications', icon: 'bell', href: `${base}/notifications` },
+    { key: 'myData', icon: 'shield', href: `${base}/account` },
+  ]
   return [
     { key: 'workspace', items: workspace },
     { key: 'account', items: account },

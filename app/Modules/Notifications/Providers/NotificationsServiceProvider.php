@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace App\Modules\Notifications\Providers;
 
+use App\Modules\Accounts\Domain\Events\AccountErased;
 use App\Modules\Collaboration\Domain\Events\CommentChanged;
 use App\Modules\Export\Domain\Events\ExportFinished;
 use App\Modules\Files\Domain\Events\FileChanged;
 use App\Modules\Import\Domain\Events\ImportProgressed;
+use App\Modules\Notifications\Application\Actions\ForgetErasedNotifications;
 use App\Modules\Notifications\Application\Actions\NotifyOnComment;
 use App\Modules\Notifications\Application\Actions\NotifyOnExport;
 use App\Modules\Notifications\Application\Actions\NotifyOnImport;
 use App\Modules\Notifications\Application\Actions\NotifyOnInfectedFile;
 use App\Modules\Notifications\Application\Actions\NotifyOnTaskChange;
+use App\Modules\Notifications\Application\Queries\NotificationData;
 use App\Modules\Notifications\Console\NotifyDueTasksCommand;
 use App\Modules\Notifications\Console\PruneNotificationsCommand;
 use App\Modules\Notifications\Console\SendEmailsCommand;
@@ -33,6 +36,8 @@ class NotificationsServiceProvider extends ServiceProvider
 
     public function register(): void
     {
+        // spec 18 (H33): this module's share of the personal data export.
+        $this->app->tag([NotificationData::class], 'personal-data');
         $this->lockLaravelMailStack();
 
         $this->app->singleton(Mailer::class, function (): Mailer {
@@ -51,6 +56,8 @@ class NotificationsServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // spec 18 (H33): an account erased in ventSSO.
+        Event::listen(AccountErased::class, [ForgetErasedNotifications::class, 'handle']);
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
 
         if (! $this->app->routesAreCached()) {

@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 use App\Http\Middleware\ConvertEmptyStringsToNullExceptRichText;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Modules\Accounts\Http\Middleware\EndErasedSession;
 use App\Modules\Localization\Http\Middleware\SetLocale;
 use App\Modules\Platform\Domain\Contracts\HasErrorCode;
 use App\Modules\Platform\Domain\Contracts\HasErrorContext;
 use App\Modules\Platform\Domain\RequestId;
 use App\Modules\Platform\Http\Middleware\AssignRequestId;
 use App\Modules\Platform\Http\Middleware\Idempotent;
+use App\Modules\Platform\Http\Middleware\SecurityHeaders;
 use App\Modules\Tenancy\Http\Middleware\ScopeToMyWorkspaces;
 use App\Modules\Tenancy\Http\Middleware\ScopeToWorkspace;
 use Illuminate\Foundation\Application;
@@ -33,11 +35,15 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [
+            EndErasedSession::class,
             SetLocale::class,
             HandleInertiaRequests::class,
         ]);
 
         $middleware->prepend(AssignRequestId::class);
+        // HUMAN-QUEUE H32: CSP, HSTS and the hardening headers on every answer (pages, API, offline page,
+        // errors too) — outermost, so an answer rendered from an exception gets them as well.
+        $middleware->prepend(SecurityHeaders::class);
 
         // Rich text (Tiptap JSON) is kept as typed: a text node " " trimmed to "" (or null) is a broken document.
         $middleware->trimStrings(except: ConvertEmptyStringsToNullExceptRichText::RICH_TEXT);

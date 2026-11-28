@@ -4,7 +4,8 @@ import { call, cleanUp, LOCALES, newProject, newTask, unique, useLocale, workspa
 
 /**
  * M5.6 — WCAG 2.2 AA audit (tests/e2e/support/a11y.ts) of every screen, in en, hu, de, ru and es,
- * on desktop and phone; and the spec 19 first-paint budget: My Day LCP ≤ 1.2 s.
+ * on desktop and phone, with no Content Security Policy violation; and the spec 19 first-paint
+ * budget: My Day LCP ≤ 1.2 s.
  */
 async function screens(page: Page) {
   const ws = await workspace(page)
@@ -46,6 +47,10 @@ for (const locale of LOCALES) {
       test.setTimeout(120_000)
       const found: string[] = []
       const designOwned = new Set<string>()
+      // H32: the Content Security Policy blocks nothing the app itself needs.
+      page.on('console', (m) => {
+        if (/Content Security Policy|Refused to (load|connect|execute|apply)/i.test(m.text())) found.push(`csp: ${m.text().slice(0, 200)}`)
+      })
       for (const [name, url] of Object.entries(await screens(page))) {
         await page.goto(url)
         await page.waitForLoadState('networkidle')

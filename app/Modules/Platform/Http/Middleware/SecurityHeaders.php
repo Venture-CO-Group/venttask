@@ -1,0 +1,82 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Platform\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Vite;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * The app's own security headers on every answer (HUMAN-QUEUE H32), whatever proxy sits in front:
+ *
+ * - Content Security Policy: scripts, styles, fonts, workers and the manifest from this origin only;
+ *   connections to this origin (Reverb's WebSocket included) and the file store's presigned endpoint;
+ *   images also from that endpoint (previews) and data:/blob: (thumbnails, avatars drawn in the page);
+ *   no plugins, no framing, no <base>; forms post here — and the logout leaves for ventSSO.
+ *   Inline style attributes stay allowed (Vue binds styles); inline script does not.
+ * - HSTS once served over https in production (the dev box speaks plain http too).
+ * - No sniffing, no framing, a strict referrer, no camera / microphone / geolocation / payment.
+ *
+ * While Vite's dev server runs (public/hot), the policy steps aside: its client is another origin.
+ */
+final class SecurityHeaders
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        /** @var Response $response */
+        $response = $next($request);
+        $headers = $response->headers;
+
+        if (! Vite::isRunningHot()) {
+            $headers->set('Content-Security-Policy', $this->policy($request));
+        }
+        $headers->set('X-Content-Type-Options', 'nosniff');
+        $headers->set('X-Frame-Options', 'DENY');
+        $headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
+        $headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()');
+        $headers->set('Cross-Origin-Opener-Policy', 'same-origin');
+        if ($request->isSecure() && app()->isProduction()) {
+            $headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+        }
+
+        return $response;
+    }
+
+    private function policy(Request $request): string
+    {
+        $files = self::origin((string) config('venttask.files.s3.public_endpoint'));
+        $sso = self::origin((string) config('services.ventsso.base_url'));
+        $socket = ($request->isSecure() ? 'wss://' : 'ws://').$request->getHttpHost();
+
+        return implode('; ', [
+            "default-src 'self'",
+            "script-src 'self'",
+            "style-src 'self' 'unsafe-inline'",
+            "font-src 'self'",
+            trim("img-src 'self' data: blob: {$files}"),
+            trim("media-src 'self' blob: {$files}"),
+            trim("connect-src 'self' {$socket} {$files}"),
+            "worker-src 'self'",
+            "manifest-src 'self'",
+            "object-src 'none'",
+            "frame-src 'none'",
+            "frame-ancestors 'none'",
+            "base-uri 'self'",
+            trim("form-action 'self' {$sso}"),
+        ]);
+    }
+
+    /** scheme://host[:port] of a URL, or '' when it has none. */
+    private static function origin(string $url): string
+    {
+        $parts = parse_url($url);
+        if (! is_array($parts) || ! isset($parts['scheme'], $parts['host'])) {
+            return '';
+        }
+
+        return $parts['scheme'].'://'.$parts['host'].(isset($parts['port']) ? ':'.$parts['port'] : '');
+    }
+}
