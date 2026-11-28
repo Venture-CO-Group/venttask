@@ -36,6 +36,7 @@ const fixtures: Record<string, Record<string, unknown>> = {
   'Settings/Trash': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
   'Settings/ImportExport': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
   'Onboarding/Welcome': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
+  'Errors/Status': { status: 500, reference: '01J' },
   'Import/Wizard': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' }, runId: null, asanaAvailable: true },
   'Invite/Accept': {
     invitation: { id: '01I', for_me: true, state: 'pending', workspace: { name: 'Alpha', slug: 'alpha' }, role: 'member', invited_by: { sub: 's', name: 'Kata' }, expires_at: '2099-01-01T00:00:00Z' },

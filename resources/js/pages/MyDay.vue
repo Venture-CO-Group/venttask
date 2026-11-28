@@ -4,6 +4,7 @@ import { Head, usePage } from '@inertiajs/vue3'
 import { VtButton, VtIcon, VtMenu, useToast, type VtMenuItem } from '@venture-co-group/ui'
 import { useI18n, PSEUDO_LOCALE } from '@/i18n'
 import { defaultWeekStart } from '@/i18n/format'
+import ListSkeleton from '@/components/ListSkeleton.vue'
 import AppShell from '@/layouts/AppShell.vue'
 import MomentumLine from '@/components/MomentumLine.vue'
 import QuickAdd from '@/myday/QuickAdd.vue'
@@ -293,7 +294,7 @@ const panelApi = computed(() => projectApi(openSlug.value))
 
     <QuickAdd ref="quick" :slug="workspace.slug" :locale="locale" :today="today" :people="people" :projects="projectNames" autofocus @added="onAdded" />
 
-    <p v-if="loading" class="day__state">{{ t('project.loading') }}</p>
+    <ListSkeleton v-if="loading" />
     <section v-for="block in blocks" v-else :key="block.key" class="block" :data-block="block.key" :aria-label="t(`myDay.blocks.${block.key}`)" @dragover.prevent @drop.prevent="block.key === 'today' && onDrop(null)">
       <header class="block__head">
         <button type="button" class="block__toggle" :aria-expanded="!collapsed.includes(block.key)" @click="toggle(block.key)">

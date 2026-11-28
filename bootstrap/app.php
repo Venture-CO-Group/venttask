@@ -7,6 +7,7 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Modules\Localization\Http\Middleware\SetLocale;
 use App\Modules\Platform\Domain\Contracts\HasErrorCode;
 use App\Modules\Platform\Domain\Contracts\HasErrorContext;
+use App\Modules\Platform\Domain\RequestId;
 use App\Modules\Platform\Http\Middleware\AssignRequestId;
 use App\Modules\Platform\Http\Middleware\Idempotent;
 use App\Modules\Tenancy\Http\Middleware\ScopeToMyWorkspaces;
@@ -20,6 +21,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -89,5 +92,22 @@ return Application::configure(basePath: dirname(__DIR__))
                 'errors' => $e->errors(),
                 'code' => $e instanceof HasErrorCode ? $e->errorCode() : 'validation_failed',
             ], $e->status);
+        });
+
+        // M5.5 (Figma 121:10462): a page a browser asked for fails with the app's own page, in the
+        // reader's language — never Laravel's English one. Another workspace's resource stays 404.
+        $exceptions->respond(function (Response $response, Throwable $e, Request $request): Response {
+            $status = $response->getStatusCode();
+            if ($request->expectsJson() || $request->is('api/*', 'up/*', 'broadcasting/*') || ! in_array($status, [403, 404, 500, 503], true) || $request->method() !== 'GET') {
+                return $response;
+            }
+            if ($status === 500 && config('app.debug')) {
+                return $response; // the developer's error page while developing
+            }
+
+            return Inertia::render('Errors/Status', [
+                'status' => $status,
+                'reference' => app(RequestId::class)->current(),
+            ])->toResponse($request)->setStatusCode($status);
         });
     })->create();

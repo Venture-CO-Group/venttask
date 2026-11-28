@@ -18,6 +18,8 @@ createInertiaApp({
     return page
   },
   setup({ el, App, props, plugin }) {
+    // M5.5: the build this tab runs; a JSON answer from a newer one offers a reload (http.ts).
+    ;(window as unknown as { __venttaskVersion?: string }).__venttaskVersion = props.initialPage.version ?? undefined
     const locale = (props.initialPage.props as { locale?: string }).locale
     const app = createApp({ render: () => h(App, props) })
     const i18n = createI18n(locale ?? document.documentElement.lang)

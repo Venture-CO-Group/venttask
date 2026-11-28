@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import { VtAvatar, VtButton, VtIcon, VtMenu, useToast, type VtMenuItem } from '@venture-co-group/ui'
 import { useI18n, PSEUDO_LOCALE } from '@/i18n'
+import ListSkeleton from '@/components/ListSkeleton.vue'
 import AppShell from '@/layouts/AppShell.vue'
 import TaskPanel from '@/project/TaskPanel.vue'
 import { projectApi } from '@/project/api'
@@ -166,7 +167,7 @@ const today = computed(() => todayIn(timeZone.value))
       <button v-for="f in FILTERS" :key="f" type="button" class="chip" :aria-pressed="filter === f" @click="filter = f">{{ t(`inbox.filter.${f}`) }}</button>
     </nav>
 
-    <p v-if="loading" class="ib__state">{{ t('project.loading') }}</p>
+    <ListSkeleton v-if="loading" />
     <p v-else-if="!data?.items.length" class="ib__state">{{ t(filter === 'all' ? 'inbox.empty' : 'inbox.emptyFiltered') }}</p>
 
     <section v-for="g in groups" :key="g.key" class="ib__group" :aria-label="g.label">
