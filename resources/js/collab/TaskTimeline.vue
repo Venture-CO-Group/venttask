@@ -84,6 +84,7 @@ function sentences(a: ActivityItem): string[] {
   if (a.kind === 'file_attached' || a.kind === 'file_removed') {
     return [t(`collab.activity.${a.kind}`, { name, file: String((a.kind === 'file_attached' ? after.file : before.file) ?? '') })]
   }
+  if (a.kind === 'imported') return [t('collab.activity.imported', { name })]
   if (a.kind === 'labels') return [t('collab.activity.labels', { name, labels: ((after.labels as string[] | undefined) ?? []).join(', ') || t('project.panel.noLabels') })]
   if (a.kind === 'field') {
     return [after.value ? t('collab.activity.fieldSet', { name, field: String(after.field ?? ''), to: String(after.value) }) : t('collab.activity.fieldCleared', { name, field: String(after.field ?? '') })]

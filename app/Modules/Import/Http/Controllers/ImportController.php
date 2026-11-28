@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Import\Http\Controllers;
 
+use App\Modules\Files\Domain\Contracts\FileStorage;
+use App\Modules\Import\Application\Actions\ControlImport;
 use App\Modules\Import\Application\Actions\ImportDrafts;
+use App\Modules\Import\Application\Queries\ImportPlan;
 use App\Modules\Import\Application\Queries\ImportRuns;
 use App\Modules\Import\Http\Requests\ColumnsRequest;
 use App\Modules\Platform\Domain\ResourceNotFound;
@@ -73,6 +76,79 @@ final class ImportController
         $drafts->discard($context, $run);
 
         return new JsonResponse(['data' => ['id' => $run]]);
+    }
+
+    public function plan(WorkspaceContext $context, ImportPlan $plan, ControlImport $control, string $slug, string $run): JsonResponse
+    {
+        ImportDrafts::requireImporter($context);
+
+        return new JsonResponse(['data' => [...$plan->handle($context, $run), 'changed_since' => $control->changedSince($run)]], 200, ['Cache-Control' => 'no-store, private']);
+    }
+
+    public function map(Request $request, WorkspaceContext $context, ControlImport $control, ImportRuns $runs, string $slug, string $run): JsonResponse
+    {
+        $this->visible($context, $runs, $run);
+        $input = $request->validate([
+            'people' => ['present', 'array', 'max:2000'],
+            'people.*.action' => ['required', 'in:member,invite,none'],
+            'people.*.sub' => ['nullable', 'string', 'max:255'],
+            'fields' => ['present', 'array', 'max:50'],
+            'fields.*' => ['array', 'max:200'],
+            'fields.*.*.action' => ['required', 'in:create,skip'],
+            'fields.*.*.type' => ['nullable', 'in:text,number,select,multi_select,date,person,checkbox'],
+        ]);
+        $control->map($context, $run, ['people' => $input['people'], 'fields' => $input['fields']]);
+
+        return new JsonResponse(['data' => $runs->one($run)]);
+    }
+
+    public function configure(Request $request, WorkspaceContext $context, ControlImport $control, ImportRuns $runs, string $slug, string $run): JsonResponse
+    {
+        $this->visible($context, $runs, $run);
+        $input = $request->validate([
+            'completed' => ['required', 'in:all,recent,open'],
+            'visibility' => ['required', 'in:workspace,private'],
+            'keep_dates' => ['required', 'boolean'],
+            'milestones' => ['required', 'boolean'],
+            'email_report' => ['required', 'boolean'],
+            'targets' => ['present', 'array', 'max:50'],
+            'targets.*.mode' => ['required', 'in:new,existing'],
+            'targets.*.project_id' => ['nullable', 'string', 'size:26'],
+            'targets.*.name' => ['nullable', 'string', 'max:120'],
+        ]);
+        $control->configure($context, $run, $input);
+
+        return new JsonResponse(['data' => $runs->one($run)]);
+    }
+
+    public function start(WorkspaceContext $context, ControlImport $control, ImportRuns $runs, string $slug, string $run): JsonResponse
+    {
+        $control->start($context, $run);
+
+        return new JsonResponse(['data' => $runs->one($run)], 202);
+    }
+
+    public function cancel(WorkspaceContext $context, ControlImport $control, ImportRuns $runs, string $slug, string $run): JsonResponse
+    {
+        $control->cancel($context, $run);
+
+        return new JsonResponse(['data' => $runs->one($run)]);
+    }
+
+    public function undo(WorkspaceContext $context, ControlImport $control, ImportRuns $runs, string $slug, string $run): JsonResponse
+    {
+        $removed = $control->undo($context, $run);
+
+        return new JsonResponse(['data' => $runs->one($run), 'removed' => $removed]);
+    }
+
+    /** The run's log: a short-lived link that always downloads (rule 9). */
+    public function log(WorkspaceContext $context, ImportRuns $runs, FileStorage $storage, string $slug, string $run): JsonResponse
+    {
+        ImportDrafts::requireImporter($context);
+        $key = $runs->logKey($run) ?? throw new ResourceNotFound;
+
+        return new JsonResponse(['data' => ['url' => $storage->presignDownload($key, "import-{$run}.csv", 300)]], 200, ['Cache-Control' => 'no-store, private']);
     }
 
     /** The wizard, inside the workspace shell; only owners and admins see it. */

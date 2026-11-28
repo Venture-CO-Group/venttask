@@ -7,6 +7,7 @@ namespace App\Modules\Realtime\Application\Actions;
 use App\Modules\Collaboration\Domain\Events\CommentChanged;
 use App\Modules\Fields\Domain\Events\TaskFieldsChanged;
 use App\Modules\Files\Domain\Events\FileChanged;
+use App\Modules\Import\Domain\Events\ImportProgressed;
 use App\Modules\Notifications\Domain\Events\InboxChanged;
 use App\Modules\Platform\Domain\Events\OutboxRecorded;
 use App\Modules\Projects\Domain\Events\ProjectChanged;
@@ -56,6 +57,9 @@ final class BroadcastChange
             } elseif ($event instanceof MyDayChanged) {
                 // Personal: only the person's own channel (their other devices) hears it.
                 $this->send('my_day', $event->sub, $event->kind, $event->sub, $event->workspaceId, ["user.{$event->sub}"]);
+            } elseif ($event instanceof ImportProgressed) {
+                // The import's starter follows it on their own channel (wizard, progress toast).
+                $this->send('import', $event->runId, $event->kind, 'system:import', $event->workspaceId, ["user.{$event->sub}"]);
             } elseif ($event instanceof ProjectChanged) {
                 $this->send('project', $event->projectId, $event->kind, $event->actorSub, $event->workspaceId, ["project.{$event->workspaceId}.{$event->projectId}"]);
             }

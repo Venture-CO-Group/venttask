@@ -1,0 +1,182 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Files\Domain\Contracts\FileStorage;
+use App\Modules\Files\Infrastructure\FakeFileStorage;
+use App\Modules\Notifications\Domain\Contracts\Mailer;
+use App\Modules\Tenancy\Domain\Events\MemberJoined;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\Api;
+
+uses(DatabaseTransactions::class);
+
+/*
+ * M4.2 (spec 11.2 steps 3–6, 11.4; rule 8): the run — idempotent through external_refs, no
+ * notification, one "imported" activity per task, a report whose counts match the source, and an
+ * undo that removes what the run created.
+ */
+beforeEach(function () {
+    $this->storage = new FakeFileStorage;
+    app()->instance(FileStorage::class, $this->storage);
+    $this->t = Api::team();
+    $this->ws = $this->t['ws'];
+    $this->actingAs(Api::user($this->t['owner']));
+});
+
+/** A draft with these files, recognised. */
+function runWith(object $test, string ...$paths): string
+{
+    $run = $test->postJson(Api::url($test->ws, 'imports'), [], Api::key())->assertCreated()->json('data.id');
+    foreach ($paths as $path) {
+        $bytes = (string) file_get_contents(base_path($path));
+        $file = $test->postJson(Api::url($test->ws, "imports/{$run}/files"), ['name' => basename($path), 'bytes' => strlen($bytes)], Api::key())->assertCreated()->json('data.id');
+        $test->storage->arrive(Api::inScope($test->ws, $test->t['owner'], fn () => (string) DB::table('import_sources')->where('id', $file)->value('file_key')), $bytes);
+        $test->postJson(Api::url($test->ws, "imports/{$run}/files/{$file}/uploaded"))->assertOk();
+    }
+
+    return $run;
+}
+
+function options(array $overrides = []): array
+{
+    return [...['completed' => 'all', 'visibility' => 'workspace', 'keep_dates' => true, 'milestones' => true, 'email_report' => false, 'targets' => []], ...$overrides];
+}
+
+function startRun(object $test, string $run, array $people = [], array $fields = [], array $options = []): array
+{
+    $test->putJson(Api::url($test->ws, "imports/{$run}/mapping"), ['people' => $people, 'fields' => $fields])->assertOk();
+    $test->putJson(Api::url($test->ws, "imports/{$run}/options"), options($options))->assertOk();
+    $test->postJson(Api::url($test->ws, "imports/{$run}/start"))->assertStatus(202);
+
+    return $test->getJson(Api::url($test->ws, "imports/{$run}"))->assertOk()->json('data');
+}
+
+function inWs(object $test, Closure $read): mixed
+{
+    return Api::inScope($test->ws, $test->t['owner'], $read);
+}
+
+describe('the run — M4.2', function () {
+    it('imports the real export: every task, section and state; the counts match the source; nobody is notified', function () {
+        $notificationsBefore = inWs($this, fn () => DB::table('notifications')->count());
+        $result = startRun($this, runWith($this, 'docs/fixtures/asana/szabadsag-2026.json'));
+
+        expect($result['status'])->toBe('done');
+        $file = $result['report']['files'][0];
+        expect([$file['source'], $file['created'], $file['updated'], $file['project_new']])->toBe([82, 82, 0, true]);
+        $project = $file['project_id'];
+        $tasks = inWs($this, fn () => DB::table('project_tasks')->join('tasks', 'tasks.id', '=', 'project_tasks.task_id')->where('project_id', $project)->whereNull('tasks.deleted_at')->get(['tasks.id', 'tasks.completed_at', 'tasks.due_on']));
+        expect($tasks)->toHaveCount(82)
+            ->and($tasks->whereNotNull('completed_at'))->toHaveCount(60)
+            ->and($tasks->whereNotNull('due_on'))->toHaveCount(57)
+            ->and(inWs($this, fn () => DB::table('sections')->where('project_id', $project)->count()))->toBe(18)
+            ->and(inWs($this, fn () => DB::table('activities')->whereIn('task_id', $tasks->pluck('id'))->pluck('kind')->unique()->values()->all()))->toBe(['imported'])
+            ->and(inWs($this, fn () => DB::table('activities')->whereIn('task_id', $tasks->pluck('id'))->count()))->toBe(82)
+            ->and(inWs($this, fn () => DB::table('notifications')->count()))->toBe($notificationsBefore);
+        $this->getJson(Api::url($this->ws, "imports/{$result['id']}/log"))->assertOk()->assertJsonStructure(['data' => ['url']]);
+    });
+
+    it('updates instead of duplicating when the same source comes again', function () {
+        $first = startRun($this, runWith($this, 'docs/fixtures/asana/szabadsag-2026.json'))['report']['files'][0];
+        $again = startRun($this, runWith($this, 'docs/fixtures/asana/szabadsag-2026.json'))['report']['files'][0];
+
+        expect([$again['project_id'], $again['created'], $again['updated'], $again['unchanged'], $again['project_new']])->toBe([$first['project_id'], 0, 0, 82, false])
+            ->and(inWs($this, fn () => DB::table('project_tasks')->where('project_id', $first['project_id'])->count()))->toBe(82);
+    });
+
+    it('keeps the tree, labels, typed fields, dependencies and milestones; people only as chosen', function () {
+        $run = runWith($this, 'tests/Fixtures/import/asana-rich.json');
+        $plan = $this->getJson(Api::url($this->ws, "imports/{$run}/plan"))->assertOk()->json('data');
+        expect(collect($plan['people'])->pluck('key')->all())->toEqualCanonicalizing(['asana:u1', 'asana:u2']);
+        $result = startRun($this, $run, people: ['asana:u2' => ['action' => 'member', 'sub' => $this->t['member']], 'asana:u1' => ['action' => 'none']]);
+        $file = $result['report']['files'][0];
+        expect([$file['created'], $file['subtasks']])->toBe([4, 2]);
+
+        $ids = inWs($this, fn () => DB::table('external_refs')->where('entity_type', 'task')->pluck('entity_id', 'external_id')->map(fn ($id) => trim((string) $id))->all());
+        $task = fn (string $ext) => inWs($this, fn () => DB::table('tasks')->where('id', $ids[$ext])->first());
+        expect(trim((string) $task('t2')->parent_id))->toBe($ids['t1'])->and(trim((string) $task('t3')->parent_id))->toBe($ids['t2'])
+            ->and($task('t1')->assignee_sub)->toBeNull()                       // "none": nobody is guessed
+            ->and($task('t2')->assignee_sub)->toBe($this->t['member'])
+            ->and($task('t1')->due_at)->not->toBeNull()
+            ->and($task('t1')->description_text)->toBe("Write it.\nTwice.");
+        expect(inWs($this, fn () => DB::table('task_followers')->where('task_id', $ids['t1'])->pluck('sub')->all()))->toContain($this->t['member'])
+            ->and(inWs($this, fn () => DB::table('task_dependencies')->where('task_id', $ids['t4'])->pluck('blocker_id')->map(fn ($b) => trim((string) $b))->all()))->toBe([$ids['t1']])
+            ->and(inWs($this, fn () => DB::table('task_labels')->join('labels', 'labels.id', '=', 'task_labels.label_id')->where('task_id', $ids['t4'])->pluck('labels.name')->all()))->toBe(['Milestone'])
+            ->and(inWs($this, fn () => DB::table('task_labels')->join('labels', 'labels.id', '=', 'task_labels.label_id')->where('task_id', $ids['t1'])->pluck('labels.name')->sort()->values()->all()))->toBe(['copy', 'urgent']);
+
+        $fields = inWs($this, fn () => DB::table('custom_fields')->where('project_id', $file['project_id'])->pluck('type', 'name')->all());
+        expect($fields)->toBe(['Priority' => 'select', 'Estimate' => 'number', 'Channels' => 'multi_select', 'Launch day' => 'date', 'Reviewer' => 'person', 'Brief' => 'text']);
+        $extras = $this->getJson(Api::url($this->ws, "tasks/{$ids['t1']}/extras"))->assertOk()->json('data.values');
+        expect(count(array_filter($extras, fn ($v) => $v !== null && $v !== [])))->toBe(6);
+    });
+
+    it('leaves completed tasks out when asked — a subtask goes with its parent', function () {
+        $file = startRun($this, runWith($this, 'tests/Fixtures/import/asana-rich.json'), options: ['completed' => 'open'])['report']['files'][0];
+        expect([$file['source'], $file['selected'], $file['created']])->toBe([4, 3, 3]); // t4 (done) out; t3 (done) stays under open t2
+    });
+
+    it('invites only on request; the invited person gets their tasks when they join', function () {
+        $run = runWith($this, 'tests/Fixtures/import/asana-subtasks.csv');
+        $result = startRun($this, $run, people: ['anna@example.test' => ['action' => 'invite']]);
+        expect($result['report']['invited'])->toBe(1)
+            ->and(collect($result['report']['warnings'])->pluck('code')->all())->toContain('pending_assignees')
+            ->and(inWs($this, fn () => DB::table('invitations')->where('email', 'anna@example.test')->where('status', 'pending')->exists()))->toBeTrue();
+        $task = inWs($this, fn () => trim((string) DB::table('external_refs')->where('external_id', '1')->value('entity_id')));
+        expect(inWs($this, fn () => DB::table('tasks')->where('id', $task)->value('assignee_sub')))->toBeNull();
+
+        // Anna joins (her ventSSO account has this address).
+        DB::table('user_profiles')->where('sub', $this->t['member2'])->update(['email' => 'anna@example.test']);
+        event(new MemberJoined($this->ws['id'], $this->t['member2']));
+        expect(inWs($this, fn () => DB::table('tasks')->where('id', $task)->value('assignee_sub')))->toBe($this->t['member2']);
+    });
+
+    it('undoes everything the run created, and says how many were changed since', function () {
+        $result = startRun($this, runWith($this, 'tests/Fixtures/import/asana-rich.json'));
+        $project = $result['report']['files'][0]['project_id'];
+        $task = inWs($this, fn () => trim((string) DB::table('external_refs')->where('external_id', 't1')->value('entity_id')));
+        $this->patchJson(Api::url($this->ws, "tasks/{$task}"), ['title' => 'Edited after the import'], Api::ifMatch(1))->assertOk();
+        expect($this->getJson(Api::url($this->ws, "imports/{$result['id']}/plan"))->json('data.changed_since'))->toBe(1);
+
+        $this->postJson(Api::url($this->ws, "imports/{$result['id']}/undo"))->assertOk()->assertJsonPath('removed.tasks', 4)->assertJsonPath('data.status', 'undone');
+        $this->getJson(Api::url($this->ws, "tasks/{$task}"))->assertNotFound();
+        $this->getJson(Api::url($this->ws, "projects/{$project}"))->assertNotFound();
+        expect(inWs($this, fn () => DB::table('external_refs')->count()))->toBe(0)
+            ->and(inWs($this, fn () => DB::table('labels')->whereNull('deleted_at')->whereIn('name', ['copy', 'urgent', 'Milestone'])->count()))->toBe(0);
+        $this->postJson(Api::url($this->ws, "imports/{$result['id']}/undo"))->assertUnprocessable();
+
+        // After an undo the same source imports afresh.
+        expect(startRun($this, runWith($this, 'tests/Fixtures/import/asana-rich.json'))['report']['files'][0]['created'])->toBe(4);
+    });
+
+    it('e-mails the report in the starter\'s language when asked', function () {
+        $mail = new class implements Mailer
+        {
+            public array $sent = [];
+
+            public function send(string $template, string $to, string $locale, array $variables, string $idempotencyKey): void
+            {
+                $this->sent[] = compact('template', 'to', 'locale', 'variables', 'idempotencyKey');
+            }
+        };
+        app()->instance(Mailer::class, $mail);
+        DB::table('user_profiles')->where('sub', $this->t['owner'])->update(['locale' => 'hu']);
+        $result = startRun($this, runWith($this, 'tests/Fixtures/import/asana-rich.json'), options: ['email_report' => true]);
+        expect($mail->sent)->toHaveCount(1)
+            ->and($mail->sent[0]['template'])->toBe('venttask_import_report')
+            ->and($mail->sent[0]['locale'])->toBe('hu')
+            ->and($mail->sent[0]['variables']['subject'])->toBe('Kész az Asana-import: 1 projekt, 4 task')
+            ->and($mail->sent[0]['idempotencyKey'])->toBe("import-report:{$result['id']}");
+    });
+
+    it('lets only owners and admins run and undo; another workspace\'s run does not exist', function () {
+        $run = runWith($this, 'tests/Fixtures/import/asana-rich.json');
+        $this->actingAs(Api::user($this->t['member']));
+        $this->postJson(Api::url($this->ws, "imports/{$run}/start"))->assertForbidden();
+        $other = Api::team('Beta');
+        $this->actingAs(Api::user($other['owner']));
+        $this->postJson(Api::url($other['ws'], "imports/{$run}/start"))->assertNotFound();
+        $this->putJson(Api::url($other['ws'], "imports/{$run}/options"), [])->assertNotFound();
+    });
+});

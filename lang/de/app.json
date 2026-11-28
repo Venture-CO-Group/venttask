@@ -491,7 +491,8 @@
       "fieldCleared": "{name} hat {field} geleert",
       "repeatSet": "{name} hat die Aufgabe auf Wiederholung gestellt",
       "repeatRemoved": "{name} hat die Wiederholung beendet",
-      "waitingOn": "{count, plural, =0 {{name} hat entfernt, worauf diese Aufgabe wartet} one {{name} lässt diese Aufgabe auf # Aufgabe warten} other {{name} lässt diese Aufgabe auf # Aufgaben warten}}"
+      "waitingOn": "{count, plural, =0 {{name} hat entfernt, worauf diese Aufgabe wartet} one {{name} lässt diese Aufgabe auf # Aufgabe warten} other {{name} lässt diese Aufgabe auf # Aufgaben warten}}",
+      "imported": "{name} hat diese Aufgabe importiert"
     },
     "at": "{time}"
   },
@@ -663,6 +664,13 @@
       "accept": "Einladung annehmen",
       "expires": "{days, plural, one {Diese Einladung läuft in # Tag ab.} other {Diese Einladung läuft in # Tagen ab.}}",
       "footer": "Wenn du das nicht erwartet hast, kannst du diese E-Mail ignorieren."
+    },
+    "import": {
+      "subject": "Dein Asana-Import ist fertig: {projects, plural, one {# Projekt} other {# Projekte}}, {tasks, plural, one {# Aufgabe} other {# Aufgaben}}",
+      "heading": "Dein Import ist fertig",
+      "summary": "{projects, plural, one {# Projekt} other {# Projekte}} und {tasks, plural, one {# Aufgabe} other {# Aufgaben}} sind angekommen. {warnings, plural, =0 {Keine Warnungen.} one {Der Bericht enthält # Warnung.} other {Der Bericht enthält # Warnungen.}}",
+      "open": "Bericht öffnen",
+      "footer": "Du erhältst diese E-Mail, weil du den Importbericht angefordert hast."
     }
   },
   "search": {
@@ -1169,6 +1177,121 @@
       "due_on": "Fällig",
       "completed": "Erledigt",
       "done": "Erledigt"
+    },
+    "map": {
+      "title": "Personen und Felder zuordnen",
+      "subtitle": "Automatisch über die E-Mail-Adresse. Niemand wird eingeladen, außer du wählst es.",
+      "people": "Personen",
+      "matched": "{matched} von {total} zugeordnet",
+      "noPeople": "In diesen Dateien sind keine Personen genannt.",
+      "noEmail": "keine E-Mail im Export",
+      "tasks": "{count, plural, one {# Aufgabe} other {# Aufgaben}}",
+      "personFor": "Wer {name} in ventTask ist",
+      "invite": "Als Mitglied einladen",
+      "unassigned": "Nicht zugewiesen",
+      "fields": "Spalten → Felder",
+      "known": "Name, Beschreibung, Abschnitt, zuständige Person, Daten, Tags und übergeordnete Aufgabe werden von selbst zugeordnet.",
+      "noFields": "Keine eigenen Spalten.",
+      "fieldFor": "Was aus {name} wird",
+      "newField": "Neues Feld · {type}",
+      "skip": "Überspringen",
+      "sectionsTitle": "Abschnitte und Labels",
+      "sections": "{sections, plural, one {# Abschnitt} other {# Abschnitte}} und {tags, plural, one {# Tag} other {# Tags}}; ein Label mit dem Namen eines bestehenden wird mit ihm zusammengeführt.",
+      "footer": "{invited, plural, =0 {Niemand wird eingeladen} one {# Person wird eingeladen} other {# Personen werden eingeladen}} · {fields, plural, one {# eigenes Feld} other {# eigene Felder}}",
+      "continue": "Weiter",
+      "loadFailed": "Die Dateien konnten für die Zuordnung nicht gelesen werden.",
+      "saveFailed": "Die Zuordnung konnte nicht gespeichert werden."
+    },
+    "options": {
+      "title": "Ein paar Entscheidungen vor dem Start",
+      "subtitle": "Sinnvolle Voreinstellungen sind gewählt.",
+      "completed": "Erledigte Aufgaben",
+      "all": "Alles importieren",
+      "recent": "Nur die letzten 6 Monate",
+      "open": "Nur offene Aufgaben",
+      "allCount": "{tasks, plural, one {# Aufgabe} other {# Aufgaben}}, davon {done} erledigt",
+      "count": "{tasks, plural, one {# Aufgabe} other {# Aufgaben}}",
+      "destination": "Ziel",
+      "newProject": "Neues Projekt „{name}“",
+      "existing": "Bestehend: {name} (aktualisieren, keine Duplikate)",
+      "visibility": {
+        "label": "Sichtbarkeit des Projekts",
+        "workspace": "Workspace",
+        "private": "Privat"
+      },
+      "mute": "Benachrichtigungen während des Imports stummschalten",
+      "muteHint": "Immer an: Ein Import benachrichtigt niemanden.",
+      "keepDates": "Ursprüngliche Erstellungs- und Erledigungsdaten behalten",
+      "milestones": "Meilensteine als Label „Milestone“ importieren",
+      "email": "Bericht per E-Mail senden",
+      "emailHint": "In deiner Sprache, über ventMail.",
+      "summary": "Zusammenfassung",
+      "projects": "Projekte",
+      "projectsValue": "{created} neu · {updated} aktualisiert",
+      "tasks": "Aufgaben",
+      "people": "Personen",
+      "peopleValue": "{matched} zugeordnet · {invited} eingeladen · {none} nicht zugewiesen",
+      "fields": "Felder",
+      "fieldsValue": "{count, plural, one {# Feld} other {# Felder}}",
+      "footer": "Du kannst den ganzen Import 7 Tage lang rückgängig machen.",
+      "start": "Import starten",
+      "invalid": "Ein Ziel ist nicht möglich — wähle ein Projekt, das du verwaltest.",
+      "startFailed": "Der Import konnte nicht gestartet werden."
+    },
+    "run": {
+      "title": "Wird importiert …",
+      "subtitle": "Du kannst diese Seite schließen. Der Import läuft im Hintergrund weiter.",
+      "percent": "{percent} %",
+      "progress": "{file} — {done} von {total} Aufgaben",
+      "waiting": "Wartet auf den Start …",
+      "progressLabel": "Fortschritt des Imports",
+      "cancel": "Abbrechen",
+      "cancelling": "Wird abgebrochen …",
+      "cancelFailed": "Der Import konnte nicht abgebrochen werden.",
+      "leave": "Bereits importierte Aufgaben bleiben beim Abbrechen erhalten; im Bericht kannst du sie rückgängig machen.",
+      "failed": "Der Import wurde wegen eines Fehlers angehalten. Was bis dahin ankam, kann unten rückgängig gemacht werden.",
+      "failedTitle": "Der Import wurde angehalten",
+      "cancelled": "Der Import wurde abgebrochen. Was bis dahin ankam, steht unten."
+    },
+    "report": {
+      "title": "Import abgeschlossen",
+      "subtitle": "Das ist angekommen; die Anzahlen sind mit den Quelldateien abgeglichen.",
+      "projects": "Projekte",
+      "tasks": "Aufgaben",
+      "subtasks": "Unteraufgaben",
+      "warnings": "Warnungen",
+      "project": "Projekt",
+      "source": "Quelle",
+      "matches": "Stimmt mit der Quelle",
+      "open": "Öffnen",
+      "new": "Neu",
+      "updated": "Aktualisiert",
+      "tasksValue": "{tasks} + {subtasks} Unteraufg.",
+      "matchValue": "{arrived} / {source}",
+      "warningsTitle": "Warnungen ({count})",
+      "notExpected": "Nicht das Erwartete?",
+      "undoUntil": "Rückgängig entfernt alles, was dieser Import angelegt hat. Möglich bis {date}.",
+      "undoGone": "Dieser Import kann nicht mehr rückgängig gemacht werden.",
+      "log": "Protokoll herunterladen (CSV)",
+      "undo": "Diesen Import rückgängig machen …",
+      "more": "Weiteren Import",
+      "undone": "Dieser Import wurde rückgängig gemacht: Was er angelegt hat, liegt im Papierkorb.",
+      "undoneToast": "Import rückgängig gemacht",
+      "undoFailed": "Der Import konnte nicht rückgängig gemacht werden.",
+      "logFailed": "Das Protokoll konnte nicht heruntergeladen werden."
+    },
+    "warnings": {
+      "pending_assignees": "{count, plural, one {# eingeladene Person} other {# eingeladene Personen}}: ihre Aufgaben bleiben bis zum Beitritt ohne Zuständigkeit",
+      "unassigned": "{count, plural, one {# Person wurde} other {# Personen wurden}} nicht zugeordnet: ihre Aufgaben haben keine Zuständigkeit",
+      "fields_limit": "{count, plural, one {# Feld wurde} other {# Felder wurden}} nicht angelegt: ein Projekt hat höchstens 20",
+      "completed_skipped": "{count, plural, one {# erledigte Aufgabe wurde} other {# erledigte Aufgaben wurden}} wie gewählt ausgelassen"
+    },
+    "confirmUndo": {
+      "title": "Diesen Import rückgängig machen?",
+      "body": "Alles, was dieser Import angelegt hat — Projekte, Aufgaben, Labels und Felder — kommt in den Papierkorb. Aufgaben, die er nur aktualisiert hat, bleiben, wie sie sind.",
+      "changed": "{count, plural, one {# dieser Aufgaben wurde seit dem Import geändert.} other {# dieser Aufgaben wurden seit dem Import geändert.}}",
+      "cancel": "Behalten",
+      "confirm": "Import rückgängig machen"
     }
   }
 }

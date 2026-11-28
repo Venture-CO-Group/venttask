@@ -50,6 +50,19 @@ Meghívó egy workspace-be (spec 5.4). A nyelvet a meghívó választja; ha nem 
 
 Idempotencia-kulcs: `invitation:{invitation_id}:{token-hash eleje}` (az `invite:` előtagot a ventMail fenntartja) — az újraküldés új linket és új levelet jelent.
 
+## `venttask_import_report` (M4.2)
+
+Az import jelentése a futtatónak, ha a 4. lépésben kérte (spec 11, a futtató nyelvén).
+
+| Változó | Tartalom |
+|---|---|
+| `subject`, `heading` | „Kész az Asana-import: N projekt, M task”, „Kész az import” |
+| `summary` | mi érkezett meg, hány figyelmeztetés van |
+| `cta_label`, `cta_url` | „A jelentés megnyitása” → `/w/{slug}/import/{run}` |
+| `footer`, `locale` | miért kapja; a nyelv |
+
+Idempotencia-kulcs: `import-report:{run_id}`.
+
 ## Kézbesítés
 
 - `notifications:send` percenként: esedékes `notification_deliveries` → e-mail-beállítás, csendes
@@ -59,7 +72,7 @@ Idempotencia-kulcs: `invitation:{invitation_id}:{token-hash eleje}` (az `invite:
   (`digest_runs`), és csak ha van mit mondani.
 - Idempotencia-kulcs: `mail:{delivery_id}`, `digest:{sub}:{helyi dátum}`.
 
-Élesítés: HUMAN-QUEUE H4 (a három sablon felvétele a ventMailben, API-kulcs, `VENTMAIL_LIVE`).
+Élesítés: HUMAN-QUEUE H4 (a négy sablon felvétele a ventMailben, API-kulcs, `VENTMAIL_LIVE`).
 
 ## A kérés alakja (ventMail OpenAPI, `POST /v1/messages`)
 

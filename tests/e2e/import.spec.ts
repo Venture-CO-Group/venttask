@@ -9,6 +9,7 @@ import { cleanUp, LOCALES, msg, useLocale, workspace, type Locale } from './supp
  */
 const asana = { name: 'szabadsag-2026.json', mimeType: 'application/json', buffer: readFileSync('docs/fixtures/asana/szabadsag-2026.json') }
 const generic = { name: 'lista.csv', mimeType: 'text/csv', buffer: readFileSync('tests/Fixtures/import/generic-cp1250.csv') }
+const rich = { name: 'asana-rich.json', mimeType: 'application/json', buffer: readFileSync('tests/Fixtures/import/asana-rich.json') }
 const sheet = { name: 'budget.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from('PK') }
 
 for (const locale of LOCALES) {
@@ -54,6 +55,38 @@ for (const locale of LOCALES) {
       await dialog.getByRole('button', { name: msg(l, 'import.confirmDiscard.confirm') }).click()
       await expect(page.getByRole('heading', { name: msg(l, 'import.source.title') })).toBeVisible()
       await expect(page).toHaveURL(new RegExp(`/w/${ws.slug}/import$`))
+    })
+
+    test('map, choose, run, read the report, undo', async ({ page }) => {
+      const ws = await workspace(page)
+      await page.goto(`/w/${ws.slug}/import`)
+      await page.locator('input[type="file"]').setInputFiles([rich])
+      await expect(page.getByRole('list', { name: msg(l, 'import.source.list') }).getByRole('listitem')).toContainText(msg(l, 'import.status.ready'))
+      await page.getByRole('button', { name: msg(l, 'import.source.continue', { count: 1 }) }).click()
+      await page.getByRole('button', { name: msg(l, 'import.detect.continue') }).click()
+
+      // 3 · Map: nobody guessed; the "Reviewer" field becomes a person field by default.
+      await expect(page.getByRole('heading', { name: msg(l, 'import.map.title') })).toBeVisible()
+      await expect(page.getByText(msg(l, 'import.map.matched', { matched: 0, total: 2 }))).toBeVisible()
+      await page.getByRole('combobox', { name: msg(l, 'import.map.fieldFor', { name: 'Brief' }) }).selectOption('skip')
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+      await page.getByRole('button', { name: msg(l, 'import.map.continue') }).click()
+
+      // 4 · Options, then the run; the report checks the count against the source.
+      await expect(page.getByRole('heading', { name: msg(l, 'import.options.title') })).toBeVisible()
+      await page.getByRole('radio', { name: msg(l, 'import.options.open') }).check()
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+      await page.getByRole('button', { name: msg(l, 'import.options.start') }).click()
+      await expect(page.getByRole('heading', { name: msg(l, 'import.report.title') })).toBeVisible({ timeout: 30_000 })
+      await expect(page.getByText(msg(l, 'import.report.matchValue', { arrived: 3, source: 3 }))).toBeVisible()
+      await expect(page.getByText(msg(l, 'import.warnings.completed_skipped', { count: 1 }))).toBeVisible()
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+
+      // Undo asks first, then everything the run created is gone.
+      await page.getByRole('button', { name: msg(l, 'import.report.undo') }).click()
+      const dialog = page.getByRole('dialog', { name: msg(l, 'import.confirmUndo.title') })
+      await dialog.getByRole('button', { name: msg(l, 'import.confirmUndo.confirm') }).click()
+      await expect(page.getByText(msg(l, 'import.report.undone'))).toBeVisible()
     })
   })
 }

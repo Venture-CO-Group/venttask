@@ -18,4 +18,11 @@ Route::prefix('/api/v1/w/{slug}')
         Route::post('/imports/{run}/files/{file}/uploaded', [ImportController::class, 'uploaded'])->name('imports.files.uploaded');
         Route::put('/imports/{run}/files/{file}/columns', [ImportController::class, 'columns'])->name('imports.files.columns');
         Route::delete('/imports/{run}/files/{file}', [ImportController::class, 'removeFile'])->name('imports.files.destroy');
+        Route::get('/imports/{run}/plan', [ImportController::class, 'plan'])->name('imports.plan');
+        Route::put('/imports/{run}/mapping', [ImportController::class, 'map'])->name('imports.mapping');
+        Route::put('/imports/{run}/options', [ImportController::class, 'configure'])->name('imports.options');
+        Route::post('/imports/{run}/start', [ImportController::class, 'start'])->name('imports.start');
+        Route::post('/imports/{run}/cancel', [ImportController::class, 'cancel'])->name('imports.cancel');
+        Route::post('/imports/{run}/undo', [ImportController::class, 'undo'])->name('imports.undo');
+        Route::get('/imports/{run}/log', [ImportController::class, 'log'])->name('imports.log');
     });
