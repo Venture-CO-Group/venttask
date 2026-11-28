@@ -1,46 +1,40 @@
-# PHASE — M4 · Asana-import és export
+# PHASE — M5 · SaaS-élesítés (számlázás nélkül)
 
-**Cél:** a Venture Co Group összes Asana-projektje veszteségmentesen átjön, darabszámra egyezően;
-az import idempotens és futásonként visszavonható; a projektek és a workspace exportálhatók.
+**Cél:** a ventTask indulásra kész: új felhasználó végigvezetve indul, telefonon is jól használható,
+minden állapotnak és hibának értelmes oldala van, akadálymentes és gyors, a Venture-család
+szolgáltatásaihoz kötve, nyilvános nyitóoldallal; a Venture csapatai átállnak az Asanáról.
 
-**Scope-on kívül ebben a fázisban:** onboarding, élesítés (M5.3–M5.9); AI-hívás (v1-ben nincs).
-A számlázás és a limitek (M5.1, M5.2) és az egész M6 backlogban (tulajdonosi döntés, 2026-11-28).
+**Scope-on kívül:** a számlázás és a limitek (M5.1, M5.2) és az egész M6 backlogban (a tulajdonos
+döntése, 2026-11-28) — addig minden workspace minden funkciót ingyen kap. AI-hívás nincs.
 Ha egy feladat ezekbe nyúlna, állj meg és kérdezz.
 
-**Olvasandó:** spec 11. fejezet teljesen · `docs/adr/0009`, `0010` · `docs/fixtures/asana/` ·
-Figma 118:7908–118:9968 · `docs/venttask-fejlesztesi-terv.md` 10. fejezet.
+**Olvasandó:** `docs/venttask-fejlesztesi-terv.md` 11. fejezet · spec 12. (onboarding), 13., 18–19.,
+22. · `docs/venttask-uiux-terv.md` 5.11–5.12 · Figma a csomagoknál.
 
 ## Csomagok
 
-| # | Csomag | Prompt | Gate | Állapot |
+| # | Csomag | Figma | Gate | Állapot |
 |---|---|---|---|---|
-| M4.1 | Importer-interfész, AsanaFileImporter (CSV + JSON), GenericCsv; detect (formátum, kódolás, elválasztó) | `docs/venttask-fejlesztesi-terv.md` 10. fejezet | venture-reviewer | ✅ kész (2026-11-28); Asana JSON (beágyazott altaskok, típusos mezők, több projekt, függőség), Asana CSV (fa a „Parent task”-ból, mezőtípus becslése), általános CSV oszlop-választással; UTF-8 / BOM / Windows-1250, `,` `;` tab `|`; egy importban legfeljebb 50 fájl presigned feltöltéssel, felismerés és 20 soros előnézet; varázsló 1–2. lépés, piszkozat saját címen, elvetés megerősítéssel; a valódi exporton tesztelve; Playwright öt nyelven. A Figma tokenes kártyája az M4.3-mal jön; fájlméret-korlát 50 MB (a Figma 100 MB-ot ír) |
-| M4.2 | Ember- és mező-megfeleltetés, opciók, futás, jelentés, visszavonás | 10. fejezet | venture-reviewer | ✅ kész (2026-11-28); emberek e-mail szerint (meghívás csak választásra, a meghívott a csatlakozáskor kapja meg a taskjait), mezők típusválasztással vagy kihagyással; kész taskok (mind / 6 hónap / nyitottak), cél (új vagy meglévő projekt), láthatóság, eredeti dátumok, mérföldkő-címke, jelentés e-mailben (`venttask_import_report`); háttérfutás darabokban, élő állással és megszakítással; `external_refs` — újraimport 0 duplikátum; jelentés darabszám-egyezéssel, CSV-naplóval; visszavonás 7 napig (a létrehozottak a lomtárba, a „módosult azóta” száma a megerősítőben); értesítés nincs, taskonként egy „importálva” aktivitás; 10 000 task ~20 s; Playwright öt nyelven. A Figma „Szünet” gombja és az import állását mutató globális toast / Inbox-sor: követő |
-| M4.3 | AsanaApiImporter (kommentek, csatolmányok, követők, függőségek), token-kezelés | 10. fejezet | venture-security | ✅ kész (2026-11-28); token: Asanánál ellenőrizve, `@venture/crypto-core`-ral lezárva csak az adott futásra (DEK a `VENTTASK_TOKEN_KEK` alatt, a futás az AAD), a végén / megszakításkor / feladáskor / elvetéskor és egy nap tétlenség után törölve; logban, kivételben, propban, sorban nem jelenik meg; a választott projektek pillanatképe a fájlos úttal közös megfeleltetésen, futáson, jelentésen, visszavonáson megy át; kommentek eredeti szerzővel („külső szerző”, „Asanából importálva”), csatolmányok csak az Asana hosztjairól, méretkorláttal, vírusellenőrzéssel, a külsők linkként; 429 → Retry-After; újrafutás az `external_refs` szerint folytat; venture-security review javítva. A csapatnév-előtag: követő |
-| M4.4 | Export: projekt CSV/JSON, workspace-archívum | 10. fejezet | venture-reviewer | ✅ kész (2026-11-28); projekt CSV és JSON az Asana saját formáiban (aki látja a projektet; e-mail-cím csak adminnak; képlet szövegként; mindig letöltésként) — a valódi exporton oda-vissza: 82 / 60 kész / 57 határidő / 18 szekció egyezik; workspace-archívum háttérben (projektek, taskok, kommentek, tagok, címkék, mezők, csatolmánylista alkalmazáson belüli letöltési linkkel), kész → Inbox + e-mail, 7 napig letölthető, utána törlődik; az import vége is az Inboxba kerül; Beállítások · Import és export oldal; `RoleMatrixTest` `export.workspace`; Playwright öt nyelven |
+| M5.3 | Onboarding: négy lépés, meghívott-ág, sablon + tanító taskok | 119:8795–119:9133, 115:5199 | venture-reviewer | ☐ |
+| M5.4 | Mobil és PWA: fülsáv, lapok, húzás hosszú nyomásra, telepíthető | 122:11405–122:12114 | venture-reviewer | ☐ |
+| M5.5 | Állapot- és hibaoldalak: 404-ek, privát projekt, lejárt munkamenet, új verzió, skeleton | 121:9510–121:10592 | venture-reviewer | ☐ |
+| M5.6 | A11y (WCAG AA), teljesítmény-budgetek CI-ban, teljes biztonsági kör, mentés + heti visszaállítás-teszt | — | venture-security | ☐ |
+| M5.7 | Család: ventHub read API, ventCookie a nyilvános oldalakon, ventSec audit-továbbítás | — | venture-security | ☐ |
+| M5.9 | Marketing landing belépési övezettel; öt nyelv; SSR, LCP ≤ 1,5 s | 124:12012, 125:12347, 125:12493 | venture-reviewer | ☐ |
+| M5.8 | Átállás: a Venture csapatainak éles importja, 2 hét párhuzamos futás, az Asana-fiókok lemondása | — | emberi | ☐ (H9) |
 
 Review-rend: fázisonként egy venture-reviewer (+ venture-security) a fázis végén.
 
-## Nem felülírható ebben a fázisban
+## Definition of Done (M5 = v1 kész, számlázás nélkül)
 
-- Az import idempotens (`external_refs`), futásonként visszavonható, **értesítést nem küld** és
-  taskonkénti aktivitás-sort nem ír (CLAUDE.md 8. szabály).
-- Az Asana-token envelope-titkosítva él, a futás végén törlődik (siker és hiba ágon is); logban,
-  kivételben, Inertia propban nem jelenik meg.
-- Meghívó csak kifejezett választásra megy ki; újrafuttatás nem duplikál.
-- Az importer csak az Asana ismert hosztjairól tölt le (SSRF); a csatolmányok átmennek a scanneren.
-
-## Definition of Done (M4)
-
-- [ ] a Venture Asana-projektjei dev környezetben importálva, 0 eltérés a darabszámokban (fixture: `docs/fixtures/asana/szabadsag-2026.*`; a teljes átállás az M5.8-ban)
-- [ ] újraimport 0 duplikátum
-- [ ] visszavonás tiszta
-- [ ] 10 000 task fájlból ≤ 5 perc
-- [ ] a `RoleMatrixTest` `import.run` és `export.workspace` cellái kitöltve
-- [ ] `venture-security` jóváhagyta a token-kezelést
+- [ ] a spec 22. sikerkritériumai mérve
+- [ ] mind az öt nyelv 100% kulcslefedettség, 0 csonkolt felirat a DE/RU Playwright-képeken
+- [ ] 0 workspace-ek közti szivárgás (bejárók, izolációs teszt)
+- [ ] a Venture Asana-fiókjai kiváltva (emberi lépés: M5.8, H9)
+- [ ] `HUMAN-QUEUE.md` üres vagy dátumozott
 - [ ] `make check` zöld
 
-A fázis végén: tag `m4`, ez a fájl átáll **M5**-re a `BACKLOG.md` alapján.
+A fázis végén: tag `m5`.
 
 ## A fázisvégi review után nyitva (M4)
 
@@ -85,6 +79,15 @@ A fázis végén: tag `m4`, ez a fájl átáll **M5**-re a `BACKLOG.md` alapján
   fölött, PDF-előnézet, workspace-szintű értesítés-felülírás, emberek a ⌘K palettán.
 
 ## Előző fázis
+
+**M4 · Asana-import és export — lezárva (tag `m4`, 2026-11-28).** PR #33–#37. Fájlos import
+(Asana CSV/JSON, általános CSV) hat lépéses varázslóval; megfeleltetés, futás háttérben élő
+állással, jelentés darabszám-egyezéssel, visszavonás 7 napig, idempotens újraimport
+(`external_refs`), értesítés nélkül; Asana-tokenes import kommentekkel, csatolmányokkal
+(`@venture/crypto-core`, ADR-0010); export projekt CSV/JSON-ban és munkaterület-archívumként;
+import- és export-vég az Inboxban. Fázisvégi venture-reviewer + venture-security review javítva
+(PR #37): archívum csak a kérő láthatóságával és csak neki, privát célban nem csökken szerep,
+visszavonás teljes, idempotens újrafutás, GDPR-megőrzés. 10 000 task kb. 20 s.
 
 **M3 · Csapat és szerkezet — lezárva (tag `m3`, 2026-11-28).** PR #21–#28 + a fázisvégi review
 javításai. Tagok, meghívók, meghívó-link, eltávolítás taskátadással, tulajdon átadása; teljes
