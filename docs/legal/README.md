@@ -1,0 +1,31 @@
+# ventTask jogi dokumentumok — tervezetek
+
+> TERVEZET — jogi felülvizsgálat szükséges a közzététel előtt.
+
+Hatályos: [dátum a közzétételkor]
+
+Ezek a fájlok **tervezetek**. Közzététel előtt ügyvédnek kell átnéznie őket. A magyar változat a mester; az angol hű fordítás, azonos pontszámozással.
+
+## A fájlok
+
+| Fájl | Mi ez |
+|---|---|
+| `aszf.hu.md`, `aszf.en.md` | Általános Szerződési Feltételek / Terms of Service — a ventTask használatának feltételei. |
+| `adatkezeles.hu.md`, `adatkezeles.en.md` | Adatkezelési tájékoztató / Privacy Notice (GDPR 13–14. cikk) — ahol a Venture CO Group Kft. adatkezelő (Venture-fiók, működési adatok). |
+| `dpa.hu.md`, `dpa.en.md` | Adatfeldolgozói megállapodás / Data Processing Agreement (GDPR 28. cikk (3)) — a munkaterület tartalmára, ahol az Ügyfél az adatkezelő; az ÁSZF elválaszthatatlan melléklete, azzal együtt fogadják el. |
+
+A szövegben a nyitott kérdéseket `[ellenőrizendő]` (angolul `[to be verified]`) jelöli.
+
+## Nyitott pontok
+
+1. A további adatfeldolgozók (Vultr, Wasabi) adattovábbítási mechanizmusa (EU-USA adatvédelmi keret és/vagy SCC), a szerződések GDPR 28. cikk (4) szerinti tartalma, és a pontos EU-régiók; a ventMail tárhelyszolgáltatója (OVH, EU).
+2. Kell-e a GDPR 37. cikke szerinti adatvédelmi tisztviselő; addig „adatvédelmi kapcsolattartó” (Vezér Tamás Dániel).
+3. Fogyasztóvédelmi rendelkezések, ha magánszemélyek (nem vállalkozások) is regisztrálhatnak.
+4. A hatálybalépés dátuma.
+5. A fizetős csomagok feltételei (díjak, számlázás, lemondás, felelősségi felső határ, számviteli megőrzés), amikor a számlázás (ventPay) elkészül.
+6. Fordítás németre, oroszra és spanyolra.
+7. Kisebb pontok: az illetékes bíróság kikötése (ÁSZF 16.); konkrét határidő vállalása az incidens-értesítésre (DPA 9.).
+
+## Öt nyelv
+
+A felület öt nyelvén (en, hu, de, ru, es) a változatok az oldalak elkészítésekor, a jóváhagyott magyar szövegből készülnek.

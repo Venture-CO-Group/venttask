@@ -3,7 +3,8 @@
 **Cél:** a Venture Co Group összes Asana-projektje veszteségmentesen átjön, darabszámra egyezően;
 az import idempotens és futásonként visszavonható; a projektek és a workspace exportálhatók.
 
-**Scope-on kívül ebben a fázisban:** számlázás, onboarding, élesítés (M5); AI-hívás (v1-ben nincs).
+**Scope-on kívül ebben a fázisban:** onboarding, élesítés (M5.3–M5.9); AI-hívás (v1-ben nincs).
+A számlázás és a limitek (M5.1, M5.2) és az egész M6 backlogban (tulajdonosi döntés, 2026-11-28).
 Ha egy feladat ezekbe nyúlna, állj meg és kérdezz.
 
 **Olvasandó:** spec 11. fejezet teljesen · `docs/adr/0009`, `0010` · `docs/fixtures/asana/` ·
@@ -31,7 +32,7 @@ Review-rend: fázisonként egy venture-reviewer (+ venture-security) a fázis v�
 
 ## Definition of Done (M4)
 
-- [ ] a Venture **összes** Asana-projektje dev környezetben importálva, 0 eltérés a darabszámokban (emberi lépés: H9)
+- [ ] a Venture Asana-projektjei dev környezetben importálva, 0 eltérés a darabszámokban (fixture: `docs/fixtures/asana/szabadsag-2026.*`; a teljes átállás az M5.8-ban)
 - [ ] újraimport 0 duplikátum
 - [ ] visszavonás tiszta
 - [ ] 10 000 task fájlból ≤ 5 perc
@@ -73,8 +74,8 @@ meg projektet; vendég nem lehet projektadmin; meghívó-korlát és újraküld�
 domain-ellenőrzése hasonmás betűkre; e-mail-cím csak adminnak; végleges törlés a fájlok bájtjait
 is felszabadítja; rejtett projekt mezője és értéke 404; rejtett függőség megmarad; az ismétlődés
 a felhasználó időzónájában számol; érvényesítés előtt mindig láthatóság (mező-, címke-, meghívó-
-és tag-útvonalak bejárva). Nyitva: H24 (Figma-elemek a specen kívül), H25 (Figma-elfogadás),
-H26 (ventSSO ellenőrzött e-mail), H27 (review-döntések megerősítése).
+és tag-útvonalak bejárva). A H24–H27 döntéseit a tulajdonos 2026-11-28-án jóváhagyta (a specen kívüli Figma-elemek
+nem kellenek, a naptár így elfogadva, a ventSSO csak ellenőrzött címet ad, a review-döntések maradnak).
 
 **M2 · Együttműködés — lezárva (tag `m2`, 2026-11-27).** PR #14–#20. Kommentek, említés, reakció,
 kitűzés, aktivitás (Tiptap JSON allowlist); fájlok presigned feltöltéssel, scan-állapotgéppel,

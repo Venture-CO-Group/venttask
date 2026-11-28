@@ -192,10 +192,11 @@ return [
         'thumbnail_max_bytes' => 20 * 1024 * 1024,
     ],
 
+    // Until billing exists (M5.1, M5.2 in the backlog) every workspace gets every feature for free.
     'default_entitlements' => [
         'seats.max' => 1000,
         'projects.active.max' => 1000,
-        'guests.max' => 10,
+        'guests.max' => 1000,
         'storage.gb' => 120,
         'file.max_mb' => 250,
         'views.calendar' => true,

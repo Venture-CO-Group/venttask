@@ -44,8 +44,6 @@ Egy csomag csak akkor indul, ha a `PHASE.md`-ben az előző fázis DoD-ja teljes
 ## M5 — SaaS-élesítés
 | # | Csomag | Figma |
 |---|---|---|
-| M5.1 | Billing (ventPay), entitlementek, webhook | 117:6997 |
-| M5.2 | Limitek, lefelé váltás | 117:7887 |
 | M5.3 | Onboarding | 119:8795–119:9133, 115:5199 |
 | M5.4 | Mobil és PWA | 122:11405–122:12114 |
 | M5.5 | Állapot- és hibaoldalak | 121:9510–121:10592 |
@@ -54,7 +52,18 @@ Egy csomag csak akkor indul, ha a `PHASE.md`-ben az előző fázis DoD-ja teljes
 | M5.8 | Átállás: Venture Asana-fiókok kiváltása | — |
 | M5.9 | Marketing landing belépési övezettel | 124:12012, 125:12347, 125:12493 |
 
-## M6 — v1.1
+## Backlog (a tulajdonos döntése, 2026-11-28 — a v1 nélkülük indul)
+
+| # | Csomag | Figma |
+|---|---|---|
+| M5.1 | Billing (ventPay), entitlementek, webhook | 117:6997 |
+| M5.2 | Limitek, lefelé váltás | 117:7887 |
+
+Addig minden workspace minden funkciót ingyen kap (`config('venttask.default_entitlements')`,
+Null-billing); ha a számlázás jön, a meglévő adat a 10. szabály szerint legfeljebb csak olvashatóvá
+válik, nem vész el.
+
+### M6 — v1.1 (szintén backlog)
 Timeline · Táblázat · automatizációk · mentett nézetek · API-tokenek, webhookok · Trello- és
 monday-import · e-mailből task · push · nyilvános board-link · közös leírás-szerkesztés (CRDT) · AI ·
 ventVault-driver · ventSupport / ventOS / ventPost integráció · task másolása workspace-ek között.
