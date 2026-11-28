@@ -132,7 +132,11 @@ jobs:
       - name: Pest (architecture, unit, feature, contract, modules)
         env:
           FILES_S3_TEST_ENDPOINT: http://localhost:8333
-        run: vendor/bin/pest --parallel
+        run: vendor/bin/pest --parallel --exclude-group=performance
+      - name: Performance budgets (spec 19), alone — measured without the parallel suite's load
+        env:
+          FILES_S3_TEST_ENDPOINT: http://localhost:8333
+        run: vendor/bin/pest --group=performance
 
   image:
     # Builds with a read-only token. Third-party install scripts run here, so this job never holds
