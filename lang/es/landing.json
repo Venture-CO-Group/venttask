@@ -1,0 +1,145 @@
+{
+  "meta": {
+    "title": "ventTask — tareas hechas, no gestionadas",
+    "description": "El gestor de tareas tranquilo para equipos: una tarea en diez segundos, todo a la vista en un tablero y la mudanza desde Asana en una tarde. Alojado en la UE, en cinco idiomas."
+  },
+  "nav": {
+    "features": "Funciones",
+    "asana": "Mudarse desde Asana",
+    "pricing": "Precios",
+    "security": "Seguridad",
+    "language": "Idioma",
+    "haveAccount": "¿Ya tienes cuenta?",
+    "signIn": "Iniciar sesión",
+    "startFree": "Empezar gratis",
+    "acceptInvite": "Aceptar invitación",
+    "signedInAs": "Sesión iniciada como {name}",
+    "open": "Abrir ventTask",
+    "main": "Menú principal"
+  },
+  "hero": {
+    "badge": "Nuevo",
+    "family": "Parte de la familia Venture · una cuenta para todas las apps",
+    "title1": "Tareas hechas.",
+    "title2": "No gestionadas.",
+    "lead": "ventTask es el lugar tranquilo para el día de tu equipo: apunta una tarea en diez segundos, mírala en un tablero y olvídate del papeleo. Hecho en la UE, en cinco idiomas.",
+    "start": "Empezar gratis — sin tarjeta",
+    "asana": "Mudarse desde Asana",
+    "point1": "Todas las funciones gratis",
+    "point2": "Sin tarjeta",
+    "point3": "Exporta cuando quieras"
+  },
+  "entry": {
+    "overline": "Iniciar sesión",
+    "title": "Bienvenido de nuevo",
+    "body": "Usa tu cuenta de Venture. ventTask no necesita una contraseña aparte.",
+    "sso": "Entrar con ventSSO",
+    "or": "o",
+    "create": "Crear un espacio de trabajo gratis",
+    "invitePlaceholder": "Pega un enlace de invitación para unirte a un equipo",
+    "inviteJoin": "Unirse",
+    "inviteInvalid": "Eso no es un enlace de invitación de ventTask.",
+    "secured": "Protegido por ventSSO · verificación en dos pasos disponible",
+    "welcome": "Bienvenido de nuevo, {name}",
+    "openBody": "Sigue donde lo dejaste: se abre tu último espacio de trabajo.",
+    "invited": "Te han invitado",
+    "invitedBody": "Inicia sesión con tu cuenta de Venture para aceptar la invitación."
+  },
+  "preview": {
+    "address": "task.ventureco.app/w/tu-equipo",
+    "label": "Un tablero de ventTask",
+    "todo": "Por hacer",
+    "doing": "En curso",
+    "review": "Revisión",
+    "done": "Hecho",
+    "t1": "Redactar el plan de lanzamiento",
+    "t2": "Pedir presupuestos a imprentas",
+    "t3": "Revisar los textos de la portada",
+    "t4": "Crear la plantilla del blog",
+    "t5": "Fotos del equipo",
+    "t6": "Mapa del sitio"
+  },
+  "proof": {
+    "eu": "Alojado en la UE",
+    "gdpr": "Pensado para el RGPD",
+    "languages": "HU · EN · DE · RU · ES",
+    "account": "Una cuenta de Venture",
+    "export": "Exporta cuando quieras"
+  },
+  "features": {
+    "overline": "Lo que obtienes",
+    "title": "Todo lo que un equipo necesita. Nada que tenga que aprender.",
+    "lead": "La estructura de Asana, la sencillez de Trello, los colores de estado claros de monday, sin las capas que nunca usas.",
+    "myDay": "Mi día",
+    "myDayBody": "Abre la app y ve lo que es tuyo hoy, de todos tus espacios de trabajo.",
+    "views": "Tableros, listas, calendario",
+    "viewsBody": "Una tarea, tres vistas. Arrastra una tarjeta y la lista y el calendario ya lo saben.",
+    "capture": "Captura en diez segundos",
+    "captureBody": "Pulsa Q, escribe «Enviar oferta mañana #redrent !!», Intro. Las fechas se entienden en tu idioma.",
+    "workspaces": "Muchos espacios, un inicio de sesión",
+    "workspacesBody": "Tu empresa, un cliente, una asociación: cambia con un clic, sin mezclar sus datos.",
+    "roles": "Roles e invitados",
+    "rolesBody": "Propietario, admin, miembro, invitado. Invita a un cliente a un solo tablero y nada más.",
+    "files": "Archivos revisados",
+    "filesBody": "Arrastra archivos a una tarea. Se guardan en la UE y se analizan antes de poder verlos."
+  },
+  "asana": {
+    "overline": "Mudarse desde Asana",
+    "title": "Te vas el viernes. Sigues el lunes.",
+    "lead": "Proyectos, tareas, subtareas, comentarios y archivos. Repite la importación cuantas veces quieras: actualiza y nunca duplica. Y puedes deshacer una importación durante 7 días.",
+    "start": "Iniciar la importación",
+    "how": "Cómo funciona",
+    "step1": "Sube exportaciones o conecta un token",
+    "step1Body": "CSV, JSON o la API de Asana",
+    "step2": "Empareja personas y campos",
+    "step2Body": "Por correo, automáticamente. No se invita a nadie si no lo dices",
+    "step3": "Revisa el informe",
+    "step3Body": "Las cifras coinciden con el origen, línea a línea"
+  },
+  "languages": {
+    "overline": "Cinco idiomas",
+    "title": "Cada uno trabaja en su idioma",
+    "lead": "La interfaz, los correos e incluso «mañana» en la captura rápida. Cambia cuando quieras; tus tareas quedan como las escribiste."
+  },
+  "pricing": {
+    "overline": "Precios",
+    "title": "Gratis durante el lanzamiento",
+    "lead": "Todas las funciones, para todos los espacios de trabajo, sin coste. Cuando lleguen los planes de pago, no se pierde nada de lo que creaste.",
+    "plan": "Lanzamiento",
+    "price": "0 Ft",
+    "per": "todas las funciones",
+    "cta": "Crear un espacio de trabajo gratis",
+    "f1": "Todo tu equipo y todos tus proyectos",
+    "f2": "Mi día, lista, tablero y calendario",
+    "f3": "Importación de Asana y exportación",
+    "f4": "Los cinco idiomas",
+    "note": "Sin tarjeta. La facturación, cuando llegue, irá por ventPay."
+  },
+  "family": {
+    "overline": "Familia Venture",
+    "title": "Un inicio de sesión. Muchas herramientas.",
+    "lead": "ventTask comparte identidad, facturación y correo con el resto de las apps de Venture."
+  },
+  "cta": {
+    "title": "Despeja tu día",
+    "lead": "Crea un espacio de trabajo en un minuto o entra en el que ya tienes."
+  },
+  "footer": {
+    "rights": "© 2026 Venture Co Group · Budapest",
+    "product": "Producto",
+    "company": "Empresa",
+    "legal": "Legal",
+    "language": "Idioma",
+    "terms": "Condiciones",
+    "privacy": "Privacidad",
+    "dpa": "Encargo de tratamiento (DPA)",
+    "contact": "Contacto",
+    "support": "Soporte",
+    "cookies": "Configuración de cookies",
+    "skip": "Saltar al contenido"
+  },
+  "mobile": {
+    "signIn": "Entrar",
+    "start": "Empezar gratis"
+  }
+}

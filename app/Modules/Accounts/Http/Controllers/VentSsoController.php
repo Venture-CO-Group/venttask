@@ -29,7 +29,7 @@ final class VentSsoController
         Auth::login($profile);
         $request->session()->regenerate();
 
-        return redirect()->intended('/');
+        return redirect()->intended('/app');
     }
 
     public function logout(Request $request): RedirectResponse|SymfonyResponse

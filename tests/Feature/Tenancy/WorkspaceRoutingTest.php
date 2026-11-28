@@ -164,7 +164,7 @@ describe('workspace routing — M0.3', function () {
         $this->get('/w/'.$b['slug'])->assertOk();
         expect(profileRow($sub)->last_workspace_id)->toBe($b['id']);
 
-        $this->get('/')->assertRedirect('/w/'.$b['slug']);
+        $this->get('/app')->assertRedirect('/w/'.$b['slug']);
     });
 
     it('sends a signed-in user without any workspace to workspace creation', function () {
@@ -172,7 +172,7 @@ describe('workspace routing — M0.3', function () {
         Tenancy::profile($sub);
 
         $this->actingAs(UserProfile::query()->findOrFail($sub))
-            ->get('/')
+            ->get('/app')
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->component('Workspace/Create'));
     });

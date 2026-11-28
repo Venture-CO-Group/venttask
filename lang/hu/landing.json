@@ -1,0 +1,145 @@
+{
+  "meta": {
+    "title": "ventTask — a teendők elkészülnek, nem adminisztrálódnak",
+    "description": "A nyugodt feladatkezelő csapatoknak: tíz másodperc alatt felvett task, táblán látható munka, költözés az Asanáról egy délután alatt. EU-ban tárolva, öt nyelven."
+  },
+  "nav": {
+    "features": "Funkciók",
+    "asana": "Költözés az Asanáról",
+    "pricing": "Árak",
+    "security": "Biztonság",
+    "language": "Nyelv",
+    "haveAccount": "Van már fiókod?",
+    "signIn": "Bejelentkezés",
+    "startFree": "Kezdés ingyen",
+    "acceptInvite": "Meghívás elfogadása",
+    "signedInAs": "Bejelentkezve: {name}",
+    "open": "ventTask megnyitása",
+    "main": "Fő menü"
+  },
+  "hero": {
+    "badge": "Új",
+    "family": "A Venture-család része · egy fiók minden apphoz",
+    "title1": "Kész a munka.",
+    "title2": "Nem adminisztráció.",
+    "lead": "A ventTask a csapatod napjának nyugodt helye: tíz másodperc alatt felveszel egy taskot, látod a táblán, és a papírmunka elmarad. Az EU-ban készült, öt nyelven.",
+    "start": "Kezdés ingyen — kártya nélkül",
+    "asana": "Költözés az Asanáról",
+    "point1": "Minden funkció ingyen",
+    "point2": "Nem kell bankkártya",
+    "point3": "Bármikor exportálhatsz"
+  },
+  "entry": {
+    "overline": "Bejelentkezés",
+    "title": "Üdv újra",
+    "body": "A Venture-fiókoddal lépsz be. A ventTaskhoz nem kell külön jelszó.",
+    "sso": "Belépés ventSSO-val",
+    "or": "vagy",
+    "create": "Ingyenes munkaterület létrehozása",
+    "invitePlaceholder": "Illeszd be a meghívó-linket a csatlakozáshoz",
+    "inviteJoin": "Csatlakozás",
+    "inviteInvalid": "Ez nem ventTask meghívó-link.",
+    "secured": "A ventSSO védi · kétlépcsős azonosítással",
+    "welcome": "Üdv újra, {name}",
+    "openBody": "Folytasd, ahol abbahagytad — az utolsó munkaterületed nyílik meg.",
+    "invited": "Meghívást kaptál",
+    "invitedBody": "Jelentkezz be a Venture-fiókoddal a meghívás elfogadásához."
+  },
+  "preview": {
+    "address": "task.ventureco.app/w/csapatod",
+    "label": "Egy ventTask tábla",
+    "todo": "Teendő",
+    "doing": "Folyamatban",
+    "review": "Ellenőrzés",
+    "done": "Kész",
+    "t1": "Indulási terv megírása",
+    "t2": "Nyomdai árajánlatok bekérése",
+    "t3": "Nyitóoldal szövegének átnézése",
+    "t4": "Blogsablon elkészítése",
+    "t5": "Csapatfotók",
+    "t6": "Oldaltérkép"
+  },
+  "proof": {
+    "eu": "EU-ban tárolva",
+    "gdpr": "GDPR szerint építve",
+    "languages": "HU · EN · DE · RU · ES",
+    "account": "Egy Venture-fiók",
+    "export": "Bármikor exportálhatsz"
+  },
+  "features": {
+    "overline": "Amit kapsz",
+    "title": "Minden, ami egy csapatnak kell. Semmi, amit tanulni kell.",
+    "lead": "Az Asana rendje, a Trello egyszerűsége, a monday tiszta állapotszínei — a soha nem használt rétegek nélkül.",
+    "myDay": "Saját napom",
+    "myDayBody": "Megnyitod, és látod, mi a tiéd ma — minden munkaterületedről egyszerre.",
+    "views": "Tábla, lista, naptár",
+    "viewsBody": "Egy task, három nézet. Áthúzol egy kártyát, és a lista meg a naptár már tudja.",
+    "capture": "Tízmásodperces felvétel",
+    "captureBody": "Q, beírod: „Ajánlat küldése holnap #redrent !!”, Enter. A dátumokat a saját nyelveden érti.",
+    "workspaces": "Sok munkaterület, egy belépés",
+    "workspacesBody": "A céged, egy ügyfél, egy egyesület — egy kattintással váltasz, az adataik sosem keverednek.",
+    "roles": "Szerepek és vendégek",
+    "rolesBody": "Tulajdonos, admin, tag, vendég. Az ügyfelet egyetlen táblára hívod meg, semmi másra.",
+    "files": "Ellenőrzött fájlok",
+    "filesBody": "Fájlt húzol a taskra. Az EU-ban tároljuk, és vírusellenőrzés után lehet megnézni."
+  },
+  "asana": {
+    "overline": "Költözés az Asanáról",
+    "title": "Pénteken még ott. Hétfőn már itt.",
+    "lead": "Projektek, taskok, altaskok, kommentek és fájlok. Az importot bármikor újrafuttathatod — frissít, sosem duplikál. És egy futást 7 napig vissza is vonhatsz.",
+    "start": "Import indítása",
+    "how": "Hogyan működik",
+    "step1": "Tölts fel exportot, vagy köss be tokent",
+    "step1Body": "CSV, JSON vagy az Asana API",
+    "step2": "Emberek és mezők párosítása",
+    "step2Body": "E-mail-cím alapján, magától. Senkit nem hívunk meg, ha nem kéred",
+    "step3": "Nézd át a jelentést",
+    "step3Body": "A darabszámok soronként egyeznek a forrással"
+  },
+  "languages": {
+    "overline": "Öt nyelv",
+    "title": "Mindenki a saját nyelvén dolgozik",
+    "lead": "A felület, az e-mailek, sőt a gyors felvételben a „holnap” is. Bármikor válthatsz; a taskjaid úgy maradnak, ahogy írtad őket."
+  },
+  "pricing": {
+    "overline": "Árak",
+    "title": "Az induláskor ingyenes",
+    "lead": "Minden funkció, minden munkaterületnek, díj nélkül. Ha jönnek a fizetős csomagok, semmi nem vész el abból, amit létrehoztál.",
+    "plan": "Indulás",
+    "price": "0 Ft",
+    "per": "minden funkció",
+    "cta": "Ingyenes munkaterület létrehozása",
+    "f1": "Az egész csapatod és minden projekted",
+    "f2": "Saját napom, lista, tábla és naptár",
+    "f3": "Asana-import és export",
+    "f4": "Mind az öt nyelv",
+    "note": "Nem kell bankkártya. A számlázás, ha jön, a ventPay-en keresztül megy."
+  },
+  "family": {
+    "overline": "Venture-család",
+    "title": "Egy belépés. Sok eszköz.",
+    "lead": "A ventTask a többi Venture-appal közös azonosítást, számlázást és levelezést használ."
+  },
+  "cta": {
+    "title": "Szabadítsd fel a napod",
+    "lead": "Egy perc alatt létrehozol egy munkaterületet, vagy belépsz a meglévőbe."
+  },
+  "footer": {
+    "rights": "© 2026 Venture Co Group · Budapest",
+    "product": "Termék",
+    "company": "Cég",
+    "legal": "Jogi",
+    "language": "Nyelv",
+    "terms": "ÁSZF",
+    "privacy": "Adatkezelés",
+    "dpa": "Adatfeldolgozás (DPA)",
+    "contact": "Kapcsolat",
+    "support": "Támogatás",
+    "cookies": "Cookie-beállítások",
+    "skip": "Ugrás a tartalomra"
+  },
+  "mobile": {
+    "signIn": "Belépés",
+    "start": "Kezdés ingyen"
+  }
+}

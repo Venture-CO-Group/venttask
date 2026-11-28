@@ -10,8 +10,9 @@ type Values = Record<string, string | number | Date>
 
 // English is the base every page needs (and the fallback for a missing key); the other languages
 // are their own chunks, loaded before the first render in that language (M5.6, spec 19: LCP).
-const base = import.meta.glob<Messages>('../../../lang/en/*.json', { eager: true, import: 'default' })
-const others = import.meta.glob<Messages>(['../../../lang/*/*.json', '!../../../lang/en/*.json'], { import: 'default' })
+const base = import.meta.glob<Messages>('../../../lang/en/app.json', { eager: true, import: 'default' })
+// Only the UI's catalogue: landing.json is the server-rendered landing's (not shipped to the app).
+const others = import.meta.glob<Messages>(['../../../lang/*/app.json', '!../../../lang/en/app.json'], { import: 'default' })
 
 const catalog: Record<string, Record<string, string>> = {}
 
