@@ -1,0 +1,97 @@
+# ventTask — Adatfeldolgozói megállapodás
+
+> TERVEZET — jogi felülvizsgálat szükséges a közzététel előtt.
+
+Hatályos: [dátum a közzétételkor]
+
+## 1. A felek és a megállapodás tárgya
+
+Ez az adatfeldolgozói megállapodás (a továbbiakban: Megállapodás) a ventTask Általános Szerződési Feltételeinek (ÁSZF) elválaszthatatlan melléklete, és az (EU) 2016/679 rendelet (GDPR) 28. cikkének (3) bekezdése szerinti szerződés.
+
+- Adatkezelő: az Ügyfél, vagyis az a szervezet, amely a ventTaskban munkaterületet üzemeltet, és a munkaterület tartalmának kezeléséről dönt (a továbbiakban: Ügyfél vagy te).
+- Adatfeldolgozó: Venture CO Group Kft. (székhely: 1036 Budapest, Pacsirtamező utca 65. VI. em. 4. ajtó; cégjegyzékszám: 01 09 437392; adószám: 32687062-1-41; e-mail: support@ventureco.app; a továbbiakban: ventTask vagy mi).
+
+A Megállapodást az ÁSZF elfogadásával fogadod el; külön aláírás nem kell. A Megállapodás és az ÁSZF eltérése esetén az adatkezelés kérdéseiben a Megállapodás az irányadó.
+
+Nem tartoznak a Megállapodás alá azok az adatok, amelyeknek a ventTask maga az adatkezelője (a felhasználók Venture-fiókjának adatai, a szolgáltatás saját működési adatai: naplók, biztonság, később a számlázás); ezekről az adatkezelési tájékoztató szól.
+
+## 2. Az adatkezelés jellege, célja és időtartama
+
+- Tárgy és cél: a ventTask az Ügyfél megbízásából, a feladat- és projektkezelő szolgáltatás nyújtásához kezeli a munkaterület tartalmát: projektek és feladatok kezelése, hozzászólások, fájlmellékletek, értesítések, keresés, Asana-import és export.
+- Jelleg: tárolás, rendszerezés, lekérdezés, keresési index készítése, megjelenítés, értesítések kiküldése, import, export, törlés.
+- Időtartam: az ÁSZF szerinti szerződés hatálya alatt, és a megszűnése után a 10. pontban írt ideig.
+
+## 3. Az érintettek és az adatok köre
+
+- Érintettek: az Ügyfél munkaterületének tagjai és vendégei, a meghívott személyek, valamint azok a személyek, akikről a munkaterület tartalma szól.
+- Adatok: név, e-mail-cím, a nevekből képzett monogram; a munkaterületi tagságok és szerepkörök; feladatok, hozzászólások (formázott szöveg), fájlmellékletek, címkék, egyedi mezők értékei; a tevékenységi és ellenőrzési (audit) napló; értesítési beállítások és értesítések; a meghívók e-mail-címei; Asana-importnál a feltöltött exportfájlok, illetve az Asana személyes hozzáférési token (lásd alább).
+- Különleges adat: a szolgáltatás nem különleges adatok kezelésére készült. Ha az Ügyfél ilyet tölt fel, a jogalapért és a szükséges intézkedésekért ő felel.
+- Asana-token: a tokent titkosítva, csak az import futásának idejére tároljuk, és a futás végén (sikeres és sikertelen futás esetén is) töröljük; naplóba soha nem írjuk.
+
+## 4. Az Ügyfél utasításai és felelőssége
+
+- A ventTask az adatokat kizárólag az Ügyfél dokumentált utasításai alapján kezeli. Utasításnak minősül az ÁSZF, ez a Megállapodás, és az Ügyfél (és felhasználói) által a ventTask felületén végzett beállítás és művelet (például egy tag meghívása, egy import indítása, egy export vagy törlés).
+- Ha egy utasítás véleményünk szerint sérti a GDPR-t vagy más adatvédelmi jogszabályt, erről haladéktalanul tájékoztatunk.
+- Ha uniós vagy tagállami jog a ventTaskot az utasítástól eltérő adatkezelésre kötelezi, erről az adatkezelés előtt tájékoztatunk, kivéve, ha a jog ezt fontos közérdekből tiltja.
+- Az adatokat saját célra nem használjuk: mesterséges intelligenciával nem dolgozzuk fel, hirdetésre nem használjuk, és nem adjuk el.
+- Az Ügyfél felel azért, hogy az adatkezelésnek legyen jogalapja, és hogy az érintetteket (például a meghívottakat) tájékoztassa.
+
+## 5. Titoktartás
+
+A ventTask csak azoknak a munkatársainak ad hozzáférést az adatokhoz, akiknek a feladatukhoz szükséges, és akik titoktartási kötelezettséget vállaltak vagy jogszabályi titoktartási kötelezettség alatt állnak.
+
+## 6. Technikai és szervezési intézkedések (GDPR 32. cikk)
+
+- Titkosított kapcsolat (HTTPS, TLS) mindenhol.
+- A munkaterületek adatai adatbázis-szinten, sorszintű biztonsági szabályokkal (row-level security) el vannak választva egymástól; más munkaterület adatára a rendszer „nem található” választ ad.
+- A privát projekteket és a privát feladatokat a munkaterületen belül is csak a jogosultak látják.
+- Szerepkörök szerinti hozzáférés a munkaterületen belül (tulajdonos, adminisztrátor, tag, vendég).
+- Belépés a Venture-fiókkal (ventSSO); jelszó a ventTasknál nincs.
+- A titkos kulcsok csak a környezeti konfigurációban vannak, a forráskódban nem.
+- A feltöltött fájlokat kártevőszűrésen futtatjuk (ventSec, a Venture CO Group Kft. saját szolgáltatása); a letöltés mindig fájlként (mellékletként) történik; a képek előnézetét újrakódoljuk.
+- A formázott szöveget szűrt szerkezetként tároljuk, nyers HTML-ként soha.
+- Minden adatmódosító művelet ellenőrzési naplóba kerül; a napló azonosítókat tárol, személyes adatot szövegként nem.
+- Kérésszám-korlátozás (rate limiting) a visszaélések ellen.
+- Az adatok az Európai Unióban vannak (7. és 8. pont).
+- Napi titkosított mentés, módosítás és törlés ellen védett (object lock) tárolóban, 30 napos megőrzéssel; hetente helyreállítási próba.
+
+Az intézkedéseket a technika állásához igazítjuk; a védelmi szintet a Megállapodás hatálya alatt nem csökkentjük.
+
+## 7. További adatfeldolgozók
+
+Az Ügyfél általános felhatalmazást ad arra, hogy a ventTask az alábbi további adatfeldolgozókat vegye igénybe. Mindegyikükkel a GDPR 28. cikk (4) bekezdésének megfelelő, legalább e Megállapodással azonos szintű adatvédelmi kötelezettségeket tartalmazó szerződésünk van [ellenőrizendő], és teljes mértékben felelünk az ő teljesítésükért.
+
+- The Constant Company, LLC (Vultr; Egyesült Államok): szerverek és adatbázis, az Európai Unióban. [ellenőrizendő: pontos régió.] Adattovábbítás: EU-USA adatvédelmi keret és/vagy általános szerződési feltételek (SCC). [ellenőrizendő]
+- Wasabi Technologies LLC (Egyesült Államok): fájlok és mentések tárolása az Európai Unióban. [ellenőrizendő: pontos régió.] Adattovábbítás: EU-USA adatvédelmi keret és/vagy általános szerződési feltételek (SCC). [ellenőrizendő]
+
+A keresőmotort (Meilisearch) és a valós idejű kiszolgálót (Laravel Reverb) a ventTask a saját szerverein üzemelteti; ezek nem további adatfeldolgozók.
+
+A Venture CO Group Kft. saját szolgáltatásai (ventSSO – belépés, ventMail – e-mail-küldés, ventSec – kártevőszűrés, ventCookie – süti-hozzájárulás) nem további adatfeldolgozók: ugyanaz a jogi személy üzemelteti őket. A ventMail tárhelyszolgáltatója az OVH, az Európai Unióban. [ellenőrizendő]
+
+Új további adatfeldolgozó igénybevételéről vagy cseréjéről legalább 30 nappal előre, e-mailben és a felületen tájékoztatunk. Ezen idő alatt észszerű indokkal tiltakozhatsz; ha a tiltakozást nem tudjuk orvosolni, a szerződést a változás hatálybalépése előtt díjmentesen megszüntetheted, és az adataidat exportálhatod.
+
+## 8. Adattovábbítás az EU-n kívülre
+
+Az adatokat az Európai Unióban tároljuk. Harmadik országba adat csak a 7. pontban megjelölt esetekben és mechanizmusokkal kerülhet: az Európai Bizottság megfelelőségi határozata (EU-USA adatvédelmi keret, GDPR 45. cikk) vagy az Európai Bizottság által elfogadott általános szerződési feltételek (GDPR 46. cikk (2) c) pont), szükség szerint kiegészítő intézkedésekkel. [ellenőrizendő]
+
+## 9. Közreműködés
+
+- Érintetti jogok: a ventTask felületén a munkaterület adatait megtekintheted, exportálhatod, helyesbítheted és törölheted, így az érintetti kérelmeket (GDPR 15–22. cikk) teljesítheted. Ha egy érintett közvetlenül hozzánk fordul a munkaterület adataival kapcsolatban, a kérelmet haladéktalanul továbbítjuk neked, és magunk nem válaszolunk rá érdemben.
+- Biztonság, incidens, hatásvizsgálat: a rendelkezésünkre álló információk alapján segítünk a GDPR 32–36. cikkében foglalt kötelezettségeid teljesítésében (adatbiztonság, incidensek bejelentése, adatvédelmi hatásvizsgálat, előzetes konzultáció).
+- Adatvédelmi incidens: ha a munkaterület adatait érintő incidensről tudomást szerzünk, indokolatlan késedelem nélkül értesítünk e-mailben, és megadjuk a GDPR 33. cikk (3) bekezdése szerinti információkat, amint rendelkezésre állnak. [ellenőrizendő: konkrét határidő (például 48 óra) vállalása.]
+- Adatvédelmi kapcsolattartó: Vezér Tamás Dániel, support@ventureco.app.
+
+## 10. Az adatok törlése és visszaadása
+
+- A munkaterület adatait a szerződés ideje alatt bármikor exportálhatod.
+- A munkaterület törlése (a szerződés megszűnése) után 30 napig még exportálhatod az adatokat. Ezt követően az adatokat véglegesen töröljük, a tárolt fájlokkal együtt, kivéve, ha uniós vagy tagállami jog a további tárolásukat írja elő.
+- A napi mentésekből az adatok a mentések 30 napos megőrzési idejének lejártával törlődnek; addig a mentéseket csak helyreállításra használjuk.
+- Kérésre írásban megerősítjük a törlést.
+
+## 11. Ellenőrzés
+
+Rendelkezésedre bocsátunk minden olyan információt, amely a Megállapodás betartásának igazolásához szükséges. Elsősorban írásbeli tájékoztatással (kérdőív, a technikai és szervezési intézkedések leírása) igazoljuk a megfelelést. Ha ez nem elegendő, legalább 30 nappal előre egyeztetett időpontban, munkaidőben, a többi ügyfél adatainak és a titoktartásnak a sérelme nélkül, általad vagy titoktartásra kötelezett független auditor által helyszíni ellenőrzést is lehetővé teszünk, évente legfeljebb egyszer, kivéve, ha adatvédelmi incidens vagy hatósági eljárás indokolja. Az ellenőrzés költségét te viseled, kivéve, ha az ellenőrzés a Megállapodás lényeges megsértését tárja fel.
+
+## 12. Felelősség, hatály, módosítás
+
+A felek a GDPR 82. cikke szerint felelnek. A Megállapodás az ÁSZF-fel együtt lép hatályba és szűnik meg; a 10. pont a megszűnés után is hatályos. A Megállapodást az ÁSZF módosítására vonatkozó szabályok szerint (legalább 30 napos előzetes közlés, e-mailben és a felületen) módosíthatjuk. A Megállapodásra a magyar jog az irányadó; a jogvitákra az ÁSZF 16. pontja vonatkozik.

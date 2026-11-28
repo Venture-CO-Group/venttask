@@ -1,0 +1,97 @@
+# ventTask — Data Processing Agreement
+
+> DRAFT — requires legal review before publication.
+
+Effective: [date of publication]
+
+## 1. The parties and the subject of the agreement
+
+This data processing agreement (the "Agreement") is an inseparable annex of the ventTask Terms of Service (the "Terms") and is a contract under Article 28(3) of Regulation (EU) 2016/679 (GDPR).
+
+- Controller: the Customer, that is the organisation that runs a workspace in ventTask and decides on the processing of the workspace's content (the "Customer" or "you").
+- Processor: Venture CO Group Kft. (registered office: 1036 Budapest, Pacsirtamező utca 65. VI. em. 4. ajtó, Hungary; company registration number: 01 09 437392; tax number: 32687062-1-41; e-mail: support@ventureco.app; "ventTask" or "we").
+
+You accept the Agreement by accepting the Terms; no separate signature is needed. If the Agreement and the Terms differ, the Agreement prevails in matters of data processing.
+
+The Agreement does not cover data for which ventTask itself is the controller (users' Venture account data, the service's own operational data: logs, security, and later billing); the Privacy Notice covers those.
+
+## 2. Nature, purpose and duration of the processing
+
+- Subject and purpose: ventTask processes the workspace content on the Customer's behalf in order to provide the task and project management service: managing projects and tasks, comments, file attachments, notifications, search, Asana import and export.
+- Nature: storage, organisation, retrieval, building a search index, display, sending notifications, import, export, erasure.
+- Duration: for the term of the contract under the Terms, and after its termination for the period set out in section 10.
+
+## 3. Data subjects and categories of data
+
+- Data subjects: members and guests of the Customer's workspace, invited persons, and persons the workspace content is about.
+- Data: name, e-mail address, initials derived from names; workspace memberships and roles; tasks, comments (rich text), file attachments, labels, custom field values; the activity and audit log; notification settings and notifications; invitation e-mail addresses; for an Asana import, the uploaded export files or the Asana personal access token (see below).
+- Special categories of data: the service is not designed for processing special categories of data. If the Customer uploads such data, the Customer is responsible for the legal basis and the necessary measures.
+- Asana token: we store the token encrypted, only for the duration of the import run, and delete it at the end of the run (whether it succeeds or fails); it is never written to a log.
+
+## 4. The Customer's instructions and responsibilities
+
+- ventTask processes the data only on the Customer's documented instructions. Instructions are the Terms, this Agreement, and the settings and actions performed by the Customer (and its users) in the ventTask interface (for example inviting a member, starting an import, an export or a deletion).
+- If in our opinion an instruction infringes the GDPR or other data protection law, we inform you immediately.
+- If Union or Member State law requires ventTask to process data other than as instructed, we inform you before processing, unless that law prohibits this on important grounds of public interest.
+- We do not use the data for our own purposes: we do not process it with artificial intelligence, do not use it for advertising and do not sell it.
+- The Customer is responsible for the processing having a legal basis and for informing the data subjects (for example invited persons).
+
+## 5. Confidentiality
+
+ventTask gives access to the data only to those staff members who need it for their work and who have committed themselves to confidentiality or are under a statutory obligation of confidentiality.
+
+## 6. Technical and organisational measures (Article 32 GDPR)
+
+- Encrypted connections (HTTPS, TLS) everywhere.
+- Workspace data is separated at database level with row-level security; for another workspace's data the system answers "not found".
+- Private projects and private tasks are visible, even within the workspace, only to authorised people.
+- Role-based access within the workspace (owner, admin, member, guest).
+- Sign-in with the Venture account (ventSSO); ventTask holds no passwords.
+- Secrets are kept only in the environment configuration, never in the source code.
+- Uploaded files are scanned for malware (by ventSec, Venture CO Group Kft.'s own service); downloads are always delivered as files (attachments); image previews are re-encoded.
+- Rich text is stored as a filtered structure, never as raw HTML.
+- Every data-changing action is recorded in an audit log; the log stores identifiers, not personal data as text.
+- Rate limiting against abuse.
+- Data is located in the European Union (sections 7 and 8).
+- Daily encrypted backups in storage protected against modification and deletion (object lock), kept for 30 days; weekly restore tests.
+
+We adapt the measures to the state of the art; we do not lower the level of protection during the term of the Agreement.
+
+## 7. Sub-processors
+
+The Customer gives ventTask general authorisation to engage the sub-processors below. With each of them we have a contract complying with Article 28(4) GDPR that contains data protection obligations at least equivalent to this Agreement [to be verified], and we remain fully liable for their performance.
+
+- The Constant Company, LLC (Vultr; United States): servers and database, in the European Union. [to be verified: exact region.] Transfer safeguard: EU–US Data Privacy Framework and/or standard contractual clauses (SCC). [to be verified]
+- Wasabi Technologies LLC (United States): file and backup storage in the European Union. [to be verified: exact region.] Transfer safeguard: EU–US Data Privacy Framework and/or standard contractual clauses (SCC). [to be verified]
+
+ventTask runs the search engine (Meilisearch) and the real-time server (Laravel Reverb) on its own servers; they are not sub-processors.
+
+Venture CO Group Kft.'s own services (ventSSO – sign-in, ventMail – e-mail sending, ventSec – malware scanning, ventCookie – cookie consent) are not sub-processors: they are operated by the same legal entity. ventMail's hosting provider is OVH, in the European Union. [to be verified]
+
+We announce any new or replaced sub-processor at least 30 days in advance, by e-mail and in the interface. During this period you may object on reasonable grounds; if we cannot resolve the objection, you may terminate the contract free of charge before the change takes effect and export your data.
+
+## 8. Transfers outside the EU
+
+Data is stored in the European Union. Data may go to a third country only in the cases and with the mechanisms set out in section 7: a European Commission adequacy decision (EU–US Data Privacy Framework, Article 45 GDPR) or standard contractual clauses adopted by the European Commission (Article 46(2)(c) GDPR), with supplementary measures where needed. [to be verified]
+
+## 9. Assistance
+
+- Data subject rights: in the ventTask interface you can view, export, correct and delete workspace data, and so fulfil data subject requests (Articles 15–22 GDPR). If a data subject contacts us directly about workspace data, we forward the request to you without delay and do not answer it on the merits ourselves.
+- Security, incidents, impact assessment: based on the information available to us, we help you fulfil your obligations under Articles 32–36 GDPR (security of processing, breach notification, data protection impact assessment, prior consultation).
+- Personal data breach: if we become aware of a breach affecting workspace data, we notify you by e-mail without undue delay and provide the information required by Article 33(3) GDPR as soon as it is available. [to be verified: committing to a specific deadline (for example 48 hours).]
+- Data protection contact person: Vezér Tamás Dániel, support@ventureco.app.
+
+## 10. Deletion and return of data
+
+- You can export the workspace data at any time during the contract.
+- After the workspace is deleted (the contract ends) you can still export the data for 30 days. After that we permanently delete the data, together with the stored files, unless Union or Member State law requires further storage.
+- Data is removed from the daily backups when their 30-day retention period ends; until then backups are used only for restoration.
+- On request we confirm the deletion in writing.
+
+## 11. Audits
+
+We make available to you all information necessary to demonstrate compliance with the Agreement. We demonstrate compliance primarily in writing (questionnaire, description of the technical and organisational measures). If that is not sufficient, we allow an on-site audit by you or by an independent auditor bound by confidentiality, at a time agreed at least 30 days in advance, during working hours, without prejudice to other customers' data and to confidentiality, at most once a year, unless a personal data breach or an authority's procedure justifies it. You bear the cost of the audit, unless it reveals a material breach of the Agreement.
+
+## 12. Liability, term, amendment
+
+The parties are liable under Article 82 GDPR. The Agreement takes effect and ends together with the Terms; section 10 survives termination. We may amend the Agreement under the rules for amending the Terms (at least 30 days' advance notice, by e-mail and in the interface). The Agreement is governed by Hungarian law; section 16 of the Terms applies to disputes.

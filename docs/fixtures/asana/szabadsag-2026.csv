@@ -1,0 +1,83 @@
+﻿Task ID,Created At,Completed At,Last Modified,Name,Section/Column,Assignee,Assignee Email,Start Date,Due Date,Tags,Notes,Projects,Parent task,Blocked By (Dependencies),Blocking (Dependencies),Jóváhagyva,Nap
+"1212988011791330",2026-01-29,,2026-03-25,Felhasználható éves szabadság keret,Théta Hanna,,,,,,,Szabadság kérelem 2026,,,,,21.0
+"1217855763086156",2026-08-26,2026-08-27,2026-08-27,Szabadság,Théta Hanna,Béta Bence,teszt01@example.test,2026-08-24,2026-08-25,,,Szabadság kérelem 2026,,,,,-2.0
+"1217819969691354",2026-08-25,,2026-08-25,Felhasználható éves szabadság keret,Kappa Júlia,,,,,,,Szabadság kérelem 2026,,,,,13.0
+"1217819019235327",2026-08-25,2026-08-25,2026-08-25,Szabadság,Kappa Júlia,Béta Bence,teszt01@example.test,2026-08-17,2026-08-19,,,Szabadság kérelem 2026,,,,Igen,-3.0
+"1212988011791337",2026-01-29,,2026-03-25,Felhasználható éves szabadság keret,Epszilon Eszter,,,,,,,Szabadság kérelem 2026,,,,Igen,26.0
+"1212988011791339",2026-01-29,,2026-01-29,Előző évről áthozott szabadság,Epszilon Eszter,,,,,,,Szabadság kérelem 2026,,,,Igen,
+"1212991294571995",2026-01-29,2026-02-10,2026-02-10,Szabadság kérelem,Epszilon Eszter,Béta Bence,teszt01@example.test,,2026-01-21,,,Szabadság kérelem 2026,,,,Igen,-1.0
+"1212991294571998",2026-01-29,2026-02-10,2026-02-10,Szabadság kérelem,Epszilon Eszter,Béta Bence,teszt01@example.test,,2026-01-23,,,Szabadság kérelem 2026,,,,Igen,-1.0
+"1213451004194477",2026-03-03,2026-03-30,2026-03-30,Szabadság kérelem,Epszilon Eszter,Béta Bence,teszt01@example.test,2026-03-05,2026-03-06,,,Szabadság kérelem 2026,,,,Igen,-2.0
+"1214139268633777",2026-04-20,2026-04-29,2026-04-29,Szabadság kérelem,Epszilon Eszter,Béta Bence,teszt01@example.test,2026-04-21,2026-04-22,,,Szabadság kérelem 2026,,,,Igen,-2.0
+"1218677312858587",2026-09-21,2026-09-28,2026-09-28,Szabadság kérelem,Epszilon Eszter,Béta Bence,teszt01@example.test,2026-09-24,2026-09-25,,,Szabadság kérelem 2026,,,,Igen,-2.0
+"1218677312858589",2026-09-21,,2026-10-02,Szabadság kérelem,Epszilon Eszter,Béta Bence,teszt01@example.test,2026-10-01,2026-10-02,,,Szabadság kérelem 2026,,,,Igen,-2.0
+"1218931437989103",2026-09-28,,2026-10-06,Szabadság kérelem,Epszilon Eszter,Béta Bence,teszt01@example.test,,2026-10-06,,,Szabadság kérelem 2026,,,,Igen,-1.0
+"1212988011791350",2026-01-29,,2026-03-24,Felhasználható éves szabadság keret,Kszí Nóra,,,,,,,Szabadság kérelem 2026,,,,,34.0
+"1213791805181488",2026-03-24,2026-03-30,2026-03-30,Szabadság kérelem,Kszí Nóra,Béta Bence,teszt01@example.test,,2026-03-26,,,Szabadság kérelem 2026,,,,Igen,-1.0
+"1213871805294183",2026-03-29,2026-04-22,2026-04-22,Szabadság kérelem,Kszí Nóra,Béta Bence,teszt01@example.test,2026-03-31,2026-04-02,,,Szabadság kérelem 2026,,,,Igen,-3.0
+"1213791805181493",2026-03-24,2026-04-29,2026-04-29,Szabadság kérelem,Kszí Nóra,Béta Bence,teszt01@example.test,2026-04-07,2026-04-10,,,Szabadság kérelem 2026,,,,Igen,-4.0
+"1213026498286114",2026-01-29,2026-06-01,2026-06-01,Felhasznált éves szabadság keret 01.01 -04.30 között:,Ró Réka,,,,,,,Szabadság kérelem 2026,,,,,0.0
+"1215295625421266",2026-06-01,,2026-06-01,Felhasználható éves szabadságkeret 05.01-től,Ró Réka,,,,,,,Szabadság kérelem 2026,,,,,19.0
+"1213964233124342",2026-04-05,2026-06-01,2026-06-01,Szabadság kérelem,Ró Réka,Béta Bence,teszt01@example.test,2026-05-26,2026-05-29,,,Szabadság kérelem 2026,,,,Igen,-4.0
+"1216444882101272",2026-07-10,2026-08-21,2026-08-21,Szabadság kérelem,Ró Réka,Béta Bence,teszt01@example.test,,2026-08-08,,,Szabadság kérelem 2026,,,,Igen,
+"1216444882101275",2026-07-10,2026-08-21,2026-08-21,Szabadság kérelem,Ró Réka,Béta Bence,teszt01@example.test,2026-08-10,2026-08-14,,,Szabadság kérelem 2026,,,,Igen,
+"1216444882101278",2026-07-10,2026-08-21,2026-08-21,Szabadság kérelem,Ró Réka,Béta Bence,teszt01@example.test,2026-08-17,2026-08-19,,,Szabadság kérelem 2026,,,,Igen,
+"1218669693437556",2026-09-21,,2026-10-04,Szabadság kérelem,Ró Réka,Béta Bence,teszt01@example.test,2026-09-28,2026-09-30,,,Szabadság kérelem 2026,,,,Igen,-3.0
+"1213026513943818",2026-01-29,,2026-03-25,Felhasználható éves szabadság keret,Ióta István,,,,,,,Szabadság kérelem 2026,,,,,28.0
+"1213310161747798",2026-02-17,2026-03-10,2026-10-08,Szabadság,Ióta István,Ióta István,teszt02@example.test,,2026-02-27,,,Szabadság kérelem 2026,,,,Igen,-1.0
+"1214147794591965",2026-04-21,2026-05-27,2026-10-08,Szabadság,Ióta István,Ióta István,teszt02@example.test,,2026-05-13,,,Szabadság kérelem 2026,,,,Igen,-1.0
+"1214959765596050",2026-05-20,2026-05-27,2026-05-27,Szabadság,Ióta István,Béta Bence,teszt01@example.test,2026-05-21,2026-05-22,,,Szabadság kérelem 2026,,,,Igen,-2.0
+"1215118425159140",2026-05-26,2026-06-29,2026-06-29,Szabadság,Ióta István,Béta Bence,teszt01@example.test,2026-06-03,2026-06-04,,,Szabadság kérelem 2026,,,,Igen,-2.0
+"1215160850613963",2026-05-27,2026-07-29,2026-07-29,Szabadság,Ióta István,Béta Bence,teszt01@example.test,2026-07-06,2026-07-10,,,Szabadság kérelem 2026,,,,Igen,-5.0
+"1215160850613967",2026-05-27,2026-07-29,2026-07-29,Szabadság,Ióta István,Béta Bence,teszt01@example.test,2026-07-13,2026-07-17,,,Szabadság kérelem 2026,,,,Igen,-5.0
+"1216945416198921",2026-07-28,2026-09-28,2026-09-28,Szabadság,Ióta István,Béta Bence,teszt01@example.test,2026-08-31,2026-09-04,,,Szabadság kérelem 2026,,,,Igen,-5.0
+"1213026507850023",2026-01-29,2026-06-01,2026-06-01,Felhasznált éves szabadság keret (01.01-04.30 között),Mű László,,,,,,,Szabadság kérelem 2026,,,,,3.0
+"1213309766445467",2026-02-17,2026-03-30,2026-03-30,Szabadság kérelem,Mű László,Béta Bence,teszt01@example.test,,2026-03-18,,,Szabadság kérelem 2026,,,,Igen,-1.0
+"1213808383302496",2026-03-25,2026-04-29,2026-04-29,Szabadság kérelem,Mű László,Béta Bence,teszt01@example.test,2026-04-01,2026-04-02,,,Szabadság kérelem 2026,,,,Igen,-2.0
+"1215295625421244",2026-06-01,,2026-06-01,Felhasználható éves szabadság keret (05.01-től),Mű László,,,,,,,Szabadság kérelem 2026,,,,,20.0
+"1213964417073705",2026-04-07,2026-05-27,2026-05-27,Szabadság kérelem,Mű László,Béta Bence,teszt01@example.test,2026-05-07,2026-05-08,,,Szabadság kérelem 2026,,,,Igen,-2.0
+"1215954551269833",2026-06-23,2026-08-26,2026-08-26,Szabadság kérelem,Mű László,Béta Bence,teszt01@example.test,2026-08-24,2026-08-26,,,Szabadság kérelem 2026,,,,Igen,-3.0
+"1213026513732125",2026-01-29,2026-06-01,2026-06-01,Felhasznált éves szabadságkeret 01.01-04.30 között,Delta Dávid,,,,,,,Szabadság kérelem 2026,,,,,0.0
+"1215295625421261",2026-06-01,,2026-06-01,Felhasználható éves szabadságkeret 05.01-től,Delta Dávid,,,,,,,Szabadság kérelem 2026,,,,,20.0
+"1216517762070491",2026-07-13,2026-07-29,2026-07-29,Szabadság,Delta Dávid,Béta Bence,teszt01@example.test,2026-07-13,2026-07-17,,,Szabadság kérelem 2026,,,,Igen,-5.0
+"1213026507877297",2026-01-29,,2026-03-31,Felhasználható éves szabadság keret,Zéta Ferenc,,,,,,,Szabadság kérelem 2026,,,,,30.0
+"1215295625036262",2026-06-01,2026-06-29,2026-06-29,szabadság,Zéta Ferenc,Béta Bence,teszt01@example.test,2026-06-08,2026-06-12,,,Szabadság kérelem 2026,,,,Igen,-5.0
+"1217228247043112",2026-08-06,2026-08-25,2026-08-25,szabadság,Zéta Ferenc,Béta Bence,teszt01@example.test,2026-08-03,2026-08-08,,,Szabadság kérelem 2026,,,,Igen,-6.0
+"1217228247043117",2026-08-06,2026-08-25,2026-08-25,szabadság,Zéta Ferenc,Béta Bence,teszt01@example.test,2026-08-17,2026-08-19,,,Szabadság kérelem 2026,,,,Igen,-3.0
+"1212988011841699",2026-01-29,,2026-03-31,Felhasználható éves szabadság keret,Éta Gréta,,,,,,,Szabadság kérelem 2026,,,,,30.0
+"1215295625421239",2026-06-01,2026-06-29,2026-06-29,szabadság,Éta Gréta,Béta Bence,teszt01@example.test,2026-06-08,2026-06-12,,,Szabadság kérelem 2026,,,,Igen,-5.0
+"1217228247043100",2026-08-06,2026-08-25,2026-08-25,szabadság,Éta Gréta,Béta Bence,teszt01@example.test,2026-08-03,2026-08-08,,,Szabadság kérelem 2026,,,,Igen,-6.0
+"1217228247043105",2026-08-06,2026-08-25,2026-08-25,szabadság,Éta Gréta,Béta Bence,teszt01@example.test,2026-08-17,2026-08-19,,,Szabadság kérelem 2026,,,,Igen,-3.0
+"1213026516540334",2026-01-29,,2026-03-25,Felhasználható éves szabadság keret,Omikron Olivér,,,,,,,Szabadság kérelem 2026,,,,,28.0
+"1216980290769085",2026-07-29,2026-07-29,2026-08-26,Szabadság,Omikron Olivér,Béta Bence,teszt01@example.test,2026-07-08,2026-07-10,,,Szabadság kérelem 2026,,,,,-3.0
+"1216980290769087",2026-07-29,2026-07-29,2026-07-29,Szabadság,Omikron Olivér,,,2026-07-13,2026-07-17,,,Szabadság kérelem 2026,,,,,-5.0
+"1216980290769089",2026-07-29,2026-07-29,2026-07-29,Szabadság,Omikron Olivér,,,2026-07-20,2026-07-20,,,Szabadság kérelem 2026,,,,,-1.0
+"1217855763086151",2026-08-26,2026-08-26,2026-08-26,Szabadság,Omikron Olivér,,,2026-08-08,2026-08-08,,,Szabadság kérelem 2026,,,,,-1.0
+"1213026516298727",2026-01-29,2026-06-01,2026-06-01,Felhasznált éves szabadság keret 01.01-04.30 között ,Nű Márk,,,,,,,Szabadság kérelem 2026,,,,,8.0
+"1212998656116773",2026-01-29,2026-02-10,2026-02-10,Szabadság kérelem (2026-os keret),Nű Márk,Béta Bence,teszt01@example.test,,2026-01-07,,,Szabadság kérelem 2026,,,,Igen,-1.0
+"1213026516857073",2026-01-29,2026-01-29,2026-01-29,Szabadság kérelem (2026-os keret),Nű Márk,Béta Bence,teszt01@example.test,,2026-01-13,,,Szabadság kérelem 2026,,,,Igen,-1.0
+"1212998656116785",2026-01-29,2026-02-10,2026-02-10,Szabadság kérelem (2026-os keret),Nű Márk,Béta Bence,teszt01@example.test,,2026-01-30,,,Szabadság kérelem 2026,,,,Igen,-1.0
+"1213214640795423",2026-02-10,2026-03-10,2026-03-10,Szabadság kérelem,Nű Márk,Béta Bence,teszt01@example.test,2026-02-18,2026-02-20,,,Szabadság kérelem 2026,,,,Igen,-3.0
+"1213830258498918",2026-03-27,2026-04-29,2026-04-29,Szabadság kérelem,Nű Márk,Béta Bence,teszt01@example.test,2026-04-08,2026-04-09,,,Szabadság kérelem 2026,,,,Igen,-2.0
+"1215295625421256",2026-06-01,,2026-06-01,Felhasználható éves szabadság keret 05.01-től,Nű Márk,,,,,,,Szabadság kérelem 2026,,,,,20.0
+"1213226124118525",2026-02-11,2026-07-29,2026-08-27,Szabadság kérelem,Nű Márk,Béta Bence,teszt01@example.test,2026-07-07,2026-07-17,,,Szabadság kérelem 2026,,,,Igen,-9.0
+"1213226124118523",2026-02-11,2026-08-27,2026-08-27,Szabadság kérelem,Nű Márk,Béta Bence,teszt01@example.test,2026-08-10,2026-08-19,,,Szabadság kérelem 2026,,,,Igen,-8.0
+"1213026516305873",2026-01-29,2026-06-01,2026-06-01,Felhasznált éves szabadságkeret 01.01 - 04.30 között,Gamma Csilla,,,,,,,Szabadság kérelem 2026,,,,,0.0
+"1215295625421253",2026-06-01,,2026-06-01,Felhasználható éves szabadság 05.01-től,Gamma Csilla,,,,,,,Szabadság kérelem 2026,,,,,15.0
+"1217232364114663",2026-08-06,2026-08-26,2026-08-26,Szabadság,Gamma Csilla,Béta Bence,teszt01@example.test,2026-08-10,2026-08-14,,,Szabadság kérelem 2026,,,,Igen,-5.0
+"1217232364114670",2026-08-06,2026-08-26,2026-08-26,Szabadság,Gamma Csilla,Béta Bence,teszt01@example.test,2026-08-17,2026-08-19,,,Szabadság kérelem 2026,,,,Igen,-3.0
+"1213026518068903",2026-01-29,,2026-03-25,Felhasználható éves szabadság keret,Pí Petra,,,,,,,Szabadság kérelem 2026,,,,,30.0
+"1217232364114658",2026-08-06,2026-08-06,2026-08-06,Szabadság,Pí Petra,Béta Bence,teszt01@example.test,2026-07-27,2026-07-31,,,Szabadság kérelem 2026,,,,Igen,-5.0
+"1217855763086145",2026-08-26,2026-08-26,2026-08-26,Szabadság,Pí Petra,,,2026-08-17,2026-08-19,,,Szabadság kérelem 2026,,,,Igen,-3.0
+"1213026513988388",2026-01-29,,2026-03-25,Felhasználható éves szabadság keret,Üpszilon Vera,,,,,,,Szabadság kérelem 2026,,,,,30.0
+"1215295625421278",2026-06-01,2026-06-01,2026-06-01, szabadság,Üpszilon Vera,,,2026-05-13,2026-05-15,,,Szabadság kérelem 2026,,,,Igen,-3.0
+"1215295625421281",2026-06-01,2026-06-01,2026-06-01,szabadság,Üpszilon Vera,,,2026-05-18,2026-05-22,,,Szabadság kérelem 2026,,,,Igen,-5.0
+"1215295625421284",2026-06-01,2026-06-01,2026-06-01,szabadság,Üpszilon Vera,,,2026-05-26,2026-05-29,,,Szabadság kérelem 2026,,,,Igen,-4.0
+"1213026521096842",2026-01-29,2026-06-01,2026-06-01,Felhasznált éves szabadság keret (01.01-04.30 között),Béta Bence,,,,,,,Szabadság kérelem 2026,,,,,0.0
+"1215178201116531",2026-05-27,,2026-06-01,Felhasználható éves szabadság keret 05.01-től,Béta Bence,,,,,,,Szabadság kérelem 2026,,,,,15.0
+"1217855763086140",2026-08-26,2026-08-26,2026-08-26,Szabadság,Béta Bence,Béta Bence,teszt01@example.test,2026-08-17,2026-08-19,,,Szabadság kérelem 2026,,,,Igen,-3.0
+"1215295625421275",2026-06-01,,2026-06-01,Felahasználható éves szabadságkeret (05.01-től),Alfa Anna,,,,,,,Szabadság kérelem 2026,,,,,19.0
+"1217232364114651",2026-08-06,2026-08-06,2026-08-06,Szabadság,Alfa Anna,Béta Bence,teszt01@example.test,2026-07-27,2026-07-31,,,Szabadság kérelem 2026,,,,Igen,-5.0
+"1215295625421295",2026-06-01,,2026-06-01,Felhasználható szabadság 05.01-től,Szigma Sára,,,,,,,Szabadság kérelem 2026,,,,,15.0
+"1216980338310066",2026-07-29,2026-08-06,2026-08-25,Szabadság -,Szigma Sára,Tau Tibor,teszt03@example.test,2026-07-27,2026-07-31,,,Szabadság kérelem 2026,,,,Igen,-5.0
+"1217818913117290",2026-08-25,2026-08-25,2026-08-25,Szabadság,Szigma Sára,Tau Tibor,teszt03@example.test,2026-08-03,2026-08-07,,,Szabadság kérelem 2026,,,,Igen,-5.0
