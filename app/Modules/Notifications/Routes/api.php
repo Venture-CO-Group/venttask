@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Notifications\Http\Controllers\InboxController;
+use App\Modules\Notifications\Http\Controllers\InternalFeedController;
 use Illuminate\Support\Facades\Route;
 
 // My own, across my workspaces (personal scope): the Inbox and my settings.
@@ -27,3 +28,9 @@ Route::prefix('/api/v1/w/{slug}')
         Route::put('/projects/{project}/mute', [InboxController::class, 'mute'])->name('projects.mute');
         Route::delete('/projects/{project}/mute', [InboxController::class, 'mute'])->name('projects.unmute');
     });
+
+// spec 17 internal API, for ventHub (M5.7): a ventSSO service token with venttask.internal.read.
+Route::get('/api/internal/v1/users/{sub}/notifications', InternalFeedController::class)
+    ->where('sub', '[A-Za-z0-9-]{1,64}')
+    ->middleware(['throttle:600,1', 'service.token:venttask.internal.read'])
+    ->name('internal.users.notifications');

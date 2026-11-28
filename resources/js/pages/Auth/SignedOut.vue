@@ -7,6 +7,7 @@ import { useI18n } from '@/i18n'
  * After signing out (M5.6 security S1): ventSSO has ended its session too and sent the browser
  * here. Nothing signs in by itself — on a shared device the next person starts signed out.
  */
+defineProps<{ cookieSettings?: boolean }>()
 const { t } = useI18n()
 const signIn = () => window.location.assign('/auth/redirect')
 </script>
@@ -20,6 +21,8 @@ const signIn = () => window.location.assign('/auth/redirect')
       <p class="body">{{ t('auth.signedOut.body') }}</p>
       <VtButton icon="key" @click="signIn">{{ t('auth.signedOut.signIn') }}</VtButton>
     </section>
+    <!-- M5.7: ventCookie opens its own preferences from this link (data-vc-open). -->
+    <a v-if="cookieSettings" href="#" class="cookies" data-vc-open>{{ t('legal.cookieSettings') }}</a>
   </main>
 </template>
 
@@ -27,6 +30,8 @@ const signIn = () => window.location.assign('/auth/redirect')
 .out {
   display: grid;
   place-items: center;
+  align-content: center;
+  gap: var(--vt-space-4);
   min-height: 100vh;
   padding: var(--vt-space-6) var(--vt-space-4);
   background: var(--vt-bg-base);
@@ -51,6 +56,10 @@ const signIn = () => window.location.assign('/auth/redirect')
 }
 .body {
   margin: 0;
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-body-s);
+}
+.cookies {
   color: var(--vt-text-secondary);
   font: var(--vt-type-body-s);
 }

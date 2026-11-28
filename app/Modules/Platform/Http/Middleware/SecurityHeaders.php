@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Platform\Http\Middleware;
 
+use App\Modules\Platform\Application\Support\VentCookie;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Vite;
@@ -50,15 +51,17 @@ final class SecurityHeaders
         $files = self::origin((string) config('venttask.files.s3.public_endpoint'));
         $sso = self::origin((string) config('services.ventsso.base_url'));
         $socket = ($request->isSecure() ? 'wss://' : 'ws://').$request->getHttpHost();
+        // M5.7: ventCookie's loader and its API, on the public pages only.
+        $consent = VentCookie::on($request) ? VentCookie::origin() : '';
 
         return implode('; ', [
             "default-src 'self'",
-            "script-src 'self'",
+            trim("script-src 'self' {$consent}"),
             "style-src 'self' 'unsafe-inline'",
             "font-src 'self'",
             trim("img-src 'self' data: blob: {$files}"),
             trim("media-src 'self' blob: {$files}"),
-            trim("connect-src 'self' {$socket} {$files}"),
+            trim(preg_replace('/\s+/', ' ', "connect-src 'self' {$socket} {$files} {$consent}") ?? ''),
             "worker-src 'self'",
             "manifest-src 'self'",
             "object-src 'none'",

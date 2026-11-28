@@ -13,16 +13,19 @@ use App\Modules\Platform\Console\RekeyPositionsCommand;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Platform\Domain\Contracts\Outbox;
 use App\Modules\Platform\Domain\Contracts\ProcessedEvents;
+use App\Modules\Platform\Domain\Contracts\ServiceTokens;
 use App\Modules\Platform\Domain\Contracts\Signatures;
 use App\Modules\Platform\Domain\Contracts\UndoTokens;
 use App\Modules\Platform\Domain\Events\OutboxRecorded;
 use App\Modules\Platform\Domain\RequestId;
 use App\Modules\Platform\Http\Middleware\Idempotent;
+use App\Modules\Platform\Http\Middleware\RequireServiceToken;
 use App\Modules\Platform\Infrastructure\CryptoCoreSignatures;
 use App\Modules\Platform\Infrastructure\DatabaseAuditLog;
 use App\Modules\Platform\Infrastructure\DatabaseOutbox;
 use App\Modules\Platform\Infrastructure\DatabaseProcessedEvents;
 use App\Modules\Platform\Infrastructure\DatabaseUndoTokens;
+use App\Modules\Platform\Infrastructure\NullServiceTokens;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
@@ -31,6 +34,8 @@ class PlatformServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // spec 17 internal API: ventSSO service tokens of other Venture services (Null until ventHub, H36).
+        $this->app->singleton(ServiceTokens::class, NullServiceTokens::class);
         // Signature checks through @venture/crypto-core (ADR-0015 superseded: no raw libsodium).
         $this->app->singleton(Signatures::class, fn (): Signatures => CryptoCoreSignatures::fromConfig());
         $this->app->scoped(RequestId::class);
@@ -49,6 +54,7 @@ class PlatformServiceProvider extends ServiceProvider
             Event::listen(OutboxRecorded::class, fn () => DrainOutboxSoon::dispatch());
         }
         $this->app['router']->aliasMiddleware('idempotent', Idempotent::class);
+        $this->app['router']->aliasMiddleware('service.token', RequireServiceToken::class);
 
         if ($this->app->runningInConsole()) {
             $this->commands([DrainOutboxCommand::class, PruneCommand::class, RekeyPositionsCommand::class]);
