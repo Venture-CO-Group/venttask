@@ -14,7 +14,7 @@ Figma 118:7908–118:9968 · `docs/venttask-fejlesztesi-terv.md` 10. fejezet.
 
 | # | Csomag | Prompt | Gate | Állapot |
 |---|---|---|---|---|
-| M4.1 | Importer-interfész, AsanaFileImporter (CSV + JSON), GenericCsv; detect (formátum, kódolás, elválasztó) | `docs/venttask-fejlesztesi-terv.md` 10. fejezet | venture-reviewer | ☐ |
+| M4.1 | Importer-interfész, AsanaFileImporter (CSV + JSON), GenericCsv; detect (formátum, kódolás, elválasztó) | `docs/venttask-fejlesztesi-terv.md` 10. fejezet | venture-reviewer | ✅ kész (2026-11-28); Asana JSON (beágyazott altaskok, típusos mezők, több projekt, függőség), Asana CSV (fa a „Parent task”-ból, mezőtípus becslése), általános CSV oszlop-választással; UTF-8 / BOM / Windows-1250, `,` `;` tab `|`; egy importban legfeljebb 50 fájl presigned feltöltéssel, felismerés és 20 soros előnézet; varázsló 1–2. lépés, piszkozat saját címen, elvetés megerősítéssel; a valódi exporton tesztelve; Playwright öt nyelven. A Figma tokenes kártyája az M4.3-mal jön; fájlméret-korlát 50 MB (a Figma 100 MB-ot ír) |
 | M4.2 | Ember- és mező-megfeleltetés, opciók, futás, jelentés, visszavonás | 10. fejezet | venture-reviewer | ☐ |
 | M4.3 | AsanaApiImporter (kommentek, csatolmányok, követők, függőségek), token-kezelés | 10. fejezet | venture-security | ☐ |
 | M4.4 | Export: projekt CSV/JSON, workspace-archívum | 10. fejezet | venture-reviewer | ☐ |

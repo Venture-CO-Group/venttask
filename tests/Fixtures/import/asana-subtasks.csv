@@ -1,0 +1,4 @@
+Task ID,Created At,Completed At,Last Modified,Name,Section/Column,Assignee,Assignee Email,Start Date,Due Date,Tags,Notes,Projects,Parent task,Blocked By (Dependencies),Blocking (Dependencies),Stage
+1,2026-01-01,,2026-01-01,Parent,To do,Anna Alfa,anna@example.test,,2026-02-01,"copy,urgent",Hi,"Launch,Marketing",,,,Plan
+2,2026-01-01,2026-01-03,2026-01-03,Child,To do,,,,,,,Launch,Parent,,,Build
+3,2026-01-01,,2026-01-01,Grandchild,To do,,,,,,,Launch,Child,1,,Plan

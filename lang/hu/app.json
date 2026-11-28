@@ -1050,5 +1050,125 @@
       "emptyText": "{count, plural, one {# elem véglegesen törlődik.} other {# elem véglegesen törlődik.}} Ez nem vonható vissza.",
       "empty": "Lomtár ürítése"
     }
+  },
+  "import": {
+    "title": "Import",
+    "eyebrow": "Import az Asanából · {workspace}",
+    "loadFailed": "Az importot nem sikerült betölteni.",
+    "discard": "Import elvetése",
+    "discarded": "Az import elvetve",
+    "discardFailed": "Az importot nem sikerült elvetni.",
+    "back": "Vissza",
+    "steps": {
+      "label": "Az import lépései",
+      "source": "Forrás",
+      "detect": "Felismerés",
+      "map": "Megfeleltetés",
+      "options": "Beállítások",
+      "run": "Import",
+      "report": "Jelentés",
+      "complete": "kész",
+      "current": "jelenlegi lépés",
+      "upcoming": "még nem kezdődött el"
+    },
+    "source": {
+      "title": "Hozd át az Asana-projektjeidet",
+      "subtitle": "Minden csomagban ingyenes. Bármikor újrafuttathatod — az újraimport frissíti a taskokat, nem duplikálja őket.",
+      "files": "Exportfájlok feltöltése",
+      "quickest": "A leggyorsabb",
+      "howTo": "Az Asanában: projektmenü → Export/Print → JSON (a legjobb) vagy CSV. Projektenként egy fájl.",
+      "drop": "Húzd ide a .json vagy .csv fájlokat, vagy válaszd ki őket",
+      "limits": "Legfeljebb {files} fájl · fájlonként {mb} MB",
+      "list": "Az import fájljai",
+      "uploading": "Feltöltés és ellenőrzés…",
+      "holds": "{kind} · {tasks} task · {subtasks} altask",
+      "rows": "{kind} · {rows} sor",
+      "remove": "{name} eltávolítása",
+      "removeFailed": "A fájlt nem sikerült eltávolítani.",
+      "uploadFailed": "{name} feltöltése nem sikerült.",
+      "tooMany": "Egy importban legfeljebb {max} fájl lehet.",
+      "brings": "Áthozza: taskok, altaskok, szekciók, felelősök, dátumok, címkék, egyedi mezők. A fájlokban nincs benne: kommentek és csatolmányok.",
+      "otherSources": "Bármilyen más CSV is jó — te mondod meg, melyik oszlop mi.",
+      "continue": "Tovább {count} fájllal"
+    },
+    "status": {
+      "uploading": "Feltöltés",
+      "ready": "Kész",
+      "unreadable": "Nem támogatott",
+      "refused": "Nem támogatott"
+    },
+    "errors": {
+      "import_unreadable": "Se nem Asana-export, se nem olvasható CSV",
+      "import_empty": "Ebben a fájlban nincs task",
+      "import_too_large": "Nagyobb 50 MB-nál",
+      "import_too_many_files": "Túl sok fájl egy importban",
+      "import_upload_failed": "A feltöltés nem fejeződött be"
+    },
+    "format": {
+      "asana_json": "Asana JSON",
+      "asana_csv": "Asana CSV",
+      "generic_csv": "CSV"
+    },
+    "encoding": {
+      "utf-8": "UTF-8",
+      "utf-8-bom": "UTF-8 (BOM)",
+      "windows-1250": "Windows-1250"
+    },
+    "delimiter": {
+      "comma": "Vessző",
+      "semicolon": "Pontosvessző",
+      "tab": "Tabulátor",
+      "pipe": "Függőleges vonal"
+    },
+    "detect": {
+      "title": "Ezt találtuk",
+      "subtitle": "A megfeleltetés előtt nézd meg, jók-e az oszlopok.",
+      "files": "Fájlok",
+      "format": "Formátum",
+      "encoding": "Kódolás",
+      "delimiter": "Elválasztó",
+      "rows": "Sorok",
+      "subtasks": "Altaskok",
+      "fields": "Egyedi oszlopok",
+      "none": "—",
+      "rowsValue": "{tasks} task · {sections} szekció",
+      "showing": "{total} sorból {shown} látszik.",
+      "csvLacks": "A CSV-ben nincsenek kommentek és csatolmányok.",
+      "totals": "Összesen {files} fájl · {tasks} task · {subtasks} altask",
+      "continue": "Tovább a megfeleltetéshez"
+    },
+    "columns": {
+      "title": "Melyik oszlop mi",
+      "subtitle": "Az itt nem választott oszlopokból egyedi mező lesz.",
+      "none": "Nincs a fájlban",
+      "failed": "Az oszlopot nem sikerült módosítani.",
+      "needTitle": "Válaszd ki az oszlopot, amelyben a taskok neve van.",
+      "roles": {
+        "title": "Task neve",
+        "notes": "Leírás",
+        "section": "Szekció",
+        "assignee": "Felelős",
+        "assignee_email": "Felelős e-mail-címe",
+        "start_on": "Kezdő dátum",
+        "due_on": "Határidő",
+        "completed_at": "Kész",
+        "tags": "Címkék",
+        "parent": "Szülő task"
+      }
+    },
+    "confirmDiscard": {
+      "title": "Elveted ezt az importot?",
+      "body": "A feltöltött fájlok és az import beállításai törlődnek. Még semmi nem lett importálva, így egyetlen task sem változik.",
+      "cancel": "Megtartom",
+      "confirm": "Elvetés"
+    },
+    "preview": {
+      "name": "Név",
+      "section": "Szekció",
+      "assignee": "Felelős",
+      "due_on": "Határidő",
+      "completed": "Kész",
+      "done": "Kész"
+    }
   }
 }

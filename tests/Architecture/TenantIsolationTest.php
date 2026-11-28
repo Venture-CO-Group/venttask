@@ -114,6 +114,11 @@ beforeEach(function () {
         DB::table('task_field_values')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'task_id' => $task, 'field_id' => $field, 'option_id' => $option, 'created_at' => now(), 'updated_at' => now()]);
         // M3.1: invitations and the invite link.
         DB::table('invitations')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'email' => 'probe@example.test', 'role' => 'member', 'invited_by' => $this->other, 'expires_at' => now()->addDays(7), 'created_at' => now(), 'updated_at' => now()]);
+        $run = (string) Str::ulid();
+        DB::table('import_runs')->insert(['id' => $run, 'workspace_id' => $this->b['id'], 'created_by' => $this->other, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('import_sources')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'run_id' => $run, 'position' => 0, 'file_name' => 'probe.csv', 'file_key' => 'probe', 'file_bytes' => 1, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('external_refs')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'source' => 'asana', 'entity_type' => 'task', 'external_id' => 'probe', 'entity_id' => $task, 'run_id' => $run, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('import_items')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'run_id' => $run, 'entity_type' => 'task', 'entity_id' => $task, 'action' => 'created', 'created_at' => now()]);
         DB::table('invite_links')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'token_hash' => hash('sha256', 'probe'.Str::random(8)), 'token_encrypted' => 'x', 'created_by' => $this->other, 'created_at' => now()]);
         app(UpdateTask::class)->handle(app(WorkspaceContext::class), (string) $task, (int) DB::table('tasks')->where('id', $task)->value('version'), ['title' => 'Renamed']);
     });
