@@ -20,6 +20,8 @@ final class StoreProjectRequest extends FormRequest
             'color' => ['sometimes', 'nullable', 'string', 'max:32', 'regex:/^[a-z0-9-]+$/'],
             'icon' => ['sometimes', 'nullable', 'string', 'max:32', 'regex:/^[a-z0-9-]+$/'],
             'template' => ['sometimes', 'nullable', Rule::in(ProjectTemplates::keys())],
+            // spec 12 step 3: three sample tasks that teach ticking off, dragging and quick add.
+            'tutorial' => ['sometimes', 'boolean'],
         ];
     }
 }

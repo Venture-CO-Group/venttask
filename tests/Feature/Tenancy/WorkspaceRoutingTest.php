@@ -190,7 +190,7 @@ describe('workspace routing — M0.3', function () {
         foreach (['One', 'Two', 'Three'] as $name) {
             $response = $this->post('/workspaces', ['name' => $name]);
             $slug = collect($this->getJson('/me/workspaces')->json('workspaces'))->firstWhere('name', $name)['slug'];
-            $response->assertRedirect('/w/'.$slug);
+            $response->assertRedirect('/w/'.$slug.'/welcome'); // spec 12: onboarding steps 2–4
         }
 
         $memberships = Tenancy::directory()->membershipsFor($sub);

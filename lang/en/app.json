@@ -170,6 +170,11 @@
       "client2": "Send the first draft for approval",
       "grant1": "Check the eligibility criteria",
       "grant2": "Prepare the budget"
+    },
+    "tutorial": {
+      "tick": "Tick me off — click the circle on the left",
+      "drag": "Drag me to another column (or open me and choose “Move to”)",
+      "add": "Press Q and add a task of your own"
     }
   },
   "project": {
@@ -1372,5 +1377,100 @@
       "downloadFailed": "The download could not start."
     },
     "loadFailed": "Could not load imports and exports."
+  },
+  "onboarding": {
+    "title": "Welcome to ventTask",
+    "steps": "Step {step} of {total}",
+    "continue": "Continue",
+    "back": "Back",
+    "languages": {
+      "en": "English (EN)",
+      "hu": "Magyar (HU)",
+      "de": "Deutsch (DE)",
+      "ru": "Русский (RU)",
+      "es": "Español (ES)"
+    },
+    "invited": {
+      "title": "You have been invited",
+      "subtitle": "Someone is waiting for you in a workspace. Join it — or create your own below.",
+      "by": "Invited by {name}",
+      "open": "Open invitation"
+    },
+    "create": {
+      "title": "Name your workspace",
+      "ownTitle": "Or create your own workspace",
+      "subtitle": "Usually your company or team. You can create or join more workspaces later.",
+      "placeholder": "e.g. Venture Co Group",
+      "language": "Workspace language",
+      "haveLink": "Have an invite link instead?",
+      "pasteLink": "Paste the invite link",
+      "openLink": "Open",
+      "badLink": "This is not a ventTask invite link.",
+      "continue": "Continue"
+    },
+    "start": {
+      "title": "How do you want to start?",
+      "toImport": "Continue to import",
+      "fresh": {
+        "title": "Start fresh",
+        "body": "An empty workspace and a first project from a template."
+      },
+      "asana": {
+        "title": "Move from Asana",
+        "body": "Import projects, tasks, comments and files. Takes a few minutes."
+      },
+      "other": {
+        "title": "Other tool",
+        "body": "Any CSV now. Trello and monday.com are coming."
+      }
+    },
+    "project": {
+      "title": "Create your first project",
+      "subtitle": "Three sample tasks will show you the ropes — tick them off as you go.",
+      "template": "Template",
+      "templates": {
+        "kanban": "Kanban",
+        "weekly": "Weekly plan",
+        "client": "Client project",
+        "grant": "Grant",
+        "blank": "Blank"
+      },
+      "name": "Project name",
+      "defaultName": {
+        "kanban": "Website relaunch",
+        "weekly": "This week",
+        "client": "Client project",
+        "grant": "Grant application",
+        "blank": "My first project"
+      },
+      "preview": {
+        "kanban": "To do|In progress|Done",
+        "weekly": "Monday|Wednesday|Friday",
+        "client": "Incoming|Production|Approval",
+        "grant": "Preparation|Submission|Settlement"
+      },
+      "create": "Create project",
+      "failed": "The project could not be created."
+    },
+    "team": {
+      "title": "Invite your team",
+      "subtitle": "Tasks are better with people in them. You can skip this and do it later from Members.",
+      "placeholder": "name@company.com",
+      "email": "E-mail address {n}",
+      "role": "Role of person {n}",
+      "share": "Or share an invite link",
+      "copy": "Copy link",
+      "copied": "Invite link copied",
+      "linkFailed": "The invite link could not be made.",
+      "skip": "Skip for now",
+      "send": "Send invites and finish",
+      "sent": "Invitations sent",
+      "failed": "The invitations could not be sent."
+    },
+    "reminder": {
+      "text": "You are alone here — tasks are better with people in them.",
+      "invite": "Invite your team",
+      "dismiss": "Hide"
+    }
   }
 }

@@ -15,7 +15,7 @@ Ha egy feladat ezekbe nyúlna, állj meg és kérdezz.
 
 | # | Csomag | Figma | Gate | Állapot |
 |---|---|---|---|---|
-| M5.3 | Onboarding: négy lépés, meghívott-ág, sablon + tanító taskok | 119:8795–119:9133, 115:5199 | venture-reviewer | ☐ |
+| M5.3 | Onboarding: négy lépés, meghívott-ág, sablon + tanító taskok | 119:8795–119:9133, 115:5199 | venture-reviewer | ✅ kész (2026-11-28); 1. munkaterület neve és nyelve (a függő meghívó elöl, „meghívó-linkem van” beillesztés); 2. honnan indulsz (üres lap / Asana → import / más eszköz → import); 3. első projekt sablonból három tanító taskkal (kipipálás, áthelyezés, gyors felvétel) a létrehozó nyelvén; 4. csapat meghívása (kihagyható, meghívó-link másolás); a Saját napom emlékeztet, amíg egyedül vagy (eszközönként elrejthető); Playwright öt nyelven. A Figma URL-mezője (saját slug) és a csapatméret nincs a specben: nem épült meg |
 | M5.4 | Mobil és PWA: fülsáv, lapok, húzás hosszú nyomásra, telepíthető | 122:11405–122:12114 | venture-reviewer | ☐ |
 | M5.5 | Állapot- és hibaoldalak: 404-ek, privát projekt, lejárt munkamenet, új verzió, skeleton | 121:9510–121:10592 | venture-reviewer | ☐ |
 | M5.6 | A11y (WCAG AA), teljesítmény-budgetek CI-ban, teljes biztonsági kör, mentés + heti visszaállítás-teszt | — | venture-security | ☐ |

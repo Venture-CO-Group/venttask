@@ -170,6 +170,11 @@
       "client2": "Ersten Entwurf zur Freigabe senden",
       "grant1": "Förderkriterien prüfen",
       "grant2": "Budget vorbereiten"
+    },
+    "tutorial": {
+      "tick": "Hake mich ab — klicke auf den Kreis links",
+      "drag": "Zieh mich in eine andere Spalte (oder öffne mich und wähle „Verschieben nach“)",
+      "add": "Drück Q und lege eine eigene Aufgabe an"
     }
   },
   "project": {
@@ -1372,5 +1377,100 @@
       "downloadFailed": "Der Download konnte nicht starten."
     },
     "loadFailed": "Importe und Exporte konnten nicht geladen werden."
+  },
+  "onboarding": {
+    "title": "Willkommen bei ventTask",
+    "steps": "Schritt {step} von {total}",
+    "continue": "Weiter",
+    "back": "Zurück",
+    "languages": {
+      "en": "English (EN)",
+      "hu": "Magyar (HU)",
+      "de": "Deutsch (DE)",
+      "ru": "Русский (RU)",
+      "es": "Español (ES)"
+    },
+    "invited": {
+      "title": "Du wurdest eingeladen",
+      "subtitle": "Jemand wartet in einem Workspace auf dich. Tritt bei — oder lege unten deinen eigenen an.",
+      "by": "Eingeladen von {name}",
+      "open": "Einladung öffnen"
+    },
+    "create": {
+      "title": "Benenne deinen Workspace",
+      "ownTitle": "Oder lege deinen eigenen Workspace an",
+      "subtitle": "Meist deine Firma oder dein Team. Weitere Workspaces kannst du später anlegen oder ihnen beitreten.",
+      "placeholder": "z. B. Venture Co Group",
+      "language": "Sprache des Workspace",
+      "haveLink": "Hast du stattdessen einen Einladungslink?",
+      "pasteLink": "Einladungslink einfügen",
+      "openLink": "Öffnen",
+      "badLink": "Das ist kein ventTask-Einladungslink.",
+      "continue": "Weiter"
+    },
+    "start": {
+      "title": "Wie möchtest du starten?",
+      "toImport": "Weiter zum Import",
+      "fresh": {
+        "title": "Neu beginnen",
+        "body": "Ein leerer Workspace und ein erstes Projekt aus einer Vorlage."
+      },
+      "asana": {
+        "title": "Von Asana umziehen",
+        "body": "Projekte, Aufgaben, Kommentare und Dateien übernehmen. Dauert ein paar Minuten."
+      },
+      "other": {
+        "title": "Anderes Tool",
+        "body": "Jetzt jede CSV. Trello und monday.com folgen."
+      }
+    },
+    "project": {
+      "title": "Lege dein erstes Projekt an",
+      "subtitle": "Drei Beispielaufgaben zeigen dir, wie es geht — hak sie unterwegs ab.",
+      "template": "Vorlage",
+      "templates": {
+        "kanban": "Kanban",
+        "weekly": "Wochenplan",
+        "client": "Kundenprojekt",
+        "grant": "Förderantrag",
+        "blank": "Leer"
+      },
+      "name": "Projektname",
+      "defaultName": {
+        "kanban": "Website-Relaunch",
+        "weekly": "Diese Woche",
+        "client": "Kundenprojekt",
+        "grant": "Förderantrag",
+        "blank": "Mein erstes Projekt"
+      },
+      "preview": {
+        "kanban": "Zu erledigen|In Arbeit|Erledigt",
+        "weekly": "Montag|Mittwoch|Freitag",
+        "client": "Eingang|Produktion|Freigabe",
+        "grant": "Vorbereitung|Einreichung|Abrechnung"
+      },
+      "create": "Projekt anlegen",
+      "failed": "Das Projekt konnte nicht angelegt werden."
+    },
+    "team": {
+      "title": "Lade dein Team ein",
+      "subtitle": "Aufgaben sind mit Menschen besser. Du kannst das überspringen und später unter Mitglieder nachholen.",
+      "placeholder": "name@firma.de",
+      "email": "E-Mail-Adresse {n}",
+      "role": "Rolle von Person {n}",
+      "share": "Oder teile einen Einladungslink",
+      "copy": "Link kopieren",
+      "copied": "Einladungslink kopiert",
+      "linkFailed": "Der Einladungslink konnte nicht erstellt werden.",
+      "skip": "Jetzt überspringen",
+      "send": "Einladungen senden und abschließen",
+      "sent": "Einladungen gesendet",
+      "failed": "Die Einladungen konnten nicht gesendet werden."
+    },
+    "reminder": {
+      "text": "Du bist hier allein — Aufgaben sind mit Menschen besser.",
+      "invite": "Team einladen",
+      "dismiss": "Ausblenden"
+    }
   }
 }

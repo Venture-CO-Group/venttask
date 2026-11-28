@@ -68,6 +68,10 @@ export async function newProject(page: Page, slug: string, name = unique('Projec
 }
 
 /** Moves the projects a flow made to the trash, so the reused workspaces stay small (afterEach). */
+/** A project the flow made through the UI (onboarding): cleaned up too. */
+export function trackProject(slug: string, id: string) {
+  made.push({ slug, id })
+}
 export async function cleanUp(page: Page) {
   while (madeTasks.length > 0) {
     const { slug, id } = madeTasks.pop()!

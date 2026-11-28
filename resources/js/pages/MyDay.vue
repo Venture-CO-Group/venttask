@@ -23,7 +23,23 @@ import type { ShellProps, WorkspaceItem } from '@/shell'
  * Overdue, Today (with what I finished today), Next 7 days, Later. "Do today" plans a task for
  * today without touching its due date; Today keeps my own order (drag, or ⌘↑↓).
  */
-const props = defineProps<{ workspace: WorkspaceItem }>()
+const props = defineProps<{ workspace: WorkspaceItem; alone?: boolean }>()
+// spec 12 step 4: while one is alone in the workspace, a quiet reminder to invite the team (hidden per device).
+const reminderKey = computed(() => `venttask.invite-reminder.${props.workspace.id}`)
+const reminderHidden = ref(false)
+try {
+  reminderHidden.value = window.localStorage.getItem(reminderKey.value) === '1'
+} catch {
+  reminderHidden.value = false
+}
+function hideReminder() {
+  reminderHidden.value = true
+  try {
+    window.localStorage.setItem(reminderKey.value, '1')
+  } catch {
+    // storage unavailable: hidden for this visit only
+  }
+}
 const { t, locale: displayLocale } = useI18n()
 const { toast } = useToast()
 const undo = useUndo()
@@ -251,6 +267,12 @@ const panelApi = computed(() => projectApi(openSlug.value))
 <template>
   <Head :title="t('nav.myDay')" />
   <AppShell :workspace="workspace" :title="t('nav.myDay')" active="myDay" :quick-add="() => quick?.focus()">
+    <p v-if="alone && !reminderHidden && (workspace.role === 'owner' || workspace.role === 'admin')" class="day__alone" role="note">
+      <VtIcon name="users" :size="16" />
+      <span>{{ t('onboarding.reminder.text') }}</span>
+      <a :href="`/w/${workspace.slug}/settings/members`" class="day__alone-link">{{ t('onboarding.reminder.invite') }}</a>
+      <button type="button" class="day__alone-x" :aria-label="t('onboarding.reminder.dismiss')" @click="hideReminder"><VtIcon name="x" :size="14" /></button>
+    </p>
     <header class="day__head">
       <div class="day__intro">
         <p class="day__date">{{ dateLine }}<template v-if="many"> · {{ scopeName }}</template></p>
@@ -337,6 +359,32 @@ const panelApi = computed(() => projectApi(openSlug.value))
 </template>
 
 <style scoped>
+.day__alone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--vt-space-2);
+  margin: 0 0 var(--vt-space-4);
+  padding: var(--vt-space-2) var(--vt-space-3);
+  border: 1px solid var(--vt-border-subtle);
+  border-radius: var(--vt-radius-md);
+  color: var(--vt-text-tertiary);
+  font: var(--vt-type-body-s);
+}
+.day__alone-link {
+  color: var(--vt-accent);
+  text-decoration: none;
+}
+.day__alone-x {
+  display: inline-grid;
+  place-items: center;
+  margin-inline-start: auto;
+  padding: var(--vt-space-1);
+  border: 0;
+  background: none;
+  color: var(--vt-text-tertiary);
+  cursor: pointer;
+}
 .day__head {
   display: flex;
   align-items: flex-end;

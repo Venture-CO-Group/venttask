@@ -12,14 +12,14 @@ use App\Modules\Tenancy\Http\Controllers\WorkspaceMembersController;
 use App\Modules\Tenancy\Http\Middleware\ScopeToMyWorkspaces;
 use App\Modules\Tenancy\Http\Middleware\ScopeToWorkspace;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
 Route::middleware(['web', 'auth'])->group(function (): void {
     // Personal, cross-workspace context.
     Route::middleware(ScopeToMyWorkspaces::class)->group(function (): void {
         Route::get('/', HomeController::class)->name('home');
         Route::get('/me/workspaces', MyWorkspacesController::class)->name('me.workspaces');
-        Route::get('/workspaces/new', fn () => Inertia::render('Workspace/Create'))->name('workspaces.create');
+        // spec 12 step 1; someone with a pending invitation sees it first ("I was invited" is the default).
+        Route::get('/workspaces/new', [InvitationPageController::class, 'createPage'])->name('workspaces.create');
         // spec 5.4: the invitee's side (not a member yet) — only what is addressed to them.
         Route::get('/invite/{token}', [InvitationPageController::class, 'byToken'])->where('token', '[A-Za-z0-9]{48}')->name('invitations.token');
         Route::get('/invitations/{invitation}', [InvitationPageController::class, 'byId'])->where('invitation', '[0-9A-HJKMNP-TV-Z]{26}')->name('invitations.page');
@@ -41,6 +41,7 @@ Route::middleware(['web', 'auth'])->group(function (): void {
         ->middleware(ScopeToWorkspace::class)
         ->group(function (): void {
             Route::get('/', WorkspaceHomeController::class)->name('workspace.home');
+            Route::get('/welcome', [WorkspaceHomeController::class, 'welcome'])->name('workspace.welcome');
             Route::get('/settings/members', [InvitationPageController::class, 'members'])->name('members.page');
         });
 
