@@ -1,0 +1,4893 @@
+{
+  "data" : [ {
+    "gid" : "1212988011791330",
+    "actual_time_minutes" : null,
+    "assignee" : null,
+    "assignee_status" : "upcoming",
+    "completed" : false,
+    "completed_at" : null,
+    "created_at" : "2026-01-29T11:55:54.592Z",
+    "due_at" : null,
+    "due_on" : null,
+    "followers" : [ {
+      "gid" : "9000000000000000",
+      "name" : "Epszilon Eszter",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1212988011791329",
+        "name" : "Théta Hanna",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-03-25T09:38:50.754Z",
+    "name" : "Felhasználható éves szabadság keret",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1212988011791330",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1217855763086156",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-08-27T09:18:59.480Z",
+    "created_at" : "2026-08-26T09:08:56.182Z",
+    "due_at" : null,
+    "due_on" : "2026-08-25",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1212988011791329",
+        "name" : "Théta Hanna",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-08-27T09:19:05.619Z",
+    "name" : "Szabadság",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1217855763086156",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-08-24",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1217819969691354",
+    "actual_time_minutes" : null,
+    "assignee" : null,
+    "assignee_status" : "upcoming",
+    "completed" : false,
+    "completed_at" : null,
+    "created_at" : "2026-08-25T10:22:05.236Z",
+    "due_at" : null,
+    "due_on" : null,
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1217819019235324",
+        "name" : "Kappa Júlia",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-08-25T10:23:51.221Z",
+    "name" : "Felhasználható éves szabadság keret",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1217819969691354",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1217819019235327",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-08-25T10:23:02.389Z",
+    "created_at" : "2026-08-25T10:22:34.976Z",
+    "due_at" : null,
+    "due_on" : "2026-08-19",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1217819019235324",
+        "name" : "Kappa Júlia",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-08-25T10:23:02.475Z",
+    "name" : "Szabadság",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1217819019235327",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-08-17",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1212988011791337",
+    "actual_time_minutes" : null,
+    "assignee" : null,
+    "assignee_status" : "upcoming",
+    "completed" : false,
+    "completed_at" : null,
+    "created_at" : "2026-01-29T11:55:55.889Z",
+    "due_at" : null,
+    "due_on" : null,
+    "followers" : [ {
+      "gid" : "9000000000000000",
+      "name" : "Epszilon Eszter",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1212988011791336",
+        "name" : "Epszilon Eszter",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-03-25T09:39:02.617Z",
+    "name" : "Felhasználható éves szabadság keret",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1212988011791337",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1212988011791339",
+    "actual_time_minutes" : null,
+    "assignee" : null,
+    "assignee_status" : "upcoming",
+    "completed" : false,
+    "completed_at" : null,
+    "created_at" : "2026-01-29T11:55:56.239Z",
+    "due_at" : null,
+    "due_on" : null,
+    "followers" : [ {
+      "gid" : "9000000000000000",
+      "name" : "Epszilon Eszter",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1212988011791336",
+        "name" : "Epszilon Eszter",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-01-29T11:56:41.027Z",
+    "name" : "Előző évről áthozott szabadság",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1212988011791339",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1212991294571995",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-02-10T20:10:54.921Z",
+    "created_at" : "2026-01-29T12:03:55.756Z",
+    "due_at" : null,
+    "due_on" : "2026-01-21",
+    "followers" : [ {
+      "gid" : "9000000000000000",
+      "name" : "Epszilon Eszter",
+      "resource_type" : "user"
+    }, {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1212988011791336",
+        "name" : "Epszilon Eszter",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-02-10T20:10:55.019Z",
+    "name" : "Szabadság kérelem",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1212991294571995",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1212991294571998",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-02-10T20:10:55.620Z",
+    "created_at" : "2026-01-29T12:04:18.128Z",
+    "due_at" : null,
+    "due_on" : "2026-01-23",
+    "followers" : [ {
+      "gid" : "9000000000000000",
+      "name" : "Epszilon Eszter",
+      "resource_type" : "user"
+    }, {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1212988011791336",
+        "name" : "Epszilon Eszter",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-02-10T20:10:55.705Z",
+    "name" : "Szabadság kérelem",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1212991294571998",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1213451004194477",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-03-30T08:15:22.947Z",
+    "created_at" : "2026-03-03T09:40:58.485Z",
+    "due_at" : null,
+    "due_on" : "2026-03-06",
+    "followers" : [ {
+      "gid" : "9000000000000000",
+      "name" : "Epszilon Eszter",
+      "resource_type" : "user"
+    }, {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1212988011791336",
+        "name" : "Epszilon Eszter",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-03-30T08:15:23.061Z",
+    "name" : "Szabadság kérelem",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1213451004194477",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-03-05",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1214139268633777",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-04-29T14:24:47.762Z",
+    "created_at" : "2026-04-20T16:12:21.965Z",
+    "due_at" : null,
+    "due_on" : "2026-04-22",
+    "followers" : [ {
+      "gid" : "9000000000000000",
+      "name" : "Epszilon Eszter",
+      "resource_type" : "user"
+    }, {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1212988011791336",
+        "name" : "Epszilon Eszter",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-04-29T14:24:47.877Z",
+    "name" : "Szabadság kérelem",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1214139268633777",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-04-21",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1218677312858587",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-09-28T10:15:23.406Z",
+    "created_at" : "2026-09-21T08:08:59.061Z",
+    "due_at" : null,
+    "due_on" : "2026-09-25",
+    "followers" : [ {
+      "gid" : "9000000000000000",
+      "name" : "Epszilon Eszter",
+      "resource_type" : "user"
+    }, {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1212988011791336",
+        "name" : "Epszilon Eszter",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-09-28T10:15:23.500Z",
+    "name" : "Szabadság kérelem",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1218677312858587",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-09-24",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1218677312858589",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : false,
+    "completed_at" : null,
+    "created_at" : "2026-09-21T08:09:12.948Z",
+    "due_at" : null,
+    "due_on" : "2026-10-02",
+    "followers" : [ {
+      "gid" : "9000000000000000",
+      "name" : "Epszilon Eszter",
+      "resource_type" : "user"
+    }, {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1212988011791336",
+        "name" : "Epszilon Eszter",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-10-01T22:06:56.111Z",
+    "name" : "Szabadság kérelem",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1218677312858589",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-10-01",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1218931437989103",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : false,
+    "completed_at" : null,
+    "created_at" : "2026-09-28T11:16:50.995Z",
+    "due_at" : null,
+    "due_on" : "2026-10-06",
+    "followers" : [ {
+      "gid" : "9000000000000000",
+      "name" : "Epszilon Eszter",
+      "resource_type" : "user"
+    }, {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1212988011791336",
+        "name" : "Epszilon Eszter",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-10-05T22:06:51.302Z",
+    "name" : "Szabadság kérelem",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1218931437989103",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1212988011791350",
+    "actual_time_minutes" : null,
+    "assignee" : null,
+    "assignee_status" : "upcoming",
+    "completed" : false,
+    "completed_at" : null,
+    "created_at" : "2026-01-29T11:55:58.146Z",
+    "due_at" : null,
+    "due_on" : null,
+    "followers" : [ {
+      "gid" : "9000000000000000",
+      "name" : "Epszilon Eszter",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1212988011791347",
+        "name" : "Kszí Nóra",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-03-24T16:00:52.891Z",
+    "name" : "Felhasználható éves szabadság keret",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1212988011791350",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1213791805181488",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-03-30T08:20:34.941Z",
+    "created_at" : "2026-03-24T15:19:11.193Z",
+    "due_at" : null,
+    "due_on" : "2026-03-26",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1212988011791347",
+        "name" : "Kszí Nóra",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-03-30T08:20:35.039Z",
+    "name" : "Szabadság kérelem",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1213791805181488",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1213871805294183",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-04-22T09:55:46.870Z",
+    "created_at" : "2026-03-29T18:55:55.871Z",
+    "due_at" : null,
+    "due_on" : "2026-04-02",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1212988011791347",
+        "name" : "Kszí Nóra",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-04-22T09:55:46.995Z",
+    "name" : "Szabadság kérelem",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1213871805294183",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-03-31",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1213791805181493",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-04-29T14:40:16.551Z",
+    "created_at" : "2026-03-24T15:57:42.164Z",
+    "due_at" : null,
+    "due_on" : "2026-04-10",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1212988011791347",
+        "name" : "Kszí Nóra",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-04-29T14:40:16.649Z",
+    "name" : "Szabadság kérelem",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1213791805181493",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-04-07",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1213026498286114",
+    "actual_time_minutes" : null,
+    "assignee" : null,
+    "assignee_status" : "upcoming",
+    "completed" : true,
+    "completed_at" : "2026-06-01T14:18:55.087Z",
+    "created_at" : "2026-01-29T11:55:59.925Z",
+    "due_at" : null,
+    "due_on" : null,
+    "followers" : [ {
+      "gid" : "9000000000000000",
+      "name" : "Epszilon Eszter",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026498286111",
+        "name" : "Ró Réka",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-06-01T14:18:55.161Z",
+    "name" : "Felhasznált éves szabadság keret 01.01 -04.30 között:",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1213026498286114",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1215295625421266",
+    "actual_time_minutes" : null,
+    "assignee" : null,
+    "assignee_status" : "upcoming",
+    "completed" : false,
+    "completed_at" : null,
+    "created_at" : "2026-06-01T14:09:32.038Z",
+    "due_at" : null,
+    "due_on" : null,
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026498286111",
+        "name" : "Ró Réka",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-06-01T14:10:03.236Z",
+    "name" : "Felhasználható éves szabadságkeret 05.01-től",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1215295625421266",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1213964233124342",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-06-01T14:10:46.757Z",
+    "created_at" : "2026-04-05T12:51:05.548Z",
+    "due_at" : null,
+    "due_on" : "2026-05-29",
+    "followers" : [ {
+      "gid" : "9000000000000001",
+      "name" : "Lambda Kata",
+      "resource_type" : "user"
+    }, {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026498286111",
+        "name" : "Ró Réka",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-06-01T14:10:46.846Z",
+    "name" : "Szabadság kérelem",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1213964233124342",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-05-26",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1216444882101272",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-08-21T12:37:50.887Z",
+    "created_at" : "2026-07-10T07:20:38.369Z",
+    "due_at" : null,
+    "due_on" : "2026-08-08",
+    "followers" : [ {
+      "gid" : "9000000000000001",
+      "name" : "Lambda Kata",
+      "resource_type" : "user"
+    }, {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026498286111",
+        "name" : "Ró Réka",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-08-21T12:37:50.976Z",
+    "name" : "Szabadság kérelem",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1216444882101272",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1216444882101275",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-08-21T12:37:51.683Z",
+    "created_at" : "2026-07-10T07:20:55.024Z",
+    "due_at" : null,
+    "due_on" : "2026-08-14",
+    "followers" : [ {
+      "gid" : "9000000000000001",
+      "name" : "Lambda Kata",
+      "resource_type" : "user"
+    }, {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026498286111",
+        "name" : "Ró Réka",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-08-21T12:37:51.756Z",
+    "name" : "Szabadság kérelem",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1216444882101275",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-08-10",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1216444882101278",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-08-21T12:37:52.706Z",
+    "created_at" : "2026-07-10T07:21:49.697Z",
+    "due_at" : null,
+    "due_on" : "2026-08-19",
+    "followers" : [ {
+      "gid" : "9000000000000001",
+      "name" : "Lambda Kata",
+      "resource_type" : "user"
+    }, {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026498286111",
+        "name" : "Ró Réka",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-08-21T12:37:52.773Z",
+    "name" : "Szabadság kérelem",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1216444882101278",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-08-17",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1218669693437556",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : false,
+    "completed_at" : null,
+    "created_at" : "2026-09-21T08:27:24.140Z",
+    "due_at" : null,
+    "due_on" : "2026-09-30",
+    "followers" : [ {
+      "gid" : "9000000000000001",
+      "name" : "Lambda Kata",
+      "resource_type" : "user"
+    }, {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026498286111",
+        "name" : "Ró Réka",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-10-04T13:52:44.171Z",
+    "name" : "Szabadság kérelem",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1218669693437556",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-09-28",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1213026513943818",
+    "actual_time_minutes" : null,
+    "assignee" : null,
+    "assignee_status" : "upcoming",
+    "completed" : false,
+    "completed_at" : null,
+    "created_at" : "2026-01-29T11:56:11.898Z",
+    "due_at" : null,
+    "due_on" : null,
+    "followers" : [ {
+      "gid" : "9000000000000000",
+      "name" : "Epszilon Eszter",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026508474276",
+        "name" : "Ióta István",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-03-25T09:39:50.569Z",
+    "name" : "Felhasználható éves szabadság keret",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1213026513943818",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1213310161747798",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000004",
+      "name" : "Ióta István",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-03-10T11:17:58.312Z",
+    "created_at" : "2026-02-17T11:00:03.153Z",
+    "due_at" : null,
+    "due_on" : "2026-02-27",
+    "followers" : [ {
+      "gid" : "9000000000000004",
+      "name" : "Ióta István",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026508474276",
+        "name" : "Ióta István",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-10-08T13:07:18.695Z",
+    "name" : "Szabadság",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1213310161747798",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1214147794591965",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000004",
+      "name" : "Ióta István",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-05-27T19:00:28.245Z",
+    "created_at" : "2026-04-21T09:15:26.237Z",
+    "due_at" : null,
+    "due_on" : "2026-05-13",
+    "followers" : [ {
+      "gid" : "9000000000000004",
+      "name" : "Ióta István",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026508474276",
+        "name" : "Ióta István",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-10-08T13:07:17.969Z",
+    "name" : "Szabadság",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1214147794591965",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1214959765596050",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-05-27T19:00:29.093Z",
+    "created_at" : "2026-05-20T07:30:18.805Z",
+    "due_at" : null,
+    "due_on" : "2026-05-22",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    }, {
+      "gid" : "9000000000000004",
+      "name" : "Ióta István",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026508474276",
+        "name" : "Ióta István",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-05-27T19:00:29.175Z",
+    "name" : "Szabadság",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1214959765596050",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-05-21",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1215118425159140",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-06-29T19:51:46.692Z",
+    "created_at" : "2026-05-26T08:12:02.679Z",
+    "due_at" : null,
+    "due_on" : "2026-06-04",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    }, {
+      "gid" : "9000000000000004",
+      "name" : "Ióta István",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026508474276",
+        "name" : "Ióta István",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-06-29T19:51:46.786Z",
+    "name" : "Szabadság",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1215118425159140",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-06-03",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1215160850613963",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-07-29T10:14:56.598Z",
+    "created_at" : "2026-05-27T10:54:03.188Z",
+    "due_at" : null,
+    "due_on" : "2026-07-10",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    }, {
+      "gid" : "9000000000000004",
+      "name" : "Ióta István",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026508474276",
+        "name" : "Ióta István",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-07-29T10:14:56.678Z",
+    "name" : "Szabadság",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1215160850613963",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-07-06",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1215160850613967",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-07-29T10:14:57.440Z",
+    "created_at" : "2026-05-27T10:54:35.630Z",
+    "due_at" : null,
+    "due_on" : "2026-07-17",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    }, {
+      "gid" : "9000000000000004",
+      "name" : "Ióta István",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026508474276",
+        "name" : "Ióta István",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-07-29T10:14:57.546Z",
+    "name" : "Szabadság",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1215160850613967",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-07-13",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1216945416198921",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-09-28T10:12:53.412Z",
+    "created_at" : "2026-07-28T10:43:53.132Z",
+    "due_at" : null,
+    "due_on" : "2026-09-04",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    }, {
+      "gid" : "9000000000000004",
+      "name" : "Ióta István",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026508474276",
+        "name" : "Ióta István",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-09-28T10:12:53.503Z",
+    "name" : "Szabadság",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1216945416198921",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-08-31",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1213026507850023",
+    "actual_time_minutes" : null,
+    "assignee" : null,
+    "assignee_status" : "upcoming",
+    "completed" : true,
+    "completed_at" : "2026-06-01T14:02:57.120Z",
+    "created_at" : "2026-01-29T11:56:17.901Z",
+    "due_at" : null,
+    "due_on" : null,
+    "followers" : [ {
+      "gid" : "9000000000000000",
+      "name" : "Epszilon Eszter",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822502",
+        "name" : "Mű László",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-06-01T14:02:57.194Z",
+    "name" : "Felhasznált éves szabadság keret (01.01-04.30 között)",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1213026507850023",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1213309766445467",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-03-30T08:17:49.576Z",
+    "created_at" : "2026-02-17T10:41:07.366Z",
+    "due_at" : null,
+    "due_on" : "2026-03-18",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822502",
+        "name" : "Mű László",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-03-30T08:17:49.669Z",
+    "name" : "Szabadság kérelem",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1213309766445467",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1213808383302496",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-04-29T11:59:28.232Z",
+    "created_at" : "2026-03-25T11:48:25.308Z",
+    "due_at" : null,
+    "due_on" : "2026-04-02",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822502",
+        "name" : "Mű László",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-04-29T11:59:28.357Z",
+    "name" : "Szabadság kérelem",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1213808383302496",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-04-01",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1215295625421244",
+    "actual_time_minutes" : null,
+    "assignee" : null,
+    "assignee_status" : "upcoming",
+    "completed" : false,
+    "completed_at" : null,
+    "created_at" : "2026-06-01T13:57:47.169Z",
+    "due_at" : null,
+    "due_on" : null,
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822502",
+        "name" : "Mű László",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-06-01T14:00:32.744Z",
+    "name" : "Felhasználható éves szabadság keret (05.01-től)",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1215295625421244",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1213964417073705",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-05-27T19:00:41.669Z",
+    "created_at" : "2026-04-07T04:47:52.849Z",
+    "due_at" : null,
+    "due_on" : "2026-05-08",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822502",
+        "name" : "Mű László",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-05-27T19:00:41.769Z",
+    "name" : "Szabadság kérelem",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1213964417073705",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-05-07",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1215954551269833",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-08-26T09:39:33.501Z",
+    "created_at" : "2026-06-23T06:33:40.986Z",
+    "due_at" : null,
+    "due_on" : "2026-08-26",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822502",
+        "name" : "Mű László",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-08-26T09:39:33.611Z",
+    "name" : "Szabadság kérelem",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1215954551269833",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-08-24",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1213026513732125",
+    "actual_time_minutes" : null,
+    "assignee" : null,
+    "assignee_status" : "upcoming",
+    "completed" : true,
+    "completed_at" : "2026-06-01T14:09:06.415Z",
+    "created_at" : "2026-01-29T11:56:30.153Z",
+    "due_at" : null,
+    "due_on" : null,
+    "followers" : [ {
+      "gid" : "9000000000000000",
+      "name" : "Epszilon Eszter",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822504",
+        "name" : "Delta Dávid",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-06-01T14:09:06.491Z",
+    "name" : "Felhasznált éves szabadságkeret 01.01-04.30 között",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1213026513732125",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1215295625421261",
+    "actual_time_minutes" : null,
+    "assignee" : null,
+    "assignee_status" : "upcoming",
+    "completed" : false,
+    "completed_at" : null,
+    "created_at" : "2026-06-01T14:08:48.100Z",
+    "due_at" : null,
+    "due_on" : null,
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822504",
+        "name" : "Delta Dávid",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-06-01T14:09:03.019Z",
+    "name" : "Felhasználható éves szabadságkeret 05.01-től",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1215295625421261",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1216517762070491",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-07-29T10:14:40.306Z",
+    "created_at" : "2026-07-13T10:07:00.094Z",
+    "due_at" : null,
+    "due_on" : "2026-07-17",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822504",
+        "name" : "Delta Dávid",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-07-29T10:14:40.416Z",
+    "name" : "Szabadság",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1216517762070491",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-07-13",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1213026507877297",
+    "actual_time_minutes" : null,
+    "assignee" : null,
+    "assignee_status" : "upcoming",
+    "completed" : false,
+    "completed_at" : null,
+    "created_at" : "2026-01-29T11:56:34.098Z",
+    "due_at" : null,
+    "due_on" : null,
+    "followers" : [ {
+      "gid" : "9000000000000000",
+      "name" : "Epszilon Eszter",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822506",
+        "name" : "Zéta Ferenc",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-03-31T06:43:48.988Z",
+    "name" : "Felhasználható éves szabadság keret",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1213026507877297",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1215295625036262",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-06-29T19:50:38.001Z",
+    "created_at" : "2026-06-01T13:56:24.413Z",
+    "due_at" : null,
+    "due_on" : "2026-06-12",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822506",
+        "name" : "Zéta Ferenc",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-06-29T19:50:38.143Z",
+    "name" : "szabadság",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1215295625036262",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-06-08",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1217228247043112",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-08-25T10:13:05.246Z",
+    "created_at" : "2026-08-06T10:01:06.290Z",
+    "due_at" : null,
+    "due_on" : "2026-08-08",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822506",
+        "name" : "Zéta Ferenc",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-08-25T10:13:05.322Z",
+    "name" : "szabadság",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1217228247043112",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-08-03",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1217228247043117",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-08-25T10:13:05.947Z",
+    "created_at" : "2026-08-06T10:01:27.861Z",
+    "due_at" : null,
+    "due_on" : "2026-08-19",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822506",
+        "name" : "Zéta Ferenc",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-08-25T10:13:06.021Z",
+    "name" : "szabadság",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1217228247043117",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-08-17",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1212988011841699",
+    "actual_time_minutes" : null,
+    "assignee" : null,
+    "assignee_status" : "upcoming",
+    "completed" : false,
+    "completed_at" : null,
+    "created_at" : "2026-01-29T11:56:35.971Z",
+    "due_at" : null,
+    "due_on" : null,
+    "followers" : [ {
+      "gid" : "9000000000000000",
+      "name" : "Epszilon Eszter",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822508",
+        "name" : "Éta Gréta",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-03-31T06:44:05.134Z",
+    "name" : "Felhasználható éves szabadság keret",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1212988011841699",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1215295625421239",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-06-29T19:50:39.084Z",
+    "created_at" : "2026-06-01T13:56:44.749Z",
+    "due_at" : null,
+    "due_on" : "2026-06-12",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822508",
+        "name" : "Éta Gréta",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-06-29T19:50:39.148Z",
+    "name" : "szabadság",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1215295625421239",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-06-08",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1217228247043100",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-08-25T10:13:03.539Z",
+    "created_at" : "2026-08-06T10:00:18.362Z",
+    "due_at" : null,
+    "due_on" : "2026-08-08",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822508",
+        "name" : "Éta Gréta",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-08-25T10:13:03.654Z",
+    "name" : "szabadság",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1217228247043100",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-08-03",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1217228247043105",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-08-25T10:13:04.194Z",
+    "created_at" : "2026-08-06T10:00:41.817Z",
+    "due_at" : null,
+    "due_on" : "2026-08-19",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822508",
+        "name" : "Éta Gréta",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-08-25T10:13:04.276Z",
+    "name" : "szabadság",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1217228247043105",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-08-17",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1213026516540334",
+    "actual_time_minutes" : null,
+    "assignee" : null,
+    "assignee_status" : "upcoming",
+    "completed" : false,
+    "completed_at" : null,
+    "created_at" : "2026-01-29T11:56:38.210Z",
+    "due_at" : null,
+    "due_on" : null,
+    "followers" : [ {
+      "gid" : "9000000000000000",
+      "name" : "Epszilon Eszter",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822510",
+        "name" : "Omikron Olivér",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-03-25T09:40:22.492Z",
+    "name" : "Felhasználható éves szabadság keret",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1213026516540334",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1216980290769085",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-07-29T10:24:26.351Z",
+    "created_at" : "2026-07-29T10:22:33.681Z",
+    "due_at" : null,
+    "due_on" : "2026-07-10",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822510",
+        "name" : "Omikron Olivér",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-08-26T08:56:09.862Z",
+    "name" : "Szabadság",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1216980290769085",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-07-08",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1216980290769087",
+    "actual_time_minutes" : null,
+    "assignee" : null,
+    "assignee_status" : "upcoming",
+    "completed" : true,
+    "completed_at" : "2026-07-29T10:24:26.850Z",
+    "created_at" : "2026-07-29T10:22:52.816Z",
+    "due_at" : null,
+    "due_on" : "2026-07-17",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822510",
+        "name" : "Omikron Olivér",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-07-29T10:24:26.910Z",
+    "name" : "Szabadság",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1216980290769087",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-07-13",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1216980290769089",
+    "actual_time_minutes" : null,
+    "assignee" : null,
+    "assignee_status" : "upcoming",
+    "completed" : true,
+    "completed_at" : "2026-07-29T10:24:27.426Z",
+    "created_at" : "2026-07-29T10:23:21.081Z",
+    "due_at" : null,
+    "due_on" : "2026-07-20",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822510",
+        "name" : "Omikron Olivér",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-07-29T10:24:27.500Z",
+    "name" : "Szabadság",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1216980290769089",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-07-20",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1217855763086151",
+    "actual_time_minutes" : null,
+    "assignee" : null,
+    "assignee_status" : "upcoming",
+    "completed" : true,
+    "completed_at" : "2026-08-26T08:56:18.803Z",
+    "created_at" : "2026-08-26T08:55:40.178Z",
+    "due_at" : null,
+    "due_on" : "2026-08-08",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822510",
+        "name" : "Omikron Olivér",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-08-26T08:56:28.701Z",
+    "name" : "Szabadság",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1217855763086151",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-08-08",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1213026516298727",
+    "actual_time_minutes" : null,
+    "assignee" : null,
+    "assignee_status" : "upcoming",
+    "completed" : true,
+    "completed_at" : "2026-06-01T14:07:50.756Z",
+    "created_at" : "2026-01-29T11:56:46.434Z",
+    "due_at" : null,
+    "due_on" : null,
+    "followers" : [ {
+      "gid" : "9000000000000000",
+      "name" : "Epszilon Eszter",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822512",
+        "name" : "Nű Márk",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-06-01T14:07:50.821Z",
+    "name" : "Felhasznált éves szabadság keret 01.01-04.30 között ",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1213026516298727",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1212998656116773",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-02-10T20:10:43.612Z",
+    "created_at" : "2026-01-29T11:56:51.307Z",
+    "due_at" : null,
+    "due_on" : "2026-01-07",
+    "followers" : [ {
+      "gid" : "9000000000000000",
+      "name" : "Epszilon Eszter",
+      "resource_type" : "user"
+    }, {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822512",
+        "name" : "Nű Márk",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-02-10T20:10:43.721Z",
+    "name" : "Szabadság kérelem (2026-os keret)",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1212998656116773",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1213026516857073",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-01-29T11:56:51.052Z",
+    "created_at" : "2026-01-29T11:56:51.053Z",
+    "due_at" : null,
+    "due_on" : "2026-01-13",
+    "followers" : [ {
+      "gid" : "9000000000000000",
+      "name" : "Epszilon Eszter",
+      "resource_type" : "user"
+    }, {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822512",
+        "name" : "Nű Márk",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-01-29T12:02:28.143Z",
+    "name" : "Szabadság kérelem (2026-os keret)",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1213026516857073",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1212998656116785",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-02-10T20:10:44.582Z",
+    "created_at" : "2026-01-29T11:56:51.553Z",
+    "due_at" : null,
+    "due_on" : "2026-01-30",
+    "followers" : [ {
+      "gid" : "9000000000000000",
+      "name" : "Epszilon Eszter",
+      "resource_type" : "user"
+    }, {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822512",
+        "name" : "Nű Márk",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-02-10T20:10:44.665Z",
+    "name" : "Szabadság kérelem (2026-os keret)",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1212998656116785",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1213214640795423",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-03-10T11:19:47.106Z",
+    "created_at" : "2026-02-10T12:12:06.504Z",
+    "due_at" : null,
+    "due_on" : "2026-02-20",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822512",
+        "name" : "Nű Márk",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-03-10T11:20:10.601Z",
+    "name" : "Szabadság kérelem",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1213214640795423",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-02-18",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1213830258498918",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-04-29T11:59:41.729Z",
+    "created_at" : "2026-03-27T14:53:27.963Z",
+    "due_at" : null,
+    "due_on" : "2026-04-09",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822512",
+        "name" : "Nű Márk",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-04-29T11:59:41.800Z",
+    "name" : "Szabadság kérelem",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1213830258498918",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-04-08",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1215295625421256",
+    "actual_time_minutes" : null,
+    "assignee" : null,
+    "assignee_status" : "upcoming",
+    "completed" : false,
+    "completed_at" : null,
+    "created_at" : "2026-06-01T14:05:40.016Z",
+    "due_at" : null,
+    "due_on" : null,
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822512",
+        "name" : "Nű Márk",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-06-01T14:08:07.211Z",
+    "name" : "Felhasználható éves szabadság keret 05.01-től",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1215295625421256",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1213226124118525",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-07-29T10:24:48.227Z",
+    "created_at" : "2026-02-11T07:55:46.143Z",
+    "due_at" : null,
+    "due_on" : "2026-07-17",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822512",
+        "name" : "Nű Márk",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-08-27T13:06:42.613Z",
+    "name" : "Szabadság kérelem",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1213226124118525",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-07-07",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1213226124118523",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-08-27T08:48:39.803Z",
+    "created_at" : "2026-02-11T07:53:27.087Z",
+    "due_at" : null,
+    "due_on" : "2026-08-19",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822512",
+        "name" : "Nű Márk",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-08-27T08:49:07.554Z",
+    "name" : "Szabadság kérelem",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1213226124118523",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-08-10",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1213026516305873",
+    "actual_time_minutes" : null,
+    "assignee" : null,
+    "assignee_status" : "upcoming",
+    "completed" : true,
+    "completed_at" : "2026-06-01T14:05:34.493Z",
+    "created_at" : "2026-01-29T11:56:51.839Z",
+    "due_at" : null,
+    "due_on" : null,
+    "followers" : [ {
+      "gid" : "9000000000000000",
+      "name" : "Epszilon Eszter",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822514",
+        "name" : "Gamma Csilla",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-06-01T14:05:34.568Z",
+    "name" : "Felhasznált éves szabadságkeret 01.01 - 04.30 között",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1213026516305873",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1215295625421253",
+    "actual_time_minutes" : null,
+    "assignee" : null,
+    "assignee_status" : "upcoming",
+    "completed" : false,
+    "completed_at" : null,
+    "created_at" : "2026-06-01T14:05:12.450Z",
+    "due_at" : null,
+    "due_on" : null,
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822514",
+        "name" : "Gamma Csilla",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-06-01T14:05:29.551Z",
+    "name" : "Felhasználható éves szabadság 05.01-től",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1215295625421253",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1217232364114663",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-08-26T08:57:43.956Z",
+    "created_at" : "2026-08-06T09:55:21.145Z",
+    "due_at" : null,
+    "due_on" : "2026-08-14",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822514",
+        "name" : "Gamma Csilla",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-08-26T08:57:44.043Z",
+    "name" : "Szabadság",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1217232364114663",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-08-10",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1217232364114670",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-08-26T08:57:44.829Z",
+    "created_at" : "2026-08-06T09:55:39.324Z",
+    "due_at" : null,
+    "due_on" : "2026-08-19",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822514",
+        "name" : "Gamma Csilla",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-08-26T08:57:44.894Z",
+    "name" : "Szabadság",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1217232364114670",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-08-17",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1213026518068903",
+    "actual_time_minutes" : null,
+    "assignee" : null,
+    "assignee_status" : "upcoming",
+    "completed" : false,
+    "completed_at" : null,
+    "created_at" : "2026-01-29T11:56:54.396Z",
+    "due_at" : null,
+    "due_on" : null,
+    "followers" : [ {
+      "gid" : "9000000000000000",
+      "name" : "Epszilon Eszter",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822516",
+        "name" : "Pí Petra",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-03-25T09:41:52.536Z",
+    "name" : "Felhasználható éves szabadság keret",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1213026518068903",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1217232364114658",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-08-06T09:55:02.678Z",
+    "created_at" : "2026-08-06T09:54:36.811Z",
+    "due_at" : null,
+    "due_on" : "2026-07-31",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822516",
+        "name" : "Pí Petra",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-08-06T09:55:02.767Z",
+    "name" : "Szabadság",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1217232364114658",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-07-27",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1217855763086145",
+    "actual_time_minutes" : null,
+    "assignee" : null,
+    "assignee_status" : "upcoming",
+    "completed" : true,
+    "completed_at" : "2026-08-26T08:55:34.682Z",
+    "created_at" : "2026-08-26T08:51:54.715Z",
+    "due_at" : null,
+    "due_on" : "2026-08-19",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822516",
+        "name" : "Pí Petra",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-08-26T08:55:34.979Z",
+    "name" : "Szabadság",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1217855763086145",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-08-17",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1213026513988388",
+    "actual_time_minutes" : null,
+    "assignee" : null,
+    "assignee_status" : "upcoming",
+    "completed" : false,
+    "completed_at" : null,
+    "created_at" : "2026-01-29T11:57:02.418Z",
+    "due_at" : null,
+    "due_on" : null,
+    "followers" : [ {
+      "gid" : "9000000000000000",
+      "name" : "Epszilon Eszter",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822518",
+        "name" : "Üpszilon Vera",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-03-25T09:42:02.345Z",
+    "name" : "Felhasználható éves szabadság keret",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1213026513988388",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1215295625421278",
+    "actual_time_minutes" : null,
+    "assignee" : null,
+    "assignee_status" : "upcoming",
+    "completed" : true,
+    "completed_at" : "2026-06-01T14:17:26.501Z",
+    "created_at" : "2026-06-01T14:15:03.624Z",
+    "due_at" : null,
+    "due_on" : "2026-05-15",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822518",
+        "name" : "Üpszilon Vera",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-06-01T14:17:37.815Z",
+    "name" : " szabadság",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1215295625421278",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-05-13",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1215295625421281",
+    "actual_time_minutes" : null,
+    "assignee" : null,
+    "assignee_status" : "upcoming",
+    "completed" : true,
+    "completed_at" : "2026-06-01T14:17:27.077Z",
+    "created_at" : "2026-06-01T14:16:23.031Z",
+    "due_at" : null,
+    "due_on" : "2026-05-22",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822518",
+        "name" : "Üpszilon Vera",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-06-01T14:17:40.521Z",
+    "name" : "szabadság",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1215295625421281",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-05-18",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1215295625421284",
+    "actual_time_minutes" : null,
+    "assignee" : null,
+    "assignee_status" : "upcoming",
+    "completed" : true,
+    "completed_at" : "2026-06-01T14:17:27.674Z",
+    "created_at" : "2026-06-01T14:17:14.037Z",
+    "due_at" : null,
+    "due_on" : "2026-05-29",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822518",
+        "name" : "Üpszilon Vera",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-06-01T14:17:43.052Z",
+    "name" : "szabadság",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1215295625421284",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-05-26",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1213026521096842",
+    "actual_time_minutes" : null,
+    "assignee" : null,
+    "assignee_status" : "upcoming",
+    "completed" : true,
+    "completed_at" : "2026-06-01T14:04:25.476Z",
+    "created_at" : "2026-01-29T11:57:05.479Z",
+    "due_at" : null,
+    "due_on" : null,
+    "followers" : [ {
+      "gid" : "9000000000000000",
+      "name" : "Epszilon Eszter",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822520",
+        "name" : "Béta Bence",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-06-01T14:04:25.562Z",
+    "name" : "Felhasznált éves szabadság keret (01.01-04.30 között)",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1213026521096842",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1215178201116531",
+    "actual_time_minutes" : null,
+    "assignee" : null,
+    "assignee_status" : "upcoming",
+    "completed" : false,
+    "completed_at" : null,
+    "created_at" : "2026-05-27T18:35:25.423Z",
+    "due_at" : null,
+    "due_on" : null,
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822520",
+        "name" : "Béta Bence",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-06-01T14:04:21.775Z",
+    "name" : "Felhasználható éves szabadság keret 05.01-től",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1215178201116531",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1217855763086140",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-08-26T08:08:11.094Z",
+    "created_at" : "2026-08-26T08:07:02.262Z",
+    "due_at" : null,
+    "due_on" : "2026-08-19",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1213026507822520",
+        "name" : "Béta Bence",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-08-26T08:08:11.154Z",
+    "name" : "Szabadság",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1217855763086140",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-08-17",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1215295625421275",
+    "actual_time_minutes" : null,
+    "assignee" : null,
+    "assignee_status" : "upcoming",
+    "completed" : false,
+    "completed_at" : null,
+    "created_at" : "2026-06-01T14:13:01.638Z",
+    "due_at" : null,
+    "due_on" : null,
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1215295625421269",
+        "name" : "Alfa Anna",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-06-01T14:13:35.815Z",
+    "name" : "Felahasználható éves szabadságkeret (05.01-től)",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1215295625421275",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1217232364114651",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "completed" : true,
+    "completed_at" : "2026-08-06T09:54:08.789Z",
+    "created_at" : "2026-08-06T09:53:03.970Z",
+    "due_at" : null,
+    "due_on" : "2026-07-31",
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1215295625421269",
+        "name" : "Alfa Anna",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-08-06T09:54:21.699Z",
+    "name" : "Szabadság",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1217232364114651",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-07-27",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1215295625421295",
+    "actual_time_minutes" : null,
+    "assignee" : null,
+    "assignee_status" : "upcoming",
+    "completed" : false,
+    "completed_at" : null,
+    "created_at" : "2026-06-01T14:19:40.386Z",
+    "due_at" : null,
+    "due_on" : null,
+    "followers" : [ {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1215295625421294",
+        "name" : "Szigma Sára",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-06-01T14:19:58.385Z",
+    "name" : "Felhasználható szabadság 05.01-től",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1215295625421295",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : null,
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1216980338310066",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000002",
+      "name" : "Tau Tibor",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "assignee_section" : {
+      "gid" : "1206337293367030",
+      "name" : "Recently assigned",
+      "resource_type" : "section"
+    },
+    "completed" : true,
+    "completed_at" : "2026-08-06T09:53:01.042Z",
+    "created_at" : "2026-07-29T10:17:06.138Z",
+    "due_at" : null,
+    "due_on" : "2026-07-31",
+    "followers" : [ {
+      "gid" : "9000000000000002",
+      "name" : "Tau Tibor",
+      "resource_type" : "user"
+    }, {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1215295625421294",
+        "name" : "Szigma Sára",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-08-25T11:11:25.861Z",
+    "name" : "Szabadság -",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1216980338310066",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-07-27",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  }, {
+    "gid" : "1217818913117290",
+    "actual_time_minutes" : null,
+    "assignee" : {
+      "gid" : "9000000000000002",
+      "name" : "Tau Tibor",
+      "resource_type" : "user"
+    },
+    "assignee_status" : "inbox",
+    "assignee_section" : {
+      "gid" : "1206337293367030",
+      "name" : "Recently assigned",
+      "resource_type" : "section"
+    },
+    "completed" : true,
+    "completed_at" : "2026-08-25T12:16:26.830Z",
+    "created_at" : "2026-08-25T11:11:13.873Z",
+    "due_at" : null,
+    "due_on" : "2026-08-07",
+    "followers" : [ {
+      "gid" : "9000000000000002",
+      "name" : "Tau Tibor",
+      "resource_type" : "user"
+    }, {
+      "gid" : "9000000000000003",
+      "name" : "Béta Bence",
+      "resource_type" : "user"
+    } ],
+    "hearted" : false,
+    "hearts" : [ ],
+    "liked" : false,
+    "likes" : [ ],
+    "memberships" : [ {
+      "project" : {
+        "gid" : "1212988011791327",
+        "resource_subtype" : "default_project",
+        "name" : "Szabadság kérelem 2026",
+        "resource_type" : "project"
+      },
+      "section" : {
+        "gid" : "1215295625421294",
+        "name" : "Szigma Sára",
+        "resource_type" : "section"
+      }
+    } ],
+    "modified_at" : "2026-08-25T12:16:26.921Z",
+    "name" : "Szabadság",
+    "notes" : "",
+    "num_hearts" : 0,
+    "num_likes" : 0,
+    "parent" : null,
+    "permalink_url" : "https://app.asana.com/1/1204083256186164/project/1212988011791327/task/1217818913117290",
+    "projects" : [ {
+      "gid" : "1212988011791327",
+      "resource_subtype" : "default_project",
+      "name" : "Szabadság kérelem 2026",
+      "resource_type" : "project"
+    } ],
+    "resource_type" : "task",
+    "start_at" : null,
+    "start_on" : "2026-08-03",
+    "subtasks" : [ ],
+    "tags" : [ ],
+    "resource_subtype" : "default_task",
+    "workspace" : {
+      "gid" : "1204083256186164",
+      "name" : "example-szervezet",
+      "resource_type" : "workspace"
+    }
+  } ]
+}

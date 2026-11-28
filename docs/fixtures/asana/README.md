@@ -10,3 +10,14 @@ Ide kerülnek a **valódi** Asana-exportok, amelyekre az import tesztjei épüln
    ember mindenhol ugyanaz az álnév), mert az ember-megfeleltetést is ezen teszteljük.
 
 A fixture-ök alapján frissül a spec 11.3 fejezete (megfeleltetési tábla).
+
+## A meglévő fixture-ök
+
+| Fájl | Mi van benne | Mi nincs benne |
+|---|---|---|
+| `szabadsag-2026.csv`, `szabadsag-2026.json` | 1 projekt, 82 task, 18 szekció, 60 kész, kezdő- és határidő (dátum), követők, 2 egyedi mező a CSV-ben (`Jóváhagyva` választó, `Nap` szám) | altask, címke, leírás, időpontos határidő, több-projektes task, függőség; a JSON-export egyedi mezőt nem tartalmaz |
+
+Álnevesítés (2026-11-28): minden név, e-mail, felhasználói gid és a workspace neve
+következetesen cserélve (ugyanaz az ember mindenhol ugyanaz az álnév); a task- és projekt-gid-ek
+eredetiek (az idempotencia-tesztekhez kellenek).
+
