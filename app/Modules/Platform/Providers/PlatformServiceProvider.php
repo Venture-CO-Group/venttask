@@ -13,10 +13,12 @@ use App\Modules\Platform\Console\RekeyPositionsCommand;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Platform\Domain\Contracts\Outbox;
 use App\Modules\Platform\Domain\Contracts\ProcessedEvents;
+use App\Modules\Platform\Domain\Contracts\Signatures;
 use App\Modules\Platform\Domain\Contracts\UndoTokens;
 use App\Modules\Platform\Domain\Events\OutboxRecorded;
 use App\Modules\Platform\Domain\RequestId;
 use App\Modules\Platform\Http\Middleware\Idempotent;
+use App\Modules\Platform\Infrastructure\CryptoCoreSignatures;
 use App\Modules\Platform\Infrastructure\DatabaseAuditLog;
 use App\Modules\Platform\Infrastructure\DatabaseOutbox;
 use App\Modules\Platform\Infrastructure\DatabaseProcessedEvents;
@@ -29,6 +31,8 @@ class PlatformServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // Signature checks through @venture/crypto-core (ADR-0015 superseded: no raw libsodium).
+        $this->app->singleton(Signatures::class, fn (): Signatures => CryptoCoreSignatures::fromConfig());
         $this->app->scoped(RequestId::class);
         $this->app->bind(AuditLog::class, DatabaseAuditLog::class);
         $this->app->bind(Outbox::class, DatabaseOutbox::class);

@@ -1,6 +1,6 @@
 # ADR-0015 — A ventSec-ítélet Ed25519-ellenőrzése: ideiglenes kivétel a crypto-core szabály alól
 
-**Státusz:** javasolt — tulajdonosi jóváhagyásra vár (HUMAN-QUEUE H31)
+**Státusz:** felváltva (2026-11-29) — a crypto-core v0.2.1 PHP-kötése adja az `ed25519Verify`-t; a ventTask `Signatures` (Platform) azon át ellenőriz, nyers libsodium-hívás nincs (`tests/Architecture/NoRawCryptoTest.php`)
 **Dátum:** 2026-11-28 (M5.6 biztonsági kör, B2)
 
 ## Kontextus
