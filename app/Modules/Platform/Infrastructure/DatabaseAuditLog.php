@@ -20,6 +20,7 @@ final class DatabaseAuditLog implements AuditLog
         private readonly WorkspaceScope $scope,
         private readonly RequestId $requestId,
         private readonly Auth $auth,
+        private readonly SecurityEventForwarder $forward,
     ) {}
 
     public function record(string $action, ?string $workspaceId, ?string $subjectType = null, ?string $subjectId = null, ?array $before = null, ?array $after = null, ?string $actorSub = null): void
@@ -47,11 +48,12 @@ final class DatabaseAuditLog implements AuditLog
         // inside the caller's scope (the policy checks the workspace).
         if ($workspaceId === null) {
             $this->scope->run(WorkspaceContext::personal($actor, []), fn () => $this->db->table('audit_logs')->insert($row));
-
-            return;
+        } else {
+            $this->db->table('audit_logs')->insert($row);
         }
 
-        $this->db->table('audit_logs')->insert($row);
+        // M5.7: the security-relevant lines on to ventSec, in this same transaction.
+        $this->forward->forward($action, $subjectType, $subjectId, $before, $after, $actor, $workspaceId);
     }
 
     private function actor(): string

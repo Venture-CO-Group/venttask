@@ -142,6 +142,15 @@ return [
         'download_ttl_seconds' => 300,
     ],
 
+    // M5.7: ventCookie's consent loader on the public pages only (token + SRI from ventCookie admin →
+    // site → snippet; both empty = no loader). Signed-in pages carry no tracking.
+    'ventcookie' => [
+        'domain_token' => env('VENTCOOKIE_DOMAIN_TOKEN', ''),
+        'loader_src' => env('VENTCOOKIE_LOADER_SRC', 'https://cookie.ventureco.app/cdn/v1/loader.js'),
+        'loader_sri' => env('VENTCOOKIE_LOADER_SRI', ''),
+        'public_routes' => ['signed-out', 'landing'],
+    ],
+
     'crypto' => [
         // The @venture/crypto-core shared library the PHP FFI binding loads (set by the image; ADR-0009).
         'library' => env('CRYPTO_CORE_LIBRARY'),

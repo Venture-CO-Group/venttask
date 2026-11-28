@@ -41,6 +41,8 @@ const PLATFORM_TABLES = [
     'idempotency_keys', 'outbox', 'processed_events',
     // M2.3: an account's own notification settings (keyed by sub; read and written only as that sub).
     'notification_preferences', 'digest_runs',
+    // M5.7: venture-co-group/security-events' outbox — VSES events (ids only) waiting for ventSec.
+    'security_event_outbox',
 ];
 
 /** @return list<string> every public table that carries a workspace_id column, plus workspaces itself */

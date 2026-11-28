@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Tasks\Http\Controllers\BoardController;
 use App\Modules\Tasks\Http\Controllers\FollowController;
+use App\Modules\Tasks\Http\Controllers\InternalTodayController;
 use App\Modules\Tasks\Http\Controllers\MyDayController;
 use App\Modules\Tasks\Http\Controllers\TaskController;
 use App\Modules\Tasks\Http\Controllers\TrashController;
@@ -47,3 +48,9 @@ Route::middleware(['web', 'auth', 'throttle:600,1,api', 'workspace.personal'])->
     Route::get('/api/v1/me/day', [MyDayController::class, 'show'])->name('me.day');
     Route::put('/api/v1/me/day/order', [MyDayController::class, 'order'])->name('me.day.order');
 });
+
+// spec 17 internal API, for ventHub (M5.7): a ventSSO service token with venttask.internal.read.
+Route::get('/api/internal/v1/users/{sub}/today', InternalTodayController::class)
+    ->where('sub', '[A-Za-z0-9-]{1,64}')
+    ->middleware(['throttle:600,1', 'service.token:venttask.internal.read'])
+    ->name('internal.users.today');

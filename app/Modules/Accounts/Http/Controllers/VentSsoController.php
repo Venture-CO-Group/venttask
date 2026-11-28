@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Accounts\Http\Controllers;
 
 use App\Modules\Accounts\Application\Actions\SignInWithVentSso;
+use App\Modules\Platform\Application\Support\VentCookie;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -61,6 +62,7 @@ final class VentSsoController
     /** Where ventSSO sends the browser after signing out: says so, and offers to sign in again. */
     public function signedOut(): InertiaResponse
     {
-        return Inertia::render('Auth/SignedOut');
+        // M5.7: the "Cookie settings" link opens ventCookie's preferences where its loader runs.
+        return Inertia::render('Auth/SignedOut', ['cookieSettings' => VentCookie::configured()]);
     }
 }

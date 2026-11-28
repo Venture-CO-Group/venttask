@@ -1551,5 +1551,8 @@
   },
   "people": {
     "deleted": "Usuario eliminado"
+  },
+  "legal": {
+    "cookieSettings": "Configuración de cookies"
   }
 }

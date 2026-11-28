@@ -1551,5 +1551,8 @@
   },
   "people": {
     "deleted": "Удалённый пользователь"
+  },
+  "legal": {
+    "cookieSettings": "Настройки cookie"
   }
 }

@@ -37,7 +37,7 @@ const fixtures: Record<string, Record<string, unknown>> = {
   'Settings/ImportExport': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
   'Onboarding/Welcome': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
   'Errors/Status': { status: 500, reference: '01J' },
-  'Auth/SignedOut': {},
+  'Auth/SignedOut': { cookieSettings: true },
   'Settings/Account': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' }, ssoPrivacyUrl: 'https://sso.example/account/privacy' },
   'Project/Index': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
   'Import/Wizard': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' }, runId: null, asanaAvailable: true },
