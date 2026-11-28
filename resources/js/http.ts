@@ -64,6 +64,7 @@ export async function requestJson<T = unknown>(method: Method, url: string, body
     throw error
   }
   setOnline(true)
+  notice(response)
   const payload = response.status === 204 ? null : await response.json().catch(() => null)
   if (!response.ok) {
     const record = payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : null
@@ -81,3 +82,29 @@ export function postJson<T = unknown>(url: string, body?: unknown, headers: Reco
 export function idempotencyKey(): Record<string, string> {
   return { 'Idempotency-Key': crypto.randomUUID() }
 }
+
+/**
+ * M5.5 (Figma 121:9984): a signed-out answer (401, or 419 for an expired CSRF token) tells the app
+ * once — it asks to sign in again without leaving the page, so what was typed stays; a response from
+ * a newer build tells it once too — it offers a reload when it suits.
+ */
+let told = { session: false, version: false }
+function notice(response: Response): void {
+  if (typeof window === 'undefined') return
+  if ((response.status === 401 || response.status === 419) && !told.session) {
+    told.session = true
+    window.dispatchEvent(new CustomEvent('venttask:session-expired'))
+  }
+  const version = response.headers.get('X-Venttask-Version')
+  const mine = (window as unknown as { __venttaskVersion?: string }).__venttaskVersion
+  if (version && mine && version !== mine && !told.version) {
+    told.version = true
+    window.dispatchEvent(new CustomEvent('venttask:new-version'))
+  }
+}
+
+/** Tests only: forget what was already told. */
+export function resetNotices(): void {
+  told = { session: false, version: false }
+}
+

@@ -9,6 +9,7 @@ import { useUndo } from '@/composables/useUndo'
 import { onOwnHistory } from '@/historyGate'
 import { onChanges, usePresence } from '@/realtime/channels'
 import { inboxApi } from '@/inbox/api'
+import ListSkeleton from '@/components/ListSkeleton.vue'
 import AppShell from '@/layouts/AppShell.vue'
 import TaskList from '@/project/TaskList.vue'
 import TaskBoard from '@/project/TaskBoard.vue'
@@ -506,7 +507,7 @@ function newTask() {
       </div>
     </div>
 
-    <p v-if="board.loading.value" class="loading">{{ t('project.loading') }}</p>
+    <ListSkeleton v-if="board.loading.value" />
     <TaskList
       v-else-if="view === 'list'"
       ref="listRef"

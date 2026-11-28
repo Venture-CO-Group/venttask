@@ -1472,5 +1472,42 @@
       "invite": "Invite your team",
       "dismiss": "Hide"
     }
+  },
+  "errorPages": {
+    "home": "Go to My Day",
+    "retry": "Try again",
+    "reference": "Reference: {reference}",
+    "notFound": {
+      "kicker": "{status} · Not found",
+      "title": "We can't find that page",
+      "body": "It may have been deleted, or it belongs to a workspace you are not a member of."
+    },
+    "forbidden": {
+      "kicker": "{status} · No access",
+      "title": "This page is not for you",
+      "body": "Your role in this workspace does not open it. An owner or admin can help."
+    },
+    "broken": {
+      "kicker": "{status} · Something broke",
+      "title": "That's on us",
+      "body": "The page failed to load. Your data is safe. Try again in a moment."
+    },
+    "unavailable": {
+      "kicker": "{status} · Temporarily unavailable",
+      "title": "We will be right back",
+      "body": "A service ventTask relies on is not responding. You stay signed in; try again shortly."
+    }
+  },
+  "states": {
+    "session": {
+      "title": "Your session has expired",
+      "body": "Sign in again with ventSSO in a new tab, then come back: this page and what you were typing stay as they are.",
+      "signIn": "Sign in again",
+      "later": "Not now"
+    },
+    "newVersion": {
+      "title": "A new version of ventTask is ready",
+      "body": "Reload when it suits you — nothing is lost."
+    }
   }
 }

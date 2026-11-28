@@ -1472,5 +1472,42 @@
       "invite": "Team einladen",
       "dismiss": "Ausblenden"
     }
+  },
+  "errorPages": {
+    "home": "Zu Mein Tag",
+    "retry": "Erneut versuchen",
+    "reference": "Referenz: {reference}",
+    "notFound": {
+      "kicker": "{status} · Nicht gefunden",
+      "title": "Diese Seite finden wir nicht",
+      "body": "Sie wurde vielleicht gelöscht, oder sie gehört zu einem Workspace, dessen Mitglied du nicht bist."
+    },
+    "forbidden": {
+      "kicker": "{status} · Kein Zugriff",
+      "title": "Diese Seite ist nicht für dich",
+      "body": "Deine Rolle in diesem Workspace öffnet sie nicht. Eine Inhaberin oder ein Admin kann helfen."
+    },
+    "broken": {
+      "kicker": "{status} · Etwas ist kaputtgegangen",
+      "title": "Das liegt an uns",
+      "body": "Die Seite konnte nicht geladen werden. Deine Daten sind sicher. Versuche es gleich noch einmal."
+    },
+    "unavailable": {
+      "kicker": "{status} · Vorübergehend nicht erreichbar",
+      "title": "Wir sind gleich zurück",
+      "body": "Ein Dienst, auf den ventTask angewiesen ist, antwortet nicht. Du bleibst angemeldet; versuche es gleich noch einmal."
+    }
+  },
+  "states": {
+    "session": {
+      "title": "Deine Sitzung ist abgelaufen",
+      "body": "Melde dich in einem neuen Tab wieder mit ventSSO an und komm dann zurück: Diese Seite und was du getippt hast, bleiben erhalten.",
+      "signIn": "Erneut anmelden",
+      "later": "Nicht jetzt"
+    },
+    "newVersion": {
+      "title": "Eine neue Version von ventTask ist bereit",
+      "body": "Lade neu, wenn es dir passt — nichts geht verloren."
+    }
   }
 }

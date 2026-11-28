@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { Link, router, usePage } from '@inertiajs/vue3'
-import { VtAppIcon, VtAvatar, VtDrawer, VtGlowLine, VtIcon, VtModal, VtToast } from '@venture-co-group/ui'
+import { VtAppIcon, VtAvatar, VtButton, VtDrawer, VtGlowLine, VtIcon, VtModal, VtToast, useToast } from '@venture-co-group/ui'
 import { useI18n, PSEUDO_LOCALE } from '@/i18n'
 import QuickAdd from '@/myday/QuickAdd.vue'
 import CommandPalette from '@/search/CommandPalette.vue'
@@ -54,7 +54,23 @@ watch(tabbar, (bar) => {
   tabbarObserver = new ResizeObserver(() => setBottomInset(el.offsetHeight))
   tabbarObserver.observe(el)
 }, { flush: 'post' })
+// M5.5 (Figma 121:9984): signed out while working — sign in again in a new tab, this page and what
+// was typed stay as they are; a newer build is out — reload when it suits, nothing is lost.
+const sessionExpired = ref(false)
+const onSessionExpired = () => (sessionExpired.value = true)
+const { toast: shellToast } = useToast()
+const onNewVersion = () =>
+  shellToast({ variant: 'info', title: t('states.newVersion.title'), description: t('states.newVersion.body'), action: { label: t('actions.reload'), onAction: () => window.location.reload() } })
+if (typeof window !== 'undefined') {
+  window.addEventListener('venttask:session-expired', onSessionExpired)
+  window.addEventListener('venttask:new-version', onNewVersion)
+}
+function signInAgain() {
+  window.open('/auth/redirect', '_blank', 'noopener')
+}
 onBeforeUnmount(() => {
+  window.removeEventListener('venttask:session-expired', onSessionExpired)
+  window.removeEventListener('venttask:new-version', onNewVersion)
   tabbarObserver?.disconnect()
   document.documentElement.style.removeProperty('--shell-bottom-inset')
 })
@@ -264,6 +280,13 @@ function signOut() {
 
     <CommandPalette v-model:open="paletteOpen" :workspace="workspace" :locale="quickLocale" @new-task="newTaskFrom" @switch-workspace="switcherOpen = true" />
 
+    <VtModal :open="sessionExpired" :title="t('states.session.title')" :close-label="t('shell.dismiss')" @update:open="(v) => (sessionExpired = v)">
+      <p class="shell__session">{{ t('states.session.body') }}</p>
+      <template #footer>
+        <VtButton variant="ghost" @click="sessionExpired = false">{{ t('states.session.later') }}</VtButton>
+        <VtButton icon="key" @click="signInAgain">{{ t('states.session.signIn') }}</VtButton>
+      </template>
+    </VtModal>
     <VtModal :open="quickOpen" :title="t('myDay.quickAdd.title')" :close-label="t('shell.dismiss')" @update:open="(v) => (quickOpen = v)">
       <QuickAdd v-if="quickOpen" :slug="workspace.slug" :locale="quickLocale" :today="quickToday" :people="{}" :projects="quickProjects" autofocus @added="onQuickAdded" @close="quickOpen = false" />
     </VtModal>
@@ -463,6 +486,11 @@ function signOut() {
 .shell__user-meta {
   color: var(--vt-text-secondary);
   font: var(--vt-type-caption);
+}
+.shell__session {
+  margin: 0;
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-body-s);
 }
 .shell__signout {
   all: unset;

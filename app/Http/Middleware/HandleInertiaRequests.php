@@ -14,6 +14,7 @@ use App\Modules\Tenancy\Application\Queries\ShellWorkspaces;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
+use Symfony\Component\HttpFoundation\Response;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -34,6 +35,21 @@ class HandleInertiaRequests extends Middleware
     public function version(Request $request): ?string
     {
         return parent::version($request);
+    }
+
+    /**
+     * M5.5 (Figma 121:9984): every JSON answer says which build answered it, so an open tab learns
+     * that a new version is out and offers to reload when it suits — nothing is lost.
+     */
+    public function handle(Request $request, \Closure $next): Response
+    {
+        $response = parent::handle($request, $next);
+        $version = $this->version($request);
+        if ($version !== null && $version !== '') {
+            $response->headers->set('X-Venttask-Version', $version);
+        }
+
+        return $response;
     }
 
     /**

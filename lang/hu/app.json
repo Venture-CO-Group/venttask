@@ -1472,5 +1472,42 @@
       "invite": "Hívd meg a csapatodat",
       "dismiss": "Elrejtés"
     }
+  },
+  "errorPages": {
+    "home": "Ugrás a Saját napomra",
+    "retry": "Újrapróbálom",
+    "reference": "Hivatkozás: {reference}",
+    "notFound": {
+      "kicker": "{status} · Nem található",
+      "title": "Ezt az oldalt nem találjuk",
+      "body": "Lehet, hogy törölték, vagy olyan munkaterülethez tartozik, amelynek nem vagy tagja."
+    },
+    "forbidden": {
+      "kicker": "{status} · Nincs hozzáférés",
+      "title": "Ez az oldal nem neked szól",
+      "body": "A szereped ebben a munkaterületen nem nyitja meg. Egy tulajdonos vagy admin segíthet."
+    },
+    "broken": {
+      "kicker": "{status} · Valami elromlott",
+      "title": "Ez a mi hibánk",
+      "body": "Az oldalt nem sikerült betölteni. Az adataid biztonságban vannak. Próbáld újra kicsit később."
+    },
+    "unavailable": {
+      "kicker": "{status} · Átmenetileg nem érhető el",
+      "title": "Mindjárt visszajövünk",
+      "body": "Egy szolgáltatás, amelyre a ventTask támaszkodik, most nem válaszol. Bejelentkezve maradsz; próbáld újra hamarosan."
+    }
+  },
+  "states": {
+    "session": {
+      "title": "Lejárt a munkameneted",
+      "body": "Jelentkezz be újra a ventSSO-val egy új lapon, aztán gyere vissza: ez az oldal és amit gépeltél, megmarad.",
+      "signIn": "Bejelentkezés újra",
+      "later": "Most nem"
+    },
+    "newVersion": {
+      "title": "Elérhető a ventTask új verziója",
+      "body": "Töltsd újra, amikor neked jó — semmi nem vész el."
+    }
   }
 }

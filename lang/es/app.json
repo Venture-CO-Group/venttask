@@ -1472,5 +1472,42 @@
       "invite": "Invitar a tu equipo",
       "dismiss": "Ocultar"
     }
+  },
+  "errorPages": {
+    "home": "Ir a Mi día",
+    "retry": "Reintentar",
+    "reference": "Referencia: {reference}",
+    "notFound": {
+      "kicker": "{status} · No encontrado",
+      "title": "No encontramos esa página",
+      "body": "Puede que se haya eliminado o que pertenezca a un espacio de trabajo del que no eres miembro."
+    },
+    "forbidden": {
+      "kicker": "{status} · Sin acceso",
+      "title": "Esta página no es para ti",
+      "body": "Tu rol en este espacio de trabajo no la abre. Una persona propietaria o administradora puede ayudarte."
+    },
+    "broken": {
+      "kicker": "{status} · Algo falló",
+      "title": "Es culpa nuestra",
+      "body": "La página no se pudo cargar. Tus datos están a salvo. Inténtalo de nuevo en un momento."
+    },
+    "unavailable": {
+      "kicker": "{status} · No disponible por ahora",
+      "title": "Volvemos enseguida",
+      "body": "Un servicio del que depende ventTask no responde. Sigues con la sesión iniciada; inténtalo de nuevo en breve."
+    }
+  },
+  "states": {
+    "session": {
+      "title": "Tu sesión ha caducado",
+      "body": "Vuelve a iniciar sesión con ventSSO en una pestaña nueva y regresa: esta página y lo que estabas escribiendo se conservan.",
+      "signIn": "Iniciar sesión de nuevo",
+      "later": "Ahora no"
+    },
+    "newVersion": {
+      "title": "Hay una versión nueva de ventTask",
+      "body": "Recarga cuando te venga bien: no se pierde nada."
+    }
   }
 }
