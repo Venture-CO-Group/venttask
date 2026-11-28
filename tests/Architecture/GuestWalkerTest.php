@@ -61,7 +61,7 @@ it('answers 404 to a guest on every route for a workspace project not shared wit
  * workspace by its owner, with an empty body. Every answer is 404: never 422 (validation ran
  * first), never 403 (the thing exists).
  */
-it('answers 404 on every field, label, invitation and member route for another workspace\'s ids', function () {
+it('answers 404 on every field, label, invitation, member and import route for another workspace\'s ids', function () {
     $t = Api::team();
     $ws = $t['ws'];
     $this->actingAs(Api::user($t['owner']));
@@ -73,10 +73,12 @@ it('answers 404 on every field, label, invitation and member route for another w
         'label' => $this->postJson(Api::url($ws, 'labels'), ['name' => 'Copy', 'color' => 'mail'], Api::key())->assertCreated()->json('data.id'),
         'invitation' => $this->postJson(Api::url($ws, 'invitations'), ['emails' => ['walker@example.test'], 'role' => 'member'], Api::key())->assertCreated()->json('data.invited.0.id'),
         'sub' => $t['member'],
+        'run' => $run = $this->postJson(Api::url($ws, 'imports'), [], Api::key())->assertCreated()->json('data.id'),
+        'file' => $this->postJson(Api::url($ws, "imports/{$run}/files"), ['name' => 'a.csv', 'bytes' => 10], Api::key())->assertCreated()->json('data.id'),
     ];
 
     $routes = collect(Route::getRoutes()->getRoutes())
-        ->filter(fn ($route) => str_starts_with($route->uri(), 'api/v1/w/{slug}') && preg_match('/\{(field|label|invitation|sub)\}/', $route->uri()) === 1);
+        ->filter(fn ($route) => str_starts_with($route->uri(), 'api/v1/w/{slug}') && preg_match('/\{(field|label|invitation|sub|run)\}/', $route->uri()) === 1);
     expect($routes->count())->toBeGreaterThanOrEqual(13);
 
     $other = Api::team('Beta');

@@ -1,0 +1,21 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Import\Http\Controllers\ImportController;
+use Illuminate\Support\Facades\Route;
+
+// /api/v1/w/{slug}: workspace-scoped (walked by the 404 tests). Owners and admins only (spec 5.3).
+Route::prefix('/api/v1/w/{slug}')
+    ->where(['slug' => '[a-z0-9-]{1,64}', 'run' => '[0-9A-HJKMNP-TV-Z]{26}', 'file' => '[0-9A-HJKMNP-TV-Z]{26}'])
+    ->middleware(['web', 'auth', 'throttle:600,1,api', 'workspace.scoped'])
+    ->group(function (): void {
+        Route::get('/imports', [ImportController::class, 'index'])->name('imports.index');
+        Route::post('/imports', [ImportController::class, 'create'])->middleware('idempotent')->name('imports.store');
+        Route::get('/imports/{run}', [ImportController::class, 'show'])->name('imports.show');
+        Route::delete('/imports/{run}', [ImportController::class, 'discard'])->name('imports.destroy');
+        Route::post('/imports/{run}/files', [ImportController::class, 'addFile'])->middleware('idempotent')->name('imports.files.store');
+        Route::post('/imports/{run}/files/{file}/uploaded', [ImportController::class, 'uploaded'])->name('imports.files.uploaded');
+        Route::put('/imports/{run}/files/{file}/columns', [ImportController::class, 'columns'])->name('imports.files.columns');
+        Route::delete('/imports/{run}/files/{file}', [ImportController::class, 'removeFile'])->name('imports.files.destroy');
+    });

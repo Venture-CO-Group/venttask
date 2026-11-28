@@ -4,31 +4,31 @@ declare(strict_types=1);
 
 namespace App\Modules\Import\Domain\Contracts;
 
+use App\Modules\Import\Domain\Model\Detection;
+use App\Modules\Import\Domain\Model\ImportedProject;
+use App\Modules\Import\Domain\Model\Source;
+
+/**
+ * One source format (ADR-0009). An importer only reads: it turns a source into the normalised
+ * ImportedProject. Mapping, the run, its report and its undo are the same for every format and
+ * live in the Application layer (M4.2). Trello and monday (v1.1) come in as further importers.
+ */
 interface Importer
 {
-    public function source(): string;
+    /** asana_csv | asana_json | generic_csv */
+    public function format(): string;
+
+    /** Whether this source is in this importer's format (cheap: looks at the head of the file). */
+    public function accepts(Source $source): bool;
+
+    public function detect(Source $source): Detection;
+
+    /** @return array{columns: list<string>, rows: list<array<string, string>>} the first rows as they are */
+    public function preview(Source $source, int $limit = 20): array;
 
     /**
-     * @param  array<string, mixed>  $input
-     * @return array{format: string, encoding: string|null, rows: int, warnings: list<string>}
+     * @param  array<string, string>  $columns  for a generic CSV: role → column name (title, notes,
+     *                                          section, assignee, assignee_email, start_on, due_on, completed_at, tags, parent)
      */
-    public function detect(array $input): array;
-
-    /**
-     * @param  array<string, mixed>  $input
-     * @return array{columns: list<string>, sample: list<array<string, mixed>>}
-     */
-    public function preview(array $input, int $limit = 20): array;
-
-    /**
-     * @param  array<string, mixed>  $input
-     * @param  array<string, mixed>  $mapping
-     * @return array{projects: int, tasks: int, subtasks: int, people: int, fields: int}
-     */
-    public function plan(array $input, array $mapping): array;
-
-    /**
-     * @param  array<string, mixed>  $mapping
-     */
-    public function run(string $importRunId, array $mapping): void;
+    public function read(Source $source, array $columns = []): ImportedProject;
 }

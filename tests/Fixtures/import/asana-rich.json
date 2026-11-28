@@ -1,0 +1,329 @@
+{
+  "data": [
+    {
+      "gid": "t1",
+      "name": "Hero copy",
+      "resource_type": "task",
+      "resource_subtype": "default_task",
+      "completed": false,
+      "completed_at": null,
+      "created_at": "2026-03-01T08:00:00.000Z",
+      "modified_at": "2026-03-02T08:00:00.000Z",
+      "due_on": "2026-04-01",
+      "due_at": "2026-04-01T15:30:00.000Z",
+      "start_on": "2026-03-28",
+      "assignee": {
+        "gid": "u1",
+        "name": "Anna Alfa",
+        "resource_type": "user",
+        "email": "anna@example.test"
+      },
+      "followers": [
+        {
+          "gid": "u2",
+          "name": "Bence Béta",
+          "resource_type": "user"
+        }
+      ],
+      "tags": [
+        {
+          "gid": "g1",
+          "name": "copy"
+        },
+        {
+          "gid": "g2",
+          "name": "urgent"
+        }
+      ],
+      "notes": "Write it.\nTwice.",
+      "parent": null,
+      "projects": [
+        {
+          "gid": "p1",
+          "name": "Launch",
+          "resource_type": "project"
+        },
+        {
+          "gid": "p2",
+          "name": "Marketing",
+          "resource_type": "project"
+        }
+      ],
+      "memberships": [
+        {
+          "project": {
+            "gid": "p1",
+            "name": "Launch",
+            "resource_type": "project"
+          },
+          "section": {
+            "gid": "s1",
+            "name": "To do"
+          }
+        },
+        {
+          "project": {
+            "gid": "p2",
+            "name": "Marketing",
+            "resource_type": "project"
+          },
+          "section": {
+            "gid": "s9",
+            "name": "Q2"
+          }
+        }
+      ],
+      "custom_fields": [
+        {
+          "gid": "cf1",
+          "name": "Priority",
+          "resource_subtype": "enum",
+          "enum_value": {
+            "gid": "eHigh",
+            "name": "High"
+          }
+        },
+        {
+          "gid": "cf2",
+          "name": "Estimate",
+          "resource_subtype": "number",
+          "number_value": 2.5
+        },
+        {
+          "gid": "cf3",
+          "name": "Channels",
+          "resource_subtype": "multi_enum",
+          "multi_enum_values": [
+            {
+              "gid": "m1",
+              "name": "Web"
+            },
+            {
+              "gid": "m2",
+              "name": "Mail"
+            }
+          ]
+        },
+        {
+          "gid": "cf4",
+          "name": "Launch day",
+          "resource_subtype": "date",
+          "date_value": {
+            "date": "2026-04-10",
+            "date_time": null
+          }
+        },
+        {
+          "gid": "cf5",
+          "name": "Reviewer",
+          "resource_subtype": "people",
+          "people_value": [
+            {
+              "gid": "u2",
+              "name": "Bence Béta",
+              "resource_type": "user"
+            }
+          ]
+        },
+        {
+          "gid": "cf6",
+          "name": "Brief",
+          "resource_subtype": "text",
+          "text_value": "See doc"
+        }
+      ],
+      "subtasks": [
+        {
+          "gid": "t2",
+          "name": "Draft",
+          "resource_type": "task",
+          "resource_subtype": "default_task",
+          "completed": false,
+          "completed_at": null,
+          "created_at": "2026-03-01T08:00:00.000Z",
+          "modified_at": "2026-03-02T08:00:00.000Z",
+          "due_on": null,
+          "due_at": null,
+          "start_on": null,
+          "assignee": null,
+          "followers": [],
+          "tags": [],
+          "notes": "",
+          "parent": {
+            "gid": "t1"
+          },
+          "projects": [
+            {
+              "gid": "p1",
+              "name": "Launch",
+              "resource_type": "project"
+            }
+          ],
+          "memberships": [
+            {
+              "project": {
+                "gid": "p1",
+                "name": "Launch",
+                "resource_type": "project"
+              },
+              "section": {
+                "gid": "s1",
+                "name": "To do"
+              }
+            }
+          ],
+          "custom_fields": [],
+          "subtasks": [
+            {
+              "gid": "t3",
+              "name": "Outline",
+              "resource_type": "task",
+              "resource_subtype": "default_task",
+              "completed": true,
+              "completed_at": "2026-03-05T10:00:00.000Z",
+              "created_at": "2026-03-01T08:00:00.000Z",
+              "modified_at": "2026-03-02T08:00:00.000Z",
+              "due_on": null,
+              "due_at": null,
+              "start_on": null,
+              "assignee": null,
+              "followers": [],
+              "tags": [],
+              "notes": "",
+              "parent": {
+                "gid": "t2"
+              },
+              "projects": [
+                {
+                  "gid": "p1",
+                  "name": "Launch",
+                  "resource_type": "project"
+                }
+              ],
+              "memberships": [
+                {
+                  "project": {
+                    "gid": "p1",
+                    "name": "Launch",
+                    "resource_type": "project"
+                  },
+                  "section": {
+                    "gid": "s1",
+                    "name": "To do"
+                  }
+                }
+              ],
+              "custom_fields": [],
+              "subtasks": [],
+              "dependencies": []
+            }
+          ],
+          "dependencies": []
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "gid": "t2",
+      "name": "Draft",
+      "resource_type": "task",
+      "resource_subtype": "default_task",
+      "completed": false,
+      "completed_at": null,
+      "created_at": "2026-03-01T08:00:00.000Z",
+      "modified_at": "2026-03-02T08:00:00.000Z",
+      "due_on": null,
+      "due_at": null,
+      "start_on": null,
+      "assignee": {
+        "gid": "u2",
+        "name": "Bence Béta",
+        "resource_type": "user"
+      },
+      "followers": [],
+      "tags": [],
+      "notes": "",
+      "parent": {
+        "gid": "t1"
+      },
+      "projects": [
+        {
+          "gid": "p1",
+          "name": "Launch",
+          "resource_type": "project"
+        }
+      ],
+      "memberships": [
+        {
+          "project": {
+            "gid": "p1",
+            "name": "Launch",
+            "resource_type": "project"
+          },
+          "section": {
+            "gid": "s1",
+            "name": "To do"
+          }
+        }
+      ],
+      "custom_fields": [],
+      "subtasks": [],
+      "dependencies": []
+    },
+    {
+      "gid": "t4",
+      "name": "Ship",
+      "resource_type": "task",
+      "resource_subtype": "milestone",
+      "completed": true,
+      "completed_at": "2026-04-02T09:00:00.000Z",
+      "created_at": "2026-03-01T08:00:00.000Z",
+      "modified_at": "2026-03-02T08:00:00.000Z",
+      "due_on": null,
+      "due_at": null,
+      "start_on": null,
+      "assignee": null,
+      "followers": [],
+      "tags": [],
+      "notes": "",
+      "parent": null,
+      "projects": [
+        {
+          "gid": "p1",
+          "name": "Launch",
+          "resource_type": "project"
+        }
+      ],
+      "memberships": [
+        {
+          "project": {
+            "gid": "p1",
+            "name": "Launch",
+            "resource_type": "project"
+          },
+          "section": {
+            "gid": "s2",
+            "name": "Done"
+          }
+        }
+      ],
+      "custom_fields": [
+        {
+          "gid": "cf1",
+          "name": "Priority",
+          "resource_subtype": "enum",
+          "enum_value": {
+            "gid": "eLow",
+            "name": "Low"
+          }
+        }
+      ],
+      "subtasks": [],
+      "dependencies": [
+        {
+          "gid": "t1"
+        }
+      ]
+    }
+  ]
+}
