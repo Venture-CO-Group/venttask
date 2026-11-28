@@ -39,7 +39,8 @@ final class ExportController
     public function index(WorkspaceContext $context, ConnectionInterface $db): JsonResponse
     {
         WorkspaceExports::requireExporter($context);
-        $rows = $db->table('export_runs')->orderByDesc('created_at')->limit(20)->get()->map(fn (object $r): array => [
+        // Each requester's own archives (they hold what that person sees).
+        $rows = $db->table('export_runs')->where('created_by', $context->sub)->orderByDesc('created_at')->limit(20)->get()->map(fn (object $r): array => [
             'id' => (string) $r->id, 'status' => (string) $r->status, 'bytes' => $r->bytes === null ? null : (int) $r->bytes,
             'counts' => json_decode((string) ($r->counts ?? 'null'), true), 'created_at' => (string) $r->created_at, 'expires_at' => $r->expires_at,
         ])->all();

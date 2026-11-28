@@ -45,6 +45,18 @@ final class RunImport
 
     public const MILESTONE_LABEL = 'Milestone';
 
+    /** @var array<string, string|null> "source|type|external id" → entity id, read once per file (no query per task) */
+    private array $refs = [];
+
+    /** @var array<string, true> tasks this run created */
+    private array $createdNow = [];
+
+    /** @var array<string, bool> */
+    private array $private = [];
+
+    /** @var array<string, true> "project|sub" already made a member in this run */
+    private array $opened = [];
+
     public function __construct(
         private readonly ConnectionInterface $db,
         private readonly WorkspaceScope $scope,
@@ -116,12 +128,14 @@ final class RunImport
 
         $report = ['files' => [], 'warnings' => [], 'cancelled' => false, 'invited' => $people['invited'], 'email' => (bool) ($options['email_report'] ?? false)];
         $log = [['file', 'external_id', 'title', 'action', 'task_id']];
-        $total = array_sum(array_map(fn (array $f): int => count($f['project']->tasks), $files));
+        $this->refs = $this->createdNow = $this->private = $this->opened = [];
+        // The bar runs over what will be imported, not what the files hold (a filter leaves some out).
+        $total = array_sum(array_map(fn (array $f): int => count($this->filtered($f['project']->tasks, (string) ($options['completed'] ?? 'all'))), $files));
         $done = 0;
         foreach ($files as $fileId => ['file' => $file, 'project' => $project]) {
             $result = $this->file($context, $runId, (string) $fileId, (string) $file->file_name, (string) $file->format, $project, $people, (array) ($mapping['fields'][$fileId] ?? []), $options, $done, $total, $log);
             $report['files'][] = $result;
-            $done += $result['source'];
+            $done += $result['selected'];
             if ($result['cancelled']) {
                 $report['cancelled'] = true;
 
@@ -188,6 +202,7 @@ final class RunImport
 
         // The tasks, parents before their subtasks, in chunks — each chunk its own transaction.
         $ids = [];
+        $this->scope->run($context, fn () => $this->preload($source, 'task', array_map(fn (ImportedTask $t): string => $t->externalId, $tasks)));
         foreach (array_chunk($tasks, self::CHUNK) as $n => $chunk) {
             if ($this->cancelRequested($context, $runId)) {
                 $result['cancelled'] = true;
@@ -235,8 +250,11 @@ final class RunImport
         $keepDates = (bool) ($options['keep_dates'] ?? true);
 
         // Already imported in this run from another file (Asana multi-homing): also in this project.
-        if ($existing !== null && $this->createdInRun($runId, $existing)) {
-            $writer->addToProject($context, $existing, $setup['project_id'], $task->section === null ? null : ($setup['sections'][$task->section] ?? null));
+        if ($existing !== null && isset($this->createdNow[$existing])) {
+            $link = $writer->addToProject($context, $existing, $setup['project_id'], $task->section === null ? null : ($setup['sections'][$task->section] ?? null));
+            if ($link !== null) {
+                $this->items($context, $runId, 'project_task', [$link]); // the undo takes the task out of this project again
+            }
             $ids[$task->externalId] = $existing;
             $result['linked']++;
             $log[] = [$fileName, $task->externalId, $task->title, 'linked', $existing];
@@ -262,7 +280,11 @@ final class RunImport
         $id = $written['id'];
         $ids[$task->externalId] = $id;
         if ($existing === null) {
-            $this->db->table('external_refs')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $context->workspaceId, 'source' => $source, 'entity_type' => 'task', 'external_id' => $task->externalId, 'entity_id' => $id, 'run_id' => $runId, 'created_at' => now(), 'updated_at' => now()]);
+            // An upsert: the earlier reference may point at a task someone deleted since — it now points here.
+            $this->db->table('external_refs')->upsert([['id' => (string) Str::ulid(), 'workspace_id' => $context->workspaceId, 'source' => $source, 'entity_type' => 'task', 'external_id' => $task->externalId, 'entity_id' => $id, 'run_id' => $runId, 'created_at' => now(), 'updated_at' => now()]],
+                ['workspace_id', 'source', 'entity_type', 'external_id'], ['entity_id', 'run_id', 'updated_at']);
+            $this->refs["{$source}|task|{$task->externalId}"] = $id;
+            $this->createdNow[$id] = true;
             $this->items($context, $runId, 'task', [$id], 'created', $written['version']);
             $result['created']++;
         } elseif ($written['changed']) {
@@ -275,11 +297,15 @@ final class RunImport
             $result['subtasks']++;
         }
 
-        if ($assignee !== null && $this->isPrivate($setup['project_id'])) {
-            $this->memberships->grant($context, $setup['project_id'], $assignee, 'editor'); // the assignee must see their task
+        if ($assignee !== null && $this->isPrivate($setup['project_id']) && ! isset($this->opened[$setup['project_id'].'|'.$assignee])) {
+            // The assignee must see their task: a member if not one yet — an existing role is never lowered.
+            $this->memberships->ensureMember($context, $setup['project_id'], $assignee, 'editor');
+            $this->opened[$setup['project_id'].'|'.$assignee] = true;
         }
         if ($task->assigneeKey !== null && isset($people['pending'][$task->assigneeKey])) {
-            $this->db->table('import_pending_assignees')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $context->workspaceId, 'run_id' => $runId, 'email' => $people['pending'][$task->assigneeKey], 'task_id' => $id, 'created_at' => now()]);
+            $this->db->table('import_pending_assignees')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $context->workspaceId, 'run_id' => $runId, 'email' => $people['pending'][$task->assigneeKey], 'task_id' => $id, 'project_id' => $setup['project_id'], 'created_at' => now()]);
+        } elseif ($task->assigneeKey !== null && $assignee === null) {
+            $result['unassigned_tasks'] = ($result['unassigned_tasks'] ?? 0) + 1;
         }
         $followers = array_values(array_unique(array_filter(array_map(fn (string $key): ?string => $people['assign'][$key] ?? null, $task->followerKeys))));
         if ($followers !== []) {
@@ -321,6 +347,7 @@ final class RunImport
             $id = $this->commentImports->add($context, $taskId, $author, $comment->authorName, $comment->text, $comment->createdAt, 'asana');
             if ($id !== null) {
                 $this->ref($context, $runId, 'asana', 'comment', $comment->externalId, $id);
+                $this->items($context, $runId, 'comment', [$id]);
                 $result['comments'] = ($result['comments'] ?? 0) + 1;
             }
         }
@@ -356,6 +383,7 @@ final class RunImport
                 continue;
             }
             $this->ref($context, $runId, 'asana', 'file', $attachment->externalId, $id);
+            $this->items($context, $runId, $attachment->isHostedByAsana() ? 'file' : 'comment', [$id]);
             $result['attachments'] = ($result['attachments'] ?? 0) + 1;
         }
     }
@@ -497,8 +525,9 @@ final class RunImport
         if ($people['pending'] !== []) {
             $warnings[] = ['code' => 'pending_assignees', 'count' => count($people['pending'])];
         }
-        if ($people['unmapped'] > 0) {
-            $warnings[] = ['code' => 'unassigned', 'count' => $people['unmapped']];
+        $unassigned = array_sum(array_map(fn (array $f): int => (int) ($f['unassigned_tasks'] ?? 0), $files));
+        if ($unassigned > 0) {
+            $warnings[] = ['code' => 'unassigned', 'count' => $unassigned]; // tasks, as the spec's example says ("14 tasks…")
         }
         $skipped = array_sum(array_column($files, 'fields_skipped'));
         if ($skipped > 0) {
@@ -512,8 +541,29 @@ final class RunImport
         return $warnings;
     }
 
+    /**
+     * The references of a whole file at once, the tasks among them checked alive in one go.
+     *
+     * @param  list<string>  $externalIds
+     */
+    private function preload(string $source, string $type, array $externalIds): void
+    {
+        foreach (array_chunk(array_values(array_unique($externalIds)), 1000) as $chunk) {
+            $found = $this->db->table('external_refs')->where('source', $source)->where('entity_type', $type)->whereIn('external_id', $chunk)
+                ->pluck('entity_id', 'external_id')->map(fn ($id): string => trim((string) $id))->all();
+            $alive = $type === 'task' ? app(TaskImports::class)->versions(array_values($found)) : [];
+            foreach ($chunk as $external) {
+                $id = $found[$external] ?? null;
+                $this->refs["{$source}|{$type}|{$external}"] = $id !== null && ($type !== 'task' || isset($alive[$id])) ? $id : null;
+            }
+        }
+    }
+
     private function refOf(string $source, string $type, string $externalId, bool $mustExist = true): ?string
     {
+        if ($mustExist && array_key_exists("{$source}|{$type}|{$externalId}", $this->refs)) {
+            return $this->refs["{$source}|{$type}|{$externalId}"];
+        }
         $id = $this->db->table('external_refs')->where('source', $source)->where('entity_type', $type)->where('external_id', $externalId)->value('entity_id');
         if (! is_string($id)) {
             return null;
@@ -528,14 +578,9 @@ final class RunImport
         return $alive ? $id : null;
     }
 
-    private function createdInRun(string $runId, string $taskId): bool
-    {
-        return $this->db->table('import_items')->where('run_id', $runId)->where('entity_type', 'task')->where('entity_id', $taskId)->exists();
-    }
-
     private function isPrivate(string $projectId): bool
     {
-        return $this->projects->isPrivate($projectId);
+        return $this->private[$projectId] ??= $this->projects->isPrivate($projectId);
     }
 
     /** @param  list<string>  $ids */

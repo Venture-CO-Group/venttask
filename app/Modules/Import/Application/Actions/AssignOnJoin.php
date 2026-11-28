@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Import\Application\Actions;
 
 use App\Modules\Accounts\Application\Queries\AccountSettings;
+use App\Modules\Projects\Domain\Contracts\ProjectImports;
+use App\Modules\Projects\Domain\Contracts\ProjectMemberships;
 use App\Modules\Tasks\Domain\Contracts\TaskImports;
+use App\Modules\Tenancy\Application\Queries\MembershipRole;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
 use App\Modules\Tenancy\Domain\Events\MemberJoined;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
@@ -22,6 +25,9 @@ final class AssignOnJoin
         private readonly WorkspaceScope $scope,
         private readonly AccountSettings $accounts,
         private readonly TaskImports $tasks,
+        private readonly MembershipRole $roles,
+        private readonly ProjectImports $projects,
+        private readonly ProjectMemberships $memberships,
     ) {}
 
     public function handle(MemberJoined $event): void
@@ -30,14 +36,24 @@ final class AssignOnJoin
         if ($email === null) {
             return;
         }
-        $this->scope->run(WorkspaceContext::scoped('system:import', $event->workspaceId, 'owner'), function () use ($event, $email): void {
-            $pending = $this->db->table('import_pending_assignees')->where('email', mb_strtolower($email));
-            $taskIds = array_map(fn ($id): string => trim((string) $id), (clone $pending)->pluck('task_id')->all());
-            if ($taskIds === []) {
+        $system = WorkspaceContext::scoped('system:import', $event->workspaceId, 'owner');
+        $this->scope->run($system, function () use ($event, $email, $system): void {
+            // Only a member takes over tasks (a guest is never handed a task of a project not shared with them).
+            if (! in_array($this->roles->of($event->sub, $event->workspaceId), ['owner', 'admin', 'member'], true)) {
                 return;
             }
-            $this->tasks->assign(WorkspaceContext::scoped('system:import', $event->workspaceId, 'owner'), $taskIds, $event->sub);
-            $pending->delete();
+            $pending = $this->db->table('import_pending_assignees')->where('email', mb_strtolower($email))->get(['task_id', 'project_id']);
+            if ($pending->isEmpty()) {
+                return;
+            }
+            // The person must see their task: in a private project they become a member (a role is never lowered).
+            foreach ($pending->pluck('project_id')->filter()->unique() as $projectId) {
+                if ($this->projects->isPrivate(trim((string) $projectId))) {
+                    $this->memberships->ensureMember($system, trim((string) $projectId), $event->sub, 'editor');
+                }
+            }
+            $this->tasks->assign($system, $pending->pluck('task_id')->map(fn ($id): string => trim((string) $id))->all(), $event->sub);
+            $this->db->table('import_pending_assignees')->where('email', mb_strtolower($email))->delete();
         });
     }
 }

@@ -99,7 +99,7 @@ final class AsanaCsvImporter implements Importer
                 }
             }
             $tasks[] = new ImportedTask(
-                externalId: $row['Task ID'] !== '' ? $row['Task ID'] : 'row:'.count($tasks),
+                externalId: $row['Task ID'] !== '' ? $row['Task ID'] : 'row:'.substr(hash('sha256', mb_strtolower($source->name).'|'.count($tasks)), 0, 24),
                 title: $row['Name'],
                 notes: $row['Notes'] ?? '',
                 section: $section,

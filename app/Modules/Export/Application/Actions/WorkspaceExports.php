@@ -94,7 +94,8 @@ final class WorkspaceExports
     {
         self::requireExporter($context);
         $run = $this->db->table('export_runs')->where('id', $exportId)->first() ?? throw new ResourceNotFound;
-        if ($run->status !== 'done' || ! is_string($run->file_key) || strtotime((string) $run->expires_at) < time()) {
+        // The archive holds what its requester sees (their private projects too): it is theirs alone.
+        if ($run->created_by !== $context->sub || $run->status !== 'done' || ! is_string($run->file_key) || strtotime((string) $run->expires_at) < time()) {
             throw new ResourceNotFound;
         }
         $this->audit->record('export.downloaded', $context->workspaceId, 'export_run', $exportId, null, null, $context->sub);
@@ -128,14 +129,20 @@ final class WorkspaceExports
         $projectIds = $this->db->table('projects')->whereNull('deleted_at')->orderBy('created_at')->pluck('id')->map(fn ($id): string => trim((string) $id))->all();
         $projects = [];
         $tasks = 0;
+        $taskIds = [];
         foreach ($this->access->visibleIds($context, $projectIds) as $projectId) {
             $export = $this->projects->read($context, $projectId, withComments: true);
             $tasks += count($export['tasks']);
+            $taskIds = [...$taskIds, ...array_column($export['tasks'], 'id')];
             $projects[] = ['id' => $export['project']['id'], 'name' => $export['project']['name'], 'fields' => $export['fields'], ...ExportFiles::asanaShape($export)];
         }
         $slug = (string) ($workspace->slug ?? '');
-        $files = $this->db->table('files')->whereNull('deleted_at')->where('upload_status', 'complete')->where('scan_status', '!=', 'infected')
-            ->orderBy('created_at')->get(['id', 'task_id', 'name', 'bytes', 'mime', 'created_at']);
+        // Only the files of the tasks in this archive: never one of a project or a private task the requester does not see (rule 2).
+        $files = collect();
+        foreach (array_chunk(array_values(array_unique($taskIds)), 1000) as $chunk) {
+            $files = $files->merge($this->db->table('files')->whereIn('task_id', $chunk)->whereNull('deleted_at')->where('upload_status', 'complete')->where('scan_status', '!=', 'infected')
+                ->orderBy('created_at')->get(['id', 'task_id', 'name', 'bytes', 'mime', 'created_at']));
+        }
 
         return [[
             'venttask_export' => ['version' => 1, 'exported_at' => gmdate('Y-m-d\TH:i:s\Z'), 'workspace' => ['name' => (string) ($workspace->name ?? '')]],

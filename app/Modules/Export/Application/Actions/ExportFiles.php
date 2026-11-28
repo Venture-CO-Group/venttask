@@ -108,7 +108,12 @@ final class ExportFiles
     {
         $value = (string) $value;
 
-        // A negative number stays a number; anything else a spreadsheet would evaluate becomes text.
-        return preg_match('/^([=+@\t\r]|-(?![\d.]))/', $value) === 1 ? "'".$value : $value;
+        // A plain negative number stays a number; anything else a spreadsheet would evaluate becomes text
+        // (e.g. "-1+cmd|…" starts like a number but is a formula).
+        if (preg_match('/^-\d+([.,]\d+)?$/', $value) === 1) {
+            return $value;
+        }
+
+        return preg_match('/^[=+\-@\t\r]/', $value) === 1 ? "'".$value : $value;
     }
 }

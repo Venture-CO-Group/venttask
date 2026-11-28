@@ -36,6 +36,20 @@ final class DatabaseProjectMemberships implements ProjectMemberships
         $this->outbox->record(new ProjectChanged('members', (string) $context->workspaceId, $projectId, $context->sub));
     }
 
+    public function ensureMember(WorkspaceContext $context, string $projectId, string $sub, string $role): bool
+    {
+        $added = $this->db->table('project_members')->insertOrIgnore([
+            'id' => (string) Str::ulid(), 'workspace_id' => $context->workspaceId, 'project_id' => $projectId,
+            'sub' => $sub, 'role' => $role, 'created_at' => now(), 'updated_at' => now(),
+        ]) > 0;
+        if ($added) {
+            $this->audit->record('project.member_granted', $context->workspaceId, 'project', $projectId, null, ['sub' => $sub, 'role' => $role], $context->sub);
+            $this->outbox->record(new ProjectChanged('members', (string) $context->workspaceId, $projectId, $context->sub));
+        }
+
+        return $added;
+    }
+
     public function revoke(WorkspaceContext $context, string $projectId, string $sub): void
     {
         $this->db->table('project_members')->where('project_id', $projectId)->where('sub', $sub)->delete();

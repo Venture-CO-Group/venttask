@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Import\Application\Actions;
 
+use App\Modules\Collaboration\Domain\Contracts\CommentImports;
 use App\Modules\Fields\Domain\Contracts\FieldImports;
+use App\Modules\Files\Domain\Contracts\FileImports;
 use App\Modules\Import\Application\Jobs\RunImportJob;
 use App\Modules\Import\Domain\Events\ImportProgressed;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
@@ -28,6 +30,8 @@ final class ControlImport
         private readonly ProjectImports $projects,
         private readonly TaskImports $tasks,
         private readonly FieldImports $fields,
+        private readonly CommentImports $comments,
+        private readonly FileImports $files,
         private readonly AuditLog $audit,
         private readonly Outbox $outbox,
     ) {}
@@ -104,6 +108,10 @@ final class ControlImport
         $projects = $created('project');
         $this->projects->trash($context, $projects);
         $this->fields->remove($context, $created('label'), $created('field'));
+        // What it added to tasks it did not create goes too: comments, files, project memberships.
+        $this->comments->remove($context, $created('comment'));
+        $this->files->remove($context, $created('file'));
+        $this->tasks->unlink($context, $created('project_task'));
         $this->db->table('external_refs')->where('run_id', $runId)->delete();
         $this->db->table('import_pending_assignees')->where('run_id', $runId)->delete();
         $this->db->table('import_runs')->where('id', $runId)->update(['status' => 'undone', 'undone_at' => now(), 'updated_at' => now()]);

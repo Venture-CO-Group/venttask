@@ -48,6 +48,11 @@ final class DatabaseTaskImports implements TaskImports
         if ($task['id'] !== null) {
             $current = $this->db->table('tasks')->where('id', $task['id'])->first();
             if ($current !== null && $current->deleted_at === null) {
+                // Done before, done now: when it was done is not news (a CSV has only the day, "keep dates" off has now).
+                if ($current->completed_at !== null && $values['completed_at'] !== null) {
+                    $values['completed_at'] = (string) $current->completed_at;
+                    $values['completed_by'] = $current->completed_by;
+                }
                 $changed = $this->differs($current, $values);
                 if ($changed) {
                     $this->db->table('tasks')->where('id', $task['id'])->update([...$values, 'version' => $this->db->raw('version + 1'), 'updated_at' => now()]);
@@ -82,16 +87,26 @@ final class DatabaseTaskImports implements TaskImports
         return ['id' => $id, 'changed' => true, 'version' => 1];
     }
 
-    public function addToProject(WorkspaceContext $context, string $taskId, string $projectId, ?string $sectionId): void
+    public function addToProject(WorkspaceContext $context, string $taskId, string $projectId, ?string $sectionId): ?string
     {
         if ($this->db->table('project_tasks')->where('project_id', $projectId)->where('task_id', $taskId)->exists()) {
-            return;
+            return null;
         }
+        $row = (string) Str::ulid();
         $this->db->table('project_tasks')->insert([
-            'id' => (string) Str::ulid(), 'workspace_id' => $context->workspaceId, 'project_id' => $projectId, 'task_id' => $taskId, 'section_id' => $sectionId,
+            'id' => $row, 'workspace_id' => $context->workspaceId, 'project_id' => $projectId, 'task_id' => $taskId, 'section_id' => $sectionId,
             'position' => $this->next('project:'.$projectId.':'.($sectionId ?? '-'), fn () => $this->db->table('project_tasks')->where('project_id', $projectId)->where('section_id', $sectionId)->max('position'), 'project:'.$projectId),
             'created_at' => now(), 'updated_at' => now(),
         ]);
+
+        return $row;
+    }
+
+    public function unlink(WorkspaceContext $context, array $rowIds): void
+    {
+        foreach (array_chunk($rowIds, 1000) as $chunk) {
+            $this->db->table('project_tasks')->whereIn('id', $chunk)->delete();
+        }
     }
 
     public function waitOn(WorkspaceContext $context, string $taskId, array $blockerIds): void
@@ -180,8 +195,7 @@ final class DatabaseTaskImports implements TaskImports
         foreach ($values as $column => $value) {
             $was = $current->{$column} ?? null;
             if ($column === 'description') {
-                $was = $was === null ? null : json_encode(json_decode((string) $was, true), JSON_THROW_ON_ERROR);
-                $value = $value === null ? null : json_encode(json_decode((string) $value, true), JSON_THROW_ON_ERROR);
+                continue; // its text (description_text) is compared; the stored JSON's key order is the database's
             } elseif (in_array($column, ['due_at', 'completed_at'], true)) {
                 $was = $was === null ? null : strtotime((string) $was);
                 $value = $value === null ? null : strtotime((string) $value);

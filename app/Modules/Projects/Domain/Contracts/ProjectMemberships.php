@@ -12,6 +12,12 @@ interface ProjectMemberships
     /** Adds (or changes the role of) a member of a project; says so on the outbox (search, realtime). */
     public function grant(WorkspaceContext $context, string $projectId, string $sub, string $role): void;
 
+    /**
+     * Makes someone a member if they are not one yet — an existing role is never lowered (the
+     * import gives an assignee access to their task, nothing more). True if added.
+     */
+    public function ensureMember(WorkspaceContext $context, string $projectId, string $sub, string $role): bool;
+
     /** Takes the person out of one project. */
     public function revoke(WorkspaceContext $context, string $projectId, string $sub): void;
 

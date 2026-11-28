@@ -15,10 +15,11 @@ Route::prefix('/api/v1/w/{slug}')
         Route::get('/imports/{run}', [ImportController::class, 'show'])->name('imports.show');
         Route::delete('/imports/{run}', [ImportController::class, 'discard'])->name('imports.destroy');
         Route::post('/imports/{run}/files', [ImportController::class, 'addFile'])->middleware('idempotent')->name('imports.files.store');
-        Route::post('/imports/{run}/files/{file}/uploaded', [ImportController::class, 'uploaded'])->name('imports.files.uploaded');
-        Route::put('/imports/{run}/files/{file}/columns', [ImportController::class, 'columns'])->name('imports.files.columns');
+        // These read whole files (up to 50 MB each): a tighter limit than the API's.
+        Route::post('/imports/{run}/files/{file}/uploaded', [ImportController::class, 'uploaded'])->middleware('throttle:60,1,import-read')->name('imports.files.uploaded');
+        Route::put('/imports/{run}/files/{file}/columns', [ImportController::class, 'columns'])->middleware('throttle:60,1,import-read')->name('imports.files.columns');
         Route::delete('/imports/{run}/files/{file}', [ImportController::class, 'removeFile'])->name('imports.files.destroy');
-        Route::get('/imports/{run}/plan', [ImportController::class, 'plan'])->name('imports.plan');
+        Route::get('/imports/{run}/plan', [ImportController::class, 'plan'])->middleware('throttle:20,1,import-plan')->name('imports.plan');
         Route::put('/imports/{run}/mapping', [ImportController::class, 'map'])->name('imports.mapping');
         Route::put('/imports/{run}/options', [ImportController::class, 'configure'])->name('imports.options');
         Route::post('/imports/{run}/start', [ImportController::class, 'start'])->name('imports.start');

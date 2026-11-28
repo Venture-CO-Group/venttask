@@ -107,11 +107,13 @@ final class GenericCsvImporter implements Importer
 
         $ids = [];
         $byTitle = [];
+        // The file's name is part of a row's id: two files may each have a "Todo" — they are different tasks.
+        $file = mb_strtolower($source->name);
         foreach ($rows as $i => $row) {
-            $id = 'row:'.substr(hash('sha256', $row[$title].'|'.$col($row, 'section').'|'.$col($row, 'parent')), 0, 24);
+            $id = 'row:'.substr(hash('sha256', $file.'|'.$row[$title].'|'.$col($row, 'section').'|'.$col($row, 'parent')), 0, 24);
             $n = 1;
             while (in_array($id, $ids, true)) {
-                $id = 'row:'.substr(hash('sha256', $row[$title].'|'.$col($row, 'section').'|'.$col($row, 'parent').'|'.(++$n)), 0, 24);
+                $id = 'row:'.substr(hash('sha256', $file.'|'.$row[$title].'|'.$col($row, 'section').'|'.$col($row, 'parent').'|'.(++$n)), 0, 24);
             }
             $ids[$i] = $id;
             $byTitle[$row[$title]] ??= $id;
