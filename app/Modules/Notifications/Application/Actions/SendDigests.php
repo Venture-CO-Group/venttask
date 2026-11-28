@@ -8,6 +8,7 @@ use App\Modules\Accounts\Application\Queries\AccountSettings;
 use App\Modules\Localization\Application\Queries\Messages;
 use App\Modules\Notifications\Application\Queries\NotificationSettings;
 use App\Modules\Notifications\Domain\Contracts\Mailer;
+use App\Modules\Notifications\Domain\MailRejected;
 use App\Modules\Tasks\Application\Queries\MyDay;
 use App\Modules\Tenancy\Application\Queries\AllMembers;
 use App\Modules\Tenancy\Application\Queries\AsPerson;
@@ -88,6 +89,8 @@ final class SendDigests
                     'footer' => $this->messages->format($locale, 'mail.footer'),
                     'locale' => $locale,
                 ], "digest:{$sub}:{$local->format('Y-m-d')}");
+            } catch (MailRejected) {
+                continue; // refused for good: today's run stays recorded, so it is not tried again every hour
             } catch (Throwable $e) {
                 // Not done after all: the next run this hour tries again (same Idempotency-Key); the others go on.
                 $db->table('digest_runs')->where('sub', $sub)->where('local_date', $local->format('Y-m-d'))->delete();

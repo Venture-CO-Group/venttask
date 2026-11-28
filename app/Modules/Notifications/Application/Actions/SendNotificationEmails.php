@@ -9,6 +9,7 @@ use App\Modules\Accounts\Application\Queries\ProfileNames;
 use App\Modules\Localization\Application\Queries\Messages;
 use App\Modules\Notifications\Application\Queries\NotificationSettings;
 use App\Modules\Notifications\Domain\Contracts\Mailer;
+use App\Modules\Notifications\Domain\MailRejected;
 use App\Modules\Tasks\Application\Queries\TaskAccess;
 use App\Modules\Tenancy\Application\Queries\AsMember;
 use App\Modules\Tenancy\Application\Queries\MyWorkspaces;
@@ -68,6 +69,11 @@ final class SendNotificationEmails
             }
             try {
                 $this->mailer->send('venttask_notification', $email, $this->accounts->locale($sub), $this->compose($first, $group->count()), 'mail:'.$ids[0]);
+            } catch (MailRejected) {
+                // Refused for good (suppressed address, unknown template…): trying every minute would not help.
+                $db->table('notification_deliveries')->whereIn('id', $ids)->update(['status' => 'failed']);
+
+                continue;
             } catch (Throwable $e) {
                 // Stays pending: the next run tries again with the same Idempotency-Key; the others go on.
                 Log::warning('mail.failed', ['event' => 'mail.failed', 'delivery_id' => $ids[0], 'workspace_id' => (string) $first->workspace_id, 'error' => $e::class]);
