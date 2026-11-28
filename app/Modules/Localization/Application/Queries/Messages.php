@@ -48,8 +48,17 @@ final class Messages
     private function catalogue(string $locale): array
     {
         if (! isset($this->catalogues[$locale])) {
-            $data = json_decode((string) file_get_contents(lang_path("{$locale}/app.json")), true, 32, JSON_THROW_ON_ERROR);
-            $this->catalogues[$locale] = self::flatten(is_array($data) ? $data : []);
+            // app.json is the UI's (keys as they are); every other file is a namespace (landing.json → landing.*).
+            $catalogue = [];
+            foreach (glob(lang_path("{$locale}/*.json")) ?: [] as $file) {
+                $data = json_decode((string) file_get_contents($file), true, 32, JSON_THROW_ON_ERROR);
+                $namespace = basename($file, '.json');
+                $flat = self::flatten(is_array($data) ? $data : []);
+                foreach ($flat as $key => $value) {
+                    $catalogue[$namespace === 'app' ? $key : "{$namespace}.{$key}"] = $value;
+                }
+            }
+            $this->catalogues[$locale] = $catalogue;
         }
 
         return $this->catalogues[$locale];

@@ -1,0 +1,145 @@
+{
+  "meta": {
+    "title": "ventTask — Aufgaben erledigt, nicht verwaltet",
+    "description": "Der ruhige Aufgabenmanager für Teams: eine Aufgabe in zehn Sekunden erfassen, auf dem Board sehen, an einem Nachmittag von Asana umziehen. In der EU gehostet, in fünf Sprachen."
+  },
+  "nav": {
+    "features": "Funktionen",
+    "asana": "Von Asana umziehen",
+    "pricing": "Preise",
+    "security": "Sicherheit",
+    "language": "Sprache",
+    "haveAccount": "Schon ein Konto?",
+    "signIn": "Anmelden",
+    "startFree": "Kostenlos starten",
+    "acceptInvite": "Einladung annehmen",
+    "signedInAs": "Angemeldet als {name}",
+    "open": "ventTask öffnen",
+    "main": "Hauptmenü"
+  },
+  "hero": {
+    "badge": "Neu",
+    "family": "Teil der Venture-Familie · ein Konto für jede App",
+    "title1": "Aufgaben erledigt.",
+    "title2": "Nicht verwaltet.",
+    "lead": "ventTask ist der ruhige Ort für den Tag deines Teams: eine Aufgabe in zehn Sekunden erfassen, auf dem Board sehen und den Verwaltungskram hinter dir lassen. Entwickelt in der EU, in fünf Sprachen.",
+    "start": "Kostenlos starten — ohne Karte",
+    "asana": "Von Asana umziehen",
+    "point1": "Alle Funktionen kostenlos",
+    "point2": "Keine Karte nötig",
+    "point3": "Jederzeit exportieren"
+  },
+  "entry": {
+    "overline": "Anmelden",
+    "title": "Willkommen zurück",
+    "body": "Nutze dein Venture-Konto. Kein eigenes Passwort für ventTask.",
+    "sso": "Mit ventSSO anmelden",
+    "or": "oder",
+    "create": "Kostenlosen Workspace erstellen",
+    "invitePlaceholder": "Einladungslink einfügen, um einem Team beizutreten",
+    "inviteJoin": "Beitreten",
+    "inviteInvalid": "Das ist kein ventTask-Einladungslink.",
+    "secured": "Geschützt durch ventSSO · Zwei-Faktor-Anmeldung möglich",
+    "welcome": "Willkommen zurück, {name}",
+    "openBody": "Mach weiter, wo du aufgehört hast — dein letzter Workspace öffnet sich.",
+    "invited": "Du wurdest eingeladen",
+    "invitedBody": "Melde dich mit deinem Venture-Konto an, um die Einladung anzunehmen."
+  },
+  "preview": {
+    "address": "task.ventureco.app/w/dein-team",
+    "label": "Ein ventTask-Board",
+    "todo": "Zu erledigen",
+    "doing": "In Arbeit",
+    "review": "Prüfung",
+    "done": "Erledigt",
+    "t1": "Launch-Plan entwerfen",
+    "t2": "Angebote von Druckereien einholen",
+    "t3": "Texte der Startseite prüfen",
+    "t4": "Blog-Vorlage bauen",
+    "t5": "Teamfotos",
+    "t6": "Sitemap"
+  },
+  "proof": {
+    "eu": "In der EU gehostet",
+    "gdpr": "DSGVO von Grund auf",
+    "languages": "HU · EN · DE · RU · ES",
+    "account": "Ein Venture-Konto",
+    "export": "Jederzeit exportieren"
+  },
+  "features": {
+    "overline": "Was du bekommst",
+    "title": "Alles, was ein Team braucht. Nichts, was es lernen muss.",
+    "lead": "Die Struktur von Asana, die Einfachheit von Trello, die klaren Statusfarben von monday — ohne die Ebenen, die du nie nutzt.",
+    "myDay": "Mein Tag",
+    "myDayBody": "App öffnen und sehen, was heute deins ist — aus allen Workspaces, denen du angehörst.",
+    "views": "Boards, Listen, Kalender",
+    "viewsBody": "Eine Aufgabe, drei Ansichten. Karte ziehen — Liste und Kalender wissen es schon.",
+    "capture": "Erfassen in zehn Sekunden",
+    "captureBody": "Q drücken, „Angebot morgen senden #redrent !!“ tippen, Enter. Daten verstehen deine Sprache.",
+    "workspaces": "Viele Workspaces, ein Login",
+    "workspacesBody": "Deine Firma, ein Kunde, ein Verein — mit einem Klick wechseln, die Daten bleiben getrennt.",
+    "roles": "Rollen und Gäste",
+    "rolesBody": "Inhaber, Admin, Mitglied, Gast. Lade einen Kunden zu genau einem Board ein.",
+    "files": "Geprüfte Dateien",
+    "filesBody": "Dateien auf eine Aufgabe ziehen. In der EU gespeichert und vor jeder Vorschau geprüft."
+  },
+  "asana": {
+    "overline": "Von Asana umziehen",
+    "title": "Am Freitag gehen. Am Montag weitermachen.",
+    "lead": "Projekte, Aufgaben, Unteraufgaben, Kommentare und Dateien. Den Import so oft wiederholen, wie du willst — er aktualisiert und dupliziert nie. Und jeden Lauf kannst du 7 Tage lang rückgängig machen.",
+    "start": "Import starten",
+    "how": "So funktioniert es",
+    "step1": "Exporte hochladen oder ein Token verbinden",
+    "step1Body": "CSV, JSON oder die Asana-API",
+    "step2": "Personen und Felder zuordnen",
+    "step2Body": "Automatisch per E-Mail. Niemand wird ohne dein Okay eingeladen",
+    "step3": "Bericht prüfen",
+    "step3Body": "Die Zahlen stimmen Zeile für Zeile mit der Quelle überein"
+  },
+  "languages": {
+    "overline": "Fünf Sprachen",
+    "title": "Jeder arbeitet in seiner eigenen Sprache",
+    "lead": "Oberfläche, E-Mails und sogar „morgen“ in der Schnellerfassung. Jederzeit wechseln; deine Aufgaben bleiben, wie du sie geschrieben hast."
+  },
+  "pricing": {
+    "overline": "Preise",
+    "title": "Zum Start kostenlos",
+    "lead": "Alle Funktionen, für jeden Workspace, ohne Kosten. Wenn Bezahlpläne kommen, geht nichts verloren, was du erstellt hast.",
+    "plan": "Start",
+    "price": "0 Ft",
+    "per": "alle Funktionen",
+    "cta": "Kostenlosen Workspace erstellen",
+    "f1": "Dein ganzes Team und jedes Projekt",
+    "f2": "Mein Tag, Liste, Board und Kalender",
+    "f3": "Asana-Import und Export",
+    "f4": "Alle fünf Sprachen",
+    "note": "Keine Karte nötig. Abgerechnet wird später über ventPay."
+  },
+  "family": {
+    "overline": "Venture-Familie",
+    "title": "Ein Login. Viele Werkzeuge.",
+    "lead": "ventTask teilt Identität, Abrechnung und E-Mail mit den anderen Venture-Apps."
+  },
+  "cta": {
+    "title": "Mach deinen Tag frei",
+    "lead": "Erstelle in einer Minute einen Workspace oder melde dich bei deinem bestehenden an."
+  },
+  "footer": {
+    "rights": "© 2026 Venture Co Group · Budapest",
+    "product": "Produkt",
+    "company": "Unternehmen",
+    "legal": "Rechtliches",
+    "language": "Sprache",
+    "terms": "AGB",
+    "privacy": "Datenschutz",
+    "dpa": "AV-Vertrag",
+    "contact": "Kontakt",
+    "support": "Support",
+    "cookies": "Cookie-Einstellungen",
+    "skip": "Zum Inhalt springen"
+  },
+  "mobile": {
+    "signIn": "Anmelden",
+    "start": "Kostenlos starten"
+  }
+}

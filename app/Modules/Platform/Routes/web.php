@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Modules\Platform\Http\Controllers\IntegrationStatusController;
+use App\Modules\Platform\Http\Controllers\LandingController;
+use App\Modules\Platform\Http\Controllers\LegalPageController;
 use App\Modules\Platform\Http\Controllers\OfflinePageController;
 use App\Modules\Platform\Http\Controllers\UndoController;
 use App\Modules\Platform\Http\Middleware\RequireOpsToken;
@@ -24,3 +26,11 @@ Route::get('/offline/{locale?}', OfflinePageController::class)
     ->where('locale', '[a-z]{2}')
     ->middleware(['throttle:60,1'])
     ->name('platform.offline');
+
+// M5.9: the public landing (server-rendered), one address per language, and the pasted invite link.
+Route::middleware(['web', 'throttle:120,1'])->group(function (): void {
+    Route::get('/', LandingController::class)->name('landing');
+    Route::get('/{locale}', LandingController::class)->where('locale', 'en|hu|de|ru|es')->name('landing.locale');
+    Route::get('/join-link', [LandingController::class, 'invite'])->name('landing.invite');
+    Route::get('/legal/{doc}/{locale}', LegalPageController::class)->where(['doc' => 'terms|privacy|dpa', 'locale' => 'en|hu|de|ru|es'])->name('legal');
+});

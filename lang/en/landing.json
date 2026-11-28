@@ -1,0 +1,145 @@
+{
+  "meta": {
+    "title": "ventTask — tasks done, not managed",
+    "description": "The calm task manager for teams: capture a task in ten seconds, see it on a board, move from Asana in an afternoon. Hosted in the EU, in five languages."
+  },
+  "nav": {
+    "features": "Features",
+    "asana": "Move from Asana",
+    "pricing": "Pricing",
+    "security": "Security",
+    "language": "Language",
+    "haveAccount": "Have an account?",
+    "signIn": "Sign in",
+    "startFree": "Start free",
+    "acceptInvite": "Accept invitation",
+    "signedInAs": "Signed in as {name}",
+    "open": "Open ventTask",
+    "main": "Main"
+  },
+  "hero": {
+    "badge": "New",
+    "family": "Part of the Venture family · one account for every app",
+    "title1": "Tasks done.",
+    "title2": "Not managed.",
+    "lead": "ventTask is the calm place for your team’s day: capture a task in ten seconds, see it on a board, and leave the busywork behind. Built in the EU, in five languages.",
+    "start": "Start free — no card",
+    "asana": "Move from Asana",
+    "point1": "Every feature free",
+    "point2": "No card needed",
+    "point3": "Export any time"
+  },
+  "entry": {
+    "overline": "Sign in",
+    "title": "Welcome back",
+    "body": "Use your Venture account. No separate password for ventTask.",
+    "sso": "Sign in with ventSSO",
+    "or": "or",
+    "create": "Create a free workspace",
+    "invitePlaceholder": "Paste an invite link to join a team",
+    "inviteJoin": "Join",
+    "inviteInvalid": "That is not a ventTask invite link.",
+    "secured": "Secured by ventSSO · 2-step verification supported",
+    "welcome": "Welcome back, {name}",
+    "openBody": "Pick up where you left off — your last workspace opens.",
+    "invited": "You have been invited",
+    "invitedBody": "Sign in with your Venture account to accept the invitation."
+  },
+  "preview": {
+    "address": "task.ventureco.app/w/your-team",
+    "label": "A ventTask board",
+    "todo": "To do",
+    "doing": "In progress",
+    "review": "Review",
+    "done": "Done",
+    "t1": "Draft the launch plan",
+    "t2": "Collect quotes from printers",
+    "t3": "Review homepage copy",
+    "t4": "Build blog template",
+    "t5": "Team photos",
+    "t6": "Sitemap"
+  },
+  "proof": {
+    "eu": "Hosted in the EU",
+    "gdpr": "GDPR-native",
+    "languages": "HU · EN · DE · RU · ES",
+    "account": "One Venture account",
+    "export": "Export any time"
+  },
+  "features": {
+    "overline": "What you get",
+    "title": "Everything a team needs. Nothing it has to learn.",
+    "lead": "The structure of Asana, the simplicity of Trello, the clear status colors of monday — without the layers you never use.",
+    "myDay": "My Day",
+    "myDayBody": "Open the app and see what is yours today — across every workspace you belong to.",
+    "views": "Boards, lists, calendar",
+    "viewsBody": "One task, three views. Drag a card, and the list and calendar already know.",
+    "capture": "Ten-second capture",
+    "captureBody": "Press Q, type “Send offer tomorrow #redrent !!”, hit Enter. Dates work in your language.",
+    "workspaces": "Many workspaces, one login",
+    "workspacesBody": "Your company, a client, an association — switch with one click, never mix their data.",
+    "roles": "Roles and guests",
+    "rolesBody": "Owner, admin, member, guest. Invite a client to one board and nothing else.",
+    "files": "Files that are checked",
+    "filesBody": "Drag files onto a task. Stored in the EU and scanned before anyone can preview them."
+  },
+  "asana": {
+    "overline": "Move from Asana",
+    "title": "Leave on Friday. Continue on Monday.",
+    "lead": "Bring projects, tasks, subtasks, comments and files. Re-run the import as often as you like — it updates, never duplicates. And you can undo a run for 7 days.",
+    "start": "Start the import",
+    "how": "How it works",
+    "step1": "Upload exports or connect a token",
+    "step1Body": "CSV, JSON or the Asana API",
+    "step2": "Match people and fields",
+    "step2Body": "By email, automatically. Nobody is invited unless you say so",
+    "step3": "Check the report",
+    "step3Body": "Counts match the source, line by line"
+  },
+  "languages": {
+    "overline": "Five languages",
+    "title": "Everyone works in their own language",
+    "lead": "The interface, the emails and even “tomorrow” in quick add. Switch any time; your tasks stay as you wrote them."
+  },
+  "pricing": {
+    "overline": "Pricing",
+    "title": "Free while we launch",
+    "lead": "Every feature, for every workspace, at no cost. When paid plans arrive, nothing you made is taken away.",
+    "plan": "Launch",
+    "price": "0 Ft",
+    "per": "every feature",
+    "cta": "Create a free workspace",
+    "f1": "Your whole team and every project",
+    "f2": "My Day, list, board and calendar",
+    "f3": "Asana import and export",
+    "f4": "All five languages",
+    "note": "No card needed. Billing, when it comes, runs through ventPay."
+  },
+  "family": {
+    "overline": "Venture family",
+    "title": "One login. Many tools.",
+    "lead": "ventTask shares identity, billing and mail with the rest of the Venture apps."
+  },
+  "cta": {
+    "title": "Clear your day",
+    "lead": "Create a workspace in a minute, or sign in to the one you already have."
+  },
+  "footer": {
+    "rights": "© 2026 Venture Co Group · Budapest",
+    "product": "Product",
+    "company": "Company",
+    "legal": "Legal",
+    "language": "Language",
+    "terms": "Terms",
+    "privacy": "Privacy",
+    "dpa": "DPA",
+    "contact": "Contact",
+    "support": "Support",
+    "cookies": "Cookie settings",
+    "skip": "Skip to content"
+  },
+  "mobile": {
+    "signIn": "Sign in",
+    "start": "Start free"
+  }
+}

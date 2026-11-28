@@ -11,7 +11,7 @@ export default defineConfig({
       ? []
       : [
           laravel({
-            input: ['resources/css/app.css', 'resources/js/app.ts'],
+            input: ['resources/css/app.css', 'resources/js/app.ts', 'resources/css/landing.css'],
             refresh: true,
           }),
         ]),

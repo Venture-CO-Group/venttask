@@ -148,7 +148,7 @@ return [
         'domain_token' => env('VENTCOOKIE_DOMAIN_TOKEN', ''),
         'loader_src' => env('VENTCOOKIE_LOADER_SRC', 'https://cookie.ventureco.app/cdn/v1/loader.js'),
         'loader_sri' => env('VENTCOOKIE_LOADER_SRI', ''),
-        'public_routes' => ['signed-out', 'landing'],
+        'public_routes' => ['signed-out', 'landing', 'landing.locale', 'legal'],
     ],
 
     'crypto' => [

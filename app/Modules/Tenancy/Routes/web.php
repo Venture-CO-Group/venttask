@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['web', 'auth'])->group(function (): void {
     // Personal, cross-workspace context.
     Route::middleware(ScopeToMyWorkspaces::class)->group(function (): void {
-        Route::get('/', HomeController::class)->name('home');
+        Route::get('/app', HomeController::class)->name('home');
         Route::get('/me/workspaces', MyWorkspacesController::class)->name('me.workspaces');
         // spec 12 step 1; someone with a pending invitation sees it first ("I was invited" is the default).
         Route::get('/workspaces/new', [InvitationPageController::class, 'createPage'])->name('workspaces.create');
