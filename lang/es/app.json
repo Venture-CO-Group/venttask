@@ -491,7 +491,8 @@
       "fieldCleared": "{name} vació {field}",
       "repeatSet": "{name} hizo que esta tarea se repita",
       "repeatRemoved": "{name} detuvo la repetición",
-      "waitingOn": "{count, plural, =0 {{name} quitó las esperas de esta tarea} one {{name} hizo que esta tarea espere a # tarea} other {{name} hizo que esta tarea espere a # tareas}}"
+      "waitingOn": "{count, plural, =0 {{name} quitó las esperas de esta tarea} one {{name} hizo que esta tarea espere a # tarea} other {{name} hizo que esta tarea espere a # tareas}}",
+      "imported": "{name} importó esta tarea"
     },
     "at": "{time}"
   },
@@ -663,6 +664,13 @@
       "accept": "Aceptar la invitación",
       "expires": "{days, plural, one {Esta invitación caduca en # día.} other {Esta invitación caduca en # días.}}",
       "footer": "Si no esperabas este correo, puedes ignorarlo."
+    },
+    "import": {
+      "subject": "Tu importación de Asana ha terminado: {projects, plural, one {# proyecto} other {# proyectos}}, {tasks, plural, one {# tarea} other {# tareas}}",
+      "heading": "Tu importación ha terminado",
+      "summary": "Llegaron {projects, plural, one {# proyecto} other {# proyectos}} y {tasks, plural, one {# tarea} other {# tareas}}. {warnings, plural, =0 {No hay avisos.} one {El informe tiene # aviso.} other {El informe tiene # avisos.}}",
+      "open": "Abrir el informe",
+      "footer": "Recibes este correo porque pediste el informe de la importación."
     }
   },
   "search": {

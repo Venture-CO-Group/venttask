@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Tenancy\Providers;
 
 use App\Modules\Tenancy\Database\Rls;
+use App\Modules\Tenancy\Domain\Contracts\MemberInvitations;
 use App\Modules\Tenancy\Domain\Contracts\MembershipMirror;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
 use App\Modules\Tenancy\Http\Middleware\ScopeToMyWorkspaces;
 use App\Modules\Tenancy\Http\Middleware\ScopeToWorkspace;
+use App\Modules\Tenancy\Infrastructure\ActionMemberInvitations;
 use App\Modules\Tenancy\Infrastructure\DirectoryMembershipMirror;
 use App\Modules\Tenancy\Infrastructure\PostgresWorkspaceScope;
 use Closure;
@@ -20,6 +22,7 @@ class TenancyServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->bind(MemberInvitations::class, ActionMemberInvitations::class);
         $this->app->bind(WorkspaceScope::class, fn ($app): WorkspaceScope => new PostgresWorkspaceScope($app['db']->connection()));
         $this->app->bind(MembershipMirror::class, DirectoryMembershipMirror::class);
     }

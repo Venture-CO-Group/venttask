@@ -13,6 +13,7 @@ use App\Modules\Platform\Domain\IssuedUndo;
 use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Tenancy\Domain\Contracts\MembershipMirror;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
+use App\Modules\Tenancy\Domain\Events\MemberJoined;
 use App\Modules\Tenancy\Domain\MembershipRefused;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Database\ConnectionInterface;
@@ -124,6 +125,7 @@ final class InviteLinks
                 $this->db->table('invite_links')->where('id', $link->id)->update(['uses' => $this->db->raw('uses + 1'), 'last_used_at' => now()]);
                 $this->audit->record('invite_link.joined', (string) $link->workspace_id, 'member', $sub, null, ['role' => 'member'], $sub);
             });
+            event(new MemberJoined((string) $link->workspace_id, $sub));
         }
 
         return ['slug' => (string) $link->slug];

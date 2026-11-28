@@ -1,0 +1,547 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Import\Application\Actions;
+
+use App\Modules\Accounts\Application\Queries\AccountSettings;
+use App\Modules\Fields\Domain\Contracts\FieldImports;
+use App\Modules\Files\Domain\Contracts\FileStorage;
+use App\Modules\Import\Application\Queries\ImportPlan;
+use App\Modules\Import\Domain\Events\ImportProgressed;
+use App\Modules\Import\Domain\Model\ImportedProject;
+use App\Modules\Import\Domain\Model\ImportedTask;
+use App\Modules\Localization\Application\Queries\Messages;
+use App\Modules\Notifications\Domain\Contracts\Mailer;
+use App\Modules\Platform\Domain\Contracts\AuditLog;
+use App\Modules\Platform\Domain\Contracts\Outbox;
+use App\Modules\Projects\Domain\Contracts\ProjectImports;
+use App\Modules\Projects\Domain\Contracts\ProjectMemberships;
+use App\Modules\Projects\Domain\Events\ProjectChanged;
+use App\Modules\Tasks\Domain\Contracts\Followers;
+use App\Modules\Tasks\Domain\Contracts\TaskImports;
+use App\Modules\Tenancy\Application\Queries\MembershipRole;
+use App\Modules\Tenancy\Domain\Contracts\MemberInvitations;
+use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
+use App\Modules\Tenancy\Domain\WorkspaceContext;
+use DateTimeImmutable;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Throwable;
+
+/**
+ * Step 5 (spec 11.2, 11.4; rule 8): the run itself, in the background. Every imported entity gets
+ * an external_refs row — the same source again updates it, never a second one. The run commits in
+ * chunks so its progress shows and a cancel takes effect; everything it created is listed in
+ * import_items, which is what its undo removes. No notification, one "imported" activity per task.
+ */
+final class RunImport
+{
+    private const CHUNK = 250;
+
+    public const MILESTONE_LABEL = 'Milestone';
+
+    public function __construct(
+        private readonly ConnectionInterface $db,
+        private readonly WorkspaceScope $scope,
+        private readonly ImportPlan $plan,
+        private readonly ProjectImports $projects,
+        private readonly ProjectMemberships $memberships,
+        private readonly FieldImports $fields,
+        private readonly Followers $followers,
+        private readonly MemberInvitations $invitations,
+        private readonly MembershipRole $roles,
+        private readonly FileStorage $storage,
+        private readonly AuditLog $audit,
+        private readonly Outbox $outbox,
+        private readonly Mailer $mailer,
+        private readonly Messages $messages,
+        private readonly AccountSettings $accounts,
+    ) {}
+
+    public function handle(string $workspaceId, string $runId): void
+    {
+        $system = WorkspaceContext::scoped('system:import', $workspaceId, 'owner');
+        $run = $this->scope->run($system, fn () => $this->db->table('import_runs')->where('id', $runId)->first());
+        if ($run === null || $run->status !== 'queued') {
+            return; // already running, finished, or discarded meanwhile
+        }
+        // Who started it must still be allowed to (spec 5.3) — their role as it is now.
+        $role = $this->scope->run($system, fn (): ?string => $this->roles->of((string) $run->created_by, $workspaceId));
+        $context = WorkspaceContext::scoped((string) $run->created_by, $workspaceId, $role ?? 'guest');
+        if (! in_array($role, ['owner', 'admin'], true)) {
+            $this->finish($context, $runId, 'failed', ['error' => 'import_not_allowed']);
+
+            return;
+        }
+
+        try {
+            $report = $this->run($context, $run);
+            $this->finish($context, $runId, $report['cancelled'] ? 'cancelled' : 'done', $report);
+        } catch (Throwable $e) {
+            report($e);
+            $this->finish($context, $runId, 'failed', ['error' => 'import_failed']);
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private function run(WorkspaceContext $context, object $run): array
+    {
+        $runId = (string) $run->id;
+        $mapping = (array) (json_decode((string) ($run->mapping ?? 'null'), true) ?: []);
+        $options = (array) (json_decode((string) ($run->options ?? 'null'), true) ?: []);
+        $this->scope->run($context, fn () => $this->db->table('import_runs')->where('id', $runId)->update(['status' => 'running', 'started_at' => now(), 'updated_at' => now()]));
+        $files = $this->scope->run($context, fn (): array => $this->plan->projects($runId));
+        $people = $this->people($context, $runId, (array) ($mapping['people'] ?? []), $files);
+
+        $report = ['files' => [], 'warnings' => [], 'cancelled' => false, 'invited' => $people['invited'], 'email' => (bool) ($options['email_report'] ?? false)];
+        $log = [['file', 'external_id', 'title', 'action', 'task_id']];
+        $total = array_sum(array_map(fn (array $f): int => count($f['project']->tasks), $files));
+        $done = 0;
+        foreach ($files as $fileId => ['file' => $file, 'project' => $project]) {
+            $result = $this->file($context, $runId, (string) $fileId, (string) $file->file_name, (string) $file->format, $project, $people, (array) ($mapping['fields'][$fileId] ?? []), $options, $done, $total, $log);
+            $report['files'][] = $result;
+            $done += $result['source'];
+            if ($result['cancelled']) {
+                $report['cancelled'] = true;
+
+                break;
+            }
+        }
+        $report['warnings'] = $this->warnings($report['files'], $people);
+        $report['log_key'] = $this->writeLog($context, $runId, $log);
+
+        return $report;
+    }
+
+    /**
+     * One source file into one project.
+     *
+     * @param  array{assign: array<string, string|null>, pending: array<string, string>, invited: int, unmapped: int}  $people
+     * @param  array<string, array{action?: string, type?: string}>  $fieldMapping
+     * @param  array<string, mixed>  $options
+     * @param  list<list<string>>  $log
+     * @return array<string, mixed>
+     */
+    private function file(WorkspaceContext $context, string $runId, string $fileId, string $fileName, string $format, ImportedProject $project, array $people, array $fieldMapping, array $options, int $before, int $total, array &$log): array
+    {
+        $source = $format === 'generic_csv' ? 'csv' : 'asana';
+        $tasks = $this->filtered($project->tasks, (string) ($options['completed'] ?? 'all'));
+        $result = ['file_id' => $fileId, 'file' => $fileName, 'project_id' => null, 'project' => $project->name, 'project_new' => false,
+            'source' => count($project->tasks), 'selected' => count($tasks), 'skipped' => count($project->tasks) - count($tasks),
+            'created' => 0, 'updated' => 0, 'unchanged' => 0, 'linked' => 0, 'subtasks' => 0, 'fields_skipped' => 0, 'cancelled' => false];
+
+        // The project, its sections, labels and fields: one transaction.
+        $setup = $this->scope->run($context, function () use ($context, $runId, $fileId, $source, $project, $tasks, $fieldMapping, $options, &$result): array {
+            $target = (array) ($options['targets'][$fileId] ?? ['mode' => 'new']);
+            $projectId = $this->project($context, $runId, $source, $fileId, $project, $target, (string) ($options['visibility'] ?? 'workspace'), $result);
+            [$sections, $newSections] = $this->projects->sections($context, $projectId, $project->sections);
+            $this->items($context, $runId, 'section', $newSections);
+            $tagNames = array_values(array_unique(array_merge(...array_map(fn (ImportedTask $t): array => $t->tags, $tasks ?: [new ImportedTask('', '')]))));
+            if (($options['milestones'] ?? true) && array_filter($tasks, fn (ImportedTask $t): bool => $t->milestone) !== []) {
+                $tagNames[] = self::MILESTONE_LABEL;
+            }
+            [$labels, $newLabels] = $this->fields->labels($context, $tagNames);
+            $this->items($context, $runId, 'label', $newLabels);
+            $fields = [];
+            foreach ($project->fields as $field) {
+                $choice = (array) ($fieldMapping[$field->key] ?? []);
+                if (($choice['action'] ?? 'create') === 'skip') {
+                    continue;
+                }
+                $type = in_array($choice['type'] ?? null, ['text', 'number', 'select', 'multi_select', 'date', 'person', 'checkbox'], true) ? (string) $choice['type'] : $field->type;
+                $made = $this->fields->field($context, $projectId, $field->name, $type, $type === 'select' || $type === 'multi_select' ? $this->optionsOf($field->key, $field->options, $tasks) : []);
+                if ($made === null) {
+                    $result['fields_skipped']++;
+
+                    continue;
+                }
+                if ($made['created']) {
+                    $this->items($context, $runId, 'field', [$made['id']]);
+                }
+                $fields[$field->key] = ['id' => $made['id'], 'type' => $type, 'options' => $made['options']];
+            }
+
+            return ['project_id' => $projectId, 'sections' => $sections, 'labels' => $labels, 'fields' => $fields];
+        });
+        $result['project_id'] = $setup['project_id'];
+
+        // The tasks, parents before their subtasks, in chunks — each chunk its own transaction.
+        $ids = [];
+        foreach (array_chunk($tasks, self::CHUNK) as $n => $chunk) {
+            if ($this->cancelRequested($context, $runId)) {
+                $result['cancelled'] = true;
+
+                break;
+            }
+            $this->scope->run($context, function () use ($context, $runId, $source, $chunk, $setup, $people, $options, &$ids, &$result, &$log, $fileName): void {
+                $writer = app(TaskImports::class); // a fresh writer per chunk: its list ends are read under this transaction's locks
+                foreach ($chunk as $task) {
+                    $this->task($context, $writer, $runId, $source, $task, $setup, $people, $options, $ids, $result, $log, $fileName);
+                }
+            });
+            $this->progress($context, $runId, ['step' => 'tasks', 'file' => $fileName, 'done' => $before + min(($n + 1) * self::CHUNK, count($tasks)), 'total' => $total]);
+        }
+
+        // Waiting on: only now are all the blockers there.
+        $this->scope->run($context, function () use ($context, $tasks, $ids, $setup): void {
+            $writer = app(TaskImports::class);
+            foreach ($tasks as $task) {
+                $blockers = array_values(array_filter(array_map(fn (string $ext): ?string => $ids[$ext] ?? $this->refOf('asana', 'task', $ext), $task->blockedBy)));
+                if (isset($ids[$task->externalId]) && $blockers !== []) {
+                    $writer->waitOn($context, $ids[$task->externalId], $blockers);
+                }
+            }
+            // One change for the project: boards reload, search reindexes its tasks.
+            $this->outbox->record(new ProjectChanged('imported', (string) $context->workspaceId, $setup['project_id'], $context->sub));
+        });
+
+        return $result;
+    }
+
+    /**
+     * @param  array<string, mixed>  $setup
+     * @param  array{assign: array<string, string|null>, pending: array<string, string>, invited: int, unmapped: int}  $people
+     * @param  array<string, mixed>  $options
+     * @param  array<string, string>  $ids  external id → task id, filled as tasks are written
+     * @param  array<string, mixed>  $result
+     * @param  list<list<string>>  $log
+     */
+    private function task(WorkspaceContext $context, TaskImports $writer, string $runId, string $source, ImportedTask $task, array $setup, array $people, array $options, array &$ids, array &$result, array &$log, string $fileName): void
+    {
+        $existing = $this->refOf($source, 'task', $task->externalId);
+        $parent = $task->parentExternalId === null ? null : ($ids[$task->parentExternalId] ?? $this->refOf($source, 'task', $task->parentExternalId));
+        $assignee = $task->assigneeKey === null ? null : ($people['assign'][$task->assigneeKey] ?? null);
+        $keepDates = (bool) ($options['keep_dates'] ?? true);
+
+        // Already imported in this run from another file (Asana multi-homing): also in this project.
+        if ($existing !== null && $this->createdInRun($runId, $existing)) {
+            $writer->addToProject($context, $existing, $setup['project_id'], $task->section === null ? null : ($setup['sections'][$task->section] ?? null));
+            $ids[$task->externalId] = $existing;
+            $result['linked']++;
+            $log[] = [$fileName, $task->externalId, $task->title, 'linked', $existing];
+
+            return;
+        }
+
+        $written = $writer->write($context, [
+            'id' => $existing,
+            'project_id' => $setup['project_id'],
+            'section_id' => $task->section === null ? null : ($setup['sections'][$task->section] ?? null),
+            'parent_id' => $parent,
+            'title' => $task->title,
+            'notes' => $task->notes,
+            'assignee_sub' => $assignee,
+            'start_on' => $task->startOn,
+            'due_on' => $task->dueOn,
+            'due_at' => $task->dueAt,
+            'completed_at' => $task->completedAt === null ? null : ($keepDates ? $task->completedAt : (new DateTimeImmutable)->format(DATE_ATOM)),
+            'created_at' => $keepDates ? $task->createdAt : null,
+            'source' => $source,
+        ]);
+        $id = $written['id'];
+        $ids[$task->externalId] = $id;
+        if ($existing === null) {
+            $this->db->table('external_refs')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $context->workspaceId, 'source' => $source, 'entity_type' => 'task', 'external_id' => $task->externalId, 'entity_id' => $id, 'run_id' => $runId, 'created_at' => now(), 'updated_at' => now()]);
+            $this->items($context, $runId, 'task', [$id], 'created', $written['version']);
+            $result['created']++;
+        } elseif ($written['changed']) {
+            $this->items($context, $runId, 'task', [$id], 'updated', $written['version']);
+            $result['updated']++;
+        } else {
+            $result['unchanged']++;
+        }
+        if ($parent !== null) {
+            $result['subtasks']++;
+        }
+
+        if ($assignee !== null && $this->isPrivate($setup['project_id'])) {
+            $this->memberships->grant($context, $setup['project_id'], $assignee, 'editor'); // the assignee must see their task
+        }
+        if ($task->assigneeKey !== null && isset($people['pending'][$task->assigneeKey])) {
+            $this->db->table('import_pending_assignees')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $context->workspaceId, 'run_id' => $runId, 'email' => $people['pending'][$task->assigneeKey], 'task_id' => $id, 'created_at' => now()]);
+        }
+        $followers = array_values(array_unique(array_filter(array_map(fn (string $key): ?string => $people['assign'][$key] ?? null, $task->followerKeys))));
+        if ($followers !== []) {
+            $this->followers->add($context, $id, $followers);
+        }
+        $labels = array_values(array_filter(array_map(fn (string $tag): ?string => $setup['labels'][mb_strtolower(trim($tag))] ?? null, $task->tags)));
+        if ($task->milestone && ($options['milestones'] ?? true)) {
+            $labels[] = $setup['labels'][mb_strtolower(self::MILESTONE_LABEL)] ?? null;
+        }
+        $this->fields->tag($context, $id, array_values(array_filter($labels)));
+        foreach ($setup['fields'] as $key => $field) {
+            if (array_key_exists($key, $task->fields)) {
+                $value = $task->fields[$key];
+                if ($field['type'] === 'person') {
+                    $value = array_values(array_filter(array_map(fn (string $k): ?string => $people['assign'][$k] ?? null, (array) $value)));
+                }
+                $this->fields->value($context, $id, $field['id'], $field['type'], $value, $field['options']);
+            }
+        }
+        $log[] = [$fileName, $task->externalId, $task->title, $existing === null ? 'created' : ($written['changed'] ? 'updated' : 'unchanged'), $id];
+    }
+
+    /**
+     * The target project: an existing one chosen, the one an earlier run of this source made, or a new one.
+     *
+     * @param  array<string, mixed>  $target
+     * @param  array<string, mixed>  $result
+     */
+    private function project(WorkspaceContext $context, string $runId, string $source, string $fileId, ImportedProject $project, array $target, string $visibility, array &$result): string
+    {
+        $externalId = $project->externalId ?? 'file:'.mb_strtolower($project->name);
+        if (($target['mode'] ?? 'new') === 'existing' && is_string($target['project_id'] ?? null) && $this->projects->canImportInto($context, $target['project_id'])) {
+            $projectId = $target['project_id'];
+        } else {
+            $earlier = $this->refOf($source, 'project', $externalId);
+            if ($earlier !== null && $this->projects->canImportInto($context, $earlier)) {
+                $projectId = $earlier;
+            } else {
+                $name = is_string($target['name'] ?? null) && trim($target['name']) !== '' ? trim($target['name']) : $project->name;
+                $projectId = $this->projects->create($context, $name, $visibility);
+                $this->db->table('external_refs')->upsert([['id' => (string) Str::ulid(), 'workspace_id' => $context->workspaceId, 'source' => $source, 'entity_type' => 'project', 'external_id' => $externalId, 'entity_id' => $projectId, 'run_id' => $runId, 'created_at' => now(), 'updated_at' => now()]], ['workspace_id', 'source', 'entity_type', 'external_id'], ['entity_id', 'run_id', 'updated_at']);
+                $this->items($context, $runId, 'project', [$projectId]);
+                $result['project_new'] = true;
+            }
+        }
+        $this->db->table('import_sources')->where('id', $fileId)->update(['project_id' => $projectId, 'updated_at' => now()]);
+
+        return $projectId;
+    }
+
+    /**
+     * Who is who (step 3): a member, someone to invite (their tasks wait for them), or nobody.
+     *
+     * @param  array<string, array{action?: string, sub?: string|null}>  $choices
+     * @param  array<string, array{file: object, project: ImportedProject}>  $files
+     * @return array{assign: array<string, string|null>, pending: array<string, string>, invited: int, unmapped: int}
+     */
+    private function people(WorkspaceContext $context, string $runId, array $choices, array $files): array
+    {
+        $assign = [];
+        $pending = [];
+        $invited = 0;
+        $unmapped = 0;
+        foreach ($files as ['project' => $project]) {
+            foreach ($project->people as $person) {
+                if (array_key_exists($person->key, $assign) || isset($pending[$person->key])) {
+                    continue;
+                }
+                $choice = (array) ($choices[$person->key] ?? []);
+                $action = (string) ($choice['action'] ?? 'none');
+                $sub = is_string($choice['sub'] ?? null) ? $choice['sub'] : null;
+                // Only a member (not a guest) takes over tasks; their role is read inside the scope.
+                if ($action === 'member' && $sub !== null && in_array($this->scope->run($context, fn (): ?string => $this->roles->of($sub, (string) $context->workspaceId)), ['owner', 'admin', 'member'], true)) {
+                    $assign[$person->key] = $sub;
+                } elseif ($action === 'invite' && $person->email !== null) {
+                    $assign[$person->key] = null;
+                    $pending[$person->key] = $person->email;
+                    if ($this->scope->run($context, fn (): bool => $this->invitations->inviteMember($context, $person->email))) {
+                        $invited++;
+                    }
+                } else {
+                    $assign[$person->key] = null;
+                    $unmapped++;
+                }
+            }
+        }
+
+        return ['assign' => $assign, 'pending' => $pending, 'invited' => $invited, 'unmapped' => $unmapped];
+    }
+
+    /**
+     * spec 11.2 step 4: everything, the last six months of completed ones, or open only. A
+     * subtask follows its parent.
+     *
+     * @param  list<ImportedTask>  $tasks
+     * @return list<ImportedTask>
+     */
+    private function filtered(array $tasks, string $completed): array
+    {
+        if ($completed === 'all') {
+            return $tasks;
+        }
+        $since = (new DateTimeImmutable)->modify('-6 months')->format('Y-m-d\TH:i:s\Z');
+        $kept = [];
+        $out = [];
+        foreach ($tasks as $task) {
+            if ($task->parentExternalId !== null) {
+                if (isset($kept[$task->parentExternalId])) {
+                    $kept[$task->externalId] = true;
+                    $out[] = $task;
+                }
+
+                continue;
+            }
+            $keep = ! $task->completed() || ($completed === 'recent' && (string) $task->completedAt >= $since);
+            if ($keep) {
+                $kept[$task->externalId] = true;
+                $out[] = $task;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  list<string>  $known
+     * @param  list<ImportedTask>  $tasks
+     * @return list<string>
+     */
+    private function optionsOf(string $key, array $known, array $tasks): array
+    {
+        $options = $known;
+        foreach ($tasks as $task) {
+            foreach ((array) ($task->fields[$key] ?? []) as $value) {
+                if (is_string($value) && $value !== '' && ! in_array($value, $options, true)) {
+                    $options[] = $value;
+                }
+            }
+        }
+
+        return $options;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $files
+     * @param  array{assign: array<string, string|null>, pending: array<string, string>, invited: int, unmapped: int}  $people
+     * @return list<array{code: string, count: int}>
+     */
+    private function warnings(array $files, array $people): array
+    {
+        $warnings = [];
+        if ($people['pending'] !== []) {
+            $warnings[] = ['code' => 'pending_assignees', 'count' => count($people['pending'])];
+        }
+        if ($people['unmapped'] > 0) {
+            $warnings[] = ['code' => 'unassigned', 'count' => $people['unmapped']];
+        }
+        $skipped = array_sum(array_column($files, 'fields_skipped'));
+        if ($skipped > 0) {
+            $warnings[] = ['code' => 'fields_limit', 'count' => $skipped];
+        }
+        $optionSkipped = array_sum(array_column($files, 'skipped'));
+        if ($optionSkipped > 0) {
+            $warnings[] = ['code' => 'completed_skipped', 'count' => $optionSkipped];
+        }
+
+        return $warnings;
+    }
+
+    private function refOf(string $source, string $type, string $externalId): ?string
+    {
+        $id = $this->db->table('external_refs')->where('source', $source)->where('entity_type', $type)->where('external_id', $externalId)->value('entity_id');
+        if (! is_string($id)) {
+            return null;
+        }
+        // A reference to something deleted (or trashed by an undo) is not a reference any more.
+        $id = trim($id);
+        $alive = $type === 'task' ? app(TaskImports::class)->versions([$id]) !== [] : $this->projects->exists($id);
+
+        return $alive ? $id : null;
+    }
+
+    private function createdInRun(string $runId, string $taskId): bool
+    {
+        return $this->db->table('import_items')->where('run_id', $runId)->where('entity_type', 'task')->where('entity_id', $taskId)->exists();
+    }
+
+    private function isPrivate(string $projectId): bool
+    {
+        return $this->projects->isPrivate($projectId);
+    }
+
+    /** @param  list<string>  $ids */
+    private function items(WorkspaceContext $context, string $runId, string $type, array $ids, string $action = 'created', ?int $version = null): void
+    {
+        foreach ($ids as $id) {
+            $this->db->table('import_items')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $context->workspaceId, 'run_id' => $runId, 'entity_type' => $type, 'entity_id' => $id, 'action' => $action, 'version' => $version, 'created_at' => now()]);
+        }
+    }
+
+    private function cancelRequested(WorkspaceContext $context, string $runId): bool
+    {
+        return $this->scope->run($context, fn (): bool => $this->db->table('import_runs')->where('id', $runId)->whereNotNull('cancel_requested_at')->exists());
+    }
+
+    /** @param  array<string, mixed>  $progress */
+    private function progress(WorkspaceContext $context, string $runId, array $progress): void
+    {
+        $this->scope->run($context, function () use ($context, $runId, $progress): void {
+            $this->db->table('import_runs')->where('id', $runId)->update(['progress' => json_encode($progress, JSON_THROW_ON_ERROR), 'updated_at' => now()]);
+            $this->outbox->record(new ImportProgressed('progress', (string) $context->workspaceId, $runId, $context->sub));
+        });
+    }
+
+    /** @param  list<list<string>>  $log */
+    private function writeLog(WorkspaceContext $context, string $runId, array $log): ?string
+    {
+        $stream = fopen('php://temp', 'r+');
+        if ($stream === false) {
+            return null;
+        }
+        foreach ($log as $line) {
+            // A cell that a spreadsheet would run as a formula is written as text.
+            fputcsv($stream, array_map(fn (string $cell): string => preg_match('/^[=+\-@\t\r]/', $cell) === 1 ? "'".$cell : $cell, $line), ',', '"', '');
+        }
+        rewind($stream);
+        $key = "{$context->workspaceId}/imports/{$runId}/log.csv";
+        $this->storage->put($key, "\xEF\xBB\xBF".stream_get_contents($stream), 'text/csv');
+        fclose($stream);
+
+        return $key;
+    }
+
+    /** @param  array<string, mixed>  $report */
+    private function finish(WorkspaceContext $context, string $runId, string $status, array $report): void
+    {
+        $this->scope->run($context, function () use ($context, $runId, $status, $report): void {
+            $logKey = $report['log_key'] ?? null;
+            unset($report['log_key']);
+            $this->db->table('import_runs')->where('id', $runId)->update([
+                'status' => $status, 'report' => json_encode($report, JSON_THROW_ON_ERROR), 'log_key' => $logKey, 'progress' => null,
+                'error_code' => $report['error'] ?? null, 'finished_at' => now(),
+                'undo_until' => $status === 'failed' && ! $this->db->table('import_items')->where('run_id', $runId)->exists() ? null : now()->addDays((int) config('venttask.asana.undo_days', 7)),
+                'updated_at' => now(),
+            ]);
+            $this->audit->record('import.'.$status, $context->workspaceId, 'import_run', $runId, null, ['files' => count($report['files'] ?? [])], $context->sub);
+            $this->outbox->record(new ImportProgressed($status, (string) $context->workspaceId, $runId, $context->sub));
+        });
+        if (($report['email'] ?? false) && $status !== 'failed') {
+            $this->emailReport($context, $runId, $report);
+        }
+    }
+
+    /**
+     * The report in the starter's language, via ventMail (spec 11 / plan 10); a failure to send
+     * does not undo a finished import.
+     *
+     * @param  array<string, mixed>  $report
+     */
+    private function emailReport(WorkspaceContext $context, string $runId, array $report): void
+    {
+        $email = $this->accounts->email($context->sub);
+        if ($email === null) {
+            return;
+        }
+        $locale = $this->accounts->locale($context->sub);
+        $files = (array) ($report['files'] ?? []);
+        $values = ['projects' => count($files), 'tasks' => array_sum(array_column($files, 'created')) + array_sum(array_column($files, 'updated')), 'warnings' => count((array) ($report['warnings'] ?? []))];
+        $slug = $this->scope->run($context, fn (): string => (string) $this->db->table('workspaces')->where('id', $context->workspaceId)->value('slug'));
+        try {
+            $this->mailer->send('venttask_import_report', $email, $locale, [
+                'subject' => $this->messages->format($locale, 'mail.import.subject', $values),
+                'heading' => $this->messages->format($locale, 'mail.import.heading'),
+                'summary' => $this->messages->format($locale, 'mail.import.summary', $values),
+                'cta_label' => $this->messages->format($locale, 'mail.import.open'),
+                'cta_url' => rtrim((string) config('app.url'), '/')."/w/{$slug}/import/{$runId}",
+                'footer' => $this->messages->format($locale, 'mail.import.footer'),
+                'locale' => $locale,
+            ], "import-report:{$runId}");
+        } catch (Throwable $e) {
+            Log::warning('import.report_mail_failed', ['event' => 'import.report_mail_failed', 'workspace_id' => $context->workspaceId, 'run_id' => $runId, 'error' => $e::class]);
+        }
+    }
+}

@@ -491,7 +491,8 @@
       "fieldCleared": "{name} cleared {field}",
       "repeatSet": "{name} set this task to repeat",
       "repeatRemoved": "{name} stopped the repeat",
-      "waitingOn": "{count, plural, =0 {{name} cleared what this task waits on} one {{name} set this task to wait on # task} other {{name} set this task to wait on # tasks}}"
+      "waitingOn": "{count, plural, =0 {{name} cleared what this task waits on} one {{name} set this task to wait on # task} other {{name} set this task to wait on # tasks}}",
+      "imported": "{name} imported this task"
     },
     "at": "{time}"
   },
@@ -663,6 +664,13 @@
       "accept": "Accept the invitation",
       "expires": "{days, plural, one {This invitation expires in # day.} other {This invitation expires in # days.}}",
       "footer": "If you did not expect this, you can ignore this e-mail."
+    },
+    "import": {
+      "subject": "Your Asana import is done: {projects, plural, one {# project} other {# projects}}, {tasks, plural, one {# task} other {# tasks}}",
+      "heading": "Your import is done",
+      "summary": "{projects, plural, one {# project} other {# projects}} and {tasks, plural, one {# task} other {# tasks}} arrived. {warnings, plural, =0 {No warnings.} one {There is # warning in the report.} other {There are # warnings in the report.}}",
+      "open": "Open the report",
+      "footer": "You get this e-mail because you asked for the import report."
     }
   },
   "search": {

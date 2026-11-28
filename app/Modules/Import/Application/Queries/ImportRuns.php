@@ -29,6 +29,13 @@ final class ImportRuns
         return $this->shape($run, $this->db->table('import_sources')->where('run_id', $runId)->orderBy('position')->get()->all(), withPreview: true);
     }
 
+    public function logKey(string $runId): ?string
+    {
+        $key = $this->db->table('import_runs')->where('id', $runId)->value('log_key');
+
+        return is_string($key) ? $key : null;
+    }
+
     /**
      * @param  list<object>  $files
      * @return array<string, mixed>
@@ -40,6 +47,9 @@ final class ImportRuns
             'status' => (string) $run->status,
             'source' => (string) $run->source,
             'report' => json_decode((string) ($run->report ?? 'null'), true),
+            'progress' => json_decode((string) ($run->progress ?? 'null'), true),
+            'cancel_requested' => $run->cancel_requested_at !== null,
+            'has_log' => $run->log_key !== null,
             'error_code' => $run->error_code,
             'created_by' => (string) $run->created_by,
             'created_at' => (string) $run->created_at,

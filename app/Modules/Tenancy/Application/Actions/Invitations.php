@@ -19,6 +19,7 @@ use App\Modules\Tenancy\Application\Queries\MembershipRole;
 use App\Modules\Tenancy\Application\Queries\Seats;
 use App\Modules\Tenancy\Domain\Contracts\MembershipMirror;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
+use App\Modules\Tenancy\Domain\Events\MemberJoined;
 use App\Modules\Tenancy\Domain\MembershipRefused;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Database\ConnectionInterface;
@@ -229,6 +230,7 @@ final class Invitations
         });
         // Last: only now is the invitation used up (a failure above leaves it pending, to try again).
         $this->db->select('select venttask_invitation_finish(?, ?, ?, ?)', [$invitation->id, (string) $this->accounts->email($sub), 'accepted', $sub]);
+        event(new MemberJoined((string) $invitation->workspace_id, $sub));
 
         return ['slug' => $invitation->slug];
     }

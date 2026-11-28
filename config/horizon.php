@@ -234,7 +234,7 @@ return [
             'maxProcesses' => 1,
             'maxTime' => 0,
             'maxJobs' => 0,
-            'memory' => 256,
+            'memory' => 512, // a 50 MB source file is read whole
             'tries' => 1,
             'timeout' => 900,
             'nice' => 0,

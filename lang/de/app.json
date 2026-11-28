@@ -491,7 +491,8 @@
       "fieldCleared": "{name} hat {field} geleert",
       "repeatSet": "{name} hat die Aufgabe auf Wiederholung gestellt",
       "repeatRemoved": "{name} hat die Wiederholung beendet",
-      "waitingOn": "{count, plural, =0 {{name} hat entfernt, worauf diese Aufgabe wartet} one {{name} lässt diese Aufgabe auf # Aufgabe warten} other {{name} lässt diese Aufgabe auf # Aufgaben warten}}"
+      "waitingOn": "{count, plural, =0 {{name} hat entfernt, worauf diese Aufgabe wartet} one {{name} lässt diese Aufgabe auf # Aufgabe warten} other {{name} lässt diese Aufgabe auf # Aufgaben warten}}",
+      "imported": "{name} hat diese Aufgabe importiert"
     },
     "at": "{time}"
   },
@@ -663,6 +664,13 @@
       "accept": "Einladung annehmen",
       "expires": "{days, plural, one {Diese Einladung läuft in # Tag ab.} other {Diese Einladung läuft in # Tagen ab.}}",
       "footer": "Wenn du das nicht erwartet hast, kannst du diese E-Mail ignorieren."
+    },
+    "import": {
+      "subject": "Dein Asana-Import ist fertig: {projects, plural, one {# Projekt} other {# Projekte}}, {tasks, plural, one {# Aufgabe} other {# Aufgaben}}",
+      "heading": "Dein Import ist fertig",
+      "summary": "{projects, plural, one {# Projekt} other {# Projekte}} und {tasks, plural, one {# Aufgabe} other {# Aufgaben}} sind angekommen. {warnings, plural, =0 {Keine Warnungen.} one {Der Bericht enthält # Warnung.} other {Der Bericht enthält # Warnungen.}}",
+      "open": "Bericht öffnen",
+      "footer": "Du erhältst diese E-Mail, weil du den Importbericht angefordert hast."
     }
   },
   "search": {

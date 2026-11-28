@@ -491,7 +491,8 @@
       "fieldCleared": "{name} törölte ezt a mezőt: {field}",
       "repeatSet": "{name} ismétlődőre állította a feladatot",
       "repeatRemoved": "{name} leállította az ismétlődést",
-      "waitingOn": "{count, plural, =0 {{name} törölte, mire vár ez a feladat} one {{name} beállította, hogy ez # feladatra várjon} other {{name} beállította, hogy ez # feladatra várjon}}"
+      "waitingOn": "{count, plural, =0 {{name} törölte, mire vár ez a feladat} one {{name} beállította, hogy ez # feladatra várjon} other {{name} beállította, hogy ez # feladatra várjon}}",
+      "imported": "{name} importálta ezt a taskot"
     },
     "at": "{time}"
   },
@@ -663,6 +664,13 @@
       "accept": "Meghívó elfogadása",
       "expires": "{days, plural, one {A meghívó # nap múlva lejár.} other {A meghívó # nap múlva lejár.}}",
       "footer": "Ha nem számítottál erre, nyugodtan hagyd figyelmen kívül ezt a levelet."
+    },
+    "import": {
+      "subject": "Kész az Asana-import: {projects} projekt, {tasks} task",
+      "heading": "Kész az import",
+      "summary": "{projects} projekt és {tasks} task érkezett meg. {warnings, plural, =0 {Figyelmeztetés nincs.} other {A jelentésben # figyelmeztetés van.}}",
+      "open": "A jelentés megnyitása",
+      "footer": "Azért kapod ezt a levelet, mert kérted az import jelentését."
     }
   },
   "search": {

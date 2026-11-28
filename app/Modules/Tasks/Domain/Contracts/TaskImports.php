@@ -1,0 +1,52 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Tasks\Domain\Contracts;
+
+use App\Modules\Tenancy\Domain\WorkspaceContext;
+
+/**
+ * Writes for an import run (spec 11.4, rule 8): tasks as the source has them, quietly — no
+ * notification, no activity row per field; one "imported" activity when a task arrives. Called
+ * inside the run's transaction and scope; the caller has checked who may import.
+ */
+interface TaskImports
+{
+    /**
+     * Creates the task (`id` null) or brings an earlier imported one up to date. New tasks go to
+     * the end of their section (or their parent's subtasks); an updated one keeps its place.
+     *
+     * @param  array{id: string|null, project_id: string, section_id: string|null, parent_id: string|null, title: string,
+     *     notes: string, assignee_sub: string|null, start_on: string|null, due_on: string|null, due_at: string|null,
+     *     completed_at: string|null, created_at: string|null, source: string}  $task
+     * @return array{id: string, changed: bool, version: int}
+     */
+    public function write(WorkspaceContext $context, array $task): array;
+
+    /** The task also lives in this project (Asana multi-homing); nothing if it already does. */
+    public function addToProject(WorkspaceContext $context, string $taskId, string $projectId, ?string $sectionId): void;
+
+    /** @param  list<string>  $blockerIds  tasks this one waits on (added; existing ones kept) */
+    public function waitOn(WorkspaceContext $context, string $taskId, array $blockerIds): void;
+
+    /**
+     * Gives still unassigned tasks to someone who joined after being invited by the import.
+     *
+     * @param  list<string>  $taskIds
+     */
+    public function assign(WorkspaceContext $context, array $taskIds, string $sub): int;
+
+    /**
+     * @param  list<string>  $taskIds
+     * @return array<string, int> id → version, for the tasks that still exist (not trashed)
+     */
+    public function versions(array $taskIds): array;
+
+    /**
+     * Undo of a run: these tasks go to the trash in one batch (restorable for its retention).
+     *
+     * @param  list<string>  $taskIds
+     */
+    public function trash(WorkspaceContext $context, array $taskIds, string $batch): int;
+}
