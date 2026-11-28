@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { createI18n, I18N_KEY } from '@/i18n'
 import TaskBoard from './TaskBoard.vue'
@@ -86,5 +86,67 @@ describe('TaskBoard (Figma 113:2662, 113:3350)', () => {
     expect(w.find('.ghost').exists()).toBe(false)
     expect(w.find('.column__addbtn').exists()).toBe(false)
     expect(w.find('.column--new').exists()).toBe(false)
+  })
+
+  describe('on a touch screen (Figma 122:11659)', () => {
+    afterEach(() => vi.useRealTimers())
+    const touch = (x: number, y: number) => ({ button: 0, pointerType: 'touch', clientX: x, clientY: y })
+
+    it('lifts a card after a long press, then drags it like a mouse would', async () => {
+      vi.useFakeTimers()
+      const w = render([{ key: 'S1', section: todo, tasks: [task('a')] }, { key: 'S2', section: doing, tasks: [task('c', 'S2')] }])
+      layout(w.get('[data-column-id="S1"]').element, { left: 0, right: 200 })
+      layout(w.get('[data-column-id="S2"]').element, { left: 220, right: 420 })
+      layout(w.get('[data-card-id="c"]').element, { top: 100, height: 60 })
+
+      await w.get('[data-card-id="a"]').trigger('pointerdown', touch(50, 120))
+      vi.advanceTimersByTime(450)
+      await w.vm.$nextTick()
+      expect(w.get('[data-card-id="a"]').classes()).toContain('is-lifted')
+
+      window.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'touch', clientX: 300, clientY: 165 }))
+      window.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch' }))
+      expect(w.emitted('drop')?.[0]).toEqual(['a', 'S2', { afterId: 'c' }])
+      expect(w.emitted('open')).toBeUndefined()
+    })
+
+    it('leaves a swipe to the browser: moving before the press is long scrolls, nothing is dragged or opened', async () => {
+      vi.useFakeTimers()
+      const w = render([{ key: 'S1', section: todo, tasks: [task('a')] }])
+      await w.get('[data-card-id="a"]').trigger('pointerdown', touch(50, 120))
+      window.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'touch', clientX: 50, clientY: 160 }))
+      vi.advanceTimersByTime(450)
+      window.dispatchEvent(new PointerEvent('pointercancel', { pointerType: 'touch' }))
+      await w.vm.$nextTick()
+      expect(w.find('.is-lifted').exists()).toBe(false)
+      expect(w.emitted('drop')).toBeUndefined()
+      expect(w.emitted('open')).toBeUndefined()
+    })
+
+    it('opens the task on a tap — also for someone who may only read', async () => {
+      const w = render([{ key: 'S1', section: todo, tasks: [task('a')] }], { canEdit: false })
+      await w.get('[data-card-id="a"]').trigger('pointerdown', touch(50, 120))
+      expect(w.emitted('open')).toBeUndefined() // not on touch-down: that may be the start of a scroll
+      window.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch' }))
+      expect(w.emitted('open')?.[0]).toEqual(['a'])
+    })
+
+    it('scrolls to the next column while a lifted card is held at the edge of the screen', async () => {
+      vi.useFakeTimers()
+      const w = render([{ key: 'S1', section: todo, tasks: [task('a')] }, { key: 'S2', section: doing, tasks: [] }])
+      const board = w.get('.board').element as HTMLElement
+      layout(board, { left: 0, right: 360, width: 360 })
+      layout(w.get('[data-column-id="S1"]').element, { left: 0, right: 330, width: 330 })
+      layout(w.get('[data-column-id="S2"]').element, { left: 342, right: 672, width: 330 })
+      const scrollBy = vi.fn()
+      board.scrollBy = scrollBy as unknown as typeof board.scrollBy
+      await w.get('[data-card-id="a"]').trigger('pointerdown', touch(50, 120))
+      vi.advanceTimersByTime(450)
+      window.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'touch', clientX: 355, clientY: 120 }))
+      vi.advanceTimersByTime(200)
+      expect(scrollBy).toHaveBeenCalled()
+      expect((scrollBy.mock.calls[0]![0] as ScrollToOptions).left).toBeGreaterThan(0)
+      window.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch' }))
+    })
   })
 })

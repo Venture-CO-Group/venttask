@@ -39,6 +39,15 @@ final class ProjectPageController
         ]);
     }
 
+    /**
+     * /w/{slug}/projects — the phone's Projects tab (M5.4, Figma 122:11519). The list itself is the
+     * shell's (the visible projects with their open counts), so this page adds nothing to it.
+     */
+    public function index(string $slug, WorkspaceContext $context, WorkspaceSummary $workspace): Response
+    {
+        return Inertia::render('Project/Index', ['workspace' => $workspace->handle($context)]);
+    }
+
     /** /w/{slug}/p/{project}/settings — project admins only (Figma 115:5565–6271). */
     public function settings(string $slug, string $project, WorkspaceContext $context, ProjectAccess $access, WorkspaceSummary $workspace): Response
     {

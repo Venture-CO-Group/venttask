@@ -379,6 +379,10 @@
       "blocked": "Egy másik feladatra vár",
       "loadFailed": "Nem sikerült betölteni a feladatokat.",
       "refused": "Ezek a feladatok körben várnának egymásra."
+    },
+    "board": {
+      "position": "{name} · {n} / {total}",
+      "touchHint": "Hosszan nyomd meg a kártyát a húzáshoz · a képernyő szélén tartva oszlopot vált"
     }
   },
   "realtime": {
@@ -1496,6 +1500,11 @@
       "kicker": "{status} · Átmenetileg nem érhető el",
       "title": "Mindjárt visszajövünk",
       "body": "Egy szolgáltatás, amelyre a ventTask támaszkodik, most nem válaszol. Bejelentkezve maradsz; próbáld újra hamarosan."
+    },
+    "offline": {
+      "kicker": "Nincs kapcsolat",
+      "title": "Nincs internetkapcsolat",
+      "body": "Ezt az oldalt a ventTask csak kapcsolattal tudja megmutatni. Amit módosítottál, ezen az eszközön megmarad, és visszatöltjük, amint újra online vagy."
     }
   },
   "states": {
@@ -1509,5 +1518,13 @@
       "title": "Elérhető a ventTask új verziója",
       "body": "Töltsd újra, amikor neked jó — semmi nem vész el."
     }
+  },
+  "projectsPage": {
+    "new": "Új projekt",
+    "empty": "Még nincs itt projekt.",
+    "name": "Projekt neve",
+    "cancel": "Mégse",
+    "create": "Projekt létrehozása",
+    "createFailed": "A projektet nem sikerült létrehozni. Próbáld újra."
   }
 }

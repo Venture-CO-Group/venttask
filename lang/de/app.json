@@ -379,6 +379,10 @@
       "blocked": "Wartet auf eine andere Aufgabe",
       "loadFailed": "Die Aufgaben konnten nicht geladen werden.",
       "refused": "Diese Aufgaben würden im Kreis aufeinander warten."
+    },
+    "board": {
+      "position": "{name} · {n} von {total}",
+      "touchHint": "Karte lange drücken zum Ziehen · am Bildschirmrand halten wechselt die Spalte"
     }
   },
   "realtime": {
@@ -1496,6 +1500,11 @@
       "kicker": "{status} · Vorübergehend nicht erreichbar",
       "title": "Wir sind gleich zurück",
       "body": "Ein Dienst, auf den ventTask angewiesen ist, antwortet nicht. Du bleibst angemeldet; versuche es gleich noch einmal."
+    },
+    "offline": {
+      "kicker": "Offline",
+      "title": "Du bist offline",
+      "body": "ventTask braucht eine Verbindung, um diese Seite zu zeigen. Deine Änderungen bleiben auf diesem Gerät und werden gesendet, sobald du wieder online bist."
     }
   },
   "states": {
@@ -1509,5 +1518,13 @@
       "title": "Eine neue Version von ventTask ist bereit",
       "body": "Lade neu, wenn es dir passt — nichts geht verloren."
     }
+  },
+  "projectsPage": {
+    "new": "Neues Projekt",
+    "empty": "Hier gibt es noch keine Projekte.",
+    "name": "Projektname",
+    "cancel": "Abbrechen",
+    "create": "Projekt erstellen",
+    "createFailed": "Das Projekt konnte nicht erstellt werden. Versuche es erneut."
   }
 }

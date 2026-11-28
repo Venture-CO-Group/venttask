@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import { VtIcon, VtMenu, type VtMenuItem } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
+import { useMediaQuery } from '@/composables/useMediaQuery'
 import AssigneeCell from './cells/AssigneeCell.vue'
 import DueCell from './cells/DueCell.vue'
 import PriorityCell from './cells/PriorityCell.vue'
@@ -40,6 +41,22 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const hintId = `board-hint-${Math.random().toString(36).slice(2)}`
 
+// Phones (Figma 122:11659): one column fills the screen; dots say which one of how many.
+const isPhone = useMediaQuery('(max-width: 767.98px)')
+const coarse = useMediaQuery('(pointer: coarse)')
+const current = ref(0)
+function onBoardScroll(event: Event) {
+  const el = event.target as HTMLElement
+  emit('scrollX', el.scrollLeft)
+  const first = el.querySelector<HTMLElement>('[data-column-id]')
+  const step = first ? first.offsetWidth + parseFloat(getComputedStyle(el).columnGap || '0') : 0
+  current.value = step > 0 ? Math.min(props.columns.length - 1, Math.round(el.scrollLeft / step)) : 0
+}
+const currentName = computed(() => {
+  const column = props.columns[current.value]
+  return column ? (column.section?.name ?? t('project.noSection')) : ''
+})
+
 // ---- pointer drag ---------------------------------------------------------------------------
 interface Drag {
   id: string
@@ -56,9 +73,19 @@ interface Drag {
 const drag = ref<Drag | null>(null)
 const board = ref<HTMLElement>()
 
+// Touch (Figma 122:11659): a long press lifts the card — a swipe before it stays the browser's
+// scroll; a tap opens the task. A lifted card held at the edge of the screen scrolls the columns.
+const LONG_PRESS_MS = 400
+const SLOP_PX = 8
+const EDGE_PX = 40
+let pressTimer: ReturnType<typeof setTimeout> | undefined
+let edgeTimer: ReturnType<typeof setInterval> | undefined
+let touching = false
+
 function onPointerDown(event: PointerEvent, task: BoardTask) {
   if (event.button !== 0 || (event.target as HTMLElement).closest('button, input, [role="dialog"]')) return
-  if (!props.canEdit) {
+  touching = event.pointerType === 'touch' || event.pointerType === 'pen'
+  if (!props.canEdit && !touching) {
     emit('open', task.id)
     return
   }
@@ -66,7 +93,54 @@ function onPointerDown(event: PointerEvent, task: BoardTask) {
   drag.value = { id: task.id, title: task.title, startX: event.clientX, startY: event.clientY, x: event.clientX, y: event.clientY, width: card.offsetWidth, active: false, column: null, index: 0 }
   window.addEventListener('pointermove', onPointerMove)
   window.addEventListener('pointerup', onPointerUp, { once: true })
+  window.addEventListener('pointercancel', finish, { once: true })
   window.addEventListener('keydown', onDragKey)
+  if (touching && props.canEdit) {
+    pressTimer = setTimeout(() => {
+      const d = drag.value
+      if (!d) return
+      lift(d)
+      navigator.vibrate?.(10)
+    }, LONG_PRESS_MS)
+  }
+}
+
+/** The card leaves its place: from now on the page does not scroll under the finger. */
+function lift(d: Drag) {
+  d.active = true
+  locate(d)
+  if (touching) {
+    window.addEventListener('touchmove', holdScroll, { passive: false })
+    lastPage = 0
+    edgeTimer = setInterval(() => {
+      edgeScroll()
+      if (drag.value?.active) locate(drag.value)
+    }, 16)
+  }
+}
+function holdScroll(event: TouchEvent) {
+  event.preventDefault()
+}
+// Held at the edge, the board turns one column at a time (a pause between turns to aim).
+const PAGE_MS = 700
+let lastPage = 0
+function edgeScroll() {
+  const d = drag.value
+  const el = board.value
+  if (!d?.active || !el) return
+  const r = el.getBoundingClientRect()
+  if (r.width === 0) return
+  const step = d.x > r.right - EDGE_PX ? 1 : d.x < r.left + EDGE_PX ? -1 : 0
+  if (step === 0 || Date.now() - lastPage < PAGE_MS) return
+  const columns = el.querySelectorAll<HTMLElement>('[data-column-id]')
+  const first = columns[0]
+  const last = columns[columns.length - 1]
+  // No turning past the first or the last column.
+  if (step > 0 && last && last.getBoundingClientRect().left <= r.left + 1) return
+  if (step < 0 && first && first.getBoundingClientRect().left >= r.left - 1) return
+  lastPage = Date.now()
+  const width = first ? first.offsetWidth + parseFloat(getComputedStyle(el).columnGap || '0') : r.width
+  el.scrollBy({ left: step * (width || r.width), behavior: 'smooth' })
 }
 
 function onPointerMove(event: PointerEvent) {
@@ -74,14 +148,33 @@ function onPointerMove(event: PointerEvent) {
   if (!d) return
   d.x = event.clientX
   d.y = event.clientY
-  if (!d.active && Math.hypot(d.x - d.startX, d.y - d.startY) < 4) return
-  d.active = true
-  // The column under the pointer, and the slot among its cards (by their vertical middles).
+  if (!d.active) {
+    const moved = Math.hypot(d.x - d.startX, d.y - d.startY)
+    if (touching) {
+      // Moved before the press was long: a scroll, which the browser owns. Nothing to drag or open.
+      if (moved > SLOP_PX) finish()
+      return
+    }
+    if (moved < 4 || !props.canEdit) return
+    lift(d)
+    return
+  }
+  locate(d)
+}
+
+/** The column the card is over, and the slot among its cards (by their vertical middles). */
+function locate(d: Drag) {
   const columns = Array.from(board.value?.querySelectorAll<HTMLElement>('[data-column-id]') ?? [])
-  const column = columns.find((el) => {
+  // The column under the pointer; a finger at the screen's edge (past the board) means the nearest
+  // column still on the board.
+  const area = board.value?.getBoundingClientRect()
+  const x = area && area.width > 0 ? Math.min(Math.max(d.x, area.left + 1), area.right - 1) : d.x
+  const distance = (el: HTMLElement) => {
     const r = el.getBoundingClientRect()
-    return d.x >= r.left && d.x <= r.right
-  })
+    return x < r.left ? r.left - x : x > r.right ? x - r.right : 0
+  }
+  const nearest = columns.reduce<HTMLElement | undefined>((best, el) => (best === undefined || distance(el) < distance(best) ? el : best), undefined)
+  const column = nearest && distance(nearest) <= EDGE_PX * 2 ? nearest : undefined
   d.column = column?.dataset.columnId ?? null
   const cards = Array.from(column?.querySelectorAll<HTMLElement>('[data-card-id]') ?? []).filter((el) => el.dataset.cardId !== d.id)
   d.index = cards.filter((el) => {
@@ -91,8 +184,13 @@ function onPointerMove(event: PointerEvent) {
 }
 
 function finish() {
+  clearTimeout(pressTimer)
+  clearInterval(edgeTimer)
   window.removeEventListener('pointermove', onPointerMove)
+  window.removeEventListener('pointerup', onPointerUp)
+  window.removeEventListener('pointercancel', finish)
   window.removeEventListener('keydown', onDragKey)
+  window.removeEventListener('touchmove', holdScroll)
   drag.value = null
 }
 
@@ -188,7 +286,11 @@ defineExpose({ focusTask, scroller: board })
 
 <template>
   <p :id="hintId" class="sr">{{ t('project.keyboardHint') }}</p>
-  <div ref="board" class="board" role="region" :aria-label="t('project.views.board')" @scroll.passive="emit('scrollX', ($event.target as HTMLElement).scrollLeft)">
+  <p v-if="isPhone && columns.length > 1" class="where" aria-live="polite">
+    <span class="where__dots" aria-hidden="true"><span v-for="(column, i) in columns" :key="column.key" class="where__dot" :class="{ 'is-on': i === current }" /></span>
+    {{ t('project.board.position', { name: currentName, n: current + 1, total: columns.length }) }}
+  </p>
+  <div ref="board" class="board" :class="{ 'is-phone': isPhone, 'is-dragging': drag?.active }" role="region" :aria-label="t('project.views.board')" @scroll.passive="onBoardScroll">
     <section
       v-for="column in columns"
       :key="column.key"
@@ -228,6 +330,7 @@ defineExpose({ focusTask, scroller: board })
             aria-keyshortcuts="Meta+ArrowUp Meta+ArrowDown Meta+ArrowLeft Meta+ArrowRight Control+ArrowUp Control+ArrowDown Control+ArrowLeft Control+ArrowRight"
             :aria-describedby="hintId"
             @pointerdown="onPointerDown($event, item.task)"
+            @contextmenu="drag && $event.preventDefault()"
             @keydown="onCardKey($event, item.task)"
             @keydown.enter.self="emit('open', item.task.id)"
           >
@@ -281,9 +384,60 @@ defineExpose({ focusTask, scroller: board })
 
     <div v-if="drag?.active" class="ghost card" :style="ghostStyle" aria-hidden="true"><p class="card__title">{{ drag.title }}</p></div>
   </div>
+  <p v-if="coarse && canEdit" class="touch-hint">{{ t('project.board.touchHint') }}</p>
 </template>
 
 <style scoped>
+.where {
+  display: flex;
+  align-items: center;
+  gap: var(--vt-space-2);
+  margin: 0 0 var(--vt-space-2);
+  color: var(--vt-text-tertiary);
+  font: var(--vt-type-caption);
+}
+.where__dots {
+  display: inline-flex;
+  gap: var(--vt-space-1);
+}
+.where__dot {
+  width: var(--vt-space-1);
+  height: var(--vt-space-1);
+  border-radius: var(--vt-radius-full);
+  background: var(--vt-surface-3);
+  transition: transform var(--vt-motion-fast-duration) var(--vt-motion-fast-easing);
+}
+.where__dot.is-on {
+  background: var(--vt-app-task);
+  transform: scaleX(3);
+  margin-inline: var(--vt-space-1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .where__dot {
+    transition: none;
+  }
+}
+.touch-hint {
+  margin: var(--vt-space-2) 0 0;
+  color: var(--vt-text-tertiary);
+  font: var(--vt-type-caption);
+  text-align: center;
+}
+.board.is-phone {
+  scroll-snap-type: x mandatory;
+}
+.board.is-dragging {
+  /* Snapping would pull each small edge-scroll step back to the same column. */
+  scroll-snap-type: none;
+}
+.board.is-phone .column {
+  width: calc(100vw - var(--vt-space-14));
+}
+.card {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
 .card__sub--blocked {
   color: var(--vt-status-warning);
 }

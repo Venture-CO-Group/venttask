@@ -18,6 +18,7 @@ import { installOfflineSync } from '@/offline/sync'
 import { forgetQueue, useQueueOf } from '@/offline/queue'
 import { onChanges } from '@/realtime/channels'
 import { inboxApi } from '@/inbox/api'
+import { forgetCachedApp } from '@/pwa'
 import type { NavItem, ShellProps, WorkspaceItem } from '@/shell'
 
 /**
@@ -147,6 +148,7 @@ const initial = (name: string) => Array.from(name.trim())[0]?.toUpperCase() ?? '
 
 function signOut() {
   forgetQueue() // nothing of mine waits on a shared device after sign-out
+  forgetCachedApp()
   router.post('/auth/logout')
 }
 </script>
@@ -276,7 +278,16 @@ function signOut() {
       />
     </VtDrawer>
 
-    <MobileTabBar v-if="isPhone" ref="tabbar" class="shell__tabbar" :slug="workspace.slug" :active="active" @me="switcherOpen = true" />
+    <MobileTabBar
+      v-if="isPhone"
+      ref="tabbar"
+      class="shell__tabbar"
+      :slug="workspace.slug"
+      :active="active ?? (activeProject ? 'projects' : undefined)"
+      :unread="unreadTotal"
+      @me="switcherOpen = true"
+      @add="quickOpen = true"
+    />
 
     <CommandPalette v-model:open="paletteOpen" :workspace="workspace" :locale="quickLocale" @new-task="newTaskFrom" @switch-workspace="switcherOpen = true" />
 
@@ -287,7 +298,11 @@ function signOut() {
         <VtButton icon="key" @click="signInAgain">{{ t('states.session.signIn') }}</VtButton>
       </template>
     </VtModal>
-    <VtModal :open="quickOpen" :title="t('myDay.quickAdd.title')" :close-label="t('shell.dismiss')" @update:open="(v) => (quickOpen = v)">
+    <!-- Quick add: a bottom sheet over the keyboard on phones (Figma 122:11990), a dialog elsewhere. -->
+    <VtDrawer v-if="isPhone" :open="quickOpen" side="bottom" handle :title="t('myDay.quickAdd.title')" :close-label="t('shell.dismiss')" @update:open="(v: boolean) => (quickOpen = v)">
+      <QuickAdd v-if="quickOpen" :slug="workspace.slug" :locale="quickLocale" :today="quickToday" :people="{}" :projects="quickProjects" autofocus @added="onQuickAdded" @close="quickOpen = false" />
+    </VtDrawer>
+    <VtModal v-else :open="quickOpen" :title="t('myDay.quickAdd.title')" :close-label="t('shell.dismiss')" @update:open="(v) => (quickOpen = v)">
       <QuickAdd v-if="quickOpen" :slug="workspace.slug" :locale="quickLocale" :today="quickToday" :people="{}" :projects="quickProjects" autofocus @added="onQuickAdded" @close="quickOpen = false" />
     </VtModal>
 

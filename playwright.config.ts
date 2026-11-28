@@ -11,6 +11,9 @@ export default defineConfig({
     baseURL: process.env.E2E_BASE_URL ?? 'https://localhost:8443',
     ignoreHTTPSErrors: true,
     trace: 'on-first-retry',
+    // The app's service worker (M5.4) would hide requests from page.route(): off, except in the
+    // flow that tests it (tests/e2e/pwa.spec.ts).
+    serviceWorkers: 'block',
   },
   projects: [
     // Signs the e2e account in through ventSSO once (tests/e2e/auth.setup.ts); the rest reuse the session.

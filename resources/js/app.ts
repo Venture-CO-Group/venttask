@@ -1,10 +1,11 @@
 import '@venture-co-group/design/styles.css'
 import '@venture-co-group/ui/style.css'
 import '../css/app.css'
-import { createApp, h, type DefineComponent } from 'vue'
+import { createApp, h, watch, type DefineComponent } from 'vue'
 import { createInertiaApp, router } from '@inertiajs/vue3'
 import { createI18n, installI18n, installLocaleSync } from './i18n'
 import { installHistoryGate } from './historyGate'
+import { keepOfflinePageIn, registerServiceWorker } from './pwa'
 
 // Before Inertia's router adds its own popstate listener (see historyGate.ts).
 installHistoryGate()
@@ -27,6 +28,8 @@ createInertiaApp({
     // A language switch (PATCH /me/profile) takes effect on the next page visit, without reload.
     installLocaleSync(router, i18n)
     app.use(plugin).mount(el)
+    registerServiceWorker()
+    if (import.meta.env.PROD) watch(i18n.locale, keepOfflinePageIn, { immediate: true })
   },
   progress: { color: '#FFE14D' },
 })
