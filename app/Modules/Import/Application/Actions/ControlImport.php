@@ -66,7 +66,8 @@ final class ControlImport
     {
         $run = $this->find($context, $runId);
         if ($run->status === 'queued') {
-            $this->db->table('import_runs')->where('id', $runId)->update(['status' => 'cancelled', 'finished_at' => now(), 'updated_at' => now()]);
+            // It never starts, so it never reaches the end that forgets the token (ADR-0010): forget it here.
+            $this->db->table('import_runs')->where('id', $runId)->update(['status' => 'cancelled', 'token_sealed' => null, 'finished_at' => now(), 'updated_at' => now()]);
         } elseif ($run->status === 'running') {
             $this->db->table('import_runs')->where('id', $runId)->update(['cancel_requested_at' => now(), 'updated_at' => now()]);
         } else {

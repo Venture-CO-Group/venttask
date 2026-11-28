@@ -40,6 +40,21 @@ final class ImportRefused extends HttpException implements HasErrorCode
         return new self(422, 'import_too_many_files', 'One import takes at most 50 files.');
     }
 
+    public static function apiUnavailable(): self
+    {
+        return new self(503, 'import_api_unavailable', 'The Asana token import is not available yet; use export files.');
+    }
+
+    public static function tokenRejected(): self
+    {
+        return new self(422, 'import_token_rejected', 'Asana did not accept this token.');
+    }
+
+    public static function asanaUnreachable(): self
+    {
+        return new self(502, 'import_asana_unreachable', 'Asana could not be reached. Try again in a moment.');
+    }
+
     public static function noTitleColumn(): self
     {
         return new self(422, 'import_no_title', 'Choose the column that holds the task names.');

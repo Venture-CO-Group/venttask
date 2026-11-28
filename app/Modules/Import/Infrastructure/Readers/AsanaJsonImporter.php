@@ -7,6 +7,8 @@ namespace App\Modules\Import\Infrastructure\Readers;
 use App\Modules\Import\Domain\Contracts\Importer;
 use App\Modules\Import\Domain\ImportRefused;
 use App\Modules\Import\Domain\Model\Detection;
+use App\Modules\Import\Domain\Model\ImportedAttachment;
+use App\Modules\Import\Domain\Model\ImportedComment;
 use App\Modules\Import\Domain\Model\ImportedField;
 use App\Modules\Import\Domain\Model\ImportedPerson;
 use App\Modules\Import\Domain\Model\ImportedProject;
@@ -122,6 +124,13 @@ final class AsanaJsonImporter implements Importer
                 blockedBy: array_values(array_filter(array_map(fn ($d): ?string => is_array($d) && is_string($d['gid'] ?? null) ? $d['gid'] : null, (array) ($t['dependencies'] ?? [])))),
                 otherProjects: $otherProjects,
                 milestone: ($t['resource_subtype'] ?? null) === 'milestone',
+                // Only in a snapshot taken through the API (M4.3): the export files carry neither.
+                comments: array_values(array_filter(array_map(fn ($c): ?ImportedComment => is_array($c) && is_string($c['gid'] ?? null) ? new ImportedComment(
+                    $c['gid'], $person($c['created_by'] ?? null), (string) ($c['created_by']['name'] ?? 'Asana'), (string) ($c['text'] ?? ''), FieldInference::instant(is_string($c['created_at'] ?? null) ? $c['created_at'] : null),
+                ) : null, (array) ($t['__comments'] ?? [])))),
+                attachments: array_values(array_filter(array_map(fn ($a): ?ImportedAttachment => is_array($a) && is_string($a['gid'] ?? null) ? new ImportedAttachment(
+                    $a['gid'], (string) ($a['name'] ?? 'attachment'), (string) ($a['host'] ?? 'external'), is_string($a['view_url'] ?? null) ? $a['view_url'] : null,
+                ) : null, (array) ($t['__attachments'] ?? [])))),
             );
         }
 

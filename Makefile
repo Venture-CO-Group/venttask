@@ -21,7 +21,7 @@ bootstrap: ## Laravel alap + overlay + csomagok (egyszer, már lefutott)
 
 init: ## Tiszta gépen: .env, image, függőségek, kulcs, build, konténerek, migráció, /up
 	@[ -f .env ] || cp .env.example .env
-	$(DC) build app
+	$(WITH_COMPOSER_AUTH) $(DC) build app
 	$(MAKE) deps
 	@grep -qE '^APP_KEY=.+' .env || $(RUN) php artisan key:generate --ansi
 	npm run build

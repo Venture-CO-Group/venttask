@@ -17,6 +17,8 @@ final readonly class ImportedTask
      * @param  array<string, string|list<string>>  $fields
      * @param  list<string>  $blockedBy  external ids of the tasks this one waits on
      * @param  list<string>  $otherProjects  names of further projects the task also lives in
+     * @param  list<ImportedComment>  $comments
+     * @param  list<ImportedAttachment>  $attachments
      */
     public function __construct(
         public string $externalId,
@@ -36,6 +38,8 @@ final readonly class ImportedTask
         public array $blockedBy = [],
         public array $otherProjects = [],
         public bool $milestone = false,
+        public array $comments = [],
+        public array $attachments = [],
     ) {}
 
     public function completed(): bool

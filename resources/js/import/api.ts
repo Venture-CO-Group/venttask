@@ -127,6 +127,12 @@ export function importApi(slug: string) {
     cancel: (run: string) => data(requestJson<{ data: ImportRun }>('POST', `${base}/${run}/cancel`, {})),
     undo: (run: string) => data(requestJson<{ data: ImportRun }>('POST', `${base}/${run}/undo`, {})),
     log: (run: string) => data(requestJson<{ data: { url: string } }>('GET', `${base}/${run}/log`)),
+    asanaConnect: (run: string, token: string) =>
+      data(requestJson<{ data: { name: string; workspaces: { gid: string; name: string }[] } }>('POST', `${base}/${run}/asana/connect`, { token })),
+    asanaProjects: (run: string, workspace: string) =>
+      data(requestJson<{ data: { gid: string; name: string; archived: boolean; team: string | null }[] }>('GET', `${base}/${run}/asana/projects?workspace=${encodeURIComponent(workspace)}`)),
+    asanaChoose: (run: string, workspace: string, projects: { gid: string; name: string }[]) =>
+      data(requestJson<{ data: ImportRun }>('POST', `${base}/${run}/asana/projects`, { workspace, projects })),
   }
 }
 

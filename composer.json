@@ -17,6 +17,7 @@
         "laravel/tinker": "^2.10.1",
         "league/flysystem-aws-s3-v3": "^3.35",
         "meilisearch/meilisearch-php": "^1.17",
+        "venture/crypto-core": "^0.1",
         "venture/socialite-ventsso": "^0.1.0"
     },
     "require-dev": {
@@ -100,5 +101,9 @@
         "name": "socialite-ventsso",
         "type": "vcs",
         "url": "https://github.com/venture-co-group/socialite-ventsso"
+    }, {
+        "name": "venture-crypto-core",
+        "type": "vcs",
+        "url": "https://github.com/Venture-CO-Group/venture-crypto-core.git"
     }]
 }

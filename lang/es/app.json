@@ -425,7 +425,9 @@
       "actions": "Acciones del comentario",
       "editLabel": "Editar comentario",
       "cancel": "Cancelar",
-      "save": "Guardar"
+      "save": "Guardar",
+      "imported": "Importado de Asana",
+      "external": "Autor externo"
     },
     "reaction": {
       "toggle": "Reacción {emoji}, {count}",
@@ -1292,6 +1294,27 @@
       "changed": "{count, plural, one {# de estas tareas se cambió después de la importación.} other {# de estas tareas se cambiaron después de la importación.}}",
       "cancel": "Conservar",
       "confirm": "Deshacer importación"
+    },
+    "api": {
+      "title": "Conectar con un token de Asana",
+      "complete": "Completo",
+      "brings": "También trae comentarios, adjuntos, seguidores, dependencias y tareas que están en varios proyectos.",
+      "unavailable": "La importación con token aún no está activada aquí. Usa los archivos exportados por ahora.",
+      "token": "Token de acceso personal",
+      "placeholder": "Pega el token de Asana → My settings → Apps",
+      "connect": "Conectar",
+      "connected": "Conectado como {name}",
+      "workspace": "Espacio de trabajo de Asana",
+      "projects": "Proyectos de Asana",
+      "archived": "{name} (archivado)",
+      "choose": "{count, plural, one {Importar # proyecto} other {Importar # proyectos}}",
+      "safety": "El token se cifra, se usa solo para esta importación y se borra al terminar. Nunca aparece en los registros.",
+      "errors": {
+        "import_token_rejected": "Asana no aceptó este token.",
+        "import_asana_unreachable": "No se pudo conectar con Asana. Inténtalo de nuevo en un momento.",
+        "import_api_unavailable": "La importación con token aún no está activada aquí.",
+        "failed": "Algo salió mal con Asana. Inténtalo de nuevo."
+      }
     }
   }
 }

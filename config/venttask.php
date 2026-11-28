@@ -142,9 +142,18 @@ return [
         'download_ttl_seconds' => 300,
     ],
 
+    'crypto' => [
+        // The @venture/crypto-core shared library the PHP FFI binding loads (set by the image; ADR-0009).
+        'library' => env('CRYPTO_CORE_LIBRARY'),
+        // Base64 32-byte key-encryption key for sealed tokens (ADR-0010). Never in the repo.
+        'token_kek' => env('VENTTASK_TOKEN_KEK'),
+    ],
+
     'asana' => [
         'api_base_url' => env('ASANA_API_BASE_URL', 'https://app.asana.com/api/1.0'),
-        'allowed_download_hosts' => ['app.asana.com', 'asana-user-private-us-east-1.s3.amazonaws.com', 's3.amazonaws.com'],
+        // Only Asana's API host and its attachment bucket (a path-style s3.amazonaws.com would match any bucket).
+        'allowed_download_hosts' => ['app.asana.com', 'asana-user-private-us-east-1.s3.amazonaws.com'],
+        'attachment_max_bytes' => 100 * 1024 * 1024,
         'undo_days' => 7,
     ],
 

@@ -15,7 +15,8 @@ final class RunImportJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable;
 
-    public int $tries = 1;
+    /** A second try after a worker stopped mid-way resumes from what external_refs record (spec 11.4). */
+    public int $tries = 2;
 
     public int $timeout = 880; // below the import supervisor's 900 s (config/horizon.php)
 
@@ -27,5 +28,11 @@ final class RunImportJob implements ShouldQueue
     public function handle(RunImport $run): void
     {
         $run->handle($this->workspaceId, $this->runId);
+    }
+
+    /** After the last try the run is not left with a token (ADR-0010). */
+    public function failed(): void
+    {
+        app(RunImport::class)->abandon($this->workspaceId, $this->runId);
     }
 }

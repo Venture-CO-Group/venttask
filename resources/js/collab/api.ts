@@ -11,6 +11,8 @@ export interface CommentItem {
   type: 'comment'
   id: string
   author: Person
+  /** spec 11.3: brought in by an import; `external` = its author is not a member here */
+  imported?: { from: string; external: boolean } | null
   body: RichDoc | null
   deleted: boolean
   edited: boolean

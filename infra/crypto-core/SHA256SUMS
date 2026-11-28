@@ -1,0 +1,3 @@
+4352e70108a8134d9d2e2186a06a7c9563fa50388e6144770bd454abab753f52  libventure_crypto_core-darwin-arm64.dylib
+c46908a07d887ac5c5c0146e8619c32b5ce5aa41966b172e06944083e311fe2c  libventure_crypto_core-linux-x86_64-gnu.so
+f81ba2317efeb2f8134ca71404a4255b92273374ea5583eb78fc791cabfd1957  libventure_crypto_core-linux-x86_64-musl.so

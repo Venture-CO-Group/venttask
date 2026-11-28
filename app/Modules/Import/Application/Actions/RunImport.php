@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Import\Application\Actions;
 
 use App\Modules\Accounts\Application\Queries\AccountSettings;
+use App\Modules\Collaboration\Domain\Contracts\CommentImports;
 use App\Modules\Fields\Domain\Contracts\FieldImports;
+use App\Modules\Files\Domain\Contracts\FileImports;
 use App\Modules\Files\Domain\Contracts\FileStorage;
 use App\Modules\Import\Application\Queries\ImportPlan;
+use App\Modules\Import\Domain\Contracts\AsanaApi;
 use App\Modules\Import\Domain\Events\ImportProgressed;
 use App\Modules\Import\Domain\Model\ImportedProject;
 use App\Modules\Import\Domain\Model\ImportedTask;
@@ -58,14 +61,20 @@ final class RunImport
         private readonly Mailer $mailer,
         private readonly Messages $messages,
         private readonly AccountSettings $accounts,
+        private readonly CommentImports $commentImports,
+        private readonly FileImports $fileImports,
+        private readonly AsanaApi $asana,
+        private readonly AsanaConnection $asanaConnection,
     ) {}
 
     public function handle(string $workspaceId, string $runId): void
     {
         $system = WorkspaceContext::scoped('system:import', $workspaceId, 'owner');
         $run = $this->scope->run($system, fn () => $this->db->table('import_runs')->where('id', $runId)->first());
-        if ($run === null || $run->status !== 'queued') {
-            return; // already running, finished, or discarded meanwhile
+        // "running" again: the worker stopped mid-way and the job was retried — it goes on where the
+        // external_refs say it was (nothing is created twice), the checkpoint of spec 11.4.
+        if ($run === null || ! in_array($run->status, ['queued', 'running'], true)) {
+            return;
         }
         // Who started it must still be allowed to (spec 5.3) — their role as it is now.
         $role = $this->scope->run($system, fn (): ?string => $this->roles->of((string) $run->created_by, $workspaceId));
@@ -83,6 +92,16 @@ final class RunImport
             report($e);
             $this->finish($context, $runId, 'failed', ['error' => 'import_failed']);
         }
+    }
+
+    /** The job gave up (the worker died twice): the run fails and its token goes. */
+    public function abandon(string $workspaceId, string $runId): void
+    {
+        $this->scope->run(WorkspaceContext::scoped('system:import', $workspaceId, 'owner'), function () use ($runId): void {
+            $this->asanaConnection->forget($runId);
+            $this->db->table('import_runs')->where('id', $runId)->whereIn('status', ['queued', 'running'])
+                ->update(['status' => 'failed', 'error_code' => 'import_failed', 'finished_at' => now(), 'undo_until' => now()->addDays((int) config('venttask.asana.undo_days', 7)), 'updated_at' => now()]);
+        });
     }
 
     /** @return array<string, mixed> */
@@ -280,7 +299,70 @@ final class RunImport
                 $this->fields->value($context, $id, $field['id'], $field['type'], $value, $field['options']);
             }
         }
+        $this->comments($context, $runId, $task, $id, $people, $result);
+        $this->attachments($context, $runId, $task, $id, $result);
         $log[] = [$fileName, $task->externalId, $task->title, $existing === null ? 'created' : ($written['changed'] ? 'updated' : 'unchanged'), $id];
+    }
+
+    /**
+     * Comments with their original author (a member by mapping, otherwise an external author) —
+     * each only once, also on a re-import.
+     *
+     * @param  array{assign: array<string, string|null>, pending: array<string, string>, invited: int, unmapped: int}  $people
+     * @param  array<string, mixed>  $result
+     */
+    private function comments(WorkspaceContext $context, string $runId, ImportedTask $task, string $taskId, array $people, array &$result): void
+    {
+        foreach ($task->comments as $comment) {
+            if ($this->refOf('asana', 'comment', $comment->externalId, false) !== null) {
+                continue;
+            }
+            $author = $comment->authorKey === null ? null : ($people['assign'][$comment->authorKey] ?? null);
+            $id = $this->commentImports->add($context, $taskId, $author, $comment->authorName, $comment->text, $comment->createdAt, 'asana');
+            if ($id !== null) {
+                $this->ref($context, $runId, 'asana', 'comment', $comment->externalId, $id);
+                $result['comments'] = ($result['comments'] ?? 0) + 1;
+            }
+        }
+    }
+
+    /**
+     * Asana-hosted attachments are downloaded (only from Asana's hosts) and stored, then scanned;
+     * one that lives elsewhere stays a link, in a comment. Each only once.
+     *
+     * @param  array<string, mixed>  $result
+     */
+    private function attachments(WorkspaceContext $context, string $runId, ImportedTask $task, string $taskId, array &$result): void
+    {
+        if ($task->attachments === []) {
+            return;
+        }
+        $token = $this->asanaConnection->tokenFor($context, $runId);
+        foreach ($task->attachments as $attachment) {
+            if ($this->refOf('asana', 'file', $attachment->externalId, false) !== null) {
+                continue;
+            }
+            $id = null;
+            if ($attachment->isHostedByAsana() && $token !== null) {
+                $fresh = $this->asana->attachment($token, $attachment->externalId);
+                $bytes = $fresh['download_url'] === null ? null : $this->asana->download($token, $fresh['download_url'], (int) config('venttask.asana.attachment_max_bytes'));
+                $id = $bytes === null ? null : $this->fileImports->store($context, $taskId, $attachment->name, $bytes);
+            } elseif ($attachment->viewUrl !== null) {
+                $id = $this->commentImports->add($context, $taskId, null, 'Asana', $attachment->name.' — '.$attachment->viewUrl, null, 'asana');
+            }
+            if ($id === null) {
+                $result['attachments_failed'] = ($result['attachments_failed'] ?? 0) + 1; // partial failure is not a failure: the report lists it
+
+                continue;
+            }
+            $this->ref($context, $runId, 'asana', 'file', $attachment->externalId, $id);
+            $result['attachments'] = ($result['attachments'] ?? 0) + 1;
+        }
+    }
+
+    private function ref(WorkspaceContext $context, string $runId, string $source, string $type, string $externalId, string $entityId): void
+    {
+        $this->db->table('external_refs')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $context->workspaceId, 'source' => $source, 'entity_type' => $type, 'external_id' => $externalId, 'entity_id' => $entityId, 'run_id' => $runId, 'created_at' => now(), 'updated_at' => now()]);
     }
 
     /**
@@ -430,11 +512,14 @@ final class RunImport
         return $warnings;
     }
 
-    private function refOf(string $source, string $type, string $externalId): ?string
+    private function refOf(string $source, string $type, string $externalId, bool $mustExist = true): ?string
     {
         $id = $this->db->table('external_refs')->where('source', $source)->where('entity_type', $type)->where('external_id', $externalId)->value('entity_id');
         if (! is_string($id)) {
             return null;
+        }
+        if (! $mustExist) {
+            return trim($id);
         }
         // A reference to something deleted (or trashed by an undo) is not a reference any more.
         $id = trim($id);
@@ -498,6 +583,7 @@ final class RunImport
     private function finish(WorkspaceContext $context, string $runId, string $status, array $report): void
     {
         $this->scope->run($context, function () use ($context, $runId, $status, $report): void {
+            $this->asanaConnection->forget($runId); // ADR-0010: the token ends with the run, success or failure
             $logKey = $report['log_key'] ?? null;
             unset($report['log_key']);
             $this->db->table('import_runs')->where('id', $runId)->update([

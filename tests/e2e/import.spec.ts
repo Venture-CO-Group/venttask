@@ -25,6 +25,7 @@ for (const locale of LOCALES) {
       const ws = await workspace(page)
       await page.goto(`/w/${ws.slug}/import`)
       await expect(page.getByRole('heading', { name: msg(l, 'import.source.title') })).toBeVisible()
+      await expect(page.getByRole('heading', { name: msg(l, 'import.api.title') })).toBeVisible() // the token path, next to the files
       await page.locator('input[type="file"]').setInputFiles([asana, generic, sheet])
 
       const list = page.getByRole('list', { name: msg(l, 'import.source.list') })

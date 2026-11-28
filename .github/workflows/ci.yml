@@ -43,6 +43,8 @@ jobs:
       REDIS_HOST: 127.0.0.1
       MEILISEARCH_HOST: http://127.0.0.1:7700
       MEILISEARCH_KEY: venttask-meili-master-key
+      # ADR-0009/0010: the pinned, checksum-verified crypto-core release (fetched below).
+      CRYPTO_CORE_LIBRARY: ${{ github.workspace }}/storage/crypto-core/libventure_crypto_core.so
     steps:
       - uses: actions/checkout@v4
         with:
@@ -51,7 +53,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.3"
-          extensions: pdo_pgsql, pgsql, intl, zip, pcntl, bcmath, redis, gd
+          extensions: pdo_pgsql, pgsql, intl, zip, pcntl, bcmath, redis, gd, ffi
           coverage: none
 
       - uses: actions/setup-node@v4
@@ -74,8 +76,19 @@ jobs:
           path: ~/.composer/cache/files
           key: composer-${{ hashFiles('composer.lock') }}
 
-      - name: Composer
-        run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Composer (private Venture packages)
+        env:
+          TOKEN: ${{ secrets.VENTURE_PACKAGES_TOKEN }}
+          COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ secrets.VENTURE_PACKAGES_TOKEN }}"}}'
+        run: |
+          test -n "$TOKEN" || { echo "VENTURE_PACKAGES_TOKEN secret is missing"; exit 1; }
+          composer install --no-interaction --prefer-dist --no-progress
+
+      # ADR-0009: the pinned crypto-core release, checksum-verified (infra/crypto-core).
+      - name: crypto-core library
+        env:
+          GITHUB_TOKEN: ${{ secrets.VENTURE_PACKAGES_TOKEN }}
+        run: infra/crypto-core/fetch.sh libventure_crypto_core-linux-x86_64-gnu.so "$CRYPTO_CORE_LIBRARY"
 
       - name: Npm
         env:
@@ -146,9 +159,10 @@ jobs:
           outputs: type=docker,dest=${{ runner.temp }}/venttask-image.tar
           cache-from: type=gha
           cache-to: type=gha,mode=max
-          # socialite-ventsso is a public VCS repo, so the vendor stage needs no composer_auth.
+          # composer_auth: venture-crypto-core is a private VCS repo (vendor stage + crypto-core release fetch).
           secrets: |
             node_auth_token=${{ github.token }}
+            composer_auth={"github-oauth":{"github.com":"${{ secrets.VENTURE_PACKAGES_TOKEN }}"}}
 
       - name: Keep image for the publish job
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
