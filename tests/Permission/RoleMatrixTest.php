@@ -34,10 +34,12 @@ $implemented = [
     'labels.manage' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 403],
     // M4.1
     'import.run' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 403],
+    // M4.4
+    'export.workspace' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 403],
 ];
 /** Acceptance criteria of later packages: each becomes a real cell with its feature. */
 $pending = [
-    'billing.manage' => 'M5.1', 'export.workspace' => 'M4.4', 'workspace.delete' => 'M5',
+    'billing.manage' => 'M5.1', 'workspace.delete' => 'M5',
 ];
 
 /** Performs the action as $role; true = allowed (2xx), otherwise the refusal status. */
@@ -80,6 +82,7 @@ function workspaceAction(object $test, string $action, string $role): bool|int
         'ownership.transfer' => $test->postJson(Api::url($t['ws'], 'ownership'), ['to' => $t['member2']]),
         'labels.manage' => $test->postJson(Api::url($t['ws'], 'labels'), ['name' => "L-{$role}", 'color' => 'task'], Api::key()),
         'import.run' => $test->postJson(Api::url($t['ws'], 'imports'), [], Api::key()),
+        'export.workspace' => $test->postJson(Api::url($t['ws'], 'exports'), [], Api::key()),
     };
     if ($response->status() === 299) {
         return false; // answered, but without what only admins see

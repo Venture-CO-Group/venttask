@@ -34,7 +34,7 @@ final class Notify
      * @param  array<string, mixed>  $data  what the line shows (an excerpt, a date)
      * @return list<string> who got a line
      */
-    public function people(string $eventId, string $workspaceId, string $kind, ?string $taskId, ?string $actor, array $recipients, array $projectIds = [], array $data = []): array
+    public function people(string $eventId, string $workspaceId, string $kind, ?string $taskId, ?string $actor, array $recipients, array $projectIds = [], array $data = [], bool $email = true): array
     {
         $done = [];
         foreach (array_unique($recipients) as $sub) {
@@ -52,6 +52,7 @@ final class Notify
                 continue;
             }
             $wants = $this->settings->forKind($sub, $kind);
+            $wants['email'] = $wants['email'] && $email; // an event that sends its own letter (the import report) is Inbox-only
             if (! $wants['app'] && ! $wants['email']) {
                 continue;
             }

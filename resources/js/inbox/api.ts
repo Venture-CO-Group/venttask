@@ -10,6 +10,8 @@ export interface InboxItem {
   workspace: { id: string; slug: string; name: string } | null
   task: { id: string; title: string; completed: boolean } | null
   actor: { sub: string; name: string } | null
+  /** a line not about a task opens this page (an import's report, the export list) */
+  link?: string | null
   excerpt: string | null
   due_on: string | null
   due_at: string | null

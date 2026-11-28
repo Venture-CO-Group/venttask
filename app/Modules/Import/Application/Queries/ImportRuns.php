@@ -4,21 +4,26 @@ declare(strict_types=1);
 
 namespace App\Modules\Import\Application\Queries;
 
+use App\Modules\Accounts\Application\Queries\ProfileNames;
 use App\Modules\Platform\Domain\ResourceNotFound;
 use Illuminate\Database\ConnectionInterface;
 
 /** The import history (Settings · Import & export) and one import as the wizard shows it. */
 final class ImportRuns
 {
-    public function __construct(private readonly ConnectionInterface $db) {}
+    public function __construct(
+        private readonly ConnectionInterface $db,
+        private readonly ProfileNames $names,
+    ) {}
 
-    /** @return list<array<string, mixed>> newest first, without previews */
+    /** @return list<array<string, mixed>> newest first, without previews; with the starter's name (the history, Figma 118:9968) */
     public function recent(int $limit = 50): array
     {
         $runs = $this->db->table('import_runs')->orderByDesc('created_at')->limit($limit)->get();
         $files = $this->db->table('import_sources')->whereIn('run_id', $runs->pluck('id')->all())->orderBy('position')->get()->groupBy('run_id');
+        $names = $this->names->of($runs->pluck('created_by')->unique()->map(fn ($s): string => (string) $s)->values()->all());
 
-        return $runs->map(fn (object $run): array => $this->shape($run, ($files[$run->id] ?? collect())->all(), withPreview: false))->values()->all();
+        return $runs->map(fn (object $run): array => [...$this->shape($run, ($files[$run->id] ?? collect())->all(), withPreview: false), 'created_by_name' => $names[(string) $run->created_by] ?? ''])->values()->all();
     }
 
     /** @return array<string, mixed> */

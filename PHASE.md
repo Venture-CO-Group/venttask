@@ -17,7 +17,7 @@ Figma 118:7908–118:9968 · `docs/venttask-fejlesztesi-terv.md` 10. fejezet.
 | M4.1 | Importer-interfész, AsanaFileImporter (CSV + JSON), GenericCsv; detect (formátum, kódolás, elválasztó) | `docs/venttask-fejlesztesi-terv.md` 10. fejezet | venture-reviewer | ✅ kész (2026-11-28); Asana JSON (beágyazott altaskok, típusos mezők, több projekt, függőség), Asana CSV (fa a „Parent task”-ból, mezőtípus becslése), általános CSV oszlop-választással; UTF-8 / BOM / Windows-1250, `,` `;` tab `|`; egy importban legfeljebb 50 fájl presigned feltöltéssel, felismerés és 20 soros előnézet; varázsló 1–2. lépés, piszkozat saját címen, elvetés megerősítéssel; a valódi exporton tesztelve; Playwright öt nyelven. A Figma tokenes kártyája az M4.3-mal jön; fájlméret-korlát 50 MB (a Figma 100 MB-ot ír) |
 | M4.2 | Ember- és mező-megfeleltetés, opciók, futás, jelentés, visszavonás | 10. fejezet | venture-reviewer | ✅ kész (2026-11-28); emberek e-mail szerint (meghívás csak választásra, a meghívott a csatlakozáskor kapja meg a taskjait), mezők típusválasztással vagy kihagyással; kész taskok (mind / 6 hónap / nyitottak), cél (új vagy meglévő projekt), láthatóság, eredeti dátumok, mérföldkő-címke, jelentés e-mailben (`venttask_import_report`); háttérfutás darabokban, élő állással és megszakítással; `external_refs` — újraimport 0 duplikátum; jelentés darabszám-egyezéssel, CSV-naplóval; visszavonás 7 napig (a létrehozottak a lomtárba, a „módosult azóta” száma a megerősítőben); értesítés nincs, taskonként egy „importálva” aktivitás; 10 000 task ~20 s; Playwright öt nyelven. A Figma „Szünet” gombja és az import állását mutató globális toast / Inbox-sor: követő |
 | M4.3 | AsanaApiImporter (kommentek, csatolmányok, követők, függőségek), token-kezelés | 10. fejezet | venture-security | ✅ kész (2026-11-28); token: Asanánál ellenőrizve, `@venture/crypto-core`-ral lezárva csak az adott futásra (DEK a `VENTTASK_TOKEN_KEK` alatt, a futás az AAD), a végén / megszakításkor / feladáskor / elvetéskor és egy nap tétlenség után törölve; logban, kivételben, propban, sorban nem jelenik meg; a választott projektek pillanatképe a fájlos úttal közös megfeleltetésen, futáson, jelentésen, visszavonáson megy át; kommentek eredeti szerzővel („külső szerző”, „Asanából importálva”), csatolmányok csak az Asana hosztjairól, méretkorláttal, vírusellenőrzéssel, a külsők linkként; 429 → Retry-After; újrafutás az `external_refs` szerint folytat; venture-security review javítva. A csapatnév-előtag: követő |
-| M4.4 | Export: projekt CSV/JSON, workspace-archívum | 10. fejezet | venture-reviewer | ☐ |
+| M4.4 | Export: projekt CSV/JSON, workspace-archívum | 10. fejezet | venture-reviewer | ✅ kész (2026-11-28); projekt CSV és JSON az Asana saját formáiban (aki látja a projektet; e-mail-cím csak adminnak; képlet szövegként; mindig letöltésként) — a valódi exporton oda-vissza: 82 / 60 kész / 57 határidő / 18 szekció egyezik; workspace-archívum háttérben (projektek, taskok, kommentek, tagok, címkék, mezők, csatolmánylista alkalmazáson belüli letöltési linkkel), kész → Inbox + e-mail, 7 napig letölthető, utána törlődik; az import vége is az Inboxba kerül; Beállítások · Import és export oldal; `RoleMatrixTest` `export.workspace`; Playwright öt nyelven |
 
 Review-rend: fázisonként egy venture-reviewer (+ venture-security) a fázis végén.
 
@@ -41,6 +41,13 @@ Review-rend: fázisonként egy venture-reviewer (+ venture-security) a fázis v�
 - [ ] `make check` zöld
 
 A fázis végén: tag `m4`, ez a fájl átáll **M5**-re a `BACKLOG.md` alapján.
+
+## Az M4.4 nyitott követői
+
+- Az export a projektek, taskok, mezők és kommentek tábláit közvetlenül olvassa (csak olvasás, RLS
+  alatt) — modulonkénti Queries mögé kell kerülnie, mint a többi felsorolt nyers SQL-nek.
+- A munkaterület-archívum a projektekhez nem tartozó privát taskokat nem tartalmazza (azok csak a
+  saját gazdájuknak láthatók); a „···” projektmenüből még nem indítható export (csak a Beállításokból).
 
 ## Az M4.2 nyitott követői
 

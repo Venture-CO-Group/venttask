@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Head, Link, usePage } from '@inertiajs/vue3'
+import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import { VtAvatar, VtButton, VtIcon, VtMenu, useToast, type VtMenuItem } from '@venture-co-group/ui'
 import { useI18n, PSEUDO_LOCALE } from '@/i18n'
 import AppShell from '@/layouts/AppShell.vue'
@@ -128,6 +128,10 @@ async function readAll(): Promise<void> {
 const open = ref<InboxItem | null>(null)
 const members = ref<Member[]>([])
 async function openItem(item: InboxItem): Promise<void> {
+  if (!item.task && item.link) {
+    router.visit(item.link)
+    return
+  }
   if (!item.task || !item.workspace) return
   open.value = item
   void mark(item, 'read')

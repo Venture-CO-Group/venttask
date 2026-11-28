@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Notifications\Providers;
 
 use App\Modules\Collaboration\Domain\Events\CommentChanged;
+use App\Modules\Export\Domain\Events\ExportFinished;
 use App\Modules\Files\Domain\Events\FileChanged;
+use App\Modules\Import\Domain\Events\ImportProgressed;
 use App\Modules\Notifications\Application\Actions\NotifyOnComment;
+use App\Modules\Notifications\Application\Actions\NotifyOnExport;
+use App\Modules\Notifications\Application\Actions\NotifyOnImport;
 use App\Modules\Notifications\Application\Actions\NotifyOnInfectedFile;
 use App\Modules\Notifications\Application\Actions\NotifyOnTaskChange;
 use App\Modules\Notifications\Console\NotifyDueTasksCommand;
@@ -59,6 +63,8 @@ class NotificationsServiceProvider extends ServiceProvider
         Event::listen(TaskChanged::class, [NotifyOnTaskChange::class, 'handle']);
         Event::listen(CommentChanged::class, [NotifyOnComment::class, 'handle']);
         Event::listen(FileChanged::class, [NotifyOnInfectedFile::class, 'handle']);
+        Event::listen(ImportProgressed::class, [NotifyOnImport::class, 'handle']);
+        Event::listen(ExportFinished::class, [NotifyOnExport::class, 'handle']);
     }
 
     /**
