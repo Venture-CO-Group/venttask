@@ -12,7 +12,8 @@
 >
 > **Lefedettség:** 73 képernyő/állapot, 12 sorban. Minden, a specifikációban szereplő funkciónak
 > van képernyője, a nyilvános marketing-landinggel együtt. Ami szándékosan nincs: a v1.1-es
-> funkciók (Timeline, Táblázat, automatizációk).
+> funkciók (Timeline, Táblázat, automatizációk — M7 backlog). Az M6 (v1.1) képernyői a 13–19. sorban
+> vannak, viselkedésük a 11. fejezetben (node-térkép: `docs/design/README.md` „M6”).
 
 ---
 
@@ -173,6 +174,9 @@ marad: `TaskRow`, `TaskCard`, `MomentumLine`, `QuickAdd`, `WorkspaceSwitcher`.
 | Landing · Desktop (1440, teljes oldal) | `124:12012` |
 | Landing · Mobile (390) | `125:12347` |
 | Landing · Nav states (belépési övezet állapotai) | `125:12493` |
+
+### 13–19 · M6 (v1.1)
+Csomagonként a 11. fejezetben (M6.0: 11.0 … M6.9: 11.8); a teljes táblázat a `docs/design/README.md` „M6” szakaszában.
 
 ---
 
@@ -393,3 +397,147 @@ A teljes lista a `117:9139` képernyőn. Kiegészítő szabályok:
 | Csomaglimit, ülés-limit, tárhely | számlázás, meghívó, fájlok | `117:7887`, `115:4229` |
 
 Más workspace erőforrása a felületen is **„nem található"** — soha nem „nincs jogosultság".
+
+---
+
+## 11. v1.1 (M6) képernyők és viselkedés
+
+> A tulajdonos döntése (2026-11-29); a scope: spec 23. fejezet. A képernyők a Figma `26 · ventTask`
+> oldalának 13–19. sorában vannak (teljes node-térkép: `docs/design/README.md` „M6”; csomagonként lent).
+> **Minden frame alatt „Dev notes” blokk áll: számozott tűk a képernyőn és a hozzájuk tartozó
+> viselkedési előírás. Ezek kötelező elfogadási kritériumok**, ugyanúgy, mint ez a dokumentum.
+> Ha egy képernyő vagy állapot hiányzik: a csomag megáll, HUMAN-QUEUE-tétel („Figma hiányzik: …”);
+> saját UI-t nem találunk ki. A „Light (proposal)” mód csak javaslat (11.1).
+> **Állapot: nem épült meg még** (az M6 megvalósításáig a 3. fejezet node-térképe és az 1–10. fejezet
+> az érvényes képernyőkészlet).
+
+### 11.0 M6.0 — Hibajavítások
+
+| Képernyő | Node | Viselkedés |
+|---|---|---|
+| Avatar-menü és nyelv (B13) | `129:12433` | avatar-gomb a topbar keresője mellett (a menü: 11.1) |
+| Jobb klikkes kontextusmenü (B9) | `129:12777` | közös `ContextMenu` a `VtMenu` stílusával, almenükkel; Shift+F10 és a menü billentyű; szövegmezőben és szerkesztőben a natív menü |
+| Összecsukott oldalsáv, működő nav, logó-link (B7 B11 B12) | `131:13165` | gomb az oldalsáv-fejlécben és `[`: 64 px-es rail, 24 px ikonok, tooltip-címke; a workspace-váltó és a projektlista (színes pötty / ikon, tooltip) használható; megmarad felhasználónként és eszközönként; tableten az alapértelmezés marad; a logó + név a Saját napomra visz; a Members / Import / Settings valódi link `aria-current`-tel |
+| Workspace-váltó a tartalom fölött (B8) | `131:13400` | teleportált popover `--vt-z-overlay`-en, minden eleme kattintható |
+| New task → panel (B5) | `131:13615` | az aktuális nézet első csoportjába, a panel azonnal nyílik, a cím fókuszban és kijelölve; Lista, Board, Naptár |
+| Task-panel mezőrács, redline (B6) | `132:14260` | kétoszlopos rács, fix ikon + címke oszlop (rés `--vt-space-2`), egyforma értékoszlop-kezdet; hosszú DE / RU címke tör |
+| Szekció- és Sort-menü tipográfia (B2) | `132:14616` | minden teleportált felület a body betűtípusát és tokenjeit kapja |
+| Említéslista és link-popover (B3 B4) | `134:15151` | az említéslista a menüstílust; a link-popover a kijelölés fölött: URL, „Alkalmaz”, „Link eltávolítása”, Esc; `http(s)` / `mailto`; ⌘K |
+| Melléklet-állapotok (B10) | `134:15581` | ki van kapcsolva / hiányos konfiguráció érthető állapota; feltöltési hiba hibatoast |
+| Favicon és app-ikonok (B1) | `134:15766` | minden nyilvános és app-oldalon |
+
+### 11.1 M6.1 — Shell, fiók, személyes beállítások
+
+- **Avatar-menü** (`129:12433`): fejléc (név, e-mail, OOO-jelző), Set out of office, Profil és
+  beállítások, Nyelv (almenü, öt nyelv, azonnali váltás újratöltés nélkül), Téma, Billentyűparancsok,
+  Fiók a ventSSO-ban (külső), Kijelentkezés. A bal alsó felhasználói sáv ugyanezt nyitja.
+- **Beállítás-modál** (bal oldali fülek; mobilon teljes képernyős lap): Profil `135:15751` ·
+  Megjelenés `135:16061` · Out of office `135:16380` · Értesítések `136:16693` · Integrációk
+  `136:17085` · Billentyűparancsok (`137:17730`) · Adataim. A ventSSO-ba író mezők optimista felülettel
+  mentődnek (siker: tükör frissül; hiba: visszaugrás + hibatoast); ahol a ventSSO nem ír, a mező csak
+  olvasható + link. E-mail, jelszó, 2FA, munkamenet, fióktörlés: link a ventSSO-ra, visszatérő URL-lel.
+- **Out of office:** az avatar jelzést kap; felelős-választó és @említés figyelmeztet („X szabadságon
+  van …-ig, helyettes: Y”).
+- **Oldalsáv** (`136:17418`): „Kedvencek” blokk (csillag), húzással rendezhető projektlista, mappák
+  (összecsukhatók, megmaradnak), projekt-ikon / emoji a pötty helyett vagy mellett, projektmenü.
+- **Billentyűparancs-lap** (`137:17730`): `?`-re, öt nyelven, a `useHotkeys` regiszterből generálva
+  (ugyanaz a lista a beállítás-fülön).
+- **⌘K · Legutóbb megnyitott** (`137:18054`): üres állapotban 10 elem; a Saját napom oldalsávjában is.
+- **Világos téma (javaslat)** (`137:18261`): a Figma `Venture · Color` „Light (proposal)” módja. A ventTask
+  téma-váltója (sötét / világos / rendszer) és a `theme-color` meta a `venture-design`-ba jóváhagyott
+  értékkészletet követi. **Nyitott kérdés:** hogyan viselkedik a váltó a jóváhagyás előtt (a spec nem
+  mondja ki) — a tulajdonos dönt.
+- Szabályok: a toast-időtartam beállítható, a visszavonható toast legalább 8 s; a „mozgás csökkentése”
+  kikapcsolja a 7. fejezet animációit (a `prefers-reduced-motion`-nel azonos hatás).
+
+### 11.2 M6.2 — Task-szint
+
+| Képernyő | Node | Viselkedés |
+|---|---|---|
+| Task-típusok és dátumtartomány a listában | `138:18615` | milestone: rombusz ikon; dátum-tartomány a sorban; approval-jelvény |
+| Approval-döntés a panelen | `138:18792` | a felelősnél gombsor: Jóváhagyás / Változtatás kell / Elutasítás; döntés után aktivitás-sor |
+| Dátumtartomány- és emlékeztető-választó | `138:19620` | `start_on ≤ due_on`; emlékeztető időpontja a felhasználó időzónájában |
+| Duplikálás és follow-up | `139:19635` | opciós párbeszéd (altaskok, leírás, felelős, dátumok, címkék, mezők, melléklet-hivatkozás, követők); follow-up: felelős és dátum választható |
+| Borítókép és kártya-megjelenés | `139:19947` | borító csak `clean` képből, bélyegkép-variáns; „Kártya megjelenése” kapcsolók (max. 4 egyedi mező) |
+| Task-hivatkozás (#) | `139:20343` | `#` / `[[` után kereső; élő chip címmel, állapottal, típus-ikonnal; „Korlátozott task” a nem látható helyett |
+
+- **Kontextusmenü:** task-sor / kártya, szekció, projekt az oldalsávon (a tartalom a spec 23.2-ben); a
+  menü a `129:12777` váza; több kijelölt tasknál tömeges műveletként fut; telefonon a „…” menüből és
+  hosszú nyomásra.
+- **Navigáció:** a task- és projektsorok valódi `<a href>` (⌘ / Ctrl + klikk, középső klikk: új lap; sima
+  klikk: panel); Shift + klikk tartományt, ⌘ / Ctrl + klikk egyenként jelöl, a tömeges sáv megjelenik.
+- A „Convert to” és a törlés visszavonható toastot ad (8 s felületi, 60 s szerveroldali érvényesség).
+
+### 11.3 M6.3 — Nézetek és projekt-szint
+
+| Képernyő | Node | Viselkedés |
+|---|---|---|
+| Swimlane-ek | `140:20912` | sávok felelős / prioritás / egyszeres választású mező / címke szerint; összecsukhatók; húzás sávok között a mezőt állítja (If-Match) |
+| Projekt-státusz és státuszjelentés | `140:21393` | öt státusz, jelentés Tiptap-szöveggel (opcionális sablon), előzmények; státusz-pötty az oldalsávon és a projektlistán |
+| Workload | `141:21436` | emberek × hetek; terhelés becsült idő / taskszám; kapacitás, OOO levonva; túlterhelés-kiemelés; húzás = átütemezés / átadás |
+| Dashboard | `141:21924` | kártyák (nyitott / kész / lejárt, állapot, felelős, burn-up, lejárt felelősönként, becsült vs. rögzített, milestone-ok); projekt- és workspace-szint; token-színek, mindkét témán AA |
+| Kártya-megjelenés | `139:19947` | projektenként admin-alapértelmezés, felhasználói felülírás |
+
+Állapotok: üres Dashboard / Workload (nincs adat) a meglévő üres-állapot mintával; a grafikon mellett
+mindig szöveges / táblázatos megfelelő (a szín nem az egyetlen jelzés, 9. fejezet).
+
+### 11.4 M6.4 — Idő
+
+| Képernyő | Node | Viselkedés |
+|---|---|---|
+| Becslés és időmérés, futó stopper | `142:21718` | becslés a panelen; stopper a topbaron, oldalváltáskor is megy; kézi rögzítés; összesítés az altaskokkal |
+| Fókuszmód + Pomodoro | `142:22586` | csak a mai taskjaim egy oszlopban; Pomodoro 25/5 (állítható), a futó stopperhez köti az időt; `F` billentyű; `prefers-reduced-motion` mellett mozgás nélkül |
+
+A saját bejegyzés szerkesztése / törlése visszavonható toastot ad; a projekt-admin csak olvassa.
+
+### 11.5 M6.5 — Sablonok
+
+| Képernyő | Node | Viselkedés |
+|---|---|---|
+| Sablon-belépési pontok | `143:22216` | a „New task ▾” menü (task-sablon) és a projektmenü |
+| Projekt mentése sablonként | `143:22557` | mi kerül be (szekciók, taskok relatív dátumokkal, altaskok, mezők, címkék, típusok, kártya-beállítás, opcionálisan leírások) és mi nem (felelős, komment, melléklet, idő); workspace-szintű vagy saját |
+| Új projekt sablonból | `143:22798` | sablonválasztó a létrehozásnál; az alkalmazás egy lépés, visszavonható |
+
+### 11.6 M6.6 — Együttműködés
+
+| Képernyő | Node | Viselkedés |
+|---|---|---|
+| Projekt-üzenetek | `144:23287` | bejegyzések, kommentek, reakciók, kitűzés; szerkesztés / törlés a szerzőnek (visszavonható) |
+| Projekt-doksik (wiki) | `144:23628` | oldalfa (két szint), task-beágyazás, utolsó szerkesztő, verzióelőzmények; ütközésnél 409 + összevetés-nézet |
+| Űrlap-szerkesztő | `145:23561` | mezők, leképezés, cél-szekció, token kikapcsolása / újragenerálása |
+| Nyilvános űrlap-oldal | `145:24047` | belépés nélkül, ventCookie, a böngésző nyelve szerint öt nyelven; honeypot, nincs captcha; köszönő-állapot, korlát-túllépési és hiba-állapot |
+| Proofing képen | `145:24140` | pin a kép egy pontjára, komment-szál, „Altaskká alakítás” |
+
+### 11.7 M6.7 és M6.8 — Értesítések és integrációk
+
+| Képernyő | Node | Viselkedés |
+|---|---|---|
+| Beállítások · Értesítések | `136:16693` | push-feliratkozás eszközönként, csendes órák és munkanapok, összefoglaló gyakorisága (napi / heti) |
+| Böngésző-értesítés és heti összefoglaló e-mail | `146:25502` | a push szövege nyelvesített, task-tartalom nélküli sor + link; az e-mail: ma esedékes, lejárt, nekem kiosztott, említések, státuszjelentések |
+| Beállítások · Integrációk | `136:17085` | ICS-feed (újragenerálás, visszavonás, projekt-szűrő, leírás kapcsoló), saját e-mail-cím a taskhoz, saját Google-fiók (visszavonható) |
+| Workspace-beállítások · Integrációk (admin) | `146:24278` | Google Drive be / ki (owner / admin), engedélyezett domain-ek; AI-asszisztens be / ki + havi keret |
+| Google Drive-link a taskhoz | `146:24601` | a Picker a tag saját fiókjával; hivatkozás-kártya (név, ikon, típus, ki csatolta); mappánál a Drive mappára nyit; kikapcsolt workspace-ben sima link |
+
+Állapotok: a push engedély megtagadva / nem támogatott böngésző érthető szöveggel; token csak a
+létrehozáskor látszik teljesen (ICS-URL, e-mail-cím), utána maszkolt.
+
+### 11.8 M6.9 — Claude AI-asszisztens
+
+| Képernyő | Node | Viselkedés |
+|---|---|---|
+| Claude AI · prompt → terv | `148:24987` | belépés: ⌘J, ✨ a topbaron, ⌘K „Ask ventTask…”; a terv checklist, az ismeretlen ember / projekt a soron jelölve |
+| Claude AI · változás-előnézet + visszavonás | `148:25288` | módosításnál előtte → utána tábla; „Alkalmaz” (semmi nem mentődik előtte); egy visszavonás-toast a teljes tervre (60 s) |
+| Workspace-beállítások · Integrációk | `146:24278` | admin kapcsoló és havi keret |
+
+Állapotok: kikapcsolt workspace (a belépési pontok nem jelennek meg), keret-túllépés, 50 változás fölötti
+terv, hiba (az egész terv visszagördül, hibatoast). A felület szövegei i18n-kulcsok; a kimenet a prompt
+nyelvén születik.
+
+### 11.9 Közös szabályok
+
+- Minden új szöveg öt nyelven; DE / RU csonkolás nélkül; ICU-többesszám (RU).
+- Optimista felület hibatoasttal; destruktív művelet visszavonható toast; natív `prompt` / `alert` /
+  `confirm` és böngésző-kontextusmenü az app-felületen nincs (szövegmező kivétel).
+- a11y: WCAG-audit minden új képernyőn, sötét és világos témán; asztali és mobil Playwright-képek.
+- Új billentyűk (a `?` lapon, a `useHotkeys`-ból): `[` oldalsáv, `?` lap, ⌘J asszisztens, `F` fókuszmód,
+  Shift+F10 kontextusmenü, ⌘K a link-popoverben. Egybetűs billentyű csak szövegmezőn kívül él (9. fejezet).
