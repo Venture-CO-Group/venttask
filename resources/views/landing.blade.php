@@ -13,6 +13,9 @@
         <script src="{{ config('venttask.ventcookie.loader_src') }}" data-vc-token="{{ config('venttask.ventcookie.domain_token') }}" integrity="{{ config('venttask.ventcookie.loader_sri') }}" crossorigin="anonymous"></script>
     @endif
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    @if (filled($siteVerification = config('venttask.ventcookie.site_verification')))
+    <meta name="ventcookie-site-verification" content="{{ $siteVerification }}">
+    @endif
     <meta name="robots" content="{{ app()->environment('production') ? 'index,follow' : 'noindex,nofollow' }}">
     <title>{{ $t('meta.title') }}</title>
     <meta name="description" content="{{ $t('meta.description') }}">
