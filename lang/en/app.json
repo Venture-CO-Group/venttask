@@ -49,7 +49,9 @@
       "recognisedCount": "{count, plural, one {# word recognised} other {# words recognised}}"
     },
     "dateLine": "{date}",
-    "removed": "“{title}” removed from Today"
+    "removed": "“{title}” removed from Today",
+    "jumpBack": "Jump back in",
+    "jumpBackProject": "Project"
   },
   "actions": {
     "newTask": "New task",
@@ -881,16 +883,25 @@
       "tasks": "Tasks",
       "projects": "Projects",
       "elsewhere": "In your other workspaces",
-      "commands": "Commands"
+      "commands": "Commands",
+      "recent": "Recent",
+      "actions": "Actions"
     },
     "cmd": {
       "newTask": "Create task “{text}”",
       "myDay": "Go to My Day",
       "inbox": "Go to Inbox",
       "switch": "Switch workspace…",
-      "settings": "Notification settings"
+      "settings": "Notification settings",
+      "create": "Create task…",
+      "shortcuts": "Keyboard shortcuts"
     },
-    "shortcut": "{mod}K"
+    "shortcut": "{mod}K",
+    "recent": {
+      "taskMeta": "{project} · task · {ago}",
+      "privateTaskMeta": "task · {ago}",
+      "projectMeta": "project · {ago}"
+    }
   },
   "members": {
     "title": "Members",
@@ -1079,7 +1090,8 @@
       "visibility": "Visibility",
       "joinRole": "Role for people who join",
       "autosave": "Changes save automatically",
-      "saved": "Saved"
+      "saved": "Saved",
+      "icon": "Icon"
     },
     "members": {
       "loadFailed": "Could not load the project’s members.",
@@ -1724,10 +1736,10 @@
   },
   "shortcuts": {
     "group": {
-      "global": "General",
-      "navigation": "Go to",
+      "navigation": "Navigation",
+      "tasks": "Tasks",
       "list": "Lists and boards",
-      "editor": "Text editor"
+      "editor": "Editor"
     },
     "or": "or",
     "search": "Search and jump",
@@ -1745,7 +1757,16 @@
     "listReorder": "Move the task up or down",
     "listSection": "Move the task to the previous or next section",
     "editorLink": "Add a link",
-    "editorSend": "Send the comment"
+    "editorSend": "Send the comment",
+    "help": "Show keyboard shortcuts",
+    "projectReorder": "Move a project up or down in the sidebar",
+    "sheet": {
+      "title": "Keyboard shortcuts",
+      "search": "Search shortcuts…",
+      "empty": "No shortcut matches your search.",
+      "noteMac": "Keys follow your platform: ⌘ on a Mac. Single-letter keys never fire while you type.",
+      "noteOther": "Keys follow your platform: Ctrl on Windows and Linux. Single-letter keys never fire while you type."
+    }
   },
   "ooo": {
     "until": "Out until {date}",
@@ -1754,5 +1775,31 @@
       "plain": "{name} is out of office until {date}."
     },
     "assignDelegate": "Assign to {name} instead"
+  },
+  "sidebar": {
+    "favorites": "Favourites",
+    "dropToFavorite": "Drop a project here to add it to your favourites.",
+    "archived": "{name} archived",
+    "linkCopied": "Link copied",
+    "linkFailed": "The link could not be copied.",
+    "menu": {
+      "favorite": "Add to favourites",
+      "unfavorite": "Remove from favourites",
+      "rename": "Rename",
+      "icon": "Icon",
+      "noIcon": "No icon",
+      "moveToFolder": "Move to folder",
+      "noFolder": "No folder",
+      "newFolder": "New folder…",
+      "copyLink": "Copy link",
+      "settings": "Project settings",
+      "archive": "Archive"
+    },
+    "folder": {
+      "rename": "Rename folder",
+      "delete": "Delete folder",
+      "deleted": "Folder {name} deleted",
+      "namePlaceholder": "Folder name"
+    }
   }
 }

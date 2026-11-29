@@ -1,19 +1,23 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { router } from '@inertiajs/vue3'
 import { VtCommandPalette, useToast, type VtCommandGroup, type VtCommandItem } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 import type { WorkspaceItem } from '@/shell'
+import { keycaps, shortcutById } from '@/composables/useHotkeys'
+import { sidebarApi, type RecentItem } from '@/sidebar/api'
 import { searchApi, type SearchResults, type TaskHit } from './api'
 
 /**
  * ⌘K (spec 7.6, Figma 112:2417): tasks and projects of the active workspace first, then the same
  * from my other workspaces (labelled), and commands. Typing searches after a short pause; a late
  * answer never overwrites a newer one; a failure says so instead of showing an empty list.
+ * M6.1 U2 (Figma 137:18054): empty, it shows the last 10 tasks and projects I opened in this
+ * workspace (the server's list: newest first, only what I may still see), then the actions.
  */
 const props = defineProps<{ workspace: WorkspaceItem; locale: string }>()
 const open = defineModel<boolean>('open', { default: false })
-const emit = defineEmits<{ newTask: [text: string]; switchWorkspace: [] }>()
+const emit = defineEmits<{ newTask: [text: string]; switchWorkspace: []; shortcuts: [] }>()
 const { t } = useI18n()
 const { toast } = useToast()
 
@@ -46,6 +50,44 @@ async function ask(q: string) {
   }
 }
 
+// U2: the recently opened list, asked for each time the palette opens (it changes as I work).
+const recent = ref<RecentItem[]>([])
+watch(
+  open,
+  async (isOpen) => {
+    if (!isOpen) return
+    try {
+      const { data } = await sidebarApi(props.workspace.slug).recent(10)
+      recent.value = Array.isArray(data) ? data : []
+    } catch {
+      recent.value = [] // the palette still searches; the list is only a shortcut
+    }
+  },
+  { immediate: true },
+)
+const relative = computed(() => new Intl.RelativeTimeFormat(props.locale, { numeric: 'auto', style: 'short' }))
+function ago(iso: string): string {
+  const seconds = Math.round((Date.parse(iso) - Date.now()) / 1000)
+  const steps: [Intl.RelativeTimeFormatUnit, number][] = [['second', 60], ['minute', 60], ['hour', 24], ['day', 7], ['week', 4.35], ['month', 12], ['year', Infinity]]
+  let value = seconds
+  for (const [unit, size] of steps) {
+    if (Math.abs(value) < size) return relative.value.format(Math.round(value), unit)
+    value /= size
+  }
+  return ''
+}
+function recentItem(item: RecentItem): VtCommandItem {
+  const when = ago(item.opened_at)
+  const description =
+    item.type === 'project'
+      ? t('search.recent.projectMeta', { ago: when })
+      : item.project
+        ? t('search.recent.taskMeta', { project: item.project.name, ago: when })
+        : t('search.recent.privateTaskMeta', { ago: when })
+  return { id: `recent:${item.type}:${item.id}`, label: item.icon && item.type === 'project' ? `${item.icon} ${item.title}` : item.title, description }
+}
+const hint = (id: string) => keycaps(shortcutById(id).keys[0]).join(' ')
+
 const dates = computed(() => new Intl.DateTimeFormat(props.locale, { month: 'short', day: 'numeric', timeZone: 'UTC' }))
 function taskItem(task: TaskHit, elsewhere: boolean): VtCommandItem {
   const where = task.project?.name ?? t('search.privateTask')
@@ -56,14 +98,15 @@ function taskItem(task: TaskHit, elsewhere: boolean): VtCommandItem {
 const commands = computed<VtCommandItem[]>(() => {
   const q = query.value.trim()
   const all: VtCommandItem[] = [
-    ...(q !== '' ? [{ id: 'cmd:new', label: t('search.cmd.newTask', { text: q }), hint: 'Q' }] : []),
-    { id: 'cmd:myDay', label: t('search.cmd.myDay'), hint: 'G M' },
-    { id: 'cmd:inbox', label: t('search.cmd.inbox'), hint: 'G I' },
-    { id: 'cmd:switch', label: t('search.cmd.switch'), hint: 'G W' },
+    q !== '' ? { id: 'cmd:new', label: t('search.cmd.newTask', { text: q }), hint: hint('quickAdd') } : { id: 'cmd:create', label: t('search.cmd.create'), hint: hint('quickAdd') },
+    { id: 'cmd:myDay', label: t('search.cmd.myDay'), hint: hint('goMyDay') },
+    { id: 'cmd:inbox', label: t('search.cmd.inbox'), hint: hint('goInbox') },
+    { id: 'cmd:switch', label: t('search.cmd.switch'), hint: hint('switchWorkspace') },
+    { id: 'cmd:shortcuts', label: t('search.cmd.shortcuts'), hint: hint('help') },
     { id: 'cmd:settings', label: t('search.cmd.settings') },
   ]
   const needle = q.toLocaleLowerCase(props.locale)
-  return all.filter((c) => c.id === 'cmd:new' || needle === '' || c.label.toLocaleLowerCase(props.locale).includes(needle))
+  return all.filter((c) => c.id === 'cmd:new' || c.id === 'cmd:create' || needle === '' || c.label.toLocaleLowerCase(props.locale).includes(needle))
 })
 
 const groups = computed<VtCommandGroup[]>(() => {
@@ -81,14 +124,18 @@ const groups = computed<VtCommandGroup[]>(() => {
     if (projects.length) out.push({ key: 'projects', label: t('search.groups.projects'), items: projects })
     if (elsewhere.length) out.push({ key: 'elsewhere', label: t('search.groups.elsewhere'), items: elsewhere })
   }
-  if (commands.value.length) out.push({ key: 'commands', label: t('search.groups.commands'), items: commands.value })
+  if (query.value.trim() === '' && recent.value.length) out.push({ key: 'recent', label: t('search.groups.recent'), items: recent.value.map(recentItem) })
+  if (commands.value.length) out.push({ key: 'commands', label: query.value.trim() === '' ? t('search.groups.actions') : t('search.groups.commands'), items: commands.value })
   return out
 })
 
 function onSelect(item: VtCommandItem) {
   const [kind, id] = [item.id.slice(0, item.id.indexOf(':')), item.id.slice(item.id.indexOf(':') + 1)]
   const r = results.value
-  if (kind === 'task') {
+  if (kind === 'recent') {
+    const [type, itemId] = id.split(':')
+    router.visit(type === 'task' ? `/w/${props.workspace.slug}?task=${itemId}` : `/w/${props.workspace.slug}/p/${itemId}`)
+  } else if (kind === 'task') {
     const task = r?.tasks.find((x) => x.id === id)
     if (task) router.visit(`/w/${task.workspace.slug}?task=${task.id}`)
   } else if (kind === 'project') {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Head, usePage } from '@inertiajs/vue3'
+import { Head, Link, usePage } from '@inertiajs/vue3'
 import { VtButton, VtIcon, VtMenu, useToast, type VtMenuItem } from '@venture-co-group/ui'
 import { useI18n, PSEUDO_LOCALE } from '@/i18n'
 import { defaultWeekStart } from '@/i18n/format'
@@ -18,6 +18,7 @@ import { projectApi, type TaskPayload } from '@/project/api'
 import { shortDate, todayIn } from '@/project/dates'
 import type { Member } from '@/project/types'
 import type { ShellProps, WorkspaceItem } from '@/shell'
+import { isEmojiIcon, sidebarApi, type RecentItem } from '@/sidebar/api'
 
 /**
  * My Day (spec 6, UI/UX 5.1; Figma 112:736): across all my workspaces (or one), in four blocks —
@@ -25,6 +26,12 @@ import type { ShellProps, WorkspaceItem } from '@/shell'
  * today without touching its due date; Today keeps my own order (drag, or ⌘↑↓).
  */
 const props = defineProps<{ workspace: WorkspaceItem; alone?: boolean }>()
+// M6.1 U2 (dev note 137:18249): "Jump back in" — the last 5 tasks and projects I opened in this
+// workspace (the server's list: only what I may still see). Only a shortcut: it hides when empty.
+const jumpBack = ref<RecentItem[]>([])
+onMounted(() => {
+  sidebarApi(props.workspace.slug).recent(5).then(({ data }) => (jumpBack.value = data)).catch(() => (jumpBack.value = []))
+})
 // spec 12 step 4: while one is alone in the workspace, a quiet reminder to invite the team (hidden per device).
 const reminderKey = computed(() => `venttask.invite-reminder.${props.workspace.id}`)
 const reminderHidden = ref(false)
@@ -334,6 +341,21 @@ const panelApi = computed(() => projectApi(openSlug.value))
       </ul>
     </section>
 
+    <section v-if="!loading && jumpBack.length > 0" class="block" data-block="recent" data-testid="jump-back" :aria-labelledby="'jump-back-title'">
+      <header class="block__head">
+        <h3 id="jump-back-title" class="block__name block__title">{{ t('myDay.jumpBack') }}</h3>
+      </header>
+      <ul class="rows">
+        <li v-for="item in jumpBack" :key="`${item.type}:${item.id}`" class="row">
+          <VtIcon v-if="item.type === 'task'" name="check" :size="14" class="jump__icon" />
+          <span v-else-if="isEmojiIcon(item.icon)" class="jump__icon" aria-hidden="true">{{ item.icon }}</span>
+          <VtIcon v-else name="layout" :size="14" class="jump__icon" />
+          <Link :href="item.type === 'task' ? `/w/${workspace.slug}?task=${item.id}` : `/w/${workspace.slug}/p/${item.id}`" class="row__title jump__link">{{ item.title }}</Link>
+          <span class="row__project">{{ item.type === 'task' ? (item.project?.name ?? '') : t('myDay.jumpBackProject') }}</span>
+        </li>
+      </ul>
+    </section>
+
     <p class="sr" aria-live="polite">{{ announcement }}</p>
 
     <TaskPanel
@@ -444,6 +466,25 @@ const panelApi = computed(() => projectApi(openSlug.value))
   border: 1px solid var(--vt-border-subtle);
   border-radius: var(--vt-radius-lg);
   background: var(--vt-surface-1);
+}
+.block__title {
+  margin: 0;
+  color: var(--vt-text-primary);
+  font: var(--vt-type-body-s-medium);
+}
+.jump__icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--vt-space-4);
+  color: var(--vt-text-secondary);
+}
+.jump__link {
+  color: var(--vt-text-primary);
+  text-decoration: none;
+}
+.jump__link:hover {
+  text-decoration: underline;
 }
 .block__head {
   display: flex;

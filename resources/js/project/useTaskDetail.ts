@@ -55,6 +55,8 @@ export function useTaskDetail(api: ProjectApi, onChanged: (task: TaskPayload) =>
       confirmed = data
       pending.length = 0
       subtasks.value = subs.data
+      // U2: a background trace, not something the person did on purpose — no toast if it fails.
+      if (typeof api.opened === 'function') void api.opened(id).catch(() => undefined)
     } catch (error) {
       if (current !== id) return
       task.value = null

@@ -49,7 +49,9 @@
       "recognisedCount": "{count, plural, one {# palabra reconocida} other {# palabras reconocidas}}"
     },
     "dateLine": "{date}",
-    "removed": "«{title}» quitada de Hoy"
+    "removed": "«{title}» quitada de Hoy",
+    "jumpBack": "Retoma donde lo dejaste",
+    "jumpBackProject": "Proyecto"
   },
   "actions": {
     "newTask": "Nueva tarea",
@@ -881,16 +883,25 @@
       "tasks": "Tareas",
       "projects": "Proyectos",
       "elsewhere": "En tus otros espacios de trabajo",
-      "commands": "Comandos"
+      "commands": "Comandos",
+      "recent": "Recientes",
+      "actions": "Acciones"
     },
     "cmd": {
       "newTask": "Crear la tarea «{text}»",
       "myDay": "Ir a Mi día",
       "inbox": "Ir a la Bandeja de entrada",
       "switch": "Cambiar de espacio de trabajo…",
-      "settings": "Ajustes de notificaciones"
+      "settings": "Ajustes de notificaciones",
+      "create": "Crear tarea…",
+      "shortcuts": "Atajos de teclado"
     },
-    "shortcut": "{mod}K"
+    "shortcut": "{mod}K",
+    "recent": {
+      "taskMeta": "{project} · tarea · {ago}",
+      "privateTaskMeta": "tarea · {ago}",
+      "projectMeta": "proyecto · {ago}"
+    }
   },
   "members": {
     "title": "Miembros",
@@ -1079,7 +1090,8 @@
       "visibility": "Visibilidad",
       "joinRole": "Rol de quien se une",
       "autosave": "Los cambios se guardan solos",
-      "saved": "Guardado"
+      "saved": "Guardado",
+      "icon": "Icono"
     },
     "members": {
       "loadFailed": "No se pudieron cargar los miembros del proyecto.",
@@ -1724,10 +1736,10 @@
   },
   "shortcuts": {
     "group": {
-      "global": "General",
-      "navigation": "Ir a",
+      "navigation": "Navegación",
+      "tasks": "Tareas",
       "list": "Listas y tableros",
-      "editor": "Editor de texto"
+      "editor": "Editor"
     },
     "or": "o",
     "search": "Buscar y saltar",
@@ -1745,7 +1757,16 @@
     "listReorder": "Mover la tarea arriba o abajo",
     "listSection": "Mover la tarea a la sección anterior o siguiente",
     "editorLink": "Añadir un enlace",
-    "editorSend": "Enviar el comentario"
+    "editorSend": "Enviar el comentario",
+    "help": "Mostrar atajos de teclado",
+    "projectReorder": "Mover un proyecto arriba o abajo en la barra lateral",
+    "sheet": {
+      "title": "Atajos de teclado",
+      "search": "Buscar atajos…",
+      "empty": "Ningún atajo coincide con tu búsqueda.",
+      "noteMac": "Las teclas siguen tu sistema: ⌘ en Mac. Las teclas de una sola letra nunca actúan mientras escribes.",
+      "noteOther": "Las teclas siguen tu sistema: Ctrl en Windows y Linux. Las teclas de una sola letra nunca actúan mientras escribes."
+    }
   },
   "ooo": {
     "until": "Fuera hasta el {date}",
@@ -1754,5 +1775,31 @@
       "plain": "{name} está fuera hasta el {date}."
     },
     "assignDelegate": "Asignar a {name}"
+  },
+  "sidebar": {
+    "favorites": "Favoritos",
+    "dropToFavorite": "Arrastra un proyecto aquí para añadirlo a tus favoritos.",
+    "archived": "{name} archivado",
+    "linkCopied": "Enlace copiado",
+    "linkFailed": "No se pudo copiar el enlace.",
+    "menu": {
+      "favorite": "Añadir a favoritos",
+      "unfavorite": "Quitar de favoritos",
+      "rename": "Cambiar nombre",
+      "icon": "Icono",
+      "noIcon": "Sin icono",
+      "moveToFolder": "Mover a carpeta",
+      "noFolder": "Sin carpeta",
+      "newFolder": "Nueva carpeta…",
+      "copyLink": "Copiar enlace",
+      "settings": "Ajustes del proyecto",
+      "archive": "Archivar"
+    },
+    "folder": {
+      "rename": "Cambiar nombre de la carpeta",
+      "delete": "Eliminar carpeta",
+      "deleted": "Carpeta {name} eliminada",
+      "namePlaceholder": "Nombre de la carpeta"
+    }
   }
 }

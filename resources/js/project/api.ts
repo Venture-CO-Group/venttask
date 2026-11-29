@@ -73,6 +73,8 @@ export function projectApi(slug: string) {
     createTask: (body: Record<string, unknown>, queue?: QueueOptions) => requestJson<{ data: TaskPayload }>('POST', `${base}/tasks`, body, idempotencyKey(), queue),
     deleteTask: (id: string) => requestJson<UndoAnswer>('DELETE', `${base}/tasks/${id}`),
     getTask: (id: string) => requestJson<{ data: TaskPayload }>('GET', `${base}/tasks/${id}`),
+    /** M6.1 U2: I opened this task (⌘K and My Day "recently opened"). */
+    opened: (id: string) => requestJson<null>('PUT', `${base}/recent/tasks/${id}`),
     subtasks: (id: string) => requestJson<{ data: TaskPayload[]; next_cursor: string | null }>('GET', `${base}/tasks/${id}/subtasks`),
     addToProject: (id: string, projectId: string, sectionId: string | null) =>
       requestJson<{ data: TaskPayload }>('POST', `${base}/tasks/${id}/projects`, { project_id: projectId, section_id: sectionId }, idempotencyKey()),

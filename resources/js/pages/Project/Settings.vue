@@ -7,6 +7,7 @@ import { HttpError } from '@/http'
 import AppShell from '@/layouts/AppShell.vue'
 import { useUndo } from '@/composables/useUndo'
 import FieldsEditor from '@/fields/FieldsEditor.vue'
+import IconPicker from '@/sidebar/IconPicker.vue'
 import { projectSettingsApi, type ProjectInvitation, type ProjectMember, type SettingsSection } from '@/project/settingsApi'
 import type { ProjectSummary } from '@/project/types'
 import type { ShellProps, WorkspaceItem } from '@/shell'
@@ -208,6 +209,10 @@ onMounted(() => {
           <label class="field"><span>{{ t('projectSettings.general.defaultView') }}</span>
             <VtSelect :model-value="project.default_view" :options="views" @update:model-value="(v) => save({ default_view: String(v) })" />
           </label>
+        </div>
+        <div class="field">
+          <span>{{ t('projectSettings.general.icon') }}</span>
+          <IconPicker :model-value="project.icon" :label="t('projectSettings.general.icon')" @update:model-value="(v) => save({ icon: v }).then(() => router.reload({ only: ['shell'] }))" />
         </div>
         <label class="field"><span>{{ t('projectSettings.general.description') }}</span>
           <VtInput :model-value="project.description ?? ''" @change="(e: Event) => save({ description: (e.target as HTMLInputElement).value.trim() || null })" />

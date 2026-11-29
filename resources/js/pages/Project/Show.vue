@@ -20,6 +20,7 @@ import { projectSettingsApi } from '@/project/settingsApi'
 import { displayValue, fieldsApi, hueVar, listOf, projectExtrasOf, type CustomField, type Label, type ProjectExtras } from '@/fields/api'
 import { filterByExtras, sortByField } from '@/fields/view'
 import { projectApi } from '@/project/api'
+import { isEmojiIcon, markOpened, sidebarApi } from '@/sidebar/api'
 import { todayIn } from '@/project/dates'
 import { useProjectBoard } from '@/project/useProjectBoard'
 import { filterTasks, groupTasks, newTaskTarget, sortTasks, type TaskGroup } from '@/project/view'
@@ -50,6 +51,23 @@ const members = ref<Member[]>([])
 // Mute this project (spec 10): nothing from it reaches my Inbox. Shown at once, back on a refusal.
 const muted = ref(false)
 onMounted(() => inboxApi.muted(props.workspace.slug, props.project.id).then(({ data }) => (muted.value = data.muted)).catch(() => {}))
+// M6.1 U2: "recently opened" (⌘K, My Day) — a background trace.
+onMounted(() => markOpened(props.workspace.slug, 'projects', props.project.id))
+// M6.1 N3 (dev note 1): the star in the header — my favourite, shown in the sidebar's block.
+const starred = ref((page.props.shell?.sidebar?.favorites ?? []).includes(props.project.id))
+watch(() => page.props.shell?.sidebar?.favorites, (favorites) => (starred.value = (favorites ?? []).includes(props.project.id)))
+async function toggleStar() {
+  const before = starred.value
+  starred.value = !before
+  try {
+    const sidebar = sidebarApi(props.workspace.slug)
+    await (before ? sidebar.unfavorite(props.project.id) : sidebar.favorite(props.project.id))
+    router.reload({ only: ['shell'] })
+  } catch {
+    starred.value = before
+    toast({ variant: 'error', title: t('toast.saveFailed') })
+  }
+}
 // An archived project is read-only (spec 4); its admin restores it from the banner.
 async function unarchive() {
   try {
@@ -450,9 +468,23 @@ async function newTask() {
       <VtButton v-if="projectAdmin" variant="primary" size="sm" icon="refresh" @click="unarchive">{{ t('project.archived.restore') }}</VtButton>
     </div>
     <header class="head">
-      <span class="head__icon" aria-hidden="true"><VtIcon name="layout" :size="20" /></span>
+      <span class="head__icon" aria-hidden="true"><span v-if="isEmojiIcon(project.icon)" class="head__emoji">{{ project.icon }}</span><VtIcon v-else name="layout" :size="20" /></span>
       <div class="head__text">
-        <h2 class="head__name">{{ project.name }}</h2>
+        <div class="head__title">
+          <h2 class="head__name">{{ project.name }}</h2>
+          <button
+            type="button"
+            class="head__star"
+            :class="{ 'is-on': starred }"
+            :aria-pressed="starred"
+            :aria-label="starred ? t('sidebar.menu.unfavorite') : t('sidebar.menu.favorite')"
+            :title="starred ? t('sidebar.menu.unfavorite') : t('sidebar.menu.favorite')"
+            data-testid="project-star"
+            @click="toggleStar"
+          >
+            <VtIcon name="star" :size="18" />
+          </button>
+        </div>
         <p class="head__meta"><template v-if="project.description">{{ project.description }} · </template>{{ t('project.progress', { done: doneCount, total: board.tasks.value.length }) }}</p>
       </div>
       <span v-if="presence.others.value.length" class="head__presence" role="group" :aria-label="t('realtime.alsoHere')">
@@ -694,6 +726,41 @@ async function newTask() {
 .head__text {
   flex: 1;
   min-width: 0;
+}
+.head__title {
+  display: flex;
+  align-items: center;
+  gap: var(--vt-space-2);
+  min-width: 0;
+}
+.head__star {
+  all: unset;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--vt-space-8);
+  height: var(--vt-space-8);
+  border-radius: var(--vt-radius-md);
+  color: var(--vt-text-tertiary);
+  cursor: pointer;
+}
+.head__star:hover {
+  background: var(--vt-surface-hover);
+  color: var(--vt-text-primary);
+}
+.head__star.is-on {
+  color: var(--vt-status-warning);
+}
+.head__star.is-on :deep(svg) {
+  fill: currentColor;
+}
+.head__star:focus-visible {
+  outline: 2px solid var(--vt-accent);
+  outline-offset: 2px;
+}
+.head__emoji {
+  font: var(--vt-type-heading-h3);
+  line-height: 1;
 }
 .head__name {
   margin: 0;

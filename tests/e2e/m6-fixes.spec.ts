@@ -238,7 +238,7 @@ for (const locale of LOCALES) {
       await page.getByTestId('sidebar-toggle').click()
       await expect(page.locator('.shell')).toHaveClass(/is-rail/)
       expect(Math.round((await sidebar.boundingBox())!.width)).toBe(72)
-      const projectDot = sidebar.locator('a.shell__project').first()
+      const projectDot = sidebar.locator('[data-project-row] a').first()
       await projectDot.hover()
       await expect(page.getByRole('tooltip')).toBeVisible()
       await page.screenshot({ path: `test-results/m6-fixes/${info.project.name}-${l}-rail.png` })

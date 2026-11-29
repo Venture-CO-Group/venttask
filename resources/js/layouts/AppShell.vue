@@ -5,6 +5,9 @@ import { VtAppIcon, VtAvatar, VtButton, VtDrawer, VtGlowLine, VtIcon, VtModal, V
 import { useI18n, PSEUDO_LOCALE, SUPPORTED_LOCALES, type Locale } from '@/i18n'
 import QuickAdd from '@/myday/QuickAdd.vue'
 import CommandPalette from '@/search/CommandPalette.vue'
+import ShortcutSheet from '@/components/ShortcutSheet.vue'
+import SidebarProjects from '@/sidebar/SidebarProjects.vue'
+import NewProjectModal from '@/sidebar/NewProjectModal.vue'
 import { todayIn } from '@/project/dates'
 import type { TaskPayload } from '@/project/api'
 import { useShortcuts } from '@/composables/useHotkeys'
@@ -160,6 +163,8 @@ useShortcuts({
   quickAdd: () => (props.quickAdd ? props.quickAdd() : (quickOpen.value = true)),
   // M6.1: ⌘, — Profile & settings.
   settings: () => openSettings(props.workspace.slug, 'profile'),
+  // M6.1 U1: ? — the shortcut sheet (never while typing: a single key).
+  help: () => (sheetOpen.value = !sheetOpen.value),
 })
 
 const main = computed<NavItem[]>(() => [
@@ -190,9 +195,9 @@ if (shell.value?.user.sub) {
 }
 
 const projects = computed(() => shell.value?.projects ?? [])
-// A project's colour is an app identity hue name (spec 7.1); unknown names fall back to ventTask's.
-const APP_HUES = ['hub', 'pay', 'sso', 'sec', 'mail', 'cookie', 'vault', 'sign', 'support', 'url', 'docs', 'studio', 'pass', 'os', 'post', 'engh', 'task']
-const dotColor = (color: string | null) => `var(--vt-app-${color && APP_HUES.includes(color) ? color : 'task'})`
+const newProjectOpen = ref(false)
+// M6.1 U1 (Figma 137:17730): the shortcut sheet — ?, the avatar menu, ⌘K.
+const sheetOpen = ref(false)
 
 const initial = (name: string) => Array.from(name.trim())[0]?.toUpperCase() ?? '?'
 
@@ -244,7 +249,7 @@ async function onAccount(item: ContextMenuItem) {
   if (item.key === 'signOut') return signOut()
   if (item.key === 'ooo') return tab('out-of-office')()
   if (item.key === 'settings') return tab('profile')()
-  if (item.key === 'shortcuts') return tab('shortcuts')()
+  if (item.key === 'shortcuts') return void (sheetOpen.value = true)
   if (item.key === 'sso') {
     const back = `${window.location.origin}${window.location.pathname}`
     window.open(`${ssoBase.value.replace(/\/$/, '')}/account/profile?return_to=${encodeURIComponent(back)}`, '_blank', 'noopener')
@@ -356,25 +361,18 @@ function signOut() {
           </li>
         </ul>
 
-        <p class="shell__section">{{ t('nav.projects') }}</p>
-        <ul v-if="projects.length > 0" class="shell__list">
-          <li v-for="project in projects" :key="project.id">
-            <Link
-              :href="`/w/${workspace.slug}/p/${project.id}`"
-              class="shell__item shell__project"
-              :aria-current="activeProject === project.id ? 'page' : undefined"
-              :aria-label="isRail ? t('shell.rail.project', { name: project.name, count: project.open }) : undefined"
-              @pointerenter="showTip($event, t('shell.rail.project', { name: project.name, count: project.open }))"
-              @pointerleave="hideTip"
-              @focus="showTip($event, t('shell.rail.project', { name: project.name, count: project.open }))"
-              @blur="hideTip"
-            >
-              <span class="shell__dot" :style="{ background: dotColor(project.color) }" aria-hidden="true" />
-              <span class="shell__label">{{ project.name }}</span>
-              <span v-if="!isRail" class="shell__open" :title="t('nav.openTasks', { count: project.open })">{{ project.open }}</span>
-            </Link>
-          </li>
-        </ul>
+        <!-- M6.1 N3, N4, U6 (Figma 136:17418): favourites, folders, icons, the project menu. -->
+        <SidebarProjects
+          :workspace="workspace"
+          :projects="projects"
+          :state="shell?.sidebar ?? null"
+          :active-project="activeProject"
+          :is-rail="isRail"
+          :can-create="!isGuest"
+          :tip="showTip"
+          :hide-tip="hideTip"
+          @new-project="newProjectOpen = true"
+        />
 
         <template v-if="workspaceNav.length > 0">
           <p class="shell__section">{{ t('nav.workspace') }}</p>
@@ -511,7 +509,9 @@ function signOut() {
       @add="quickOpen = true"
     />
 
-    <CommandPalette v-model:open="paletteOpen" :workspace="workspace" :locale="quickLocale" @new-task="newTaskFrom" @switch-workspace="switcherOpen = true" />
+    <CommandPalette v-model:open="paletteOpen" :workspace="workspace" :locale="quickLocale" @new-task="newTaskFrom" @switch-workspace="switcherOpen = true" @shortcuts="sheetOpen = true" />
+    <ShortcutSheet v-model:open="sheetOpen" />
+    <NewProjectModal v-if="!isPhone" v-model:open="newProjectOpen" :slug="workspace.slug" />
 
     <VtModal :open="sessionExpired" :title="t('states.session.title')" :close-label="t('shell.dismiss')" @update:open="(v) => (sessionExpired = v)">
       <p class="shell__session">{{ t('states.session.body') }}</p>
@@ -780,10 +780,6 @@ function signOut() {
   padding: var(--vt-space-3);
   box-sizing: border-box;
 }
-.is-rail .shell__dot {
-  width: var(--vt-space-3);
-  height: var(--vt-space-3);
-}
 .is-rail .shell__badge {
   position: absolute;
   top: var(--vt-space-1);
@@ -795,18 +791,6 @@ function signOut() {
 }
 .is-rail .shell__user {
   justify-content: center;
-}
-.shell__dot {
-  width: var(--vt-space-2);
-  height: var(--vt-space-2);
-  flex: none;
-  margin: 0 var(--vt-space-1);
-  border-radius: var(--vt-radius-full);
-}
-.shell__open {
-  margin-left: auto;
-  color: var(--vt-text-secondary);
-  font: var(--vt-type-caption);
 }
 .shell__section {
   margin: var(--vt-space-3) var(--vt-space-2) 0;

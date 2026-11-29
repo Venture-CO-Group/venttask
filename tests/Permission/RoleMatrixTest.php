@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\Support\Api;
 
 uses(DatabaseTransactions::class);
@@ -36,6 +38,11 @@ $implemented = [
     'import.run' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 403],
     // M4.4
     'export.workspace' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 403],
+    // M6.1 N4: folders are workspace-level, owners and admins manage them (create, rename, delete, move into).
+    'folders.manage' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 403],
+    'folders.move_project' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 404],
+    // M6.1 N3: favourites are personal — anyone who sees the project.
+    'favorites.manage' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 404],
 ];
 /** Acceptance criteria of later packages: each becomes a real cell with its feature. */
 $pending = [
@@ -83,6 +90,19 @@ function workspaceAction(object $test, string $action, string $role): bool|int
         'labels.manage' => $test->postJson(Api::url($t['ws'], 'labels'), ['name' => "L-{$role}", 'color' => 'task'], Api::key()),
         'import.run' => $test->postJson(Api::url($t['ws'], 'imports'), [], Api::key()),
         'export.workspace' => $test->postJson(Api::url($t['ws'], 'exports'), [], Api::key()),
+        'folders.manage' => $test->postJson(Api::url($t['ws'], 'folders'), ['name' => "F-{$role}"], Api::key()),
+        'folders.move_project' => (function () use ($test, $t, $role) {
+            $folder = Api::inScope($t['ws'], $t['owner'], function () use ($t) {
+                $id = (string) Str::ulid();
+                DB::table('project_folders')->insert(['id' => $id, 'workspace_id' => $t['ws']['id'], 'name' => 'F', 'created_by' => $t['owner'], 'created_at' => now(), 'updated_at' => now()]);
+
+                return $id;
+            });
+            $test->actingAs(Api::user($t[$role]));
+
+            return $test->patchJson(Api::url($t['ws'], "projects/{$test->open['id']}"), ['folder_id' => $folder], Api::ifMatch((int) $test->open['version']));
+        })(),
+        'favorites.manage' => $test->putJson(Api::url($t['ws'], "favorites/{$test->open['id']}")),
     };
     if ($response->status() === 299) {
         return false; // answered, but without what only admins see

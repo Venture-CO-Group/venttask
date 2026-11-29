@@ -21,11 +21,32 @@ export interface ShellProps {
   /** M6.1: e-mail and photo (ventSSO's) for the avatar menu; `away` while I am out of office. */
   user: { sub: string; name: string; email?: string | null; photo?: string | null; away?: { until: string; message: string | null; delegate: { sub: string; name: string } | null } | null }
   workspaces: WorkspaceItem[]
-  /** The open workspace's visible projects (sidebar), with their open-task counter. */
-  projects?: { id: string; name: string; color: string | null; open: number }[]
+  /** The open workspace's visible projects (sidebar) in my order, with their open-task counter. */
+  projects?: SidebarProject[]
+  /** M6.1 N3, N4: my favourites and folders, my collapsed folders; null outside a workspace page. */
+  sidebar?: SidebarState | null
   invitations?: InvitationItem[]
   /** Unread count per workspace id (Inbox); absent until notifications exist. */
   unread?: Record<string, number>
+}
+
+/** M6.1: a project in the sidebar — icon (emoji or glyph, U6), folder (N4), whether I manage it. */
+export interface SidebarProject {
+  id: string
+  name: string
+  color: string | null
+  icon?: string | null
+  folder_id?: string | null
+  /** I am its project admin (rename, icon, settings, archive). */
+  manage?: boolean
+  open: number
+}
+
+export interface SidebarState {
+  favorites: string[]
+  folders: { id: string; name: string }[]
+  collapsed: string[]
+  can_manage_folders: boolean
 }
 
 /** The sidebar's place for a feature; `href: null` until the feature ships (shown, not clickable). */

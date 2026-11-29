@@ -7,7 +7,7 @@ namespace App\Http\Middleware;
 use App\Modules\Accounts\Application\Queries\AccountSettings;
 use App\Modules\Accounts\Application\Queries\OutOfOffice;
 use App\Modules\Notifications\Application\Queries\Inbox;
-use App\Modules\Projects\Application\Queries\ListProjects;
+use App\Modules\Projects\Application\Queries\Sidebar;
 use App\Modules\Tasks\Application\Queries\OpenTaskCounts;
 use App\Modules\Tenancy\Application\Actions\Invitations;
 use App\Modules\Tenancy\Application\Queries\AsPerson;
@@ -88,7 +88,7 @@ class HandleInertiaRequests extends Middleware
                         'away' => app(OutOfOffice::class)->activeFor([$sub])[$sub] ?? null,
                     ],
                     'workspaces' => app(ShellWorkspaces::class)->handle($sub),
-                    'projects' => $this->projects(),
+                    ...$this->sidebar(),
                     // Unread Inbox lines per workspace (the badge and the switcher's dots), across all of mine.
                     'unread' => app(AsPerson::class)->run($sub, fn (): array => app(Inbox::class)->unreadByWorkspace($sub)),
                     // spec 5.5: my pending invitations, in the switcher (accept / decline on their page).
@@ -102,23 +102,24 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
-     * The open workspace's projects for the sidebar (visible ones, with their open-task counter);
-     * empty outside a workspace-scoped page.
+     * The open workspace's sidebar (M6.1 N3, N4, U6): the projects I may see (icon, colour, folder and
+     * their open-task counter) in my order, my favourites, the folders that hold something I may see,
+     * my collapsed folders. Empty outside a workspace-scoped page.
      *
-     * @return list<array{id: string, name: string, color: string|null, open: int}>
+     * @return array{projects: list<array<string, mixed>>, sidebar: array<string, mixed>|null}
      */
-    private function projects(): array
+    private function sidebar(): array
     {
         $context = app()->bound(WorkspaceContext::class) ? app(WorkspaceContext::class) : null;
         if (! $context instanceof WorkspaceContext || ! $context->isScoped()) {
-            return [];
+            return ['projects' => [], 'sidebar' => null];
         }
 
-        $projects = app(ListProjects::class)->handle($context, 100)->items();
-        $counts = app(OpenTaskCounts::class)->forProjects(array_map(fn ($p): string => (string) $p->id, $projects));
+        $sidebar = app(Sidebar::class)->for($context);
+        $counts = app(OpenTaskCounts::class)->forProjects(array_column($sidebar['projects'], 'id'));
+        $projects = array_map(fn (array $p): array => [...$p, 'open' => $counts[$p['id']] ?? 0], $sidebar['projects']);
+        unset($sidebar['projects']);
 
-        return array_map(fn ($p): array => [
-            'id' => (string) $p->id, 'name' => (string) $p->name, 'color' => $p->color, 'open' => $counts[(string) $p->id] ?? 0,
-        ], $projects);
+        return ['projects' => $projects, 'sidebar' => $sidebar];
     }
 }

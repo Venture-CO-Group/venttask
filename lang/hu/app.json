@@ -49,7 +49,9 @@
       "recognisedCount": "{count, plural, one {# felismert szó} other {# felismert szó}}"
     },
     "dateLine": "{date}",
-    "removed": "„{title}” kikerült a Mából"
+    "removed": "„{title}” kikerült a Mából",
+    "jumpBack": "Folytasd, ahol abbahagytad",
+    "jumpBackProject": "Projekt"
   },
   "actions": {
     "newTask": "Új feladat",
@@ -881,16 +883,25 @@
       "tasks": "Feladatok",
       "projects": "Projektek",
       "elsewhere": "A többi workspace-edben",
-      "commands": "Parancsok"
+      "commands": "Parancsok",
+      "recent": "Legutóbbiak",
+      "actions": "Műveletek"
     },
     "cmd": {
       "newTask": "Feladat létrehozása: „{text}”",
       "myDay": "Ugrás: Saját napom",
       "inbox": "Ugrás: Beérkezett",
       "switch": "Workspace váltása…",
-      "settings": "Értesítési beállítások"
+      "settings": "Értesítési beállítások",
+      "create": "Új feladat…",
+      "shortcuts": "Billentyűparancsok"
     },
-    "shortcut": "{mod}K"
+    "shortcut": "{mod}K",
+    "recent": {
+      "taskMeta": "{project} · feladat · {ago}",
+      "privateTaskMeta": "feladat · {ago}",
+      "projectMeta": "projekt · {ago}"
+    }
   },
   "members": {
     "title": "Tagok",
@@ -1079,7 +1090,8 @@
       "visibility": "Láthatóság",
       "joinRole": "A csatlakozók szerepe",
       "autosave": "A változások maguktól mentődnek",
-      "saved": "Mentve"
+      "saved": "Mentve",
+      "icon": "Ikon"
     },
     "members": {
       "loadFailed": "Nem sikerült betölteni a projekt tagjait.",
@@ -1724,10 +1736,10 @@
   },
   "shortcuts": {
     "group": {
-      "global": "Általános",
-      "navigation": "Ugrás",
+      "navigation": "Navigáció",
+      "tasks": "Feladatok",
       "list": "Listák és táblák",
-      "editor": "Szövegszerkesztő"
+      "editor": "Szerkesztő"
     },
     "or": "vagy",
     "search": "Keresés és ugrás",
@@ -1745,7 +1757,16 @@
     "listReorder": "A task fel vagy le mozgatása",
     "listSection": "A task áthelyezése az előző vagy következő szekcióba",
     "editorLink": "Link hozzáadása",
-    "editorSend": "A komment elküldése"
+    "editorSend": "A komment elküldése",
+    "help": "Billentyűparancsok megjelenítése",
+    "projectReorder": "Projekt mozgatása fel vagy le az oldalsávon",
+    "sheet": {
+      "title": "Billentyűparancsok",
+      "search": "Billentyűparancs keresése…",
+      "empty": "Nincs a keresésnek megfelelő billentyűparancs.",
+      "noteMac": "A billentyűk a gépedhez igazodnak: Macen ⌘. Az egybetűs parancsok gépelés közben nem működnek.",
+      "noteOther": "A billentyűk a gépedhez igazodnak: Windowson és Linuxon Ctrl. Az egybetűs parancsok gépelés közben nem működnek."
+    }
   },
   "ooo": {
     "until": "Távol: {date}-ig",
@@ -1754,5 +1775,31 @@
       "plain": "{name} {date}-ig távol van."
     },
     "assignDelegate": "Inkább {name} kapja"
+  },
+  "sidebar": {
+    "favorites": "Kedvencek",
+    "dropToFavorite": "Húzz ide egy projektet, hogy a kedvenceid közé kerüljön.",
+    "archived": "{name} archiválva",
+    "linkCopied": "Link másolva",
+    "linkFailed": "A linket nem sikerült másolni.",
+    "menu": {
+      "favorite": "Hozzáadás a kedvencekhez",
+      "unfavorite": "Eltávolítás a kedvencek közül",
+      "rename": "Átnevezés",
+      "icon": "Ikon",
+      "noIcon": "Nincs ikon",
+      "moveToFolder": "Mappába helyezés",
+      "noFolder": "Nincs mappa",
+      "newFolder": "Új mappa…",
+      "copyLink": "Link másolása",
+      "settings": "Projektbeállítások",
+      "archive": "Archiválás"
+    },
+    "folder": {
+      "rename": "Mappa átnevezése",
+      "delete": "Mappa törlése",
+      "deleted": "A(z) {name} mappa törölve",
+      "namePlaceholder": "Mappa neve"
+    }
   }
 }

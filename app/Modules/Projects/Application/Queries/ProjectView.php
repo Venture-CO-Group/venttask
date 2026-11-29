@@ -19,6 +19,8 @@ final class ProjectView
             'description' => $project->description,
             'color' => $project->color,
             'icon' => $project->icon,
+            // M6.1 N4: the workspace folder it sits in (an addition to /v1).
+            'folder_id' => is_string($folder = $project->getAttribute('folder_id')) ? trim($folder) : null,
             'visibility' => $project->visibility,
             'default_view' => $project->default_view,
             'member_default_role' => $project->member_default_role,

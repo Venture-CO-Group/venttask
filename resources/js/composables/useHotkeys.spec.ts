@@ -38,6 +38,13 @@ describe('matchesCombo', () => {
     expect(matchesCombo(new KeyboardEvent('keydown', { key: 'q', code: 'KeyQ', shiftKey: true }), 'q', true)).toBe(false)
   })
 
+  it('matches ? by the character, typed with Shift or without (M6.1 U1)', () => {
+    expect(matchesCombo(new KeyboardEvent('keydown', { key: '?', code: 'Slash', shiftKey: true }), '?', false)).toBe(true)
+    expect(matchesCombo(new KeyboardEvent('keydown', { key: '?', code: 'Minus' }), '?', false)).toBe(true)
+    expect(matchesCombo(new KeyboardEvent('keydown', { key: '?', code: 'Slash', ctrlKey: true }), '?', false)).toBe(false)
+    expect(matchesCombo(new KeyboardEvent('keydown', { key: '/', code: 'Slash' }), '?', false)).toBe(false)
+  })
+
   it('matches letters by physical key, so Option on macOS does not change them', () => {
     const optionW = new KeyboardEvent('keydown', { key: '∑', code: 'KeyW', altKey: true })
     expect(matchesCombo(optionW, 'alt+w', true)).toBe(true)

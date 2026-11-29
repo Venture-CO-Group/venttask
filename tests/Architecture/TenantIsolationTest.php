@@ -9,7 +9,10 @@ use App\Modules\Notifications\Application\Actions\InboxMarks;
 use App\Modules\Platform\Domain\Contracts\Undoable;
 use App\Modules\Platform\Domain\Contracts\UndoTokens;
 use App\Modules\Projects\Application\Actions\CreateProject;
+use App\Modules\Projects\Application\Actions\ManageFolders;
+use App\Modules\Projects\Application\Actions\SaveSidebar;
 use App\Modules\Projects\Application\Actions\SaveViewPreferences;
+use App\Modules\Search\Application\Actions\RecordRecentItem;
 use App\Modules\Tasks\Application\Actions\PlanMyDay;
 use App\Modules\Tasks\Application\Actions\UpdateTask;
 use App\Modules\Tenancy\Application\Queries\WorkspaceContextResolver;
@@ -130,6 +133,12 @@ beforeEach(function () {
         DB::table('import_pending_assignees')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'run_id' => $run, 'email' => 'probe@example.test', 'task_id' => $task, 'created_at' => now()]);
         DB::table('import_items')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'run_id' => $run, 'entity_type' => 'task', 'entity_id' => $task, 'action' => 'created', 'created_at' => now()]);
         DB::table('invite_links')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'token_hash' => hash('sha256', 'probe'.Str::random(8)), 'token_encrypted' => 'x', 'created_by' => $this->other, 'created_at' => now()]);
+        // M6.1: folders, favourites, a person's sidebar order, recently opened.
+        $folder = app(ManageFolders::class)->create(app(WorkspaceContext::class), 'Probe folder');
+        DB::table('projects')->where('id', $project->id)->update(['folder_id' => $folder->id]);
+        app(SaveSidebar::class)->favorite(app(WorkspaceContext::class), $project->id);
+        app(SaveSidebar::class)->preferences(app(WorkspaceContext::class), ['collapsed' => [$folder->id]]);
+        app(RecordRecentItem::class)->handle(app(WorkspaceContext::class), 'project', $project->id);
         app(UpdateTask::class)->handle(app(WorkspaceContext::class), (string) $task, (int) DB::table('tasks')->where('id', $task)->value('version'), ['title' => 'Renamed']);
     });
 });

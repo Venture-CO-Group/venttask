@@ -27,7 +27,10 @@ export function matchesCombo(event: KeyboardEvent, combo: string, isMac = isMacP
   const mod = isMac ? event.metaKey : event.ctrlKey
   const other = isMac ? event.ctrlKey : event.metaKey
   if (mod !== wants.has('mod') || other) return false
-  if (event.shiftKey !== wants.has('shift') || event.altKey !== wants.has('alt')) return false
+  // A punctuation key (`?`) is typed with Shift on most layouts and without it on some: the
+  // character decides, not the Shift key.
+  const punctuation = key.length === 1 && !/[a-z0-9]/.test(key)
+  if ((!punctuation && event.shiftKey !== wants.has('shift')) || event.altKey !== wants.has('alt')) return false
   return keyMatches(event, key)
 }
 
@@ -83,7 +86,7 @@ export function useHotkeys(map: Hotkeys): void {
  * `keys` uses the combo syntax above (`mod+k`, `g m`); a row may show several alternatives.
  * `bind: false` rows are handled by their component (list navigation, the editor) and only listed.
  */
-export type ShortcutGroup = 'global' | 'navigation' | 'list' | 'editor'
+export type ShortcutGroup = 'navigation' | 'tasks' | 'list' | 'editor'
 
 export interface ShortcutDef {
   id: string
@@ -92,25 +95,28 @@ export interface ShortcutDef {
   bind?: false
 }
 
-export const SHORTCUT_GROUPS: ShortcutGroup[] = ['global', 'navigation', 'list', 'editor']
+// The ? sheet's columns (Figma 137:17730): Navigation · Tasks · Lists & boards · Editor.
+export const SHORTCUT_GROUPS: ShortcutGroup[] = ['navigation', 'tasks', 'list', 'editor']
 
 export const SHORTCUTS: ShortcutDef[] = [
-  { id: 'search', group: 'global', keys: ['mod+k'], bind: false },
-  { id: 'quickAdd', group: 'global', keys: ['q'] },
-  { id: 'undo', group: 'global', keys: ['mod+z'] },
-  { id: 'settings', group: 'global', keys: ['mod+,'] },
-  { id: 'sidebar', group: 'global', keys: ['['] },
-  { id: 'contextMenu', group: 'global', keys: ['shift+f10'], bind: false },
   { id: 'goMyDay', group: 'navigation', keys: ['g m'] },
   { id: 'goInbox', group: 'navigation', keys: ['g i'] },
   { id: 'switchWorkspace', group: 'navigation', keys: ['g w'] },
+  { id: 'search', group: 'navigation', keys: ['mod+k'], bind: false },
+  { id: 'sidebar', group: 'navigation', keys: ['['] },
+  { id: 'settings', group: 'navigation', keys: ['mod+,'] },
+  { id: 'help', group: 'navigation', keys: ['?'] },
+  { id: 'quickAdd', group: 'tasks', keys: ['q'] },
+  { id: 'listComplete', group: 'tasks', keys: ['space', 'x'], bind: false },
   { id: 'listMove', group: 'list', keys: ['arrowup', 'arrowdown'], bind: false },
   { id: 'listOpen', group: 'list', keys: ['enter'], bind: false },
-  { id: 'listComplete', group: 'list', keys: ['space', 'x'], bind: false },
   { id: 'listReorder', group: 'list', keys: ['mod+arrowup', 'mod+arrowdown'], bind: false },
   { id: 'listSection', group: 'list', keys: ['mod+arrowleft', 'mod+arrowright'], bind: false },
+  { id: 'projectReorder', group: 'list', keys: ['alt+arrowup', 'alt+arrowdown'], bind: false },
+  { id: 'contextMenu', group: 'list', keys: ['shift+f10'], bind: false },
   { id: 'editorLink', group: 'editor', keys: ['mod+k'], bind: false },
   { id: 'editorSend', group: 'editor', keys: ['mod+enter'], bind: false },
+  { id: 'undo', group: 'editor', keys: ['mod+z'] },
 ]
 
 export function shortcutById(id: string): ShortcutDef {
@@ -119,12 +125,18 @@ export function shortcutById(id: string): ShortcutDef {
   return def
 }
 
-const KEY_NAMES: Record<string, string> = { arrowup: '↑', arrowdown: '↓', arrowleft: '←', arrowright: '→', enter: '↵', space: '␣', shift: '⇧', alt: '⌥' }
+const KEY_NAMES: Record<string, string> = { arrowup: '↑', arrowdown: '↓', arrowleft: '←', arrowright: '→', enter: '↵', space: '␣' }
+// Dev note (137:18037): a Mac shows ⌘ ⌥ ⇧, everything else Ctrl Alt Shift.
+const MODIFIER_NAMES: Record<string, [mac: string, other: string]> = { mod: ['⌘', 'Ctrl'], alt: ['⌥', 'Alt'], shift: ['⇧', 'Shift'] }
 
 /** The keys of one combo as shown on keycaps: `mod+k` → ⌘ K (macOS) or Ctrl K; `g m` → G, M (a sequence). */
 export function keycaps(combo: string, isMac = isMacPlatform()): string[] {
   return combo.split(' ').flatMap((step) =>
-    step.split('+').map((part) => (part === 'mod' ? (isMac ? '⌘' : 'Ctrl') : (KEY_NAMES[part] ?? (part.length === 1 ? part.toUpperCase() : part.replace(/^f(\d+)$/, 'F$1'))))),
+    step.split('+').map((part) => {
+      const modifier = MODIFIER_NAMES[part]
+      if (modifier) return isMac ? modifier[0] : modifier[1]
+      return KEY_NAMES[part] ?? (part.length === 1 ? part.toUpperCase() : part.replace(/^f(\d+)$/, 'F$1'))
+    }),
   )
 }
 

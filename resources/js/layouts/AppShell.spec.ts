@@ -137,7 +137,7 @@ describe('AppShell (Figma 112:736)', () => {
     setViewport(900)
     shell.value = { ...shell.value!, projects: [{ id: 'P1', name: 'Launch', color: 'pay', open: 4 }], unread: { A: 2 } }
     const w = render()
-    const project = w.get('a.shell__project')
+    const project = w.get('[data-project-row] a')
     expect(project.attributes('aria-label')).toBe('Launch · 4 open')
     await project.trigger('focus')
     expect(document.querySelector('[role="tooltip"]')?.textContent).toBe('Launch · 4 open')

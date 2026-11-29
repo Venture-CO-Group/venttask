@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $description
  * @property string|null $color
  * @property string|null $icon
+ * @property string|null $folder_id
  * @property string $visibility
  * @property string $default_view
  * @property string $member_default_role
