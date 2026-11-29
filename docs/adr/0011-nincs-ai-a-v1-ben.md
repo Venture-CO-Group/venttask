@@ -1,6 +1,6 @@
 # ADR-0011 — Nincs AI a v1-ben
 
-**Státusz:** elfogadva
+**Státusz:** elfogadva — az M6.9 asszisztens kivételével érvényes; azt az [ADR-0016](0016-ai-asszisztens-csak-tervet-ad-ember-hagyja-jova.md) váltja fel (2026-11-29)
 **Dátum:** 2026-11-25
 
 ## Kontextus

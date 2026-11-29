@@ -12,7 +12,9 @@
 | [0008](0008-tobbnyelv-seg-ot-nyelv-a-v1-ben.md) | Többnyelvűség: öt nyelv a v1-ben | elfogadva (Tamás, 2026-11-25) — a technika javasolt |
 | [0009](0009-importer-interfesz-es-idempotens-ujraimport.md) | Importer-interfész és idempotens újraimport | javasolt |
 | [0010](0010-az-asana-token-kezelese.md) | Az Asana-token kezelése | javasolt |
-| [0011](0011-nincs-ai-a-v1-ben.md) | Nincs AI a v1-ben | elfogadva |
+| [0011](0011-nincs-ai-a-v1-ben.md) | Nincs AI a v1-ben | elfogadva — az M6.9 kivételével (ADR-0016) |
 | [0012](0012-valos-ido-es-utkozeskezeles.md) | Valós idő és ütközéskezelés | javasolt |
 | [0013](0013-entitlement-fails-open-soha-nem-torol.md) | Entitlement: fails open, soha nem töröl | javasolt |
 | [0014](0014-kereses-jogosultsag-szurese.md) | Keresés: jogosultság a tokenben és a szerveren | javasolt |
+| [0015](0015-ventsec-itelet-ed25519-ideiglenes-kivetel.md) | A ventSec-ítélet Ed25519-ellenőrzése: ideiglenes kivétel | felváltva (2026-11-29) |
+| [0016](0016-ai-asszisztens-csak-tervet-ad-ember-hagyja-jova.md) | AI-asszisztens: csak tervet ad, ember hagyja jóvá | elfogadva (Tamás, 2026-11-29) |
