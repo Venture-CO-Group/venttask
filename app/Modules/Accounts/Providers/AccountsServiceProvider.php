@@ -6,6 +6,7 @@ namespace App\Modules\Accounts\Providers;
 
 use App\Modules\Accounts\Application\Listeners\RememberLastWorkspace;
 use App\Modules\Accounts\Application\Queries\ProfileData;
+use App\Modules\Accounts\Console\ErasePendingAccountsCommand;
 use App\Modules\Accounts\Domain\Contracts\IdentityDirectory;
 use App\Modules\Accounts\Infrastructure\FakeIdentityDirectory;
 use App\Modules\Accounts\Infrastructure\VentSsoIdentityDirectory;
@@ -45,6 +46,10 @@ class AccountsServiceProvider extends ServiceProvider
         }
 
         Event::listen(SocialiteWasCalled::class, VentssoExtendSocialite::class);
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([ErasePendingAccountsCommand::class]);
+        }
         Event::listen(WorkspaceOpened::class, RememberLastWorkspace::class);
     }
 }

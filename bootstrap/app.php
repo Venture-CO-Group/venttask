@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Middleware\ConvertEmptyStringsToNullExceptRichText;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Modules\Accounts\Http\Middleware\EndErasedSession;
+use App\Modules\Localization\Domain\SupportedLocale;
 use App\Modules\Localization\Http\Middleware\SetLocale;
 use App\Modules\Platform\Domain\Contracts\HasErrorCode;
 use App\Modules\Platform\Domain\Contracts\HasErrorContext;
@@ -104,11 +105,15 @@ return Application::configure(basePath: dirname(__DIR__))
         // reader's language — never Laravel's English one. Another workspace's resource stays 404.
         $exceptions->respond(function (Response $response, Throwable $e, Request $request): Response {
             $status = $response->getStatusCode();
-            if ($request->expectsJson() || $request->is('api/*', 'up/*', 'broadcasting/*') || ! in_array($status, [403, 404, 500, 503], true) || $request->method() !== 'GET') {
+            if ($request->expectsJson() || $request->is('api/*', 'up/*', 'broadcasting/*') || ! in_array($status, [403, 404, 429, 500, 503], true) || $request->method() !== 'GET') {
                 return $response;
             }
             if ($status === 500 && config('app.debug')) {
                 return $response; // the developer's error page while developing
+            }
+            // An address no route knows never ran the web middleware: speak the browser's language.
+            if ($request->route() === null) {
+                app()->setLocale(SupportedLocale::fromBrowser($request->header('Accept-Language'))->value);
             }
 
             return Inertia::render('Errors/Status', [

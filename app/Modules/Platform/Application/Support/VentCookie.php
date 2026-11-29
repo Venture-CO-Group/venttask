@@ -26,7 +26,8 @@ final class VentCookie
     {
         $routes = (array) config('venttask.ventcookie.public_routes', []);
 
-        return self::configured() && $request !== null && $routes !== [] && $request->routeIs(...$routes);
+        // Not for a signed-in person (M5 security review N2): the app tracks no one who is signed in.
+        return self::configured() && $request !== null && $request->user() === null && $routes !== [] && $request->routeIs(...$routes);
     }
 
     /** The loader's origin (for the CSP), from its configured URL. */

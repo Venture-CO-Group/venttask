@@ -43,6 +43,19 @@ it('asks for a valid token with the right scope', function () {
     hubTokens();
     $this->getJson("/api/internal/v1/users/{$t['member']}/today")->assertUnauthorized();
     $this->getJson("/api/internal/v1/users/{$t['member']}/today", ['Authorization' => 'Bearer forged'])->assertUnauthorized();
+    app()->instance(ServiceTokens::class, new class implements ServiceTokens
+    {
+        public function enabled(): bool
+        {
+            return true;
+        }
+
+        public function caller(string $bearer): ?ServiceCaller
+        {
+            return new ServiceCaller('ventsupport', ['venttask.internal.read']); // valid, but not ventHub
+        }
+    });
+    $this->getJson("/api/internal/v1/users/{$t['member']}/today", ['Authorization' => 'Bearer x'])->assertForbidden();
     hubTokens(['venttask.other']);
     $this->getJson("/api/internal/v1/users/{$t['member']}/today", ['Authorization' => 'Bearer hub-token'])->assertForbidden()->assertJsonPath('code', 'insufficient_scope');
 });

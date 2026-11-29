@@ -45,7 +45,7 @@ async function decline() {
   busy.value = true
   try {
     await invitationApi.decline(props.invitation.id)
-    router.visit('/')
+    router.visit('/app')
   } catch {
     toast({ variant: 'error', title: t('invite.failed') })
     busy.value = false
@@ -73,12 +73,12 @@ async function decline() {
         <p class="card__overline">{{ t('invite.goneState') }}</p>
         <h1 class="card__title">{{ t('invite.gone') }}</h1>
         <p class="card__lead">{{ t('invite.askAgain', { name: invitation.invited_by.name || t('realtime.someone') }) }}</p>
-        <Link href="/" class="card__link">{{ t('invite.home') }}</Link>
+        <Link href="/app" class="card__link">{{ t('invite.home') }}</Link>
       </template>
       <template v-else>
         <h1 class="card__title">{{ invitation ? t('invite.otherAccount') : t('invite.gone') }}</h1>
         <p class="card__lead">{{ invitation ? t('invite.otherAccountLead', { name: me }) : t('invite.unknownLead') }}</p>
-        <Link href="/" class="card__link">{{ t('invite.home') }}</Link>
+        <Link href="/app" class="card__link">{{ t('invite.home') }}</Link>
       </template>
     </main>
   </div>

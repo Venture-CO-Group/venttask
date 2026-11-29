@@ -1520,6 +1520,11 @@
       "kicker": "Offline",
       "title": "You are offline",
       "body": "ventTask needs a connection to show this page. What you changed is saved on this device and sent once you are back online."
+    },
+    "tooMany": {
+      "kicker": "{status} · Too many requests",
+      "title": "Slow down a moment",
+      "body": "You did that a few times in a row. Wait a little, then try again."
     }
   },
   "states": {

@@ -29,7 +29,7 @@ final class InternalFeedController
             throw new ResourceNotFound;
         }
         $base = rtrim((string) config('app.url'), '/');
-        $items = $page['data'] ?? $page['items'] ?? [];
+        $items = $page['items'];
 
         return new JsonResponse([
             'data' => array_map(fn (array $n): array => [

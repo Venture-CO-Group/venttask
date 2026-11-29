@@ -10,6 +10,9 @@
  */
 // v2 (M5.6): drops v1, whose offline page could hold the signed-in shell.
 const CACHE = 'venttask-static-v2'
+// The offline page and exactly the files it needs, apart (M5 review): never trimmed with the build
+// files; replaced whole when the page sends a new language or a new build.
+const OFFLINE_CACHE = 'venttask-offline-v1'
 const OFFLINE = '/offline'
 const BUILD = '/build/'
 const MAX_BUILD_FILES = 120
@@ -21,7 +24,8 @@ async function keepOffline(locale) {
   const language = LOCALES.includes(locale) ? locale : ''
   const response = await fetch(`${OFFLINE}/${language}`.replace(/\/$/, ''), { credentials: 'omit', headers: { Accept: 'text/html' } })
   if (!response.ok) return
-  const cache = await caches.open(CACHE)
+  await caches.delete(OFFLINE_CACHE)
+  const cache = await caches.open(OFFLINE_CACHE)
   await cache.put(OFFLINE, response)
   await keepOfflineFiles(cache, language)
 }
@@ -62,7 +66,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE && key !== OFFLINE_CACHE).map((key) => caches.delete(key))))
       .then(() => self.clients.claim()),
   )
 })
@@ -75,7 +79,7 @@ async function trim(cache) {
 
 async function buildFile(request) {
   const cache = await caches.open(CACHE)
-  const hit = await cache.match(request)
+  const hit = (await cache.match(request)) ?? (await (await caches.open(OFFLINE_CACHE)).match(request))
   if (hit) return hit
   const response = await fetch(request)
   if (response.ok && response.type === 'basic') {
@@ -89,7 +93,7 @@ async function page(request) {
   try {
     return await fetch(request)
   } catch {
-    const cache = await caches.open(CACHE)
+    const cache = await caches.open(OFFLINE_CACHE)
     return (await cache.match(OFFLINE)) ?? Response.error()
   }
 }
@@ -108,6 +112,6 @@ self.addEventListener('fetch', (event) => {
 })
 
 self.addEventListener('message', (event) => {
-  if (event.data === 'venttask:sign-out') event.waitUntil(caches.delete(CACHE))
+  if (event.data === 'venttask:sign-out') event.waitUntil(Promise.all([caches.delete(CACHE), caches.delete(OFFLINE_CACHE)]))
   if (event.data?.type === 'venttask:refresh-offline') event.waitUntil(keepOffline(event.data.locale).catch(() => undefined))
 })

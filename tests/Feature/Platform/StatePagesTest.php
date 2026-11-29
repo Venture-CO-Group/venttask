@@ -34,3 +34,15 @@ it('says which build answered every JSON response', function () {
     $this->actingAs(Api::user($t['owner']));
     expect($this->getJson(Api::url($t['ws'], 'labels'))->headers->get('X-Venttask-Version'))->toBe('build-42');
 });
+
+it('answers a throttled page and an unknown address with the app\'s own page, in the reader\'s language (M5 review)', function () {
+    $this->withHeader('Accept-Language', 'de-DE,de;q=0.9')->get('/no-such-page-at-all')
+        ->assertNotFound()->assertSee('<html lang="de"', false);
+
+    $t = Api::team();
+    $this->actingAs(Api::user($t['member']));
+    for ($i = 0; $i < 5; $i++) {
+        $this->get('/me/export')->assertOk();
+    }
+    $this->get('/me/export')->assertStatus(429)->assertInertia(fn ($p) => $p->component('Errors/Status')->where('status', 429));
+});

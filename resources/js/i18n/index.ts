@@ -45,6 +45,8 @@ export function loadLocale(locale: string): Promise<void> {
   if (!pending) {
     const files = Object.entries(others).filter(([path]) => path.includes(`/lang/${locale}/`))
     pending = Promise.all(files.map(async ([path, load]) => add(path, await load()))).then(() => undefined)
+    // A failed load (network) is not remembered: the next call tries again (M5 review).
+    pending.catch(() => loading.delete(locale))
     loading.set(locale, pending)
   }
   return pending

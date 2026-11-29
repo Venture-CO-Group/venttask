@@ -67,12 +67,21 @@ it('erases an account: name and address go, its own rows go, what it wrote stays
     $this->putJson(Api::url($ws, "projects/{$project}/view-preferences"), ['filter' => ['assignees' => [$gone, $t['owner']]]])->assertSuccessful();
 
     $this->actingAs(Api::user($gone));
+    // The person's own saved view names themselves (M5 review: this once locked the erasure).
+    $this->putJson(Api::url($ws, "projects/{$project}/view-preferences"), ['filter' => ['assignees' => [$gone]]])->assertSuccessful();
     $this->postJson(Api::url($ws, "tasks/{$task}/comments"), ['body' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'My words stay']]]]]], Api::key())->assertCreated();
     $this->putJson(Api::url($ws, "tasks/{$task}/my-day"), ['date' => now()->toDateString()])->assertSuccessful();
+    // Someone else mentions them by name.
+    $this->actingAs(Api::user($t['owner']));
+    $name = (string) DB::table('user_profiles')->where('sub', $gone)->value('name');
+    $this->postJson(Api::url($ws, "tasks/{$task}/comments"), ['body' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'mention', 'attrs' => ['id' => $gone, 'label' => $name]], ['type' => 'text', 'text' => ' please check']]]]]], Api::key())->assertCreated();
 
     $owner = DB::connection('pgsql_owner');
     try {
         expect(hook($this, 'user.deleted', ['user' => $gone])->status())->toBe(204);
+        // The web request only queued it; the owner-role scheduler command carries it out.
+        expect($owner->table('workspace_members')->where('sub', $gone)->count())->toBe(1);
+        $this->artisan('accounts:erase-pending')->assertSuccessful();
 
         $profile = $owner->table('user_profiles')->where('sub', $gone)->first();
         expect($profile->name)->toBeNull()->and($profile->email)->toBeNull()->and($profile->erased_at)->not->toBeNull()
@@ -84,6 +93,8 @@ it('erases an account: name and address go, its own rows go, what it wrote stays
             ->and($owner->table('idempotency_keys')->where('sub', $gone)->count())->toBe(0)
             // the workspace keeps what they wrote and the task they had
             ->and($owner->table('comments')->where('author_sub', $gone)->count())->toBe(1)
+            ->and((string) $owner->table('comments')->where('author_sub', $t['owner'])->value('body_text'))->toBe('@Deleted user please check')
+            ->and($owner->table('account_erasures')->where('sub', $gone)->value('email'))->toBeNull()
             ->and(trim((string) $owner->table('tasks')->where('id', $task)->value('title')))->toBe('Stays');
         $filters = $owner->table('view_preferences')->where('project_id', $project)->pluck('preferences')->map(fn ($p) => json_decode((string) $p, true)['filter']['assignees'] ?? [])->flatten()->all();
         expect($filters)->not->toContain($gone)->toContain($t['owner']);
@@ -116,4 +127,30 @@ it('removes a membership ventSSO just ended, without waiting for the next sync',
 
     expect(hook($this, 'organization.member.removed', ['organization_id' => $ws['org_id'], 'user' => $sub, 'role' => 'member', 'status' => 'removed'])->status())->toBe(204)
         ->and(DB::connection('pgsql_owner')->table('workspace_members')->where('sub', $sub)->where('workspace_id', $ws['id'])->exists())->toBeFalse();
+});
+
+it('queues the erasure with the app role alone: the web container has no owner credentials', function () {
+    $sub = Tenancy::sub();
+    Tenancy::profile($sub);
+    config(['database.connections.pgsql_owner.password' => 'not-the-password']);
+    DB::purge('pgsql_owner');
+    try {
+        expect(hook($this, 'user.deleted', ['user' => $sub])->status())->toBe(204)
+            ->and(DB::table('user_profiles')->where('sub', $sub)->value('erased_at'))->not->toBeNull()
+            ->and(DB::table('account_erasures')->where('sub', $sub)->whereNull('done_at')->exists())->toBeTrue();
+    } finally {
+        config(['database.connections.pgsql_owner.password' => env('DB_OWNER_PASSWORD')]);
+        DB::purge('pgsql_owner');
+    }
+});
+
+it('hands a workspace whose only owner was erased to its longest-standing admin', function () {
+    $t = Api::team();
+    $this->actingAs(Api::user($t['owner']));
+    hook($this, 'user.deleted', ['user' => $t['owner']]);
+    $this->artisan('accounts:erase-pending')->assertSuccessful();
+
+    $owner = DB::connection('pgsql_owner');
+    expect($owner->table('workspace_members')->where('workspace_id', $t['ws']['id'])->where('role', 'owner')->pluck('sub')->all())->toBe([$t['admin']])
+        ->and($owner->table('audit_logs')->where('workspace_id', $t['ws']['id'])->where('action', 'member.ownership_transferred')->exists())->toBeTrue();
 });

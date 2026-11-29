@@ -22,7 +22,8 @@ function initialLocale(): string {
   }
   return document.documentElement.lang
 }
-await loadLocale(initialLocale())
+// Without the language's chunk the page still starts, in English (better than an empty page).
+await loadLocale(initialLocale()).catch(() => undefined)
 
 createInertiaApp({
   title: (title) => (title ? `${title} · ventTask` : 'ventTask'),

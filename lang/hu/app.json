@@ -1520,6 +1520,11 @@
       "kicker": "Nincs kapcsolat",
       "title": "Nincs internetkapcsolat",
       "body": "Ezt az oldalt a ventTask csak kapcsolattal tudja megmutatni. Amit módosítottál, ezen az eszközön megmarad, és visszatöltjük, amint újra online vagy."
+    },
+    "tooMany": {
+      "kicker": "{status} · Túl sok kérés",
+      "title": "Egy pillanat szünet",
+      "body": "Ezt most többször egymás után kérted. Várj egy kicsit, aztán próbáld újra."
     }
   },
   "states": {

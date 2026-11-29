@@ -79,7 +79,7 @@ function openLink() {
             <VtButton variant="ghost" type="button" @click="openLink">{{ t('onboarding.create.openLink') }}</VtButton>
           </span>
           <span class="actions">
-            <Link v-if="hasWorkspaces" href="/" class="link">{{ t('workspace.create.cancel') }}</Link>
+            <Link v-if="hasWorkspaces" href="/app" class="link">{{ t('workspace.create.cancel') }}</Link>
             <VtButton type="submit" :disabled="form.processing">{{ t('onboarding.create.continue') }}</VtButton>
           </span>
         </div>

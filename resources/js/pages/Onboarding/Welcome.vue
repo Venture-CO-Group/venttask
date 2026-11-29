@@ -70,10 +70,18 @@ async function invite() {
     busy.value = false
   }
 }
+// The workspace's link as it is (M5 review): never renewed here — a renewal would end the link already
+// given out and drop its domain restriction. Only when there is none does a new one get made.
 async function copyLink() {
   try {
-    const link = (await requestJson<{ data: { url: string | null } }>('POST', `${base.value}/invite-link`, {}, key())).data.url
-    if (link) await navigator.clipboard.writeText(link)
+    const existing = (await requestJson<{ data: { invite_link: { url: string | null; active: boolean } | null } }>('GET', `${base.value}/members/overview`)).data.invite_link
+    const link = existing?.active && existing.url
+      ? existing.url
+      : existing?.active
+        ? null
+        : (await requestJson<{ data: { url: string | null } }>('POST', `${base.value}/invite-link`, {}, key())).data.url
+    if (!link) throw new Error('no link')
+    await navigator.clipboard.writeText(link)
     toast({ variant: 'success', title: t('onboarding.team.copied') })
   } catch {
     toast({ variant: 'error', title: t('onboarding.team.linkFailed') })

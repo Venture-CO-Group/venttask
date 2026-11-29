@@ -33,6 +33,7 @@ Schedule::command('files:rescan')->hourly()->onOneServer();
 // A deleted comment keeps its place, not its words: 30 days (spec 15.2).
 Schedule::command('comments:purge')->dailyAt('03:50')->onOneServer();
 Schedule::command('notifications:prune')->dailyAt('04:00')->onOneServer(); // spec 18: 90 days
+Schedule::command('accounts:erase-pending')->everyMinute()->withoutOverlapping()->onOneServer(); // spec 18: ventSSO erasures
 Schedule::command('activities:prune')->dailyAt('04:05')->onOneServer(); // spec 18: 24 months
 // ADR-0004: lists whose position keys grew too long are renumbered, order kept (M3.8).
 Schedule::command('positions:rekey')->weeklyOn(0, '04:30')->withoutOverlapping()->onOneServer();

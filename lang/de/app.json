@@ -1520,6 +1520,11 @@
       "kicker": "Offline",
       "title": "Du bist offline",
       "body": "ventTask braucht eine Verbindung, um diese Seite zu zeigen. Deine Änderungen bleiben auf diesem Gerät und werden gesendet, sobald du wieder online bist."
+    },
+    "tooMany": {
+      "kicker": "{status} · Zu viele Anfragen",
+      "title": "Kurz durchatmen",
+      "body": "Das kam mehrmals hintereinander. Warte einen Moment und versuche es dann erneut."
     }
   },
   "states": {

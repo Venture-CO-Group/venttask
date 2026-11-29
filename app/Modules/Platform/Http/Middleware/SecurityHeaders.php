@@ -31,7 +31,7 @@ final class SecurityHeaders
         $response = $next($request);
         $headers = $response->headers;
 
-        if (! Vite::isRunningHot()) {
+        if (app()->isProduction() || ! Vite::isRunningHot()) {
             $headers->set('Content-Security-Policy', $this->policy($request));
         }
         $headers->set('X-Content-Type-Options', 'nosniff');

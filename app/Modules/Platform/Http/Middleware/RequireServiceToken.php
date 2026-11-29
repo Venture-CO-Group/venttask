@@ -8,6 +8,7 @@ use App\Modules\Platform\Domain\Contracts\ServiceTokens;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -29,9 +30,12 @@ final class RequireServiceToken
         if ($caller === null) {
             return self::error(401, 'unauthenticated', 'A valid service token is required.');
         }
-        if (! $caller->can($scope)) {
+        // M5 security review S3: only the named services (ventHub), whatever scope another one holds.
+        if (! in_array($caller->clientId, (array) config('venttask.internal_api.clients', []), true) || ! $caller->can($scope)) {
             return self::error(403, 'insufficient_scope', "The token lacks the {$scope} scope.");
         }
+        // Who read what about whom: ids only.
+        Log::info('internal_api_read', ['event' => 'internal_api_read', 'client_id' => $caller->clientId, 'route' => $request->route()?->getName(), 'sub' => $request->route('sub')]);
 
         return $next($request);
     }

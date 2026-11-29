@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Collaboration\Providers;
 
+use App\Modules\Accounts\Domain\Events\AccountErased;
+use App\Modules\Collaboration\Application\Actions\RelabelErasedMentions;
 use App\Modules\Collaboration\Application\Queries\CommentData;
 use App\Modules\Collaboration\Console\PruneActivitiesCommand;
 use App\Modules\Collaboration\Console\PurgeDeletedCommentsCommand;
@@ -11,6 +13,7 @@ use App\Modules\Collaboration\Domain\Contracts\ActivityLog;
 use App\Modules\Collaboration\Domain\Contracts\CommentImports;
 use App\Modules\Collaboration\Infrastructure\DatabaseActivityLog;
 use App\Modules\Collaboration\Infrastructure\DatabaseCommentImports;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 class CollaborationServiceProvider extends ServiceProvider
@@ -25,6 +28,7 @@ class CollaborationServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Event::listen(AccountErased::class, [RelabelErasedMentions::class, 'handle']); // spec 18 (H33)
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
 
         if (! $this->app->routesAreCached()) {

@@ -39,7 +39,7 @@ async function join() {
       <template v-else>
         <h1 class="card__title">{{ t('invite.gone') }}</h1>
         <p class="card__lead">{{ t('invite.linkGone') }}</p>
-        <Link href="/" class="card__link">{{ t('invite.home') }}</Link>
+        <Link href="/app" class="card__link">{{ t('invite.home') }}</Link>
       </template>
     </main>
   </div>
