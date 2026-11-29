@@ -8,6 +8,7 @@ import { HttpError } from '@/http'
 import { useUndo } from '@/composables/useUndo'
 import { onOwnHistory } from '@/historyGate'
 import { onOpenTask } from '@/richtext/taskRefs'
+import { isTyping } from '@/composables/useHotkeys'
 import { onChanges, usePresence } from '@/realtime/channels'
 import { inboxApi } from '@/inbox/api'
 import ListSkeleton from '@/components/ListSkeleton.vue'
@@ -24,8 +25,9 @@ import { projectApi } from '@/project/api'
 import { isEmojiIcon, markOpened, sidebarApi, sidebarChanged } from '@/sidebar/api'
 import { todayIn } from '@/project/dates'
 import { useProjectBoard } from '@/project/useProjectBoard'
+import { useTaskMenu, type PanelIntent } from '@/project/useTaskMenu'
 import { filterTasks, groupTasks, newTaskTarget, sortTasks, type TaskGroup } from '@/project/view'
-import { canEdit as roleCanEdit, type Member, type ProjectSummary, type ViewPreferences } from '@/project/types'
+import { canEdit as roleCanEdit, type BoardTask, type Member, type ProjectSummary, type ViewPreferences } from '@/project/types'
 import type { ShellProps, WorkspaceItem } from '@/shell'
 
 /**
@@ -334,6 +336,47 @@ function select(id: string, mode: 'toggle' | 'range' | 'only') {
     anchor = id
   }
 }
+// ---- M6.2: the task context menu (Figma 129:12777) and real task links (U3) -------------------
+const panelIntent = ref<{ id: string; intent: PanelIntent } | null>(null)
+const taskHref = (id: string) => `/w/${props.workspace.slug}/p/${props.project.id}${props.view === 'list' ? '' : `/${props.view}`}?task=${id}`
+const taskMenu = useTaskMenu<BoardTask>(
+  () => ({
+    canEdit: editable.value,
+    canComplete: () => editable.value,
+    members: members.value,
+    sections: board.sections.value,
+    projects: sidebarProjects.value.filter((p) => p.id !== props.project.id),
+    today: today.value,
+    timeZone: timeZone.value,
+    selection: selected.value,
+    can: { open: true, newTab: true, copyLink: true, complete: true, subtask: true, duplicate: true, followUp: true, convert: true, section: true, project: true, assign: true, due: true, priority: true, remind: true, delete: true },
+  }),
+  {
+    api: () => api,
+    find: (id) => board.task(id),
+    href: (task) => taskHref(task.id),
+    open: (task) => showTask(task.id),
+    update: (task, changes) => void board.update(task.id, changes),
+    bulk: (action, ids, value) => void board.bulk(action, ids, action === 'move' ? { project_id: props.project.id, ...value } : value),
+    remove: (task) => void board.remove(task.id),
+    moveToSection: (task, sectionId) => void moveTo(task.id, sectionId, {}),
+    intent: (task, intent) => {
+      panelIntent.value = { id: task.id, intent }
+      showTask(task.id)
+    },
+    reload: () => void board.load(true),
+    clearSelection: () => (selected.value = []),
+  },
+)
+
+// U1 dev note 2: Esc clears the selection (when nothing else — the panel, a menu, a field — takes it).
+function onEscape(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || event.defaultPrevented || selected.value.length === 0 || openTask.value || isTyping(event.target)) return
+  selected.value = []
+}
+onMounted(() => document.addEventListener('keydown', onEscape))
+onBeforeUnmount(() => document.removeEventListener('keydown', onEscape))
+
 async function runBulk(action: string, value?: Record<string, unknown>) {
   const ids = [...selected.value]
   selected.value = []
@@ -576,6 +619,10 @@ async function newTask() {
       :time-zone="timeZone"
       :fresh="freshTask"
       :me="me"
+      :menu="taskMenu"
+      :href-of="taskHref"
+      :can-manage="manageable && (prefs.group ?? 'section') === 'section'"
+      @column="columnAction"
       @toggle-group="toggleGroup"
       @select="select"
       @update="(id, changes) => board.update(id, changes)"
@@ -591,6 +638,8 @@ async function newTask() {
       :week-start="weekStart"
       :time-zone="timeZone"
       :can-edit="editable"
+      :menu="taskMenu"
+      :href-of="taskHref"
       @open="showTask"
       @update="(id, changes) => board.update(id, changes)"
       @create="(day, title) => board.create(board.sections.value[0]?.id ?? null, title, { due_on: day })"
@@ -611,6 +660,10 @@ async function newTask() {
       :fresh="freshTask"
       :me="me"
       :show-covers="prefs.card?.cover !== false"
+      :menu="taskMenu"
+      :href-of="taskHref"
+      :selected="selected"
+      @select="select"
       @drop="moveTo"
       @scroll-x="onBoardScroll"
       @update="(id, changes) => board.update(id, changes)"
@@ -639,6 +692,8 @@ async function newTask() {
       :week-start="weekStart"
       :time-zone="timeZone"
       :focus-title="focusTitleOf === openTask"
+      :intent="panelIntent?.id === openTask ? panelIntent.intent : null"
+      @intent-done="panelIntent = null"
       @close="closeTask"
       @open="showTask"
       @changed="board.applyServer"

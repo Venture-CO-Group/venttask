@@ -108,6 +108,11 @@ export const SHORTCUTS: ShortcutDef[] = [
   { id: 'help', group: 'navigation', keys: ['?'] },
   { id: 'quickAdd', group: 'tasks', keys: ['q'] },
   { id: 'listComplete', group: 'tasks', keys: ['space', 'x'], bind: false },
+  // M6.2: part A's ⌘D (the open task), U3 a new tab, U1 the selection.
+  { id: 'duplicate', group: 'tasks', keys: ['mod+d'], bind: false },
+  { id: 'listNewTab', group: 'list', keys: ['mod+enter'], bind: false },
+  { id: 'listExtend', group: 'list', keys: ['shift+arrowup', 'shift+arrowdown'], bind: false },
+  { id: 'listClear', group: 'list', keys: ['escape'], bind: false },
   { id: 'listMove', group: 'list', keys: ['arrowup', 'arrowdown'], bind: false },
   { id: 'listOpen', group: 'list', keys: ['enter'], bind: false },
   { id: 'listReorder', group: 'list', keys: ['mod+arrowup', 'mod+arrowdown'], bind: false },
@@ -125,7 +130,7 @@ export function shortcutById(id: string): ShortcutDef {
   return def
 }
 
-const KEY_NAMES: Record<string, string> = { arrowup: '↑', arrowdown: '↓', arrowleft: '←', arrowright: '→', enter: '↵', space: '␣' }
+const KEY_NAMES: Record<string, string> = { arrowup: '↑', arrowdown: '↓', arrowleft: '←', arrowright: '→', enter: '↵', space: '␣', escape: 'Esc' }
 // Dev note (137:18037): a Mac shows ⌘ ⌥ ⇧, everything else Ctrl Alt Shift.
 const MODIFIER_NAMES: Record<string, [mac: string, other: string]> = { mod: ['⌘', 'Ctrl'], alt: ['⌥', 'Alt'], shift: ['⇧', 'Shift'] }
 

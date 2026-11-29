@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
-import { VtIcon, VtMenu, type VtMenuItem } from '@venture-co-group/ui'
+import { VtIcon } from '@venture-co-group/ui'
+import { useContextMenu } from '@/composables/useContextMenu'
+import { isTyping } from '@/composables/useHotkeys'
+import { sectionMenuItems } from './taskMenu'
 import { useI18n } from '@/i18n'
 import { useMediaQuery } from '@/composables/useMediaQuery'
 import AssigneeCell from './cells/AssigneeCell.vue'
@@ -9,6 +12,7 @@ import ApprovalBadge from '@/tasklevel/ApprovalBadge.vue'
 import PriorityCell from './cells/PriorityCell.vue'
 import type { TaskGroup } from './view'
 import type { BoardTask, Member, Priority } from './types'
+import type { TaskMenuBinding } from './useTaskMenu'
 
 /**
  * Board view (Figma 113:2662, 113:3350, UI/UX 5.4): a column per section. Dragging lifts the card
@@ -34,6 +38,12 @@ const props = defineProps<{
   me?: string
   /** M6.2 T7: covers on cards (view preference `card.cover`; M6.3's card-appearance panel owns the switch). */
   showCovers?: boolean
+  /** M6.2: the page's task menu (right-click, ···, long press without a drag). */
+  menu?: TaskMenuBinding<BoardTask>
+  /** M6.2 U3: a task's real link — ⌘/Ctrl- and middle-click open it in a new tab. */
+  hrefOf?: (id: string) => string
+  /** M6.2 U1: selected cards (Shift-click range, ⌘/Ctrl-click toggle). */
+  selected?: string[]
 }>()
 const emit = defineEmits<{
   drop: [id: string, sectionId: string, at: { afterId?: string | null; beforeId?: string | null }]
@@ -44,8 +54,15 @@ const emit = defineEmits<{
   addSection: [name: string]
   scrollX: [left: number]
   open: [id: string]
+  select: [id: string, mode: 'toggle' | 'range' | 'only']
 }>()
 const { t } = useI18n()
+const noMenu = { onContextmenu: () => undefined, onKeydown: () => undefined }
+const cardMenu = (task: BoardTask) => props.menu?.handlers(task) ?? noMenu
+/** U3: a plain click on the title is the board's (it opens the panel on pointer-up); a modified one the browser's. */
+function onLinkClick(event: MouseEvent) {
+  if (!(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) && event.button === 0) event.preventDefault()
+}
 const hintId = `board-hint-${Math.random().toString(36).slice(2)}`
 
 // Phones (Figma 122:11659): one column fills the screen; dots say which one of how many.
@@ -89,9 +106,29 @@ let pressTimer: ReturnType<typeof setTimeout> | undefined
 let edgeTimer: ReturnType<typeof setInterval> | undefined
 let touching = false
 
+let menuTimer: ReturnType<typeof setTimeout> | undefined
+let menuShown = false
 function onPointerDown(event: PointerEvent, task: BoardTask) {
   if (event.button !== 0 || (event.target as HTMLElement).closest('button, input, [role="dialog"]')) return
+  // U3 / U1: ⌘/Ctrl on the title is a new tab (the link); elsewhere ⌘/Ctrl toggles, Shift selects a range.
+  if (event.metaKey || event.ctrlKey || event.shiftKey) {
+    if ((event.metaKey || event.ctrlKey) && (event.target as HTMLElement).closest('a[href]')) return
+    event.preventDefault()
+    emit('select', task.id, event.shiftKey ? 'range' : 'toggle')
+    return
+  }
   touching = event.pointerType === 'touch' || event.pointerType === 'pen'
+  menuShown = false
+  // Phone (dev note 1): a long press that does not start a drag opens the menu — for one who may not
+  // move cards at once; for an editor, when the lifted card is let go where it was picked up.
+  if (touching && !props.canEdit && props.menu) {
+    const card = event.currentTarget as HTMLElement
+    const at = { x: event.clientX, y: event.clientY }
+    menuTimer = setTimeout(() => {
+      menuShown = true
+      props.menu?.openFrom(task, card, at)
+    }, LONG_PRESS_MS)
+  }
   if (!props.canEdit && !touching) {
     emit('open', task.id)
     return
@@ -162,6 +199,7 @@ function onPointerMove(event: PointerEvent) {
       if (moved > SLOP_PX) finish()
       return
     }
+    clearTimeout(menuTimer)
     if (moved < 4 || !props.canEdit) return
     lift(d)
     return
@@ -192,6 +230,7 @@ function locate(d: Drag) {
 
 function finish() {
   clearTimeout(pressTimer)
+  clearTimeout(menuTimer)
   clearInterval(edgeTimer)
   window.removeEventListener('pointermove', onPointerMove)
   window.removeEventListener('pointerup', onPointerUp)
@@ -203,8 +242,16 @@ function finish() {
 
 function onPointerUp() {
   const d = drag.value
-  // A press without a drag is a click: it opens the task.
-  if (d && !d.active) emit('open', d.id)
+  // A long press let go where it was lifted started no drag: the menu, not a move (dev note 1).
+  if (d?.active && touching && props.menu && Math.hypot(d.x - d.startX, d.y - d.startY) <= SLOP_PX) {
+    const task = props.columns.flatMap((c) => c.tasks).find((x) => x.id === d.id)
+    const card = board.value?.querySelector<HTMLElement>(`[data-card-id="${d.id}"]`)
+    finish()
+    if (task && card) props.menu.openFrom(task, card, { x: d.x, y: d.y })
+    return
+  }
+  // A press without a drag is a click: it opens the task (not when it opened the menu).
+  if (d && !d.active && !menuShown) emit('open', d.id)
   if (d?.active && d.column) {
     const siblings = (props.columns.find((c) => c.key === d.column)?.tasks ?? []).filter((x) => x.id !== d.id)
     const after = siblings[d.index - 1]
@@ -239,17 +286,19 @@ function itemsOf(column: TaskGroup): ({ kind: 'task'; task: BoardTask } | { kind
 }
 
 // ---- columns --------------------------------------------------------------------------------
-function columnItems(column: TaskGroup): VtMenuItem[] {
-  const section = column.section!
-  return [
-    { key: 'rename', label: t('project.columnMenu.rename') },
-    { key: 'done', label: section.is_done_column ? t('project.columnMenu.unmarkDone') : t('project.columnMenu.markDone') },
-    { key: 'wip', label: t('project.columnMenu.wip') },
-    { key: 'left', label: t('project.columnMenu.moveLeft'), disabled: props.columns[0]?.key === column.key },
-    { key: 'right', label: t('project.columnMenu.moveRight'), disabled: props.columns.at(-1)?.key === column.key },
-    { key: 'completeAll', label: t('project.columnMenu.completeAll'), disabled: column.tasks.every((x) => x.completed) },
-    { key: 'delete', label: t('project.columnMenu.delete'), danger: true },
-  ]
+// Dev note 4: the column's ··· and a right-click on its header open the same ContextMenu.
+const contextMenu = useContextMenu()
+function columnMenuItems(column: TaskGroup) {
+  return sectionMenuItems(column.section!, props.columns.filter((c) => c.section).map((c) => c.key), column.tasks.filter((x) => !x.completed).length, t as never)
+}
+function openColumnMenu(column: TaskGroup, anchor: HTMLElement, at?: { x: number; y: number }) {
+  const box = anchor.getBoundingClientRect()
+  contextMenu.openAt(at?.x ?? box.right, at?.y ?? box.bottom, columnMenuItems(column), (item) => emit('column', item.key, column.section!.id), anchor, { align: at ? 'start' : 'end', label: t('project.columnMenu.label', { section: column.section!.name }) })
+}
+function onColumnContext(event: MouseEvent, column: TaskGroup) {
+  if (!props.canManage || !column.section || isTyping(event.target)) return
+  event.preventDefault()
+  openColumnMenu(column, event.currentTarget as HTMLElement, { x: event.clientX, y: event.clientY })
 }
 
 const adding = ref<string | null>(null)
@@ -306,7 +355,7 @@ defineExpose({ focusTask, scroller: board })
       :data-column-id="column.key"
       :aria-label="column.section?.name ?? t('project.noSection')"
     >
-      <header class="column__head">
+      <header class="column__head" @contextmenu="onColumnContext($event, column)">
         <h3 class="column__name">{{ column.section?.name ?? t('project.noSection') }}</h3>
         <span
           class="count"
@@ -318,11 +367,7 @@ defineExpose({ focusTask, scroller: board })
         <button v-if="canEdit && column.section" type="button" class="icon" :aria-label="t('project.addTaskIn', { section: column.section.name })" @click="startAdd(column.section.id)">
           <VtIcon name="plus" :size="14" />
         </button>
-        <VtMenu v-if="canManage && column.section" :items="columnItems(column)" :label="t('project.columnMenu.label', { section: column.section.name })" align="end" @select="(item) => emit('column', item.key, column.section!.id)">
-          <template #trigger="slot">
-            <button type="button" class="icon" v-bind="slot" :aria-label="t('project.columnMenu.label', { section: column.section.name })"><VtIcon name="more" :size="14" /></button>
-          </template>
-        </VtMenu>
+        <button v-if="canManage && column.section" type="button" class="icon" aria-haspopup="menu" :aria-label="t('project.columnMenu.label', { section: column.section.name })" data-testid="section-more" @click="openColumnMenu(column, $event.currentTarget as HTMLElement)"><VtIcon name="more" :size="14" /></button>
       </header>
 
       <ol class="column__cards">
@@ -333,12 +378,13 @@ defineExpose({ focusTask, scroller: board })
             class="card"
             tabindex="0"
             :data-card-id="item.task.id"
-            :class="{ 'is-lifted': drag?.active && drag.id === item.task.id, 'is-done': item.task.completed, 'is-fresh': fresh === item.task.id }"
+            :class="{ 'is-lifted': drag?.active && drag.id === item.task.id, 'is-done': item.task.completed, 'is-fresh': fresh === item.task.id, 'is-selected': selected?.includes(item.task.id), 'is-context': menu?.isContext(item.task.id) }"
+            :aria-selected="selected && selected.length > 0 ? selected.includes(item.task.id) : undefined"
             aria-keyshortcuts="Meta+ArrowUp Meta+ArrowDown Meta+ArrowLeft Meta+ArrowRight Control+ArrowUp Control+ArrowDown Control+ArrowLeft Control+ArrowRight"
             :aria-describedby="hintId"
             @pointerdown="onPointerDown($event, item.task)"
-            @contextmenu="drag && $event.preventDefault()"
-            @keydown="onCardKey($event, item.task)"
+            @contextmenu="drag?.active ? $event.preventDefault() : cardMenu(item.task).onContextmenu($event)"
+            @keydown="cardMenu(item.task).onKeydown($event); onCardKey($event, item.task)"
             @keydown.enter.self="emit('open', item.task.id)"
           >
             <div v-if="showCovers && item.task.cover" class="card__cover">
@@ -348,7 +394,7 @@ defineExpose({ focusTask, scroller: board })
             <p class="card__title">
               <span v-if="item.task.type === 'milestone'" class="card__kind card__kind--milestone" :class="{ 'is-done': item.task.completed }" :title="t('tasklevel.type.milestone')"><span class="sr">{{ t('tasklevel.type.milestone') }}</span></span>
               <span v-else-if="item.task.type === 'approval'" class="card__kind card__kind--approval" :title="t('tasklevel.type.approval')"><VtIcon name="user-check" :size="12" /><span class="sr">{{ t('tasklevel.type.approval') }}</span></span>
-              {{ item.task.title }}
+              <a class="card__link" :href="hrefOf ? hrefOf(item.task.id) : undefined" draggable="false" tabindex="-1" data-testid="task-link" @click="onLinkClick">{{ item.task.title }}</a>
             </p>
             <ApprovalBadge v-if="item.task.type === 'approval' && me" :task="item.task" :me="me" class="card__badge" />
             <p v-if="(chips?.[item.task.id] ?? []).length > 0" class="card__chips">
@@ -369,6 +415,7 @@ defineExpose({ focusTask, scroller: board })
               </span>
               <span class="column__spacer" />
               <PriorityCell :priority="item.task.priority" :task-title="item.task.title" :disabled="!canEdit" @change="(p: Priority) => emit('update', item.task.id, { priority: p })" />
+              <button v-if="menu" type="button" class="icon card__more" :aria-label="t('taskMenu.label', { title: item.task.title })" data-testid="task-more" @click.stop="menu.openFrom(item.task, $event.currentTarget as HTMLElement)"><VtIcon name="more" :size="14" /></button>
               <AssigneeCell :assignee="item.task.assignee_sub" :members="members" :task-title="item.task.title" :disabled="!canEdit" @change="(sub) => emit('update', item.task.id, { assignee_sub: sub })" />
             </div>
           </li>
@@ -582,6 +629,30 @@ defineExpose({ focusTask, scroller: board })
 }
 .card.is-lifted {
   opacity: 0.35;
+}
+/* M6.2: selected (U1) and the card whose menu is open (dev note 2) share the selected look. */
+.card.is-selected,
+.card.is-context {
+  border-color: var(--vt-accent);
+  background: var(--vt-accent-soft);
+}
+.card__link {
+  color: inherit;
+  text-decoration: none;
+  -webkit-user-drag: none;
+}
+.card__more {
+  opacity: 0;
+}
+.card:hover .card__more,
+.card:focus-within .card__more,
+.card.is-context .card__more {
+  opacity: 1;
+}
+@media (pointer: coarse) {
+  .card__more {
+    opacity: 1;
+  }
 }
 .card.is-done .card__title {
   color: var(--vt-text-secondary);

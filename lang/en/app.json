@@ -1772,7 +1772,11 @@
       "empty": "No shortcut matches your search.",
       "noteMac": "Keys follow your platform: ⌘ on a Mac. Single-letter keys never fire while you type.",
       "noteOther": "Keys follow your platform: Ctrl on Windows and Linux. Single-letter keys never fire while you type."
-    }
+    },
+    "duplicate": "Duplicate the open task",
+    "listNewTab": "Open the task in a new tab",
+    "listExtend": "Extend the selection",
+    "listClear": "Clear the selection"
   },
   "ooo": {
     "until": "Out until {date}",
@@ -1974,6 +1978,40 @@
       "none": "No task matches.",
       "failed": "Task links could not be loaded.",
       "mentionedIn": "{name} linked this task in “{title}”"
+    }
+  },
+  "taskMenu": {
+    "label": "Actions for {title}",
+    "openNewTab": "Open in new tab",
+    "addSubtask": "Add subtask",
+    "followUp": "Create follow-up task",
+    "convert": "Convert to",
+    "convertHeading": "Convert to",
+    "type": {
+      "task": "Task",
+      "milestone": "Milestone",
+      "approval": "Approval"
+    },
+    "subtaskOf": "Subtask of…",
+    "moveToSection": "Move to section",
+    "addToProject": "Add to project",
+    "addedToProject": "Added to {project}",
+    "assign": "Assign to",
+    "due": "Due date",
+    "priority": "Priority",
+    "remind": "Remind me",
+    "dueOption": {
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "nextWeek": "Next week",
+      "none": "No due date"
+    },
+    "bulk": {
+      "complete": "{count, plural, one {Complete # task} other {Complete # tasks}}",
+      "delete": "{count, plural, one {Delete # task} other {Delete # tasks}}"
+    },
+    "section": {
+      "label": "Actions for section {section}"
     }
   }
 }

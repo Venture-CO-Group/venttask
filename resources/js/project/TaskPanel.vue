@@ -61,8 +61,10 @@ const props = defineProps<{
   onTasksChanged?: () => void
   /** M6.2: open another task (the copy; the original again after an Undo) — also after this panel closed. */
   onOpenTask?: (id: string) => void
+  /** M6.2: opened from the context menu — this dialog or field is ready as soon as the task is there. */
+  intent?: 'duplicate' | 'followUp' | 'subtask' | 'parent' | null
 }>()
-const emit = defineEmits<{ close: []; open: [id: string]; changed: [task: TaskPayload]; reload: [] }>()
+const emit = defineEmits<{ close: []; open: [id: string]; changed: [task: TaskPayload]; reload: []; intentDone: [] }>()
 const { t } = useI18n()
 const { toast } = useToast()
 
@@ -339,6 +341,21 @@ function onPanelKey(event: KeyboardEvent) {
   }
 }
 
+// M6.2: the context menu's Duplicate…, Create follow-up task, Subtask of…, Add subtask.
+const subtaskInput = ref<HTMLInputElement>()
+watch([task, () => props.intent], async ([loaded, intent]) => {
+  if (!loaded || !intent) return
+  if (intent === 'duplicate') duplicateOpen.value = true
+  else if (intent === 'followUp') followUpOpen.value = true
+  else if (intent === 'parent') parentOpen.value = true
+  else if (intent === 'subtask') {
+    await nextTick()
+    subtaskInput.value?.scrollIntoView?.({ block: 'center' })
+    subtaskInput.value?.focus()
+  }
+  emit('intentDone')
+}, { immediate: true })
+
 function addSubtask() {
   const value = newSubtask.value.trim()
   if (value === '') return
@@ -511,7 +528,7 @@ function addSubtask() {
         </ul>
         <label v-if="canEdit" class="subtasks__add">
           <VtIcon name="plus" :size="14" />
-          <input v-model="newSubtask" maxlength="500" :placeholder="t('project.panel.addSubtask')" :aria-label="t('project.panel.addSubtask')" @keydown.enter.prevent="addSubtask" />
+          <input ref="subtaskInput" v-model="newSubtask" maxlength="500" :placeholder="t('project.panel.addSubtask')" :aria-label="t('project.panel.addSubtask')" @keydown.enter.prevent="addSubtask" />
         </label>
       </section>
 

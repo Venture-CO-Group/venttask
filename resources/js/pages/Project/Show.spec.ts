@@ -224,13 +224,22 @@ describe('Project page (M1.2)', () => {
     window.removeEventListener('popstate', inertia)
   })
 
-  it('selects with ⌘-click on a title instead of opening the panel', async () => {
+  it('leaves ⌘-click on a title to the browser (a new tab, U3) and selects with ⌘-click on the row (U1)', async () => {
     window.history.replaceState({}, '', '/w/alpha/p/P1')
     const w = render()
     await flushPromises()
-    await w.findAll('.row__text')[0]!.trigger('click', { metaKey: true })
+    const title = w.findAll('.row__text')[0]!
+    expect(title.attributes('href')).toMatch(/^\/w\/alpha\/p\/P1\?task=/)
+    await title.trigger('click', { metaKey: true })
     await nextTick()
     expect(document.querySelector('.panel')).toBeNull()
+    expect(document.querySelector('.bulk__count')).toBeNull()
+    await w.findAll('.row')[0]!.trigger('click', { metaKey: true })
+    await nextTick()
     expect(document.querySelector('.bulk__count')?.textContent).toBe('1 selected')
+    // Esc clears the selection.
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await nextTick()
+    expect(document.querySelector('.bulk__count')).toBeNull()
   })
 })

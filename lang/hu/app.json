@@ -1772,7 +1772,11 @@
       "empty": "Nincs a keresésnek megfelelő billentyűparancs.",
       "noteMac": "A billentyűk a gépedhez igazodnak: Macen ⌘. Az egybetűs parancsok gépelés közben nem működnek.",
       "noteOther": "A billentyűk a gépedhez igazodnak: Windowson és Linuxon Ctrl. Az egybetűs parancsok gépelés közben nem működnek."
-    }
+    },
+    "duplicate": "A megnyitott feladat duplikálása",
+    "listNewTab": "Feladat megnyitása új lapon",
+    "listExtend": "Kijelölés bővítése",
+    "listClear": "Kijelölés megszüntetése"
   },
   "ooo": {
     "until": "Távol: {date}-ig",
@@ -1974,6 +1978,40 @@
       "none": "Nincs ilyen feladat.",
       "failed": "A feladathivatkozásokat nem sikerült betölteni.",
       "mentionedIn": "{name} hivatkozott erre a feladatra itt: „{title}”"
+    }
+  },
+  "taskMenu": {
+    "label": "Műveletek: {title}",
+    "openNewTab": "Megnyitás új lapon",
+    "addSubtask": "Altask hozzáadása",
+    "followUp": "Follow-up feladat létrehozása",
+    "convert": "Konvertálás",
+    "convertHeading": "Konvertálás erre",
+    "type": {
+      "task": "Feladat",
+      "milestone": "Mérföldkő",
+      "approval": "Jóváhagyás"
+    },
+    "subtaskOf": "Altask ehhez…",
+    "moveToSection": "Áthelyezés szekcióba",
+    "addToProject": "Hozzáadás projekthez",
+    "addedToProject": "Hozzáadva: {project}",
+    "assign": "Felelős",
+    "due": "Határidő",
+    "priority": "Prioritás",
+    "remind": "Emlékeztető",
+    "dueOption": {
+      "today": "Ma",
+      "tomorrow": "Holnap",
+      "nextWeek": "Jövő héten",
+      "none": "Nincs határidő"
+    },
+    "bulk": {
+      "complete": "{count, plural, one {# feladat kipipálása} other {# feladat kipipálása}}",
+      "delete": "{count, plural, one {# feladat törlése} other {# feladat törlése}}"
+    },
+    "section": {
+      "label": "Szekció műveletei: {section}"
     }
   }
 }

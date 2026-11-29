@@ -26,24 +26,45 @@ const todo = section('S1', 'To do')
 const done = section('S2', 'Done', true)
 
 describe('TaskList (Figma 113:1488)', () => {
-  it('right-click on a row opens the app menu, not the browser menu, and acts on it (B9 skeleton)', async () => {
-    const { useContextMenu } = await import('@/composables/useContextMenu')
-    const w = render([{ key: 'S1', section: todo, tasks: [task('a')] }])
-    const row = w.get('.row')
+  it('hands right-click and the row ··· to the page menu; the row keeps the highlight meanwhile (M6.2)', async () => {
+    const opened: string[] = []
+    let open = false
+    const menu = {
+      handlers: (t: BoardTask) => ({ onContextmenu: (e: MouseEvent) => { e.preventDefault(); opened.push(`ctx:${t.id}`); open = true }, onKeydown: () => undefined }),
+      openFrom: (t: BoardTask) => { opened.push(`more:${t.id}`); open = true },
+      isContext: (id: string) => open && id === 'a',
+    }
+    const w = render([{ key: 'S1', section: todo, tasks: [task('a')] }], { menu })
     const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 50, clientY: 60 })
-    row.element.dispatchEvent(event)
+    w.get('.row').element.dispatchEvent(event)
     expect(event.defaultPrevented).toBe(true)
-    const { state } = useContextMenu()
-    expect(state.items.map((i) => i.label)).toEqual(['Open', 'Mark complete'])
-    await nextTick()
-    expect(row.classes()).toContain('is-context')
-    state.onSelect!(state.items[1]!)
-    expect(w.emitted('update')?.[0]).toEqual(['a', { completed: true }])
-    state.onSelect!(state.items[0]!)
-    expect(w.emitted('open')?.[0]).toEqual(['a'])
-    useContextMenu().close()
+    await w.get('[data-testid="task-more"]').trigger('click')
+    expect(opened).toEqual(['ctx:a', 'more:a'])
+    await w.setProps({ selected: [] }) // re-render: the highlight follows isContext
+    expect(w.get('.row').classes()).toContain('is-context')
   })
 
+  it('makes the title a real link: a plain click opens the panel, ⌘/Ctrl-click is a new tab, Shift-click selects a range (U3, U1)', async () => {
+    const w = render([{ key: 'S1', section: todo, tasks: [task('a')] }], { hrefOf: (id: string) => `/w/acme/p/P1?task=${id}` })
+    const link = w.get('[data-testid="task-link"]')
+    expect(link.element.tagName).toBe('A')
+    expect(link.attributes('href')).toBe('/w/acme/p/P1?task=a')
+
+    const plain = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })
+    link.element.dispatchEvent(plain)
+    expect(plain.defaultPrevented).toBe(true)
+    expect(w.emitted('open')?.[0]).toEqual(['a'])
+
+    const meta = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, metaKey: true })
+    link.element.dispatchEvent(meta)
+    expect(meta.defaultPrevented).toBe(false) // the browser opens the new tab
+    expect(w.emitted('select')).toBeUndefined()
+
+    link.element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, shiftKey: true }))
+    expect(w.emitted('select')?.[0]).toEqual(['a', 'range'])
+    await w.get('.row').trigger('click', { metaKey: true })
+    expect(w.emitted('select')?.[1]).toEqual(['a', 'toggle'])
+  })
 
   it('shows each group with its count, rows with subtask counters, and Add task at a group end', () => {
     const w = render([{ key: 'S1', section: todo, tasks: [task('a', { subtasks: { total: 3, done: 1 } }), task('b')] }, { key: 'S2', section: done, tasks: [] }])

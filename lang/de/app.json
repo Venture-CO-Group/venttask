@@ -1772,7 +1772,11 @@
       "empty": "Kein Tastenkürzel passt zu deiner Suche.",
       "noteMac": "Die Tasten richten sich nach deinem System: ⌘ auf dem Mac. Einzelne Buchstaben wirken nie beim Tippen.",
       "noteOther": "Die Tasten richten sich nach deinem System: Strg unter Windows und Linux. Einzelne Buchstaben wirken nie beim Tippen."
-    }
+    },
+    "duplicate": "Geöffnete Aufgabe duplizieren",
+    "listNewTab": "Aufgabe in neuem Tab öffnen",
+    "listExtend": "Auswahl erweitern",
+    "listClear": "Auswahl aufheben"
   },
   "ooo": {
     "until": "Abwesend bis {date}",
@@ -1974,6 +1978,40 @@
       "none": "Keine passende Aufgabe.",
       "failed": "Aufgabenlinks konnten nicht geladen werden.",
       "mentionedIn": "{name} hat diese Aufgabe in „{title}“ verlinkt"
+    }
+  },
+  "taskMenu": {
+    "label": "Aktionen für {title}",
+    "openNewTab": "In neuem Tab öffnen",
+    "addSubtask": "Unteraufgabe hinzufügen",
+    "followUp": "Folgeaufgabe erstellen",
+    "convert": "Umwandeln in",
+    "convertHeading": "Umwandeln in",
+    "type": {
+      "task": "Aufgabe",
+      "milestone": "Meilenstein",
+      "approval": "Freigabe"
+    },
+    "subtaskOf": "Unteraufgabe von…",
+    "moveToSection": "In Abschnitt verschieben",
+    "addToProject": "Zu Projekt hinzufügen",
+    "addedToProject": "Zu {project} hinzugefügt",
+    "assign": "Zuweisen an",
+    "due": "Fälligkeitsdatum",
+    "priority": "Priorität",
+    "remind": "Erinnern",
+    "dueOption": {
+      "today": "Heute",
+      "tomorrow": "Morgen",
+      "nextWeek": "Nächste Woche",
+      "none": "Kein Fälligkeitsdatum"
+    },
+    "bulk": {
+      "complete": "{count, plural, one {# Aufgabe erledigen} other {# Aufgaben erledigen}}",
+      "delete": "{count, plural, one {# Aufgabe löschen} other {# Aufgaben löschen}}"
+    },
+    "section": {
+      "label": "Aktionen für Abschnitt {section}"
     }
   }
 }

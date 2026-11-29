@@ -1,12 +1,18 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import { router } from '@inertiajs/vue3'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { router, usePage } from '@inertiajs/vue3'
 import { VtCommandPalette, useToast, type VtCommandGroup, type VtCommandItem } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 import type { WorkspaceItem } from '@/shell'
 import { keycaps, shortcutById } from '@/composables/useHotkeys'
 import { sidebarApi, type RecentItem } from '@/sidebar/api'
 import { searchApi, type SearchResults, type TaskHit } from './api'
+import { useUndo } from '@/composables/useUndo'
+import { projectApi } from '@/project/api'
+import { todayIn } from '@/project/dates'
+import { useTaskMenu } from '@/project/useTaskMenu'
+import type { MenuTask } from '@/project/taskMenu'
+import type { ShellProps } from '@/shell'
 
 /**
  * ⌘K (spec 7.6, Figma 112:2417): tasks and projects of the active workspace first, then the same
@@ -20,6 +26,7 @@ const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ newTask: [text: string]; switchWorkspace: []; shortcuts: [] }>()
 const { t } = useI18n()
 const { toast } = useToast()
+const undo = useUndo()
 
 const query = ref('')
 const results = ref<SearchResults | null>(null)
@@ -128,6 +135,75 @@ const groups = computed<VtCommandGroup[]>(() => {
   if (commands.value.length) out.push({ key: 'commands', label: query.value.trim() === '' ? t('search.groups.actions') : t('search.groups.commands'), items: commands.value })
   return out
 })
+
+// ---- M6.2: the task menu on a task hit (Figma 129:12777 dev note 1) --------------------------
+// The palette's rows are the library's; a right-click on one is read from its option id (its index
+// among the shown items). A hit carries no version: actions that need one read the task first.
+type HitTask = MenuTask & { workspace: { slug: string } }
+const page = usePage<{ shell: ShellProps | null; preferences?: { timezone: string } | null }>()
+const roleIn = (slug: string) => page.props.shell?.workspaces.find((w) => w.slug === slug)?.role
+const hitMenu = useTaskMenu<HitTask>(
+  () => {
+    const slug = menuHit.value?.workspace.slug ?? props.workspace.slug
+    const guest = roleIn(slug) === 'guest'
+    const timeZone = page.props.preferences?.timezone
+    return { canEdit: !guest, canComplete: () => !guest, today: todayIn(timeZone), timeZone, can: { open: true, newTab: true, copyLink: true, complete: true, remind: true, delete: true } }
+  },
+  {
+    api: (task) => projectApi(task.workspace.slug),
+    find: () => undefined,
+    href: (task) => `/w/${task.workspace.slug}?task=${task.id}`,
+    open: (task) => {
+      open.value = false
+      router.visit(`/w/${task.workspace.slug}?task=${task.id}`)
+    },
+    update: async (task, changes) => {
+      const api = projectApi(task.workspace.slug)
+      try {
+        const { data } = await api.getTask(task.id)
+        await api.updateTask(task.id, data.version, changes)
+        if (results.value) results.value = { ...results.value, tasks: results.value.tasks.map((x) => (x.id === task.id ? { ...x, completed: Boolean(changes.completed ?? x.completed) } : x)) }
+      } catch {
+        toast({ variant: 'error', title: t('toast.saveFailed') })
+      }
+    },
+    remove: async (task) => {
+      try {
+        const { undo_token } = await projectApi(task.workspace.slug).deleteTask(task.id)
+        if (results.value) results.value = { ...results.value, tasks: results.value.tasks.filter((x) => x.id !== task.id) }
+        undo.offer({ token: undo_token, title: t('toast.taskDeleted') })
+      } catch {
+        toast({ variant: 'error', title: t('toast.saveFailed') })
+      }
+    },
+  },
+)
+const menuHit = ref<HitTask | null>(null)
+function hitAt(target: EventTarget | null): HitTask | null {
+  const option = (target as HTMLElement | null)?.closest?.('.vt-cp__option')
+  const index = Number(/-opt-(\d+)$/.exec(option?.id ?? '')?.[1] ?? NaN)
+  const item = Number.isNaN(index) ? undefined : groups.value.flatMap((g) => g.items)[index]
+  if (!item) return null
+  const [kind, rest] = [item.id.slice(0, item.id.indexOf(':')), item.id.slice(item.id.indexOf(':') + 1)]
+  if (kind === 'task') {
+    const hit = results.value?.tasks.find((x) => x.id === rest)
+    return hit ? { id: hit.id, title: hit.title, completed: hit.completed, workspace: hit.workspace } : null
+  }
+  if (kind === 'recent' && rest.startsWith('task:')) {
+    const recentTask = recent.value.find((r) => r.type === 'task' && r.id === rest.slice(5))
+    return recentTask ? { id: recentTask.id, title: recentTask.title, completed: Boolean(recentTask.completed), workspace: props.workspace } : null
+  }
+  return null
+}
+function onPaletteContext(event: MouseEvent) {
+  if (!open.value) return
+  const hit = hitAt(event.target)
+  if (!hit) return
+  menuHit.value = hit
+  hitMenu.handlers(hit).onContextmenu(event)
+}
+onMounted(() => document.addEventListener('contextmenu', onPaletteContext, true))
+onBeforeUnmount(() => document.removeEventListener('contextmenu', onPaletteContext, true))
 
 function onSelect(item: VtCommandItem) {
   const [kind, id] = [item.id.slice(0, item.id.indexOf(':')), item.id.slice(item.id.indexOf(':') + 1)]

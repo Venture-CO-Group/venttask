@@ -1772,7 +1772,11 @@
       "empty": "Ningún atajo coincide con tu búsqueda.",
       "noteMac": "Las teclas siguen tu sistema: ⌘ en Mac. Las teclas de una sola letra nunca actúan mientras escribes.",
       "noteOther": "Las teclas siguen tu sistema: Ctrl en Windows y Linux. Las teclas de una sola letra nunca actúan mientras escribes."
-    }
+    },
+    "duplicate": "Duplicar la tarea abierta",
+    "listNewTab": "Abrir la tarea en una pestaña nueva",
+    "listExtend": "Ampliar la selección",
+    "listClear": "Borrar la selección"
   },
   "ooo": {
     "until": "Fuera hasta el {date}",
@@ -1974,6 +1978,40 @@
       "none": "Ninguna tarea coincide.",
       "failed": "No se pudieron cargar los enlaces a tareas.",
       "mentionedIn": "{name} enlazó esta tarea en «{title}»"
+    }
+  },
+  "taskMenu": {
+    "label": "Acciones de {title}",
+    "openNewTab": "Abrir en una pestaña nueva",
+    "addSubtask": "Añadir subtarea",
+    "followUp": "Crear tarea de seguimiento",
+    "convert": "Convertir en",
+    "convertHeading": "Convertir en",
+    "type": {
+      "task": "Tarea",
+      "milestone": "Hito",
+      "approval": "Aprobación"
+    },
+    "subtaskOf": "Subtarea de…",
+    "moveToSection": "Mover a sección",
+    "addToProject": "Añadir a proyecto",
+    "addedToProject": "Añadida a {project}",
+    "assign": "Asignar a",
+    "due": "Fecha límite",
+    "priority": "Prioridad",
+    "remind": "Recordarme",
+    "dueOption": {
+      "today": "Hoy",
+      "tomorrow": "Mañana",
+      "nextWeek": "La próxima semana",
+      "none": "Sin fecha límite"
+    },
+    "bulk": {
+      "complete": "{count, plural, one {Completar # tarea} other {Completar # tareas}}",
+      "delete": "{count, plural, one {Eliminar # tarea} other {Eliminar # tareas}}"
+    },
+    "section": {
+      "label": "Acciones de la sección {section}"
     }
   }
 }
