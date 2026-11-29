@@ -122,7 +122,8 @@
     "nav": {
       "main": "Fő navigáció",
       "tabs": "Fülek",
-      "notYet": "Még nem érhető el"
+      "notYet": "Még nem érhető el",
+      "importAdminsOnly": "Importálni csak a tulajdonos és az admin tud"
     },
     "guest": {
       "title": "Vendég vagy",
@@ -133,7 +134,17 @@
     "me": "Én",
     "newTask": "Új feladat",
     "toastMore": "{count, plural, one {még #} other {még #}}",
-    "dismiss": "Elvetés"
+    "dismiss": "Elvetés",
+    "home": "ventTask — Saját napom",
+    "account": "Fiókmenü: {name}",
+    "sidebar": {
+      "collapse": "Oldalsáv összecsukása",
+      "expand": "Oldalsáv kinyitása"
+    },
+    "rail": {
+      "unread": "{label} · {count, plural, one {# olvasatlan} other {# olvasatlan}}",
+      "project": "{name} · {count, plural, one {# nyitott} other {# nyitott}}"
+    }
   },
   "templates": {
     "name": {
@@ -383,6 +394,11 @@
     "board": {
       "position": "{name} · {n} / {total}",
       "touchHint": "Hosszan nyomd meg a kártyát a húzáshoz · a képernyő szélén tartva oszlopot vált"
+    },
+    "contextMenu": {
+      "open": "Megnyitás",
+      "markComplete": "Késznek jelölés",
+      "markIncomplete": "Mégsem kész"
     }
   },
   "realtime": {
@@ -456,12 +472,19 @@
       "code": "Kód",
       "link": "Link",
       "mention": "Valaki említése",
-      "linkPrompt": "Link címe (https://…)"
+      "linkPrompt": "Link címe (https://…)",
+      "linkPlaceholder": "https://…",
+      "linkUrl": "Link címe",
+      "linkInvalid": "Webcímet (https://…) vagy mailto: címet adj meg",
+      "linkHint": "↵ alkalmaz · Esc mégse",
+      "linkRemove": "Link eltávolítása",
+      "linkApply": "Alkalmaz"
     },
     "mention": {
       "label": "Említhető emberek",
       "people": "Emberek ebben a workspace-ben",
-      "none": "Nincs ilyen nevű ember"
+      "none": "Nincs ilyen nevű ember",
+      "guest": "Vendég"
     },
     "toast": {
       "loadFailed": "Nem sikerült betölteni a kommenteket.",

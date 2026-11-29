@@ -26,6 +26,25 @@ const todo = section('S1', 'To do')
 const done = section('S2', 'Done', true)
 
 describe('TaskList (Figma 113:1488)', () => {
+  it('right-click on a row opens the app menu, not the browser menu, and acts on it (B9 skeleton)', async () => {
+    const { useContextMenu } = await import('@/composables/useContextMenu')
+    const w = render([{ key: 'S1', section: todo, tasks: [task('a')] }])
+    const row = w.get('.row')
+    const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 50, clientY: 60 })
+    row.element.dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(true)
+    const { state } = useContextMenu()
+    expect(state.items.map((i) => i.label)).toEqual(['Open', 'Mark complete'])
+    await nextTick()
+    expect(row.classes()).toContain('is-context')
+    state.onSelect!(state.items[1]!)
+    expect(w.emitted('update')?.[0]).toEqual(['a', { completed: true }])
+    state.onSelect!(state.items[0]!)
+    expect(w.emitted('open')?.[0]).toEqual(['a'])
+    useContextMenu().close()
+  })
+
+
   it('shows each group with its count, rows with subtask counters, and Add task at a group end', () => {
     const w = render([{ key: 'S1', section: todo, tasks: [task('a', { subtasks: { total: 3, done: 1 } }), task('b')] }, { key: 'S2', section: done, tasks: [] }])
     expect(w.findAll('.group__name').map((g) => g.text())).toEqual(['To do', 'Done'])

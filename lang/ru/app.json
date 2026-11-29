@@ -122,7 +122,8 @@
     "nav": {
       "main": "Основная навигация",
       "tabs": "Вкладки",
-      "notYet": "Пока недоступно"
+      "notYet": "Пока недоступно",
+      "importAdminsOnly": "Импортировать могут только владельцы и администраторы"
     },
     "guest": {
       "title": "Вы гость",
@@ -133,7 +134,17 @@
     "me": "Я",
     "newTask": "Новая задача",
     "toastMore": "{count, plural, one {ещё #} few {ещё #} many {ещё #} other {ещё #}}",
-    "dismiss": "Закрыть"
+    "dismiss": "Закрыть",
+    "home": "ventTask — Мой день",
+    "account": "Меню аккаунта: {name}",
+    "sidebar": {
+      "collapse": "Свернуть боковую панель",
+      "expand": "Развернуть боковую панель"
+    },
+    "rail": {
+      "unread": "{label} · {count, plural, one {# непрочитанное} few {# непрочитанных} many {# непрочитанных} other {# непрочитанного}}",
+      "project": "{name} · {count, plural, one {# открытая} few {# открытые} many {# открытых} other {# открытой}}"
+    }
   },
   "templates": {
     "name": {
@@ -383,6 +394,11 @@
     "board": {
       "position": "{name} · {n} из {total}",
       "touchHint": "Удерживайте карточку, чтобы перетащить · у края экрана она перейдёт в другую колонку"
+    },
+    "contextMenu": {
+      "open": "Открыть",
+      "markComplete": "Отметить выполненной",
+      "markIncomplete": "Отметить невыполненной"
     }
   },
   "realtime": {
@@ -456,12 +472,19 @@
       "code": "Код",
       "link": "Ссылка",
       "mention": "Упомянуть",
-      "linkPrompt": "Адрес ссылки (https://…)"
+      "linkPrompt": "Адрес ссылки (https://…)",
+      "linkPlaceholder": "https://…",
+      "linkUrl": "Адрес ссылки",
+      "linkInvalid": "Укажите веб-адрес (https://…) или mailto:",
+      "linkHint": "↵ применить · Esc отмена",
+      "linkRemove": "Убрать ссылку",
+      "linkApply": "Применить"
     },
     "mention": {
       "label": "Кого упомянуть",
       "people": "Люди в этом рабочем пространстве",
-      "none": "Никого с таким именем"
+      "none": "Никого с таким именем",
+      "guest": "Гость"
     },
     "toast": {
       "loadFailed": "Не удалось загрузить комментарии.",

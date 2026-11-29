@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, onBeforeUnmount, ref } from 'vue'
 import { VtIcon } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 import { useVirtualRows } from '@/composables/useVirtualRows'
+import { contextMenuHandlers, useContextMenu, type ContextMenuItem } from '@/composables/useContextMenu'
 import AssigneeCell from './cells/AssigneeCell.vue'
 import DueCell from './cells/DueCell.vue'
 import PriorityCell from './cells/PriorityCell.vue'
@@ -38,6 +39,34 @@ const emit = defineEmits<{
 }>()
 const { t } = useI18n()
 const hintId = `list-hint-${Math.random().toString(36).slice(2)}`
+
+// B9 skeleton (Figma 129:12777): right-click / Shift+F10 on a row opens the app's menu; M6.2 adds the
+// full item list. The row keeps a highlight while its menu is open.
+const menu = useContextMenu()
+const contextTask = ref<string | null>(null)
+const rowMenus = new Map<string, ReturnType<typeof contextMenuHandlers>>()
+function rowMenu(task: BoardTask) {
+  let handlers = rowMenus.get(task.id)
+  if (!handlers) {
+    handlers = contextMenuHandlers(
+      () => {
+        const current = props.groups.flatMap((g) => g.tasks).find((x) => x.id === task.id) ?? task
+        contextTask.value = task.id
+        const items: ContextMenuItem[] = [{ key: 'open', label: t('project.contextMenu.open'), icon: 'eye', shortcut: '↵' }]
+        if (props.canEdit) items.push({ key: 'complete', label: t(current.completed ? 'project.contextMenu.markIncomplete' : 'project.contextMenu.markComplete'), icon: 'check' })
+        return items
+      },
+      (item) => {
+        const current = props.groups.flatMap((g) => g.tasks).find((x) => x.id === task.id) ?? task
+        if (item.key === 'open') emit('open', task.id)
+        if (item.key === 'complete') emit('update', task.id, { completed: !current.completed })
+      },
+    )
+    rowMenus.set(task.id, handlers)
+  }
+  return handlers
+}
+const isContext = (id: string) => menu.state.open && contextTask.value === id
 
 type Row = { kind: 'group'; group: TaskGroup } | { kind: 'task'; task: BoardTask; group: TaskGroup } | { kind: 'add'; group: TaskGroup }
 const rows = computed<Row[]>(() =>
@@ -182,10 +211,11 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
             :data-task-id="row.task.id"
             :aria-rowindex="index + 2"
             :aria-selected="selected.includes(row.task.id)"
-            :class="{ 'is-selected': selected.includes(row.task.id), 'is-done': row.task.completed }"
+            :class="{ 'is-selected': selected.includes(row.task.id), 'is-done': row.task.completed, 'is-context': isContext(row.task.id) }"
             :style="{ transform: `translateY(${top}px)` }"
             @click="onRowClick($event, row.task)"
-            @keydown="onRowKey($event, row.task)"
+            @keydown="rowMenu(row.task).onKeydown($event); onRowKey($event, row.task)"
+            @contextmenu="rowMenu(row.task).onContextmenu($event)"
           >
             <span role="gridcell" class="row__lead">
             <button
@@ -419,7 +449,8 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
 .row:hover {
   background: var(--vt-surface-hover);
 }
-.row.is-selected {
+.row.is-selected,
+.row.is-context {
   background: var(--vt-accent-soft);
   box-shadow: inset 2px 0 0 var(--vt-accent-line);
 }

@@ -71,15 +71,90 @@ describe('AppShell (Figma 112:736)', () => {
     expect(w.find('.shell__tabbar').exists()).toBe(false)
   })
 
-  it('links My Day and keeps not-yet-built places visible but not clickable', () => {
+  it('links My Day; the workspace places are real links with aria-current (B7)', () => {
+    const w = mount(AppShell, {
+      attachTo: document.body,
+      props: { workspace: alpha, title: 'Members', active: 'members' },
+      global: { provide: { [I18N_KEY as symbol]: createI18n('en') } },
+    })
+    expect(w.get('a.shell__item[href="/w/alpha/settings/members"]').attributes('aria-current')).toBe('page')
+    expect(w.get('a.shell__item[href="/w/alpha/import"]').attributes('aria-current')).toBeUndefined()
+    expect(w.get('a.shell__item[href="/w/alpha/settings/notifications"]').text()).toContain('Settings')
+    expect(w.find('.shell__item.is-unavailable').exists()).toBe(false)
+  })
+
+  it('shows Import to a member as unavailable, with the reason (B7)', () => {
+    const w = render({ ...alpha, role: 'member' })
+    expect(w.find('a.shell__item[href="/w/alpha/settings/members"]').exists()).toBe(true)
+    expect(w.find('a[href="/w/alpha/import"]').exists()).toBe(false)
+    const importItem = w.get('.shell__item.is-unavailable')
+    expect(importItem.text()).toContain('Import')
+    expect(importItem.attributes('aria-disabled')).toBe('true')
+    expect(importItem.attributes('title')).toBe('Only owners and admins can import')
+  })
+
+  it('links the app mark and name to My Day (B11)', () => {
     const w = render()
-    expect(w.get('a.shell__item[href="/w/alpha"]').attributes('aria-current')).toBe('page')
-    const unavailable = w.findAll('.shell__item.is-unavailable')
-    expect(unavailable.length).toBeGreaterThan(0)
-    for (const item of unavailable) {
-      expect(item.element.tagName).toBe('SPAN')
-      expect(item.attributes('aria-disabled')).toBe('true')
-    }
+    const home = w.get('a.shell__app')
+    expect(home.attributes('href')).toBe('/w/alpha')
+    expect(home.text()).toContain('ventTask')
+  })
+
+  it('collapses to the rail with its toggle and with [, and remembers it on this device (B12)', async () => {
+    const w = render()
+    expect(w.classes()).not.toContain('is-rail')
+    const toggle = w.get('[data-testid="sidebar-toggle"]')
+    expect(toggle.attributes('aria-label')).toBe('Collapse sidebar')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    await toggle.trigger('click')
+    expect(w.classes()).toContain('is-rail')
+    expect(w.get('[data-testid="sidebar-toggle"]').attributes('aria-label')).toBe('Expand sidebar')
+    expect(localStorage.getItem('vt-sidebar:sub-ada')).toBe('rail')
+    w.unmount()
+
+    const again = render()
+    expect(again.classes()).toContain('is-rail')
+    press({ key: '[', code: 'BracketLeft' })
+    await nextTick()
+    expect(again.classes()).not.toContain('is-rail')
+    expect(localStorage.getItem('vt-sidebar:sub-ada')).toBe('expanded')
+    localStorage.clear()
+  })
+
+  it('works without storage: the toggle still collapses (B12)', async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked')
+    })
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked')
+    })
+    const w = render()
+    await w.get('[data-testid="sidebar-toggle"]').trigger('click')
+    expect(w.classes()).toContain('is-rail')
+  })
+
+  it('names every rail item and shows a tooltip with its count on hover and focus (B12)', async () => {
+    setViewport(900)
+    shell.value = { ...shell.value!, projects: [{ id: 'P1', name: 'Launch', color: 'pay', open: 4 }], unread: { A: 2 } }
+    const w = render()
+    const project = w.get('a.shell__project')
+    expect(project.attributes('aria-label')).toBe('Launch · 4 open')
+    await project.trigger('focus')
+    expect(document.querySelector('[role="tooltip"]')?.textContent).toBe('Launch · 4 open')
+    await project.trigger('blur')
+    expect(document.querySelector('[role="tooltip"]')).toBeNull()
+    const inbox = w.get('a.shell__item[href="/w/alpha/inbox"]')
+    await inbox.trigger('pointerenter')
+    expect(document.querySelector('[role="tooltip"]')?.textContent).toBe('Inbox · 2 unread')
+  })
+
+  it('puts the avatar button next to search in the topbar (B13)', () => {
+    const w = render()
+    const actions = w.get('.shell__topbar').element.children
+    const search = [...actions].findIndex((el) => el.classList.contains('shell__search'))
+    const avatar = w.get('[data-testid="avatar-button"]')
+    expect(actions[search + 1]?.contains(avatar.element)).toBe(true)
+    expect(avatar.attributes('aria-label')).toBe('Account menu: Ada Lovelace')
   })
 
   it('shows the signed-in user and how many workspaces they have', () => {
@@ -103,22 +178,28 @@ describe('AppShell (Figma 112:736)', () => {
 
   it('toggles the workspace switcher with G then W (H16: browsers keep ⌘⇧W)', async () => {
     const w = render()
-    expect(document.querySelector('.vt-popover__panel')).toBeNull()
+    const panel = () => document.querySelector<HTMLElement>('[data-testid="switcher-panel"]')
+    const visible = () => panel() !== null && panel()!.style.display !== 'none'
+    expect(visible()).toBe(false)
     press({ key: 'W', code: 'KeyW', ctrlKey: true, shiftKey: true })
     await nextTick()
-    expect(document.querySelector('.vt-popover__panel')).toBeNull()
+    expect(visible()).toBe(false)
     press({ key: 'g', code: 'KeyG' })
     press({ key: 'w', code: 'KeyW' })
     await nextTick()
     await nextTick()
-    expect(document.querySelector('.vt-popover__panel')).not.toBeNull()
-    expect(w.findAll('[data-switcher-item]').length).toBe(3)
+    expect(visible()).toBe(true)
+    // B8: teleported to body (out of the sticky sidebar), on the overlay layer.
+    expect(panel()!.parentElement).toBe(document.body)
+    expect(panel()!.classList).toContain('switcher__dropdown')
+    expect(w.element.contains(panel())).toBe(false)
+    expect(panel()!.querySelectorAll('[data-switcher-item]').length).toBe(3)
     ;(document.activeElement as HTMLElement | null)?.blur()
     press({ key: 'g', code: 'KeyG' })
     press({ key: 'w', code: 'KeyW' })
     await nextTick()
     await nextTick()
-    expect(document.querySelector('.vt-popover__panel')).toBeNull()
+    expect(visible()).toBe(false)
   })
 
   it('undoes the latest change with ⌘Z while its toast is on screen', async () => {
@@ -149,7 +230,7 @@ describe('AppShell (Figma 112:736)', () => {
 
   it('signs out through a POST', async () => {
     const w = render()
-    await w.get('.shell__signout').trigger('click')
+    await w.get('[data-testid="signout"]').trigger('click')
     expect(post).toHaveBeenCalledWith('/auth/logout')
   })
 
@@ -165,7 +246,7 @@ describe('AppShell (Figma 112:736)', () => {
     setViewport(390)
     const w = render()
     expect(w.find('.shell__sidebar').exists()).toBe(false)
-    expect(document.querySelector('.vt-popover__trigger')).toBeNull()
+    expect(document.querySelector('[data-testid="switcher-trigger"]')).toBeNull()
     const tabs = w.get('.shell__tabbar')
     expect(tabs.findAll('.tabbar__tab')).toHaveLength(5)
     expect(tabs.get('a[href="/w/alpha"]').attributes('aria-current')).toBe('page')

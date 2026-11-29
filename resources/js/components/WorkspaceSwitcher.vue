@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { VtKbd, VtPopover } from '@venture-co-group/ui'
+import { VtDropdown, VtKbd } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 import WorkspaceList from './WorkspaceList.vue'
 import type { InvitationItem, WorkspaceItem } from '@/shell'
 
 /**
  * Workspace switcher on desktop and tablet (Figma 112:1176, UI/UX plan §4): the current workspace
- * on the trigger, the WorkspaceList in a popover. The shell toggles it with G then W (H16); closing it from
+ * on the trigger, the WorkspaceList in a panel. The shell toggles it with G then W (H16); closing it from
  * the keyboard returns focus to the trigger (§9).
+ * M6.0 B8 (Figma 131:13400): the panel is teleported to <body> (VtDropdown) on the overlay layer, so the
+ * sticky sidebar never clips it and nothing covers it; 320 px, 8 px offset, flips upward near the edge.
  */
 const props = withDefaults(
   defineProps<{
@@ -30,7 +32,7 @@ const isOpen = computed({
   set: (value: boolean) => emit('update:open', value),
 })
 
-const root = ref<{ $el: HTMLElement }>()
+const root = ref<HTMLElement>()
 const initial = (name: string) => Array.from(name.trim())[0]?.toUpperCase() ?? '?'
 
 // Closed from outside (G W) while focus was in the panel: the panel is gone, so focus would drop
@@ -39,51 +41,72 @@ watch(
   () => props.open,
   async (open, was) => {
     if (open || !was) return
-    const el = root.value?.$el
+    const el = root.value
+    const panel = document.querySelector('[data-testid="switcher-panel"]')
     const active = document.activeElement
     await nextTick()
     if (!el) return
-    if (active === document.body || !document.contains(active) || el.contains(active)) {
-      el.querySelector<HTMLElement>('.vt-popover__trigger')?.focus()
+    if (active === document.body || !document.contains(active) || el.contains(active) || panel?.contains(active)) {
+      el.querySelector<HTMLElement>('[data-vt-dropdown-trigger]')?.focus()
     }
   },
 )
 </script>
 
 <template>
-  <VtPopover ref="root" v-model:open="isOpen" class="switcher" :label="t('shell.switcher.title')" placement="bottom-start">
-    <template #trigger>
-      <span class="switcher__trigger" :class="{ 'is-compact': compact }" data-testid="switcher-trigger">
-        <span class="switcher__mark" aria-hidden="true">{{ initial(current.name) }}</span>
-        <span v-if="!compact" class="switcher__current">
-          <span class="switcher__name">{{ current.name }}</span>
-          <span class="switcher__role">{{ t(`workspace.role.${current.role}`) }}</span>
-        </span>
-        <span v-else class="switcher__sr">{{ t('shell.switcher.label', { name: current.name }) }}</span>
-        <!-- A visual hint: G then W (H16). VtKbd's spoken key names are English, so it is hidden from AT. -->
-        <span v-if="!compact" class="switcher__kbd" aria-hidden="true"><VtKbd :keys="['G', 'W']" /></span>
-      </span>
-    </template>
+  <div ref="root" class="switcher">
+    <VtDropdown
+      v-model:open="isOpen"
+      :panel-label="t('shell.switcher.title')"
+      width="320px"
+      :offset="8"
+      panel-class="switcher__dropdown"
+      panel-testid="switcher-panel"
+    >
+      <template #trigger="slot">
+        <button type="button" class="switcher__trigger" :class="{ 'is-compact': compact }" data-testid="switcher-trigger" v-bind="slot">
+          <span class="switcher__mark" aria-hidden="true">{{ initial(current.name) }}</span>
+          <span v-if="!compact" class="switcher__current">
+            <span class="switcher__name">{{ current.name }}</span>
+            <span class="switcher__role">{{ t(`workspace.role.${current.role}`) }}</span>
+          </span>
+          <span v-else class="switcher__sr">{{ t('shell.switcher.label', { name: current.name }) }}</span>
+          <!-- A visual hint: G then W (H16). VtKbd's spoken key names are English, so it is hidden from AT. -->
+          <span v-if="!compact" class="switcher__kbd" aria-hidden="true"><VtKbd :keys="['G', 'W']" /></span>
+        </button>
+      </template>
 
-    <WorkspaceList
-      :current="current"
-      :workspaces="workspaces"
-      :invitations="invitations"
-      :unread="unread"
-      @chosen="isOpen = false"
-    />
-  </VtPopover>
+      <WorkspaceList
+        v-if="isOpen"
+        :current="current"
+        :workspaces="workspaces"
+        :invitations="invitations"
+        :unread="unread"
+        @chosen="isOpen = false"
+      />
+    </VtDropdown>
+  </div>
 </template>
+
+<style>
+/* B8: the teleported panel sits on the overlay layer — above the sticky sidebar, topbar and content. */
+body > .vt-dropdown__panel.switcher__dropdown {
+  z-index: var(--vt-z-overlay);
+}
+</style>
 
 <style scoped>
 .switcher {
   display: block;
 }
-.switcher :deep(.vt-popover__trigger) {
+.switcher :deep(.vt-dropdown) {
   display: flex;
   width: 100%;
 }
 .switcher__trigger {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
   display: flex;
   align-items: center;
   gap: var(--vt-space-3);
@@ -97,6 +120,10 @@ watch(
 }
 .switcher__trigger:hover {
   background: var(--vt-surface-hover);
+}
+.switcher__trigger:focus-visible {
+  outline: 2px solid var(--vt-accent);
+  outline-offset: 2px;
 }
 .switcher__trigger.is-compact {
   justify-content: center;

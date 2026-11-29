@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, watch } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
 import { Editor, EditorContent, Extension, VueRenderer } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
 import Mention from '@tiptap/extension-mention'
@@ -8,7 +8,10 @@ import { Placeholder } from '@tiptap/extensions'
 import { VtIcon } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 import MentionList, { type MentionCandidate } from './MentionList.vue'
-import { safeHref, type RichDoc } from './types'
+import LinkPopover from './LinkPopover.vue'
+import type { Box } from './floating'
+import { placeNear } from './floating'
+import { filterPeople, safeHref, type RichDoc } from './types'
 
 /**
  * Formatted text (spec 8.1, 8.2): bold, italic, strike, lists, checklist, link, code, quote and
@@ -33,6 +36,16 @@ const editor = new Editor({
   autofocus: props.autofocus ? 'end' : false,
   editorProps: {
     attributes: { class: 'rte__area', role: 'textbox', 'aria-multiline': 'true', 'aria-label': props.label },
+    // B4: ⌘/Ctrl+K in the editor is "link" — and the command palette must not see the key.
+    handleKeyDown: (_view, event) => {
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        event.stopPropagation()
+        link()
+        return true
+      }
+      return false
+    },
   },
   extensions: [
     // ⌘/Ctrl+Enter sends — before anything else, the @ list included (it would take it for "pick").
@@ -60,17 +73,17 @@ const editor = new Editor({
       HTMLAttributes: { class: 'rte__mention' },
       renderText: ({ node }) => `@${node.attrs.label ?? ''}`,
       suggestion: {
-        items: ({ query }) => {
-          const q = query.toLocaleLowerCase()
-          return props.people.filter((p) => p.label.toLocaleLowerCase().includes(q)).slice(0, 8)
-        },
+        items: ({ query }) => filterPeople(props.people, query),
         render: () => {
           let list: VueRenderer | null = null
+          // B3: above the caret, flipped below when there is no room, never clipped (fixed, in body).
           const place = (rect: (() => DOMRect | null) | null | undefined) => {
             const box = rect?.()
             const el = list?.element as HTMLElement | undefined
             if (!box || !el) return
-            Object.assign(el.style, { position: 'fixed', left: `${box.left}px`, top: `${box.bottom + 4}px`, zIndex: 'calc(var(--vt-z-modal) + 1)' })
+            const size = el.getBoundingClientRect()
+            const at = placeNear(box, { width: size.width, height: size.height }, { width: window.innerWidth, height: window.innerHeight }, { prefer: 'top' })
+            Object.assign(el.style, { position: 'fixed', left: `${at.left}px`, top: `${at.top}px`, zIndex: 'calc(var(--vt-z-modal) + 1)' })
           }
           return {
             onStart: (props) => {
@@ -109,12 +122,41 @@ watch(() => props.modelValue, (doc) => {
 })
 onBeforeUnmount(() => editor.destroy())
 
+// B4 (Figma 134:15151): the inline link popover above the selection — never window.prompt.
+const linking = ref<{ href: string; anchor: Box } | null>(null)
+function selectionBox(): Box {
+  try {
+    const { from, to } = editor.state.selection
+    const start = editor.view.coordsAtPos(from)
+    const end = editor.view.coordsAtPos(to)
+    return { top: Math.min(start.top, end.top), bottom: Math.max(start.bottom, end.bottom), left: start.left }
+  } catch {
+    const box = editor.view.dom.getBoundingClientRect() // no layout (tests): the editor itself
+    return { top: box.top, bottom: box.bottom, left: box.left }
+  }
+}
 function link() {
-  const current = editor.getAttributes('link').href as string | undefined
-  const href = window.prompt(t('collab.editor.linkPrompt'), current ?? 'https://')
-  if (href === null) return
-  if (href === '' || !safeHref(href)) editor.chain().focus().extendMarkRange('link').unsetLink().run()
-  else editor.chain().focus().extendMarkRange('link').setLink({ href }).run()
+  if (editor.isActive('link')) editor.chain().focus().extendMarkRange('link').run()
+  const href = (editor.getAttributes('link').href as string | undefined) ?? ''
+  linking.value = { href: safeHref(href) ?? '', anchor: selectionBox() }
+}
+function applyLink(href: string) {
+  linking.value = null
+  if (!safeHref(href)) return
+  if (editor.state.selection.empty && !editor.isActive('link')) {
+    // Nothing selected: the address itself becomes the linked text.
+    editor.chain().focus().insertContent({ type: 'text', text: href, marks: [{ type: 'link', attrs: { href } }] }).run()
+  } else {
+    editor.chain().focus().extendMarkRange('link').setLink({ href }).run()
+  }
+}
+function removeLink() {
+  linking.value = null
+  editor.chain().focus().extendMarkRange('link').unsetLink().run()
+}
+function closeLink() {
+  linking.value = null
+  editor.commands.focus()
 }
 const tools = [
   { key: 'bold', icon: 'type', run: () => editor.chain().focus().toggleBold().run() },
@@ -139,6 +181,7 @@ defineExpose({ focus: () => editor.commands.focus('end'), clear: () => editor.co
       </div>
       <slot name="actions" />
     </div>
+    <LinkPopover v-if="linking" :href="linking.href" :anchor="linking.anchor" @apply="applyLink" @remove="removeLink" @close="closeLink" />
   </div>
 </template>
 

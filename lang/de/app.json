@@ -122,7 +122,8 @@
     "nav": {
       "main": "Hauptnavigation",
       "tabs": "Tabs",
-      "notYet": "Noch nicht verfügbar"
+      "notYet": "Noch nicht verfügbar",
+      "importAdminsOnly": "Nur Inhaber und Admins können importieren"
     },
     "guest": {
       "title": "Du bist Gast",
@@ -133,7 +134,17 @@
     "me": "Ich",
     "newTask": "Neue Aufgabe",
     "toastMore": "{count, plural, one {+# weitere} other {+# weitere}}",
-    "dismiss": "Schließen"
+    "dismiss": "Schließen",
+    "home": "ventTask — Mein Tag",
+    "account": "Kontomenü: {name}",
+    "sidebar": {
+      "collapse": "Seitenleiste einklappen",
+      "expand": "Seitenleiste ausklappen"
+    },
+    "rail": {
+      "unread": "{label} · {count, plural, one {# ungelesen} other {# ungelesen}}",
+      "project": "{name} · {count, plural, one {# offen} other {# offen}}"
+    }
   },
   "templates": {
     "name": {
@@ -383,6 +394,11 @@
     "board": {
       "position": "{name} · {n} von {total}",
       "touchHint": "Karte lange drücken zum Ziehen · am Bildschirmrand halten wechselt die Spalte"
+    },
+    "contextMenu": {
+      "open": "Öffnen",
+      "markComplete": "Als erledigt markieren",
+      "markIncomplete": "Als nicht erledigt markieren"
     }
   },
   "realtime": {
@@ -456,12 +472,19 @@
       "code": "Code",
       "link": "Link",
       "mention": "Jemanden erwähnen",
-      "linkPrompt": "Linkadresse (https://…)"
+      "linkPrompt": "Linkadresse (https://…)",
+      "linkPlaceholder": "https://…",
+      "linkUrl": "Linkadresse",
+      "linkInvalid": "Gib eine Webadresse (https://…) oder mailto: ein",
+      "linkHint": "↵ übernehmen · Esc abbrechen",
+      "linkRemove": "Link entfernen",
+      "linkApply": "Übernehmen"
     },
     "mention": {
       "label": "Personen zum Erwähnen",
       "people": "Personen in diesem Arbeitsbereich",
-      "none": "Niemand mit diesem Namen"
+      "none": "Niemand mit diesem Namen",
+      "guest": "Gast"
     },
     "toast": {
       "loadFailed": "Die Kommentare konnten nicht geladen werden.",

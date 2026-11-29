@@ -7,7 +7,7 @@
  *
  *   node scripts/check-bundle.mjs
  */
-import { readFileSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
@@ -23,6 +23,20 @@ function closure(key, seen = new Set()) {
   seen.add(key)
   for (const next of manifest[key]?.imports ?? []) closure(next, seen)
   return seen
+}
+
+// M6.0 B1: an empty favicon.ico once shipped for months — the build fails on it (scripts/pwa-icons.mjs).
+for (const icon of ['public/favicon.ico', 'public/favicon.svg', 'public/icons/icon-32.png']) {
+  let size = 0
+  try {
+    size = statSync(resolve(root, icon)).size
+  } catch {
+    // missing: size stays 0
+  }
+  if (size === 0) {
+    console.error(`${icon} is missing or empty — run node scripts/pwa-icons.mjs`)
+    process.exit(1)
+  }
 }
 
 const entry = 'resources/js/app.ts'

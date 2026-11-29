@@ -1,17 +1,30 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { nextTick, ref, watch } from 'vue'
 import { VtAvatar } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 
-/** The @ list (Figma 114:4199): people of the workspace, keyboard first. */
+/**
+ * The @ list (Figma 114:4199; M6.0 B3, 134:15151): people of the workspace on the same surface, rows
+ * and font as every menu (the shared `.menu-surface`, app.css), guests marked, keyboard first:
+ * ↑ ↓ move, Enter / Tab insert, Esc closes (the editor). Eight rows show; the rest scroll inside.
+ */
 export interface MentionCandidate {
   id: string
   label: string
+  /** Shown to those who may see it (owners / admins) — and matched by the filter. */
+  email?: string
+  guest?: boolean
 }
+
 const props = defineProps<{ items: MentionCandidate[]; command: (item: MentionCandidate) => void }>()
 const { t } = useI18n()
 const active = ref(0)
+const root = ref<HTMLElement>()
 watch(() => props.items, () => (active.value = 0))
+watch(active, async (i) => {
+  await nextTick()
+  root.value?.querySelectorAll<HTMLElement>('[role="option"]')[i]?.scrollIntoView?.({ block: 'nearest' })
+})
 
 function onKeyDown(event: KeyboardEvent): boolean {
   // ⌘/Ctrl+Enter is "send", never "pick".
@@ -26,56 +39,45 @@ defineExpose({ onKeyDown })
 </script>
 
 <template>
-  <div class="mentions" role="listbox" :aria-label="t('collab.mention.label')">
-    <p class="mentions__head">{{ t('collab.mention.people') }}</p>
+  <div ref="root" class="mentions menu-surface" role="listbox" :aria-label="t('collab.mention.label')">
+    <p class="mentions__head menu-surface__heading">{{ t('collab.mention.people') }}</p>
     <p v-if="items.length === 0" class="mentions__empty">{{ t('collab.mention.none') }}</p>
-    <button
-      v-for="(item, i) in items"
-      :key="item.id"
-      type="button"
-      role="option"
-      class="mentions__item"
-      :aria-selected="i === active"
-      @mousedown.prevent="command(item)"
-      @mouseenter="active = i"
-    >
-      <VtAvatar :name="item.label" size="xs" alt="" />{{ item.label }}
-    </button>
+    <div class="mentions__rows">
+      <button
+        v-for="(item, i) in items"
+        :key="item.id"
+        type="button"
+        role="option"
+        class="menu-surface__item"
+        :aria-selected="i === active"
+        @mousedown.prevent="command(item)"
+        @mouseenter="active = i"
+      >
+        <VtAvatar :name="item.label" size="xs" alt="" />
+        <span class="menu-surface__label">{{ item.label }}</span>
+        <span v-if="item.guest" class="menu-surface__meta">{{ t('collab.mention.guest') }}</span>
+      </button>
+    </div>
   </div>
 </template>
 
 <style scoped>
 .mentions {
-  display: grid;
-  min-width: calc(var(--vt-space-14) * 4);
-  padding: var(--vt-space-2);
-  border: 1px solid var(--vt-border);
-  border-radius: var(--vt-radius-md);
-  background: var(--vt-surface-2);
-  box-shadow: var(--vt-elevation-popover);
+  width: calc(var(--vt-space-14) * 4.5);
+  max-width: calc(100vw - 2 * var(--vt-space-2));
 }
-.mentions__head,
+.mentions__rows {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--vt-space-1) / 2);
+  /* eight 36 px rows with their 2 px gaps; the rest scroll inside */
+  max-height: calc((var(--vt-space-8) + var(--vt-space-1)) * 8 + var(--vt-space-1) * 3.5);
+  overflow-y: auto;
+}
 .mentions__empty {
   margin: 0;
-  padding: var(--vt-space-1) var(--vt-space-2);
+  padding: var(--vt-space-2) var(--vt-space-3);
   color: var(--vt-text-secondary);
-  font-size: var(--vt-type-overline-size);
-  text-transform: uppercase;
-}
-.mentions__empty {
-  text-transform: none;
-}
-.mentions__item {
-  all: unset;
-  display: flex;
-  gap: var(--vt-space-2);
-  align-items: center;
-  padding: var(--vt-space-1) var(--vt-space-2);
-  border-radius: var(--vt-radius-sm);
-  color: var(--vt-text-primary);
-  cursor: pointer;
-}
-.mentions__item[aria-selected='true'] {
-  background: var(--vt-surface-hover);
+  font: var(--vt-type-body-s);
 }
 </style>

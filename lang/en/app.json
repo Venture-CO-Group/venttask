@@ -122,7 +122,8 @@
     "nav": {
       "main": "Main navigation",
       "tabs": "Tabs",
-      "notYet": "Not available yet"
+      "notYet": "Not available yet",
+      "importAdminsOnly": "Only owners and admins can import"
     },
     "guest": {
       "title": "You are a guest",
@@ -133,7 +134,17 @@
     "me": "Me",
     "newTask": "New task",
     "toastMore": "{count, plural, one {+# more} other {+# more}}",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "home": "ventTask — My Day",
+    "account": "Account menu: {name}",
+    "sidebar": {
+      "collapse": "Collapse sidebar",
+      "expand": "Expand sidebar"
+    },
+    "rail": {
+      "unread": "{label} · {count, plural, one {# unread} other {# unread}}",
+      "project": "{name} · {count, plural, one {# open} other {# open}}"
+    }
   },
   "templates": {
     "name": {
@@ -383,6 +394,11 @@
     "board": {
       "position": "{name} · {n} of {total}",
       "touchHint": "Long-press a card to drag it · hold it at the edge of the screen to change column"
+    },
+    "contextMenu": {
+      "open": "Open",
+      "markComplete": "Mark complete",
+      "markIncomplete": "Mark incomplete"
     }
   },
   "realtime": {
@@ -456,12 +472,19 @@
       "code": "Code",
       "link": "Link",
       "mention": "Mention someone",
-      "linkPrompt": "Link address (https://…)"
+      "linkPrompt": "Link address (https://…)",
+      "linkPlaceholder": "https://…",
+      "linkUrl": "Link address",
+      "linkInvalid": "Use a web address (https://…) or mailto:",
+      "linkHint": "↵ apply · Esc cancel",
+      "linkRemove": "Remove link",
+      "linkApply": "Apply"
     },
     "mention": {
       "label": "People to mention",
       "people": "People in this workspace",
-      "none": "Nobody by that name"
+      "none": "Nobody by that name",
+      "guest": "Guest"
     },
     "toast": {
       "loadFailed": "Could not load the comments.",

@@ -108,7 +108,7 @@ const canComplete = computed(() => canEdit.value || (task.value?.role === 'comme
 const canComment = computed(() => task.value?.role === 'admin' || task.value?.role === 'editor' || task.value?.role === 'commenter')
 
 // ---- description (spec 8.1): allowlisted Tiptap JSON, saved when leaving the editor ------------------
-const people = computed(() => props.members.map((m) => ({ id: m.sub, label: m.name })))
+const people = computed(() => props.members.map((m) => ({ id: m.sub, label: m.name, guest: m.role === 'guest' })))
 const describing = ref(false)
 const description = ref<RichDoc | null>(null)
 function editDescription() {

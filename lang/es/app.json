@@ -122,7 +122,8 @@
     "nav": {
       "main": "Navegación principal",
       "tabs": "Pestañas",
-      "notYet": "Aún no disponible"
+      "notYet": "Aún no disponible",
+      "importAdminsOnly": "Solo los propietarios y administradores pueden importar"
     },
     "guest": {
       "title": "Eres invitado",
@@ -133,7 +134,17 @@
     "me": "Yo",
     "newTask": "Nueva tarea",
     "toastMore": "{count, plural, one {# más} other {# más}}",
-    "dismiss": "Descartar"
+    "dismiss": "Descartar",
+    "home": "ventTask — Mi día",
+    "account": "Menú de la cuenta: {name}",
+    "sidebar": {
+      "collapse": "Contraer la barra lateral",
+      "expand": "Expandir la barra lateral"
+    },
+    "rail": {
+      "unread": "{label} · {count, plural, one {# sin leer} other {# sin leer}}",
+      "project": "{name} · {count, plural, one {# abierta} other {# abiertas}}"
+    }
   },
   "templates": {
     "name": {
@@ -383,6 +394,11 @@
     "board": {
       "position": "{name} · {n} de {total}",
       "touchHint": "Mantén pulsada una tarjeta para arrastrarla · en el borde de la pantalla cambia de columna"
+    },
+    "contextMenu": {
+      "open": "Abrir",
+      "markComplete": "Marcar como completada",
+      "markIncomplete": "Marcar como pendiente"
     }
   },
   "realtime": {
@@ -456,12 +472,19 @@
       "code": "Código",
       "link": "Enlace",
       "mention": "Mencionar a alguien",
-      "linkPrompt": "Dirección del enlace (https://…)"
+      "linkPrompt": "Dirección del enlace (https://…)",
+      "linkPlaceholder": "https://…",
+      "linkUrl": "Dirección del enlace",
+      "linkInvalid": "Usa una dirección web (https://…) o mailto:",
+      "linkHint": "↵ aplicar · Esc cancelar",
+      "linkRemove": "Quitar enlace",
+      "linkApply": "Aplicar"
     },
     "mention": {
       "label": "Personas para mencionar",
       "people": "Personas en este espacio de trabajo",
-      "none": "Nadie con ese nombre"
+      "none": "Nadie con ese nombre",
+      "guest": "Invitado"
     },
     "toast": {
       "loadFailed": "No se pudieron cargar los comentarios.",

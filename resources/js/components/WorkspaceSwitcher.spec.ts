@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
-import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { DOMWrapper, enableAutoUnmount, mount } from '@vue/test-utils'
 import { createI18n, I18N_KEY } from '@/i18n'
 import WorkspaceSwitcher from './WorkspaceSwitcher.vue'
 import type { WorkspaceItem } from '@/shell'
@@ -28,6 +28,9 @@ async function settle() {
   await new Promise((resolve) => setTimeout(resolve, 0))
 }
 
+/** The panel is teleported to <body> (B8): look for it there. */
+const panel = () => new DOMWrapper(document.querySelector('[data-testid="switcher-panel"]') as HTMLElement)
+
 enableAutoUnmount(afterEach)
 
 afterEach(() => {
@@ -45,16 +48,16 @@ describe('WorkspaceSwitcher (Figma 112:1176)', () => {
   it('returns focus to the trigger when closed from outside (⌘⇧W) with focus in the panel', async () => {
     const w = render({ open: true })
     await settle()
-    expect(w.element.querySelector('.switcher__panel')?.contains(document.activeElement)).toBe(true)
+    expect(document.querySelector('.switcher__panel')?.contains(document.activeElement)).toBe(true)
     await w.setProps({ open: false })
     await settle()
-    expect(document.activeElement?.classList.contains('vt-popover__trigger')).toBe(true)
+    expect(document.activeElement?.getAttribute('data-testid')).toBe('switcher-trigger')
   })
 
   it('lists every membership with its role, the current one marked', async () => {
     const w = render({ open: true })
     await settle()
-    const rows = w.findAll('[data-switcher-item]').filter((r) => r.attributes('href')?.startsWith('/w/'))
+    const rows = panel().findAll('[data-switcher-item]').filter((r) => r.attributes('href')?.startsWith('/w/'))
     expect(rows.map((r) => r.attributes('href'))).toEqual(['/w/alpha', '/w/bravo', '/w/charlie', '/w/delta'])
     expect(rows.map((r) => r.find('.switcher__role').text())).toEqual(['Owner', 'Admin', 'Member', 'Guest'])
     expect(rows[0]!.attributes('aria-current')).toBe('page')
@@ -64,7 +67,7 @@ describe('WorkspaceSwitcher (Figma 112:1176)', () => {
   it('shows unread counts with a spoken label, and nothing for zero', async () => {
     const w = render({ open: true, unread: { B: 3, C: 0 } })
     await settle()
-    const badges = w.findAll('[data-testid="switcher-unread"]')
+    const badges = panel().findAll('[data-testid="switcher-unread"]')
     expect(badges).toHaveLength(1)
     expect(badges[0]!.text()).toContain('3')
     expect(badges[0]!.find('.switcher__sr').text()).toBe('3 unread')
@@ -73,8 +76,8 @@ describe('WorkspaceSwitcher (Figma 112:1176)', () => {
   it('lists pending invitations apart from memberships', async () => {
     const w = render({ open: true, invitations: [{ id: 'I', name: 'Echo Agency', href: '/invitations/I' }] })
     await settle()
-    expect(w.text()).toContain('Pending invitations')
-    const invite = w.get('a[href="/invitations/I"]')
+    expect(panel().text()).toContain('Pending invitations')
+    const invite = panel().get('a[href="/invitations/I"]')
     expect(invite.text()).toContain('Echo Agency')
     expect(invite.text()).toContain('Invitation pending')
   })
@@ -82,7 +85,7 @@ describe('WorkspaceSwitcher (Figma 112:1176)', () => {
   it('offers workspace creation', async () => {
     const w = render({ open: true })
     await settle()
-    expect(w.get('a[href="/workspaces/new"]').text()).toContain('Create workspace')
+    expect(panel().get('a[href="/workspaces/new"]').text()).toContain('Create workspace')
   })
 
   it('opens on the current workspace and is walkable with the arrow keys, Home and End', async () => {
@@ -90,24 +93,36 @@ describe('WorkspaceSwitcher (Figma 112:1176)', () => {
     await settle()
     expect(document.activeElement?.getAttribute('href')).toBe('/w/bravo')
 
-    const panel = w.get('.switcher__panel')
-    await panel.trigger('keydown', { key: 'ArrowDown' })
+    const list = panel().get('.switcher__panel')
+    await list.trigger('keydown', { key: 'ArrowDown' })
     expect(document.activeElement?.getAttribute('href')).toBe('/w/charlie')
-    await panel.trigger('keydown', { key: 'End' })
+    await list.trigger('keydown', { key: 'End' })
     expect(document.activeElement?.getAttribute('href')).toBe('/workspaces/new')
-    await panel.trigger('keydown', { key: 'ArrowDown' })
+    await list.trigger('keydown', { key: 'ArrowDown' })
     expect(document.activeElement?.getAttribute('href')).toBe('/w/alpha')
-    await panel.trigger('keydown', { key: 'ArrowUp' })
+    await list.trigger('keydown', { key: 'ArrowUp' })
     expect(document.activeElement?.getAttribute('href')).toBe('/workspaces/new')
-    await panel.trigger('keydown', { key: 'Home' })
+    await list.trigger('keydown', { key: 'Home' })
     expect(document.activeElement?.getAttribute('href')).toBe('/w/alpha')
   })
 
   it('asks to close when a workspace is chosen', async () => {
     const w = render({ open: true })
     await settle()
-    await w.get('a[href="/w/bravo"]').trigger('click')
+    await panel().get('a[href="/w/bravo"]').trigger('click')
     expect(w.emitted('update:open')?.at(-1)).toEqual([false])
+  })
+
+  it('is teleported out of the sidebar and does not steal focus while closed (B8)', async () => {
+    const w = render()
+    await settle()
+    expect(document.querySelector('.switcher__panel')).toBeNull()
+    expect(document.activeElement).toBe(document.body)
+    await w.setProps({ open: true })
+    await settle()
+    const el = document.querySelector('[data-testid="switcher-panel"]')!
+    expect(el.parentElement).toBe(document.body)
+    expect(w.element.contains(el)).toBe(false)
   })
 
   it('speaks the role in the user language', () => {

@@ -30,3 +30,10 @@ export function hasContent(node: RichNode | null | undefined): boolean {
   if (node.type === 'text') return (node.text ?? '').trim() !== ''
   return (node.content ?? []).some(hasContent)
 }
+
+/** M6.0 B3: the @ list filters by name and e-mail, case- and accent-insensitively. */
+export function filterPeople<T extends { label: string; email?: string }>(people: T[], query: string): T[] {
+  const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase()
+  const q = fold(query.trim())
+  return q === '' ? people : people.filter((p) => fold(p.label).includes(q) || fold(p.email ?? '').includes(q))
+}
