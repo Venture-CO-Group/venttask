@@ -1,4 +1,5 @@
 import { idempotencyKey, requestJson } from '@/http'
+import type { SidebarProject } from '@/shell'
 
 /** M6.1 N3, N4, U6, U2: the sidebar's calls under /api/v1/w/{slug} (favourites, folders, order, recent). */
 export interface SidebarFolder {
@@ -31,6 +32,7 @@ export function sidebarApi(slug: string) {
   const base = `/api/v1/w/${encodeURIComponent(slug)}`
 
   return {
+    sidebar: () => requestJson<{ data: { projects: Omit<SidebarProject, 'open'>[]; favorites: string[]; folders: SidebarFolder[]; collapsed: string[]; can_manage_folders: boolean } }>('GET', `${base}/sidebar`),
     favorite: (projectId: string) => requestJson<null>('PUT', `${base}/favorites/${projectId}`),
     unfavorite: (projectId: string) => requestJson<null>('DELETE', `${base}/favorites/${projectId}`),
     orderFavorites: (order: string[]) => requestJson<null>('PUT', `${base}/favorites`, { order }),
@@ -51,6 +53,12 @@ export function sidebarApi(slug: string) {
 }
 
 export type SidebarApi = ReturnType<typeof sidebarApi>
+
+/** Something outside the sidebar changed it (the project header's star, the settings' icon): it re-reads. */
+export const SIDEBAR_CHANGED = 'venttask:sidebar-changed'
+export function sidebarChanged(): void {
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(SIDEBAR_CHANGED))
+}
 
 /**
  * "I opened this" (U2): a background trace, not something the person did on purpose — a failure is

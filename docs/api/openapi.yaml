@@ -209,6 +209,64 @@ paths:
       summary: Eltávolítás egy projektből; az utolsóból 422 last_project
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }, { $ref: "#/components/parameters/Project" }]
       responses: { "200": { description: "{ data: Task }" } }
+  /w/{workspace}/sidebar:
+    get:
+      summary: "M6.1 N3, N4: az oldalsáv — látható projektek (icon, folder_id, manage), kedvencek a saját sorrendben, a nekem nem üres mappák (owner / admin: mind), csukott mappák"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }]
+      responses: { "200": { description: "{ data: { projects, favorites, folders, collapsed, can_manage_folders } }" } }
+  /w/{workspace}/sidebar/preferences:
+    put:
+      summary: "Saját projekt- és mappasorrend, csukott mappák (ULID-listák, max. 500)"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }]
+      responses: { "200": { description: "{ data: { project_order, folder_order, collapsed } }" }, "422": { $ref: "#/components/responses/Error" } }
+  /w/{workspace}/favorites:
+    put:
+      summary: "Kedvencek sorrendje ({ order: ULID[] }; ami nem kedvencem, kimarad)"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }]
+      responses: { "204": { description: "mentve" } }
+  /w/{workspace}/favorites/{project}:
+    put:
+      summary: Kedvencnek jelölés (idempotens); nem látható projekt → 404
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
+      responses: { "204": { description: "kedvenc" }, "404": { $ref: "#/components/responses/NotFound" } }
+    delete:
+      summary: Kedvenc törlése
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
+      responses: { "204": { description: "nem kedvenc" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /w/{workspace}/folders:
+    post:
+      summary: "M6.1 N4: új mappa (owner / admin; Idempotency-Key)"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      responses: { "201": { description: "{ data: { id, name } }" }, "403": { $ref: "#/components/responses/Error" }, "422": { $ref: "#/components/responses/Error" } }
+  /w/{workspace}/folders/{folder}:
+    patch:
+      summary: Átnevezés (owner / admin; a nekem üres mappa 404)
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { name: folder, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: "{ data: { id, name } }" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" } }
+    delete:
+      summary: Törlés + undo_token (a projektjei kikerülnek, a visszavonás visszateszi őket)
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { name: folder, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: "{ undo_token, undo_expires_at }" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /w/{workspace}/projects/{project}/archive:
+    post:
+      summary: "M6.1: archiválás az oldalsáv menüjéből (projekt-admin) + undo_token"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
+      responses: { "200": { description: "{ data: Project, undo_token, undo_expires_at }" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /w/{workspace}/recent:
+    get:
+      summary: "M6.1 U2: legutóbb megnyitott taskok és projektek ebben a workspace-ben (limit 1–10, legújabb elöl; törölt / nem látható kimarad)"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 10 } }]
+      responses: { "200": { description: "{ data: [{ type: task|project, id, title, opened_at, completed?, project?, icon?, color? }] }" } }
+  /w/{workspace}/recent/tasks/{task}:
+    put:
+      summary: Megnyitottam ezt a taskot (nem látható → 404)
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }]
+      responses: { "204": { description: "rögzítve" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /w/{workspace}/recent/projects/{project}:
+    put:
+      summary: Megnyitottam ezt a projektet (nem látható → 404)
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
+      responses: { "204": { description: "rögzítve" }, "404": { $ref: "#/components/responses/NotFound" } }
 components:
   securitySchemes:
     ventsso:

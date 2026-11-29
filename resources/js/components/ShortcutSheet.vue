@@ -161,7 +161,9 @@ watch(
   gap: var(--vt-space-3);
 }
 .ks__label {
+  flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--vt-text-secondary);
   font: var(--vt-type-body-s);
 }

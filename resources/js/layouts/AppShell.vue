@@ -723,6 +723,7 @@ function signOut() {
   display: flex;
   flex: 1;
   min-height: 0;
+  overflow-x: hidden; /* only vertical: a rail's hidden labels never scroll it sideways */
   overflow-y: auto;
   flex-direction: column;
   gap: var(--vt-space-2);

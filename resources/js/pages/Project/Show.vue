@@ -20,7 +20,7 @@ import { projectSettingsApi } from '@/project/settingsApi'
 import { displayValue, fieldsApi, hueVar, listOf, projectExtrasOf, type CustomField, type Label, type ProjectExtras } from '@/fields/api'
 import { filterByExtras, sortByField } from '@/fields/view'
 import { projectApi } from '@/project/api'
-import { isEmojiIcon, markOpened, sidebarApi } from '@/sidebar/api'
+import { isEmojiIcon, markOpened, sidebarApi, sidebarChanged } from '@/sidebar/api'
 import { todayIn } from '@/project/dates'
 import { useProjectBoard } from '@/project/useProjectBoard'
 import { filterTasks, groupTasks, newTaskTarget, sortTasks, type TaskGroup } from '@/project/view'
@@ -62,7 +62,7 @@ async function toggleStar() {
   try {
     const sidebar = sidebarApi(props.workspace.slug)
     await (before ? sidebar.unfavorite(props.project.id) : sidebar.favorite(props.project.id))
-    router.reload({ only: ['shell'] })
+    sidebarChanged()
   } catch {
     starred.value = before
     toast({ variant: 'error', title: t('toast.saveFailed') })

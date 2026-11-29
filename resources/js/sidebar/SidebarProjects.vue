@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
 import { VtIcon, useToast } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
@@ -7,7 +7,7 @@ import { HttpError } from '@/http'
 import { useUndo } from '@/composables/useUndo'
 import { contextMenuHandlers, type ContextMenuItem } from '@/composables/useContextMenu'
 import type { SidebarProject, SidebarState, WorkspaceItem } from '@/shell'
-import { PROJECT_ICONS, hueVar, isEmojiIcon, sidebarApi } from './api'
+import { PROJECT_ICONS, SIDEBAR_CHANGED, hueVar, isEmojiIcon, sidebarApi } from './api'
 
 /**
  * The sidebar's projects (M6.1 N3, N4, U6 — Figma 136:17418 and its dev notes):
@@ -61,8 +61,22 @@ const groupOf = (p: SidebarProject) => (p.folder_id && folderIds.value.has(p.fol
 const failed = () => toast({ variant: 'error', title: t('toast.saveFailed') })
 const projectLabel = (p: SidebarProject) => t('shell.rail.project', { name: p.name, count: p.open })
 const href = (p: SidebarProject) => `/w/${props.workspace.slug}/p/${p.id}`
-/** Refresh the shell's sidebar from the server (after an undo, or a change that others see). */
-const reloadShell = () => router.reload({ only: ['shell'] })
+/** Re-read the sidebar from the server (after an undo, or a change made elsewhere on the page). */
+async function reloadShell() {
+  try {
+    const { data } = await api.value.sidebar()
+    const open = new Map(projects.value.map((p) => [p.id, p.open]))
+    projects.value = data.projects.map((p) => ({ ...p, open: open.get(p.id) ?? 0 }))
+    favorites.value = data.favorites
+    folders.value = data.folders
+    collapsed.value = data.collapsed
+  } catch {
+    // the next page visit brings the server's sidebar
+  }
+}
+const onChangedElsewhere = () => void reloadShell()
+onMounted(() => window.addEventListener(SIDEBAR_CHANGED, onChangedElsewhere))
+onBeforeUnmount(() => window.removeEventListener(SIDEBAR_CHANGED, onChangedElsewhere))
 
 // ---- favourites ---------------------------------------------------------------------------------
 async function toggleFavorite(p: SidebarProject, at?: number) {
@@ -399,7 +413,7 @@ const hinted = (zone: string, id: string) => (hint.value?.zone === zone && hint.
 </script>
 
 <template>
-  <div class="sb" :class="{ 'is-dragging': dragging }">
+  <div class="sb" :class="{ 'is-dragging': dragging, 'is-rail': isRail }">
     <!-- 1 · Favourites: mine, in my order; a project dragged here is starred. -->
     <section
       v-if="favoriteProjects.length > 0 || dragging?.kind === 'project'"
@@ -572,6 +586,7 @@ const hinted = (zone: string, id: string) => (hint.value?.zone === zone && hint.
   gap: var(--vt-space-2);
 }
 .sb__block {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--vt-space-1);
@@ -728,29 +743,31 @@ const hinted = (zone: string, id: string) => (hint.value?.zone === zone && hint.
   font: var(--vt-type-body-s-medium);
 }
 /* B12 rail: icons only, names for the screen reader and the tooltip. */
-:global(.is-rail) .sb__label,
-:global(.is-rail) .sb__section,
-:global(.is-rail) .sb__drop-here {
+.is-rail .sb__label,
+.is-rail .sb__section,
+.is-rail .sb__drop-here {
   position: absolute;
+  top: 0;
+  left: 0;
   width: 1px;
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
 }
-:global(.is-rail) .sb__item {
+.sb.is-rail .sb__item {
   justify-content: center;
   min-height: var(--vt-space-12);
   padding: var(--vt-space-3);
 }
-:global(.is-rail) .sb__list--nested {
+.sb.is-rail .sb__list--nested {
   padding-left: 0;
 }
-:global(.is-rail) .sb__dot {
+.sb.is-rail .sb__dot {
   width: var(--vt-space-3);
   height: var(--vt-space-3);
 }
-:global(.is-rail) .sb__head {
+.sb.is-rail .sb__head {
   justify-content: center;
 }
 </style>
