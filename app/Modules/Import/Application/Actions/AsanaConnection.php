@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Import\Application\Actions;
 
 use App\Modules\Files\Domain\Contracts\FileStorage;
+use App\Modules\Files\Domain\FileRefused;
 use App\Modules\Import\Application\Jobs\FetchAsanaProject;
 use App\Modules\Import\Domain\Contracts\AsanaApi;
 use App\Modules\Import\Domain\Contracts\TokenSealer;
@@ -45,6 +46,9 @@ final class AsanaConnection
     /** @return array{name: string, workspaces: list<array{gid: string, name: string}>} */
     public function connect(WorkspaceContext $context, string $runId, #[\SensitiveParameter] string $token): array
     {
+        if (config('venttask.drivers.file_storage') === 'off') {
+            throw FileRefused::unavailable(); // the fetched project has nowhere to be kept (H3)
+        }
         $this->draft($context, $runId);
         if (! $this->sealer->available()) {
             throw ImportRefused::apiUnavailable();

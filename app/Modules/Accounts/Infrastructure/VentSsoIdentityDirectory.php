@@ -5,93 +5,138 @@ declare(strict_types=1);
 namespace App\Modules\Accounts\Infrastructure;
 
 use App\Modules\Accounts\Domain\Contracts\IdentityDirectory;
+use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Http\Client\Factory as Http;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Str;
+use InvalidArgumentException;
 use RuntimeException;
 
 /**
- * ventSSO organisation API (spec 3.2, 5.4–5.5). Bound only when VENTSSO_ORG_API_LIVE=true.
+ * ventSSO organisations (spec 3.2, 5.4–5.5), against ventSSO v1.11 (docs/integration/organizations.md,
+ * admin-api.md): organisations and their members through the Admin API (an M2M key with
+ * admin:orgs:read / admin:orgs:write; every write carries a reason); a person's organisations from
+ * the `organizations` claim of their sign-in, kept current by webhooks (SsoOrganizations).
  *
- * TODO ventSSO (HUMAN-QUEUE H2): the endpoint shapes below are this app's expectation of the
- * org API and must be checked against the real contract before the flag is switched on.
+ * ventSSO has no organisation invitations and no guest role: ventTask sends its own invitations
+ * (the invited role travels in the invitation id), and a guest is a member in ventSSO, marked here.
+ * Bound only with VENTSSO_ORG_API_LIVE=true.
  */
 final class VentSsoIdentityDirectory implements IdentityDirectory
 {
-    public function __construct(private readonly Http $http) {}
+    private const ROLES = ['owner', 'admin', 'member', 'guest'];
+
+    public function __construct(
+        private readonly Http $http,
+        private readonly Cache $cache,
+        private readonly SsoOrganizations $organizations,
+    ) {}
 
     public function membershipsFor(string $sub): array
     {
-        /** @var list<array{org_id: string, name: string, role: string}> $data */
-        $data = $this->client()->get('/api/v1/users/'.rawurlencode($sub).'/organizations', ['app' => 'venttask'])
-            ->throw()->json('data', []);
-
-        return array_values(array_map(fn (array $m): array => [
-            'org_id' => (string) $m['org_id'],
-            'name' => (string) $m['name'],
-            'role' => (string) $m['role'],
-        ], $data));
+        return $this->organizations->of($sub);
     }
 
     public function createOrganization(string $ownerSub, string $name, string $locale, ?string $idempotencyKey = null): string
     {
-        $client = $this->client();
-        if ($idempotencyKey !== null) {
-            $client = $client->withHeaders(['Idempotency-Key' => $idempotencyKey]);
+        $client = $this->admin();
+        $created = ($idempotencyKey === null ? $client : $client->withHeaders(['Idempotency-Key' => $idempotencyKey]))
+            ->post('/organizations', ['name' => $name, 'reason' => 'ventTask: a new workspace'])->throw()->json();
+        $orgId = (string) ($created['data']['id'] ?? $created['id'] ?? '');
+        if ($orgId === '') {
+            throw new RuntimeException('ventSSO created an organisation without an id.');
         }
+        $this->addMember($orgId, $ownerSub, 'owner', $idempotencyKey === null ? null : $idempotencyKey.':owner');
+        $this->organizations->apply($ownerSub, $orgId, 'owner', $name);
 
-        return (string) $client->post('/api/v1/organizations', [
-            'name' => $name,
-            'owner_sub' => $ownerSub,
-            'locale' => $locale,
-            'app' => 'venttask',
-        ])->throw()->json('data.org_id');
+        return $orgId;
     }
 
+    /** ventSSO has no organisation invitations: ventTask's own invitation carries the role in its id. */
     public function invite(string $orgId, string $email, string $role, string $locale, string $invitedBySub): string
     {
-        return (string) $this->client()->post('/api/v1/organizations/'.rawurlencode($orgId).'/invitations', [
-            'email' => $email,
-            'role' => $role,
-            'locale' => $locale,
-            'invited_by_sub' => $invitedBySub,
-        ])->throw()->json('data.id');
+        if (! in_array($role, self::ROLES, true) || $role === 'owner') {
+            throw new InvalidArgumentException("Cannot invite as {$role}.");
+        }
+
+        return 'vt.'.$role.'.'.Str::ulid();
     }
 
     public function revokeInvitation(string $orgId, string $invitationId): void
     {
-        $this->client()->delete('/api/v1/organizations/'.rawurlencode($orgId).'/invitations/'.rawurlencode($invitationId))->throw();
+        // Nothing in ventSSO to revoke: the invitation was ventTask's own.
     }
 
     public function acceptInvitation(string $orgId, string $invitationId, string $sub): void
     {
-        $this->client()->post('/api/v1/organizations/'.rawurlencode($orgId).'/invitations/'.rawurlencode($invitationId).'/accept', ['sub' => $sub])->throw();
+        if (preg_match('/^vt\.(admin|member|guest)\.[0-9A-HJKMNP-TV-Z]{26}$/', $invitationId, $m) !== 1) {
+            throw new InvalidArgumentException('Not a ventTask invitation id.');
+        }
+        $this->addMember($orgId, $sub, $m[1], $invitationId);
+        $this->organizations->markGuest($orgId, $sub, $m[1] === 'guest');
+        $this->organizations->apply($sub, $orgId, $m[1] === 'guest' ? 'member' : $m[1], $this->name($orgId));
     }
 
     public function changeRole(string $orgId, string $sub, string $role): void
     {
-        $this->client()->patch('/api/v1/organizations/'.rawurlencode($orgId).'/members/'.rawurlencode($sub), ['role' => $role])->throw();
+        if (! in_array($role, self::ROLES, true)) {
+            throw new InvalidArgumentException("Unknown role {$role}.");
+        }
+        $ssoRole = $role === 'guest' ? 'member' : $role;
+        $this->admin()->patch('/organizations/'.rawurlencode($orgId).'/members/'.self::userId($sub), ['role' => $ssoRole, 'reason' => 'ventTask: role changed by a workspace manager'])->throw();
+        $this->organizations->markGuest($orgId, $sub, $role === 'guest');
+        $this->organizations->apply($sub, $orgId, $ssoRole, $this->name($orgId));
     }
 
     public function removeMember(string $orgId, string $sub): void
     {
-        $this->client()->delete('/api/v1/organizations/'.rawurlencode($orgId).'/members/'.rawurlencode($sub))->throw();
+        $response = $this->admin()->delete('/organizations/'.rawurlencode($orgId).'/members/'.self::userId($sub), ['reason' => 'ventTask: removed from the workspace']);
+        if ($response->status() !== 404) {
+            $response->throw();
+        }
+        $this->organizations->markGuest($orgId, $sub, false);
+        $this->organizations->apply($sub, $orgId, null);
     }
 
-    private function client(): PendingRequest
+    private function addMember(string $orgId, string $sub, string $role, ?string $idempotencyKey): void
+    {
+        $client = $this->admin();
+        $response = ($idempotencyKey === null ? $client : $client->withHeaders(['Idempotency-Key' => $idempotencyKey]))
+            ->post('/organizations/'.rawurlencode($orgId).'/members', ['user_id' => self::userId($sub), 'role' => $role === 'guest' ? 'member' : $role, 'reason' => 'ventTask: joined the workspace']);
+        if ($response->status() !== 409) { // already a member: nothing to add
+            $response->throw();
+        }
+    }
+
+    private function name(string $orgId): string
+    {
+        return (string) $this->admin()->get('/organizations/'.rawurlencode($orgId))->throw()->json('data.name', '');
+    }
+
+    /** ventSSO's user ids are integers; a ventTask sub is that id as a string. */
+    private static function userId(string $sub): int
+    {
+        if (preg_match('/^[1-9][0-9]{0,18}$/', $sub) !== 1) {
+            throw new InvalidArgumentException('Not a ventSSO user id.');
+        }
+
+        return (int) $sub;
+    }
+
+    private function admin(): PendingRequest
     {
         if (! config('venttask.live_flags.ventsso')) {
             throw new RuntimeException('ventSSO org API called while VENTSSO_ORG_API_LIVE=false.');
         }
-
         $base = rtrim((string) config('venttask.ventsso.base_url'), '/');
-
-        $token = $this->http->asForm()->timeout(5)->post($base.'/oauth/token', [
+        $token = $this->cache->remember('ventsso-admin-token', 600, fn (): string => (string) $this->http->asForm()->timeout(5)->post($base.'/oauth/token', [
             'grant_type' => 'client_credentials',
-            'client_id' => config('venttask.ventsso.client_id'),
-            'client_secret' => config('venttask.ventsso.client_secret'),
-            'scope' => 'organizations',
-        ])->throw()->json('access_token');
+            'client_id' => config('venttask.ventsso.admin_client_id'),
+            'client_secret' => config('venttask.ventsso.admin_client_secret'),
+            'scope' => 'admin:orgs:read admin:orgs:write',
+            'resource' => $base.'/api/admin/v1',
+        ])->throw()->json('access_token'));
 
-        return $this->http->baseUrl($base)->withToken((string) $token)->acceptJson()->timeout(5)->retry(2, 200, throw: false);
+        return $this->http->baseUrl($base.'/api/admin/v1')->withToken($token)->acceptJson()->timeout(8);
     }
 }

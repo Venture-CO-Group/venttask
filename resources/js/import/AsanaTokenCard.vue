@@ -37,7 +37,7 @@ async function connect() {
     if (workspace.value) await loadProjects()
   } catch (error) {
     const code = error instanceof HttpError ? error.code : null
-    toast({ variant: 'error', title: t(`import.api.errors.${code === 'import_token_rejected' || code === 'import_asana_unreachable' || code === 'import_api_unavailable' ? code : 'failed'}`) })
+    toast({ variant: 'error', title: code === 'files_unavailable' ? t('files.refused.files_unavailable') : t(`import.api.errors.${code === 'import_token_rejected' || code === 'import_asana_unreachable' || code === 'import_api_unavailable' ? code : 'failed'}`) })
   } finally {
     busy.value = false
   }

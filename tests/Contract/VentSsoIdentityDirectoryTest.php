@@ -14,23 +14,19 @@ it('binds the Fake directory while VENTSSO_ORG_API_LIVE=false', function () {
 it('never calls ventSSO while the live flag is off', function () {
     Http::fake();
 
-    expect(fn () => app(VentSsoIdentityDirectory::class)->membershipsFor('sub-1'))->toThrow(RuntimeException::class);
+    expect(fn () => app(VentSsoIdentityDirectory::class)->createOrganization('1', 'Alpha', 'en'))->toThrow(RuntimeException::class);
     Http::assertNothingSent();
 });
 
-it('reads memberships from the org API with a client-credentials token when live', function () {
-    config(['venttask.live_flags.ventsso' => true, 'venttask.ventsso.base_url' => 'https://sso.example.test']);
-    Http::fake([
-        'sso.example.test/oauth/token' => Http::response(['access_token' => 'm2m-token']),
-        'sso.example.test/api/v1/users/*' => Http::response(['data' => [['org_id' => 'org-1', 'name' => 'Alpha', 'role' => 'admin']]]),
-    ]);
+it('reads a person\'s organisations from their sign-in, not from a lookup ventSSO v1.11 does not have', function () {
+    config(['venttask.live_flags.ventsso' => true]);
+    Http::fake();
+    Tests\Support\Tenancy::profile('101');
+    app(App\Modules\Accounts\Infrastructure\SsoOrganizations::class)->remember('101', [['id' => '5', 'name' => 'Alpha', 'roles' => ['admin']]]);
 
-    expect(app(VentSsoIdentityDirectory::class)->membershipsFor('sub 1'))
-        ->toBe([['org_id' => 'org-1', 'name' => 'Alpha', 'role' => 'admin']]);
-
-    Http::assertSent(fn ($request) => str_contains($request->url(), '/api/v1/users/sub%201/organizations')
-        && $request->hasHeader('Authorization', 'Bearer m2m-token'));
-});
+    expect(app(VentSsoIdentityDirectory::class)->membershipsFor('101'))->toBe([['org_id' => '5', 'name' => 'Alpha', 'role' => 'admin']]);
+    Http::assertNothingSent();
+})->uses(Illuminate\Foundation\Testing\DatabaseTransactions::class);
 
 it('keeps Fake directory state across instances through the cache store', function () {
     $store = cache()->store();

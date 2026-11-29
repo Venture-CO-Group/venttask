@@ -73,9 +73,12 @@ final class DirectoryMembershipMirror implements MembershipMirror
                 $roles = $this->db->table('workspace_members')->where('sub', $sub)->pluck('role', 'workspace_id')->all();
 
                 foreach ($memberships as $membership) {
-                    $this->db->table('workspaces')->where('id', $membership->workspaceId)
-                        ->where('name', '!=', $membership->name)
-                        ->update(['name' => $membership->name, 'updated_at' => $now]);
+                    // An unknown name (a membership a webhook just announced) never blanks the workspace's.
+                    if ($membership->name !== '') {
+                        $this->db->table('workspaces')->where('id', $membership->workspaceId)
+                            ->where('name', '!=', $membership->name)
+                            ->update(['name' => $membership->name, 'updated_at' => $now]);
+                    }
 
                     $this->db->table('workspace_members')->upsert([[
                         'id' => (string) Str::ulid(),

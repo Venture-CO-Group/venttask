@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Accounts\Application\Actions;
 
 use App\Modules\Accounts\Domain\Models\UserProfile;
+use App\Modules\Accounts\Infrastructure\SsoOrganizations;
 use App\Modules\Localization\Domain\SupportedLocale;
 use App\Modules\Tenancy\Domain\Contracts\MembershipMirror;
 use Laravel\Socialite\AbstractUser;
@@ -13,7 +14,7 @@ use RuntimeException;
 
 final class SignInWithVentSso
 {
-    public function __construct(private readonly MembershipMirror $memberships) {}
+    public function __construct(private readonly MembershipMirror $memberships, private readonly SsoOrganizations $organizations) {}
 
     /** @param  string|null  $acceptLanguage  the browser's Accept-Language, used on first sign-in only */
     public function handle(SocialiteUser $ventUser, ?string $acceptLanguage = null): UserProfile
@@ -34,6 +35,12 @@ final class SignInWithVentSso
 
         // Name and e-mail follow ventSSO; locale and timezone are the user's own after the first sign-in.
         $profile->fill(['name' => $ventUser->getName(), 'email' => self::verifiedEmail($ventUser)])->forceFill(['erased_at' => null])->save();
+
+        // ventSSO v1.11: the person's organisations come with the sign-in (`organizations` scope).
+        $claim = $ventUser instanceof AbstractUser ? ($ventUser->getRaw()['organizations'] ?? null) : null;
+        if (is_array($claim)) {
+            $this->organizations->remember($sub, $claim);
+        }
 
         $this->memberships->syncFor($sub);
 

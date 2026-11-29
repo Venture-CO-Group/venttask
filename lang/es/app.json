@@ -527,7 +527,8 @@
     "refused": {
       "file_too_large": "Es más grande de lo que permite tu plan.",
       "storage_quota_exceeded": "Este espacio de trabajo no tiene espacio para él.",
-      "file_type_blocked": "No se pueden subir archivos de este tipo."
+      "file_type_blocked": "No se pueden subir archivos de este tipo.",
+      "files_unavailable": "Los adjuntos aún no están disponibles."
     },
     "toast": {
       "loadFailed": "No se pudieron cargar los adjuntos.",

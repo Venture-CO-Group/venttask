@@ -45,6 +45,8 @@ const PLATFORM_TABLES = [
     'security_event_outbox',
     // spec 18: erasures ventSSO asked for, until the owner-role command carries them out (keyed by sub).
     'account_erasures',
+    // ventSSO v1.11: which organisation members are ventTask guests (keyed by org and sub, no workspace data).
+    'account_org_guests',
 ];
 
 /** @return list<string> every public table that carries a workspace_id column, plus workspaces itself */

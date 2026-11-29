@@ -27,7 +27,9 @@ class FilesServiceProvider extends ServiceProvider
         $this->app->bind(TaskFileBytes::class, DatabaseTaskFileBytes::class);
         $this->app->singleton(FileStorage::class, function (): FileStorage {
             return match (config('venttask.drivers.file_storage')) {
-                'fake' => new FakeFileStorage,
+                // 'off' (no file store yet, H3): uploads are refused before any storage call; the fake
+                // stands in only so reading code paths resolve (there is nothing stored to read).
+                'fake', 'off' => new FakeFileStorage,
                 's3' => WasabiS3Storage::fromConfig(config('venttask.files.s3')),
                 default => throw new RuntimeException('Unknown file storage driver: '.config('venttask.drivers.file_storage')),
             };

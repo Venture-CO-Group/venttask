@@ -9,6 +9,7 @@ use App\Modules\Export\Application\Jobs\BuildWorkspaceExport;
 use App\Modules\Export\Application\Queries\ProjectExport;
 use App\Modules\Export\Domain\Events\ExportFinished;
 use App\Modules\Files\Domain\Contracts\FileStorage;
+use App\Modules\Files\Domain\FileRefused;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Platform\Domain\Contracts\Outbox;
 use App\Modules\Platform\Domain\Forbidden;
@@ -53,6 +54,10 @@ final class WorkspaceExports
 
     public function request(WorkspaceContext $context): string
     {
+        // No file store yet (H3): the upload / archive has nowhere to go — said plainly.
+        if (config('venttask.drivers.file_storage') === 'off') {
+            throw FileRefused::unavailable();
+        }
         self::requireExporter($context);
         $id = (string) Str::ulid();
         $this->db->table('export_runs')->insert(['id' => $id, 'workspace_id' => $context->workspaceId, 'created_by' => $context->sub, 'status' => 'queued', 'created_at' => now(), 'updated_at' => now()]);
