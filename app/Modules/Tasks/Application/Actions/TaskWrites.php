@@ -72,6 +72,6 @@ final class TaskWrites
         // Who must hear that it left them: the project it was moved out of, the previous assignee.
         $formerProjects = array_values(array_filter([is_string($before['project_id'] ?? null) ? $before['project_id'] : null]));
         $formerSubs = array_values(array_filter([is_string($before['assignee_sub'] ?? null) ? $before['assignee_sub'] : null]));
-        $this->outbox->record(new TaskChanged($kind, (string) $context->workspaceId, $taskId, $context->sub, '', $formerProjects, $formerSubs, array_keys($after ?? []), array_intersect_key($after ?? [], array_flip(['assignee_sub', 'completed', 'due_on', 'due_at']))));
+        $this->outbox->record(new TaskChanged($kind, (string) $context->workspaceId, $taskId, $context->sub, '', $formerProjects, $formerSubs, array_keys($after ?? []), array_intersect_key($after ?? [], array_flip(['assignee_sub', 'completed', 'due_on', 'due_at', 'approval_status']))));
     }
 }

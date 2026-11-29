@@ -1,0 +1,170 @@
+{
+ "data": [
+  {
+   "gid": "m1",
+   "name": "Beta ships",
+   "resource_type": "task",
+   "resource_subtype": "milestone",
+   "completed": false,
+   "completed_at": null,
+   "created_at": "2026-03-01T08:00:00.000Z",
+   "modified_at": "2026-03-02T08:00:00.000Z",
+   "due_on": "2026-04-10",
+   "due_at": null,
+   "start_on": null,
+   "assignee": null,
+   "followers": [],
+   "tags": [],
+   "notes": "",
+   "parent": null,
+   "projects": [
+    {
+     "gid": "p9",
+     "name": "Types",
+     "resource_type": "project"
+    }
+   ],
+   "memberships": [
+    {
+     "project": {
+      "gid": "p9",
+      "name": "Types",
+      "resource_type": "project"
+     },
+     "section": {
+      "gid": "s9",
+      "name": "Plan"
+     }
+    }
+   ],
+   "custom_fields": [],
+   "subtasks": [],
+   "dependencies": []
+  },
+  {
+   "gid": "a1",
+   "name": "Sign off copy",
+   "resource_type": "task",
+   "resource_subtype": "approval",
+   "completed": false,
+   "completed_at": null,
+   "created_at": "2026-03-01T08:00:00.000Z",
+   "modified_at": "2026-03-02T08:00:00.000Z",
+   "due_on": null,
+   "due_at": null,
+   "start_on": null,
+   "assignee": null,
+   "followers": [],
+   "tags": [],
+   "notes": "",
+   "parent": null,
+   "projects": [
+    {
+     "gid": "p9",
+     "name": "Types",
+     "resource_type": "project"
+    }
+   ],
+   "memberships": [
+    {
+     "project": {
+      "gid": "p9",
+      "name": "Types",
+      "resource_type": "project"
+     },
+     "section": {
+      "gid": "s9",
+      "name": "Plan"
+     }
+    }
+   ],
+   "custom_fields": [],
+   "subtasks": [],
+   "dependencies": [],
+   "approval_status": "pending"
+  },
+  {
+   "gid": "a2",
+   "name": "Sign off budget",
+   "resource_type": "task",
+   "resource_subtype": "approval",
+   "completed": true,
+   "completed_at": "2026-04-02T09:00:00.000Z",
+   "created_at": "2026-03-01T08:00:00.000Z",
+   "modified_at": "2026-03-02T08:00:00.000Z",
+   "due_on": null,
+   "due_at": null,
+   "start_on": null,
+   "assignee": null,
+   "followers": [],
+   "tags": [],
+   "notes": "",
+   "parent": null,
+   "projects": [
+    {
+     "gid": "p9",
+     "name": "Types",
+     "resource_type": "project"
+    }
+   ],
+   "memberships": [
+    {
+     "project": {
+      "gid": "p9",
+      "name": "Types",
+      "resource_type": "project"
+     },
+     "section": {
+      "gid": "s9",
+      "name": "Plan"
+     }
+    }
+   ],
+   "custom_fields": [],
+   "subtasks": [],
+   "dependencies": [],
+   "approval_status": "approved"
+  },
+  {
+   "gid": "d1",
+   "name": "Plain",
+   "resource_type": "task",
+   "resource_subtype": "default_task",
+   "completed": false,
+   "completed_at": null,
+   "created_at": "2026-03-01T08:00:00.000Z",
+   "modified_at": "2026-03-02T08:00:00.000Z",
+   "due_on": null,
+   "due_at": null,
+   "start_on": null,
+   "assignee": null,
+   "followers": [],
+   "tags": [],
+   "notes": "",
+   "parent": null,
+   "projects": [
+    {
+     "gid": "p9",
+     "name": "Types",
+     "resource_type": "project"
+    }
+   ],
+   "memberships": [
+    {
+     "project": {
+      "gid": "p9",
+      "name": "Types",
+      "resource_type": "project"
+     },
+     "section": {
+      "gid": "s9",
+      "name": "Plan"
+     }
+    }
+   ],
+   "custom_fields": [],
+   "subtasks": [],
+   "dependencies": []
+  }
+ ]
+}

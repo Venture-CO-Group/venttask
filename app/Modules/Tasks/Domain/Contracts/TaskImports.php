@@ -19,7 +19,7 @@ interface TaskImports
      *
      * @param  array{id: string|null, project_id: string, section_id: string|null, parent_id: string|null, title: string,
      *     notes: string, assignee_sub: string|null, start_on: string|null, due_on: string|null, due_at: string|null,
-     *     completed_at: string|null, created_at: string|null, source: string}  $task
+     *     completed_at: string|null, created_at: string|null, source: string, type?: string, approval_status?: string|null}  $task
      * @return array{id: string, changed: bool, version: int}
      */
     public function write(WorkspaceContext $context, array $task): array;

@@ -19,8 +19,9 @@ final class Inbox
     public const FILTERS = ['all', 'mentions', 'assigned', 'comments', 'due', 'archived'];
 
     private const KINDS = [
-        'mentions' => ['mentioned'], 'assigned' => ['assigned'], 'comments' => ['commented', 'mentioned'],
-        'due' => ['due_today', 'due_tomorrow', 'overdue', 'due_changed'],
+        'mentions' => ['mentioned'], 'comments' => ['commented', 'mentioned'],
+        'due' => ['due_today', 'due_tomorrow', 'overdue', 'due_changed', 'reminder'],
+        'assigned' => ['assigned', 'approval_approved', 'approval_changes_requested', 'approval_rejected'],
     ];
 
     public function __construct(

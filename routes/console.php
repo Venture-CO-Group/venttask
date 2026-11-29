@@ -28,6 +28,8 @@ Schedule::command('notifications:send')->everyMinute()->withoutOverlapping()->on
 Schedule::command('notifications:send --digests')->hourly()->withoutOverlapping()->onOneServer();
 // spec 10: due tomorrow / today / overdue, for assignees.
 Schedule::command('notifications:due')->hourly()->withoutOverlapping()->onOneServer(); // each assignee's own morning
+// spec 23.2 T8: task reminders (and the automatic ones before the due date) every minute.
+Schedule::command('notifications:reminders')->everyMinute()->withoutOverlapping()->onOneServer();
 // Files that could not be scanned (ventSec unreachable) are tried again (spec 9).
 Schedule::command('files:rescan')->hourly()->onOneServer();
 // A deleted comment keeps its place, not its words: 30 days (spec 15.2).

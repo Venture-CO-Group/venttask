@@ -45,6 +45,10 @@ final class ViewPreferencesRequest extends FormRequest
             'collapsed' => ['sometimes', 'array', 'max:50'],
             'collapsed.*' => ['string', $ulid],
             'board_scroll' => ['sometimes', 'integer', 'min:0', 'max:100000'],
+            // M6.2 T7: show covers on board cards. The card-appearance panel (M6.3 N2) owns this key
+            // and adds its other switches beside it.
+            'card' => ['sometimes', 'array:cover'],
+            'card.cover' => ['sometimes', 'boolean'],
         ];
     }
 }

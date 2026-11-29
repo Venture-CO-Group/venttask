@@ -139,6 +139,8 @@ beforeEach(function () {
         app(SaveSidebar::class)->favorite(app(WorkspaceContext::class), $project->id);
         app(SaveSidebar::class)->preferences(app(WorkspaceContext::class), ['collapsed' => [$folder->id]]);
         app(RecordRecentItem::class)->handle(app(WorkspaceContext::class), 'project', $project->id);
+        // M6.2: a personal reminder.
+        DB::table('task_reminders')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'task_id' => $task, 'sub' => $this->other, 'remind_at' => now()->addDay(), 'state' => 'pending', 'auto' => false, 'created_at' => now(), 'updated_at' => now()]);
         app(UpdateTask::class)->handle(app(WorkspaceContext::class), (string) $task, (int) DB::table('tasks')->where('id', $task)->value('version'), ['title' => 'Renamed']);
     });
 });

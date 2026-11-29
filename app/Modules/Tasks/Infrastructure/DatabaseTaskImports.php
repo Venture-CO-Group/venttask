@@ -43,7 +43,13 @@ final class DatabaseTaskImports implements TaskImports
             'due_at' => $dueAt,
             'completed_at' => $task['completed_at'],
             'completed_by' => $task['completed_at'] === null ? null : $context->sub,
+            'type' => $type = in_array($task['type'] ?? 'task', ['task', 'milestone', 'approval'], true) ? (string) ($task['type'] ?? 'task') : 'task',
+            'approval_status' => $type === 'approval' ? ($task['approval_status'] ?? 'pending') : null,
         ];
+        // T4: a backwards range from a source (a CSV) keeps the due date and drops the start.
+        if ($values['start_on'] !== null && $values['due_on'] !== null && $values['start_on'] > $values['due_on']) {
+            $values['start_on'] = null;
+        }
 
         if ($task['id'] !== null) {
             $current = $this->db->table('tasks')->where('id', $task['id'])->first();

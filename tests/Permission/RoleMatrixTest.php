@@ -147,6 +147,14 @@ $projectMatrix = [
     'file.attach' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
     'task.label' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'field.define' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    // M6.2: the approval's assignee decides (like completing their own task); nobody decides for them.
+    'approval.decide_own' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    'approval.decide_other' => ['admin' => false, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    'task.convert' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'task.duplicate' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'task.follow_up' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    // Reminders are personal: anyone who sees the task keeps their own.
+    'reminder.manage' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
 ];
 
 foreach ($projectRoles as $projectRole) {
@@ -161,6 +169,8 @@ foreach ($projectRoles as $projectRole) {
             Api::addToProject($ws, $t['owner'], $project['id'], $t['member'], $projectRole);
             $mine = $this->postJson(Api::url($ws, 'tasks'), ['title' => 'Mine', 'project_id' => $project['id'], 'section_id' => $sections[0]['id'], 'assignee_sub' => $t['member']], Api::key())->json('data');
             $other = $this->postJson(Api::url($ws, 'tasks'), ['title' => 'Other', 'project_id' => $project['id'], 'section_id' => $sections[0]['id']], Api::key())->json('data');
+            $askMe = $this->postJson(Api::url($ws, 'tasks'), ['title' => 'Approve', 'type' => 'approval', 'project_id' => $project['id'], 'assignee_sub' => $t['member']], Api::key())->json('data');
+            $askOther = $this->postJson(Api::url($ws, 'tasks'), ['title' => 'Approve', 'type' => 'approval', 'project_id' => $project['id'], 'assignee_sub' => $t['member2']], Api::key())->json('data');
 
             $this->actingAs(Api::user($t['member']));
             $response = match ($action) {
@@ -175,6 +185,12 @@ foreach ($projectRoles as $projectRole) {
                 'comment.post' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/comments"), ['body' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Hi']]]]]], Api::key()),
                 'task.label' => $this->putJson(Api::url($ws, "tasks/{$other['id']}/labels"), ['label_ids' => []]),
                 'field.define' => $this->postJson(Api::url($ws, "projects/{$project['id']}/fields"), ['name' => 'F', 'type' => 'text'], Api::key()),
+                'approval.decide_own' => $this->postJson(Api::url($ws, "tasks/{$askMe['id']}/approval"), ['decision' => 'approved'], Api::ifMatch(1)),
+                'approval.decide_other' => $this->postJson(Api::url($ws, "tasks/{$askOther['id']}/approval"), ['decision' => 'approved'], Api::ifMatch(1)),
+                'task.convert' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/convert"), ['to' => 'milestone'], Api::ifMatch(1)),
+                'task.duplicate' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/duplicate"), ['title' => 'Copy'], Api::key()),
+                'task.follow_up' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/follow-up"), ['title' => 'Next'], Api::key()),
+                'reminder.manage' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/reminders"), ['remind_at' => now()->addDay()->toIso8601ZuluString()], Api::key()),
                 'file.attach' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/files"), ['name' => 'a.txt', 'mime' => 'text/plain', 'bytes' => 3], Api::key()),
             };
 

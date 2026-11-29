@@ -40,7 +40,16 @@ final readonly class ImportedTask
         public bool $milestone = false,
         public array $comments = [],
         public array $attachments = [],
+        /** M6.2: an Asana approval, with its status (pending | approved | changes_requested | rejected). */
+        public bool $approval = false,
+        public ?string $approvalStatus = null,
     ) {}
+
+    /** What the task becomes here (spec 23.2): a milestone only when the run keeps milestones. */
+    public function type(bool $keepMilestones): string
+    {
+        return $this->approval ? 'approval' : ($this->milestone && $keepMilestones ? 'milestone' : 'task');
+    }
 
     public function completed(): bool
     {

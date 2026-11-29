@@ -7,12 +7,13 @@ use App\Modules\Tasks\Http\Controllers\FollowController;
 use App\Modules\Tasks\Http\Controllers\InternalTodayController;
 use App\Modules\Tasks\Http\Controllers\MyDayController;
 use App\Modules\Tasks\Http\Controllers\TaskController;
+use App\Modules\Tasks\Http\Controllers\TaskLevelController;
 use App\Modules\Tasks\Http\Controllers\TrashController;
 use Illuminate\Support\Facades\Route;
 
 // /api/v1/w/{slug}: workspace-scoped (every route is walked by the 404 test, TenantIsolationTest).
 Route::prefix('/api/v1/w/{slug}')
-    ->where(['slug' => '[a-z0-9-]{1,64}', 'project' => '[0-9A-HJKMNP-TV-Z]{26}', 'task' => '[0-9A-HJKMNP-TV-Z]{26}'])
+    ->where(['slug' => '[a-z0-9-]{1,64}', 'project' => '[0-9A-HJKMNP-TV-Z]{26}', 'task' => '[0-9A-HJKMNP-TV-Z]{26}', 'reminder' => '[0-9A-HJKMNP-TV-Z]{26}'])
     ->middleware(['web', 'auth', 'throttle:600,1,api', 'workspace.scoped'])
     ->group(function (): void {
         Route::get('/projects/{project}/tasks', BoardController::class)->name('projects.board');
@@ -36,6 +37,16 @@ Route::prefix('/api/v1/w/{slug}')
         Route::delete('/tasks/{task}/follow', FollowController::class)->name('tasks.unfollow');
         Route::post('/tasks/{task}/projects', [TaskController::class, 'addProject'])->middleware('idempotent')->name('tasks.projects.store');
         Route::delete('/tasks/{task}/projects/{project}', [TaskController::class, 'removeProject'])->name('tasks.projects.destroy');
+
+        // M6.2 part A (spec 23.2): convert, approval decision, duplicate, follow-up, personal reminders.
+        Route::post('/tasks/{task}/convert', [TaskLevelController::class, 'convert'])->name('tasks.convert');
+        Route::post('/tasks/{task}/approval', [TaskLevelController::class, 'approval'])->name('tasks.approval');
+        Route::post('/tasks/{task}/duplicate', [TaskLevelController::class, 'duplicate'])->middleware('idempotent')->name('tasks.duplicate');
+        Route::post('/tasks/{task}/follow-up', [TaskLevelController::class, 'followUp'])->middleware('idempotent')->name('tasks.follow-up');
+        Route::get('/tasks/{task}/reminders', [TaskLevelController::class, 'reminders'])->name('tasks.reminders');
+        Route::post('/tasks/{task}/reminders', [TaskLevelController::class, 'remind'])->middleware('idempotent')->name('tasks.reminders.store');
+        Route::patch('/tasks/{task}/reminders/{reminder}', [TaskLevelController::class, 'updateReminder'])->name('tasks.reminders.update');
+        Route::delete('/tasks/{task}/reminders/{reminder}', [TaskLevelController::class, 'deleteReminder'])->name('tasks.reminders.destroy');
 
         Route::post('/quick-add/parse', [MyDayController::class, 'parse'])->name('tasks.quick-add.parse');
         Route::post('/quick-add', [MyDayController::class, 'quickAdd'])->middleware('idempotent')->name('tasks.quick-add');

@@ -31,6 +31,7 @@ final class BoardController
                 'comments' => (int) $t->getAttribute('comment_count'),
                 'files' => (int) $t->getAttribute('file_count'),
                 'blocked' => isset($waiting[(string) $t->id]), // waits on an unfinished task (spec 8.1)
+                'cover' => $t->getAttribute('board_cover'), // T7: a clean thumbnail, or null
             ], $result['tasks']),
             'next_cursor' => $result['next_cursor'],
         ]);

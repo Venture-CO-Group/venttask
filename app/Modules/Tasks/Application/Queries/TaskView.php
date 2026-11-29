@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tasks\Application\Queries;
 
 use App\Modules\Collaboration\Application\Queries\CommentCounts;
+use App\Modules\Files\Application\Queries\CoverImages;
 use App\Modules\Files\Application\Queries\FileCounts;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Projects\Application\Queries\ProjectNames;
@@ -23,6 +24,8 @@ final class TaskView
         private readonly CommentCounts $comments,
         private readonly FileCounts $files,
         private readonly BlockedTasks $blocked,
+        private readonly TaskAccess $tasks,
+        private readonly CoverImages $covers,
     ) {}
 
     /**
@@ -62,10 +65,33 @@ final class TaskView
             'blocked' => isset($this->blocked->among([$task->id])[$task->id]),
             'following' => $this->db->table('task_followers')->where('task_id', $task->id)->where('sub', $context->sub)->exists(),
             'projects' => $projects,
+            // T1: the task this one follows up — its title only for whoever may see it (rule 2).
+            'follow_up' => $task->follow_up_of === null ? null : $this->followUp($context, $task->follow_up_of),
+            // T8: my own reminders on it; nobody else's are ever shown.
+            'reminders' => $this->reminders($context, $task->id),
+            'cover' => $task->cover_file_id === null ? null : ($this->covers->forTasks([$task->id => $task->cover_file_id])[$task->id] ?? null),
             // Allowlisted Tiptap JSON (RichText); the client renders it node by node, never as HTML.
             'description' => $task->description,
             'role' => $role?->value,
         ];
+    }
+
+    /** @return array{id: string|null, title: string|null} */
+    private function followUp(WorkspaceContext $context, string $id): array
+    {
+        $task = Task::query()->withTrashed()->find($id);
+        if ($task === null || $task->deleted_at !== null || $this->tasks->roleFor($context, $task) === null) {
+            return ['id' => null, 'title' => null]; // "a restricted task": neither its title nor that it exists
+        }
+
+        return ['id' => $task->id, 'title' => $task->title];
+    }
+
+    /** @return list<array{id: string, remind_at: string, state: string, auto: bool}> */
+    private function reminders(WorkspaceContext $context, string $taskId): array
+    {
+        return array_map(fn (object $r): array => TaskReminderView::of($r), $this->db->table('task_reminders')->where('task_id', $taskId)->where('sub', $context->sub)
+            ->where('state', 'pending')->orderBy('remind_at')->limit(20)->get()->all());
     }
 
     /** @return array<string, mixed> */
@@ -75,6 +101,10 @@ final class TaskView
             'id' => $task->id,
             'parent_id' => $task->parent_id,
             'title' => $task->title,
+            'type' => $task->type ?? 'task',
+            'approval_status' => $task->approval_status,
+            'follow_up_of' => $task->follow_up_of,
+            'cover_file_id' => $task->cover_file_id,
             'assignee_sub' => $task->assignee_sub,
             'priority' => $task->priority,
             'start_on' => $task->start_on?->format('Y-m-d'),

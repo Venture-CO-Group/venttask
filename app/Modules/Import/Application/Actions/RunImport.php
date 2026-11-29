@@ -43,8 +43,6 @@ final class RunImport
 {
     private const CHUNK = 250;
 
-    public const MILESTONE_LABEL = 'Milestone';
-
     /** @var array<string, string|null> "source|type|external id" → entity id, read once per file (no query per task) */
     private array $refs = [];
 
@@ -172,9 +170,6 @@ final class RunImport
             [$sections, $newSections] = $this->projects->sections($context, $projectId, $project->sections);
             $this->items($context, $runId, 'section', $newSections);
             $tagNames = array_values(array_unique(array_merge(...array_map(fn (ImportedTask $t): array => $t->tags, $tasks ?: [new ImportedTask('', '')]))));
-            if (($options['milestones'] ?? true) && array_filter($tasks, fn (ImportedTask $t): bool => $t->milestone) !== []) {
-                $tagNames[] = self::MILESTONE_LABEL;
-            }
             [$labels, $newLabels] = $this->fields->labels($context, $tagNames);
             $this->items($context, $runId, 'label', $newLabels);
             $fields = [];
@@ -276,6 +271,9 @@ final class RunImport
             'completed_at' => $task->completedAt === null ? null : ($keepDates ? $task->completedAt : (new DateTimeImmutable)->format(DATE_ATOM)),
             'created_at' => $keepDates ? $task->createdAt : null,
             'source' => $source,
+            // M6.2: Asana milestones and approvals keep their type (and an approval its status); a re-run updates them.
+            'type' => $task->type((bool) ($options['milestones'] ?? true)),
+            'approval_status' => $task->approval ? ($task->approvalStatus ?? 'pending') : null,
         ]);
         $id = $written['id'];
         $ids[$task->externalId] = $id;
@@ -312,9 +310,6 @@ final class RunImport
             $this->followers->add($context, $id, $followers);
         }
         $labels = array_values(array_filter(array_map(fn (string $tag): ?string => $setup['labels'][mb_strtolower(trim($tag))] ?? null, $task->tags)));
-        if ($task->milestone && ($options['milestones'] ?? true)) {
-            $labels[] = $setup['labels'][mb_strtolower(self::MILESTONE_LABEL)] ?? null;
-        }
         $this->fields->tag($context, $id, array_values(array_filter($labels)));
         foreach ($setup['fields'] as $key => $field) {
             if (array_key_exists($key, $task->fields)) {

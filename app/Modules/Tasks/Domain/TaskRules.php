@@ -45,6 +45,46 @@ final class TaskRules extends HttpException implements HasErrorCode
         return new self('The section belongs to another project.', 'section_outside_project');
     }
 
+    public static function startAfterDue(): self
+    {
+        return new self('The start date is after the due date.', 'start_after_due');
+    }
+
+    public static function notAnApproval(): self
+    {
+        return new self('Only an approval takes a decision.', 'not_an_approval');
+    }
+
+    public static function parentNotShared(): self
+    {
+        return new self('The new parent is not in this task\'s projects.', 'parent_not_shared');
+    }
+
+    public static function parentInSubtree(): self
+    {
+        return new self('A task cannot go under itself or one of its subtasks.', 'parent_in_subtree');
+    }
+
+    public static function coverNotAllowed(): self
+    {
+        return new self('Only a clean image attached to this task can be its cover.', 'cover_not_allowed');
+    }
+
+    public static function copyTooLarge(): self
+    {
+        return new self('This task has too many subtasks to copy at once.', 'copy_too_large');
+    }
+
+    public static function reminderInPast(): self
+    {
+        return new self('A reminder needs a moment in the future.', 'reminder_in_past');
+    }
+
+    public static function tooManyReminders(): self
+    {
+        return new self('This task already has as many reminders as it may.', 'too_many_reminders');
+    }
+
     public function errorCode(): string
     {
         return $this->errorCode;

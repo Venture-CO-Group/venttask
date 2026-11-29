@@ -124,6 +124,10 @@ final class AsanaJsonImporter implements Importer
                 blockedBy: array_values(array_filter(array_map(fn ($d): ?string => is_array($d) && is_string($d['gid'] ?? null) ? $d['gid'] : null, (array) ($t['dependencies'] ?? [])))),
                 otherProjects: $otherProjects,
                 milestone: ($t['resource_subtype'] ?? null) === 'milestone',
+                approval: ($t['resource_subtype'] ?? null) === 'approval',
+                approvalStatus: ($t['resource_subtype'] ?? null) === 'approval'
+                    ? (in_array($t['approval_status'] ?? null, ['pending', 'approved', 'changes_requested', 'rejected'], true) ? (string) $t['approval_status'] : 'pending')
+                    : null,
                 // Only in a snapshot taken through the API (M4.3): the export files carry neither.
                 comments: array_values(array_filter(array_map(fn ($c): ?ImportedComment => is_array($c) && is_string($c['gid'] ?? null) ? new ImportedComment(
                     $c['gid'], $person($c['created_by'] ?? null), (string) ($c['created_by']['name'] ?? 'Asana'), (string) ($c['text'] ?? ''), FieldInference::instant(is_string($c['created_at'] ?? null) ? $c['created_at'] : null),

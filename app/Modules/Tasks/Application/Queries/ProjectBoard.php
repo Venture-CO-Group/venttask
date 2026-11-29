@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tasks\Application\Queries;
 
 use App\Modules\Collaboration\Application\Queries\CommentCounts;
+use App\Modules\Files\Application\Queries\CoverImages;
 use App\Modules\Files\Application\Queries\FileCounts;
 use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
@@ -27,6 +28,7 @@ final class ProjectBoard
         private readonly ProjectSections $sections,
         private readonly CommentCounts $comments,
         private readonly FileCounts $files,
+        private readonly CoverImages $covers,
     ) {}
 
     /** @return array{role: ProjectRole, sections: list<array{id: string, name: string, position: string, is_done_column: bool, wip_limit: int|null}>, tasks: list<Task>, next_cursor: string|null} */
@@ -71,6 +73,8 @@ final class ProjectBoard
         $ids = array_map(fn (object $p): string => (string) $p->task_id, $page);
         $comments = $this->comments->forTasks($ids);
         $files = $this->files->forTasks($ids);
+        // T7: covers in one query; only those a clean thumbnail exists for.
+        $covers = $this->covers->forTasks(array_filter($byId->map(fn (Task $t): ?string => $t->cover_file_id)->all(), fn (?string $f): bool => $f !== null));
         $tasks = [];
         foreach ($page as $placement) {
             $task = $byId->get((string) $placement->task_id);
@@ -79,6 +83,7 @@ final class ProjectBoard
                 $task->setAttribute('board_position', $placement->position);
                 $task->setAttribute('comment_count', $comments[(string) $placement->task_id] ?? 0);
                 $task->setAttribute('file_count', $files[(string) $placement->task_id] ?? 0);
+                $task->setAttribute('board_cover', $covers[(string) $placement->task_id] ?? null);
                 $tasks[] = $task;
             }
         }

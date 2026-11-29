@@ -209,3 +209,41 @@ describe('QuickAddParser — M1.4', function () use ($cases) {
         ]);
     });
 });
+
+/*
+ * M6.2 T4 (Figma 138:18615 dev note 2): a date range in five languages — the due token carries its
+ * start (range_start; `start` is the token's character offset). "Today" is Thursday 2026-11-26, so March is next year's.
+ */
+describe('QuickAddParser ranges — M6.2', function () {
+    it('parses a range into a start and a due date', function (string $locale, string $input, string $title, ?string $start, ?string $due) {
+        $result = quickAdd($input, $locale);
+        $token = collect($result->tokens)->firstWhere('type', 'due');
+        expect($result->title)->toBe($title)
+            ->and($token['value'] ?? null)->toBe($due)
+            ->and($token['range_start'] ?? null)->toBe($start);
+    })->with([
+        ['en', 'Offsite Mar 3-7', 'Offsite', '2027-03-03', '2027-03-07'],
+        ['en', 'Offsite Mar 3–7', 'Offsite', '2027-03-03', '2027-03-07'],
+        ['en', 'Offsite 3-7 March', 'Offsite', '2027-03-03', '2027-03-07'],
+        ['en', 'Offsite dec 1 - 5', 'Offsite', '2026-12-01', '2026-12-05'],
+        ['en', 'Offsite Mar 7-3', 'Offsite Mar 7-3', null, null],
+        ['en', 'Offsite Feb 27-31', 'Offsite Feb 27-31', null, null],
+        ['hu', 'Kiállítás márc 3–7', 'Kiállítás', '2027-03-03', '2027-03-07'],
+        ['hu', 'Kiállítás márc. 3–7.', 'Kiállítás', '2027-03-03', '2027-03-07'],
+        ['hu', 'Kiállítás március 3-7-ig', 'Kiállítás', '2027-03-03', '2027-03-07'],
+        ['hu', 'Kiállítás dec. 1–5.', 'Kiállítás', '2026-12-01', '2026-12-05'],
+        ['de', 'Messe 3.–7. März', 'Messe', '2027-03-03', '2027-03-07'],
+        ['de', 'Messe 3.-7. März', 'Messe', '2027-03-03', '2027-03-07'],
+        ['de', 'Messe vom 1.–5. Dez.', 'Messe vom', '2026-12-01', '2026-12-05'],
+        ['ru', 'Выставка 3–7 марта', 'Выставка', '2027-03-03', '2027-03-07'],
+        ['ru', 'Выставка 1-5 декабря', 'Выставка', '2026-12-01', '2026-12-05'],
+        ['es', 'Feria 3–7 mar', 'Feria', '2027-03-03', '2027-03-07'],
+        ['es', 'Feria 3-7 de marzo', 'Feria', '2027-03-03', '2027-03-07'],
+        ['es', 'Feria 1–5 dic', 'Feria', '2026-12-01', '2026-12-05'],
+    ]);
+
+    it('keeps a single date without a start', function () {
+        $token = collect(quickAdd('Renew domain dec 3', 'en')->tokens)->firstWhere('type', 'due');
+        expect($token['value'])->toBe('2026-12-03')->and($token)->not->toHaveKey('range_start');
+    });
+});

@@ -9,9 +9,11 @@ use App\Modules\Platform\Domain\Forbidden;
 use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Projects\Application\Queries\ProjectSections;
+use App\Modules\Tasks\Application\Queries\TaskDates;
 use App\Modules\Tasks\Domain\Models\ProjectTask;
 use App\Modules\Tasks\Domain\Models\Task;
 use App\Modules\Tasks\Domain\TaskRules;
+use App\Modules\Tasks\Domain\TaskType;
 use App\Modules\Tenancy\Application\Queries\MembershipRole;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Support\Str;
@@ -27,6 +29,7 @@ final class CreateTask
         private readonly ProjectAccess $projects,
         private readonly MembershipRole $members,
         private readonly ProjectSections $sections,
+        private readonly TaskDates $dates,
     ) {}
 
     /** @param  array<string, mixed>  $data  validated StoreTaskRequest */
@@ -61,6 +64,7 @@ final class CreateTask
                 }
                 $sectionId = $this->sectionIn($context, (string) $projectId, $data['section_id'] ?? null);
             }
+            $this->dates->check($context->sub, $data['start_on'] ?? null, $data['due_on'] ?? null, $data['due_at'] ?? null);
             // After the permission checks: membership of an account is not probed by the refused.
             $this->checkAssignee($context, $data['assignee_sub'] ?? null, $projectId !== null ? [(string) $projectId] : $this->projectsOfRoot($rootId));
 
@@ -70,6 +74,9 @@ final class CreateTask
                 'parent_id' => $parentId,
                 'root_id' => $rootId,
                 'title' => $data['title'],
+                'type' => $type = (string) ($data['type'] ?? 'task'),
+                'approval_status' => TaskType::initialStatus($type),
+                'follow_up_of' => $data['follow_up_of'] ?? null,
                 'assignee_sub' => $data['assignee_sub'] ?? null,
                 'priority' => $data['priority'] ?? 'none',
                 'start_on' => $data['start_on'] ?? null,
@@ -93,7 +100,7 @@ final class CreateTask
                 ]);
             }
 
-            $this->writes->record($context, 'created', $task->id, null, ['title' => $task->title, 'project_id' => $projectId, 'parent_id' => $parentId, 'assignee_sub' => $task->assignee_sub]);
+            $this->writes->record($context, 'created', $task->id, null, ['title' => $task->title, 'project_id' => $projectId, 'parent_id' => $parentId, 'assignee_sub' => $task->assignee_sub, ...($type !== 'task' ? ['type' => $type] : [])]);
 
             return $task->refresh();
         });

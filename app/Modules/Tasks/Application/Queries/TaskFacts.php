@@ -14,10 +14,10 @@ final class TaskFacts
 {
     public function __construct(private readonly ConnectionInterface $db) {}
 
-    /** @return array{title: string, assignee_sub: string|null, project_ids: list<string>, completed: bool, due_on: string|null, due_at: string|null, deleted: bool}|null */
+    /** @return array{title: string, assignee_sub: string|null, project_ids: list<string>, completed: bool, due_on: string|null, due_at: string|null, deleted: bool, created_by: string}|null */
     public function of(string $taskId): ?array
     {
-        $task = $this->db->table('tasks')->where('id', $taskId)->first(['id', 'root_id', 'title', 'assignee_sub', 'completed_at', 'due_on', 'due_at', 'deleted_at']);
+        $task = $this->db->table('tasks')->where('id', $taskId)->first(['id', 'root_id', 'title', 'assignee_sub', 'completed_at', 'due_on', 'due_at', 'deleted_at', 'created_by']);
         if ($task === null) {
             return null;
         }
@@ -30,6 +30,7 @@ final class TaskFacts
             'due_on' => $task->due_on === null ? null : substr((string) $task->due_on, 0, 10),
             'due_at' => $task->due_at === null ? null : (string) $task->due_at,
             'deleted' => $task->deleted_at !== null,
+            'created_by' => (string) $task->created_by,
         ];
     }
 

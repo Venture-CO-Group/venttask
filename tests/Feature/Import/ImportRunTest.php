@@ -107,13 +107,32 @@ describe('the run — M4.2', function () {
             ->and($task('t1')->description_text)->toBe("Write it.\nTwice.");
         expect(inWs($this, fn () => DB::table('task_followers')->where('task_id', $ids['t1'])->pluck('sub')->all()))->toContain($this->t['member'])
             ->and(inWs($this, fn () => DB::table('task_dependencies')->where('task_id', $ids['t4'])->pluck('blocker_id')->map(fn ($b) => trim((string) $b))->all()))->toBe([$ids['t1']])
-            ->and(inWs($this, fn () => DB::table('task_labels')->join('labels', 'labels.id', '=', 'task_labels.label_id')->where('task_id', $ids['t4'])->pluck('labels.name')->all()))->toBe(['Milestone'])
+            // M6.2: a milestone is a milestone now, no longer a "Milestone" label.
+            ->and(inWs($this, fn () => DB::table('task_labels')->where('task_id', $ids['t4'])->count()))->toBe(0)
+            ->and($task('t4')->type)->toBe('milestone')
             ->and(inWs($this, fn () => DB::table('task_labels')->join('labels', 'labels.id', '=', 'task_labels.label_id')->where('task_id', $ids['t1'])->pluck('labels.name')->sort()->values()->all()))->toBe(['copy', 'urgent']);
 
         $fields = inWs($this, fn () => DB::table('custom_fields')->where('project_id', $file['project_id'])->pluck('type', 'name')->all());
         expect($fields)->toBe(['Priority' => 'select', 'Estimate' => 'number', 'Channels' => 'multi_select', 'Launch day' => 'date', 'Reviewer' => 'person', 'Brief' => 'text']);
         $extras = $this->getJson(Api::url($this->ws, "tasks/{$ids['t1']}/extras"))->assertOk()->json('data.values');
         expect(count(array_filter($extras, fn ($v) => $v !== null && $v !== [])))->toBe(6);
+    });
+
+    it('maps Asana milestones and approvals with their status; a re-run updates the status, nothing twice (M6.2)', function () {
+        $file = startRun($this, runWith($this, 'tests/Fixtures/import/asana-types.json'))['report']['files'][0];
+        $ids = inWs($this, fn () => DB::table('external_refs')->where('entity_type', 'task')->pluck('entity_id', 'external_id')->map(fn ($id) => trim((string) $id))->all());
+        $row = fn (string $ext) => inWs($this, fn () => DB::table('tasks')->where('id', $ids[$ext])->first(['type', 'approval_status', 'completed_at']));
+        expect([$file['created'], $row('m1')->type, $row('a1')->type, $row('a1')->approval_status, $row('a2')->approval_status, $row('d1')->type])
+            ->toBe([4, 'milestone', 'approval', 'pending', 'approved', 'task'])
+            ->and($row('a2')->completed_at)->not->toBeNull();
+
+        $again = startRun($this, runWith($this, 'tests/Fixtures/import/asana-types-changed.json'))['report']['files'][0];
+        expect([$again['created'], $again['updated'], $again['unchanged']])->toBe([0, 1, 3])
+            ->and($row('a1')->approval_status)->toBe('changes_requested');
+
+        // Milestones not kept: a plain task.
+        $plain = startRun($this, runWith($this, 'tests/Fixtures/import/asana-types.json'), options: ['milestones' => false, 'targets' => []]);
+        expect($row('m1')->type)->toBe('task');
     });
 
     it('leaves completed tasks out when asked — a subtask goes with its parent', function () {

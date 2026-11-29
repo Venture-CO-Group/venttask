@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Log;
 
 final class HttpAsanaApi implements AsanaApi
 {
-    private const TASK_FIELDS = 'name,notes,completed,completed_at,created_at,modified_at,due_on,due_at,start_on,resource_subtype,'
+    private const TASK_FIELDS = 'name,notes,completed,completed_at,created_at,modified_at,due_on,due_at,start_on,resource_subtype,approval_status,'
         .'assignee.name,assignee.email,followers.name,followers.email,tags.name,parent.gid,projects.name,'
         .'memberships.project.gid,memberships.project.name,memberships.section.name,dependencies.gid,num_subtasks,'
         .'custom_fields.name,custom_fields.resource_subtype,custom_fields.enum_value.name,custom_fields.multi_enum_values.name,'

@@ -76,6 +76,7 @@ final class QuickAddTask
                 'section_id' => $projectId === null ? null : ($this->sections->ofProject($projectId)[0]['id'] ?? null),
                 'assignee_sub' => $parsed->value('assignee') ?? $context->sub,
                 'priority' => $parsed->value('priority') ?? 'none',
+                'start_on' => $parsed->rangeStart(), // M6.2 T4: "Mar 3–7"
                 'due_on' => $due,
             ]);
             if ($due === null) {

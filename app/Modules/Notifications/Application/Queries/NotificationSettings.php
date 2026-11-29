@@ -13,18 +13,19 @@ use Illuminate\Database\ConnectionInterface;
 final class NotificationSettings
 {
     /** Event groups as the settings list them; each notification kind belongs to one. */
-    public const GROUPS = ['assigned', 'mentioned', 'commented', 'followed', 'due', 'invited', 'files', 'import'];
+    public const GROUPS = ['assigned', 'mentioned', 'commented', 'followed', 'due', 'invited', 'files', 'import', 'approvals', 'reminders'];
 
     public const KIND_GROUP = [
         'assigned' => 'assigned', 'mentioned' => 'mentioned', 'commented' => 'commented',
         'completed' => 'followed', 'reopened' => 'followed', 'due_changed' => 'followed',
         'due_today' => 'due', 'due_tomorrow' => 'due', 'overdue' => 'due',
+        'approval_approved' => 'approvals', 'approval_changes_requested' => 'approvals', 'approval_rejected' => 'approvals', 'reminder' => 'reminders',
         'invited' => 'invited', 'file_infected' => 'files', 'import_finished' => 'import', 'import_failed' => 'import', 'export_ready' => 'import', 'export_failed' => 'import',
     ];
 
     public function __construct(private readonly ConnectionInterface $db) {}
 
-    /** @return array{events: array<string, array{app: bool, email: bool, digest: bool}>, digest: array{enabled: bool, time: string, days: list<int>}, quiet: array{enabled: bool, from: string, to: string}} */
+    /** @return array{events: array<string, array{app: bool, email: bool, digest: bool}>, digest: array{enabled: bool, time: string, days: list<int>}, quiet: array{enabled: bool, from: string, to: string}, reminders: array{day_before: bool, on_due: bool}} */
     public static function defaults(): array
     {
         $on = fn (bool $email, bool $digest = false): array => ['app' => true, 'email' => $email, 'digest' => $digest];
@@ -33,13 +34,17 @@ final class NotificationSettings
             'events' => [
                 'assigned' => $on(true), 'mentioned' => $on(true), 'commented' => $on(true), 'followed' => $on(false),
                 'due' => $on(false, true), 'invited' => $on(true), 'files' => $on(true), 'import' => $on(true),
+                // M6.2: a decision on my approval request; my own reminders (e-mail is opt-in).
+                'approvals' => $on(true), 'reminders' => $on(false),
             ],
+            // M6.2 T8 (Figma 138:19620): automatic reminders on tasks assigned to me, at 09:00 my time. Off unless chosen.
+            'reminders' => ['day_before' => false, 'on_due' => false],
             'digest' => ['enabled' => true, 'time' => '08:00', 'days' => [1, 2, 3, 4, 5]],
             'quiet' => ['enabled' => true, 'from' => '20:00', 'to' => '07:00'],
         ];
     }
 
-    /** @return array{events: array<string, array{app: bool, email: bool, digest: bool}>, digest: array{enabled: bool, time: string, days: list<int>}, quiet: array{enabled: bool, from: string, to: string}} */
+    /** @return array{events: array<string, array{app: bool, email: bool, digest: bool}>, digest: array{enabled: bool, time: string, days: list<int>}, quiet: array{enabled: bool, from: string, to: string}, reminders: array{day_before: bool, on_due: bool}} */
     public function of(string $sub): array
     {
         $saved = $this->db->table('notification_preferences')->where('sub', $sub)->value('settings');

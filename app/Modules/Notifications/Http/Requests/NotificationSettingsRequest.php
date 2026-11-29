@@ -23,6 +23,8 @@ final class NotificationSettingsRequest extends FormRequest
             'quiet.enabled' => ['sometimes', 'boolean'],
             'quiet.from' => $time,
             'quiet.to' => $time,
+            'reminders.day_before' => ['sometimes', 'boolean'],
+            'reminders.on_due' => ['sometimes', 'boolean'],
         ];
         foreach (NotificationSettings::GROUPS as $group) {
             foreach (['app', 'email', 'digest'] as $channel) {
@@ -50,6 +52,7 @@ final class NotificationSettingsRequest extends FormRequest
             'events' => $events,
             'digest' => array_intersect_key($valid['digest'] ?? [], array_flip(['enabled', 'time', 'days'])),
             'quiet' => array_intersect_key($valid['quiet'] ?? [], array_flip(['enabled', 'from', 'to'])),
+            'reminders' => array_map('boolval', array_intersect_key($valid['reminders'] ?? [], array_flip(['day_before', 'on_due']))),
         ]);
     }
 }
