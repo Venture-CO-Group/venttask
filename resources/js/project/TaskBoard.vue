@@ -636,4 +636,9 @@ defineExpose({ focusTask, scroller: board })
   clip-path: inset(50%);
   white-space: nowrap;
 }
+/* M6.1 (U4): compact density — tighter cards, 8 px gaps. */
+:root[data-density='compact'] .card {
+  gap: var(--vt-space-1);
+  padding: var(--vt-space-2);
+}
 </style>

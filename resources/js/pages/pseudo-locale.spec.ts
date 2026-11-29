@@ -30,7 +30,7 @@ const fixtures: Record<string, Record<string, unknown>> = {
   MyDay: { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
   'Workspace/Create': {},
   Inbox: { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
-  'Settings/Notifications': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
+  'Settings/Personal': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' }, tab: 'shortcuts' },
   'Settings/Members': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
   'Settings/Labels': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
   'Settings/Trash': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
@@ -38,7 +38,6 @@ const fixtures: Record<string, Record<string, unknown>> = {
   'Onboarding/Welcome': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
   'Errors/Status': { status: 500, reference: '01J' },
   'Auth/SignedOut': { cookieSettings: true },
-  'Settings/Account': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' }, ssoPrivacyUrl: 'https://sso.example/account/privacy' },
   'Project/Index': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
   'Import/Wizard': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' }, runId: null, asanaAvailable: true },
   'Invite/Accept': {

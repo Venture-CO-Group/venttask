@@ -144,6 +144,14 @@
     "rail": {
       "unread": "{label} · {count, plural, one {# ungelesen} other {# ungelesen}}",
       "project": "{name} · {count, plural, one {# offen} other {# offen}}"
+    },
+    "menu": {
+      "outOfOffice": "Abwesenheit festlegen",
+      "settings": "Profil und Einstellungen",
+      "language": "Sprache",
+      "theme": "Design",
+      "shortcuts": "Tastenkürzel",
+      "ssoAccount": "Venture-Konto (ventSSO)"
     }
   },
   "templates": {
@@ -670,7 +678,7 @@
       "ownTitle": "Nie über meine eigenen Aktionen benachrichtigen",
       "ownText": "Immer an.",
       "pushTitle": "Browser- und Mobil-Push",
-      "pushText": "Kommt in v1.1."
+      "pushText": "Noch nicht verfügbar."
     },
     "nav": {
       "label": "Einstellungen",
@@ -681,7 +689,8 @@
       "labels": "Labels",
       "trash": "Papierkorb",
       "importExport": "Import & Export",
-      "myData": "Meine Daten"
+      "myData": "Meine Daten",
+      "profile": "Profil und Einstellungen"
     },
     "account": {
       "title": "Meine Daten",
@@ -695,6 +704,119 @@
         "title": "Mein Konto löschen",
         "body": "Dein Venture-Konto löschst du in ventSSO. ventTask entfernt dann deinen Namen, deine Adresse und alles, was nur dir gehörte; was du in einem Workspace geschrieben hast, bleibt dort als „Gelöschter Benutzer“.",
         "action": "Datenschutz in ventSSO öffnen"
+      }
+    },
+    "modal": {
+      "tabs": {
+        "profile": "Profil",
+        "appearance": "Darstellung",
+        "notifications": "Benachrichtigungen",
+        "outOfOffice": "Abwesenheit",
+        "shortcuts": "Tastenkürzel",
+        "integrations": "Integrationen",
+        "myData": "Meine Daten"
+      },
+      "subtitle": {
+        "profile": "Wird in deinem Venture-Konto (ventSSO) gespeichert – alle Venture-Apps zeigen dasselbe.",
+        "appearance": "Sprache und Zeitzone gehören zu deinem Konto; den Rest speichert ventTask für dich.",
+        "notifications": "Wähle, wo dich welche Neuigkeit erreicht.",
+        "outOfOffice": "Dein Team sieht es an deinem Avatar und beim Zuweisen oder Erwähnen.",
+        "shortcuts": "Einzeltasten-Kürzel wirken nie, während du in einem Feld tippst.",
+        "integrations": "Persönliche Verbindungen. Workspace-weite stehen in den Workspace-Einstellungen.",
+        "myData": "Deine Daten in ventTask: jederzeit als Kopie. Dein Konto selbst liegt in ventSSO."
+      },
+      "title": "Einstellungen",
+      "close": "Einstellungen schließen",
+      "back": "Alle Einstellungen",
+      "ssoAccount": "Venture-Konto (ventSSO)"
+    },
+    "profile": {
+      "loadFailed": "Dein Profil konnte nicht geladen werden.",
+      "nameRequired": "Der vollständige Name darf nicht leer sein.",
+      "conflict": "Dein Profil wurde anderswo geändert – die neueste Version wird angezeigt.",
+      "ssoFailed": "ventSSO hat die Änderung nicht gespeichert. Versuche es erneut.",
+      "photo": "Foto",
+      "editInSso": "In ventSSO ändern",
+      "photoHint": "Dein Foto liegt in deinem Venture-Konto; alle Venture-Apps zeigen es.",
+      "fields": {
+        "name": "Vollständiger Name",
+        "display_name": "Anzeigename",
+        "job_title": "Position",
+        "department": "Abteilung oder Team",
+        "email": "E-Mail",
+        "bio": "Über mich"
+      },
+      "readOnly": "In ventSSO bearbeiten",
+      "displayNameHint": "Wird bei Aufgaben, Kommentaren und Erwähnungen angezeigt.",
+      "emailHint": "Änderbar in ventSSO.",
+      "savedSso": "In ventSSO gespeichert",
+      "saved": "Gespeichert",
+      "security": "Passwort, 2FA, Sitzungen →"
+    },
+    "appearance": {
+      "theme": {
+        "label": "Design",
+        "dark": "Dunkel",
+        "light": "Hell",
+        "system": "System"
+      },
+      "density": {
+        "label": "Dichte",
+        "comfortable": "Komfortabel",
+        "compact": "Kompakt",
+        "hint": "Kompakt zeigt mehr Zeilen: 32-px-Zeilen, kleinere Abstände."
+      },
+      "language": "Sprache",
+      "timezone": "Zeitzone",
+      "dateFormat": {
+        "label": "Datumsformat",
+        "auto": "Standard der Sprache ({example})"
+      },
+      "weekStart": {
+        "label": "Erster Tag der Woche",
+        "auto": "Standard der Sprache",
+        "monday": "Montag",
+        "sunday": "Sonntag"
+      },
+      "toast": {
+        "label": "Hinweise bleiben sichtbar für",
+        "seconds": "{count, plural, one {# Sekunde} other {# Sekunden}}",
+        "default": "{count, plural, one {# Sekunde (Standard)} other {# Sekunden (Standard)}}",
+        "hint": "Rückgängig-Hinweise bleiben immer mindestens 8 Sekunden."
+      },
+      "motion": {
+        "label": "Bewegung reduzieren",
+        "hint": "Folgt der Systemeinstellung, außer du schaltest es hier ein."
+      }
+    },
+    "ooo": {
+      "loadFailed": "Die Abwesenheit konnte nicht geladen werden.",
+      "toggle": "Ich bin abwesend",
+      "summary": "Von {from} bis {until} · zurück am {back}",
+      "from": "Von",
+      "until": "Bis",
+      "invalidDates": "Der letzte Tag darf nicht vor dem ersten liegen.",
+      "message": "Nachricht (optional)",
+      "messageHint": "Erscheint im Hinweis, den dein Team sieht.",
+      "delegate": "Wer dich vertritt (optional)",
+      "nobody": "Niemand",
+      "pauseDigest": "Zusammenfassungs-E-Mail pausieren",
+      "inboxOnly": "Neue Benachrichtigungen nur in den Posteingang (keine E-Mail)",
+      "preview": "Vorschau · wenn dir jemand etwas zuweist"
+    },
+    "integrations": {
+      "later": "Kommt mit einem späteren Update",
+      "calendar": {
+        "title": "Kalender-Feed (ICS)",
+        "body": "Deine Aufgaben mit Fälligkeit in Google, Apple oder Outlook Kalender – nur lesend."
+      },
+      "email": {
+        "title": "E-Mail zu Aufgabe",
+        "body": "Leite eine E-Mail an deine eigene Adresse weiter, und sie wird zur Aufgabe."
+      },
+      "google": {
+        "title": "Google-Konto",
+        "body": "Wird nur von der Google-Drive-Auswahl genutzt, wenn du Dateien mit Aufgaben verknüpfst."
       }
     }
   },
@@ -1599,5 +1721,38 @@
   },
   "legal": {
     "cookieSettings": "Cookie-Einstellungen"
+  },
+  "shortcuts": {
+    "group": {
+      "global": "Allgemein",
+      "navigation": "Gehe zu",
+      "list": "Listen und Boards",
+      "editor": "Texteditor"
+    },
+    "or": "oder",
+    "search": "Suchen und springen",
+    "quickAdd": "Neue Aufgabe",
+    "undo": "Letzte Änderung rückgängig",
+    "settings": "Profil und Einstellungen",
+    "sidebar": "Seitenleiste ein- oder ausklappen",
+    "contextMenu": "Menü der fokussierten Zeile öffnen",
+    "goMyDay": "Zu Mein Tag",
+    "goInbox": "Zum Posteingang",
+    "switchWorkspace": "Workspace wechseln",
+    "listMove": "Zwischen Aufgaben wechseln",
+    "listOpen": "Aufgabe öffnen",
+    "listComplete": "Erledigt oder offen markieren",
+    "listReorder": "Aufgabe nach oben oder unten",
+    "listSection": "Aufgabe in den vorherigen oder nächsten Abschnitt",
+    "editorLink": "Link einfügen",
+    "editorSend": "Kommentar senden"
+  },
+  "ooo": {
+    "until": "Abwesend bis {date}",
+    "warning": {
+      "covered": "{name} ist bis {date} abwesend – {delegate} vertritt.",
+      "plain": "{name} ist bis {date} abwesend"
+    },
+    "assignDelegate": "Stattdessen {name} zuweisen"
   }
 }

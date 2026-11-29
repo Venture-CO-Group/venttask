@@ -1,16 +1,20 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Link } from '@inertiajs/vue3'
+import { openSettings, type SettingsTab } from './modal'
 import { VtIcon, type VtIconName } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 import type { WorkspaceItem } from '@/shell'
 
-/** The settings' own menu (Figma 116:6744): workspace pages, then my account. Only what exists. */
+/**
+ * The settings' own menu (Figma 116:6744): workspace pages, then my account. Only what exists.
+ * M6.1: "My account" opens the settings modal (its tabs keep their own URLs).
+ */
 const props = defineProps<{ workspace: WorkspaceItem; active: string }>()
 const { t } = useI18n()
 const sections = computed(() => {
   const base = `/w/${props.workspace.slug}/settings`
-  const workspace: { key: string; icon: VtIconName; href: string }[] =
+  const workspace: { key: string; icon: VtIconName; href: string; tab?: SettingsTab }[] =
     props.workspace.role === 'guest'
       ? []
       : [
@@ -20,9 +24,10 @@ const sections = computed(() => {
           ...(props.workspace.role === 'owner' || props.workspace.role === 'admin' ? [{ key: 'importExport', icon: 'download' as VtIconName, href: `${base}/import-export` }] : []),
           { key: 'trash', icon: 'trash', href: `${base}/trash` },
         ]
-  const account: { key: string; icon: VtIconName; href: string }[] = [
-    { key: 'notifications', icon: 'bell', href: `${base}/notifications` },
-    { key: 'myData', icon: 'shield', href: `${base}/account` },
+  const account: { key: string; icon: VtIconName; href: string; tab?: SettingsTab }[] = [
+    { key: 'profile', icon: 'user', href: `${base}/profile`, tab: 'profile' },
+    { key: 'notifications', icon: 'bell', href: `${base}/notifications`, tab: 'notifications' },
+    { key: 'myData', icon: 'shield', href: `${base}/my-data`, tab: 'my-data' },
   ]
   return [
     { key: 'workspace', items: workspace },
@@ -37,7 +42,11 @@ const sections = computed(() => {
       <p class="sn__heading">{{ t(`settings.nav.${section.key}`) }}</p>
       <ul class="sn__list">
         <li v-for="item in section.items" :key="item.key">
-          <Link :href="item.href" class="sn__item" :aria-current="active === item.key ? 'page' : undefined">
+          <a v-if="item.tab" :href="item.href" class="sn__item" @click.prevent="openSettings(workspace.slug, item.tab)">
+            <VtIcon :name="item.icon" :size="16" />
+            <span>{{ t(`settings.nav.${item.key}`) }}</span>
+          </a>
+          <Link v-else :href="item.href" class="sn__item" :aria-current="active === item.key ? 'page' : undefined">
             <VtIcon :name="item.icon" :size="16" />
             <span>{{ t(`settings.nav.${item.key}`) }}</span>
           </Link>

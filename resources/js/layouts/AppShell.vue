@@ -1,13 +1,21 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Link, router, usePage } from '@inertiajs/vue3'
-import { VtAppIcon, VtAvatar, VtButton, VtDrawer, VtGlowLine, VtIcon, VtMenu, VtModal, VtToast, useToast, type VtMenuItem } from '@venture-co-group/ui'
-import { useI18n, PSEUDO_LOCALE } from '@/i18n'
+import { VtAppIcon, VtAvatar, VtButton, VtDrawer, VtGlowLine, VtIcon, VtModal, VtToast, useToast } from '@venture-co-group/ui'
+import { useI18n, PSEUDO_LOCALE, SUPPORTED_LOCALES, type Locale } from '@/i18n'
 import QuickAdd from '@/myday/QuickAdd.vue'
 import CommandPalette from '@/search/CommandPalette.vue'
 import { todayIn } from '@/project/dates'
 import type { TaskPayload } from '@/project/api'
-import { useHotkeys } from '@/composables/useHotkeys'
+import { useShortcuts } from '@/composables/useHotkeys'
+import { useContextMenu, type ContextMenuItem } from '@/composables/useContextMenu'
+import SettingsModal from '@/settings/SettingsModal.vue'
+import { forgetSettings, openSettings, settingsModal, type SettingsTab } from '@/settings/modal'
+import { appearance, applyAppearance, followSystemTheme, toastMs, type Appearance } from '@/settings/appearance'
+import { switchLanguage } from '@/settings/account'
+import { LANGUAGE_NAMES } from '@/settings/languages'
+import { awayBadge } from '@/settings/away'
+import { settingsApi, type Theme } from '@/settings/api'
 import { useMediaQuery } from '@/composables/useMediaQuery'
 import { useUndo } from '@/composables/useUndo'
 import WorkspaceList from '@/components/WorkspaceList.vue'
@@ -35,7 +43,8 @@ const props = defineProps<{
   /** A page with its own quick add field (My Day) focuses it on Q; elsewhere Q opens the modal. */
   quickAdd?: () => void
 }>()
-const { t, locale } = useI18n()
+const i18n = useI18n()
+const { t, locale } = i18n
 const page = usePage()
 const shell = computed(() => (page?.props?.shell ?? null) as ShellProps | null)
 const workspaces = computed(() => shell.value?.workspaces ?? [props.workspace])
@@ -135,19 +144,22 @@ const undo = useUndo()
 // Sends what was saved offline once the connection is back (once per page load) — this person's only.
 useQueueOf(shell.value?.user.sub ?? '')
 installOfflineSync(t)
-useHotkeys({
+// The one registry (useHotkeys SHORTCUTS) lists these; the settings tab and the ? sheet show it.
+useShortcuts({
   // H16: browsers keep ⌘⇧W (close window) for themselves — "g w" ("go to workspace") instead.
-  'g w': () => (switcherOpen.value = !switcherOpen.value),
+  switchWorkspace: () => (switcherOpen.value = !switcherOpen.value),
   // UI/UX 5.2: G then M — My Day; G then I — Inbox.
-  'g m': () => router.visit(`/w/${props.workspace.slug}`),
-  'g i': () => router.visit(`/w/${props.workspace.slug}/inbox`),
-  'mod+z': { handler: () => undo.undoLatest(), inInputs: false },
+  goMyDay: () => router.visit(`/w/${props.workspace.slug}`),
+  goInbox: () => router.visit(`/w/${props.workspace.slug}/inbox`),
+  undo: { handler: () => undo.undoLatest(), inInputs: false },
   // B12: [ collapses / expands the sidebar (not on phones: there is none).
-  '[': () => {
+  sidebar: () => {
     if (!isPhone.value) toggleSidebar()
   },
   // UI/UX 5.2: Q anywhere (never while typing — single keys never fire in a field).
-  q: () => (props.quickAdd ? props.quickAdd() : (quickOpen.value = true)),
+  quickAdd: () => (props.quickAdd ? props.quickAdd() : (quickOpen.value = true)),
+  // M6.1: ⌘, — Profile & settings.
+  settings: () => openSettings(props.workspace.slug, 'profile'),
 })
 
 const main = computed<NavItem[]>(() => [
@@ -163,7 +175,8 @@ const workspaceNav = computed<NavItem[]>(() =>
         { key: 'members', icon: 'users', href: `/w/${props.workspace.slug}/settings/members` },
         // Import is for owners and admins (spec 5.3); a member sees it unavailable, with the reason (B7).
         { key: 'import', icon: 'upload', href: props.workspace.role === 'owner' || props.workspace.role === 'admin' ? `/w/${props.workspace.slug}/import` : null },
-        { key: 'settings', icon: 'sliders', href: `/w/${props.workspace.slug}/settings/notifications` },
+        // M6.1: the workspace's settings; my own (notifications …) moved into the settings modal.
+        { key: 'settings', icon: 'sliders', href: `/w/${props.workspace.slug}/settings/labels` },
       ],
 )
 
@@ -183,11 +196,113 @@ const dotColor = (color: string | null) => `var(--vt-app-${color && APP_HUES.inc
 
 const initial = (name: string) => Array.from(name.trim())[0]?.toUpperCase() ?? '?'
 
-// B13: the avatar button next to search; M6.1 builds the full menu (Figma 129:12433) on it.
-const accountItems = computed<VtMenuItem[]>(() => [{ key: 'signOut', label: t('shell.signOut') }])
-function onAccount(item: VtMenuItem) {
-  if (item.key === 'signOut') signOut()
+// M6.1 (Figma 129:12433): the avatar menu — on the topbar button and the sidebar user row alike.
+const me = computed(() => shell.value?.user ?? null)
+const meAway = computed(() => me.value?.away ?? null)
+const displayLocale = computed<Locale>(() => (locale.value === PSEUDO_LOCALE ? 'en' : locale.value))
+const themeChoices = computed<Theme[]>(() => (appearance.lightTheme ? ['dark', 'light', 'system'] : ['dark', 'system']))
+const contextMenu = useContextMenu()
+const settingsKey = isMac() ? '⌘,' : 'Ctrl+,'
+function isMac() {
+  return typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 }
+const accountItems = computed<ContextMenuItem[]>(() => [
+  { key: 'ooo', label: t('shell.menu.outOfOffice'), icon: 'calendar', testid: 'menu-ooo' },
+  { key: 'settings', label: t('shell.menu.settings'), icon: 'user', shortcut: settingsKey, testid: 'menu-settings' },
+  {
+    key: 'language',
+    label: t('shell.menu.language'),
+    icon: 'globe',
+    meta: LANGUAGE_NAMES[displayLocale.value],
+    heading: t('shell.menu.language'),
+    testid: 'menu-language',
+    children: SUPPORTED_LOCALES.map((l) => ({ key: `lang:${l}`, label: LANGUAGE_NAMES[l], checked: l === displayLocale.value, testid: `menu-language-${l}` })),
+  },
+  {
+    key: 'theme',
+    label: t('shell.menu.theme'),
+    icon: 'eye',
+    meta: t(`settings.appearance.theme.${appearance.theme}`),
+    heading: t('shell.menu.theme'),
+    testid: 'menu-theme',
+    children: themeChoices.value.map((th) => ({ key: `theme:${th}`, label: t(`settings.appearance.theme.${th}`), checked: th === appearance.theme, testid: `menu-theme-${th}` })),
+  },
+  { key: 'shortcuts', label: t('shell.menu.shortcuts'), icon: 'command', shortcut: '?', testid: 'menu-shortcuts' },
+  { key: 'sso', label: t('shell.menu.ssoAccount'), icon: 'external', divider: true, testid: 'menu-sso' },
+  { key: 'signOut', label: t('shell.signOut'), icon: 'logout', testid: 'menu-signout' },
+])
+function openAccountMenu(event: Event, from: 'topbar' | 'sidebar') {
+  const button = event.currentTarget as HTMLElement
+  const box = button.getBoundingClientRect()
+  const header = me.value ? { title: me.value.name, subtitle: me.value.email ?? undefined, badge: meAway.value ? awayBadge(t, displayLocale.value, meAway.value) : undefined } : null
+  if (from === 'topbar') contextMenu.openAt(box.right, box.bottom + 8, accountItems.value, onAccount, button, { header, align: 'end', label: t('shell.account', { name: me.value?.name ?? '' }) })
+  else contextMenu.openAt(box.left, box.top - 8, accountItems.value, onAccount, button, { header, label: t('shell.account', { name: me.value?.name ?? '' }) })
+}
+const tab = (key: SettingsTab) => () => openSettings(props.workspace.slug, key)
+const ssoBase = computed(() => String((page.props as { ssoBase?: unknown }).ssoBase ?? ''))
+async function onAccount(item: ContextMenuItem) {
+  if (item.key === 'signOut') return signOut()
+  if (item.key === 'ooo') return tab('out-of-office')()
+  if (item.key === 'settings') return tab('profile')()
+  if (item.key === 'shortcuts') return tab('shortcuts')()
+  if (item.key === 'sso') {
+    const back = `${window.location.origin}${window.location.pathname}`
+    window.open(`${ssoBase.value.replace(/\/$/, '')}/account/profile?return_to=${encodeURIComponent(back)}`, '_blank', 'noopener')
+    return
+  }
+  if (item.key.startsWith('lang:')) {
+    const next = item.key.slice(5) as Locale
+    if (next === displayLocale.value) return
+    try {
+      await switchLanguage(i18n, page, next) // no reload: the page re-renders in the new language
+    } catch {
+      shellToast({ variant: 'error', title: t('toast.saveFailed') })
+    }
+    return
+  }
+  if (item.key.startsWith('theme:')) {
+    const next = item.key.slice(6) as Theme
+    const before = appearance.theme
+    applyAppearance({ theme: next })
+    try {
+      await settingsApi.savePreferences({ theme: next })
+    } catch {
+      applyAppearance({ theme: before })
+      shellToast({ variant: 'error', title: t('toast.saveFailed') })
+    }
+  }
+}
+
+// M6.1 Appearance: the person's settings on <html>, kept in step with every page (no reload).
+const pagePreferences = computed(() => (page.props as { preferences?: Partial<Appearance> | null }).preferences ?? null)
+watch(pagePreferences, (p) => {
+  if (!p) return
+  const known = Object.fromEntries((['theme', 'density', 'dateFormat', 'toastSeconds', 'reduceMotion', 'lightTheme'] as const).filter((key) => p[key] !== undefined).map((key) => [key, p[key]]))
+  applyAppearance(known as Partial<Appearance>)
+}, { immediate: true })
+onMounted(() => followSystemTheme())
+
+// The toast time (Appearance): every new pop-up gets the person's duration; an undo one never under 8 s.
+const toastStore = useToast()
+const timed = new Set<number>()
+watch(() => toastStore.toasts.map((x) => x.id), () => {
+  for (const record of toastStore.toasts) {
+    if (timed.has(record.id)) continue
+    timed.add(record.id)
+    const duration = toastMs(record.duration, Boolean(record.action))
+    // update() takes the whole toast: everything as it was, only the time changes.
+    if (duration !== record.duration) toastStore.update(record.id, { title: record.title, description: record.description, variant: record.variant, action: record.action, duration })
+  }
+})
+
+// A visit to another page closes the modal (a link inside it, ⌘K …).
+const offStart =
+  typeof router.on === 'function'
+    ? router.on('start', () => {
+        if (settingsModal.open && settingsModal.pushed) forgetSettings()
+      })
+    : null
+onBeforeUnmount(() => offStart?.())
 
 function signOut() {
   forgetQueue() // nothing of mine waits on a shared device after sign-out
@@ -295,11 +410,17 @@ function signOut() {
       </div>
 
       <footer v-if="shell" class="shell__user">
-        <VtAvatar :name="shell.user.name" size="sm" alt="" />
-        <span v-if="!isRail" class="shell__user-text">
-          <span class="shell__user-name">{{ shell.user.name }}</span>
-          <span class="shell__user-meta">{{ t('nav.workspaceCount', { count: workspaces.length }) }}</span>
-        </span>
+        <!-- M6.1: the user row opens the same menu as the avatar. -->
+        <button type="button" class="shell__user-button" :class="{ 'is-away': meAway }" data-testid="sidebar-user" aria-haspopup="menu" :aria-label="t('shell.account', { name: shell.user.name })" @click="openAccountMenu($event, 'sidebar')">
+          <span class="shell__user-avatar">
+            <VtAvatar :src="shell.user.photo ?? undefined" :name="shell.user.name" size="sm" alt="" />
+            <span v-if="meAway" class="shell__away"><VtIcon name="calendar" :size="10" /></span>
+          </span>
+          <span v-if="!isRail" class="shell__user-text">
+            <span class="shell__user-name">{{ shell.user.name }}</span>
+            <span class="shell__user-meta">{{ meAway ? awayBadge(t, displayLocale, meAway) : t('nav.workspaceCount', { count: workspaces.length }) }}</span>
+          </span>
+        </button>
         <button v-if="!isRail" type="button" class="shell__signout" data-testid="signout" :title="t('shell.signOut')" @click="signOut">
           <VtIcon name="logout" :size="16" />
           <span class="shell__sr">{{ t('shell.signOut') }}</span>
@@ -338,13 +459,20 @@ function signOut() {
           <kbd class="shell__kbd" aria-hidden="true">{{ t('search.shortcut', { mod: modKey }) }}</kbd>
         </template>
       </button>
-      <VtMenu v-if="shell" :items="accountItems" :label="t('shell.account', { name: shell.user.name })" align="end" class="shell__account" @select="onAccount">
-        <template #trigger="slot">
-          <button type="button" class="shell__avatar" data-testid="avatar-button" v-bind="slot" :aria-label="t('shell.account', { name: shell.user.name })">
-            <VtAvatar :name="shell.user.name" size="sm" alt="" />
-          </button>
-        </template>
-      </VtMenu>
+      <!-- M6.1 (Figma 129:12433): the avatar menu; an amber ring + calendar glyph while I am out of office. -->
+      <button
+        v-if="shell"
+        type="button"
+        class="shell__avatar"
+        :class="{ 'is-away': meAway }"
+        data-testid="avatar-button"
+        aria-haspopup="menu"
+        :aria-label="t('shell.account', { name: shell.user.name })"
+        @click="openAccountMenu($event, 'topbar')"
+      >
+        <VtAvatar :src="shell.user.photo ?? undefined" :name="shell.user.name" size="sm" alt="" />
+        <span v-if="meAway" class="shell__away" :title="awayBadge(t, displayLocale, meAway)"><VtIcon name="calendar" :size="10" /></span>
+      </button>
     </header>
 
     <main id="main" class="shell__content" tabindex="-1">
@@ -400,8 +528,9 @@ function signOut() {
       <QuickAdd v-if="quickOpen" :slug="workspace.slug" :locale="quickLocale" :today="quickToday" :people="{}" :projects="quickProjects" autofocus @added="onQuickAdded" @close="quickOpen = false" />
     </VtModal>
 
-    <!-- B9: the one right-click menu of the app (useContextMenu). -->
+    <!-- B9: the one right-click menu of the app (useContextMenu) — also the avatar menu (M6.1). -->
     <ContextMenu />
+    <SettingsModal v-if="settingsModal.open" :workspace="workspace" :sso-base="ssoBase" />
 
     <div v-if="tip" class="shell__tip" role="tooltip" :style="{ top: `${tip.top}px`, left: `${tip.left}px` }">{{ tip.text }}</div>
 
@@ -520,10 +649,57 @@ function signOut() {
 }
 .shell__avatar {
   all: unset;
+  position: relative;
   display: inline-grid;
   place-items: center;
   border-radius: var(--vt-radius-full);
   cursor: pointer;
+}
+/* M6.1 out of office: an amber ring and a calendar glyph on my avatar. */
+.shell__avatar.is-away,
+.shell__user-button.is-away .shell__user-avatar {
+  box-shadow: 0 0 0 2px var(--vt-status-warning);
+  border-radius: var(--vt-radius-full);
+}
+.shell__user-avatar {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+}
+.shell__away {
+  position: absolute;
+  right: calc(var(--vt-space-1) * -1);
+  bottom: calc(var(--vt-space-1) * -1);
+  display: inline-grid;
+  place-items: center;
+  width: var(--vt-space-4);
+  height: var(--vt-space-4);
+  border-radius: var(--vt-radius-full);
+  background: var(--vt-status-warning);
+  color: var(--vt-bg-base);
+}
+.shell__user-button {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--vt-space-2);
+  min-width: 0;
+  padding: var(--vt-space-1);
+  border-radius: var(--vt-radius-md);
+  cursor: pointer;
+}
+.shell__user-button:hover {
+  background: var(--vt-surface-hover);
+}
+.shell__user-button:focus-visible {
+  outline: 2px solid var(--vt-accent);
+  outline-offset: 2px;
+}
+.is-rail .shell__user-button {
+  flex: none;
 }
 .shell__tip {
   position: fixed;

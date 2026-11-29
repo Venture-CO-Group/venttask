@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { VtPopover } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 import AssigneePicker from './AssigneePicker.vue'
+import { useAwayWarning } from '@/settings/away'
 import type { Member } from '../types'
 
 /** The assignee picker of a row or card (UI/UX 5.3: a cell opens its picker, not the panel). */
@@ -14,9 +15,13 @@ const open = ref(false)
 const current = computed(() => props.members.find((m) => m.sub === props.assignee) ?? null)
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => Array.from(w)[0]?.toUpperCase()).join('') || '?'
 
+const warnAway = useAwayWarning()
 function choose(sub: string | null) {
   open.value = false
-  if (sub !== props.assignee) emit('change', sub)
+  if (sub === props.assignee) return
+  emit('change', sub)
+  // M6.1: assigned anyway (never blocked); the toast offers the person who covers.
+  warnAway(props.members.find((m) => m.sub === sub), (delegate) => emit('change', delegate))
 }
 </script>
 

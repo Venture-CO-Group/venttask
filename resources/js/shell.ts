@@ -18,7 +18,8 @@ export interface InvitationItem {
 }
 
 export interface ShellProps {
-  user: { sub: string; name: string }
+  /** M6.1: e-mail and photo (ventSSO's) for the avatar menu; `away` while I am out of office. */
+  user: { sub: string; name: string; email?: string | null; photo?: string | null; away?: { until: string; message: string | null; delegate: { sub: string; name: string } | null } | null }
   workspaces: WorkspaceItem[]
   /** The open workspace's visible projects (sidebar), with their open-task counter. */
   projects?: { id: string; name: string; color: string | null; open: number }[]

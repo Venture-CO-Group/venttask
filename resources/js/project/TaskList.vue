@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, onBeforeUnmount, ref } from 'vue'
 import { VtIcon } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 import { useVirtualRows } from '@/composables/useVirtualRows'
+import { appearance } from '@/settings/appearance'
 import { contextMenuHandlers, useContextMenu, type ContextMenuItem } from '@/composables/useContextMenu'
 import AssigneeCell from './cells/AssigneeCell.vue'
 import DueCell from './cells/DueCell.vue'
@@ -81,7 +82,8 @@ const rows = computed<Row[]>(() =>
     ]
   }),
 )
-const heightOf = (row: Row) => (row.kind === 'task' ? 44 : 40)
+// M6.1 (U4): compact density — 32 px task rows (the CSS below says the same).
+const heightOf = (row: Row) => (row.kind === 'task' ? (appearance.density === 'compact' ? 32 : 44) : 40)
 
 const scroller = ref<HTMLElement>()
 const viewport = ref(600)
@@ -535,5 +537,10 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+/* M6.1 (U4): compact density — 32 px rows, Body/S. */
+:root[data-density='compact'] .row {
+  height: var(--vt-space-8);
+  font: var(--vt-type-body-s);
 }
 </style>

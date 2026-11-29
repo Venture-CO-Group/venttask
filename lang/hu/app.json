@@ -144,6 +144,14 @@
     "rail": {
       "unread": "{label} · {count, plural, one {# olvasatlan} other {# olvasatlan}}",
       "project": "{name} · {count, plural, one {# nyitott} other {# nyitott}}"
+    },
+    "menu": {
+      "outOfOffice": "Távollét beállítása",
+      "settings": "Profil és beállítások",
+      "language": "Nyelv",
+      "theme": "Téma",
+      "shortcuts": "Billentyűparancsok",
+      "ssoAccount": "Venture-fiók (ventSSO)"
     }
   },
   "templates": {
@@ -670,7 +678,7 @@
       "ownTitle": "Saját műveletemről soha ne kapjak értesítést",
       "ownText": "Mindig bekapcsolva.",
       "pushTitle": "Böngésző- és mobilértesítés",
-      "pushText": "A v1.1-ben érkezik."
+      "pushText": "Még nem érhető el."
     },
     "nav": {
       "label": "Beállítások",
@@ -681,7 +689,8 @@
       "labels": "Címkék",
       "trash": "Lomtár",
       "importExport": "Import és export",
-      "myData": "Saját adataim"
+      "myData": "Saját adataim",
+      "profile": "Profil és beállítások"
     },
     "account": {
       "title": "Saját adataim",
@@ -695,6 +704,119 @@
         "title": "Fiókom törlése",
         "body": "A Venture-fiókodat a ventSSO-ban tudod törölni. Ezután a ventTask törli a nevedet, az e-mail-címedet és mindent, ami csak a tiéd volt; amit egy munkaterületen írtál, ott marad „Törölt felhasználó” néven.",
         "action": "ventSSO adatvédelmi beállítások"
+      }
+    },
+    "modal": {
+      "tabs": {
+        "profile": "Profil",
+        "appearance": "Megjelenés",
+        "notifications": "Értesítések",
+        "outOfOffice": "Távollét",
+        "shortcuts": "Billentyűparancsok",
+        "integrations": "Integrációk",
+        "myData": "Adataim"
+      },
+      "subtitle": {
+        "profile": "A Venture-fiókodba (ventSSO) mentjük — minden Venture-app ugyanezt mutatja.",
+        "appearance": "A nyelv és az időzóna a fiókodhoz tartozik; a többit a ventTask őrzi neked.",
+        "notifications": "Válaszd ki, hová érkezzenek az egyes értesítések.",
+        "outOfOffice": "A csapattársak látják az avatarodon, és amikor feladatot adnak neked vagy megemlítenek.",
+        "shortcuts": "Az egybetűs parancsok gépelés közben nem működnek.",
+        "integrations": "Személyes kapcsolatok. A workspace-szintűek a workspace beállításaiban vannak.",
+        "myData": "Az adataid a ventTaskban: bármikor letöltheted. Maga a fiókod a ventSSO-ban van."
+      },
+      "title": "Beállítások",
+      "close": "Beállítások bezárása",
+      "back": "Összes beállítás",
+      "ssoAccount": "Venture-fiók (ventSSO)"
+    },
+    "profile": {
+      "loadFailed": "Nem sikerült betölteni a profilodat.",
+      "nameRequired": "A teljes név nem lehet üres.",
+      "conflict": "A profilod máshol megváltozott — a legfrissebb változatot mutatjuk.",
+      "ssoFailed": "A ventSSO nem mentette a változást. Próbáld újra.",
+      "photo": "Fotó",
+      "editInSso": "Módosítás a ventSSO-ban",
+      "photoHint": "A fotód a Venture-fiókodban van; minden Venture-app ezt mutatja.",
+      "fields": {
+        "name": "Teljes név",
+        "display_name": "Megjelenített név",
+        "job_title": "Beosztás",
+        "department": "Részleg vagy csapat",
+        "email": "E-mail",
+        "bio": "Rólam"
+      },
+      "readOnly": "Szerkesztés a ventSSO-ban",
+      "displayNameHint": "Ez látszik a taskokon, kommenteken és említéseken.",
+      "emailHint": "A ventSSO-ban módosíthatod.",
+      "savedSso": "Mentve a ventSSO-ba",
+      "saved": "Mentve",
+      "security": "Jelszó, 2FA, munkamenetek →"
+    },
+    "appearance": {
+      "theme": {
+        "label": "Téma",
+        "dark": "Sötét",
+        "light": "Világos",
+        "system": "Rendszer"
+      },
+      "density": {
+        "label": "Sűrűség",
+        "comfortable": "Kényelmes",
+        "compact": "Tömör",
+        "hint": "A tömör nézet több sort mutat: 32 px-es sorok, kisebb közök."
+      },
+      "language": "Nyelv",
+      "timezone": "Időzóna",
+      "dateFormat": {
+        "label": "Dátumformátum",
+        "auto": "A nyelv alapértelmezése ({example})"
+      },
+      "weekStart": {
+        "label": "A hét első napja",
+        "auto": "A nyelv alapértelmezése",
+        "monday": "Hétfő",
+        "sunday": "Vasárnap"
+      },
+      "toast": {
+        "label": "Az értesítő buborékok ennyi ideig látszanak",
+        "seconds": "{count} másodperc",
+        "default": "{count} másodperc (alapértelmezett)",
+        "hint": "A visszavonás-buborék mindig legalább 8 másodpercig látszik."
+      },
+      "motion": {
+        "label": "Kevesebb mozgás",
+        "hint": "A rendszer beállítását követi, hacsak itt be nem kapcsolod."
+      }
+    },
+    "ooo": {
+      "loadFailed": "Nem sikerült betölteni a távolléti beállítást.",
+      "toggle": "Távol vagyok",
+      "summary": "{from} – {until} · {back}-tól/-től újra itt",
+      "from": "Kezdete",
+      "until": "Vége",
+      "invalidDates": "Az utolsó nap nem lehet az első előtt.",
+      "message": "Üzenet (nem kötelező)",
+      "messageHint": "A csapattársak figyelmeztetésében jelenik meg.",
+      "delegate": "Ki helyettesít (nem kötelező)",
+      "nobody": "Senki",
+      "pauseDigest": "Szüneteltesd az összefoglaló e-mailt",
+      "inboxOnly": "Az új értesítések csak az Inboxba menjenek (e-mail nélkül)",
+      "preview": "Előnézet · amikor valaki feladatot ad neked"
+    },
+    "integrations": {
+      "later": "Egy későbbi frissítésben érkezik",
+      "calendar": {
+        "title": "Naptár-feed (ICS)",
+        "body": "A határidős taskjaid a Google, Apple vagy Outlook naptáradban — csak olvasható."
+      },
+      "email": {
+        "title": "E-mailből task",
+        "body": "Továbbíts egy e-mailt a saját címedre, és task lesz belőle."
+      },
+      "google": {
+        "title": "Google-fiók",
+        "body": "Csak a Google Drive-választó használja, amikor fájlt kapcsolsz egy taskhoz."
       }
     }
   },
@@ -1599,5 +1721,38 @@
   },
   "legal": {
     "cookieSettings": "Cookie-beállítások"
+  },
+  "shortcuts": {
+    "group": {
+      "global": "Általános",
+      "navigation": "Ugrás",
+      "list": "Listák és táblák",
+      "editor": "Szövegszerkesztő"
+    },
+    "or": "vagy",
+    "search": "Keresés és ugrás",
+    "quickAdd": "Új task",
+    "undo": "Az utolsó változás visszavonása",
+    "settings": "Profil és beállítások",
+    "sidebar": "Oldalsáv összecsukása vagy kinyitása",
+    "contextMenu": "A kijelölt sor menüjének megnyitása",
+    "goMyDay": "Ugrás a Saját napomra",
+    "goInbox": "Ugrás az Inboxba",
+    "switchWorkspace": "Workspace váltása",
+    "listMove": "Mozgás a taskok között",
+    "listOpen": "A task megnyitása",
+    "listComplete": "Kész / mégsem kész",
+    "listReorder": "A task fel vagy le mozgatása",
+    "listSection": "A task áthelyezése az előző vagy következő szekcióba",
+    "editorLink": "Link hozzáadása",
+    "editorSend": "A komment elküldése"
+  },
+  "ooo": {
+    "until": "Távol: {date}-ig",
+    "warning": {
+      "covered": "{name} {date}-ig távol van — {delegate} helyettesíti.",
+      "plain": "{name} {date}-ig távol van."
+    },
+    "assignDelegate": "Inkább {name} kapja"
   }
 }

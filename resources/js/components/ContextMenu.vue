@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { VtIcon } from '@venture-co-group/ui'
+import { VtBadge, VtIcon } from '@venture-co-group/ui'
 import { useContextMenu, type ContextMenuItem } from '@/composables/useContextMenu'
 
 /**
@@ -41,7 +41,9 @@ watch(
     if (!open) return document.removeEventListener('pointerdown', onOutside, true)
     pos.value = { left: state.x, top: state.y }
     await nextTick()
-    pos.value = clamp(state.x, state.y, root.value)
+    // `end`: anchored by its right edge (the avatar menu under its button).
+    const left = state.align === 'end' ? state.x - (root.value?.getBoundingClientRect().width ?? 0) : state.x
+    pos.value = clamp(left, state.y, root.value)
     rows(root.value)[0]?.focus()
     document.addEventListener('pointerdown', onOutside, true)
   },
@@ -144,10 +146,16 @@ function onKey(event: KeyboardEvent, inSub: boolean) {
       class="menu-surface ctx"
       role="menu"
       data-testid="context-menu"
+      :aria-label="state.label ?? undefined"
       :style="{ left: `${pos.left}px`, top: `${pos.top}px` }"
       @keydown="onKey($event, false)"
       @contextmenu.prevent
     >
+      <div v-if="state.header" class="ctx__header" role="presentation">
+        <p class="menu-surface__heading ctx__title">{{ state.header.title }}</p>
+        <p v-if="state.header.subtitle" class="ctx__subtitle">{{ state.header.subtitle }}</p>
+        <VtBadge v-if="state.header.badge" tone="warning" dot class="ctx__badge" data-testid="context-menu-badge">{{ state.header.badge }}</VtBadge>
+      </div>
       <template v-for="item in state.items" :key="item.key">
         <hr v-if="item.divider" class="menu-surface__divider" role="separator" />
         <button
@@ -159,12 +167,14 @@ function onKey(event: KeyboardEvent, inSub: boolean) {
           :aria-haspopup="item.children?.length ? 'menu' : undefined"
           :aria-expanded="item.children?.length ? (sub?.item.key === item.key ? 'true' : 'false') : undefined"
           :aria-keyshortcuts="item.shortcut"
+          :data-testid="item.testid"
           tabindex="-1"
           @click="item.children?.length ? openSub(item, $event.currentTarget as HTMLElement, true) : choose(item)"
           @mouseenter="hover(item, $event)"
         >
           <VtIcon v-if="item.icon" :name="item.icon" :size="16" />
           <span class="menu-surface__label">{{ item.label }}</span>
+          <span v-if="item.meta" class="menu-surface__meta">{{ item.meta }}</span>
           <kbd v-if="item.shortcut" class="ctx__kbd" aria-hidden="true">{{ item.shortcut }}</kbd>
           <VtIcon v-if="item.children?.length" name="chevron-right" :size="14" />
         </button>
@@ -192,6 +202,7 @@ function onKey(event: KeyboardEvent, inSub: boolean) {
           :class="{ 'is-danger': child.danger }"
           :data-key="child.key"
           :aria-checked="isChoice ? (child.checked ? 'true' : 'false') : undefined"
+          :data-testid="child.testid"
           tabindex="-1"
           @click="choose(child)"
         >
@@ -222,5 +233,25 @@ function onKey(event: KeyboardEvent, inSub: boolean) {
 }
 .ctx__check {
   color: var(--vt-accent);
+}
+.ctx__header {
+  display: grid;
+  justify-items: start;
+  gap: var(--vt-space-1);
+  padding: 0 0 var(--vt-space-2);
+  border-bottom: 1px solid var(--vt-border-subtle);
+  margin-bottom: var(--vt-space-1);
+}
+.ctx__title {
+  padding-bottom: 0;
+}
+.ctx__subtitle {
+  margin: 0;
+  padding: 0 var(--vt-space-3);
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-caption);
+}
+.ctx__badge {
+  margin: var(--vt-space-1) var(--vt-space-3) 0;
 }
 </style>

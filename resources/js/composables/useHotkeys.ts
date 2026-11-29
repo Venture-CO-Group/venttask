@@ -75,3 +75,66 @@ export function useHotkeys(map: Hotkeys): void {
   onMounted(() => document.addEventListener('keydown', onKeydown))
   onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 }
+
+/**
+ * The one shortcut registry (M6.1, U1): every keyboard shortcut of the app is listed here once —
+ * the settings modal's "Keyboard shortcuts" tab and the `?` sheet are generated from it, and
+ * components bind their handlers by id (useShortcuts), so the list can never drift from what works.
+ * `keys` uses the combo syntax above (`mod+k`, `g m`); a row may show several alternatives.
+ * `bind: false` rows are handled by their component (list navigation, the editor) and only listed.
+ */
+export type ShortcutGroup = 'global' | 'navigation' | 'list' | 'editor'
+
+export interface ShortcutDef {
+  id: string
+  group: ShortcutGroup
+  keys: string[]
+  bind?: false
+}
+
+export const SHORTCUT_GROUPS: ShortcutGroup[] = ['global', 'navigation', 'list', 'editor']
+
+export const SHORTCUTS: ShortcutDef[] = [
+  { id: 'search', group: 'global', keys: ['mod+k'], bind: false },
+  { id: 'quickAdd', group: 'global', keys: ['q'] },
+  { id: 'undo', group: 'global', keys: ['mod+z'] },
+  { id: 'settings', group: 'global', keys: ['mod+,'] },
+  { id: 'sidebar', group: 'global', keys: ['['] },
+  { id: 'contextMenu', group: 'global', keys: ['shift+f10'], bind: false },
+  { id: 'goMyDay', group: 'navigation', keys: ['g m'] },
+  { id: 'goInbox', group: 'navigation', keys: ['g i'] },
+  { id: 'switchWorkspace', group: 'navigation', keys: ['g w'] },
+  { id: 'listMove', group: 'list', keys: ['arrowup', 'arrowdown'], bind: false },
+  { id: 'listOpen', group: 'list', keys: ['enter'], bind: false },
+  { id: 'listComplete', group: 'list', keys: ['space', 'x'], bind: false },
+  { id: 'listReorder', group: 'list', keys: ['mod+arrowup', 'mod+arrowdown'], bind: false },
+  { id: 'listSection', group: 'list', keys: ['mod+arrowleft', 'mod+arrowright'], bind: false },
+  { id: 'editorLink', group: 'editor', keys: ['mod+k'], bind: false },
+  { id: 'editorSend', group: 'editor', keys: ['mod+enter'], bind: false },
+]
+
+export function shortcutById(id: string): ShortcutDef {
+  const def = SHORTCUTS.find((s) => s.id === id)
+  if (!def) throw new Error(`Unknown shortcut: ${id}`)
+  return def
+}
+
+const KEY_NAMES: Record<string, string> = { arrowup: '↑', arrowdown: '↓', arrowleft: '←', arrowright: '→', enter: '↵', space: '␣', shift: '⇧', alt: '⌥' }
+
+/** The keys of one combo as shown on keycaps: `mod+k` → ⌘ K (macOS) or Ctrl K; `g m` → G, M (a sequence). */
+export function keycaps(combo: string, isMac = isMacPlatform()): string[] {
+  return combo.split(' ').flatMap((step) =>
+    step.split('+').map((part) => (part === 'mod' ? (isMac ? '⌘' : 'Ctrl') : (KEY_NAMES[part] ?? (part.length === 1 ? part.toUpperCase() : part.replace(/^f(\d+)$/, 'F$1'))))),
+  )
+}
+
+/** Binds handlers to registry ids (each id's first combo; `bind: false` rows cannot be bound here). */
+export function useShortcuts(handlers: Record<string, Hotkeys[string]>): void {
+  const map: Hotkeys = {}
+  for (const [id, handler] of Object.entries(handlers)) {
+    const def = shortcutById(id)
+    if (def.bind === false) throw new Error(`Shortcut ${id} is handled by its component`)
+    for (const combo of def.keys) map[combo] = handler
+  }
+  useHotkeys(map)
+}

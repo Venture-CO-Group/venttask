@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useAwayWarning } from '@/settings/away'
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { VtAvatar, VtIcon, VtMenu, VtPopover, useToast, type VtMenuItem } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
@@ -110,7 +111,7 @@ const canComplete = computed(() => canEdit.value || (task.value?.role === 'comme
 const canComment = computed(() => task.value?.role === 'admin' || task.value?.role === 'editor' || task.value?.role === 'commenter')
 
 // ---- description (spec 8.1): allowlisted Tiptap JSON, saved when leaving the editor ------------------
-const people = computed(() => props.members.map((m) => ({ id: m.sub, label: m.name, guest: m.role === 'guest' })))
+const people = computed(() => props.members.map((m) => ({ id: m.sub, label: m.name, guest: m.role === 'guest', away: m.away ?? null })))
 const describing = ref(false)
 const description = ref<RichDoc | null>(null)
 function editDescription() {
@@ -226,6 +227,14 @@ function saveTitle() {
 }
 
 const assigneeOpen = ref(false)
+// M6.1: someone out of office is assigned anyway; the warning offers the person who covers.
+const warnAway = useAwayWarning()
+function chooseAssignee(sub: string | null) {
+  assigneeOpen.value = false
+  if (sub === task.value?.assignee_sub) return
+  void detail.update({ assignee_sub: sub })
+  warnAway(props.members.find((m) => m.sub === sub), (delegate) => void detail.update({ assignee_sub: delegate }))
+}
 const dueOpen = ref(false)
 const projectOpen = ref(false)
 const newSubtask = ref('')
@@ -323,7 +332,7 @@ function addSubtask() {
         <dd>
           <VtPopover v-if="canEdit" v-model:open="assigneeOpen" :label="t('project.assignee.pick', { title: task.title })">
             <template #trigger><span class="value" :class="{ 'is-empty': !assignee }" :title="assignee?.name">{{ assignee?.name ?? t('project.assignee.none') }}</span></template>
-            <AssigneePicker :assignee="task.assignee_sub" :members="members" :me="me" @choose="(sub) => { assigneeOpen = false; detail.update({ assignee_sub: sub }) }" />
+            <AssigneePicker :assignee="task.assignee_sub" :members="members" :me="me" @choose="chooseAssignee" />
           </VtPopover>
           <span v-else class="value">{{ assignee?.name ?? t('project.assignee.none') }}</span>
         </dd>

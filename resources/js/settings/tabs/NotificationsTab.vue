@@ -1,16 +1,15 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { Head } from '@inertiajs/vue3'
 import { VtSelect, VtToggle, useToast } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
-import AppShell from '@/layouts/AppShell.vue'
-import SettingsNav from '@/settings/SettingsNav.vue'
 import { EVENT_GROUPS, inboxApi, type NotificationSettings } from '@/inbox/api'
 import type { WorkspaceItem } from '@/shell'
 
 /**
- * Notification settings (spec 10, Figma 117:8741): per event in-app, e-mail and daily digest; the
- * digest's time and days; quiet hours. Every change is saved at once and jumps back on a refusal.
+ * Settings · Notifications (spec 10, Figma 117:8741; M6.1 moves it into the settings modal, 136:16693):
+ * per event in-app, e-mail and daily digest; the digest's time and days; quiet hours. Every change is
+ * saved at once and jumps back on a refusal. Browser push, work days and a weekly summary come with
+ * M6.7 (no backend yet — the push row says so, nothing pretends to work).
  */
 defineProps<{ workspace: WorkspaceItem }>()
 const { t } = useI18n()
@@ -49,15 +48,7 @@ const dayPresets = [
 </script>
 
 <template>
-  <Head :title="t('settings.notifications.title')" />
-  <AppShell :workspace="workspace" :title="t('settings.notifications.title')" active="settings">
-    <div class="sl">
-    <SettingsNav :workspace="workspace" active="notifications" />
-    <div class="sl__main">
-    <header class="st__head">
-      <h2 class="st__title">{{ t('settings.notifications.title') }}</h2>
-      <p class="st__sub">{{ t('settings.notifications.subtitle') }}</p>
-    </header>
+  <div data-testid="settings-notifications">
     <p v-if="!settings" class="st__state">{{ t('project.loading') }}</p>
     <template v-else>
       <table class="grid">
@@ -136,33 +127,10 @@ const dayPresets = [
         </section>
       </div>
     </template>
-    </div>
-    </div>
-  </AppShell>
+  </div>
 </template>
 
 <style scoped>
-.sl {
-  display: grid;
-  grid-template-columns: calc(var(--vt-space-14) * 3.5) minmax(0, 1fr);
-  gap: var(--vt-space-6);
-}
-.sl__main {
-  min-width: 0;
-}
-@media (max-width: 1023.98px) {
-  .sl {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.st__head {
-  margin-bottom: var(--vt-space-5);
-}
-.st__title {
-  margin: 0 0 var(--vt-space-1);
-  font: var(--vt-type-heading-h2-size) / 1.2 var(--vt-font-display);
-}
-.st__sub,
 .st__state {
   margin: 0;
   color: var(--vt-text-secondary);

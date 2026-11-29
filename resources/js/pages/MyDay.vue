@@ -618,4 +618,9 @@ const panelApi = computed(() => projectApi(openSlug.value))
     display: none;
   }
 }
+/* M6.1 (U4): compact density — 32 px rows, Body/S. */
+:root[data-density='compact'] .row {
+  min-height: var(--vt-space-8);
+  font: var(--vt-type-body-s);
+}
 </style>

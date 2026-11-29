@@ -23,6 +23,25 @@ export interface ContextMenuItem {
   heading?: string
   /** Shown checked (a choice in a submenu). */
   checked?: boolean
+  /** A value shown on the right, e.g. the current language of a "Language" submenu (M6.1). */
+  meta?: string
+  /** Stable hook for tests (data-testid). */
+  testid?: string
+}
+
+/** M6.1 avatar menu: a heading block above the items (name, e-mail, an out-of-office badge). */
+export interface ContextMenuHeader {
+  title: string
+  subtitle?: string
+  badge?: string
+}
+
+export interface ContextMenuOptions {
+  header?: ContextMenuHeader | null
+  /** `end`: x is the menu's right edge (a menu under a button at the right of the topbar). */
+  align?: 'start' | 'end'
+  /** Accessible name of the menu. */
+  label?: string
 }
 
 interface State {
@@ -33,17 +52,20 @@ interface State {
   onSelect: ((item: ContextMenuItem) => void) | null
   /** Where focus returns when the menu closes. */
   origin: HTMLElement | null
+  header: ContextMenuHeader | null
+  align: 'start' | 'end'
+  label: string | null
 }
 
-const state = reactive<State>({ open: false, x: 0, y: 0, items: [], onSelect: null, origin: null })
+const state = reactive<State>({ open: false, x: 0, y: 0, items: [], onSelect: null, origin: null, header: null, align: 'start', label: null })
 
-function openAt(x: number, y: number, items: ContextMenuItem[], onSelect: (item: ContextMenuItem) => void, origin: HTMLElement | null) {
-  Object.assign(state, { open: true, x, y, items, onSelect, origin })
+function openAt(x: number, y: number, items: ContextMenuItem[], onSelect: (item: ContextMenuItem) => void, origin: HTMLElement | null, options: ContextMenuOptions = {}) {
+  Object.assign(state, { open: true, x, y, items, onSelect, origin, header: options.header ?? null, align: options.align ?? 'start', label: options.label ?? null })
 }
 
 function close() {
   const origin = state.origin
-  Object.assign(state, { open: false, items: [], onSelect: null, origin: null })
+  Object.assign(state, { open: false, items: [], onSelect: null, origin: null, header: null, align: 'start', label: null })
   return origin
 }
 

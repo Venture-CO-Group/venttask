@@ -35,6 +35,8 @@ export interface Member {
   sub: string
   name: string
   role: string
+  /** M6.1: out of office today — until when, who covers (the pickers warn, never block). */
+  away?: { until: string; message: string | null; delegate: { sub: string; name: string } | null } | null
 }
 
 export interface ProjectSummary {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { openSettings } from '@/settings/modal'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Head, Link, router, usePage } from '@inertiajs/vue3'
+import { Head, router, usePage } from '@inertiajs/vue3'
 import { VtAvatar, VtButton, VtIcon, VtMenu, useToast, type VtMenuItem } from '@venture-co-group/ui'
 import { useI18n, PSEUDO_LOCALE } from '@/i18n'
 import ListSkeleton from '@/components/ListSkeleton.vue'
@@ -159,7 +160,7 @@ const today = computed(() => todayIn(timeZone.value))
           <template #trigger="slot"><button type="button" class="tool" v-bind="slot"><VtIcon name="filter" :size="16" />{{ scope === 'all' ? t('myDay.allWorkspaces') : data?.workspaces.find((w) => w.id === scope)?.name }}</button></template>
         </VtMenu>
         <VtButton variant="secondary" icon="check" :disabled="!data?.unread" @click="readAll">{{ t('inbox.readAll') }}</VtButton>
-        <Link :href="`/w/${workspace.slug}/settings/notifications`" class="tool tool--icon" :aria-label="t('inbox.settings')" :title="t('inbox.settings')"><VtIcon name="sliders" :size="16" /></Link>
+        <a :href="`/w/${workspace.slug}/settings/notifications`" class="tool tool--icon" :aria-label="t('inbox.settings')" :title="t('inbox.settings')" @click.prevent="openSettings(workspace.slug, 'notifications')"><VtIcon name="sliders" :size="16" /></a>
       </div>
     </header>
 
@@ -392,5 +393,11 @@ const today = computed(() => todayIn(timeZone.value))
 .icon:focus-visible {
   background: var(--vt-surface-hover);
   color: var(--vt-text-primary);
+}
+/* M6.1 (U4): compact density — tighter lines, Body/S. */
+:root[data-density='compact'] .line {
+  padding-top: var(--vt-space-1);
+  padding-bottom: var(--vt-space-1);
+  font: var(--vt-type-body-s);
 }
 </style>

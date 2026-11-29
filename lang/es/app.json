@@ -144,6 +144,14 @@
     "rail": {
       "unread": "{label} · {count, plural, one {# sin leer} other {# sin leer}}",
       "project": "{name} · {count, plural, one {# abierta} other {# abiertas}}"
+    },
+    "menu": {
+      "outOfOffice": "Indicar ausencia",
+      "settings": "Perfil y configuración",
+      "language": "Idioma",
+      "theme": "Tema",
+      "shortcuts": "Atajos de teclado",
+      "ssoAccount": "Cuenta Venture (ventSSO)"
     }
   },
   "templates": {
@@ -670,7 +678,7 @@
       "ownTitle": "Nunca notificarme mis propias acciones",
       "ownText": "Siempre activado.",
       "pushTitle": "Notificaciones push del navegador y del móvil",
-      "pushText": "Llega en la v1.1."
+      "pushText": "Aún no disponible."
     },
     "nav": {
       "label": "Ajustes",
@@ -681,7 +689,8 @@
       "labels": "Etiquetas",
       "trash": "Papelera",
       "importExport": "Importar y exportar",
-      "myData": "Mis datos"
+      "myData": "Mis datos",
+      "profile": "Perfil y configuración"
     },
     "account": {
       "title": "Mis datos",
@@ -695,6 +704,119 @@
         "title": "Eliminar mi cuenta",
         "body": "Tu cuenta de Venture se elimina en ventSSO. Después, ventTask borra tu nombre, tu dirección y todo lo que era solo tuyo; lo que escribiste en un espacio de trabajo se queda allí como «Usuario eliminado».",
         "action": "Abrir la privacidad de ventSSO"
+      }
+    },
+    "modal": {
+      "tabs": {
+        "profile": "Perfil",
+        "appearance": "Apariencia",
+        "notifications": "Notificaciones",
+        "outOfOffice": "Fuera de la oficina",
+        "shortcuts": "Atajos de teclado",
+        "integrations": "Integraciones",
+        "myData": "Mis datos"
+      },
+      "subtitle": {
+        "profile": "Se guarda en tu cuenta Venture (ventSSO): todas las apps de Venture muestran lo mismo.",
+        "appearance": "El idioma y la zona horaria son de tu cuenta; lo demás lo guarda ventTask para ti.",
+        "notifications": "Elige dónde te llega cada tipo de aviso.",
+        "outOfOffice": "Tu equipo lo ve en tu avatar y al asignarte o mencionarte.",
+        "shortcuts": "Los atajos de una tecla nunca actúan mientras escribes en un campo.",
+        "integrations": "Conexiones personales. Las de todo el espacio de trabajo están en su configuración.",
+        "myData": "Tus datos en ventTask: descarga una copia cuando quieras. Tu cuenta está en ventSSO."
+      },
+      "title": "Configuración",
+      "close": "Cerrar configuración",
+      "back": "Toda la configuración",
+      "ssoAccount": "Cuenta Venture (ventSSO)"
+    },
+    "profile": {
+      "loadFailed": "No se pudo cargar tu perfil.",
+      "nameRequired": "El nombre completo no puede estar vacío.",
+      "conflict": "Tu perfil cambió en otro lugar: se muestra la última versión.",
+      "ssoFailed": "ventSSO no guardó el cambio. Inténtalo de nuevo.",
+      "photo": "Foto",
+      "editInSso": "Cambiar en ventSSO",
+      "photoHint": "Tu foto está en tu cuenta Venture; todas las apps de Venture la muestran.",
+      "fields": {
+        "name": "Nombre completo",
+        "display_name": "Nombre visible",
+        "job_title": "Cargo",
+        "department": "Departamento o equipo",
+        "email": "Correo electrónico",
+        "bio": "Sobre mí"
+      },
+      "readOnly": "Editar en ventSSO",
+      "displayNameHint": "Se muestra en tareas, comentarios y menciones.",
+      "emailHint": "Se cambia en ventSSO.",
+      "savedSso": "Guardado en ventSSO",
+      "saved": "Guardado",
+      "security": "Contraseña, 2FA, sesiones →"
+    },
+    "appearance": {
+      "theme": {
+        "label": "Tema",
+        "dark": "Oscuro",
+        "light": "Claro",
+        "system": "Sistema"
+      },
+      "density": {
+        "label": "Densidad",
+        "comfortable": "Cómoda",
+        "compact": "Compacta",
+        "hint": "La vista compacta muestra más filas: filas de 32 px y menos espacio."
+      },
+      "language": "Idioma",
+      "timezone": "Zona horaria",
+      "dateFormat": {
+        "label": "Formato de fecha",
+        "auto": "Según el idioma ({example})"
+      },
+      "weekStart": {
+        "label": "Primer día de la semana",
+        "auto": "Según el idioma",
+        "monday": "Lunes",
+        "sunday": "Domingo"
+      },
+      "toast": {
+        "label": "Los avisos emergentes duran",
+        "seconds": "{count, plural, one {# segundo} other {# segundos}}",
+        "default": "{count, plural, one {# segundo (predeterminado)} other {# segundos (predeterminado)}}",
+        "hint": "Los avisos para deshacer duran siempre al menos 8 segundos."
+      },
+      "motion": {
+        "label": "Reducir movimiento",
+        "hint": "Sigue el ajuste del sistema salvo que lo actives aquí."
+      }
+    },
+    "ooo": {
+      "loadFailed": "No se pudo cargar tu ausencia.",
+      "toggle": "Estoy fuera de la oficina",
+      "summary": "Del {from} al {until} · de vuelta el {back}",
+      "from": "Desde",
+      "until": "Hasta",
+      "invalidDates": "El último día no puede ser anterior al primero.",
+      "message": "Mensaje (opcional)",
+      "messageHint": "Aparece en el aviso que ve tu equipo.",
+      "delegate": "Quién te cubre (opcional)",
+      "nobody": "Nadie",
+      "pauseDigest": "Pausar mi correo de resumen",
+      "inboxOnly": "Enviar los avisos nuevos solo a mi bandeja (sin correo)",
+      "preview": "Vista previa · cuando alguien te asigna"
+    },
+    "integrations": {
+      "later": "Llegará en una próxima actualización",
+      "calendar": {
+        "title": "Calendario (ICS)",
+        "body": "Tus tareas con fecha en Google Calendar, Apple Calendar u Outlook, solo lectura."
+      },
+      "email": {
+        "title": "Del correo a tarea",
+        "body": "Reenvía un correo a tu propia dirección y se convierte en tarea."
+      },
+      "google": {
+        "title": "Cuenta de Google",
+        "body": "Solo lo usa el selector de Google Drive al vincular archivos a tareas."
       }
     }
   },
@@ -1599,5 +1721,38 @@
   },
   "legal": {
     "cookieSettings": "Configuración de cookies"
+  },
+  "shortcuts": {
+    "group": {
+      "global": "General",
+      "navigation": "Ir a",
+      "list": "Listas y tableros",
+      "editor": "Editor de texto"
+    },
+    "or": "o",
+    "search": "Buscar y saltar",
+    "quickAdd": "Nueva tarea",
+    "undo": "Deshacer el último cambio",
+    "settings": "Perfil y configuración",
+    "sidebar": "Contraer o expandir la barra lateral",
+    "contextMenu": "Abrir el menú de la fila enfocada",
+    "goMyDay": "Ir a Mi día",
+    "goInbox": "Ir a la bandeja",
+    "switchWorkspace": "Cambiar de espacio de trabajo",
+    "listMove": "Moverse entre tareas",
+    "listOpen": "Abrir la tarea",
+    "listComplete": "Marcar como hecha o no",
+    "listReorder": "Mover la tarea arriba o abajo",
+    "listSection": "Mover la tarea a la sección anterior o siguiente",
+    "editorLink": "Añadir un enlace",
+    "editorSend": "Enviar el comentario"
+  },
+  "ooo": {
+    "until": "Fuera hasta el {date}",
+    "warning": {
+      "covered": "{name} está fuera hasta el {date}; {delegate} le cubre.",
+      "plain": "{name} está fuera hasta el {date}."
+    },
+    "assignDelegate": "Asignar a {name}"
   }
 }

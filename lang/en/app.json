@@ -144,6 +144,14 @@
     "rail": {
       "unread": "{label} · {count, plural, one {# unread} other {# unread}}",
       "project": "{name} · {count, plural, one {# open} other {# open}}"
+    },
+    "menu": {
+      "outOfOffice": "Set out of office",
+      "settings": "Profile and settings",
+      "language": "Language",
+      "theme": "Theme",
+      "shortcuts": "Keyboard shortcuts",
+      "ssoAccount": "Venture account (ventSSO)"
     }
   },
   "templates": {
@@ -670,7 +678,7 @@
       "ownTitle": "Never notify me about my own actions",
       "ownText": "Always on.",
       "pushTitle": "Browser and mobile push",
-      "pushText": "Coming in v1.1."
+      "pushText": "Not available yet."
     },
     "nav": {
       "label": "Settings",
@@ -681,7 +689,8 @@
       "labels": "Labels",
       "trash": "Trash",
       "importExport": "Import & export",
-      "myData": "My data"
+      "myData": "My data",
+      "profile": "Profile and settings"
     },
     "account": {
       "title": "My data",
@@ -695,6 +704,119 @@
         "title": "Delete my account",
         "body": "Deleting your Venture account happens in ventSSO. ventTask then removes your name and address, and everything that was only yours; what you wrote in a workspace stays there as “Deleted user”.",
         "action": "Open ventSSO privacy settings"
+      }
+    },
+    "modal": {
+      "tabs": {
+        "profile": "Profile",
+        "appearance": "Appearance",
+        "notifications": "Notifications",
+        "outOfOffice": "Out of office",
+        "shortcuts": "Keyboard shortcuts",
+        "integrations": "Integrations",
+        "myData": "My data"
+      },
+      "subtitle": {
+        "profile": "Saved to your Venture account (ventSSO) — every Venture app shows the same.",
+        "appearance": "Language and time zone belong to your account; the rest is kept for you in ventTask.",
+        "notifications": "Choose where each kind of update reaches you.",
+        "outOfOffice": "Teammates see it on your avatar and when they assign or mention you.",
+        "shortcuts": "Single-key shortcuts never fire while you type in a field.",
+        "integrations": "Personal connections. Workspace-wide ones are under the workspace settings.",
+        "myData": "Your data in ventTask: take a copy any time. Your account itself lives in ventSSO."
+      },
+      "title": "Settings",
+      "close": "Close settings",
+      "back": "All settings",
+      "ssoAccount": "Venture account (ventSSO)"
+    },
+    "profile": {
+      "loadFailed": "Could not load your profile.",
+      "nameRequired": "Your full name cannot be empty.",
+      "conflict": "Your profile changed elsewhere — showing the latest version.",
+      "ssoFailed": "ventSSO did not save the change. Try again.",
+      "photo": "Photo",
+      "editInSso": "Change in ventSSO",
+      "photoHint": "Your photo is kept in your Venture account; every Venture app shows it.",
+      "fields": {
+        "name": "Full name",
+        "display_name": "Display name",
+        "job_title": "Job title",
+        "department": "Department or team",
+        "email": "E-mail",
+        "bio": "About me"
+      },
+      "readOnly": "Edit in ventSSO",
+      "displayNameHint": "Shown on tasks, comments and mentions.",
+      "emailHint": "Change it in ventSSO.",
+      "savedSso": "Saved to ventSSO",
+      "saved": "Saved",
+      "security": "Password, 2FA, sessions →"
+    },
+    "appearance": {
+      "theme": {
+        "label": "Theme",
+        "dark": "Dark",
+        "light": "Light",
+        "system": "System"
+      },
+      "density": {
+        "label": "Density",
+        "comfortable": "Comfortable",
+        "compact": "Compact",
+        "hint": "Compact shows more rows: 32 px rows, smaller gaps."
+      },
+      "language": "Language",
+      "timezone": "Time zone",
+      "dateFormat": {
+        "label": "Date format",
+        "auto": "Language default ({example})"
+      },
+      "weekStart": {
+        "label": "First day of the week",
+        "auto": "Language default",
+        "monday": "Monday",
+        "sunday": "Sunday"
+      },
+      "toast": {
+        "label": "Notification pop-ups stay for",
+        "seconds": "{count, plural, one {# second} other {# seconds}}",
+        "default": "{count, plural, one {# second (default)} other {# seconds (default)}}",
+        "hint": "Undo pop-ups always stay at least 8 seconds."
+      },
+      "motion": {
+        "label": "Reduce motion",
+        "hint": "Follows the system setting unless you turn it on here."
+      }
+    },
+    "ooo": {
+      "loadFailed": "Could not load your out-of-office setting.",
+      "toggle": "I'm out of office",
+      "summary": "From {from} to {until} · back on {back}",
+      "from": "From",
+      "until": "Until",
+      "invalidDates": "The last day cannot be before the first.",
+      "message": "Message (optional)",
+      "messageHint": "Shown in the warning teammates see.",
+      "delegate": "Who covers for you (optional)",
+      "nobody": "Nobody",
+      "pauseDigest": "Pause my summary e-mail",
+      "inboxOnly": "Send new notifications to my Inbox only (no e-mail)",
+      "preview": "Preview · when someone assigns you"
+    },
+    "integrations": {
+      "later": "Coming in a later update",
+      "calendar": {
+        "title": "Calendar feed (ICS)",
+        "body": "Your tasks with due dates in Google Calendar, Apple Calendar or Outlook — read-only."
+      },
+      "email": {
+        "title": "E-mail to task",
+        "body": "Forward an e-mail to your own address and it becomes a task."
+      },
+      "google": {
+        "title": "Google account",
+        "body": "Used only by the Google Drive picker when you link files to tasks."
       }
     }
   },
@@ -1599,5 +1721,38 @@
   },
   "legal": {
     "cookieSettings": "Cookie settings"
+  },
+  "shortcuts": {
+    "group": {
+      "global": "General",
+      "navigation": "Go to",
+      "list": "Lists and boards",
+      "editor": "Text editor"
+    },
+    "or": "or",
+    "search": "Search and jump",
+    "quickAdd": "New task",
+    "undo": "Undo the last change",
+    "settings": "Profile and settings",
+    "sidebar": "Collapse or expand the sidebar",
+    "contextMenu": "Open the menu of the focused row",
+    "goMyDay": "Go to My Day",
+    "goInbox": "Go to Inbox",
+    "switchWorkspace": "Switch workspace",
+    "listMove": "Move between tasks",
+    "listOpen": "Open the task",
+    "listComplete": "Mark complete or not complete",
+    "listReorder": "Move the task up or down",
+    "listSection": "Move the task to the previous or next section",
+    "editorLink": "Add a link",
+    "editorSend": "Send the comment"
+  },
+  "ooo": {
+    "until": "Out until {date}",
+    "warning": {
+      "covered": "{name} is out of office until {date} — {delegate} is covering.",
+      "plain": "{name} is out of office until {date}."
+    },
+    "assignDelegate": "Assign to {name} instead"
   }
 }
