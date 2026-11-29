@@ -1,0 +1,184 @@
+# ventTask on the products box (task.ventureco.app). deploy.sh runs it as compose project
+# `venttask` from /srv/apps/venttask with VENTTASK_TAG set (an image tag on GHCR, sha-<commit>).
+#
+# The products-box edge reaches `web` as venttask-web:8080 and `reverb` as venttask-reverb:8080
+# over the external `edge` network. Postgres is products-postgres on the external `products-db`
+# network. Nothing here publishes a host port (Docker would bypass ufw for it).
+#
+# Database roles (CLAUDE.md rule 1, deploy/README.md): app, horizon, reverb and web know only the
+# app role (.env). The owner role (RLS bypass) is in owner.env, read only by the scheduler (the
+# prune / erasure commands) and the one-off ops container (migrations).
+#
+# Memory limits are starting values for the shared 2 vCPU / 4 GB box (ventCookie runs beside it).
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-php: &php
+  image: ghcr.io/venture-co-group/venttask:${VENTTASK_TAG:?VENTTASK_TAG is set by deploy.sh}
+  env_file: .env
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging: *logging
+  networks: [default, products-db]
+  # ventSec ingest over the VPC, with its public certificate: the name resolves to sec's VPC address.
+  extra_hosts:
+    - "ingest.sec.ventureco.app:10.10.0.4"
+  # Read-only root: Laravel's caches and the compiled views live in tmpfs (logs go to stderr).
+  tmpfs:
+    - /tmp:rw,size=64m,mode=1777
+    - /var/www/html/storage/framework:rw,size=64m,uid=33,gid=33,mode=0750
+    - /var/www/html/storage/logs:rw,size=8m,uid=33,gid=33,mode=0750
+    - /var/www/html/storage/app:rw,size=64m,uid=33,gid=33,mode=0750
+    - /var/www/html/bootstrap/cache:rw,size=16m,uid=33,gid=33,mode=0750
+
+# Each long-running role caches config, routes and views into its own tmpfs first.
+x-boot: &boot "mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views && php artisan optimize >/dev/null && exec \"$$@\""
+
+services:
+  app:
+    <<: *php
+    entrypoint: ["entrypoint", "sh", "-c", *boot, "sh"]
+    command: ["php-fpm"]
+    stop_signal: SIGQUIT
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 384m
+    cpus: 1.0
+
+  horizon:
+    <<: *php
+    entrypoint: ["entrypoint", "sh", "-c", *boot, "sh"]
+    command: ["php", "artisan", "horizon"]
+    environment:
+      HORIZON_APP_PROCESSES: "3"
+    stop_signal: SIGTERM
+    stop_grace_period: 60s
+    mem_limit: 640m
+    cpus: 0.75
+
+  scheduler:
+    <<: *php
+    env_file: [.env, owner.env]
+    entrypoint: ["entrypoint", "sh", "-c", *boot, "sh"]
+    command: ["php", "artisan", "schedule:work"]
+    mem_limit: 192m
+    cpus: 0.25
+
+  reverb:
+    <<: *php
+    entrypoint: ["entrypoint", "sh", "-c", *boot, "sh"]
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+    networks:
+      default: {}
+      products-db: {}
+      edge:
+        aliases: ["venttask-reverb"]
+    mem_limit: 128m
+    cpus: 0.25
+
+  # Static files from the release's public/ (the `public` volume, filled by deploy.sh) and
+  # FastCGI to `app`. Old /build chunks stay, so a tab opened before a deploy still loads its pages.
+  web:
+    image: caddy:2.11.7-alpine
+    volumes:
+      - ./web.Caddyfile:/etc/caddy/Caddyfile:ro
+      - public:/var/www/html/public:ro
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+    tmpfs:
+      - /tmp:rw,size=16m,mode=1777
+      - /data:rw,size=8m
+      - /config:rw,size=8m
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      default: {}
+      edge:
+        aliases: ["venttask-web"]
+    mem_limit: 64m
+    cpus: 0.25
+
+  redis:
+    image: redis:8.8.3-alpine
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --maxmemory 96mb --maxmemory-policy noeviction --save 60 100 --appendonly no"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD missing from .env}
+    volumes:
+      - redis:/data
+    restart: unless-stopped
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+    networks: [default]
+    mem_limit: 128m
+    cpus: 0.25
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.58.0
+    environment:
+      MEILI_ENV: production
+      MEILI_MASTER_KEY: ${MEILISEARCH_KEY:?MEILISEARCH_KEY missing from .env}
+      MEILI_NO_ANALYTICS: "true"
+      MEILI_MAX_INDEXING_MEMORY: 128Mb
+      MEILI_MAX_INDEXING_THREADS: "1"
+    volumes:
+      - meili:/meili_data
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+    networks: [default]
+    mem_limit: 320m
+    cpus: 0.5
+
+  # One-off maintenance (migrate, scout sync, verification), with the owner role.
+  ops:
+    <<: *php
+    profiles: ["ops"]
+    env_file: [.env, owner.env]
+    restart: "no"
+    entrypoint: ["entrypoint", "sh", "-c", "mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views && exec php \"$$@\"", "php"]
+    command: ["artisan", "list"]
+    mem_limit: 384m
+    cpus: 0.5
+
+  # One-off, as root: copy this release's public/ into the `public` volume (never deletes).
+  publish:
+    image: ghcr.io/venture-co-group/venttask:${VENTTASK_TAG:?VENTTASK_TAG is set by deploy.sh}
+    profiles: ["ops"]
+    user: "0:0"
+    entrypoint: ["sh", "-c", "cp -a /var/www/html/public/. /public/ && chown -R 33:33 /public"]
+    volumes:
+      - public:/public
+    networks: [default]
+    mem_limit: 64m
+
+networks:
+  default: {}
+  products-db:
+    name: products-db
+    external: true
+  edge:
+    name: edge
+    external: true
+
+volumes:
+  public: {}
+  redis: {}
+  meili: {}

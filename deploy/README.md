@@ -19,3 +19,13 @@ CSP-t az edge NE tegyen a ventTask elé (két CSP fejléc metszetként hat).
 | Titkok | `VENTTASK_TOKEN_KEK` (H28), ventMail / ventSec / ventSSO kulcsok csak a szerveren generálva, `.env` 600 |
 | ventSSO-webhook | élesítéskor a ventSSO Admin → Webhooks alatt **globális** végpont `https://task.ventureco.app/hooks/ventsso`, események: `user.deleted`, `organization.member.removed`, `organization.member.role_changed`; a `whsec_…` titok a `VENTSSO_WEBHOOK_SECRET`-be (üresen a végpont 404) |
 | Mentés | a `venttask` DB-t a products-gép éjszakai mentése magától felveszi; heti visszaállítás-próba: `systemctl enable --now restore-test-pg@venttask.timer` (venture-infra) |
+
+## Deploy-készlet (products box, `/srv/apps/venttask`)
+
+| Fájl | Szerep |
+|---|---|
+| `compose.prod.yml` | app (php-fpm), web (Caddy, statikus + FastCGI), horizon, scheduler (owner-szereppel), reverb, redis, meilisearch, ops/publish egyszeri konténerek |
+| `web.Caddyfile` | a `web` konténer konfigja |
+| `task.caddy` | a products-edge oldala: `add-site.sh task.ventureco.app task.caddy` |
+| `init-env.sh` | egyszer: `.env` (app-szerep) és `owner.env` a `db*.env`-ből és a `secrets.env`-ből (a többi Venture-szolgáltatás által kiadott titkok), a saját titkok itt generálódnak; érték soha nem íródik ki |
+| `deploy.sh <tag>` | pull → public/ a web-kötetbe → redis/meili → migráció owner-rel → app-szerepek → keresőindex-beállítások → `/up` |
