@@ -1,5 +1,10 @@
 # PHASE — M5 · SaaS-élesítés (számlázás nélkül)
 
+> **Lezárva (2026-11-29), tag `m5`.** A fázisvégi review (venture-reviewer + venture-security) javításai: #48.
+> Nyitva maradt, emberi lépés (nem blokkol): M5.8 átállás (H9), a DoD mérése élesben, a jogi
+> szövegek felülvizsgálata (H8), a DE/RU/ES lektorálás (H5) és az élesítés tételei (H28, H35–H37).
+> Következő fázis nincs kijelölve: a számlázás (M5.1, M5.2) és az M6 backlogban — a tulajdonos döntése.
+
 **Cél:** a ventTask indulásra kész: új felhasználó végigvezetve indul, telefonon is jól használható,
 minden állapotnak és hibának értelmes oldala van, akadálymentes és gyors, a Venture-család
 szolgáltatásaihoz kötve, nyilvános nyitóoldallal; a Venture csapatai átállnak az Asanáról.
