@@ -151,6 +151,11 @@ return [
         'public_routes' => ['signed-out', 'landing', 'landing.locale', 'legal'],
     ],
 
+    // spec 17 internal API (M5.7): the ventSSO client ids allowed to call it (ventHub's, H36).
+    'internal_api' => [
+        'clients' => array_values(array_filter(explode(',', (string) env('VENTTASK_INTERNAL_API_CLIENTS', 'venthub')))),
+    ],
+
     'crypto' => [
         // The @venture/crypto-core shared library the PHP FFI binding loads (set by the image; ADR-0009).
         'library' => env('CRYPTO_CORE_LIBRARY'),

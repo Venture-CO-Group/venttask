@@ -1520,6 +1520,11 @@
       "kicker": "Sin conexión",
       "title": "No tienes conexión",
       "body": "ventTask necesita conexión para mostrar esta página. Tus cambios se guardan en este dispositivo y se enviarán cuando vuelvas a estar en línea."
+    },
+    "tooMany": {
+      "kicker": "{status} · Demasiadas solicitudes",
+      "title": "Un momento de pausa",
+      "body": "Lo has hecho varias veces seguidas. Espera un poco y vuelve a intentarlo."
     }
   },
   "states": {

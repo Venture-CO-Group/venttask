@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Import\Providers;
 
+use App\Modules\Accounts\Domain\Events\AccountErased;
 use App\Modules\Import\Application\Actions\AssignOnJoin;
+use App\Modules\Import\Application\Actions\ForgetErasedHandOvers;
 use App\Modules\Import\Console\ForgetImportTokensCommand;
 use App\Modules\Import\Console\PruneImportsCommand;
 use App\Modules\Import\Domain\Contracts\AsanaApi;
@@ -37,6 +39,7 @@ class ImportServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Event::listen(AccountErased::class, [ForgetErasedHandOvers::class, 'handle']); // spec 18 (H33)
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
         Event::listen(MemberJoined::class, AssignOnJoin::class);
         if ($this->app->runningInConsole()) {

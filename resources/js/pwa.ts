@@ -33,8 +33,11 @@ export function forgetCachedApp(): void {
  */
 export function keepOfflinePageIn(locale: string): void {
   if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return
+  // A new build ships new files for the offline page too: the language AND the build decide.
+  const build = (window as unknown as { __venttaskVersion?: string }).__venttaskVersion ?? ''
+  const marker = `${locale}|${build}`
   try {
-    if (localStorage.getItem(OFFLINE_LOCALE_KEY) === locale) return
+    if (localStorage.getItem(OFFLINE_LOCALE_KEY) === marker) return
   } catch {
     // no storage: refresh every time, it is one small request
   }
@@ -42,7 +45,7 @@ export function keepOfflinePageIn(locale: string): void {
     .then((registration) => {
       registration.active?.postMessage({ type: 'venttask:refresh-offline', locale })
       try {
-        localStorage.setItem(OFFLINE_LOCALE_KEY, locale)
+        localStorage.setItem(OFFLINE_LOCALE_KEY, marker)
       } catch {
         // nothing to remember it in
       }

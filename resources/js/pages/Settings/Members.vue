@@ -112,7 +112,7 @@ function onRemoved() {
   const gone = removing.value
   removing.value = null
   if (leaving.value) {
-    router.visit('/')
+    router.visit('/app')
     return
   }
   toast({ variant: 'success', title: t('members.removed', { name: gone?.name ?? '' }) })

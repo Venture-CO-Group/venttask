@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Tenancy\Http\Controllers;
 
-use App\Modules\Tenancy\Application\Queries\WorkspaceMembers;
 use App\Modules\Tenancy\Application\Queries\WorkspaceSummary;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -32,6 +32,7 @@ final class WorkspaceHomeController
     /** spec 12 step 4: "invite your team" stays on My Day while one is alone in the workspace. */
     private function alone(WorkspaceContext $context): bool
     {
-        return $context->role !== 'guest' && count(app(WorkspaceMembers::class)->handle($context)) <= 1;
+        // Two rows are enough to know (M5 review: not the whole member list on every My Day).
+        return $context->role !== 'guest' && DB::table('workspace_members')->limit(2)->count() <= 1;
     }
 }

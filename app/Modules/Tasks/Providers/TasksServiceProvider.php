@@ -8,6 +8,7 @@ use App\Modules\Accounts\Domain\Events\AccountErased;
 use App\Modules\Projects\Domain\Contracts\SectionContents;
 use App\Modules\Projects\Domain\Contracts\TemplateTaskWriter;
 use App\Modules\Tasks\Application\Actions\ForgetErasedMyDay;
+use App\Modules\Tasks\Application\Actions\RelabelErasedInDescriptions;
 use App\Modules\Tasks\Application\Queries\TaskData;
 use App\Modules\Tasks\Console\PurgeTrashCommand;
 use App\Modules\Tasks\Domain\Contracts\Followers;
@@ -37,6 +38,7 @@ class TasksServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Event::listen(AccountErased::class, [RelabelErasedInDescriptions::class, 'handle']); // spec 18 (H33)
         // spec 18 (H33): an account erased in ventSSO.
         Event::listen(AccountErased::class, [ForgetErasedMyDay::class, 'handle']);
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');

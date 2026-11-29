@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\Api;
 
 uses(DatabaseTransactions::class);
@@ -45,4 +46,21 @@ it('shows My data in the settings, with the way to delete the account in ventSSO
     $this->actingAs(Api::user($t['guest']));
     $this->get("/w/{$t['ws']['slug']}/settings/account")->assertOk()
         ->assertInertia(fn ($p) => $p->component('Settings/Account')->where('ssoPrivacyUrl', config('services.ventsso.base_url').'/account/privacy'));
+});
+
+it('lists a task of a private project I left by id only, never its current title (rule 2)', function () {
+    $t = Api::team();
+    $this->actingAs(Api::user($t['owner']));
+    $project = $this->postJson(Api::url($t['ws'], 'projects'), ['name' => 'Board only', 'visibility' => 'private'], Api::key())->assertCreated()->json('data.id');
+    Api::addToProject($t['ws'], $t['owner'], $project, $t['member'], 'editor');
+    $this->actingAs(Api::user($t['member']));
+    $task = $this->postJson(Api::url($t['ws'], 'tasks'), ['title' => 'Mine at first', 'project_id' => $project], Api::key())->assertCreated()->json('data.id');
+    // They leave the project; someone renames the task.
+    Api::inScope($t['ws'], $t['owner'], fn () => DB::table('project_members')->where('project_id', $project)->where('sub', $t['member'])->delete());
+    Api::inScope($t['ws'], $t['owner'], fn () => DB::table('tasks')->where('id', $task)->update(['title' => 'Confidential new title']));
+
+    $data = $this->get('/me/export')->assertOk()->json();
+    $item = collect($data['tasks']['items'])->firstWhere('id', $task);
+    expect($item)->toMatchArray(['title' => null, 'visible_to_you' => false, 'created_by_me' => true])
+        ->and(json_encode($data))->not->toContain('Confidential new title');
 });

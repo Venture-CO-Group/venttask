@@ -43,6 +43,8 @@ const PLATFORM_TABLES = [
     'notification_preferences', 'digest_runs',
     // M5.7: venture-co-group/security-events' outbox — VSES events (ids only) waiting for ventSec.
     'security_event_outbox',
+    // spec 18: erasures ventSSO asked for, until the owner-role command carries them out (keyed by sub).
+    'account_erasures',
 ];
 
 /** @return list<string> every public table that carries a workspace_id column, plus workspaces itself */

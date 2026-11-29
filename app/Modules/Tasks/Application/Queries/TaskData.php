@@ -5,12 +5,22 @@ declare(strict_types=1);
 namespace App\Modules\Tasks\Application\Queries;
 
 use App\Modules\Accounts\Domain\Contracts\PersonalDataSource;
+use App\Modules\Tenancy\Application\Queries\MyWorkspaces;
+use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Database\ConnectionInterface;
 
-/** Tasks the person created or is assigned, and their My Day plan, for the personal data export. */
+/**
+ * Tasks the person created or is assigned, and their My Day plan, for the personal data export.
+ * Rule 2 (M5 security review B2): a task they may no longer see (a private project they left) is
+ * listed by id only — never its current title, which others may have changed since.
+ */
 final class TaskData implements PersonalDataSource
 {
-    public function __construct(private readonly ConnectionInterface $db) {}
+    public function __construct(
+        private readonly ConnectionInterface $db,
+        private readonly MyWorkspaces $workspaces,
+        private readonly TaskAccess $access,
+    ) {}
 
     public function section(): string
     {
@@ -19,19 +29,38 @@ final class TaskData implements PersonalDataSource
 
     public function for(string $sub): array
     {
+        $memberships = $this->workspaces->handle($sub);
+        if ($memberships === []) {
+            return ['items' => [], 'my_day' => []];
+        }
+        $names = array_column($memberships, 'name', 'id');
+        $clauses = [];
+        $bindings = [];
+        foreach ($memberships as $m) {
+            [$sql, $b] = $this->access->visibleSql(WorkspaceContext::scoped($sub, $m['id'], $m['role']), 'tasks');
+            $clauses[] = "(tasks.workspace_id = ? and {$sql})";
+            $bindings = [...$bindings, $m['id'], ...$b];
+        }
+        $visible = '('.implode(' or ', $clauses).')';
+
         $rows = $this->db->select(
-            'select t.id, t.title, t.due_on, t.completed_at, t.created_at, w.name as workspace,
-                    (t.created_by = ?) as created, (t.assignee_sub = ?) as assigned
-               from tasks t join workspaces w on w.id = t.workspace_id
-              where t.deleted_at is null and (t.created_by = ? or t.assignee_sub = ?)
-              order by t.created_at',
-            [$sub, $sub, $sub, $sub],
+            "select tasks.id, tasks.workspace_id, tasks.title, tasks.due_on, tasks.completed_at, tasks.created_at,
+                    (tasks.created_by = ?) as created, (tasks.assignee_sub = ?) as assigned, {$visible} as visible
+               from tasks
+              where tasks.deleted_at is null and (tasks.created_by = ? or tasks.assignee_sub = ?)
+              order by tasks.created_at",
+            [$sub, $sub, ...$bindings, $sub, $sub],
         );
 
         return [
             'items' => array_map(fn (object $r): array => [
-                'id' => trim((string) $r->id), 'workspace' => (string) $r->workspace, 'title' => (string) $r->title,
-                'due_on' => $r->due_on, 'completed_at' => $r->completed_at, 'created_at' => (string) $r->created_at,
+                'id' => trim((string) $r->id),
+                'workspace' => $names[trim((string) $r->workspace_id)] ?? null,
+                'title' => $r->visible ? (string) $r->title : null,
+                'visible_to_you' => (bool) $r->visible,
+                'due_on' => $r->visible ? $r->due_on : null,
+                'completed_at' => $r->visible ? $r->completed_at : null,
+                'created_at' => (string) $r->created_at,
                 'created_by_me' => (bool) $r->created, 'assigned_to_me' => (bool) $r->assigned,
             ], $rows),
             'my_day' => array_map(fn (object $r): array => ['task_id' => trim((string) $r->task_id), 'date' => (string) $r->my_day_date],
