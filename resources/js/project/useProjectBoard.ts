@@ -60,13 +60,20 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
     tasks.value.filter((x) => x.section_id === sectionId).sort((a, b) => (a.position < b.position ? -1 : a.position > b.position ? 1 : a.id < b.id ? -1 : 1))
   const isDone = (sectionId: string | null) => sections.value.find((s) => s.id === sectionId)?.is_done_column ?? false
 
+  const justCreated = new Set<string>()
   async function load(quiet = false): Promise<void> {
     if (!quiet) loading.value = true
     try {
       const board = await api.board(projectId)
       role.value = board.role
       sections.value = board.sections
-      tasks.value = board.tasks.map((x) => ({ ...x, ...pendingFields(x.id) }) as BoardTask)
+      // A task created while this read was on its way (B5: “New task” right after opening the page)
+      // is not in the answer yet: it stays instead of vanishing.
+      const read = new Set(board.tasks.map((x) => x.id))
+      const kept = tasks.value.filter((x) => justCreated.has(x.id) && !read.has(x.id))
+      // Kept once: the next read is the truth (it may have been deleted elsewhere meanwhile).
+      for (const id of [...justCreated]) if (!id.startsWith('tmp-')) justCreated.delete(id)
+      tasks.value = [...board.tasks.map((x) => ({ ...x, ...pendingFields(x.id) }) as BoardTask), ...kept]
     } catch {
       // A quiet re-read (realtime, reconnect, sync) that fails keeps what is on screen, silently:
       // offline the banner says why. A first load that fails is said.
@@ -200,11 +207,14 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
       position, subtasks: { total: 0, done: 0 },
     }
     tasks.value.push(temp)
+    justCreated.add(temp.id)
     try {
       const { data } = await api.createTask({ title, project_id: projectId, section_id: sectionId, ...extra }, taskWrite('created', title))
       // The reactive row (not the plain object pushed above) takes the saved id.
       const row = task(temp.id)
       if (row) row.id = data.id
+      justCreated.delete(temp.id)
+      justCreated.add(data.id)
       apply(data.id, data)
       return data.id
     } catch (error) {

@@ -26,7 +26,7 @@ kritériumok.** Ha egy képernyő vagy állapot hiányzik: a csomag megáll, HUM
 
 | # | Csomag | Figma nodes | Gate | Állapot |
 |---|---|---|---|---|
-| M6.0 | Hibajavítások B1–B13: favicon, menü-tipográfia, említéslista, link-popover, New task, panel-rács, workspace-menü és -váltó, kontextusmenü-váz, melléklet-konfig, logó-link, összecsukható oldalsáv | `129:12433` `129:12777` `131:13165` `131:13400` `131:13615` `132:14260` `132:14616` `134:15151` `134:15581` `134:15766` | venture-reviewer (+ venture-security: B10 fájl, CORS / CSP) | ☐ |
+| M6.0 | Hibajavítások B1–B13: favicon, menü-tipográfia, említéslista, link-popover, New task, panel-rács, workspace-menü és -váltó, kontextusmenü-váz, melléklet-konfig, logó-link, összecsukható oldalsáv | `129:12433` `129:12777` `131:13165` `131:13400` `131:13615` `132:14260` `132:14616` `134:15151` `134:15581` `134:15766` | venture-reviewer (+ venture-security: B10 fájl, CORS / CSP) | ✅ kész (2026-11-29). **B1** `favicon.ico` (16/32/48, PNG-képekkel), `favicon.svg`, `icon-32.png` a `scripts/pwa-icons.mjs`-ből (`VtAppIcon app=task`), `<link rel="icon">` az app-, landing- és jogi oldalon (így a hiba-, `/signed-out`, `/offline` oldalon is); a `check-bundle` üres ikonra bukik. **B2** a `<body>` kapja a body-font, szöveg- és háttértokent (a teleportált menük nem serifek); venture-ui PR #22 (H46). **B3** @-lista a közös `.menu-surface`-en, vendég-jelölés, név + e-mail szűrés, a kurzor fölött / alatt, viewportban. **B4** inline link-popover (http(s) / mailto, hibaüzenet, Eltávolítás, Esc, ⌘K a szerkesztőben, a ⌘K-paletta nem kapja meg); natív `prompt` / `alert` / `confirm` tilalom Vitest-őrrel a teljes `resources/js`-en. **B5** a „New task” mindig létrehoz: az első látható csoport tetejére (szekció nélkül a „No section”-be, naptárban mára, más csoportosításnál a csoport értékével), a panel nyílik, a cím fókuszban és kijelölve, Esc elhagyja a mezőt; 1,2 s akcentus-keret; hiba → eltűnik + hibatoast; egy épp úton lévő tábla-olvasás nem tünteti el. **B6** egy rács (132 px + 8 px, érték x = 140, két soros címke-tördelés, csonkolt érték tooltippel) a panel, az ismétlődés / várakozás és a címkék / egyedi mezők soraira. **B7** Members / Import / Settings valódi link `aria-current`-tel; tagnak az Import „nem elérhető” indokkal. **B8** a workspace-váltó `VtDropdown`-ra épül (teleport, `--vt-z-overlay`, 320 px, felfelé fordul). **B9** váz: `useContextMenu` + `ContextMenu` (almenü 120 ms / →, balra fordul, Shift+F10 / Menü-billentyű, szövegmezőben natív), a lista sorain Megnyitás + Kész / Mégsem kész. **B10** egy env-család (`FILES_S3_*`, a `WASABI_*` elavult alias logolva), `init-env.sh` s3-at ír a kulcsokkal, hiányos s3-konfig → 503 + `meta.uploads_available`, `venttask:files:check` (H3 megjegyzés), a négy Figma-állapot (ledobózóna, haladás + megszakítás, „nincs beállítva”, hibás sor + hibatoast Újra-val). **B11** logó + név link a Saját napomra. **B12** kézi összecsukás (gomb + `[`), 72 px rail, 24 px ikonok, tooltip (név + szám), eszközönként és felhasználónként megjegyezve; tableten a rail az alap. **B13** avatar-gomb a kereső mellett (a menü maga M6.1). Tesztek: Vitest (favicon, portál-tipográfia, natív dialógus-őr, LinkPopover, MentionList, floating, RichTextEditor, ContextMenu, useContextMenu, AppShell, WorkspaceSwitcher, TaskPanel, TaskList, useProjectBoard, view, TaskAttachments), Pest (S3Settings, FilesCheckCommand, FilesTest, InitEnvScript), Playwright `tests/e2e/m6-fixes.spec.ts` öt nyelven asztalin és mobilon. **Eltérések:** a rail szélesség-animáció kimarad (szabály: mozgás csak transform / opacity); a rail-tooltip és a kontextusmenü helyi komponens (H48); a telefonon a kontextusmenü (··· / hosszú nyomás) az M6.2-ben jön; a ledobózónából a „max. méret” kimaradt (a kliens nem ismeri a csomag-korlátot); a favicon a dev note szerint a sárga pipa (a Figma-keret rács-glyphje: H47) |
 | M6.1 | Shell, fiók, beállítás-modál, ventSSO-profil, OOO, téma, kedvencek, mappák, ikonok, ⌘K legutóbbi, `?` lap | `135:15751` `135:16061` `135:16380` `136:16693` `136:17085` `136:17418` `137:17730` `137:18054` `137:18261` | venture-reviewer + venture-security (identitás-írás, új bérlői táblák, mappa-láthatóság) | ☐ |
 | M6.2 | Task-szint: típusok (milestone, approval), dátumtartomány, duplikálás, follow-up, emlékeztető, borítókép, task-hivatkozás, kontextusmenü, navigáció | `138:18615` `138:18792` `138:19620` `139:19635` `139:19947` `139:20343` | venture-reviewer (+ venture-security: `taskRef` szivárgás) | ☐ |
 | M6.3 | Nézetek: swimlane, kártya-megjelenés, projekt-státusz, Workload, Dashboard | `140:20912` `140:21393` `141:21436` `141:21924` `139:19947` | venture-reviewer | ☐ |
@@ -97,11 +97,20 @@ Elnevezés a meglévő mintát követi (ULID `id`, `sub` string(255), `*_at` tim
 Minden `*_LIVE` flag (`CLAUDE_LIVE`, `GOOGLE_DRIVE_LIVE`, ventMail inbound, push) és Null-driver-csere
 emberi lépés.
 
-### Dashboard-grafikonok: döntés (javasolt)
+### Dashboard-grafikonok: döntés
 
 Nincs új függőség: **saját SVG-grafikonok** a design-tokenekből (oszlop, vonal / burn-up, fánk),
 a Dashboard saját chunk, a `scripts/check-bundle.mjs` őr alatt. Chart-könyvtár (nem Venture-függőség)
 csak a tulajdonos jóváhagyásával jöhet.
+
+### Meghozott döntések (tulajdonos, 2026-11-29 — nem nyitjuk újra)
+
+- A profil „bio” (rövid bemutatkozás) helyi ventTask-mező (a ventSSO profilmezői között nincs).
+- Világos téma: a ventTask-oldal (`data-theme`, megőrzés, `theme-color` meta, váltó) feature flag mögött,
+  alapból KI (`venttask.features.light_theme`, `VENTTASK_LIGHT_THEME`); saját színtoken ebben a repóban
+  nincs; a `venture-design` PR csak javaslat-tervezet (nem merge-ölünk), HUMAN-QUEUE a jóváhagyáshoz.
+- Dashboard-grafikonok: kézzel írt SVG a design-tokenekből, új függőség nélkül.
+- Minden új, nem Venture-függőség tulajdonosi jóváhagyást kér → nem kerül be; más út vagy HUMAN-QUEUE.
 
 ## Definition of Done (M6)
 

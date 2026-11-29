@@ -77,7 +77,7 @@ for (const locale of ['en', 'de', 'ru'] as Locale[]) {
     // The workspace switcher (a sidebar popover on desktop, the "Me" tab's sheet on a phone).
     if (isMobile) await page.locator('.shell__tabbar').getByRole('button').last().click()
     else await page.locator('.shell__sidebar').getByRole('button').first().click()
-    await expect(page.getByRole('dialog').or(page.getByRole('menu')).first()).toBeVisible()
+    await expect(page.getByRole('dialog').or(page.getByTestId('switcher-panel')).first()).toBeVisible()
     expect((await fits()).scroll).toBe(0)
     await shot('switcher')
     await page.keyboard.press('Escape')
