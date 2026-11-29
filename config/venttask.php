@@ -149,6 +149,8 @@ return [
     // site → snippet; both empty = no loader). Signed-in pages carry no tracking.
     'ventcookie' => [
         'domain_token' => env('VENTCOOKIE_DOMAIN_TOKEN', ''),
+        // ventCookie proves we control task.ventureco.app (its scanner only visits verified domains).
+        'site_verification' => env('VENTCOOKIE_SITE_VERIFICATION', ''),
         'loader_src' => env('VENTCOOKIE_LOADER_SRC', 'https://cookie.ventureco.app/cdn/v1/loader.js'),
         'loader_sri' => env('VENTCOOKIE_LOADER_SRI', ''),
         'public_routes' => ['signed-out', 'landing', 'landing.locale', 'legal'],

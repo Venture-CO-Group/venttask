@@ -67,3 +67,11 @@ it('serves the terms, the privacy notice and the DPA, without raw HTML', functio
     ['privacy', 'en', 'ventTask'],
     ['dpa', 'de', 'ventTask'],
 ]);
+
+it('carries the ventCookie domain-verification token on the landing page, and nothing without one', function () {
+    config(['venttask.ventcookie.site_verification' => 'ventcookie-site-verification=abc123']);
+    expect($this->get('/en')->getContent())->toContain('<meta name="ventcookie-site-verification" content="ventcookie-site-verification=abc123">');
+
+    config(['venttask.ventcookie.site_verification' => '']);
+    expect($this->get('/en')->getContent())->not->toContain('ventcookie-site-verification');
+});
