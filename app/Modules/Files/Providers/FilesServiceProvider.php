@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Files\Providers;
 
+use App\Modules\Files\Console\CheckFilesCommand;
 use App\Modules\Files\Console\PurgeFilesCommand;
 use App\Modules\Files\Console\RescanFilesCommand;
 use App\Modules\Files\Domain\Contracts\FileImports;
@@ -16,6 +17,8 @@ use App\Modules\Files\Infrastructure\NullMalwareScanner;
 use App\Modules\Files\Infrastructure\StorageFileImports;
 use App\Modules\Files\Infrastructure\VentSec\VentSecScanner;
 use App\Modules\Files\Infrastructure\WasabiS3Storage;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
 
@@ -30,7 +33,7 @@ class FilesServiceProvider extends ServiceProvider
                 // 'off' (no file store yet, H3): uploads are refused before any storage call; the fake
                 // stands in only so reading code paths resolve (there is nothing stored to read).
                 'fake', 'off' => new FakeFileStorage,
-                's3' => WasabiS3Storage::fromConfig(config('venttask.files.s3')),
+                's3' => $this->s3(),
                 default => throw new RuntimeException('Unknown file storage driver: '.config('venttask.drivers.file_storage')),
             };
         });
@@ -43,6 +46,19 @@ class FilesServiceProvider extends ServiceProvider
         });
     }
 
+    /** The S3 store; a deprecated WASABI_* name in use is logged (once an hour per box), never its value. */
+    private function s3(): FileStorage
+    {
+        $settings = (array) config('venttask.files.s3');
+        $deprecated = (array) ($settings['deprecated'] ?? []);
+        if ($deprecated !== [] && Cache::add('venttask:files:deprecated-env-warned', true, 3600)) {
+            Log::warning('Deprecated file storage env names in use; rename them to FILES_S3_*', ['event' => 'files.deprecated_env', 'names' => $deprecated]);
+        }
+
+        /** @var array{endpoint: string|null, public_endpoint: string|null, region: string, bucket: string, key: string|null, secret: string|null, path_style: bool} $settings */
+        return WasabiS3Storage::fromConfig($settings);
+    }
+
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
@@ -51,7 +67,7 @@ class FilesServiceProvider extends ServiceProvider
             $this->loadRoutesFrom(__DIR__.'/../Routes/api.php');
         }
         if ($this->app->runningInConsole()) {
-            $this->commands([RescanFilesCommand::class, PurgeFilesCommand::class]);
+            $this->commands([RescanFilesCommand::class, PurgeFilesCommand::class, CheckFilesCommand::class]);
         }
     }
 }

@@ -8,6 +8,7 @@ use App\Modules\Billing\Domain\Contracts\Billing;
 use App\Modules\Collaboration\Domain\Contracts\ActivityLog;
 use App\Modules\Files\Application\Jobs\ForgetUploadKey;
 use App\Modules\Files\Application\Jobs\ScanFile;
+use App\Modules\Files\Application\Queries\FileStorageStatus;
 use App\Modules\Files\Domain\Contracts\FileStorage;
 use App\Modules\Files\Domain\Events\FileChanged;
 use App\Modules\Files\Domain\FileRefused;
@@ -42,6 +43,7 @@ final class Attachments
         private readonly Outbox $outbox,
         private readonly ActivityLog $activities,
         private readonly UndoTokens $undo,
+        private readonly FileStorageStatus $storageStatus,
     ) {}
 
     /**
@@ -54,8 +56,8 @@ final class Attachments
             if (! $this->roleOn($context, $taskId)->canComment()) {
                 throw new Forbidden;
             }
-            // No file store yet (H3): said plainly, nothing pretends to be stored.
-            if (config('venttask.drivers.file_storage') === 'off') {
+            // No file store, or an incomplete one (H3, M6.0 B10): said plainly, nothing pretends to be stored.
+            if (! $this->storageStatus->available()) {
                 throw FileRefused::unavailable();
             }
             // Visibility and role first (404 / 403), then the announced file (422).

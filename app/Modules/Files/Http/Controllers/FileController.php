@@ -6,6 +6,7 @@ namespace App\Modules\Files\Http\Controllers;
 
 use App\Modules\Accounts\Application\Queries\ProfileNames;
 use App\Modules\Files\Application\Actions\Attachments;
+use App\Modules\Files\Application\Queries\FileStorageStatus;
 use App\Modules\Files\Application\Queries\TaskFiles;
 use App\Modules\Files\Http\Requests\StartUploadRequest;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
@@ -14,9 +15,10 @@ use Illuminate\Http\JsonResponse;
 /** Files on a task (spec 9). Thin: the rules live in Attachments. The bytes never pass here. */
 final class FileController
 {
-    public function index(string $slug, string $task, WorkspaceContext $context, TaskFiles $files): JsonResponse
+    public function index(string $slug, string $task, WorkspaceContext $context, TaskFiles $files, FileStorageStatus $storage): JsonResponse
     {
-        return new JsonResponse(['data' => $files->handle($context, $task)]);
+        // M6.0 B10: whether uploads work here, so the panel can say so before anyone tries.
+        return new JsonResponse(['data' => $files->handle($context, $task), 'meta' => ['uploads_available' => $storage->available()]]);
     }
 
     public function store(StartUploadRequest $request, string $slug, string $task, WorkspaceContext $context, Attachments $attachments): JsonResponse

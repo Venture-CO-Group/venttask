@@ -562,7 +562,22 @@
       "downloadFailed": "Could not download the file.",
       "removed": "“{name}” removed"
     },
-    "count": "{count, plural, one {# attachment} other {# attachments}}"
+    "count": "{count, plural, one {# attachment} other {# attachments}}",
+    "unavailable": {
+      "title": "Attachments are not available yet",
+      "body": "File storage is not set up on this server yet."
+    },
+    "zone": {
+      "title": "Drop files here or browse",
+      "hint": "Scanned for malware before preview"
+    },
+    "progress": "{done} of {total} · {percent}",
+    "cancel": "Cancel the upload of {name}",
+    "retry": "Retry",
+    "dismiss": "Dismiss {name}",
+    "failed": {
+      "network": "Upload failed — the connection dropped. Nothing was saved."
+    }
   },
   "inbox": {
     "header": "{scope} · {count, plural, =0 {nothing unread} one {# unread} other {# unread}}",

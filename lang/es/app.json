@@ -562,7 +562,22 @@
       "downloadFailed": "No se pudo descargar el archivo.",
       "removed": "«{name}» quitado"
     },
-    "count": "{count, plural, one {# adjunto} other {# adjuntos}}"
+    "count": "{count, plural, one {# adjunto} other {# adjuntos}}",
+    "unavailable": {
+      "title": "Los adjuntos aún no están disponibles",
+      "body": "El almacenamiento de archivos aún no está configurado en este servidor."
+    },
+    "zone": {
+      "title": "Suelta los archivos aquí o explora",
+      "hint": "Se analiza en busca de malware antes de la vista previa"
+    },
+    "progress": "{done} de {total} · {percent}",
+    "cancel": "Cancelar la subida de {name}",
+    "retry": "Reintentar",
+    "dismiss": "Descartar {name}",
+    "failed": {
+      "network": "La subida falló: se perdió la conexión. No se guardó nada."
+    }
   },
   "inbox": {
     "header": "{scope} · {count, plural, =0 {nada sin leer} one {# sin leer} other {# sin leer}}",

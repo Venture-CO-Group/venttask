@@ -267,3 +267,17 @@ it('refuses an upload plainly while no file store is configured (H3)', function 
     $this->postJson(Api::url($this->ws, "tasks/{$this->task['id']}/files"), ['name' => 'a.pdf', 'mime' => 'application/pdf', 'bytes' => 10], Api::key())
         ->assertStatus(503)->assertJsonPath('code', 'files_unavailable');
 });
+
+/* M6.0 B10: the attachments list says whether uploads work here, so the panel can say so first. */
+it('tells the panel whether uploads are available', function () {
+    $this->getJson(Api::url($this->ws, "tasks/{$this->task['id']}/files"))->assertOk()->assertJsonPath('meta.uploads_available', true);
+
+    config(['venttask.drivers.file_storage' => 'off']);
+    $this->getJson(Api::url($this->ws, "tasks/{$this->task['id']}/files"))->assertOk()->assertJsonPath('meta.uploads_available', false);
+});
+
+it('refuses plainly when the s3 driver is on but its config is incomplete', function () {
+    config(['venttask.drivers.file_storage' => 's3', 'venttask.files.s3.secret' => null]);
+    $this->getJson(Api::url($this->ws, "tasks/{$this->task['id']}/files"))->assertOk()->assertJsonPath('meta.uploads_available', false);
+    startUpload($this)->assertStatus(503)->assertJsonPath('code', 'files_unavailable');
+});

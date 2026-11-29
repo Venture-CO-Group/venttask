@@ -6,6 +6,7 @@ use App\Modules\Billing\Providers\BillingServiceProvider;
 use App\Modules\Collaboration\Providers\CollaborationServiceProvider;
 use App\Modules\Export\Providers\ExportServiceProvider;
 use App\Modules\Fields\Providers\FieldsServiceProvider;
+use App\Modules\Files\Infrastructure\S3Settings;
 use App\Modules\Files\Providers\FilesServiceProvider;
 use App\Modules\Import\Providers\ImportServiceProvider;
 use App\Modules\Localization\Providers\LocalizationServiceProvider;
@@ -134,17 +135,6 @@ return [
         'keys_cache_ttl' => 300,
     ],
 
-    'wasabi' => [
-        'endpoint' => env('WASABI_ENDPOINT'),
-        'public_endpoint' => env('WASABI_PUBLIC_ENDPOINT'),
-        'region' => env('WASABI_REGION', 'eu-central-2'),
-        'bucket' => env('WASABI_BUCKET', 'venttask-dev'),
-        'key' => env('WASABI_KEY'),
-        'secret' => env('WASABI_SECRET'),
-        'use_path_style' => (bool) env('WASABI_USE_PATH_STYLE', false),
-        'download_ttl_seconds' => 300,
-    ],
-
     // M5.7: ventCookie's consent loader on the public pages only (token + SRI from ventCookie admin →
     // site → snippet; both empty = no loader). Signed-in pages carry no tracking.
     'ventcookie' => [
@@ -207,15 +197,9 @@ return [
 
     // Files (spec 9, ADR-0006): Wasabi EU in production; locally an S3 stand-in behind Caddy.
     'files' => [
-        's3' => [
-            'endpoint' => env('FILES_S3_ENDPOINT'),               // the app's own calls (inside the network)
-            'public_endpoint' => env('FILES_S3_PUBLIC_ENDPOINT'), // what presigned URLs point browsers at
-            'region' => env('FILES_S3_REGION', 'eu-central-2'),
-            'bucket' => env('FILES_S3_BUCKET', 'venttask-dev'),
-            'key' => env('FILES_S3_KEY'),
-            'secret' => env('FILES_S3_SECRET'),
-            'path_style' => (bool) env('FILES_S3_PATH_STYLE', true),
-        ],
+        // M6.0 B10: one env family, FILES_S3_*; the old WASABI_* names are deprecated aliases (a warning
+        // is logged while one is set). `deprecated` lists the alias names in use.
+        's3' => S3Settings::fromEnv(fn (string $name): mixed => env($name)),
         // Presigned URLs live this long (spec 9: five minutes) and name one object.
         'presign_seconds' => 300,
         // Never stored (data, not code: spec 9).

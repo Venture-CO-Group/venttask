@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { VtIcon, useToast } from '@venture-co-group/ui'
+import { VtButton, VtIcon, useToast } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 import { HttpError } from '@/http'
 import { useUndo } from '@/composables/useUndo'
-import { filesApi, putWithProgress, type TaskFile } from './api'
+import { filesApi, putWithProgress, UploadError, type TaskFile } from './api'
 
 /**
- * Attachments of a task (spec 9, Figma 115:4229): drop files on it or pick them; each shows its
- * progress, then whether it was scanned. Downloads are always attachments; a preview only for a
- * clean image. Nothing is silent: a refused or failed upload says why and disappears.
+ * Attachments of a task (spec 9, Figma 115:4229; M6.0 B10 states, 134:15581): (1) ready — an empty
+ * task offers the drop zone; (2) uploading — progress per file, × cancels, then the scan badge until
+ * ventSec says clean; (3) storage not set up — said plainly, Attach off, a drop explains; (4) failed —
+ * the row stays in error with the reason and Retry, plus a danger toast with Retry. Never silent.
+ * Downloads are always attachments; a preview only for a clean image.
  */
 const props = defineProps<{ slug: string; taskId: string; canAttach: boolean; locale: string }>()
 const emit = defineEmits<{ changed: [count: number] }>()
@@ -20,13 +22,19 @@ const api = computed(() => filesApi(props.slug))
 
 const files = ref<TaskFile[]>([])
 const previews = ref<Record<string, string>>({})
-const uploading = ref<{ key: string; name: string; share: number }[]>([])
+const uploading = ref<{ key: string; name: string; loaded: number; total: number; abort: AbortController }[]>([])
+const failed = ref<{ key: string; file: File; reason: string }[]>([])
 const dragging = ref(false)
+/** B10: false while this box has no (complete) file store — known from the list before anyone tries. */
+const available = ref(true)
+const picker = ref<HTMLInputElement>()
+const canUpload = computed(() => props.canAttach && available.value)
 
 async function load(): Promise<void> {
   try {
     const answer = await api.value.list(props.taskId)
     files.value = Array.isArray(answer?.data) ? answer.data : []
+    available.value = answer?.meta?.uploads_available !== false
     emit('changed', files.value.length)
     for (const f of files.value.filter((x) => x.can.preview && !previews.value[x.id])) {
       api.value.preview(f.id).then(({ url }) => (previews.value = { ...previews.value, [f.id]: url })).catch(() => {})
@@ -40,32 +48,54 @@ watch(() => props.taskId, load)
 
 const size = (bytes: number) =>
   new Intl.NumberFormat(props.locale, { style: 'unit', unit: bytes >= 1048576 ? 'megabyte' : 'kilobyte', maximumFractionDigits: 1 }).format(bytes >= 1048576 ? bytes / 1048576 : Math.max(1, bytes / 1024))
+const percent = (share: number) => new Intl.NumberFormat(props.locale, { style: 'percent', maximumFractionDigits: 0 }).format(share)
 
 function reason(error: unknown): string {
   if (error instanceof HttpError && ['file_too_large', 'storage_quota_exceeded', 'file_type_blocked', 'files_unavailable'].includes(error.code ?? '')) return t(`files.refused.${error.code}`)
+  if (error instanceof UploadError && error.kind === 'network') return t('files.failed.network')
   return t('files.toast.uploadFailed')
 }
 
-async function upload(list: FileList | File[]): Promise<void> {
-  for (const file of Array.from(list)) {
-    const row = { key: `${Date.now()}-${file.name}`, name: file.name, share: 0 }
-    uploading.value = [...uploading.value, row]
-    try {
-      const started = await api.value.start(props.taskId, { name: file.name, mime: file.type || 'application/octet-stream', bytes: file.size })
-      await putWithProgress(started.upload, file, (share) => {
-        row.share = share
-        uploading.value = [...uploading.value]
-      })
-      await api.value.complete(started.data.id)
-      toast({ variant: 'success', title: t('files.toast.attached', { name: file.name }) })
-    } catch (error) {
-      toast({ variant: 'error', title: t('files.toast.notAttached', { name: file.name }), description: reason(error) })
-    } finally {
-      uploading.value = uploading.value.filter((x) => x.key !== row.key)
-    }
+function notAvailable() {
+  toast({ variant: 'warning', title: t('files.unavailable.title'), description: t('files.unavailable.body') })
+}
+
+async function uploadOne(file: File): Promise<void> {
+  const row = { key: `${Date.now()}-${Math.random().toString(36).slice(2)}-${file.name}`, name: file.name, loaded: 0, total: file.size, abort: new AbortController() }
+  uploading.value = [...uploading.value, row]
+  try {
+    const started = await api.value.start(props.taskId, { name: file.name, mime: file.type || 'application/octet-stream', bytes: file.size })
+    await putWithProgress(started.upload, file, (loaded, total) => {
+      Object.assign(row, { loaded, total })
+      uploading.value = [...uploading.value]
+    }, row.abort.signal)
+    await api.value.complete(started.data.id)
+    toast({ variant: 'success', title: t('files.toast.attached', { name: file.name }) })
+  } catch (error) {
+    if (error instanceof UploadError && error.kind === 'aborted') return // cancelled with ×: nothing to say
+    if (error instanceof HttpError && error.code === 'files_unavailable') available.value = false
+    const why = reason(error)
+    const key = row.key
+    failed.value = [...failed.value, { key, file, reason: why }]
+    toast({ variant: 'error', title: t('files.toast.notAttached', { name: file.name }), description: why, action: { label: t('files.retry'), onAction: () => retry(key) } })
+  } finally {
+    uploading.value = uploading.value.filter((x) => x.key !== row.key)
   }
+}
+
+async function upload(list: FileList | File[]): Promise<void> {
+  if (!available.value) return notAvailable()
+  for (const file of Array.from(list)) await uploadOne(file)
   await load()
 }
+
+function retry(key: string) {
+  const row = failed.value.find((x) => x.key === key)
+  if (!row) return
+  failed.value = failed.value.filter((x) => x.key !== key)
+  void upload([row.file])
+}
+const dismiss = (key: string) => (failed.value = failed.value.filter((x) => x.key !== key))
 
 function onPick(event: Event) {
   const input = event.target as HTMLInputElement
@@ -74,8 +104,11 @@ function onPick(event: Event) {
 }
 function onDrop(event: DragEvent) {
   dragging.value = false
-  if (props.canAttach && event.dataTransfer?.files.length) void upload(event.dataTransfer.files)
+  if (!props.canAttach || !event.dataTransfer?.files.length) return
+  if (!available.value) return notAvailable()
+  void upload(event.dataTransfer.files)
 }
+const browse = () => picker.value?.click()
 
 async function download(file: TaskFile): Promise<void> {
   try {
@@ -114,17 +147,46 @@ defineExpose({ reload: load })
   >
     <header class="att__head">
       <h3 class="att__title">{{ t('files.title', { count: files.length }) }}</h3>
-      <label v-if="canAttach" class="att__add">
-        <VtIcon name="paperclip" :size="14" /><span>{{ t('files.add') }}</span>
-        <input type="file" multiple class="sr" @change="onPick" />
-      </label>
+      <template v-if="canAttach">
+        <VtButton
+          variant="secondary"
+          size="sm"
+          icon="paperclip"
+          data-testid="attach-files"
+          :aria-disabled="available ? undefined : 'true'"
+          :title="available ? undefined : t('files.unavailable.body')"
+          :class="{ 'is-off': !available }"
+          @click="available ? browse() : notAvailable()"
+        >{{ t('files.add') }}</VtButton>
+        <input v-if="available" ref="picker" type="file" multiple class="sr" tabindex="-1" aria-hidden="true" @change="onPick" />
+      </template>
     </header>
-    <p v-if="dragging" class="att__drop">{{ t('files.dropHere') }}</p>
+
+    <!-- State 3: no (complete) file store on this server. -->
+    <div v-if="canAttach && !available" class="att__off" role="status">
+      <VtIcon name="alert" :size="16" />
+      <p class="att__off-text"><strong>{{ t('files.unavailable.title') }}</strong> {{ t('files.unavailable.body') }}</p>
+    </div>
+
+    <p v-if="dragging && canUpload" class="att__drop">{{ t('files.dropHere') }}</p>
     <ul class="att__list">
       <li v-for="u in uploading" :key="u.key" class="file is-uploading">
-        <VtIcon name="upload" :size="16" />
-        <span class="file__name">{{ u.name }}</span>
-        <progress class="file__bar" max="1" :value="u.share" :aria-label="t('files.uploading', { name: u.name })" />
+        <VtIcon name="image" :size="16" />
+        <span class="file__main">
+          <span class="file__name">{{ u.name }}</span>
+          <progress class="file__bar" :max="u.total || 1" :value="u.loaded" :aria-label="t('files.uploading', { name: u.name })" />
+          <span class="file__meta">{{ t('files.progress', { done: size(u.loaded), total: size(u.total), percent: percent(u.total ? u.loaded / u.total : 0) }) }}</span>
+        </span>
+        <button type="button" class="icon" :aria-label="t('files.cancel', { name: u.name })" @click="u.abort.abort()"><VtIcon name="x" :size="14" /></button>
+      </li>
+      <li v-for="f in failed" :key="f.key" class="file is-failed" role="alert">
+        <VtIcon name="image" :size="16" />
+        <span class="file__main">
+          <span class="file__name">{{ f.file.name }}</span>
+          <span class="file__error">{{ f.reason }}</span>
+        </span>
+        <VtButton variant="secondary" size="sm" icon="refresh" data-testid="upload-retry" @click="retry(f.key)">{{ t('files.retry') }}</VtButton>
+        <button type="button" class="icon" :aria-label="t('files.dismiss', { name: f.file.name })" @click="dismiss(f.key)"><VtIcon name="x" :size="14" /></button>
       </li>
       <li v-for="f in files" :key="f.id" class="file" :data-status="f.scan_status">
         <img v-if="previews[f.id]" :src="previews[f.id]" class="file__thumb" alt="" />
@@ -138,7 +200,14 @@ defineExpose({ reload: load })
         <button v-if="f.can.remove" type="button" class="icon" :aria-label="t('files.remove', { name: f.name })" @click="remove(f)"><VtIcon name="trash" :size="14" /></button>
       </li>
     </ul>
-    <p v-if="!files.length && !uploading.length" class="att__empty">{{ t(canAttach ? 'files.emptyCanAttach' : 'files.empty') }}</p>
+
+    <!-- State 1: nothing attached yet — the drop zone (or a plain line for those who cannot attach). -->
+    <button v-if="canUpload && !files.length && !uploading.length && !failed.length" type="button" class="att__zone" @click="browse">
+      <VtIcon name="upload" :size="16" />
+      <span class="att__zone-title">{{ t('files.zone.title') }}</span>
+      <span class="att__zone-hint">{{ t('files.zone.hint') }}</span>
+    </button>
+    <p v-else-if="!canAttach && !files.length" class="att__empty">{{ t('files.empty') }}</p>
   </section>
 </template>
 
@@ -175,6 +244,63 @@ defineExpose({ reload: load })
 .att__add:focus-within {
   outline: 2px solid var(--vt-accent);
 }
+.att__off {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--vt-space-2);
+  padding: var(--vt-space-3);
+  border: 1px solid var(--vt-status-warning);
+  border-radius: var(--vt-radius-md);
+  background: var(--vt-status-warning-soft);
+  color: var(--vt-status-warning);
+}
+.att__off-text {
+  margin: 0;
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-body-s);
+}
+.att__off-text strong {
+  color: var(--vt-text-primary);
+  font-weight: var(--vt-weight-medium);
+}
+.att :deep(.is-off) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.att__zone {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  justify-items: center;
+  gap: var(--vt-space-1);
+  padding: var(--vt-space-5) var(--vt-space-4);
+  border: 1px dashed var(--vt-border-strong);
+  border-radius: var(--vt-radius-md);
+  color: var(--vt-text-secondary);
+  text-align: center;
+  cursor: pointer;
+}
+.att__zone:hover,
+.att__zone:focus-visible {
+  border-color: var(--vt-accent-line);
+  background: var(--vt-surface-hover);
+}
+.att__zone-title {
+  color: var(--vt-text-primary);
+  font: var(--vt-type-body-s-medium);
+}
+.att__zone-hint {
+  font: var(--vt-type-caption);
+}
+.file.is-failed {
+  padding: var(--vt-space-2);
+  border: 1px solid var(--vt-status-danger);
+  border-radius: var(--vt-radius-md);
+}
+.file__error {
+  color: var(--vt-status-danger);
+  font-size: var(--vt-type-caption-size);
+}
 .att__drop,
 .att__empty {
   margin: 0;
@@ -194,7 +320,7 @@ defineExpose({ reload: load })
   align-items: center;
 }
 .file.is-uploading {
-  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
 }
 .file__thumb {
   width: var(--vt-space-8);

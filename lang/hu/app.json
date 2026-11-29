@@ -562,7 +562,22 @@
       "downloadFailed": "Nem sikerült letölteni a fájlt.",
       "removed": "„{name}” eltávolítva"
     },
-    "count": "{count, plural, one {# csatolmány} other {# csatolmány}}"
+    "count": "{count, plural, one {# csatolmány} other {# csatolmány}}",
+    "unavailable": {
+      "title": "A mellékletek még nem érhetők el",
+      "body": "Ezen a szerveren még nincs beállítva a fájltároló."
+    },
+    "zone": {
+      "title": "Húzd ide a fájlokat, vagy tallózz",
+      "hint": "Előnézet előtt kártevőkeresésen esik át"
+    },
+    "progress": "{done} / {total} · {percent}",
+    "cancel": "{name} feltöltésének megszakítása",
+    "retry": "Újra",
+    "dismiss": "{name} elvetése",
+    "failed": {
+      "network": "A feltöltés nem sikerült — megszakadt a kapcsolat. Semmi nem mentődött."
+    }
   },
   "inbox": {
     "header": "{scope} · {count, plural, =0 {nincs olvasatlan} one {# olvasatlan} other {# olvasatlan}}",

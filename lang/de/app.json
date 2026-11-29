@@ -562,7 +562,22 @@
       "downloadFailed": "Die Datei konnte nicht heruntergeladen werden.",
       "removed": "„{name}“ entfernt"
     },
-    "count": "{count, plural, one {# Anhang} other {# Anhänge}}"
+    "count": "{count, plural, one {# Anhang} other {# Anhänge}}",
+    "unavailable": {
+      "title": "Anhänge sind noch nicht verfügbar",
+      "body": "Der Dateispeicher ist auf diesem Server noch nicht eingerichtet."
+    },
+    "zone": {
+      "title": "Dateien hier ablegen oder durchsuchen",
+      "hint": "Vor der Vorschau auf Schadsoftware geprüft"
+    },
+    "progress": "{done} von {total} · {percent}",
+    "cancel": "Hochladen von {name} abbrechen",
+    "retry": "Erneut versuchen",
+    "dismiss": "{name} verwerfen",
+    "failed": {
+      "network": "Hochladen fehlgeschlagen – die Verbindung wurde unterbrochen. Es wurde nichts gespeichert."
+    }
   },
   "inbox": {
     "header": "{scope} · {count, plural, =0 {nichts ungelesen} one {# ungelesen} other {# ungelesen}}",
