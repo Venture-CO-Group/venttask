@@ -1,4 +1,122 @@
-# PHASE — M5 · SaaS-élesítés (számlázás nélkül)
+# PHASE — M6 · v1.1
+
+> **Indítva (2026-11-29).** A tulajdonos döntése: a régi M6-backlog **M7** néven marad (`BACKLOG.md`),
+> kivéve, amit a `docs/prompts/M6-v1.1.md` kifejezetten behúz: a **webes push (M6.7)** és a
+> **Claude AI-asszisztens (M6.9)**. Ez felülírja a CLAUDE.md korábbi „AI-hívást bekötni (v1-ben nincs)”
+> sorát és az ADR-0011-et → ADR-0016.
+> **Munkamenet-felülírás (tulajdonos, 2026-11-29):** egy ág (`feat/m6-v1.1`), egy nagy csomag, nincs
+> csomagonkénti PR; a PLAN megállás nélkül, jóváhagyás kérése nélkül kerül ide. A prompt „Állj meg és
+> kérdezz” pontjai továbbra is érvényesek.
+
+**Cél:** a ventTask élesben, napi használatban is simán működik: a tulajdonos által talált hibák
+eltűnnek, és a csapat megkapja azokat a munkaeszközöket, amelyek miatt az Asana / ClickUp / monday /
+Trello / Notion nem hiányzik.
+
+**Scope-on kívül:** az M7 backlog (Timeline, Táblázat, automatizációk, mentett nézetek, API és
+webhookok, Trello/monday-import, nyilvános board-link, CRDT, mobil natív push, ventVault-driver,
+család-integrációk, workspace-közi másolás), a számlázás (M5.1, M5.2) és a v2 Vászon. AI-hívás kizárólag
+az M6.9 asszisztensben (ADR-0016). Ha egy feladat ezekbe nyúlna, állj meg és kérdezz.
+
+**Olvasandó:** `docs/prompts/M6-v1.1.md` (a teljes brief) · spec 23. fejezet · `docs/venttask-uiux-terv.md`
+11. fejezet · `docs/venttask-fejlesztesi-terv.md` 12. fejezet · `docs/design/README.md` „M6” · ADR-0016 ·
+Figma `26 · ventTask` 13–19. sor. **A Figma frame-ek „Dev notes” blokkjai kötelező elfogadási
+kritériumok.** Ha egy képernyő vagy állapot hiányzik: a csomag megáll, HUMAN-QUEUE „Figma hiányzik: …”.
+
+## Csomagok
+
+| # | Csomag | Figma nodes | Gate | Állapot |
+|---|---|---|---|---|
+| M6.0 | Hibajavítások B1–B13: favicon, menü-tipográfia, említéslista, link-popover, New task, panel-rács, workspace-menü és -váltó, kontextusmenü-váz, melléklet-konfig, logó-link, összecsukható oldalsáv | `129:12433` `129:12777` `131:13165` `131:13400` `131:13615` `132:14260` `132:14616` `134:15151` `134:15581` `134:15766` | venture-reviewer (+ venture-security: B10 fájl, CORS / CSP) | ☐ |
+| M6.1 | Shell, fiók, beállítás-modál, ventSSO-profil, OOO, téma, kedvencek, mappák, ikonok, ⌘K legutóbbi, `?` lap | `135:15751` `135:16061` `135:16380` `136:16693` `136:17085` `136:17418` `137:17730` `137:18054` `137:18261` | venture-reviewer + venture-security (identitás-írás, új bérlői táblák, mappa-láthatóság) | ☐ |
+| M6.2 | Task-szint: típusok (milestone, approval), dátumtartomány, duplikálás, follow-up, emlékeztető, borítókép, task-hivatkozás, kontextusmenü, navigáció | `138:18615` `138:18792` `138:19620` `139:19635` `139:19947` `139:20343` | venture-reviewer (+ venture-security: `taskRef` szivárgás) | ☐ |
+| M6.3 | Nézetek: swimlane, kártya-megjelenés, projekt-státusz, Workload, Dashboard | `140:20912` `140:21393` `141:21436` `141:21924` `139:19947` | venture-reviewer | ☐ |
+| M6.4 | Idő: becslés, időmérés, stopper, CSV, fókuszmód + Pomodoro | `142:21718` `142:22586` | venture-reviewer | ☐ |
+| M6.5 | Sablonok: projekt- és task-sablon | `143:22216` `143:22557` `143:22798` | venture-reviewer | ☐ |
+| M6.6 | Együttműködés: projekt-üzenetek, doksik (wiki), nyilvános űrlap, proofing | `144:23287` `144:23628` `145:23561` `145:24047` `145:24140` | venture-reviewer + venture-security (E3 kötelező; E4 fájl) | ☐ |
+| M6.7 | Értesítések: Web Push, „ne zavarj”, ventMail összefoglaló | `136:16693` `146:25502` | venture-reviewer + venture-security (feliratkozás-token, VAPID) | ☐ |
+| M6.8 | Integrációk: ICS-feed, e-mailből task, Google Drive-link | `136:17085` `146:24278` `146:24601` | venture-reviewer + venture-security (token, bejövő e-mail, külső OAuth) | ☐ |
+| M6.9 | Claude AI-asszisztens: prompt → terv → előnézet → alkalmazás | `148:24987` `148:25288` `146:24278` | venture-reviewer + venture-security | ☐ |
+
+Review-rend (tulajdonosi felülírás): csomagonként csak `make check` + saját tesztek; a **fázis végén
+egyetlen** venture-reviewer a teljes ágra, venture-security a fenti oszlop szerinti csomagokra; a
+megállapítások javítása után push + deploy (a push és a deploy előtt nincs PR-nyitás).
+
+## Fázis-PLAN
+
+### Csomagsorrend
+
+M6.0 → M6.1 → M6.2 → M6.3 → M6.4 → M6.5 → M6.6 → M6.7 → M6.8 → M6.9. Függőségek: M6.2 a kontextusmenü
+és a mappa (M6.1) után; a Workload / Dashboard (M6.3) a becslésre (M6.4) is épít — a becslés-alapú
+kártyák az M6.4-ben kapcsolnak be, addig a taskszám az alap; az űrlap és a proofing (M6.6) a task-
+hivatkozásra (M6.2) és a Files úton; a push (M6.7) az emlékeztetőre (M6.2) és a beállításokra
+(M6.1); az AI (M6.9) minden korábbi Actionre.
+
+### Sémaváltozások
+
+Minden új bérlői tábla `Schema::workspaceTable()`-lel (`workspace_id` + RLS-policy), a
+`TenantIsolationTest` valódi PostgreSQL-en bővül; a platform-szintű (nem bérlői) táblák a
+`user_profiles` mintájára a reflexiós teszt allowlistjére kerülnek, `sub`-ra kulcsolva.
+Elnevezés a meglévő mintát követi (ULID `id`, `sub` string(255), `*_at` timestampTz, `version`).
+
+| Csomag | Változás |
+|---|---|
+| M6.0 | nincs séma. Config: `FILES_S3_*` az egyetlen env-család, a `WASABI_*` elavult alias (figyelmeztető log) |
+| M6.1 | `user_profiles` (Accounts, platform-szintű): `display_name`, `job_title`, `department`, `photo_url`, `profile_version` (If-Match); a tükör, nem igazság. A helyi beállítások a meglévő `ui_prefs` jsonb-ben (téma, sűrűség, dátumformátum, toast-idő, mozgás, rövidítések). Új `user_out_of_office` (platform-szintű: `sub`, `starts_on`, `ends_on`, `message`, `delegate_sub`). `notification_preferences.settings` jsonb bővül (csendes órák, munkanapok, összefoglaló gyakorisága), nincs új tábla. Új bérlői: `favorites` (`project_id`, `sub`, `position`), `project_folders` (`name`, `position`) + `projects.folder_id`, `sidebar_preferences` (`sub`: mappa-összecsukás, projektsorrend), `recent_items` (`sub`, `item_type`, `item_id`, `opened_at`, felhasználónként 10 db). `projects.icon` már van (string 32, emoji elfér) |
+| M6.2 | `tasks`: `type` (`task` / `milestone` / `approval`, CHECK), `approval_status` (nullable, CHECK), `follow_up_of` (nullable), `cover_file_id` (nullable → `files`, SET NULL); a `start_on` **már létezik** — csak `start_on <= due_on` CHECK. Új bérlői `task_reminders` (`task_id`, `sub`, `remind_at` UTC, `state` pending / done / dismissed, `auto`). A döntések az `activities`-be mennek. `external_refs` típus-leképezés az importerben |
+| M6.3 | `projects`: `status` (nullable, CHECK), `card_defaults` jsonb. Új bérlői `project_status_updates` (`project_id`, `status`, `body` Tiptap jsonb, `created_by`). A swimlane- és kártya-felülírás a meglévő `view_preferences.preferences`-ben (4 KB-os CHECK: ellenőrizni). Új bérlői `member_capacity` (`sub`, `hours_per_week`). A Dashboard csak olvasó lekérdezés (a burn-up a `created_at` / `completed_at`-ből, nincs pillanatkép-tábla) |
+| M6.4 | `tasks.estimate_minutes`. Új bérlői `time_entries` (`task_id`, `sub`, `started_at`, `ended_at` null = fut, `minutes`, `note`, `source` timer / manual); felhasználónként egy futó stopper részleges egyedi indexszel, a konfliktus-hiba nem árulhat el más workspace-beli taskot |
+| M6.5 | Új bérlői `project_templates` (a spec 15.1 már említi; `kind` project / task, `scope` workspace / personal, `owner_sub`, `payload` verziózott jsonb pillanatkép, `version`). A `projects.template` marad az onboarding-sablon azonosítója |
+| M6.6 | Új bérlői: `project_posts` (`project_id`, `author_sub`, `body` jsonb, `pinned_at`, `edited_at`, `deleted_at`, `version`), `project_docs` (`project_id`, `parent_id`, max. 2 szint, `title`, `body`, `position`, `version`, `updated_by`), `project_doc_versions` (utolsó 50), `forms` (`project_id`, `section_id`, mező-leképezés jsonb, `token_hash`, `enabled`), `form_submissions` (`form_id`, `task_id`, `submitter_email`), `file_pins` (`file_id`, `x`, `y` arányban, `resolved_at`, `subtask_id`). A `comments.task_id` nullable lesz, mellé `post_id` / `pin_id` (CHECK: pontosan egy). **Döntendő a PLAN-ben (security):** a nyilvános űrlap token → workspace feloldása RLS alatt (szűk `SECURITY DEFINER` függvény vagy platform-szintű token-tábla) |
+| M6.7 | Új platform-szintű `push_subscriptions` (`sub`, eszközönként, `endpoint`, kulcsok envelope-titkosítva, `locale`, `last_used_at`); kijelentkezéskor törlődik. Az összefoglaló a `digest_runs`-t bővíti (gyakoriság-kulcs) |
+| M6.8 | Új platform-szintű `calendar_feeds` (`sub`, `token_hash`, `project_ids`, `include_description`, `revoked_at`), `inbound_addresses` (`sub`, `token_hash`, `revoked_at`). Új bérlői `workspace_integrations` (`kind`, `enabled`, `allowed_domains`), `drive_links` (`task_id`, `drive_id`, `kind`, `name`, `mime`, `icon`, `web_view_link`, `linked_by`). Platform-szintű `oauth_connections` (`sub`, `provider`, envelope-titkosított refresh token, `VENTTASK_TOKEN_KEK`, `revoked_at`) |
+| M6.9 | Új bérlői `ai_requests` (`sub`, tokenszám, tool-nevek, állapot, `undo_token_id` — **tartalom nélkül**; a havi keret ebből számolódik). A workspace-szintű kapcsoló és a keret nem új tábla: `workspace_integrations` `kind = ai`. Új config: `CLAUDE_LIVE`, modell, kulcs |
+
+### Cross-repo (a ventTaskból nem szerkesztünk `@venture/*` csomagot)
+
+| Repó | Teendő | Állapot |
+|---|---|---|
+| `venture-ui` | PR, ha a portál-gyökér (`VtMenu` / `VtPopover` teleport) nem tokenezett (M6.0 B2); téma-váltásnál nem-tokenes komponensek javítása | feltételes, a vizsgálat után |
+| `venture-design` | `data-theme="light"` értékkészlet a „Light (proposal)” Figma-mód alapján — **csak javaslat**, a család többi appjára is hat: tulajdonosi jóváhagyás nélkül nem készül PR (állj meg) | jóváhagyásra vár |
+| `ventsso` | issue-tervezet: profil-író Admin / Account API (név, megjelenített név, fotó-feltöltés, nyelv, időzóna, beosztás, részleg; `Idempotency-Key`, `If-Match`) | tervezet, M6.1-ben |
+| `ventmail` | inbound routing (`<token>@in.task.ventureco.app`); `venttask_digest` sablon-változás | HUMAN-QUEUE |
+
+### Várható HUMAN-QUEUE-tételek (a csomagnál kerülnek be, dátummal; H38-tól)
+
+| Várható # | Tétel | Csomag |
+|---|---|---|
+| H38 | Google Cloud projekt, OAuth-kliens (web), Picker API-kulcs, consent screen verifikáció, engedélyezett originek (csak `drive.file`) | M6.8 |
+| H39 | VAPID-kulcspár az éles env-be | M6.7 |
+| H40 | ventMail inbound routing (`in.task.ventureco.app`, aláírt webhook) | M6.8 |
+| H41 | ventMail `venttask_digest` sablon-változás (H4 mintára) | M6.7 |
+| H42 | ventSSO profil-író API (és fotó-feltöltés); amíg nincs: a mező csak olvasható + link | M6.1 |
+| H43 | venture-design világos téma jóváhagyása | M6.1 |
+| H44 | Claude API-kulcs, modell, havi költségkeret (közös Venture AI-réteg) | M6.9 |
+| H45 | ÁSZF / DPA AI-feldolgozási kiegészítés | M6.9 |
+| H3 | frissül: `venttask:files:check` eredménye és a teendő (M6.0 B10) | M6.0 |
+
+Minden `*_LIVE` flag (`CLAUDE_LIVE`, `GOOGLE_DRIVE_LIVE`, ventMail inbound, push) és Null-driver-csere
+emberi lépés.
+
+### Dashboard-grafikonok: döntés (javasolt)
+
+Nincs új függőség: **saját SVG-grafikonok** a design-tokenekből (oszlop, vonal / burn-up, fánk),
+a Dashboard saját chunk, a `scripts/check-bundle.mjs` őr alatt. Chart-könyvtár (nem Venture-függőség)
+csak a tulajdonos jóváhagyásával jöhet.
+
+## Definition of Done (M6)
+
+- [ ] M6.0–M6.9 kész; a fázis végén egy `venture-reviewer` a teljes ágra, `venture-security` a fenti csomagokra, a megállapítások javítva
+- [ ] spec + UI/UX terv + fejlesztési terv + Figma-node-térkép frissítve (`/spec-sync`)
+- [ ] Playwright öt nyelven, asztalin és mobilon, sötét és világos témán
+- [ ] `TenantIsolation`, `ModuleBoundaries`, `RoleMatrix`, `I18nCoverage` zöld
+- [ ] `HUMAN-QUEUE.md` új tételei dátummal (Google Cloud, VAPID, ventMail inbound + digest-sablon, ventSSO profil-API, venture-design világos téma, Claude API-kulcs és keret, ÁSZF/DPA AI-kiegészítés)
+- [ ] `make check` zöld, tag `m6`; utána push + deploy
+
+A brief csomagonkénti tagje (`m6.0`) és PR-ja a tulajdonosi felülírás miatt elmarad: egy ág, egy `m6` tag.
+
+---
+
+## Előző fázis — M5 · SaaS-élesítés (számlázás nélkül)
 
 > **Lezárva (2026-11-29), tag `m5`.** A fázisvégi review (venture-reviewer + venture-security) javításai: #48.
 > Nyitva maradt, emberi lépés (nem blokkol): M5.8 átállás (H9), a DoD mérése élesben, a jogi
@@ -16,7 +134,7 @@ Ha egy feladat ezekbe nyúlna, állj meg és kérdezz.
 **Olvasandó:** `docs/venttask-fejlesztesi-terv.md` 11. fejezet · spec 12. (onboarding), 13., 18–19.,
 22. · `docs/venttask-uiux-terv.md` 5.11–5.12 · Figma a csomagoknál.
 
-## Csomagok
+### Csomagok
 
 | # | Csomag | Figma | Gate | Állapot |
 |---|---|---|---|---|
@@ -30,7 +148,7 @@ Ha egy feladat ezekbe nyúlna, állj meg és kérdezz.
 
 Review-rend: fázisonként egy venture-reviewer (+ venture-security) a fázis végén.
 
-## Definition of Done (M5 = v1 kész, számlázás nélkül)
+### Definition of Done (M5 = v1 kész, számlázás nélkül)
 
 - [ ] a spec 22. sikerkritériumai mérve
 - [ ] mind az öt nyelv 100% kulcslefedettség, 0 csonkolt felirat a DE/RU Playwright-képeken
@@ -41,7 +159,7 @@ Review-rend: fázisonként egy venture-reviewer (+ venture-security) a fázis v�
 
 A fázis végén: tag `m5`.
 
-## A fázisvégi review után nyitva (M4)
+### A fázisvégi review után nyitva (M4)
 
 - Ugyanaz a projekt más formátumban (pl. előbb CSV, aztán JSON) újraimportálva a taskokat a
   régi helyükön frissíti, de új, üres projektet is létrehoz (a CSV-ben nincs projektazonosító) —
@@ -50,21 +168,21 @@ A fázis végén: tag `m5`.
   a frissített taskok követőit, címkéit és mezőértékeit sem állítja vissza (ezeket csak hozzáadja).
 - A munkaterület-archívum egyetlen JSON-ként épül a memóriában (nagy munkaterületnél streamelni kell).
 
-## Az M4.4 nyitott követői
+### Az M4.4 nyitott követői
 
 - Az export a projektek, taskok, mezők és kommentek tábláit közvetlenül olvassa (csak olvasás, RLS
   alatt) — modulonkénti Queries mögé kell kerülnie, mint a többi felsorolt nyers SQL-nek.
 - A munkaterület-archívum a projektekhez nem tartozó privát taskokat nem tartalmazza (azok csak a
   saját gazdájuknak láthatók); a „···” projektmenüből még nem indítható export (csak a Beállításokból).
 
-## Az M4.2 nyitott követői
+### Az M4.2 nyitott követői
 
 - Futás közbeni „Szünet” (a Figmában van; a spec nem írja) — most csak megszakítás van.
 - Az import állása globális toastban és az Inboxban, ha a varázsló be van zárva (spec 11.2/5) —
   most a varázsló élőben követi (saját csatorna + lekérdezés).
 - Az Asana-csapatnév mint projektnév-előtag (csak az API-úton van csapat: M4.3).
 
-## Az M3-ból áthozott követők
+### Az M3-ból áthozott követők
 
 - Egyedi mezők: szűrés szabad szöveges, szám- és dátummezőre (tartomány); a mezők saját, ki-be
   kapcsolható listaoszlopa (spec 7.2); tömeges címkézés az alsó sávból és az `L` gyorsbillentyű.
@@ -83,7 +201,7 @@ A fázis végén: tag `m5`.
 - M2-ből: „Mindenki a projektben” említés, leírás-zárolás jelzése, multipart feltöltés 250 MB
   fölött, PDF-előnézet, workspace-szintű értesítés-felülírás, emberek a ⌘K palettán.
 
-## Előző fázis
+### Előző fázis
 
 **M4 · Asana-import és export — lezárva (tag `m4`, 2026-11-28).** PR #33–#37. Fájlos import
 (Asana CSV/JSON, általános CSV) hat lépéses varázslóval; megfeleltetés, futás háttérben élő
