@@ -27,7 +27,7 @@ log "data services"
 dc up -d --wait redis meilisearch
 
 log "migrate (owner role)"
-dc --profile ops run --rm ops artisan migrate --force --no-interaction
+dc --profile ops run --rm ops artisan migrate --database=pgsql_owner --force --no-interaction
 
 log "app roles"
 dc up -d --wait --remove-orphans app web horizon scheduler reverb
@@ -37,7 +37,7 @@ dc --profile ops run --rm ops artisan scout:sync-index-settings --no-interaction
 
 log "health"
 for i in $(seq 1 30); do
-    if dc exec -T web wget -qO /dev/null http://127.0.0.1:8080/up; then
+    if dc exec -T web wget -qO /dev/null --header "Host: task.ventureco.app" http://127.0.0.1:8080/up; then
         [ -f .deployed-tag ] && cp .deployed-tag .previous-tag
         echo "$tag" > .deployed-tag
         log "deploy $tag: healthy"

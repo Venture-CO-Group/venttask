@@ -121,8 +121,9 @@ services:
     volumes:
       - redis:/data
     restart: unless-stopped
+    # The image's redis user (999) owns /data; with every capability dropped root could not write it.
+    user: "999:999"
     cap_drop: [ALL]
-    cap_add: [CHOWN, SETUID, SETGID]
     security_opt: ["no-new-privileges:true"]
     logging: *logging
     networks: [default]
