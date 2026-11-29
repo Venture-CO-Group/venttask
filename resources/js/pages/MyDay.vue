@@ -19,6 +19,7 @@ import { shortDate, todayIn } from '@/project/dates'
 import type { Member } from '@/project/types'
 import type { ShellProps, WorkspaceItem } from '@/shell'
 import { isEmojiIcon, sidebarApi, type RecentItem } from '@/sidebar/api'
+import { onOpenTask } from '@/richtext/taskRefs'
 
 /**
  * My Day (spec 6, UI/UX 5.1; Figma 112:736): across all my workspaces (or one), in four blocks —
@@ -270,6 +271,15 @@ function openItem(item: DayItem) {
   open.value = item
 }
 const panelApi = computed(() => projectApi(openSlug.value))
+// M6.2 T9: a task link opens the task in this panel, whichever of my workspaces it is in.
+let releaseLinks: (() => void) | null = null
+onMounted(() => {
+  releaseLinks = onOpenTask(() => null, (id, slug) => {
+    openSlug.value = slug
+    open.value = { id } as TaskPayload
+  })
+})
+onBeforeUnmount(() => releaseLinks?.())
 </script>
 
 <template>

@@ -11,6 +11,7 @@ use App\Modules\Platform\Domain\VersionConflict;
 use App\Modules\Tasks\Application\Queries\TaskAccess;
 use App\Modules\Tasks\Application\Queries\TaskDates;
 use App\Modules\Tasks\Application\Queries\TaskView;
+use App\Modules\Tasks\Domain\Contracts\TaskLinks;
 use App\Modules\Tasks\Domain\Models\Task;
 use App\Modules\Tasks\Domain\Recurrence;
 use App\Modules\Tasks\Domain\TaskRules;
@@ -30,6 +31,7 @@ final class UpdateTask
         private readonly SpawnNextOccurrence $recur,
         private readonly TaskDates $dates,
         private readonly CoverImages $covers,
+        private readonly TaskLinks $links,
     ) {}
 
     /** @param  array<string, mixed>  $changes  validated UpdateTaskRequest */
@@ -55,10 +57,12 @@ final class UpdateTask
             $describe = array_key_exists('description', $changes);
             if ($describe) {
                 // Allowlisted Tiptap JSON (RichText); an empty description is no description.
-                $clean = is_array($changes['description']) ? RichText::clean($changes['description'], null, true) : null;
-                if ($clean !== null && $clean->text === '' && $clean->mentions === []) {
+                $clean = is_array($changes['description']) ? RichText::clean($changes['description'], null, true, $context->workspaceId) : null;
+                if ($clean !== null && $clean->text === '' && $clean->mentions === [] && $clean->taskRefs === []) {
                     $clean = null;
                 }
+                // T9: the tasks it links hear of it once ("Mentioned in …").
+                $this->links->note($context, $task->id, $clean->taskRefs ?? []);
                 $task->description = $clean?->document;
                 $task->description_text = $clean?->text;
             }

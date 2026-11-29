@@ -8,6 +8,7 @@ use App\Modules\Tasks\Http\Controllers\InternalTodayController;
 use App\Modules\Tasks\Http\Controllers\MyDayController;
 use App\Modules\Tasks\Http\Controllers\TaskController;
 use App\Modules\Tasks\Http\Controllers\TaskLevelController;
+use App\Modules\Tasks\Http\Controllers\TaskRefController;
 use App\Modules\Tasks\Http\Controllers\TrashController;
 use Illuminate\Support\Facades\Route;
 
@@ -47,6 +48,9 @@ Route::prefix('/api/v1/w/{slug}')
         Route::post('/tasks/{task}/reminders', [TaskLevelController::class, 'remind'])->middleware('idempotent')->name('tasks.reminders.store');
         Route::patch('/tasks/{task}/reminders/{reminder}', [TaskLevelController::class, 'updateReminder'])->name('tasks.reminders.update');
         Route::delete('/tasks/{task}/reminders/{reminder}', [TaskLevelController::class, 'deleteReminder'])->name('tasks.reminders.destroy');
+
+        // M6.2 T9: task links in descriptions and comments, resolved for the viewer.
+        Route::get('/task-refs', TaskRefController::class)->name('tasks.refs');
 
         Route::post('/quick-add/parse', [MyDayController::class, 'parse'])->name('tasks.quick-add.parse');
         Route::post('/quick-add', [MyDayController::class, 'quickAdd'])->middleware('idempotent')->name('tasks.quick-add');

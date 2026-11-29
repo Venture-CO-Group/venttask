@@ -155,6 +155,8 @@ $projectMatrix = [
     'task.follow_up' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     // Reminders are personal: anyone who sees the task keeps their own.
     'reminder.manage' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    // M6.2 T9: reading a task link is seeing the task — every role that sees it gets the chip.
+    'task.ref_read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
 ];
 
 foreach ($projectRoles as $projectRole) {
@@ -191,6 +193,7 @@ foreach ($projectRoles as $projectRole) {
                 'task.duplicate' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/duplicate"), ['title' => 'Copy'], Api::key()),
                 'task.follow_up' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/follow-up"), ['title' => 'Next'], Api::key()),
                 'reminder.manage' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/reminders"), ['remind_at' => now()->addDay()->toIso8601ZuluString()], Api::key()),
+                'task.ref_read' => $this->getJson(Api::url($ws, "task-refs?ids[]={$other['id']}"))->assertJsonPath('data.0.restricted', false),
                 'file.attach' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/files"), ['name' => 'a.txt', 'mime' => 'text/plain', 'bytes' => 3], Api::key()),
             };
 

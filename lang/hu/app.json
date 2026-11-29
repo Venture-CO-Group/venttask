@@ -1961,5 +1961,19 @@
       "not_an_approval": "Csak jóváhagyásról lehet dönteni.",
       "cover_not_allowed": "Csak a feladat ellenőrzött képe lehet borító."
     }
+  },
+  "richtext": {
+    "taskRef": {
+      "restricted": "Korlátozott feladat",
+      "loading": "Feladat betöltése…",
+      "done": "Kész",
+      "listLabel": "Feladat hivatkozása",
+      "heading": "Feladat hivatkozása · „{query}”",
+      "headingEmpty": "Feladat hivatkozása · legutóbb megnyitott",
+      "searching": "Keresés…",
+      "none": "Nincs ilyen feladat.",
+      "failed": "A feladathivatkozásokat nem sikerült betölteni.",
+      "mentionedIn": "{name} hivatkozott erre a feladatra itt: „{title}”"
+    }
   }
 }

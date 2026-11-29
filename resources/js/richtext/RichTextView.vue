@@ -2,6 +2,7 @@
 import { h, type VNode } from 'vue'
 import type { RichNode } from './types'
 import { safeHref } from './types'
+import TaskRefChip from './TaskRefChip.vue'
 
 /**
  * Draws allowlisted Tiptap JSON node by node as Vue elements — never as HTML (CLAUDE.md: raw HTML
@@ -52,6 +53,9 @@ function draw(node: RichNode, key: number): VNode | string | null {
       return h('blockquote', { key, class: 'rt__quote' }, kids())
     case 'mention':
       return h('span', { key, class: 'rt__mention', 'data-sub': node.attrs?.id }, `@${node.attrs?.label ?? ''}`)
+    case 'taskRef':
+      // M6.2 T9: a live chip, resolved for this viewer (restricted when they may not see it).
+      return typeof node.attrs?.id === 'string' && typeof node.attrs?.workspace === 'string' ? h(TaskRefChip, { key, id: node.attrs.id, workspace: node.attrs.workspace }) : null
     default:
       return null
   }

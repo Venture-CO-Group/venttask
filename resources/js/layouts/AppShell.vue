@@ -32,6 +32,7 @@ import { onChanges } from '@/realtime/channels'
 import { inboxApi } from '@/inbox/api'
 import { forgetCachedApp } from '@/pwa'
 import type { NavItem, ShellProps, WorkspaceItem } from '@/shell'
+import { onTaskRefFailure, setWorkspaces } from '@/richtext/taskRefs'
 
 /**
  * The app shell (UI/UX plan §4, Figma 112:736): 248 px sidebar + 60 px topbar + content with the
@@ -52,6 +53,14 @@ const page = usePage()
 const shell = computed(() => (page?.props?.shell ?? null) as ShellProps | null)
 const workspaces = computed(() => shell.value?.workspaces ?? [props.workspace])
 const isGuest = computed(() => props.workspace.role === 'guest')
+// M6.2 T9: task links resolve against my workspaces; a failed lookup says so once per burst.
+watch(workspaces, (list) => setWorkspaces(list), { immediate: true })
+let refToastAt = 0
+onTaskRefFailure(() => {
+  if (Date.now() - refToastAt < 5000) return
+  refToastAt = Date.now()
+  shellToast({ variant: 'error', title: t('richtext.taskRef.failed') })
+})
 
 const isPhone = useMediaQuery('(max-width: 767.98px)')
 

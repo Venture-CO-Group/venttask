@@ -100,6 +100,7 @@ function sentences(a: ActivityItem): string[] {
   }
   if (a.kind === 'follow_up_of') return [t('tasklevel.activity.followUpOf', { name })]
   if (a.kind === 'follow_up_created') return [t('tasklevel.activity.followUpCreated', { name })]
+  if (a.kind === 'task_ref') return [t('richtext.taskRef.mentionedIn', { name, title: a.source?.title ?? '' })]
   if (a.kind !== 'updated') {
     return [t(`collab.activity.${['created', 'moved', 'deleted', 'restored', 'project_added', 'project_removed'].includes(a.kind) ? a.kind : 'changed'}`, { name })]
   }
@@ -273,7 +274,7 @@ defineExpose({ reload: load })
               </VtMenu>
             </p>
             <p v-if="item.deleted" class="comment__deleted">{{ t('collab.comment.deletedText') }}</p>
-            <RichTextEditor v-else-if="editing === item.id" v-model="editDraft" :people="people" :placeholder="t('collab.composer.placeholder')" :label="t('collab.comment.editLabel')" autofocus compact @submit="(doc) => saveEdit(item, doc)">
+            <RichTextEditor v-else-if="editing === item.id" v-model="editDraft" :people="people" :workspace="slug" :placeholder="t('collab.composer.placeholder')" :label="t('collab.comment.editLabel')" autofocus compact @submit="(doc) => saveEdit(item, doc)">
               <template #actions>
                 <span class="comment__editactions">
                   <VtButton variant="ghost" size="sm" @click="editing = null">{{ t('collab.comment.cancel') }}</VtButton>
@@ -303,7 +304,7 @@ defineExpose({ reload: load })
       </li>
     </ol>
 
-    <RichTextEditor v-if="canComment" ref="composer" v-model="draft" class="tl__composer" :people="people" :placeholder="t('collab.composer.placeholder')" :label="t('collab.composer.label')" @submit="(doc) => send(doc)">
+    <RichTextEditor v-if="canComment" ref="composer" v-model="draft" class="tl__composer" :people="people" :workspace="slug" :placeholder="t('collab.composer.placeholder')" :label="t('collab.composer.label')" @submit="(doc) => send(doc)">
       <template #actions>
         <span class="tl__send">
           <kbd class="tl__kbd" aria-hidden="true">⌘↵</kbd>

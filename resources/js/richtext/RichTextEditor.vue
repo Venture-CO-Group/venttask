@@ -1,13 +1,19 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { onBeforeUnmount, ref, watch, type Component } from 'vue'
+import type { SuggestionProps } from '@tiptap/suggestion'
 import { Editor, EditorContent, Extension, VueRenderer } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
 import Mention from '@tiptap/extension-mention'
 import { TaskItem, TaskList } from '@tiptap/extension-list'
 import { Placeholder } from '@tiptap/extensions'
-import { VtIcon } from '@venture-co-group/ui'
+import { VtIcon, useToast } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 import MentionList, { type MentionCandidate } from './MentionList.vue'
+import TaskRefList from './TaskRefList.vue'
+import { TaskRef } from './taskRefExtension'
+import { fetchCards, rememberCards, workspaceIdOf, type TaskRefCard } from './taskRefs'
+import { searchApi } from '@/search/api'
+import { sidebarApi } from '@/sidebar/api'
 import LinkPopover from './LinkPopover.vue'
 import type { Box } from './floating'
 import { placeNear } from './floating'
@@ -25,11 +31,79 @@ const props = defineProps<{
   label: string
   autofocus?: boolean
   compact?: boolean
+  /** M6.2 T9: the workspace (slug) this text lives in — `#` / `[[` link its tasks. Without it, no task links. */
+  workspace?: string
 }>()
 const emit = defineEmits<{ 'update:modelValue': [doc: RichDoc]; submit: [doc: RichDoc]; blur: [] }>()
 const { t } = useI18n()
+const { toast } = useToast()
 
 const empty = (): RichDoc => ({ type: 'doc', content: [{ type: 'paragraph' }] })
+
+/**
+ * One floating list under / above the caret for a suggestion (the @ list, "Link a task"): fixed,
+ * in body, never clipped (B3); the list component answers ↑ ↓ Enter through `onKeyDown`.
+ */
+function floatingList<I>(component: Component, extra: () => Record<string, unknown> = () => ({})) {
+  return () => {
+    let list: VueRenderer | null = null
+    const place = (rect: (() => DOMRect | null) | null | undefined) => {
+      const box = rect?.()
+      const el = list?.element as HTMLElement | undefined
+      if (!box || !el) return
+      const size = el.getBoundingClientRect()
+      const at = placeNear(box, { width: size.width, height: size.height }, { width: window.innerWidth, height: window.innerHeight }, { prefer: 'top' })
+      Object.assign(el.style, { position: 'fixed', left: `${at.left}px`, top: `${at.top}px`, zIndex: 'calc(var(--vt-z-modal) + 1)' })
+    }
+    return {
+      onStart: (props: SuggestionProps<I>) => {
+        list = new VueRenderer(component, { props: { ...props, ...extra() }, editor: props.editor })
+        if (list.element) document.body.appendChild(list.element)
+        place(props.clientRect)
+      },
+      onUpdate: (props: SuggestionProps<I>) => {
+        list?.updateProps({ ...props, ...extra() })
+        place(props.clientRect)
+      },
+      onKeyDown: ({ event }: { event: KeyboardEvent }) => {
+        if (event.key === 'Escape') {
+          list?.element?.remove()
+          return true
+        }
+        return (list?.ref as { onKeyDown?: (e: KeyboardEvent) => boolean } | undefined)?.onKeyDown?.(event) ?? false
+      },
+      onExit: () => {
+        list?.element?.remove()
+        list?.destroy()
+        list = null
+      },
+    }
+  }
+}
+
+// M6.2 T9: tasks of this workspace for "Link a task" — the search index, then their chips' facts
+// (type, section) for this viewer. Empty: the tasks I opened lately. A failure says so in the list.
+const linking_ = { loading: false }
+async function taskItems(query: string): Promise<TaskRefCard[]> {
+  const slug = props.workspace
+  const workspaceId = slug ? workspaceIdOf(slug) : null
+  if (!slug || !workspaceId) return []
+  linking_.loading = true
+  try {
+    const ids = query.trim() === ''
+      ? (await sidebarApi(slug).recent(10)).data.filter((r) => r.type === 'task').map((r) => r.id)
+      : (await searchApi.search(query.trim(), slug)).data.tasks.filter((x) => x.workspace.id === workspaceId).map((x) => x.id)
+    if (ids.length === 0) return []
+    const { data } = await fetchCards(slug, ids.slice(0, 8))
+    rememberCards(workspaceId, data)
+    return data.filter((c) => !c.restricted)
+  } catch {
+    toast({ variant: 'error', title: t('richtext.taskRef.failed') })
+    return []
+  } finally {
+    linking_.loading = false
+  }
+}
 
 const editor = new Editor({
   content: props.modelValue ?? empty(),
@@ -74,42 +148,13 @@ const editor = new Editor({
       renderText: ({ node }) => `@${node.attrs.label ?? ''}`,
       suggestion: {
         items: ({ query }) => filterPeople(props.people, query),
-        render: () => {
-          let list: VueRenderer | null = null
-          // B3: above the caret, flipped below when there is no room, never clipped (fixed, in body).
-          const place = (rect: (() => DOMRect | null) | null | undefined) => {
-            const box = rect?.()
-            const el = list?.element as HTMLElement | undefined
-            if (!box || !el) return
-            const size = el.getBoundingClientRect()
-            const at = placeNear(box, { width: size.width, height: size.height }, { width: window.innerWidth, height: window.innerHeight }, { prefer: 'top' })
-            Object.assign(el.style, { position: 'fixed', left: `${at.left}px`, top: `${at.top}px`, zIndex: 'calc(var(--vt-z-modal) + 1)' })
-          }
-          return {
-            onStart: (props) => {
-              list = new VueRenderer(MentionList, { props, editor: props.editor })
-              if (list.element) document.body.appendChild(list.element)
-              place(props.clientRect)
-            },
-            onUpdate: (props) => {
-              list?.updateProps(props)
-              place(props.clientRect)
-            },
-            onKeyDown: ({ event }) => {
-              if (event.key === 'Escape') {
-                list?.element?.remove()
-                return true
-              }
-              return (list?.ref as { onKeyDown?: (e: KeyboardEvent) => boolean } | undefined)?.onKeyDown?.(event) ?? false
-            },
-            onExit: () => {
-              list?.element?.remove()
-              list?.destroy()
-              list = null
-            },
-          }
-        },
+        render: floatingList<MentionCandidate>(MentionList),
       },
+    }),
+    TaskRef.configure({
+      workspace: () => (props.workspace ? workspaceIdOf(props.workspace) : null),
+      items: taskItems,
+      render: floatingList<TaskRefCard>(TaskRefList, () => ({ loading: linking_.loading })),
     }),
   ],
   onUpdate: ({ editor: e }) => emit('update:modelValue', e.getJSON() as RichDoc),

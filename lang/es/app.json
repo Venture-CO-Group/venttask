@@ -1961,5 +1961,19 @@
       "not_an_approval": "Solo una aprobación necesita una decisión.",
       "cover_not_allowed": "Solo una imagen revisada de esta tarea puede ser su portada."
     }
+  },
+  "richtext": {
+    "taskRef": {
+      "restricted": "Tarea restringida",
+      "loading": "Cargando tarea…",
+      "done": "Hecha",
+      "listLabel": "Enlazar una tarea",
+      "heading": "Enlazar una tarea · «{query}»",
+      "headingEmpty": "Enlazar una tarea · abiertas recientemente",
+      "searching": "Buscando…",
+      "none": "Ninguna tarea coincide.",
+      "failed": "No se pudieron cargar los enlaces a tareas.",
+      "mentionedIn": "{name} enlazó esta tarea en «{title}»"
+    }
   }
 }

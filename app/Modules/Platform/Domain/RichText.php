@@ -19,7 +19,11 @@ final class RichText
         'taskList' => [], 'taskItem' => ['checked'],
         'codeBlock' => [], 'blockquote' => [],
         'mention' => ['id', 'label'],
+        // M6.2 T9: a link to a task — its id and workspace only, never its title (rules 1, 2).
+        'taskRef' => ['id', 'workspace'],
     ];
+
+    private const ULID = '/^[0-9A-HJKMNP-TV-Z]{26}$/';
 
     private const MARKS = ['bold', 'italic', 'strike', 'code', 'link'];
 
@@ -39,41 +43,48 @@ final class RichText
     private array $mentions = [];
 
     /** @var list<string> */
+    private array $taskRefs = [];
+
+    /** @var list<string> */
     private array $lines = [];
 
     private string $line = '';
 
-    /** @param  list<string>|null  $allowedMentions  subs that may be mentioned (null = anyone) */
-    private function __construct(private readonly ?array $allowedMentions) {}
+    /**
+     * @param  list<string>|null  $allowedMentions  subs that may be mentioned (null = anyone)
+     * @param  string|null  $workspaceId  task links must point into this workspace (null = keep any well-formed one)
+     */
+    private function __construct(private readonly ?array $allowedMentions, private readonly ?string $workspaceId) {}
 
     /**
      * @param  array<mixed>  $document
      * @param  list<string>|null  $allowedMentions
      * @param  bool  $allowEmpty  an empty document is fine (it comes back with text '')
+     * @param  string|null  $workspaceId  the workspace a task link must point into; a link elsewhere is dropped
      *
      * @throws InvalidRichText
      */
-    public static function clean(array $document, ?array $allowedMentions = null, bool $allowEmpty = false): CleanRichText
+    public static function clean(array $document, ?array $allowedMentions = null, bool $allowEmpty = false, ?string $workspaceId = null): CleanRichText
     {
         if (strlen((string) json_encode($document)) > self::MAX_JSON || ($document['type'] ?? null) !== 'doc') {
             throw new InvalidRichText;
         }
-        $cleaner = new self($allowedMentions);
-        $clean = $cleaner->node($document, 0);
+        $cleaner = new self($allowedMentions, $workspaceId);
+        $clean = $cleaner->node($document, 0) ?? throw new InvalidRichText;
         $cleaner->breakLine();
         $text = trim(implode("\n", array_filter($cleaner->lines, fn (string $l): bool => $l !== '')));
-        if ($text === '' && $cleaner->mentions === [] && ! $allowEmpty) {
+        if ($text === '' && $cleaner->mentions === [] && $cleaner->taskRefs === [] && ! $allowEmpty) {
             throw new InvalidRichText; // nothing to say
         }
 
-        return new CleanRichText($clean, $text, array_values(array_unique($cleaner->mentions)));
+        return new CleanRichText($clean, $text, array_values(array_unique($cleaner->mentions)), array_values(array_unique($cleaner->taskRefs)));
     }
 
     /**
      * @param  mixed  $node
-     * @return array<string, mixed>
+     * @return array<string, mixed>|null null: a node that is dropped without a word (a task link elsewhere)
      */
-    private function node($node, int $depth): array
+    private function node($node, int $depth): ?array
     {
         if (! is_array($node) || $depth > self::MAX_DEPTH || ++$this->nodes > self::MAX_NODES) {
             throw new InvalidRichText;
@@ -94,6 +105,9 @@ final class RichText
         if ($type === 'mention') {
             return $this->mention($node);
         }
+        if ($type === 'taskRef') {
+            return $this->taskRef($node);
+        }
 
         $out = ['type' => $type];
         $attrs = $this->attrs($type, $node['attrs'] ?? null);
@@ -104,7 +118,8 @@ final class RichText
             if (! is_array($node['content']) || ! array_is_list($node['content'])) {
                 throw new InvalidRichText;
             }
-            $out['content'] = array_map(fn ($child): array => $this->node($child, $depth + 1), $node['content']);
+            // A dropped child (a task link that may not stay) leaves no hole.
+            $out['content'] = array_values(array_filter(array_map(fn ($child): ?array => $this->node($child, $depth + 1), $node['content'])));
         }
         if (in_array($type, ['paragraph', 'codeBlock'], true)) {
             $this->breakLine();
@@ -159,6 +174,29 @@ final class RichText
         $this->line .= '@'.$label;
 
         return ['type' => 'mention', 'attrs' => ['id' => $id, 'label' => $label]];
+    }
+
+    /**
+     * M6.2 T9: an inline atom that names a task by id and workspace. A malformed one, one with
+     * content, or one into another workspace is dropped: nothing about it is kept or said.
+     *
+     * @param  array<mixed>  $node
+     * @return array<string, mixed>|null
+     */
+    private function taskRef(array $node): ?array
+    {
+        $attrs = is_array($node['attrs'] ?? null) ? $node['attrs'] : [];
+        $id = $attrs['id'] ?? null;
+        $workspace = $attrs['workspace'] ?? null;
+        if (isset($node['content']) || ! is_string($id) || ! is_string($workspace) || preg_match(self::ULID, $id) !== 1 || preg_match(self::ULID, $workspace) !== 1) {
+            return null;
+        }
+        if ($this->workspaceId !== null && $workspace !== $this->workspaceId) {
+            return null;
+        }
+        $this->taskRefs[] = $id;
+
+        return ['type' => 'taskRef', 'attrs' => ['id' => $id, 'workspace' => $workspace]];
     }
 
     /** @return list<array<string, mixed>> */

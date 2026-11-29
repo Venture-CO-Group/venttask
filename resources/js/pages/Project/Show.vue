@@ -7,6 +7,7 @@ import { defaultWeekStart } from '@/i18n/format'
 import { HttpError } from '@/http'
 import { useUndo } from '@/composables/useUndo'
 import { onOwnHistory } from '@/historyGate'
+import { onOpenTask } from '@/richtext/taskRefs'
 import { onChanges, usePresence } from '@/realtime/channels'
 import { inboxApi } from '@/inbox/api'
 import ListSkeleton from '@/components/ListSkeleton.vue'
@@ -299,11 +300,17 @@ function onPopState(event: PopStateEvent): boolean {
   return true
 }
 let releaseHistory: (() => void) | null = null
+let releaseLinks: (() => void) | null = null
 onMounted(() => {
   readTaskFromUrl()
   releaseHistory = onOwnHistory(onPopState)
+  // M6.2 T9: a task link in a description or comment opens that task here, in the panel.
+  releaseLinks = onOpenTask(() => props.workspace.slug, (id) => showTask(id))
 })
-onBeforeUnmount(() => releaseHistory?.())
+onBeforeUnmount(() => {
+  releaseHistory?.()
+  releaseLinks?.()
+})
 const sidebarProjects = computed(() => (page.props.shell?.projects ?? []).map((p) => ({ id: p.id, name: p.name })))
 
 // ---- selection ------------------------------------------------------------------------------

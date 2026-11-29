@@ -1961,5 +1961,19 @@
       "not_an_approval": "Only an approval takes a decision.",
       "cover_not_allowed": "Only a clean image of this task can be its cover."
     }
+  },
+  "richtext": {
+    "taskRef": {
+      "restricted": "Restricted task",
+      "loading": "Loading task…",
+      "done": "Done",
+      "listLabel": "Link a task",
+      "heading": "Link a task · “{query}”",
+      "headingEmpty": "Link a task · recently opened",
+      "searching": "Searching…",
+      "none": "No task matches.",
+      "failed": "Task links could not be loaded.",
+      "mentionedIn": "{name} linked this task in “{title}”"
+    }
   }
 }

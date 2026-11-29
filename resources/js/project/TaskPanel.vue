@@ -486,7 +486,7 @@ function addSubtask() {
 
       <section class="desc" :aria-label="t('collab.description.label')">
         <h3 class="desc__head">{{ t('collab.description.label') }}</h3>
-        <RichTextEditor v-if="describing" v-model="description" :people="people" :placeholder="t('collab.description.placeholder')" :label="t('collab.description.label')" autofocus @blur="saveDescription" @submit="(doc) => { description = doc; saveDescription() }" />
+        <RichTextEditor v-if="describing" v-model="description" :people="people" :workspace="slug" :placeholder="t('collab.description.placeholder')" :label="t('collab.description.label')" autofocus @blur="saveDescription" @submit="(doc) => { description = doc; saveDescription() }" />
         <button v-else-if="canEdit" type="button" class="desc__view" :aria-label="t('collab.description.edit')" @click="editDescription">
           <RichTextView v-if="task.description" :doc="(task.description as RichDoc)" />
           <span v-else class="desc__empty">{{ t('collab.description.placeholder') }}</span>

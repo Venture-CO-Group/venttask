@@ -1961,5 +1961,19 @@
       "not_an_approval": "Nur eine Freigabe braucht eine Entscheidung.",
       "cover_not_allowed": "Nur ein geprüftes Bild dieser Aufgabe kann Titelbild sein."
     }
+  },
+  "richtext": {
+    "taskRef": {
+      "restricted": "Eingeschränkte Aufgabe",
+      "loading": "Aufgabe wird geladen…",
+      "done": "Erledigt",
+      "listLabel": "Aufgabe verlinken",
+      "heading": "Aufgabe verlinken · „{query}“",
+      "headingEmpty": "Aufgabe verlinken · zuletzt geöffnet",
+      "searching": "Suche…",
+      "none": "Keine passende Aufgabe.",
+      "failed": "Aufgabenlinks konnten nicht geladen werden.",
+      "mentionedIn": "{name} hat diese Aufgabe in „{title}“ verlinkt"
+    }
   }
 }

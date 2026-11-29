@@ -8,10 +8,10 @@ export interface RichMark {
 }
 
 export interface RichNode {
-  type: 'doc' | 'paragraph' | 'text' | 'hardBreak' | 'bulletList' | 'orderedList' | 'listItem' | 'taskList' | 'taskItem' | 'codeBlock' | 'blockquote' | 'mention'
+  type: 'doc' | 'paragraph' | 'text' | 'hardBreak' | 'bulletList' | 'orderedList' | 'listItem' | 'taskList' | 'taskItem' | 'codeBlock' | 'blockquote' | 'mention' | 'taskRef'
   text?: string
   marks?: RichMark[]
-  attrs?: { start?: number; checked?: boolean; id?: string; label?: string }
+  attrs?: { start?: number; checked?: boolean; id?: string; label?: string; workspace?: string }
   content?: RichNode[]
 }
 
@@ -23,10 +23,10 @@ export interface RichDoc extends RichNode {
 export const safeHref = (href: unknown): string | null =>
   typeof href === 'string' && /^(https?:\/\/|mailto:)[^\s<>"\u0000-\u001f]+$/i.test(href) ? href : null
 
-/** Whether a document says anything at all (words or a mention). */
+/** Whether a document says anything at all (words, a mention or a task link). */
 export function hasContent(node: RichNode | null | undefined): boolean {
   if (!node) return false
-  if (node.type === 'mention') return true
+  if (node.type === 'mention' || node.type === 'taskRef') return true
   if (node.type === 'text') return (node.text ?? '').trim() !== ''
   return (node.content ?? []).some(hasContent)
 }
