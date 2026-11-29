@@ -15,6 +15,14 @@ import { baseOf, changeKind, taskWrite } from '@/offline/labels'
  * changes at once; a refusal puts it back and says so (never silently); a 409 takes the server's
  * version and says so. Destructive changes come with an Undo toast (rule 4).
  */
+/** Where a new task goes and what it starts with (B5: the values of its group). */
+export interface CreateExtra {
+  due_on?: string
+  before_id?: string
+  assignee_sub?: string
+  priority?: string
+}
+
 export interface ProjectBoard {
   role: Ref<ProjectRole>
   sections: Ref<Section[]>
@@ -26,7 +34,8 @@ export interface ProjectBoard {
   overLimit: (sectionId: string) => boolean
   update: (id: string, changes: Partial<BoardTask> & Record<string, unknown>) => Promise<void>
   move: (id: string, sectionId: string | null, at: { afterId?: string | null; beforeId?: string | null }) => Promise<boolean>
-  create: (sectionId: string | null, title: string, extra?: { due_on?: string }) => Promise<void>
+  /** The saved id, or null (failed: the row is gone and a toast said so; offline: it waits in the queue). */
+  create: (sectionId: string | null, title: string, extra?: CreateExtra) => Promise<string | null>
   remove: (id: string) => Promise<void>
   bulk: (action: string, ids: string[], value?: Record<string, unknown>) => Promise<void>
   /** Takes a task as the server answered it elsewhere (the detail panel). */
@@ -178,11 +187,17 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
     }
   }
 
-  async function create(sectionId: string | null, title: string, extra: { due_on?: string } = {}): Promise<void> {
+  async function create(sectionId: string | null, title: string, extra: CreateExtra = {}): Promise<string | null> {
+    // B5: before_id puts it at the top of its group (one write, ADR-0004); otherwise at the end.
+    const siblings = ordered(sectionId)
+    const before = extra.before_id ? siblings.findIndex((x) => x.id === extra.before_id) : -1
+    const position = before >= 0
+      ? keyBetween(siblings[before - 1]?.position ?? null, siblings[before]!.position)
+      : keyBetween(siblings.at(-1)?.position ?? null, null)
     const temp: BoardTask = {
-      id: `tmp-${++tempSeq}`, title, assignee_sub: null, priority: 'none', start_on: null, due_on: extra.due_on ?? null, due_at: null,
+      id: `tmp-${++tempSeq}`, title, assignee_sub: extra.assignee_sub ?? null, priority: (extra.priority ?? 'none') as BoardTask['priority'], start_on: null, due_on: extra.due_on ?? null, due_at: null,
       completed: false, completed_at: null, version: 1, created_at: new Date().toISOString(), section_id: sectionId,
-      position: keyBetween(ordered(sectionId).at(-1)?.position ?? null, null), subtasks: { total: 0, done: 0 },
+      position, subtasks: { total: 0, done: 0 },
     }
     tasks.value.push(temp)
     try {
@@ -191,11 +206,13 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
       const row = task(temp.id)
       if (row) row.id = data.id
       apply(data.id, data)
+      return data.id
     } catch (error) {
       // Offline: the new row stays (tmp-) until the sync reads the board again.
-      if (error instanceof QueuedOffline) return
+      if (error instanceof QueuedOffline) return null
       tasks.value = tasks.value.filter((x) => x.id !== temp.id)
       toast({ variant: 'error', title: t('toast.saveFailed') })
+      return null
     }
   }
 

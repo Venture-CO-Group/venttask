@@ -399,7 +399,8 @@
       "open": "Open",
       "markComplete": "Mark complete",
       "markIncomplete": "Mark incomplete"
-    }
+    },
+    "untitledTask": "Untitled task"
   },
   "realtime": {
     "changed": "{name} changed {field, select, title {the title} assignee {the assignee} due {the due date} start {the start date} priority {the priority} status {the status} other {the task}}",

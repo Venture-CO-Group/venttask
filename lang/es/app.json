@@ -399,7 +399,8 @@
       "open": "Abrir",
       "markComplete": "Marcar como completada",
       "markIncomplete": "Marcar como pendiente"
-    }
+    },
+    "untitledTask": "Tarea sin título"
   },
   "realtime": {
     "changed": "{name} cambió {field, select, title {el título} assignee {el responsable} due {la fecha límite} start {la fecha de inicio} priority {la prioridad} status {el estado} other {la tarea}}",

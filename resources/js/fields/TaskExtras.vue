@@ -88,7 +88,7 @@ const shown = (field: CustomField) => displayValue(field, extras.value?.values[f
 </script>
 
 <template>
-  <dt><VtIcon name="tag" :size="14" />{{ t('project.panel.labels') }}</dt>
+  <dt><VtIcon name="tag" :size="14" /><span class="fields__label">{{ t('project.panel.labels') }}</span></dt>
   <dd class="tx__labels" :aria-busy="extras === null && !failed ? 'true' : undefined">
     <span v-for="label in mine" :key="label.id" class="tx__tag" :style="{ '--tag': hueVar(label.color) }">{{ label.name }}</span>
     <VtPopover v-if="canEdit && extras" v-model:open="labelsOpen" :label="t('fields.pickLabels')">
@@ -105,7 +105,7 @@ const shown = (field: CustomField) => displayValue(field, extras.value?.values[f
   </dd>
 
   <template v-for="field in extras?.fields ?? []" :key="field.id">
-    <dt><VtIcon name="sliders" :size="14" />{{ field.name }}</dt>
+    <dt><VtIcon name="sliders" :size="14" /><span class="fields__label">{{ field.name }}</span></dt>
     <dd>
       <span v-if="!writable" class="tx__value" :class="{ 'is-empty': shown(field) === '' }">{{ shown(field) || t('fields.empty') }}</span>
       <VtInput v-else-if="field.type === 'text'" :model-value="String(extras?.values[field.id] ?? '')" size="sm" :aria-label="field.name" @change="(e: Event) => setValue(field, (e.target as HTMLInputElement).value.trim() || null)" />

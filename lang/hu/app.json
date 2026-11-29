@@ -399,7 +399,8 @@
       "open": "Megnyitás",
       "markComplete": "Késznek jelölés",
       "markIncomplete": "Mégsem kész"
-    }
+    },
+    "untitledTask": "Névtelen feladat"
   },
   "realtime": {
     "changed": "{name} {field, select, title {módosította a címet} assignee {módosította a felelőst} due {módosította a határidőt} start {módosította a kezdést} priority {módosította a prioritást} status {módosította az állapotot} other {módosította a taskot}}",

@@ -27,6 +27,8 @@ const props = defineProps<{
   timeZone?: string
   /** Labels and "show on cards" field values per task (M3.4). */
   chips?: Record<string, { text: string; color: string | null }[]>
+  /** Just created with “New task” (B5): an accent outline for 1.2 s. */
+  fresh?: string | null
 }>()
 const emit = defineEmits<{
   drop: [id: string, sectionId: string, at: { afterId?: string | null; beforeId?: string | null }]
@@ -326,7 +328,7 @@ defineExpose({ focusTask, scroller: board })
             class="card"
             tabindex="0"
             :data-card-id="item.task.id"
-            :class="{ 'is-lifted': drag?.active && drag.id === item.task.id, 'is-done': item.task.completed }"
+            :class="{ 'is-lifted': drag?.active && drag.id === item.task.id, 'is-done': item.task.completed, 'is-fresh': fresh === item.task.id }"
             aria-keyshortcuts="Meta+ArrowUp Meta+ArrowDown Meta+ArrowLeft Meta+ArrowRight Control+ArrowUp Control+ArrowDown Control+ArrowLeft Control+ArrowRight"
             :aria-describedby="hintId"
             @pointerdown="onPointerDown($event, item.task)"
@@ -547,6 +549,10 @@ defineExpose({ focusTask, scroller: board })
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.card.is-fresh {
+  outline: 2px solid var(--vt-accent-line);
+  outline-offset: -2px;
 }
 .card {
   display: flex;

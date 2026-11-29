@@ -45,6 +45,8 @@ const props = defineProps<{
   onDependenciesSaved?: () => void
   /** Labels or a custom field value were saved (a function, so it still arrives if the panel closed meanwhile). */
   onExtrasSaved?: () => void
+  /** Just created with “New task” (B5): the title is focused and selected, typing replaces it. */
+  focusTitle?: boolean
 }>()
 const emit = defineEmits<{ close: []; open: [id: string]; changed: [task: TaskPayload]; reload: [] }>()
 const { t } = useI18n()
@@ -64,7 +66,7 @@ function onDocumentKey(event: KeyboardEvent) {
   emit('close')
 }
 onMounted(() => {
-  void nextTick(() => panel.value?.querySelector<HTMLElement>('.panel__close')?.focus())
+  if (!props.focusTitle) void nextTick(() => panel.value?.querySelector<HTMLElement>('.panel__close')?.focus())
   document.addEventListener('keydown', onDocumentKey)
 })
 onBeforeUnmount(() => {
@@ -197,6 +199,22 @@ function remote(change: { id: string; actor: string; change?: string }) {
   void detail.refresh(name, typingTitle())
 }
 defineExpose({ remote })
+// B5 (Figma 131:13615): a new task's title is focused and selected as soon as the task is there.
+if (props.focusTitle) {
+  const stop = watch(task, async (loaded) => {
+    if (!loaded) return
+    stop()
+    await nextTick()
+    titleInput.value?.focus()
+    titleInput.value?.select()
+  }, { immediate: true })
+}
+function titleKey(event: KeyboardEvent) {
+  // Esc keeps the title and leaves the field (saving what was typed); the panel stays open.
+  event.preventDefault()
+  event.stopPropagation()
+  titleInput.value?.blur()
+}
 function saveTitle() {
   const value = title.value.trim()
   if (!task.value || value === task.value.title) return
@@ -295,31 +313,32 @@ function addSubtask() {
           :readonly="!canEdit"
           :aria-label="t('project.panel.title')"
           @keydown.enter.prevent="($event.target as HTMLInputElement).blur()"
+          @keydown.esc="titleKey"
           @blur="saveTitle"
         />
       </div>
 
       <dl class="fields">
-        <dt><VtIcon name="user" :size="14" />{{ t('project.column.assignee') }}</dt>
+        <dt><VtIcon name="user" :size="14" /><span class="fields__label">{{ t('project.column.assignee') }}</span></dt>
         <dd>
           <VtPopover v-if="canEdit" v-model:open="assigneeOpen" :label="t('project.assignee.pick', { title: task.title })">
-            <template #trigger><span class="value">{{ assignee?.name ?? t('project.assignee.none') }}</span></template>
+            <template #trigger><span class="value" :class="{ 'is-empty': !assignee }" :title="assignee?.name">{{ assignee?.name ?? t('project.assignee.none') }}</span></template>
             <AssigneePicker :assignee="task.assignee_sub" :members="members" :me="me" @choose="(sub) => { assigneeOpen = false; detail.update({ assignee_sub: sub }) }" />
           </VtPopover>
           <span v-else class="value">{{ assignee?.name ?? t('project.assignee.none') }}</span>
         </dd>
 
-        <dt><VtIcon name="calendar" :size="14" />{{ t('project.column.due') }}</dt>
+        <dt><VtIcon name="calendar" :size="14" /><span class="fields__label">{{ t('project.column.due') }}</span></dt>
         <dd>
           <VtPopover v-if="canEdit" v-model:open="dueOpen" :label="t('project.due.pick', { title: task.title })">
-            <template #trigger><span class="value" :class="{ 'is-empty': !dueLabel }">{{ dueLabel || t('project.due.none') }}</span></template>
+            <template #trigger><span class="value" :class="{ 'is-empty': !dueLabel }" :title="dueLabel || undefined">{{ dueLabel || t('project.due.none') }}</span></template>
             <DuePicker :due-on="task.due_on" :due-at="task.due_at" :start-on="task.start_on" :today="today" :locale="locale" :week-start="weekStart" :time-zone="timeZone" @change="(c) => detail.update(c)" />
           </VtPopover>
           <span v-else class="value">{{ dueLabel || t('project.due.none') }}</span>
           <span v-if="task.start_on" class="meta">{{ t('project.panel.startsOn', { date: shortDate(task.start_on, locale) }) }}</span>
         </dd>
 
-        <dt><VtIcon name="flag" :size="14" />{{ t('project.column.priority') }}</dt>
+        <dt><VtIcon name="flag" :size="14" /><span class="fields__label">{{ t('project.column.priority') }}</span></dt>
         <dd>
           <VtMenu v-if="canEdit" :items="priorityItems" :label="t('project.priority.pick', { title: task.title })" @select="(item) => detail.update({ priority: item.key })">
             <template #trigger="slot"><button type="button" class="value" :data-priority="task.priority" v-bind="slot">{{ t(`project.priority.${task.priority}`) }}</button></template>
@@ -342,7 +361,7 @@ function addSubtask() {
         />
         <TaskExtras ref="extras" :slug="slug" :task-id="task.id" :can-edit="canEdit" :members="members" :locale="locale" @changed="timeline?.reload()" :on-saved="onExtrasSaved" />
 
-        <dt><VtIcon name="folder" :size="14" />{{ t('project.panel.projects') }}</dt>
+        <dt><VtIcon name="folder" :size="14" /><span class="fields__label">{{ t('project.panel.projects') }}</span></dt>
         <dd class="projects">
           <span v-for="p in task.projects ?? []" :key="p.project_id" class="chip">
             {{ p.project_name }}<template v-if="p.section_name"> · {{ p.section_name }}</template>
@@ -566,35 +585,62 @@ function addSubtask() {
   background: var(--vt-status-success);
 }
 .fields {
+  /*
+   * B6 (Figma 132:14260): ONE grid for every field row — here and in TaskSchedule / TaskExtras.
+   * 132 px label column, 8 px gap, value column always at x = 140; a long DE / RU label wraps (two
+   * lines at most) and never pushes the value.
+   */
   display: grid;
-  grid-template-columns: calc(var(--vt-space-14) * 2) minmax(0, 1fr);
-  gap: var(--vt-space-3) var(--vt-space-4);
+  grid-template-columns: calc(var(--vt-space-14) * 2 + var(--vt-space-5)) minmax(0, 1fr);
+  grid-auto-rows: minmax(var(--vt-space-8), auto);
+  align-items: center;
+  gap: calc(var(--vt-space-1) / 2) var(--vt-space-2);
   margin: 0;
 }
-.fields dt {
+.fields :deep(dt) {
   display: flex;
   align-items: center;
   gap: var(--vt-space-2);
+  min-width: 0;
   color: var(--vt-text-secondary);
   font: var(--vt-type-body-s);
 }
-.fields dd {
+.fields :deep(dt > svg) {
+  flex: none;
+}
+.fields :deep(.fields__label) {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.fields :deep(dd) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--vt-space-2);
+  min-width: 0;
   margin: 0;
 }
 .value {
   all: unset;
-  padding: var(--vt-space-1) var(--vt-space-2);
+  /* B6: no inline padding — every value starts at the value column's edge (x = 140). */
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  padding: var(--vt-space-1) 0;
   border-radius: var(--vt-radius-sm);
   color: var(--vt-text-primary);
   font: var(--vt-type-body-s-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: pointer;
 }
 .value:hover {
-  background: var(--vt-surface-hover);
+  color: var(--vt-accent);
 }
 .value.is-empty {
   color: var(--vt-text-secondary);

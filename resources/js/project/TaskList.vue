@@ -28,6 +28,8 @@ const props = defineProps<{
   timeZone?: string
   /** Labels and "show on cards" field values per task (M3.4); a colour is a design token reference. */
   chips?: Record<string, { text: string; color: string | null }[]>
+  /** Just created with “New task” (B5): an accent outline for 1.2 s. */
+  fresh?: string | null
 }>()
 const emit = defineEmits<{
   toggleGroup: [key: string]
@@ -211,7 +213,7 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
             :data-task-id="row.task.id"
             :aria-rowindex="index + 2"
             :aria-selected="selected.includes(row.task.id)"
-            :class="{ 'is-selected': selected.includes(row.task.id), 'is-done': row.task.completed, 'is-context': isContext(row.task.id) }"
+            :class="{ 'is-selected': selected.includes(row.task.id), 'is-done': row.task.completed, 'is-context': isContext(row.task.id), 'is-fresh': fresh === row.task.id }"
             :style="{ transform: `translateY(${top}px)` }"
             @click="onRowClick($event, row.task)"
             @keydown="rowMenu(row.task).onKeydown($event); onRowKey($event, row.task)"
@@ -448,6 +450,10 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
 }
 .row:hover {
   background: var(--vt-surface-hover);
+}
+.row.is-fresh {
+  outline: 2px solid var(--vt-accent-line);
+  outline-offset: -2px;
 }
 .row.is-selected,
 .row.is-context {

@@ -399,7 +399,8 @@
       "open": "Öffnen",
       "markComplete": "Als erledigt markieren",
       "markIncomplete": "Als nicht erledigt markieren"
-    }
+    },
+    "untitledTask": "Unbenannte Aufgabe"
   },
   "realtime": {
     "changed": "{name} hat {field, select, title {den Titel} assignee {die zuständige Person} due {das Fälligkeitsdatum} start {das Startdatum} priority {die Priorität} status {den Status} other {die Aufgabe}} geändert",

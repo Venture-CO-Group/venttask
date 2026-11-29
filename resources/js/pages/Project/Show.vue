@@ -22,7 +22,7 @@ import { filterByExtras, sortByField } from '@/fields/view'
 import { projectApi } from '@/project/api'
 import { todayIn } from '@/project/dates'
 import { useProjectBoard } from '@/project/useProjectBoard'
-import { filterTasks, groupTasks, sortTasks, type TaskGroup } from '@/project/view'
+import { filterTasks, groupTasks, newTaskTarget, sortTasks, type TaskGroup } from '@/project/view'
 import { canEdit as roleCanEdit, type Member, type ProjectSummary, type ViewPreferences } from '@/project/types'
 import type { ShellProps, WorkspaceItem } from '@/shell'
 
@@ -422,9 +422,22 @@ function toggleGroup(key: string) {
 function createIn(groupKey: string, title: string) {
   void board.create(board.sections.value.some((s) => s.id === groupKey) ? groupKey : (board.sections.value[0]?.id ?? null), title)
 }
-function newTask() {
-  const first = board.sections.value[0]
-  if (first) void board.create(first.id, t('project.untitled'))
+// B5 (Figma 131:13615): “New task” always creates — at the top of the first visible group (“No
+// section” in a project without sections; today in the calendar) — and opens it in the panel with the
+// title selected. Optimistic: the row shows at once (accent outline for 1.2 s); a failure removes it
+// with an error toast (board.create).
+const freshTask = ref<string | null>(null)
+const focusTitleOf = ref<string | null>(null)
+let freshTimer: ReturnType<typeof setTimeout> | undefined
+async function newTask() {
+  const { section_id, ...extra } = newTaskTarget(props.view, groups.value, prefs.value.group, today.value)
+  const id = await board.create(section_id, t('project.untitledTask'), extra)
+  if (!id) return
+  freshTask.value = id
+  clearTimeout(freshTimer)
+  freshTimer = setTimeout(() => (freshTask.value = null), 1200)
+  focusTitleOf.value = id
+  showTask(id)
 }
 </script>
 
@@ -522,6 +535,7 @@ function newTask() {
       :group-label="groupLabel"
       :chips="chips"
       :time-zone="timeZone"
+      :fresh="freshTask"
       @toggle-group="toggleGroup"
       @select="select"
       @update="(id, changes) => board.update(id, changes)"
@@ -554,6 +568,7 @@ function newTask() {
       :over-limit="board.overLimit"
       :chips="chips"
       :time-zone="timeZone"
+      :fresh="freshTask"
       @drop="moveTo"
       @scroll-x="onBoardScroll"
       @update="(id, changes) => board.update(id, changes)"
@@ -581,6 +596,7 @@ function newTask() {
       :locale="locale"
       :week-start="weekStart"
       :time-zone="timeZone"
+      :focus-title="focusTitleOf === openTask"
       @close="closeTask"
       @open="showTask"
       @changed="board.applyServer"
