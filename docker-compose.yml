@@ -24,6 +24,10 @@ services:
   app:
     <<: *app
     command: php-fpm
+    environment:
+      # Local e2e: the Playwright suite reuses one account, so the literal `throttle:N,M` limits are
+      # multiplied — only while APP_ENV=local (ThrottleRequests ignores it in every other environment).
+      VENTTASK_THROTTLE_MULTIPLIER: ${VENTTASK_THROTTLE_MULTIPLIER:-20}
     healthcheck:
       test: ["CMD-SHELL", "php-fpm -t >/dev/null 2>&1 && php artisan --version >/dev/null"]
       interval: 15s
@@ -34,6 +38,8 @@ services:
   horizon:
     <<: *app
     command: php artisan horizon
+    environment:
+      VENTTASK_THROTTLE_MULTIPLIER: ${VENTTASK_THROTTLE_MULTIPLIER:-20}
     healthcheck:
       test: ["CMD-SHELL", "php artisan horizon:status | grep -q running"]
       interval: 15s

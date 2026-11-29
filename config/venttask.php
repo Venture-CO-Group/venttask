@@ -64,6 +64,10 @@ return [
         'light_theme' => (bool) env('VENTTASK_LIGHT_THEME', false),
     ],
 
+    // Local e2e only: multiplies the literal `throttle:N,M` limits when APP_ENV=local (the Playwright
+    // suite reuses one account). Ignored in every other environment — production keeps the literal limits.
+    'throttle_multiplier' => max(1, (int) env('VENTTASK_THROTTLE_MULTIPLIER', 1)),
+
     'live_flags' => [
         'ventsso' => (bool) env('VENTSSO_ORG_API_LIVE', false),
         // M6.1: profile writes through the Admin API (needs admin:users:write on the key, H42).

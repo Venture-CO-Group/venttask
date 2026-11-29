@@ -13,6 +13,7 @@ use App\Modules\Platform\Domain\RequestId;
 use App\Modules\Platform\Http\Middleware\AssignRequestId;
 use App\Modules\Platform\Http\Middleware\Idempotent;
 use App\Modules\Platform\Http\Middleware\SecurityHeaders;
+use App\Modules\Platform\Http\Middleware\ThrottleRequests;
 use App\Modules\Tenancy\Http\Middleware\ScopeToMyWorkspaces;
 use App\Modules\Tenancy\Http\Middleware\ScopeToWorkspace;
 use Illuminate\Foundation\Application;
@@ -42,6 +43,8 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->prepend(AssignRequestId::class);
+        // `throttle:N,M` limits, raised by VENTTASK_THROTTLE_MULTIPLIER in the local environment only (e2e).
+        $middleware->alias(['throttle' => ThrottleRequests::class]);
         // HUMAN-QUEUE H32: CSP, HSTS and the hardening headers on every answer (pages, API, offline page,
         // errors too) — outermost, so an answer rendered from an exception gets them as well.
         $middleware->prepend(SecurityHeaders::class);
