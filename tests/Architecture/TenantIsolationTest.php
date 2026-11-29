@@ -47,6 +47,8 @@ const PLATFORM_TABLES = [
     'account_erasures',
     // ventSSO v1.11: which organisation members are ventTask guests (keyed by org and sub, no workspace data).
     'account_org_guests',
+    // M6.1: an account's own out-of-office (keyed by sub, the same in every workspace).
+    'user_out_of_office',
 ];
 
 /** @return list<string> every public table that carries a workspace_id column, plus workspaces itself */

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Notifications\Application\Actions;
 
 use App\Modules\Accounts\Application\Queries\AccountSettings;
+use App\Modules\Accounts\Application\Queries\OutOfOffice;
 use App\Modules\Accounts\Application\Queries\ProfileNames;
 use App\Modules\Localization\Application\Queries\Messages;
 use App\Modules\Notifications\Application\Queries\NotificationSettings;
@@ -37,6 +38,7 @@ final class SendNotificationEmails
         private readonly Messages $messages,
         private readonly AsMember $member,
         private readonly TaskAccess $tasks,
+        private readonly OutOfOffice $away,
     ) {}
 
     /** @param  ConnectionInterface  $db  the owner connection (every workspace), or a scoped one */
@@ -56,7 +58,9 @@ final class SendNotificationEmails
             $settings = $this->settings->of($sub);
             $wants = $settings['events'][NotificationSettings::KIND_GROUP[$first->kind] ?? 'followed']['email'] ?? false;
             $email = $this->accounts->email($sub);
-            if (! $wants || $email === null || ! $this->stillSees($sub, (string) $first->workspace_id, $first->task_id === null ? null : (string) $first->task_id)) {
+            // M6.1: away with "Inbox only" — the Inbox has it; no e-mail now or later.
+            $inboxOnly = ($this->away->routing($sub, $now)['inbox_only'] ?? false) === true;
+            if (! $wants || $inboxOnly || $email === null || ! $this->stillSees($sub, (string) $first->workspace_id, $first->task_id === null ? null : (string) $first->task_id)) {
                 $db->table('notification_deliveries')->whereIn('id', $ids)->update(['status' => 'skipped']);
 
                 continue;

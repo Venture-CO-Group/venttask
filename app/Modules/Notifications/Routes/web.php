@@ -11,5 +11,5 @@ Route::prefix('/w/{slug}')
     ->middleware(['web', 'auth', 'workspace.scoped'])
     ->group(function (): void {
         Route::get('/inbox', [InboxPageController::class, 'inbox'])->name('inbox.page');
-        Route::get('/settings/notifications', [InboxPageController::class, 'settings'])->name('notifications.page');
+        // M6.1: the notification settings live in the settings modal (Accounts: /settings/notifications).
     });

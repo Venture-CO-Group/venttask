@@ -44,8 +44,11 @@ it('needs a signed-in person', function () {
 it('shows My data in the settings, with the way to delete the account in ventSSO', function () {
     $t = Api::team();
     $this->actingAs(Api::user($t['guest']));
-    $this->get("/w/{$t['ws']['slug']}/settings/account")->assertOk()
-        ->assertInertia(fn ($p) => $p->component('Settings/Account')->where('ssoPrivacyUrl', config('services.ventsso.base_url').'/account/privacy'));
+    // M6.1: My data is a tab of the settings modal; the old URL leads there.
+    $this->get("/w/{$t['ws']['slug']}/settings/account")->assertRedirect("/w/{$t['ws']['slug']}/settings/my-data");
+    $this->get("/w/{$t['ws']['slug']}/settings/my-data")->assertOk()
+        ->assertInertia(fn ($p) => $p->component('Settings/Personal')->where('tab', 'my-data'));
+    expect($this->getJson('/api/v1/me/profile')->json('data.sso.privacy'))->toStartWith(config('services.ventsso.base_url').'/account/privacy?return_to=');
 });
 
 it('lists a task of a private project I left by id only, never its current title (rule 2)', function () {

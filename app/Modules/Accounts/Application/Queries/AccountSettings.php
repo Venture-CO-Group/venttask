@@ -9,6 +9,18 @@ use App\Modules\Accounts\Domain\Models\UserProfile;
 /** Read access to an account's personal settings for other modules (spec 5.5: account-level). */
 final class AccountSettings
 {
+    /** ventTask's own appearance settings in ui_prefs (M6.1). */
+    public const UI_KEYS = ['theme', 'density', 'date_format', 'toast_seconds', 'reduce_motion'];
+
+    public const THEMES = ['dark', 'light', 'system'];
+
+    public const DENSITIES = ['comfortable', 'compact'];
+
+    public const DATE_FORMATS = ['auto', 'medium', 'iso'];
+
+    /** How long a pop-up stays; an undo toast never less than 8 s (spec, rule 4). */
+    public const TOAST_SECONDS = [4, 6, 8, 12, 20];
+
     // No memoising: in long-lived processes (tests, Horizon) a cached profile outlives a change.
     private function profile(string $sub): ?UserProfile
     {
@@ -22,14 +34,49 @@ final class AccountSettings
         return is_string($id) ? $id : null;
     }
 
-    /** @return array{weekStart: int|null, timezone: string} */
+    /** @return array{weekStart: int|null, timezone: string, theme: string, density: string, dateFormat: string, toastSeconds: int, reduceMotion: bool|null, lightTheme: bool} */
     public function preferences(string $sub): array
     {
         $row = $this->profile($sub);
+        $ui = $this->ui($sub);
 
         return [
             'weekStart' => $row?->week_start,
             'timezone' => $row !== null ? $row->timezone : 'UTC',
+            'theme' => $ui['theme'],
+            'density' => $ui['density'],
+            'dateFormat' => $ui['date_format'],
+            'toastSeconds' => $ui['toast_seconds'],
+            'reduceMotion' => $ui['reduce_motion'],
+            // U5: offered only while the owner has the light theme switched on (H43).
+            'lightTheme' => self::lightThemeOn(),
+        ];
+    }
+
+    public static function lightThemeOn(): bool
+    {
+        return (bool) config('venttask.features.light_theme');
+    }
+
+    /**
+     * The appearance settings with their defaults; a stored "light" reads as dark while the light
+     * theme is switched off (the choice comes back when it is on again).
+     *
+     * @return array{theme: string, density: string, date_format: string, toast_seconds: int, reduce_motion: bool|null}
+     */
+    public function ui(string $sub): array
+    {
+        $raw = UserProfile::query()->whereKey($sub)->value('ui_prefs');
+        $prefs = is_string($raw) ? (json_decode($raw, true) ?: []) : (is_array($raw) ? $raw : []);
+        $pick = fn (string $key, array $allowed, mixed $default): mixed => in_array($prefs[$key] ?? null, $allowed, true) ? $prefs[$key] : $default;
+        $theme = $pick('theme', self::THEMES, 'dark');
+
+        return [
+            'theme' => $theme === 'light' && ! self::lightThemeOn() ? 'dark' : $theme,
+            'density' => $pick('density', self::DENSITIES, 'comfortable'),
+            'date_format' => $pick('date_format', self::DATE_FORMATS, 'auto'),
+            'toast_seconds' => $pick('toast_seconds', self::TOAST_SECONDS, 8),
+            'reduce_motion' => is_bool($prefs['reduce_motion'] ?? null) ? $prefs['reduce_motion'] : null,
         ];
     }
 

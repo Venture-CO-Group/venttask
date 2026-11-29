@@ -214,3 +214,37 @@ describe('the daily digest — M2.4', function () {
         expect(collect($this->mail->sent)->where('template', 'venttask_digest')->whereIn('to', [$this->t['member'].'@example.test', $this->t['owner'].'@example.test'])->all())->toBe([]); // off; the owner has nothing due
     });
 });
+
+describe('out of office — M6.1', function () {
+    $away = function (object $test, bool $inboxOnly = true, bool $pauseDigest = true): void {
+        DB::table('user_out_of_office')->insert(['sub' => $test->t['member'], 'starts_on' => '2026-11-25', 'ends_on' => '2026-11-27', 'inbox_only' => $inboxOnly, 'pause_digest' => $pauseDigest, 'created_at' => now(), 'updated_at' => now()]);
+    };
+
+    it('sends nothing by e-mail while away with "Inbox only" — the Inbox still has it', function () use ($away) {
+        $away($this);
+        assignTo($this, $this->t['member']);
+
+        expect(sendMail($this))->toBe(0)
+            ->and($this->mail->sent)->toBe([])
+            ->and(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('notifications')->where('sub', $this->t['member'])->where('kind', 'assigned')->exists()))->toBeTrue();
+    });
+
+    it('still e-mails when the person chose to keep e-mail while away', function () use ($away) {
+        $away($this, inboxOnly: false);
+        assignTo($this, $this->t['member']);
+
+        expect(sendMail($this))->toBe(1);
+    });
+
+    it('skips the digest while away', function () use ($away) {
+        assignTo($this, $this->t['member']);
+        $this->actingAs(Api::user($this->t['owner']));
+        $version = Api::inScope($this->ws, $this->t['owner'], fn () => (int) DB::table('tasks')->where('id', $this->task['id'])->value('version'));
+        $this->patchJson(Api::url($this->ws, "tasks/{$this->task['id']}"), ['due_on' => '2026-11-26'], Api::ifMatch($version))->assertOk();
+        $away($this);
+        $this->mail->sent = [];
+
+        Api::inScope($this->ws, $this->t['owner'], fn () => app(SendDigests::class)->run(DB::connection(), new DateTimeImmutable('2026-11-26 08:00:00 UTC')));
+        expect(collect($this->mail->sent)->where('template', 'venttask_digest')->where('to', $this->t['member'].'@example.test')->all())->toBe([]);
+    });
+});

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Modules\Accounts\Application\Queries\AccountSettings;
+use App\Modules\Accounts\Application\Queries\OutOfOffice;
 use App\Modules\Notifications\Application\Queries\Inbox;
 use App\Modules\Projects\Application\Queries\ListProjects;
 use App\Modules\Tasks\Application\Queries\OpenTaskCounts;
@@ -64,6 +65,8 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'locale' => app()->getLocale(),
+            // M6.1: where "Venture account (ventSSO)" leads (with a return_to back here).
+            'ssoBase' => rtrim((string) config('services.ventsso.base_url'), '/'),
             'preferences' => fn (): ?array => is_string($sub = $request->user()?->getAuthIdentifier())
                 ? app(AccountSettings::class)->preferences($sub)
                 : null,
@@ -76,7 +79,14 @@ class HandleInertiaRequests extends Middleware
                 }
 
                 return [
-                    'user' => ['sub' => $sub, 'name' => (string) $user->getAttribute('name')],
+                    'user' => [
+                        'sub' => $sub,
+                        'name' => (string) $user->getAttribute('name'),
+                        // M6.1: the avatar menu's header, the photo from ventSSO, and my out-of-office mark.
+                        'email' => is_string($email = $user->getAttribute('email')) ? $email : null,
+                        'photo' => is_string($photo = $user->getAttribute('photo_url')) && $photo !== '' ? $photo : null,
+                        'away' => app(OutOfOffice::class)->activeFor([$sub])[$sub] ?? null,
+                    ],
                     'workspaces' => app(ShellWorkspaces::class)->handle($sub),
                     'projects' => $this->projects(),
                     // Unread Inbox lines per workspace (the badge and the switcher's dots), across all of mine.

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Notifications\Application\Actions;
 
 use App\Modules\Accounts\Application\Queries\AccountSettings;
+use App\Modules\Accounts\Application\Queries\OutOfOffice;
 use App\Modules\Localization\Application\Queries\Messages;
 use App\Modules\Notifications\Application\Queries\NotificationSettings;
 use App\Modules\Notifications\Domain\Contracts\Mailer;
@@ -37,6 +38,7 @@ final class SendDigests
         private readonly AsPerson $person,
         private readonly Messages $messages,
         private readonly AllMembers $members,
+        private readonly OutOfOffice $away,
     ) {}
 
     /** @param  ConnectionInterface  $db  the owner connection (every account), or a scoped one */
@@ -46,6 +48,10 @@ final class SendDigests
         foreach ($this->members->subs($db) as $sub) {
             $settings = $this->settings->of($sub);
             if (! $settings['digest']['enabled'] || ! ($settings['events']['due']['digest'] ?? false)) {
+                continue;
+            }
+            // M6.1: no digest while away (unless the person asked to keep it).
+            if (($this->away->routing($sub, $now)['pause_digest'] ?? false) === true) {
                 continue;
             }
             try {

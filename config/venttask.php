@@ -58,8 +58,16 @@ return [
      * The *_LIVE flags themselves, as switched by a human (HUMAN-QUEUE). null = the
      * integration has no flag (its driver is chosen directly).
      */
+    // M6.1: product switches that wait for an owner decision.
+    'features' => [
+        // U5: the light theme needs venture-design's light token set (proposal, HUMAN-QUEUE H43).
+        'light_theme' => (bool) env('VENTTASK_LIGHT_THEME', false),
+    ],
+
     'live_flags' => [
         'ventsso' => (bool) env('VENTSSO_ORG_API_LIVE', false),
+        // M6.1: profile writes through the Admin API (needs admin:users:write on the key, H42).
+        'ventsso_profile' => (bool) env('VENTSSO_PROFILE_API_LIVE', false),
         'ventmail' => (bool) env('VENTMAIL_LIVE', false),
         'ventpay' => (bool) env('VENTPAY_LIVE', false),
         'ventsec' => (bool) env('VENTSEC_SCAN_LIVE', false),

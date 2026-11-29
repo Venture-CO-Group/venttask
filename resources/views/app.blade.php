@@ -1,5 +1,9 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="dark">
+@php
+    // M6.1: the person's appearance before the first paint (no flash); "system" is resolved in the browser.
+    $ui = is_string($uiSub = auth()->id()) ? app(\App\Modules\Accounts\Application\Queries\AccountSettings::class)->ui($uiSub) : null;
+@endphp
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="{{ ($ui['theme'] ?? 'dark') === 'light' ? 'light' : 'dark' }}" data-density="{{ $ui['density'] ?? 'comfortable' }}"@if (($ui['reduce_motion'] ?? null) === true) data-motion="reduce"@endif>
     <head>
         <meta charset="utf-8">
         {{-- M5.7: ventCookie's loader, the FIRST script of a public page (never async / defer, SRI-pinned). --}}
