@@ -261,3 +261,9 @@ describe('deleted for good — M3 review', function () {
         expect($this->storage->exists($second))->toBeFalse();
     });
 });
+
+it('refuses an upload plainly while no file store is configured (H3)', function () {
+    config(['venttask.drivers.file_storage' => 'off']);
+    $this->postJson(Api::url($this->ws, "tasks/{$this->task['id']}/files"), ['name' => 'a.pdf', 'mime' => 'application/pdf', 'bytes' => 10], Api::key())
+        ->assertStatus(503)->assertJsonPath('code', 'files_unavailable');
+});

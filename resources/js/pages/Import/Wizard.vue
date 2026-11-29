@@ -241,7 +241,7 @@ async function add(files: FileList | File[]) {
     } catch (error) {
       const code = error instanceof HttpError ? error.code : null
       pending.value = pending.value.map((p) => (p.key === row.key ? { ...p, status: 'refused', reason: code ?? 'import_upload_failed' } : p))
-      toast({ variant: 'error', title: t('import.source.uploadFailed', { name: file.name }) })
+      toast({ variant: 'error', title: code === 'files_unavailable' ? t('files.refused.files_unavailable') : t('import.source.uploadFailed', { name: file.name }) })
     }
   }
 }

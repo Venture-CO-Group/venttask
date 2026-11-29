@@ -25,6 +25,7 @@ use App\Modules\Platform\Infrastructure\DatabaseAuditLog;
 use App\Modules\Platform\Infrastructure\DatabaseOutbox;
 use App\Modules\Platform\Infrastructure\DatabaseProcessedEvents;
 use App\Modules\Platform\Infrastructure\DatabaseUndoTokens;
+use App\Modules\Platform\Infrastructure\JwksServiceTokens;
 use App\Modules\Platform\Infrastructure\NullServiceTokens;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -35,7 +36,7 @@ class PlatformServiceProvider extends ServiceProvider
     public function register(): void
     {
         // spec 17 internal API: ventSSO service tokens of other Venture services (Null until ventHub, H36).
-        $this->app->singleton(ServiceTokens::class, NullServiceTokens::class);
+        $this->app->singleton(ServiceTokens::class, fn ($app): ServiceTokens => config('venttask.internal_api.verifier') === 'jwks' ? $app->make(JwksServiceTokens::class) : new NullServiceTokens);
         // Signature checks through @venture/crypto-core (ADR-0015 superseded: no raw libsodium).
         $this->app->singleton(Signatures::class, fn (): Signatures => CryptoCoreSignatures::fromConfig());
         $this->app->scoped(RequestId::class);

@@ -527,7 +527,8 @@
     "refused": {
       "file_too_large": "Nagyobb, mint amit a csomagod enged.",
       "storage_quota_exceeded": "Ebben a workspace-ben nincs már hely hozzá.",
-      "file_type_blocked": "Ilyen típusú fájl nem tölthető fel."
+      "file_type_blocked": "Ilyen típusú fájl nem tölthető fel.",
+      "files_unavailable": "A fájlcsatolás még nem érhető el."
     },
     "toast": {
       "loadFailed": "Nem sikerült betölteni a csatolmányokat.",

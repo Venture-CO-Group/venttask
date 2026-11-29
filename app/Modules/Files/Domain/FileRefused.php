@@ -18,6 +18,12 @@ final class FileRefused extends HttpException implements HasErrorCode
         parent::__construct($status, $message);
     }
 
+    /** No file store is configured yet (FILE_STORAGE_DRIVER=off, H3): attachments wait for it. */
+    public static function unavailable(): self
+    {
+        return new self(503, 'files_unavailable', 'Attachments are not available yet.');
+    }
+
     public static function tooLarge(): self
     {
         return new self(402, 'file_too_large', 'This file is larger than your plan allows.');

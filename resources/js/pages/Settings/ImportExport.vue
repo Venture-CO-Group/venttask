@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import { VtBadge, VtButton, VtSelect, useToast } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
-import { requestJson } from '@/http'
+import { HttpError, requestJson } from '@/http'
 import AppShell from '@/layouts/AppShell.vue'
 import SettingsNav from '@/settings/SettingsNav.vue'
 import type { ShellProps, WorkspaceItem } from '@/shell'
@@ -79,8 +79,8 @@ async function requestExport() {
     await requestJson('POST', `${base.value}/exports`, {}, { 'Idempotency-Key': crypto.randomUUID() })
     toast({ variant: 'success', title: t('importExport.workspace.requested') })
     await load()
-  } catch {
-    toast({ variant: 'error', title: t('importExport.workspace.failed') })
+  } catch (error) {
+    toast({ variant: 'error', title: error instanceof HttpError && error.code === 'files_unavailable' ? t('files.refused.files_unavailable') : t('importExport.workspace.failed') })
   } finally {
     requesting.value = false
   }

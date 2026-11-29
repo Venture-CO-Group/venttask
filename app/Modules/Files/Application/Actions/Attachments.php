@@ -54,6 +54,10 @@ final class Attachments
             if (! $this->roleOn($context, $taskId)->canComment()) {
                 throw new Forbidden;
             }
+            // No file store yet (H3): said plainly, nothing pretends to be stored.
+            if (config('venttask.drivers.file_storage') === 'off') {
+                throw FileRefused::unavailable();
+            }
             // Visibility and role first (404 / 403), then the announced file (422).
             $valid = Validator::make($input, [
                 'name' => ['required', 'string', 'min:1', 'max:255'],

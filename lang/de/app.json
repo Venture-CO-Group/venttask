@@ -527,7 +527,8 @@
     "refused": {
       "file_too_large": "Sie ist größer, als dein Tarif erlaubt.",
       "storage_quota_exceeded": "In diesem Arbeitsbereich ist kein Speicher mehr frei.",
-      "file_type_blocked": "Dateien dieses Typs können nicht hochgeladen werden."
+      "file_type_blocked": "Dateien dieses Typs können nicht hochgeladen werden.",
+      "files_unavailable": "Anhänge sind noch nicht verfügbar."
     },
     "toast": {
       "loadFailed": "Die Anhänge konnten nicht geladen werden.",

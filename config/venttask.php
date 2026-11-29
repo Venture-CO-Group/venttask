@@ -98,6 +98,9 @@ return [
         'client_id' => env('VENTSSO_CLIENT_ID', 'venttask'),
         'client_secret' => env('VENTSSO_CLIENT_SECRET'),
         'redirect_uri' => env('VENTSSO_REDIRECT_URI'),
+        // The Admin API key (M2M, admin:orgs:read + admin:orgs:write) for organisations and members.
+        'admin_client_id' => env('VENTSSO_ADMIN_CLIENT_ID'),
+        'admin_client_secret' => env('VENTSSO_ADMIN_CLIENT_SECRET'),
     ],
 
     'ventmail' => [
@@ -153,7 +156,12 @@ return [
 
     // spec 17 internal API (M5.7): the ventSSO client ids allowed to call it (ventHub's, H36).
     'internal_api' => [
+        // Off until ventHub is live (H36): then the JWKS verifier checks ventSSO service tokens.
+        'verifier' => env('VENTTASK_INTERNAL_API_VERIFIER', 'null'),
+        // ventSSO client ids (not names) allowed to call it — ventHub's.
         'clients' => array_values(array_filter(explode(',', (string) env('VENTTASK_INTERNAL_API_CLIENTS', 'venthub')))),
+        'audience' => env('VENTTASK_INTERNAL_API_AUDIENCE', env('APP_URL')),
+        'issuer' => env('VENTSSO_ISSUER', env('VENTSSO_BASE_URL', 'https://sso.ventureco.app')),
     ],
 
     'crypto' => [

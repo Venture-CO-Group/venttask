@@ -527,7 +527,8 @@
     "refused": {
       "file_too_large": "It is larger than your plan allows.",
       "storage_quota_exceeded": "This workspace has no storage left for it.",
-      "file_type_blocked": "Files of this type cannot be uploaded."
+      "file_type_blocked": "Files of this type cannot be uploaded.",
+      "files_unavailable": "Attachments are not available yet."
     },
     "toast": {
       "loadFailed": "Could not load the attachments.",

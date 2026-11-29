@@ -42,7 +42,7 @@ const size = (bytes: number) =>
   new Intl.NumberFormat(props.locale, { style: 'unit', unit: bytes >= 1048576 ? 'megabyte' : 'kilobyte', maximumFractionDigits: 1 }).format(bytes >= 1048576 ? bytes / 1048576 : Math.max(1, bytes / 1024))
 
 function reason(error: unknown): string {
-  if (error instanceof HttpError && ['file_too_large', 'storage_quota_exceeded', 'file_type_blocked'].includes(error.code ?? '')) return t(`files.refused.${error.code}`)
+  if (error instanceof HttpError && ['file_too_large', 'storage_quota_exceeded', 'file_type_blocked', 'files_unavailable'].includes(error.code ?? '')) return t(`files.refused.${error.code}`)
   return t('files.toast.uploadFailed')
 }
 

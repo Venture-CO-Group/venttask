@@ -19,7 +19,13 @@ final class VentSsoController
 {
     public function redirect(): SymfonyRedirect
     {
-        return Socialite::driver('ventsso')->redirect();
+        $driver = Socialite::driver('ventsso');
+        // With the live organisation API: every membership rides on the sign-in (`organizations` claim).
+        if (config('venttask.live_flags.ventsso') && method_exists($driver, 'scopes')) {
+            $driver->scopes(['organizations']);
+        }
+
+        return $driver->redirect();
     }
 
     public function callback(Request $request, SignInWithVentSso $signIn): RedirectResponse

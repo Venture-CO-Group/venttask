@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Import\Application\Actions;
 
 use App\Modules\Files\Domain\Contracts\FileStorage;
+use App\Modules\Files\Domain\FileRefused;
 use App\Modules\Files\Domain\PresignedUpload;
 use App\Modules\Import\Domain\Contracts\Importer;
 use App\Modules\Import\Domain\ImportRefused;
@@ -51,6 +52,10 @@ final class ImportDrafts
     /** @return array{0: string, 1: PresignedUpload} */
     public function addFile(WorkspaceContext $context, string $runId, string $name, int $bytes): array
     {
+        // No file store yet (H3): the upload / archive has nowhere to go — said plainly.
+        if (config('venttask.drivers.file_storage') === 'off') {
+            throw FileRefused::unavailable();
+        }
         $this->draft($context, $runId);
         $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
         if (! isset(self::MIME[$extension])) {
