@@ -23,7 +23,7 @@ const status = computed(() => (card.value?.completed ? t('richtext.taskRef.done'
     <VtIcon name="hash" :size="12" /><span class="tref__title">{{ t('richtext.taskRef.loading') }}</span>
   </span>
   <span v-else-if="card.restricted" class="tref tref--restricted" data-testid="task-ref" data-state="restricted">
-    <VtIcon name="eye-off" :size="12" /><span class="tref__title">{{ t('richtext.taskRef.restricted') }}</span>
+    <VtIcon name="eye" :size="12" /><span class="tref__title">{{ t('richtext.taskRef.restricted') }}</span>
   </span>
   <component
     :is="static || !slug ? 'span' : 'a'"

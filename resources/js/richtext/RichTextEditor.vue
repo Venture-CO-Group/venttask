@@ -92,7 +92,7 @@ async function taskItems(query: string): Promise<TaskRefCard[]> {
   try {
     const ids = query.trim() === ''
       ? (await sidebarApi(slug).recent(10)).data.filter((r) => r.type === 'task').map((r) => r.id)
-      : (await searchApi.search(query.trim(), slug)).data.tasks.filter((x) => x.workspace.id === workspaceId).map((x) => x.id)
+      : (await searchApi.search(query.trim(), workspaceId)).data.tasks.filter((x) => x.workspace.id === workspaceId).map((x) => x.id)
     if (ids.length === 0) return []
     const { data } = await fetchCards(slug, ids.slice(0, 8))
     rememberCards(workspaceId, data)
