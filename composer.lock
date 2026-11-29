@@ -8531,16 +8531,16 @@
         },
         {
             "name": "venture-co-group/security-events",
-            "version": "v0.2.0",
+            "version": "v0.2.1",
             "source": {
                 "type": "git",
                 "url": "git@github.com:Venture-CO-Group/venture-security-events.git",
-                "reference": "5b6dc4e147d7871c78d093dae70f9678c1d1fce9"
+                "reference": "fcde642e814ed55f7f7a4c2b4685f63fa07dccd4"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Venture-CO-Group/venture-security-events/zipball/5b6dc4e147d7871c78d093dae70f9678c1d1fce9",
-                "reference": "5b6dc4e147d7871c78d093dae70f9678c1d1fce9",
+                "url": "https://api.github.com/repos/Venture-CO-Group/venture-security-events/zipball/fcde642e814ed55f7f7a4c2b4685f63fa07dccd4",
+                "reference": "fcde642e814ed55f7f7a4c2b4685f63fa07dccd4",
                 "shasum": ""
             },
             "require": {
@@ -8594,10 +8594,10 @@
             ],
             "description": "ventSec client for Venture Laravel apps — VSES security events with a transactional outbox, redaction, heartbeat, scan and backup clients.",
             "support": {
-                "source": "https://github.com/Venture-CO-Group/venture-security-events/tree/v0.2.0",
+                "source": "https://github.com/Venture-CO-Group/venture-security-events/tree/v0.2.1",
                 "issues": "https://github.com/Venture-CO-Group/venture-security-events/issues"
             },
-            "time": "2026-11-28T23:22:49+00:00"
+            "time": "2026-11-29T07:43:30+00:00"
         },
         {
             "name": "venture/crypto-core",

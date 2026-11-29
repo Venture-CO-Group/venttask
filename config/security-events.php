@@ -40,6 +40,8 @@ return [
         'client_id' => env('VENTSEC_CLIENT_ID'),
         'client_secret' => env('VENTSEC_CLIENT_SECRET'),
         'scope' => env('VENTSEC_INGEST_SCOPE', 'ventsec.ingest'),
+        // RFC 8707: production ventSec only takes a token bound to it (https://sec.ventureco.app).
+        'resource' => env('VENTSEC_INGEST_RESOURCE', env('VENTSEC_RESOURCE')),
     ],
 
     'flush' => [
