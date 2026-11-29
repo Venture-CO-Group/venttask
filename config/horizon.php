@@ -244,7 +244,7 @@ return [
     'environments' => [
         'production' => [
             'app' => [
-                'maxProcesses' => 10,
+                'maxProcesses' => (int) env('HORIZON_APP_PROCESSES', 10),
                 'balanceMaxShift' => 1,
                 'balanceCooldown' => 3,
             ],
