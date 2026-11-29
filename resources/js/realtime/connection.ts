@@ -16,7 +16,11 @@ let echo: Echo<'reverb'> | null = null
 
 export function realtime(): Echo<'reverb'> | null {
   if (echo || typeof window === 'undefined') return echo
-  const key = import.meta.env.VITE_REVERB_APP_KEY as string | undefined
+  // The page names the key at runtime (the production image is built without it); the build-time
+  // variable stays as the local-development fallback.
+  const key =
+    document.querySelector<HTMLMetaElement>('meta[name="venttask-reverb-key"]')?.content ||
+    (import.meta.env.VITE_REVERB_APP_KEY as string | undefined)
   if (!key) {
     connectionState.value = 'unavailable'
     return null
