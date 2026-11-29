@@ -1,0 +1,25 @@
+# products-edge site for ventTask. Installed with
+#   /srv/infra/boxes/products/scripts/add-site.sh task.ventureco.app /srv/apps/venttask/task.caddy
+task.ventureco.app {
+	import security_headers
+	request_header -X-Forwarded-Prefix
+	request_header -X-Forwarded-Port
+
+	# Reverb's server API (/apps) is for Laravel inside the network, never from outside.
+	handle /apps/* {
+		respond 404
+	}
+	# The page's own WebSocket (wss://task.ventureco.app/app/...).
+	handle /app/* {
+		reverse_proxy venttask-reverb:8080
+	}
+	handle {
+		request_body {
+			max_size 64MB
+		}
+		reverse_proxy venttask-web:8080 {
+			lb_try_duration 10s
+			lb_try_interval 250ms
+		}
+	}
+}

@@ -1,0 +1,28 @@
+# The `web` container of deploy/compose.prod.yml: static files and FastCGI to `app`, behind the
+# products-box edge (which terminates TLS and adds the box-wide headers). The app sets its own
+# security headers (SecurityHeaders middleware).
+{
+	admin off
+	auto_https off
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+:8080 {
+	root * /var/www/html/public
+	encode zstd gzip
+
+	# M5.4: the service worker and the manifest are re-checked on every visit; hashed builds stay.
+	@pwa path /sw.js /manifest.webmanifest
+	header @pwa Cache-Control "no-cache"
+	@manifest path /manifest.webmanifest
+	header @manifest Content-Type application/manifest+json
+	@build path /build/*
+	header @build Cache-Control "public, max-age=31536000, immutable"
+
+	php_fastcgi app:9000 {
+		trusted_proxies private_ranges
+	}
+	file_server
+}
