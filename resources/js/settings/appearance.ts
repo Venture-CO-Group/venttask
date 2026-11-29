@@ -5,8 +5,9 @@ import type { DateFormat, Density, Theme } from './api'
  * Appearance (M6.1, Figma 135:16061 / 137:18261): the person's theme, density, date format, toast
  * time and reduced motion, applied to <html> (data-theme, data-density, data-motion) and to the
  * `theme-color` meta. The server renders the attributes before the first paint; this keeps them in
- * step after a change (no reload) and resolves "system". The light theme is offered only while the
- * owner has it switched on (venttask.features.light_theme, H43) — otherwise "light" reads as dark.
+ * step after a change (no reload) and resolves "system" (live, as the device switches). The light
+ * theme (venture-design 2.5.0, H43) is on by default; the flag venttask.features.light_theme stays
+ * as a kill switch — off, "light" reads as dark.
  */
 export interface Appearance {
   theme: Theme
@@ -17,7 +18,7 @@ export interface Appearance {
   lightTheme: boolean
 }
 
-export const DEFAULT_APPEARANCE: Appearance = { theme: 'dark', density: 'comfortable', dateFormat: 'auto', toastSeconds: 8, reduceMotion: null, lightTheme: false }
+export const DEFAULT_APPEARANCE: Appearance = { theme: 'dark', density: 'comfortable', dateFormat: 'auto', toastSeconds: 8, reduceMotion: null, lightTheme: true }
 
 export const appearance = reactive<Appearance>({ ...DEFAULT_APPEARANCE })
 

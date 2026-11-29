@@ -138,6 +138,10 @@ function editDescription() {
   description.value = (task.value?.description as RichDoc | null | undefined) ?? null
   describing.value = true
 }
+function onDescriptionClick(event: MouseEvent) {
+  if ((event.target as HTMLElement).closest('a, button')) return
+  editDescription()
+}
 function saveDescription() {
   describing.value = false
   const next = description.value && hasContent(description.value) ? description.value : null
@@ -504,10 +508,13 @@ function addSubtask() {
       <section class="desc" :aria-label="t('collab.description.label')">
         <h3 class="desc__head">{{ t('collab.description.label') }}</h3>
         <RichTextEditor v-if="describing" v-model="description" :people="people" :workspace="slug" :placeholder="t('collab.description.placeholder')" :label="t('collab.description.label')" autofocus @blur="saveDescription" @submit="(doc) => { description = doc; saveDescription() }" />
-        <button v-else-if="canEdit" type="button" class="desc__view" :aria-label="t('collab.description.edit')" @click="editDescription">
+        <!-- M6.2 T9: task links inside are real links, so the text is not itself a button: a click
+             outside a link starts editing (mouse), the pencil does the same (keyboard). -->
+        <div v-else-if="canEdit" class="desc__view" @click="onDescriptionClick">
           <RichTextView v-if="task.description" :doc="(task.description as RichDoc)" />
           <span v-else class="desc__empty">{{ t('collab.description.placeholder') }}</span>
-        </button>
+          <button type="button" class="desc__edit" :aria-label="t('collab.description.edit')" :title="t('collab.description.edit')" @click.stop="editDescription"><VtIcon name="edit" :size="14" /></button>
+        </div>
         <RichTextView v-else-if="task.description" :doc="(task.description as RichDoc)" />
         <p v-else class="desc__empty">{{ t('collab.description.empty') }}</p>
       </section>
@@ -576,15 +583,35 @@ function addSubtask() {
   text-transform: uppercase;
 }
 .desc__view {
-  all: unset;
+  position: relative;
   display: block;
-  padding: var(--vt-space-2);
+  padding: var(--vt-space-2) calc(var(--vt-space-6) + var(--vt-space-2)) var(--vt-space-2) var(--vt-space-2);
   border-radius: var(--vt-radius-md);
   cursor: text;
 }
 .desc__view:hover,
-.desc__view:focus-visible {
+.desc__view:focus-within {
   background: var(--vt-surface-hover);
+}
+.desc__edit {
+  all: unset;
+  position: absolute;
+  inset-block-start: var(--vt-space-1);
+  inset-inline-end: var(--vt-space-1);
+  display: inline-grid;
+  place-items: center;
+  width: var(--vt-space-6);
+  height: var(--vt-space-6);
+  border-radius: var(--vt-radius-sm);
+  color: var(--vt-text-secondary);
+  cursor: pointer;
+}
+.desc__edit:hover {
+  color: var(--vt-text-primary);
+}
+.desc__edit:focus-visible {
+  outline: 2px solid var(--vt-accent);
+  outline-offset: 2px;
 }
 .desc__empty {
   margin: 0;
@@ -919,7 +946,8 @@ function addSubtask() {
   text-transform: uppercase;
 }
 .subtasks__count {
-  color: var(--vt-app-task);
+  /* H43: Figma draws app/task here; a text token keeps AA in both themes (app/* is for AppIcon / GlowLine). */
+  color: var(--vt-text-secondary);
 }
 .bar {
   position: relative;

@@ -515,8 +515,9 @@ defineExpose({ focusTask, scroller: board })
   padding: 0 var(--vt-space-2);
   overflow: hidden;
   border-radius: var(--vt-radius-full);
-  background: color-mix(in srgb, var(--chip) 16%, transparent);
-  color: var(--chip);
+  /* H43: app/* hues are for AppIcon / GlowLine only — text takes a text token (AA in both themes); the hue tints the chip. */
+  background: color-mix(in srgb, var(--chip) 22%, transparent);
+  color: var(--vt-text-primary);
   font: var(--vt-type-caption);
   text-overflow: ellipsis;
   white-space: nowrap;

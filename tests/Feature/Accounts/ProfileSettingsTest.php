@@ -123,19 +123,31 @@ describe('settings · appearance — M6.1', function () {
             ->assertSee('data-density="compact"', false)->assertSee('data-motion="reduce"', false)
             ->assertInertia(fn ($page) => $page->where('preferences.theme', 'system')->where('preferences.density', 'compact')
                 ->where('preferences.dateFormat', 'iso')->where('preferences.toastSeconds', 12)->where('preferences.reduceMotion', true)
-                ->where('preferences.lightTheme', false));
+                ->where('preferences.lightTheme', true));
     });
 
-    it('offers the light theme only while it is switched on, and renders it before the first paint', function () {
-        $this->patchJson('/api/v1/me/preferences', ['theme' => 'light'])->assertStatus(422);
-
-        config(['venttask.features.light_theme' => true]);
+    it('offers the light theme by default (H43), renders it before the first paint, and keeps the flag as a kill switch', function () {
         $this->patchJson('/api/v1/me/preferences', ['theme' => 'light'])->assertOk()->assertJsonPath('data.theme', 'light');
-        $this->get('/w/'.$this->t['ws']['slug'])->assertSee('data-theme="light"', false);
+        $this->get('/w/'.$this->t['ws']['slug'])->assertSee('data-theme="light"', false)->assertSee('data-app="task"', false);
 
-        config(['venttask.features.light_theme' => false]); // switched off again: dark, the choice kept
+        config(['venttask.features.light_theme' => false]); // switched off: dark, the choice kept, light refused
         $this->get('/w/'.$this->t['ws']['slug'])->assertSee('data-theme="dark"', false);
         expect(json_decode((string) m61ProfileRow($this->me)->ui_prefs, true)['theme'])->toBe('light');
+        $this->patchJson('/api/v1/me/preferences', ['theme' => 'light'])->assertStatus(422);
+    });
+
+    it('resolves "system" on the server from the browser\'s colour-scheme hint, and asks for the hint', function () {
+        $this->patchJson('/api/v1/me/preferences', ['theme' => 'system'])->assertOk();
+        $url = '/w/'.$this->t['ws']['slug'];
+
+        $this->get($url)->assertSee('data-theme="dark"', false)
+            ->assertHeader('Accept-CH', 'Sec-CH-Prefers-Color-Scheme')
+            ->assertHeader('Critical-CH', 'Sec-CH-Prefers-Color-Scheme');
+        expect($this->get($url)->headers->get('Vary'))->toContain('Sec-CH-Prefers-Color-Scheme');
+        $this->get($url, ['Sec-CH-Prefers-Color-Scheme' => 'light'])->assertSee('data-theme="light"', false);
+        $this->get($url, ['Sec-CH-Prefers-Color-Scheme' => 'dark'])->assertSee('data-theme="dark"', false);
+        // A forged value is not a theme.
+        $this->get($url, ['Sec-CH-Prefers-Color-Scheme' => '"><script>'])->assertSee('data-theme="dark"', false);
     });
 
     it('refuses values outside the lists', function () {

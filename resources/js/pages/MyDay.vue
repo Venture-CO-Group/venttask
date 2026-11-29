@@ -609,7 +609,8 @@ onBeforeUnmount(() => releaseLinks?.())
   flex: 1;
 }
 .day__ratio {
-  color: var(--vt-app-task);
+  /* H43: Figma draws app/task here; a text token keeps AA in both themes. */
+  color: var(--vt-text-secondary);
   font: var(--vt-type-mono-s);
 }
 .day__state {

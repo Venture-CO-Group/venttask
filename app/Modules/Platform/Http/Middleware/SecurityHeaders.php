@@ -20,6 +20,7 @@ use Symfony\Component\HttpFoundation\Response;
  *   Inline style attributes stay allowed (Vue binds styles); inline script does not.
  * - HSTS once served over https in production (the dev box speaks plain http too).
  * - No sniffing, no framing, a strict referrer, no camera / microphone / geolocation / payment.
+ * - The colour-scheme client hint (M6.2): not security, but every page needs it before its first paint.
  *
  * While Vite's dev server runs (public/hot), the policy steps aside: its client is another origin.
  */
@@ -39,6 +40,11 @@ final class SecurityHeaders
         $headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         $headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()');
         $headers->set('Cross-Origin-Opener-Policy', 'same-origin');
+        // M6.2 (H43): ask for the colour-scheme hint, so a "system" theme is painted right the first time.
+        $headers->set('Accept-CH', 'Sec-CH-Prefers-Color-Scheme');
+        $headers->set('Critical-CH', 'Sec-CH-Prefers-Color-Scheme');
+        $vary = array_filter(array_map('trim', explode(',', (string) $headers->get('Vary'))));
+        $headers->set('Vary', implode(', ', array_unique([...$vary, 'Sec-CH-Prefers-Color-Scheme'])));
         if ($request->isSecure() && app()->isProduction()) {
             $headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
         }

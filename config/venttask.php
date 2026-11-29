@@ -60,8 +60,9 @@ return [
      */
     // M6.1: product switches that wait for an owner decision.
     'features' => [
-        // U5: the light theme needs venture-design's light token set (proposal, HUMAN-QUEUE H43).
-        'light_theme' => (bool) env('VENTTASK_LIGHT_THEME', false),
+        // U5: the light theme (venture-design 2.5.0's light tokens, approved — HUMAN-QUEUE H43). On by
+        // default; the flag stays as a kill switch (false: everyone sees dark, their choice is kept).
+        'light_theme' => (bool) env('VENTTASK_LIGHT_THEME', true),
     ],
 
     // Local e2e only: multiplies the literal `throttle:N,M` limits when APP_ENV=local (the Playwright

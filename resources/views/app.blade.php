@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 @php
-    // M6.1: the person's appearance before the first paint (no flash); "system" is resolved in the browser.
+    // M6.1: the person's appearance before the first paint (no flash); "system" from the browser's
+    // colour-scheme hint where it sends one (M6.2), else in the browser.
     $ui = is_string($uiSub = auth()->id()) ? app(\App\Modules\Accounts\Application\Queries\AccountSettings::class)->ui($uiSub) : null;
 @endphp
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="{{ ($ui['theme'] ?? 'dark') === 'light' ? 'light' : 'dark' }}" data-density="{{ $ui['density'] ?? 'comfortable' }}"@if (($ui['reduce_motion'] ?? null) === true) data-motion="reduce"@endif>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="vt-app" data-app="task" data-theme="{{ \App\Modules\Accounts\Application\Queries\AccountSettings::paintedTheme((string) ($ui['theme'] ?? 'dark'), request()->header('Sec-CH-Prefers-Color-Scheme')) }}" data-density="{{ $ui['density'] ?? 'comfortable' }}"@if (($ui['reduce_motion'] ?? null) === true) data-motion="reduce"@endif>
     <head>
         <meta charset="utf-8">
         {{-- M5.7: ventCookie's loader, the FIRST script of a public page (never async / defer, SRI-pinned). --}}

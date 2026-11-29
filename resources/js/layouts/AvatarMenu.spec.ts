@@ -123,13 +123,13 @@ describe('avatar menu — M6.1', () => {
     expect(useToast().toasts.at(-1)).toMatchObject({ variant: 'error' })
   })
 
-  it('offers Dark and System only while the light theme is off, and saves the choice', async () => {
+  it('offers Dark, Light and System (H43), and saves the choice', async () => {
     const w = render()
     await w.get('[data-testid="avatar-button"]').trigger('click')
     await nextTick()
     item('menu-theme')!.click()
     await nextTick()
-    expect(item('menu-theme-light')).toBeNull()
+    expect(item('menu-theme-light')).not.toBeNull()
     item('menu-theme-system')!.click()
     await flushPromises()
     expect(appearance.theme).toBe('system')

@@ -53,6 +53,20 @@ final class AccountSettings
         ];
     }
 
+    /**
+     * The theme to paint first (M6.2, H43): "system" is resolved from the browser's
+     * Sec-CH-Prefers-Color-Scheme hint when it sent one (Chromium, asked for by SecurityHeaders) —
+     * otherwise dark, and the browser corrects it at once. Only `light` or `dark` ever comes back.
+     */
+    public static function paintedTheme(string $theme, ?string $hint): string
+    {
+        if ($theme === 'system') {
+            return self::lightThemeOn() && trim((string) $hint, '" ') === 'light' ? 'light' : 'dark';
+        }
+
+        return $theme === 'light' && self::lightThemeOn() ? 'light' : 'dark';
+    }
+
     public static function lightThemeOn(): bool
     {
         return (bool) config('venttask.features.light_theme');

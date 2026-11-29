@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { appearance, applyAppearance, DEFAULT_APPEARANCE, resolveTheme, toastMs } from './appearance'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { appearance, applyAppearance, DEFAULT_APPEARANCE, followSystemTheme, resolveTheme, toastMs } from './appearance'
 
 /* M6.1 Appearance (Figma 135:16061, 137:18261): <html> attributes, theme-color, light only behind its flag. */
 beforeEach(() => {
@@ -29,6 +29,20 @@ describe('appearance — M6.1', () => {
 
     applyAppearance({ reduceMotion: null })
     expect(root.dataset.motion).toBeUndefined()
+  })
+
+  it('is on by default (H43) and follows the device live while the choice is "system" (M6.2)', () => {
+    expect(DEFAULT_APPEARANCE.lightTheme).toBe(true)
+    let light = false
+    const listeners: (() => void)[] = []
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('light') ? light : !light, media: query, addEventListener: (_: string, fn: () => void) => listeners.push(fn) }))
+    applyAppearance({ theme: 'system', lightTheme: true })
+    followSystemTheme()
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    light = true
+    listeners.forEach((fn) => fn())
+    expect(document.documentElement.dataset.theme).toBe('light')
+    vi.unstubAllGlobals()
   })
 
   it('times a pop-up as chosen, an undo one never under 8 s, an error stays', () => {

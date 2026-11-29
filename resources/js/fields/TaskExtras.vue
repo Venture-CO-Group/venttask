@@ -137,8 +137,9 @@ const shown = (field: CustomField) => displayValue(field, extras.value?.values[f
 .tx__tag {
   padding: 0 var(--vt-space-2);
   border-radius: var(--vt-radius-full);
-  background: color-mix(in srgb, var(--tag) 16%, transparent);
-  color: var(--tag);
+  /* H43: app/* hues are for AppIcon / GlowLine only — text takes a text token (AA in both themes); the hue tints the chip. */
+  background: color-mix(in srgb, var(--tag) 22%, transparent);
+  color: var(--vt-text-primary);
   font: var(--vt-type-caption);
 }
 .tx__value {
