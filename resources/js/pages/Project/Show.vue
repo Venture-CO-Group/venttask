@@ -568,6 +568,7 @@ async function newTask() {
       :chips="chips"
       :time-zone="timeZone"
       :fresh="freshTask"
+      :me="me"
       @toggle-group="toggleGroup"
       @select="select"
       @update="(id, changes) => board.update(id, changes)"
@@ -601,6 +602,8 @@ async function newTask() {
       :chips="chips"
       :time-zone="timeZone"
       :fresh="freshTask"
+      :me="me"
+      :show-covers="prefs.card?.cover !== false"
       @drop="moveTo"
       @scroll-x="onBoardScroll"
       @update="(id, changes) => board.update(id, changes)"
@@ -634,6 +637,8 @@ async function newTask() {
       @changed="board.applyServer"
       :on-extras-saved="loadExtras"
       :on-dependencies-saved="board.load"
+      :on-tasks-changed="board.load"
+      :on-open-task="showTask"
       @reload="board.load"
     />
 

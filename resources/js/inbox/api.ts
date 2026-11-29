@@ -37,9 +37,11 @@ export interface NotificationSettings {
   events: Record<string, Channels>
   digest: { enabled: boolean; time: string; days: number[] }
   quiet: { enabled: boolean; from: string; to: string }
+  /** M6.2 T8: automatic reminders on tasks assigned to me, at 09:00 my time. */
+  reminders?: { day_before: boolean; on_due: boolean }
 }
 
-export const EVENT_GROUPS = ['assigned', 'mentioned', 'commented', 'followed', 'due', 'invited', 'files', 'import'] as const
+export const EVENT_GROUPS = ['assigned', 'mentioned', 'commented', 'followed', 'due', 'invited', 'files', 'import', 'approvals', 'reminders'] as const
 
 export const inboxApi = {
   page: (workspace: string, filter: InboxFilter, cursor?: string | null) =>
@@ -48,7 +50,7 @@ export const inboxApi = {
   mark: (id: string, mark: InboxMark) => requestJson('POST', `/api/v1/me/inbox/${id}/${mark}`),
   readAll: (workspace: string) => requestJson('POST', '/api/v1/me/inbox/read-all', { workspace }),
   settings: () => requestJson<{ data: NotificationSettings }>('GET', '/api/v1/me/notification-settings'),
-  saveSettings: (settings: Partial<NotificationSettings>) => requestJson<{ data: NotificationSettings }>('PUT', '/api/v1/me/notification-settings', settings),
+  saveSettings: (settings: Partial<Omit<NotificationSettings, 'reminders'>> & { reminders?: Partial<NonNullable<NotificationSettings['reminders']>> }) => requestJson<{ data: NotificationSettings }>('PUT', '/api/v1/me/notification-settings', settings),
   muted: (slug: string, projectId: string) => requestJson<{ data: { muted: boolean } }>('GET', `/api/v1/w/${encodeURIComponent(slug)}/projects/${projectId}/mute`),
   mute: (slug: string, projectId: string, on: boolean) => requestJson(on ? 'PUT' : 'DELETE', `/api/v1/w/${encodeURIComponent(slug)}/projects/${projectId}/mute`),
   follow: (slug: string, taskId: string, on: boolean) => requestJson(on ? 'PUT' : 'DELETE', `/api/v1/w/${encodeURIComponent(slug)}/tasks/${taskId}/follow`),

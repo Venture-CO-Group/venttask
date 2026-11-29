@@ -8,6 +8,8 @@ import { contextMenuHandlers, useContextMenu, type ContextMenuItem } from '@/com
 import AssigneeCell from './cells/AssigneeCell.vue'
 import DueCell from './cells/DueCell.vue'
 import PriorityCell from './cells/PriorityCell.vue'
+import TaskLead from '@/tasklevel/TaskLead.vue'
+import ApprovalBadge from '@/tasklevel/ApprovalBadge.vue'
 import type { TaskGroup } from './view'
 import type { BoardTask, Member, Priority } from './types'
 
@@ -31,6 +33,8 @@ const props = defineProps<{
   chips?: Record<string, { text: string; color: string | null }[]>
   /** Just created with “New task” (B5): an accent outline for 1.2 s. */
   fresh?: string | null
+  /** The signed-in account (M6.2: an approval waiting for me says so). */
+  me?: string
 }>()
 const emit = defineEmits<{
   toggleGroup: [key: string]
@@ -233,18 +237,14 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
             >
               <VtIcon v-if="selected.includes(row.task.id)" name="check" :size="12" />
             </button>
-            <button
+            <TaskLead
               v-else
-              type="button"
-              class="row__check"
-              role="checkbox"
-              :aria-checked="row.task.completed"
-              :aria-label="t('project.complete', { title: row.task.title })"
+              class="row__mark"
+              :task="row.task"
               :disabled="!canEdit"
-              @click="emit('update', row.task.id, { completed: !row.task.completed })"
-            >
-              <VtIcon v-if="row.task.completed" name="check" :size="12" />
-            </button>
+              @toggle="emit('update', row.task.id, { completed: !row.task.completed })"
+              @decide="emit('open', row.task.id)"
+            />
             </span>
             <span class="list__title row__title" role="gridcell">
               <input
@@ -257,7 +257,8 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
                 @keydown.esc.prevent="editing = null; focusTask(row.task.id)"
                 @blur="commitEdit(row.task)"
                />
-              <button v-else type="button" class="row__text" @click="onTitleClick($event, row.task)">{{ row.task.title }}</button>
+              <button v-else type="button" class="row__text" :class="{ 'is-milestone': row.task.type === 'milestone' }" @click="onTitleClick($event, row.task)">{{ row.task.title }}</button>
+              <ApprovalBadge v-if="row.task.type === 'approval' && me" :task="row.task" :me="me" />
               <span v-if="row.task.blocked" class="row__sub row__sub--blocked" :title="t('project.waiting.blocked')"><VtIcon name="clock" :size="12" /><span class="sr">{{ t('project.waiting.blocked') }}</span></span>
               <span v-if="row.task.recurrence" class="row__sub" :title="t('project.repeat.repeats')"><VtIcon name="repeat" :size="12" /><span class="sr">{{ t('project.repeat.repeats') }}</span></span>
               <span v-for="chip in chips?.[row.task.id] ?? []" :key="chip.text" class="row__chip" :class="{ 'is-plain': !chip.color }" :style="chip.color ? { '--chip': chip.color } : undefined">{{ chip.text }}</span>
@@ -384,7 +385,8 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
   min-width: 0;
 }
 .list__due {
-  width: calc(var(--vt-space-10) * 2 + var(--vt-space-2));
+  /* M6.2 T4: room for a range ("Dec 1 → Dec 5"). */
+  width: calc(var(--vt-space-10) * 3);
   flex: none;
 }
 .list__prio {
@@ -496,6 +498,9 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
   font: var(--vt-type-body-m);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.row__text.is-milestone {
+  font: var(--vt-type-body-m-medium);
 }
 .row.is-done .row__text {
   color: var(--vt-text-secondary);

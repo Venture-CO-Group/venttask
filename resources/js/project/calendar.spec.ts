@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { byDay, daysOf, dueDay, moveTo, shift, span, startOfWeek } from './calendar'
+import { barPart, byDay, daysOf, dueDay, moveTo, shift, span, startOfWeek } from './calendar'
 
 const task = (over: object) => ({ id: 'a', start_on: null, due_on: null, due_at: null, ...over })
 
@@ -39,5 +39,14 @@ describe('calendar dates (spec 7.4)', () => {
     expect(moveTo(task({ due_at: '2026-11-25T15:00:00Z' }), '2026-11-27', 'Europe/Budapest')).toEqual({ due_at: '2026-11-27T15:00:00Z' })
     // across the DST change the wall-clock time stays (16:00 in Budapest), the UTC instant shifts
     expect(moveTo(task({ due_at: '2027-03-26T15:00:00Z' }), '2027-03-29', 'Europe/Budapest')).toEqual({ due_at: '2027-03-29T14:00:00Z' })
+  })
+})
+
+describe('range bars — M6.2 T4', () => {
+  const range = { id: 'r', start_on: '2026-11-27', due_on: '2026-12-02', due_at: null }
+  it('starts, continues, starts again on a new week row, and ends', () => {
+    expect(['2026-11-27', '2026-11-28', '2026-11-30', '2026-12-01', '2026-12-02'].map((d) => barPart(range, d, 1))).toEqual(['start', 'middle', 'start', 'middle', 'end'])
+    expect(barPart(range, '2026-12-03', 1)).toBeNull()
+    expect(barPart({ id: 'x', start_on: null, due_on: '2026-12-02', due_at: null }, '2026-12-02', 1)).toBeNull()
   })
 })

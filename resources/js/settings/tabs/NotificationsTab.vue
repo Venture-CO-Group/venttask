@@ -117,6 +117,19 @@ const dayPresets = [
             </div>
             <VtToggle :model-value="true" disabled :label="t('settings.notifications.ownTitle')" />
           </div>
+          <!-- M6.2 T8 (Figma 138:19620 dev note 3): automatic reminders on tasks assigned to me, 09:00 my time. -->
+          <div v-for="key in (['day_before', 'on_due'] as const)" :key="key" class="card__row">
+            <div>
+              <h3 class="card__title">{{ t(`tasklevel.reminder.auto.${key}`) }}</h3>
+              <p class="card__text">{{ t('tasklevel.reminder.autoHint') }}</p>
+            </div>
+            <VtToggle
+              :model-value="settings.reminders?.[key] ?? false"
+              :label="t(`tasklevel.reminder.auto.${key}`)"
+              :data-testid="`settings-reminder-${key}`"
+              @update:model-value="(v) => save({ reminders: { day_before: settings!.reminders?.day_before ?? false, on_due: settings!.reminders?.on_due ?? false, [key]: v } })"
+            />
+          </div>
           <div class="card__row">
             <div>
               <h3 class="card__title">{{ t('settings.notifications.pushTitle') }}</h3>

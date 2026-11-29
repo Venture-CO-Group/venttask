@@ -29,6 +29,11 @@ export interface BoardTask {
   files?: number
   recurrence?: string | null
   blocked?: boolean
+  /** M6.2 T2, T3: task | milestone | approval, and an approval's decision. */
+  type?: 'task' | 'milestone' | 'approval'
+  approval_status?: 'pending' | 'approved' | 'changes_requested' | 'rejected' | null
+  /** M6.2 T7: a clean image's thumbnail (short-lived URL), or null. */
+  cover?: { file_id: string; name: string; url: string } | null
 }
 
 export interface Member {
@@ -61,6 +66,8 @@ export interface ViewPreferences {
   group?: 'section' | 'assignee' | 'priority' | 'due'
   collapsed?: string[]
   board_scroll?: number
+  /** M6.2 T7: covers on board cards (default on). M6.3's card-appearance panel owns this key. */
+  card?: { cover?: boolean }
 }
 
 export const canEdit = (role: ProjectRole | null | undefined): boolean => role === 'admin' || role === 'editor'

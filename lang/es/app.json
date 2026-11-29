@@ -638,7 +638,11 @@
       "import_failed": "Tu importación se detuvo con un error",
       "file_infected": "Archivo infectado aislado: {file} en {task}",
       "export_ready": "La exportación de tu espacio de trabajo está lista para descargar",
-      "export_failed": "No se pudo preparar la exportación de tu espacio de trabajo"
+      "export_failed": "No se pudo preparar la exportación de tu espacio de trabajo",
+      "approval_approved": "{name} aprobó {task}",
+      "approval_changes_requested": "{name} pidió cambios en {task}",
+      "approval_rejected": "{name} rechazó {task}",
+      "reminder": "Recordatorio: {task}"
     },
     "toast": {
       "loadFailed": "No se pudo cargar la bandeja.",
@@ -665,7 +669,9 @@
         "due": "Mi tarea vence mañana / hoy / está vencida",
         "invited": "Me invitan a un proyecto",
         "import": "Importación o exportación terminada",
-        "files": "Un archivo que subí está infectado"
+        "files": "Un archivo que subí está infectado",
+        "approvals": "Una decisión sobre una aprobación que pedí",
+        "reminders": "Mis recordatorios"
       },
       "digestTitle": "Resumen diario por correo",
       "digestText": "Las tareas de hoy y vencidas de todos tus espacios, en tu idioma.",
@@ -1800,6 +1806,160 @@
       "delete": "Eliminar carpeta",
       "deleted": "Carpeta {name} eliminada",
       "namePlaceholder": "Nombre de la carpeta"
+    }
+  },
+  "tasklevel": {
+    "type": {
+      "task": "Tarea",
+      "milestone": "Hito",
+      "approval": "Aprobación"
+    },
+    "milestone": {
+      "complete": "Completar el hito «{title}»"
+    },
+    "approval": {
+      "open": "Abrir la aprobación «{title}»",
+      "barLabel": "Tu decisión",
+      "askedYou": "{name} te pide que apruebes esto",
+      "askedYouDue": "{name} te pide que apruebes esto · vence el {date}",
+      "approve": "Aprobar",
+      "requestChanges": "Pedir cambios",
+      "reject": "Rechazar",
+      "commentPlaceholder": "Añade un comentario (opcional)",
+      "commentLabel": "Comentario sobre tu decisión",
+      "post": {
+        "approved": "Aprobar",
+        "changes_requested": "Pedir cambios",
+        "rejected": "Rechazar"
+      },
+      "note": "Tu decisión se publica en la actividad con un comentario opcional y se avisa a {name}.",
+      "status": {
+        "waitingForYou": "Te espera a ti",
+        "pending": "Pendiente de aprobación",
+        "approved": "Aprobada",
+        "changes_requested": "Cambios pedidos",
+        "rejected": "Rechazada"
+      },
+      "decided": {
+        "approved": "Aprobada",
+        "changes_requested": "Cambios pedidos",
+        "rejected": "Rechazada"
+      }
+    },
+    "convert": {
+      "to": {
+        "task": "Convertir en tarea",
+        "milestone": "Convertir en hito",
+        "approval": "Convertir en aprobación",
+        "subtask": "Convertir en subtarea…"
+      },
+      "toTopLevel": "Convertir en tarea independiente",
+      "done": {
+        "task": "Convertida en tarea",
+        "milestone": "Convertida en hito",
+        "approval": "Convertida en aprobación",
+        "subtask": "Movida bajo la nueva tarea"
+      },
+      "pickParent": "Elige la tarea principal",
+      "searchParent": "Buscar tareas de este proyecto",
+      "noParent": "No hay tareas para elegir."
+    },
+    "duplicate": {
+      "menu": "Duplicar…",
+      "title": "Duplicar tarea",
+      "subtitle": "Una copia de «{title}»",
+      "subtitleIn": "«{title}» → copia en {where}",
+      "name": "Nombre",
+      "copyName": "{title} (copia)",
+      "include": "Incluir",
+      "option": {
+        "description": "Descripción",
+        "subtasks": "Subtareas",
+        "assignee": "Responsable",
+        "dates": "Fechas (inicio y vencimiento)",
+        "labels": "Etiquetas y campos propios",
+        "followers": "Seguidores",
+        "projects": "Todos sus proyectos"
+      },
+      "submit": "Duplicar",
+      "done": "Tarea duplicada"
+    },
+    "followUp": {
+      "menu": "Crear tarea de seguimiento…",
+      "title": "Crear tarea de seguimiento",
+      "subtitle": "Vinculada a «{title}», que se queda como está.",
+      "name": "Título",
+      "defaultTitle": "Seguimiento: {title}",
+      "nextMonday": "El próximo lunes",
+      "pickDate": "Elegir fecha",
+      "project": "Proyecto",
+      "projectSection": "{project} › {section}",
+      "completeOriginal": "Marcar «{title}» como completada",
+      "submit": "Crear seguimiento",
+      "done": "Seguimiento creado: {title}",
+      "of": "Seguimiento de: {title}",
+      "ofRestricted": "Seguimiento de una tarea restringida"
+    },
+    "range": {
+      "label": "Fecha de inicio y de vencimiento",
+      "start": "Inicio · {date}",
+      "due": "Vence · {date}",
+      "none": "ninguna",
+      "clearStart": "Quitar la fecha de inicio"
+    },
+    "reminder": {
+      "title": "Recordarme",
+      "add": "Recordarme «{title}»",
+      "preset": {
+        "hour": "Dentro de 1 hora",
+        "tomorrow": "Mañana",
+        "monday": "El próximo lunes"
+      },
+      "custom": "Elegir fecha y hora…",
+      "date": "Fecha del recordatorio",
+      "time": "Hora del recordatorio",
+      "setButton": "Guardar",
+      "auto": {
+        "day_before": "1 día antes del vencimiento",
+        "on_due": "El día del vencimiento"
+      },
+      "autoHint": "A las 09:00 de tu hora, en las tareas asignadas a ti.",
+      "todayAt": "Hoy {time}",
+      "tomorrowAt": "Mañana {time}",
+      "dateAt": "{date} {time}",
+      "set": "Recordatorio guardado",
+      "removed": "Recordatorio eliminado",
+      "remove": "Eliminar el recordatorio de {when}"
+    },
+    "cover": {
+      "badge": "Portada",
+      "set": "Usar «{name}» como portada",
+      "remove": "Quitar «{name}» como portada"
+    },
+    "activity": {
+      "converted": {
+        "task": "{name} la convirtió en tarea",
+        "milestone": "{name} la convirtió en hito",
+        "approval": "{name} la convirtió en aprobación"
+      },
+      "toSubtask": "{name} la convirtió en subtarea",
+      "decided": {
+        "approved": "{name} aprobó",
+        "changes_requested": "{name} pidió cambios",
+        "rejected": "{name} rechazó"
+      },
+      "comment": "«{comment}»",
+      "followUpOf": "{name} la creó como seguimiento",
+      "followUpCreated": "{name} creó una tarea de seguimiento"
+    },
+    "errors": {
+      "parent_not_shared": "La tarea principal debe ser del mismo proyecto.",
+      "parent_in_subtree": "Una tarea no puede ir bajo una de sus propias subtareas.",
+      "start_after_due": "El inicio no puede ser posterior al vencimiento.",
+      "reminder_in_past": "Elige un momento en el futuro.",
+      "too_many_reminders": "Esta tarea ya tiene el máximo de recordatorios.",
+      "not_an_approval": "Solo una aprobación necesita una decisión.",
+      "cover_not_allowed": "Solo una imagen revisada de esta tarea puede ser su portada."
     }
   }
 }

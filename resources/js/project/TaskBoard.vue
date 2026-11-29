@@ -5,6 +5,7 @@ import { useI18n } from '@/i18n'
 import { useMediaQuery } from '@/composables/useMediaQuery'
 import AssigneeCell from './cells/AssigneeCell.vue'
 import DueCell from './cells/DueCell.vue'
+import ApprovalBadge from '@/tasklevel/ApprovalBadge.vue'
 import PriorityCell from './cells/PriorityCell.vue'
 import type { TaskGroup } from './view'
 import type { BoardTask, Member, Priority } from './types'
@@ -29,6 +30,10 @@ const props = defineProps<{
   chips?: Record<string, { text: string; color: string | null }[]>
   /** Just created with “New task” (B5): an accent outline for 1.2 s. */
   fresh?: string | null
+  /** M6.2: the signed-in account (an approval waiting for me says so). */
+  me?: string
+  /** M6.2 T7: covers on cards (view preference `card.cover`; M6.3's card-appearance panel owns the switch). */
+  showCovers?: boolean
 }>()
 const emit = defineEmits<{
   drop: [id: string, sectionId: string, at: { afterId?: string | null; beforeId?: string | null }]
@@ -336,14 +341,23 @@ defineExpose({ focusTask, scroller: board })
             @keydown="onCardKey($event, item.task)"
             @keydown.enter.self="emit('open', item.task.id)"
           >
-            <p class="card__title">{{ item.task.title }}</p>
+            <div v-if="showCovers && item.task.cover" class="card__cover">
+              <img :src="item.task.cover.url" :alt="item.task.cover.name" loading="lazy" draggable="false" />
+              <span class="card__covername"><VtIcon name="image" :size="12" />{{ item.task.cover.name }}</span>
+            </div>
+            <p class="card__title">
+              <span v-if="item.task.type === 'milestone'" class="card__kind card__kind--milestone" :class="{ 'is-done': item.task.completed }" :title="t('tasklevel.type.milestone')"><span class="sr">{{ t('tasklevel.type.milestone') }}</span></span>
+              <span v-else-if="item.task.type === 'approval'" class="card__kind card__kind--approval" :title="t('tasklevel.type.approval')"><VtIcon name="user-check" :size="12" /><span class="sr">{{ t('tasklevel.type.approval') }}</span></span>
+              {{ item.task.title }}
+            </p>
+            <ApprovalBadge v-if="item.task.type === 'approval' && me" :task="item.task" :me="me" class="card__badge" />
             <p v-if="(chips?.[item.task.id] ?? []).length > 0" class="card__chips">
               <span v-for="chip in chips?.[item.task.id] ?? []" :key="chip.text" class="card__chip" :class="{ 'is-plain': !chip.color }" :style="chip.color ? { '--chip': chip.color } : undefined">{{ chip.text }}</span>
             </p>
             <div class="card__meta">
               <span v-if="item.task.blocked" class="card__sub card__sub--blocked" :title="t('project.waiting.blocked')"><VtIcon name="clock" :size="12" /><span class="sr">{{ t('project.waiting.blocked') }}</span></span>
               <span v-if="item.task.recurrence" class="card__sub" :title="t('project.repeat.repeats')"><VtIcon name="repeat" :size="12" /><span class="sr">{{ t('project.repeat.repeats') }}</span></span>
-              <DueCell :task="item.task" :today="today" :locale="locale" :week-start="weekStart" :time-zone="timeZone" :disabled="!canEdit" @change="(iso) => emit('update', item.task.id, { due_on: iso })" />
+              <DueCell compact :task="item.task" :today="today" :locale="locale" :week-start="weekStart" :time-zone="timeZone" :disabled="!canEdit" @change="(iso) => emit('update', item.task.id, { due_on: iso })" />
               <span v-if="item.task.subtasks.total > 0" class="card__sub" :title="t('project.subtasks', { done: item.task.subtasks.done, total: item.task.subtasks.total })">
                 <VtIcon name="branch" :size="12" /><span aria-hidden="true">{{ item.task.subtasks.done }}/{{ item.task.subtasks.total }}</span>
               </span>
@@ -572,6 +586,67 @@ defineExpose({ focusTask, scroller: board })
 .card.is-done .card__title {
   color: var(--vt-text-secondary);
   text-decoration: line-through;
+}
+.card__cover {
+  position: relative;
+  height: calc(var(--vt-space-10) * 3);
+  margin: calc(var(--vt-space-3) * -1) calc(var(--vt-space-3) * -1) 0;
+  overflow: hidden;
+  border-radius: var(--vt-radius-md) var(--vt-radius-md) 0 0;
+}
+.card__cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.card__covername {
+  position: absolute;
+  bottom: var(--vt-space-2);
+  left: var(--vt-space-2);
+  display: inline-flex;
+  max-width: calc(100% - var(--vt-space-4));
+  align-items: center;
+  gap: var(--vt-space-1);
+  padding: var(--vt-space-1) var(--vt-space-2);
+  overflow: hidden;
+  border-radius: var(--vt-radius-sm);
+  background: var(--vt-bg-base);
+  color: var(--vt-text-primary);
+  font: var(--vt-type-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .card__cover {
+    height: calc(var(--vt-space-12) * 2);
+  }
+}
+.card__kind {
+  display: inline-grid;
+  place-items: center;
+  width: var(--vt-space-3);
+  height: var(--vt-space-3);
+  margin-right: var(--vt-space-1);
+  vertical-align: -1px;
+}
+.card__kind--milestone {
+  box-sizing: border-box;
+  width: calc(var(--vt-space-3) - var(--vt-space-1) / 2);
+  height: calc(var(--vt-space-3) - var(--vt-space-1) / 2);
+  border: 1.5px solid var(--vt-status-warning);
+  border-radius: calc(var(--vt-radius-sm) / 4);
+  transform: rotate(45deg);
+}
+.card__kind--milestone.is-done {
+  background: var(--vt-status-warning);
+}
+.card__kind--approval {
+  color: var(--vt-status-info);
+}
+.card__badge {
+  align-self: flex-start;
 }
 .card__title {
   margin: 0;

@@ -90,6 +90,16 @@ function sentences(a: ActivityItem): string[] {
   if (a.kind === 'field') {
     return [after.value ? t('collab.activity.fieldSet', { name, field: String(after.field ?? ''), to: String(after.value) }) : t('collab.activity.fieldCleared', { name, field: String(after.field ?? '') })]
   }
+  // M6.2: conversions, approval decisions (with the optional comment) and follow-ups.
+  if (a.kind === 'converted') {
+    return [after.parent_id && !before.parent_id ? t('tasklevel.activity.toSubtask', { name }) : t(`tasklevel.activity.converted.${String(after.type ?? 'task')}`, { name })]
+  }
+  if (a.kind === 'approval') {
+    const line = t(`tasklevel.activity.decided.${String(after.approval_status ?? 'approved')}`, { name })
+    return typeof after.comment === 'string' && after.comment !== '' ? [line, t('tasklevel.activity.comment', { comment: after.comment })] : [line]
+  }
+  if (a.kind === 'follow_up_of') return [t('tasklevel.activity.followUpOf', { name })]
+  if (a.kind === 'follow_up_created') return [t('tasklevel.activity.followUpCreated', { name })]
   if (a.kind !== 'updated') {
     return [t(`collab.activity.${['created', 'moved', 'deleted', 'restored', 'project_added', 'project_removed'].includes(a.kind) ? a.kind : 'changed'}`, { name })]
   }
@@ -112,6 +122,7 @@ function sentences(a: ActivityItem): string[] {
 }
 const iconOf = (a: ActivityItem): string =>
   a.after && 'assignee_sub' in a.after ? 'user' : a.after && ('due_on' in a.after || 'due_at' in a.after || 'start_on' in a.after) ? 'calendar'
+    : a.kind === 'approval' ? 'user-check' : a.kind === 'converted' ? 'refresh' : a.kind.startsWith('follow_up') ? 'repeat'
     : a.after && 'completed' in a.after ? 'check' : a.kind.startsWith('file_') ? 'paperclip' : a.kind === 'moved' || a.kind.startsWith('project_') ? 'columns' : a.description ? 'pen' : 'activity'
 
 // ---- writing --------------------------------------------------------------------------------------

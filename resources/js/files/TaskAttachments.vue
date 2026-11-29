@@ -13,8 +13,16 @@ import { filesApi, putWithProgress, UploadError, type TaskFile } from './api'
  * the row stays in error with the reason and Retry, plus a danger toast with Retry. Never silent.
  * Downloads are always attachments; a preview only for a clean image.
  */
-const props = defineProps<{ slug: string; taskId: string; canAttach: boolean; locale: string }>()
-const emit = defineEmits<{ changed: [count: number] }>()
+const props = defineProps<{
+  slug: string
+  taskId: string
+  canAttach: boolean
+  locale: string
+  /** M6.2 T7: the task's cover file, and whether this person may change it (an editor). */
+  coverFileId?: string | null
+  canSetCover?: boolean
+}>()
+const emit = defineEmits<{ changed: [count: number]; cover: [fileId: string | null] }>()
 const { t } = useI18n()
 const { toast } = useToast()
 const undo = useUndo()
@@ -197,6 +205,17 @@ defineExpose({ reload: load })
           <span class="file__meta">{{ t('files.meta', { size: size(f.bytes), name: f.uploaded_by.name }) }}</span>
         </span>
         <span v-if="f.scan_status !== 'clean'" class="file__badge" :data-status="f.scan_status">{{ t(`files.status.${f.scan_status}`) }}</span>
+        <span v-if="coverFileId === f.id" class="file__badge" data-status="cover">{{ t('tasklevel.cover.badge') }}</span>
+        <!-- T7 / rule 9: only a clean image with a thumbnail can be the cover. -->
+        <button
+          v-if="canSetCover && f.can.preview && f.mime.startsWith('image/')"
+          type="button"
+          class="icon"
+          :data-testid="coverFileId === f.id ? 'cover-remove' : 'cover-set'"
+          :aria-label="t(coverFileId === f.id ? 'tasklevel.cover.remove' : 'tasklevel.cover.set', { name: f.name })"
+          :title="t(coverFileId === f.id ? 'tasklevel.cover.remove' : 'tasklevel.cover.set', { name: f.name })"
+          @click="emit('cover', coverFileId === f.id ? null : f.id)"
+        ><VtIcon :name="coverFileId === f.id ? 'eye-off' : 'image'" :size="14" /></button>
         <button v-if="f.can.remove" type="button" class="icon" :aria-label="t('files.remove', { name: f.name })" @click="remove(f)"><VtIcon name="trash" :size="14" /></button>
       </li>
     </ul>
@@ -368,6 +387,10 @@ defineExpose({ reload: load })
 .file__badge[data-status='unscanned'] {
   background: var(--vt-status-warning-soft);
   color: var(--vt-status-warning);
+}
+.file__badge[data-status='cover'] {
+  background: var(--vt-accent-soft);
+  color: var(--vt-accent-hover);
 }
 .file__badge[data-status='infected'] {
   background: var(--vt-status-danger-soft);

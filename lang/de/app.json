@@ -638,7 +638,11 @@
       "import_failed": "Dein Import wurde mit einem Fehler beendet",
       "file_infected": "Infizierte Datei isoliert: {file} bei {task}",
       "export_ready": "Dein Workspace-Export steht zum Download bereit",
-      "export_failed": "Dein Workspace-Export konnte nicht erstellt werden"
+      "export_failed": "Dein Workspace-Export konnte nicht erstellt werden",
+      "approval_approved": "{name} hat {task} freigegeben",
+      "approval_changes_requested": "{name} hat Änderungen an {task} angefordert",
+      "approval_rejected": "{name} hat {task} abgelehnt",
+      "reminder": "Erinnerung: {task}"
     },
     "toast": {
       "loadFailed": "Der Posteingang konnte nicht geladen werden.",
@@ -665,7 +669,9 @@
         "due": "Meine Aufgabe ist morgen / heute fällig oder überfällig",
         "invited": "Ich werde in ein Projekt eingeladen",
         "import": "Import oder Export fertig",
-        "files": "Eine von mir hochgeladene Datei ist infiziert"
+        "files": "Eine von mir hochgeladene Datei ist infiziert",
+        "approvals": "Eine Entscheidung zu einer Freigabe, um die ich gebeten habe",
+        "reminders": "Meine Erinnerungen"
       },
       "digestTitle": "Tägliche Übersicht per E-Mail",
       "digestText": "Heutige und überfällige Aufgaben aus allen Arbeitsbereichen, in deiner Sprache.",
@@ -1800,6 +1806,160 @@
       "delete": "Ordner löschen",
       "deleted": "Ordner {name} gelöscht",
       "namePlaceholder": "Ordnername"
+    }
+  },
+  "tasklevel": {
+    "type": {
+      "task": "Aufgabe",
+      "milestone": "Meilenstein",
+      "approval": "Freigabe"
+    },
+    "milestone": {
+      "complete": "Meilenstein „{title}“ abschließen"
+    },
+    "approval": {
+      "open": "Freigabe „{title}“ öffnen",
+      "barLabel": "Deine Entscheidung",
+      "askedYou": "{name} bittet dich um Freigabe",
+      "askedYouDue": "{name} bittet dich um Freigabe · fällig {date}",
+      "approve": "Freigeben",
+      "requestChanges": "Änderungen anfordern",
+      "reject": "Ablehnen",
+      "commentPlaceholder": "Kommentar (optional)",
+      "commentLabel": "Kommentar zu deiner Entscheidung",
+      "post": {
+        "approved": "Freigeben",
+        "changes_requested": "Änderungen anfordern",
+        "rejected": "Ablehnen"
+      },
+      "note": "Deine Entscheidung erscheint mit optionalem Kommentar in der Aktivität; {name} wird benachrichtigt.",
+      "status": {
+        "waitingForYou": "Wartet auf dich",
+        "pending": "Wartet auf Freigabe",
+        "approved": "Freigegeben",
+        "changes_requested": "Änderungen angefordert",
+        "rejected": "Abgelehnt"
+      },
+      "decided": {
+        "approved": "Freigegeben",
+        "changes_requested": "Änderungen angefordert",
+        "rejected": "Abgelehnt"
+      }
+    },
+    "convert": {
+      "to": {
+        "task": "In Aufgabe umwandeln",
+        "milestone": "In Meilenstein umwandeln",
+        "approval": "In Freigabe umwandeln",
+        "subtask": "In Unteraufgabe umwandeln…"
+      },
+      "toTopLevel": "Zu eigener Aufgabe machen",
+      "done": {
+        "task": "In eine Aufgabe umgewandelt",
+        "milestone": "In einen Meilenstein umgewandelt",
+        "approval": "In eine Freigabe umgewandelt",
+        "subtask": "Unter die neue Aufgabe verschoben"
+      },
+      "pickParent": "Übergeordnete Aufgabe wählen",
+      "searchParent": "Aufgaben in diesem Projekt suchen",
+      "noParent": "Keine Aufgabe zur Auswahl."
+    },
+    "duplicate": {
+      "menu": "Duplizieren…",
+      "title": "Aufgabe duplizieren",
+      "subtitle": "Eine Kopie von „{title}“",
+      "subtitleIn": "„{title}“ → Kopie in {where}",
+      "name": "Name",
+      "copyName": "{title} (Kopie)",
+      "include": "Übernehmen",
+      "option": {
+        "description": "Beschreibung",
+        "subtasks": "Unteraufgaben",
+        "assignee": "Zuständige Person",
+        "dates": "Daten (Start und Fälligkeit)",
+        "labels": "Labels und eigene Felder",
+        "followers": "Follower",
+        "projects": "Alle ihre Projekte"
+      },
+      "submit": "Duplizieren",
+      "done": "Aufgabe dupliziert"
+    },
+    "followUp": {
+      "menu": "Folgeaufgabe erstellen…",
+      "title": "Folgeaufgabe erstellen",
+      "subtitle": "Verknüpft mit „{title}“, das unverändert bleibt.",
+      "name": "Titel",
+      "defaultTitle": "Folgeaufgabe: {title}",
+      "nextMonday": "Nächster Montag",
+      "pickDate": "Datum wählen",
+      "project": "Projekt",
+      "projectSection": "{project} › {section}",
+      "completeOriginal": "„{title}“ als erledigt markieren",
+      "submit": "Folgeaufgabe erstellen",
+      "done": "Folgeaufgabe erstellt: {title}",
+      "of": "Folgeaufgabe von: {title}",
+      "ofRestricted": "Folgeaufgabe einer eingeschränkten Aufgabe"
+    },
+    "range": {
+      "label": "Start- und Fälligkeitsdatum",
+      "start": "Start · {date}",
+      "due": "Fällig · {date}",
+      "none": "keins",
+      "clearStart": "Startdatum entfernen"
+    },
+    "reminder": {
+      "title": "Erinnere mich",
+      "add": "An „{title}“ erinnern",
+      "preset": {
+        "hour": "In 1 Stunde",
+        "tomorrow": "Morgen",
+        "monday": "Nächster Montag"
+      },
+      "custom": "Datum und Uhrzeit wählen…",
+      "date": "Datum der Erinnerung",
+      "time": "Uhrzeit der Erinnerung",
+      "setButton": "Festlegen",
+      "auto": {
+        "day_before": "1 Tag vor Fälligkeit",
+        "on_due": "Am Fälligkeitstag"
+      },
+      "autoHint": "Um 09:00 deiner Zeit, bei Aufgaben, die dir zugewiesen sind.",
+      "todayAt": "Heute {time}",
+      "tomorrowAt": "Morgen {time}",
+      "dateAt": "{date} {time}",
+      "set": "Erinnerung festgelegt",
+      "removed": "Erinnerung entfernt",
+      "remove": "Erinnerung {when} entfernen"
+    },
+    "cover": {
+      "badge": "Titelbild",
+      "set": "„{name}“ als Titelbild verwenden",
+      "remove": "„{name}“ nicht mehr als Titelbild verwenden"
+    },
+    "activity": {
+      "converted": {
+        "task": "{name} hat dies in eine Aufgabe umgewandelt",
+        "milestone": "{name} hat dies in einen Meilenstein umgewandelt",
+        "approval": "{name} hat dies in eine Freigabe umgewandelt"
+      },
+      "toSubtask": "{name} hat dies zur Unteraufgabe gemacht",
+      "decided": {
+        "approved": "{name} hat freigegeben",
+        "changes_requested": "{name} hat Änderungen angefordert",
+        "rejected": "{name} hat abgelehnt"
+      },
+      "comment": "„{comment}“",
+      "followUpOf": "{name} hat dies als Folgeaufgabe erstellt",
+      "followUpCreated": "{name} hat eine Folgeaufgabe erstellt"
+    },
+    "errors": {
+      "parent_not_shared": "Die übergeordnete Aufgabe muss im selben Projekt sein.",
+      "parent_in_subtree": "Eine Aufgabe kann nicht unter eine eigene Unteraufgabe.",
+      "start_after_due": "Der Start darf nicht nach der Fälligkeit liegen.",
+      "reminder_in_past": "Wähle einen Zeitpunkt in der Zukunft.",
+      "too_many_reminders": "Diese Aufgabe hat schon die höchste Zahl an Erinnerungen.",
+      "not_an_approval": "Nur eine Freigabe braucht eine Entscheidung.",
+      "cover_not_allowed": "Nur ein geprüftes Bild dieser Aufgabe kann Titelbild sein."
     }
   }
 }

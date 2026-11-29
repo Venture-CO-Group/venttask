@@ -638,7 +638,11 @@
       "import_failed": "Az importálás hibával megállt",
       "file_infected": "Fertőzött fájl elkülönítve: {file} ({task})",
       "export_ready": "Letölthető a munkaterület exportja",
-      "export_failed": "A munkaterület exportját nem sikerült elkészíteni"
+      "export_failed": "A munkaterület exportját nem sikerült elkészíteni",
+      "approval_approved": "{name} jóváhagyta: {task}",
+      "approval_changes_requested": "{name} változtatást kért: {task}",
+      "approval_rejected": "{name} elutasította: {task}",
+      "reminder": "Emlékeztető: {task}"
     },
     "toast": {
       "loadFailed": "Nem sikerült betölteni az Inboxot.",
@@ -665,7 +669,9 @@
         "due": "A taskom holnap / ma esedékes vagy lejárt",
         "invited": "Meghívnak egy projektbe",
         "import": "Import vagy export elkészült",
-        "files": "Egy általam feltöltött fájl fertőzött"
+        "files": "Egy általam feltöltött fájl fertőzött",
+        "approvals": "Döntés egy általam kért jóváhagyásról",
+        "reminders": "Az emlékeztetőim"
       },
       "digestTitle": "Napi összefoglaló e-mail",
       "digestText": "A mai és lejárt taskok minden workspace-edből, a nyelveden.",
@@ -1800,6 +1806,160 @@
       "delete": "Mappa törlése",
       "deleted": "A(z) {name} mappa törölve",
       "namePlaceholder": "Mappa neve"
+    }
+  },
+  "tasklevel": {
+    "type": {
+      "task": "Feladat",
+      "milestone": "Mérföldkő",
+      "approval": "Jóváhagyás"
+    },
+    "milestone": {
+      "complete": "„{title}” mérföldkő teljesítése"
+    },
+    "approval": {
+      "open": "„{title}” jóváhagyás megnyitása",
+      "barLabel": "A döntésed",
+      "askedYou": "{name} a jóváhagyásodat kéri",
+      "askedYouDue": "{name} a jóváhagyásodat kéri · határidő: {date}",
+      "approve": "Jóváhagyom",
+      "requestChanges": "Változtatás kell",
+      "reject": "Elutasítom",
+      "commentPlaceholder": "Megjegyzés (nem kötelező)",
+      "commentLabel": "Megjegyzés a döntéshez",
+      "post": {
+        "approved": "Jóváhagyom",
+        "changes_requested": "Változtatást kérek",
+        "rejected": "Elutasítom"
+      },
+      "note": "A döntésed (és a megjegyzésed) az aktivitásba kerül, {name} értesítést kap róla.",
+      "status": {
+        "waitingForYou": "Rád vár",
+        "pending": "Jóváhagyásra vár",
+        "approved": "Jóváhagyva",
+        "changes_requested": "Változtatás kell",
+        "rejected": "Elutasítva"
+      },
+      "decided": {
+        "approved": "Jóváhagyva",
+        "changes_requested": "Változtatást kértél",
+        "rejected": "Elutasítva"
+      }
+    },
+    "convert": {
+      "to": {
+        "task": "Átalakítás feladattá",
+        "milestone": "Átalakítás mérföldkővé",
+        "approval": "Átalakítás jóváhagyássá",
+        "subtask": "Átalakítás altaskká…"
+      },
+      "toTopLevel": "Önálló feladat legyen",
+      "done": {
+        "task": "Feladattá alakítva",
+        "milestone": "Mérföldkővé alakítva",
+        "approval": "Jóváhagyássá alakítva",
+        "subtask": "Az új szülő alá került"
+      },
+      "pickParent": "Válaszd ki a szülő feladatot",
+      "searchParent": "Keresés a projekt feladatai között",
+      "noParent": "Nincs választható feladat."
+    },
+    "duplicate": {
+      "menu": "Duplikálás…",
+      "title": "Feladat duplikálása",
+      "subtitle": "„{title}” másolata",
+      "subtitleIn": "„{title}” → másolat ide: {where}",
+      "name": "Név",
+      "copyName": "{title} (másolat)",
+      "include": "Mi kerüljön át",
+      "option": {
+        "description": "Leírás",
+        "subtasks": "Altaskok",
+        "assignee": "Felelős",
+        "dates": "Dátumok (kezdés és határidő)",
+        "labels": "Címkék és egyedi mezők",
+        "followers": "Követők",
+        "projects": "Az összes projektje"
+      },
+      "submit": "Duplikálás",
+      "done": "Feladat duplikálva"
+    },
+    "followUp": {
+      "menu": "Follow-up feladat…",
+      "title": "Follow-up feladat létrehozása",
+      "subtitle": "Kapcsolódik ehhez: „{title}” (az marad, ahogy van).",
+      "name": "Cím",
+      "defaultTitle": "Follow-up: {title}",
+      "nextMonday": "Jövő hétfő",
+      "pickDate": "Dátum választása",
+      "project": "Projekt",
+      "projectSection": "{project} › {section}",
+      "completeOriginal": "„{title}” megjelölése késznek",
+      "submit": "Follow-up létrehozása",
+      "done": "Follow-up létrehozva: {title}",
+      "of": "Follow-up ehhez: {title}",
+      "ofRestricted": "Follow-up egy korlátozott feladathoz"
+    },
+    "range": {
+      "label": "Kezdés és határidő",
+      "start": "Kezdés · {date}",
+      "due": "Határidő · {date}",
+      "none": "nincs",
+      "clearStart": "Kezdési dátum törlése"
+    },
+    "reminder": {
+      "title": "Emlékeztess",
+      "add": "Emlékeztető ehhez: „{title}”",
+      "preset": {
+        "hour": "1 óra múlva",
+        "tomorrow": "Holnap",
+        "monday": "Jövő hétfőn"
+      },
+      "custom": "Dátum és idő választása…",
+      "date": "Emlékeztető napja",
+      "time": "Emlékeztető időpontja",
+      "setButton": "Beállítás",
+      "auto": {
+        "day_before": "1 nappal a határidő előtt",
+        "on_due": "A határidő napján"
+      },
+      "autoHint": "A te időd szerint 9:00-kor, a rád osztott feladatoknál.",
+      "todayAt": "Ma {time}",
+      "tomorrowAt": "Holnap {time}",
+      "dateAt": "{date} {time}",
+      "set": "Emlékeztető beállítva",
+      "removed": "Emlékeztető törölve",
+      "remove": "Emlékeztető törlése: {when}"
+    },
+    "cover": {
+      "badge": "Borító",
+      "set": "„{name}” legyen a borító",
+      "remove": "„{name}” ne legyen borító"
+    },
+    "activity": {
+      "converted": {
+        "task": "{name} feladattá alakította",
+        "milestone": "{name} mérföldkővé alakította",
+        "approval": "{name} jóváhagyássá alakította"
+      },
+      "toSubtask": "{name} altaskká alakította",
+      "decided": {
+        "approved": "{name} jóváhagyta",
+        "changes_requested": "{name} változtatást kért",
+        "rejected": "{name} elutasította"
+      },
+      "comment": "„{comment}”",
+      "followUpOf": "{name} follow-up feladatként hozta létre",
+      "followUpCreated": "{name} follow-up feladatot hozott létre"
+    },
+    "errors": {
+      "parent_not_shared": "A szülő csak ugyanennek a projektnek a feladata lehet.",
+      "parent_in_subtree": "Egy feladat nem kerülhet a saját altaskja alá.",
+      "start_after_due": "A kezdés nem lehet a határidő után.",
+      "reminder_in_past": "Jövőbeli időpontot válassz.",
+      "too_many_reminders": "Ennél a feladatnál már nem állíthatsz be több emlékeztetőt.",
+      "not_an_approval": "Csak jóváhagyásról lehet dönteni.",
+      "cover_not_allowed": "Csak a feladat ellenőrzött képe lehet borító."
     }
   }
 }

@@ -98,7 +98,7 @@ describe('TaskList (Figma 113:1488)', () => {
 
   it('completes from the round check, and shows selection boxes once something is selected', async () => {
     const w = render([{ key: 'S1', section: todo, tasks: [task('a')] }])
-    await w.get('.row__check').trigger('click')
+    await w.get('.row__mark').trigger('click')
     expect(w.emitted('update')?.[0]).toEqual(['a', { completed: true }])
 
     const selecting = render([{ key: 'S1', section: todo, tasks: [task('a'), task('b')] }], { selected: ['a'] })
@@ -108,7 +108,7 @@ describe('TaskList (Figma 113:1488)', () => {
   it('is read-only without edit rights: no inline edit, no Add task', async () => {
     const w = render([{ key: 'S1', section: todo, tasks: [task('a')] }], { canEdit: false })
     expect(w.find('.add').exists()).toBe(false)
-    expect(w.get('.row__check').attributes('disabled')).toBeDefined()
+    expect(w.get('.row__mark').attributes('disabled')).toBeDefined()
     await w.get('.row').trigger('keydown', { key: 'Enter' })
     expect(w.find('.row__edit').exists()).toBe(false)
   })

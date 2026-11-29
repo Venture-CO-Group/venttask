@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { VtDatePicker, VtIcon } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
-import { addDaysIso, utcToZoned, zonedToUtc } from '../dates'
+import { addDaysIso, shortDate, utcToZoned, zonedToUtc } from '../dates'
 import { weekOf } from '../view'
 
 /**
@@ -28,26 +28,38 @@ function setTime(value: string) {
   emit('change', value ? { due_at: zonedToUtc(day.value, value, props.timeZone), due_on: null } : { due_on: day.value, due_at: null })
 }
 const nextWeek = computed(() => addDaysIso(weekOf(props.today, props.weekStart)[0], 7))
+
+// M6.2 T4 (Figma 138:19620 dev note 1): a Start / Due switch on top; with Start active the calendar
+// sets start_on (never after the due day); × on the Start chip clears it.
+const active = ref<'start' | 'due'>('due')
+function setStart(iso: string | null) {
+  emit('change', { start_on: iso })
+  if (iso !== null) active.value = 'due'
+}
+const chipDate = (iso: string | null) => (iso ? shortDate(iso, props.locale) : t('tasklevel.range.none'))
 </script>
 
 <template>
   <div class="due">
-    <div class="due__quick">
+    <div class="due__switch" role="group" :aria-label="t('tasklevel.range.label')">
+      <span class="chip chip--end" :aria-pressed="active === 'start'">
+        <button type="button" class="chip__main" data-testid="range-start" :aria-pressed="active === 'start'" @click="active = 'start'">{{ t('tasklevel.range.start', { date: chipDate(startOn) }) }}</button>
+        <button v-if="startOn" type="button" class="chip__clear" :aria-label="t('tasklevel.range.clearStart')" data-testid="range-clear-start" @click="setStart(null)"><VtIcon name="x" :size="12" /></button>
+      </span>
+      <button type="button" class="chip" data-testid="range-due" :aria-pressed="active === 'due'" @click="active = 'due'">{{ t('tasklevel.range.due', { date: chipDate(day) }) }}</button>
+    </div>
+    <div v-if="active === 'due'" class="due__quick">
       <button type="button" class="chip" :aria-pressed="day === today" @click="setDay(today)">{{ t('project.due.today') }}</button>
       <button type="button" class="chip" :aria-pressed="day === addDaysIso(today, 1)" @click="setDay(addDaysIso(today, 1))">{{ t('project.panel.tomorrow') }}</button>
       <button type="button" class="chip" :aria-pressed="day === nextWeek" @click="setDay(nextWeek)">{{ t('project.panel.nextWeek') }}</button>
       <button type="button" class="chip" :aria-pressed="day === null" @click="setDay(null)">{{ t('project.due.none') }}</button>
     </div>
-    <VtDatePicker :model-value="day" :today="today" :locale="locale" :first-day-of-week="weekStart" @update:model-value="setDay" />
+    <VtDatePicker v-if="active === 'due'" :model-value="day" :today="today" :locale="locale" :first-day-of-week="weekStart" :min="startOn ?? undefined" @update:model-value="setDay" />
+    <VtDatePicker v-else :model-value="startOn" :today="today" :locale="locale" :first-day-of-week="weekStart" :max="day ?? undefined" @update:model-value="setStart" />
     <label class="due__row">
       <VtIcon name="clock" :size="14" />
       <span>{{ t('project.panel.time') }}</span>
       <input type="time" :value="time" :disabled="!day" @change="setTime(($event.target as HTMLInputElement).value)" />
-    </label>
-    <label class="due__row">
-      <VtIcon name="calendar" :size="14" />
-      <span>{{ t('project.panel.startDate') }}</span>
-      <input type="date" :value="startOn ?? ''" :max="day ?? undefined" @change="emit('change', { start_on: ($event.target as HTMLInputElement).value || null })" />
     </label>
   </div>
 </template>
@@ -72,6 +84,31 @@ const nextWeek = computed(() => addDaysIso(weekOf(props.today, props.weekStart)[
   color: var(--vt-text-secondary);
   font: var(--vt-type-body-s-medium);
   cursor: pointer;
+}
+.due__switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--vt-space-1) * 1.5);
+}
+.chip--end {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vt-space-1);
+  cursor: default;
+}
+.chip__main,
+.chip__clear {
+  all: unset;
+  cursor: pointer;
+}
+.chip__clear {
+  display: inline-grid;
+  place-items: center;
+}
+.chip__main:focus-visible,
+.chip__clear:focus-visible {
+  outline: 2px solid var(--vt-accent);
+  outline-offset: 2px;
 }
 .chip[aria-pressed='true'] {
   border-color: var(--vt-accent-line);

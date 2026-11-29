@@ -1,6 +1,7 @@
 import { idempotencyKey, requestJson, type QueueOptions } from '@/http'
 import type { RichDoc } from '@/richtext/types'
 import type { BoardTask, Member, Priority, ProjectRole, Section, ViewPreferences } from './types'
+import type { Decision, Reminder } from '@/tasklevel/kinds'
 
 /** The /api/v1/w/{slug} calls of the list and board views. */
 export interface TaskPayload {
@@ -29,6 +30,17 @@ export interface TaskPayload {
   recurrence?: string | null
   /** Waits on an unfinished task (spec 8.1). */
   blocked?: boolean
+  /** M6.2 (spec 23.2). */
+  type?: 'task' | 'milestone' | 'approval'
+  approval_status?: 'pending' | 'approved' | 'changes_requested' | 'rejected' | null
+  follow_up_of?: string | null
+  /** The task this one follows up; both null when the viewer may not see it ("restricted task"). */
+  follow_up?: { id: string | null; title: string | null } | null
+  /** My own pending reminders on it. */
+  reminders?: Reminder[]
+  cover_file_id?: string | null
+  cover?: { file_id: string; name: string; url: string } | null
+  created_by?: string
 }
 
 export interface TaskPlacement {
@@ -88,6 +100,20 @@ export function projectApi(slug: string) {
     preferences: (projectId: string) => requestJson<{ data: ViewPreferences }>('GET', `${base}/projects/${projectId}/view-preferences`),
     savePreferences: (projectId: string, prefs: ViewPreferences) => requestJson<{ data: ViewPreferences }>('PUT', `${base}/projects/${projectId}/view-preferences`, prefs),
     members: () => requestJson<{ data: Member[] }>('GET', `${base}/members`),
+    // M6.2 part A (spec 23.2): the actions part B's context menu also calls.
+    convertTask: (id: string, version: number, to: 'task' | 'milestone' | 'approval' | 'subtask', parentId?: string) =>
+      requestJson<{ data: TaskPayload } & UndoAnswer>('POST', `${base}/tasks/${id}/convert`, { to, ...(parentId ? { parent_id: parentId } : {}) }, { 'If-Match': `"${version}"` }),
+    decideApproval: (id: string, version: number, decision: Decision, comment?: string) =>
+      requestJson<{ data: TaskPayload }>('POST', `${base}/tasks/${id}/approval`, { decision, ...(comment ? { comment } : {}) }, { 'If-Match': `"${version}"` }),
+    duplicateTask: (id: string, title: string, include: Record<string, boolean>) =>
+      requestJson<{ data: TaskPayload } & UndoAnswer>('POST', `${base}/tasks/${id}/duplicate`, { title, include }, idempotencyKey()),
+    followUp: (id: string, body: Record<string, unknown>, originalVersion?: number) =>
+      requestJson<{ data: TaskPayload }>('POST', `${base}/tasks/${id}/follow-up`, body, { ...idempotencyKey(), ...(originalVersion ? { 'If-Match': `"${originalVersion}"` } : {}) }),
+    reminders: (id: string) => requestJson<{ data: Reminder[] }>('GET', `${base}/tasks/${id}/reminders`),
+    addReminder: (id: string, remindAt: string) => requestJson<{ data: Reminder }>('POST', `${base}/tasks/${id}/reminders`, { remind_at: remindAt }, idempotencyKey()),
+    updateReminder: (id: string, reminderId: string, body: { state?: Reminder['state']; remind_at?: string }) =>
+      requestJson<{ data: Reminder }>('PATCH', `${base}/tasks/${id}/reminders/${reminderId}`, body),
+    deleteReminder: (id: string, reminderId: string) => requestJson<UndoAnswer>('DELETE', `${base}/tasks/${id}/reminders/${reminderId}`),
   }
 }
 

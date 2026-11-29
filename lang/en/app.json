@@ -638,7 +638,11 @@
       "import_failed": "Your import stopped with an error",
       "file_infected": "Infected file removed: {file} on {task}",
       "export_ready": "Your workspace export is ready to download",
-      "export_failed": "Your workspace export could not be prepared"
+      "export_failed": "Your workspace export could not be prepared",
+      "approval_approved": "{name} approved {task}",
+      "approval_changes_requested": "{name} requested changes on {task}",
+      "approval_rejected": "{name} rejected {task}",
+      "reminder": "Reminder: {task}"
     },
     "toast": {
       "loadFailed": "Could not load your Inbox.",
@@ -665,7 +669,9 @@
         "due": "My task is due tomorrow / today / overdue",
         "invited": "I am invited to a project",
         "import": "Import or export finished",
-        "files": "A file I uploaded was found infected"
+        "files": "A file I uploaded was found infected",
+        "approvals": "A decision on an approval I asked for",
+        "reminders": "My reminders"
       },
       "digestTitle": "Daily digest email",
       "digestText": "Today’s and overdue tasks from all workspaces, in your language.",
@@ -1800,6 +1806,160 @@
       "delete": "Delete folder",
       "deleted": "Folder {name} deleted",
       "namePlaceholder": "Folder name"
+    }
+  },
+  "tasklevel": {
+    "type": {
+      "task": "Task",
+      "milestone": "Milestone",
+      "approval": "Approval"
+    },
+    "milestone": {
+      "complete": "Complete milestone “{title}”"
+    },
+    "approval": {
+      "open": "Open the approval “{title}”",
+      "barLabel": "Your decision",
+      "askedYou": "{name} asked you to approve this",
+      "askedYouDue": "{name} asked you to approve this · due {date}",
+      "approve": "Approve",
+      "requestChanges": "Request changes",
+      "reject": "Reject",
+      "commentPlaceholder": "Add a comment (optional)",
+      "commentLabel": "Comment on your decision",
+      "post": {
+        "approved": "Approve",
+        "changes_requested": "Request changes",
+        "rejected": "Reject"
+      },
+      "note": "Your decision is posted to the activity with an optional comment and notifies {name}.",
+      "status": {
+        "waitingForYou": "Waiting for you",
+        "pending": "Waiting for approval",
+        "approved": "Approved",
+        "changes_requested": "Changes requested",
+        "rejected": "Rejected"
+      },
+      "decided": {
+        "approved": "Approved",
+        "changes_requested": "Changes requested",
+        "rejected": "Rejected"
+      }
+    },
+    "convert": {
+      "to": {
+        "task": "Convert to task",
+        "milestone": "Convert to milestone",
+        "approval": "Convert to approval",
+        "subtask": "Convert to subtask…"
+      },
+      "toTopLevel": "Make it a task of its own",
+      "done": {
+        "task": "Converted to a task",
+        "milestone": "Converted to a milestone",
+        "approval": "Converted to an approval",
+        "subtask": "Moved under the new parent"
+      },
+      "pickParent": "Choose the parent task",
+      "searchParent": "Search tasks in this project",
+      "noParent": "No task to choose."
+    },
+    "duplicate": {
+      "menu": "Duplicate…",
+      "title": "Duplicate task",
+      "subtitle": "A copy of “{title}”",
+      "subtitleIn": "“{title}” → copy in {where}",
+      "name": "Name",
+      "copyName": "{title} (copy)",
+      "include": "Include",
+      "option": {
+        "description": "Description",
+        "subtasks": "Subtasks",
+        "assignee": "Assignee",
+        "dates": "Dates (start & due)",
+        "labels": "Labels & custom fields",
+        "followers": "Followers",
+        "projects": "Projects it is in"
+      },
+      "submit": "Duplicate",
+      "done": "Task duplicated"
+    },
+    "followUp": {
+      "menu": "Create follow-up task…",
+      "title": "Create follow-up task",
+      "subtitle": "Linked to “{title}”, which stays as it is.",
+      "name": "Title",
+      "defaultTitle": "Follow up: {title}",
+      "nextMonday": "Next Monday",
+      "pickDate": "Pick a date",
+      "project": "Project",
+      "projectSection": "{project} › {section}",
+      "completeOriginal": "Mark “{title}” complete",
+      "submit": "Create follow-up",
+      "done": "Follow-up created: {title}",
+      "of": "Follow-up of: {title}",
+      "ofRestricted": "Follow-up of a restricted task"
+    },
+    "range": {
+      "label": "Start and due date",
+      "start": "Start · {date}",
+      "due": "Due · {date}",
+      "none": "none",
+      "clearStart": "Clear the start date"
+    },
+    "reminder": {
+      "title": "Remind me",
+      "add": "Remind me about “{title}”",
+      "preset": {
+        "hour": "In 1 hour",
+        "tomorrow": "Tomorrow",
+        "monday": "Next Monday"
+      },
+      "custom": "Pick date & time…",
+      "date": "Reminder date",
+      "time": "Reminder time",
+      "setButton": "Set",
+      "auto": {
+        "day_before": "1 day before due",
+        "on_due": "On the due date"
+      },
+      "autoHint": "At 09:00 your time, on tasks assigned to you.",
+      "todayAt": "Today {time}",
+      "tomorrowAt": "Tomorrow {time}",
+      "dateAt": "{date} {time}",
+      "set": "Reminder set",
+      "removed": "Reminder removed",
+      "remove": "Remove the reminder of {when}"
+    },
+    "cover": {
+      "badge": "Cover",
+      "set": "Set “{name}” as cover",
+      "remove": "Remove “{name}” as cover"
+    },
+    "activity": {
+      "converted": {
+        "task": "{name} converted this to a task",
+        "milestone": "{name} converted this to a milestone",
+        "approval": "{name} converted this to an approval"
+      },
+      "toSubtask": "{name} made this a subtask",
+      "decided": {
+        "approved": "{name} approved",
+        "changes_requested": "{name} requested changes",
+        "rejected": "{name} rejected"
+      },
+      "comment": "“{comment}”",
+      "followUpOf": "{name} created this as a follow-up",
+      "followUpCreated": "{name} created a follow-up task"
+    },
+    "errors": {
+      "parent_not_shared": "The parent must be a task of the same project.",
+      "parent_in_subtree": "A task cannot go under one of its own subtasks.",
+      "start_after_due": "The start date must be on or before the due date.",
+      "reminder_in_past": "Pick a moment in the future.",
+      "too_many_reminders": "This task already has as many reminders as it may.",
+      "not_an_approval": "Only an approval takes a decision.",
+      "cover_not_allowed": "Only a clean image of this task can be its cover."
     }
   }
 }

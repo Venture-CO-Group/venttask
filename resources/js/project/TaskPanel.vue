@@ -16,6 +16,15 @@ import TaskTimeline from '@/collab/TaskTimeline.vue'
 import TaskAttachments from '@/files/TaskAttachments.vue'
 import { inboxApi } from '@/inbox/api'
 import RichTextView from '@/richtext/RichTextView.vue'
+import TaskLead from '@/tasklevel/TaskLead.vue'
+import ApprovalBadge from '@/tasklevel/ApprovalBadge.vue'
+import ApprovalBar from '@/tasklevel/ApprovalBar.vue'
+import DuplicateDialog from '@/tasklevel/DuplicateDialog.vue'
+import FollowUpDialog from '@/tasklevel/FollowUpDialog.vue'
+import ParentPicker from '@/tasklevel/ParentPicker.vue'
+import ReminderMenu from '@/tasklevel/ReminderMenu.vue'
+import { useTaskLevel } from '@/tasklevel/useTaskLevel'
+import { rangeLabel, reminderLabel, type Decision } from '@/tasklevel/kinds'
 import { hasContent, type RichDoc } from '@/richtext/types'
 // M5.6 (spec 19): the editor (Tiptap/ProseMirror) loads only when a task is open.
 const RichTextEditor = defineAsyncComponent(() => import('@/richtext/RichTextEditor.vue'))
@@ -48,6 +57,10 @@ const props = defineProps<{
   onExtrasSaved?: () => void
   /** Just created with “New task” (B5): the title is focused and selected, typing replaces it. */
   focusTitle?: boolean
+  /** M6.2: tasks of the view changed (a copy, a conversion, an Undo) — a function, so an Undo after this panel closed still reaches the view. */
+  onTasksChanged?: () => void
+  /** M6.2: open another task (the copy; the original again after an Undo) — also after this panel closed. */
+  onOpenTask?: (id: string) => void
 }>()
 const emit = defineEmits<{ close: []; open: [id: string]; changed: [task: TaskPayload]; reload: [] }>()
 const { t } = useI18n()
@@ -56,6 +69,11 @@ const { toast } = useToast()
 const detail = useTaskDetail(props.api, (task) => emit('changed', task), () => emit('reload'))
 const task = detail.task
 watch(() => props.taskId, (id) => void detail.open(id), { immediate: true })
+// M6.2 part A: convert, approval decision, duplicate, follow-up, reminders.
+const level = useTaskLevel(props.api, detail, {
+  reload: () => (props.onTasksChanged ? props.onTasksChanged() : emit('reload')),
+  open: (id) => (props.onOpenTask ? props.onOpenTask(id) : emit('open', id)),
+})
 
 const panel = ref<HTMLElement>()
 const opener = typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null
@@ -164,8 +182,22 @@ const otherProjects = computed(() => props.projects.filter((p) => !(task.value?.
 const subDone = computed(() => detail.subtasks.value.filter((s) => s.completed).length)
 
 const priorityItems = computed<VtMenuItem[]>(() => (['urgent', 'high', 'medium', 'low', 'none'] as Priority[]).map((p, i) => ({ key: p, label: t(`project.priority.${p}`), description: String(i === 4 ? 0 : i + 1) })))
+// M6.2: "Convert to", Duplicate (⌘D), Follow-up — part B puts the same actions in the context menu.
+const convertItems = computed<VtMenuItem[]>(() => {
+  const v = task.value
+  if (!v || !canEdit.value) return []
+  const kind = v.type ?? 'task'
+  return [
+    ...(['task', 'milestone', 'approval'] as const)
+      .filter((to) => to !== kind || (to === 'task' && !!v.parent_id))
+      .map((to) => ({ key: `convert:${to}`, label: t(to === 'task' && v.parent_id ? 'tasklevel.convert.toTopLevel' : `tasklevel.convert.to.${to}`) })),
+    { key: 'convert:subtask', label: t('tasklevel.convert.to.subtask') },
+  ]
+})
 const menuItems = computed<VtMenuItem[]>(() => [
   { key: 'copy', label: t('project.panel.copyLink') },
+  ...(canEdit.value ? [{ key: 'duplicate', label: t('tasklevel.duplicate.menu'), description: '⌘D' }, { key: 'followUp', label: t('tasklevel.followUp.menu') }] : []),
+  ...convertItems.value,
   // Moving between sections only for a task of this project (not a subtask, not one opened from a link elsewhere).
   ...(canEdit.value && inThisProject.value ? props.sections.filter((s) => s.id !== here.value?.section_id).map((s) => ({ key: `move:${s.id}`, label: t('project.panel.moveTo', { section: s.name }) })) : []),
   ...(canEdit.value ? [{ key: 'delete', label: t('project.bulk.delete'), danger: true }] : []),
@@ -251,6 +283,59 @@ async function onMenu(item: VtMenuItem) {
     if (await detail.moveTo(props.projectId, item.key.slice(5))) toast({ variant: 'success', title: t('project.panel.movedTo', { section: props.sections.find((s) => s.id === item.key.slice(5))?.name ?? '' }) })
   } else if (item.key === 'delete') {
     if (await detail.remove()) emit('close')
+  } else if (item.key === 'duplicate') {
+    duplicateOpen.value = true
+  } else if (item.key === 'followUp') {
+    followUpOpen.value = true
+  } else if (item.key === 'convert:subtask') {
+    parentOpen.value = true
+  } else if (item.key.startsWith('convert:')) {
+    void level.convert(item.key.slice(8) as 'task' | 'milestone' | 'approval')
+  }
+}
+
+// ---- M6.2 part A ------------------------------------------------------------------------------
+const duplicateOpen = ref(false)
+const followUpOpen = ref(false)
+const parentOpen = ref(false)
+const reminderOpen = ref(false)
+const deciding = ref(false)
+const isApproval = computed(() => task.value?.type === 'approval')
+// Figma 138:18792: the assignee decides in the bar; "Mark complete" in the header gives way to it.
+const decidesHere = computed(() => isApproval.value && task.value?.assignee_sub === props.me && canComplete.value)
+const requester = computed(() => props.members.find((m) => m.sub === task.value?.created_by)?.name ?? null)
+async function decide(decision: Decision, comment: string) {
+  deciding.value = true
+  try {
+    await level.decide(decision, comment || undefined)
+  } finally {
+    deciding.value = false
+  }
+}
+async function duplicate(name: string, include: Record<string, boolean>) {
+  if (await level.duplicate(name, include)) duplicateOpen.value = false
+}
+async function followUp(body: Record<string, unknown>, completeOriginal: boolean) {
+  if (await level.followUp(body, completeOriginal)) followUpOpen.value = false
+}
+async function pickParent(parentId: string) {
+  parentOpen.value = false
+  await level.convert('subtask', parentId)
+}
+function remind(at: string) {
+  reminderOpen.value = false
+  void level.remind(at)
+}
+const rangeText = computed(() => {
+  const v = task.value
+  const due = v?.due_on ?? (v?.due_at ? utcToZoned(v.due_at, props.timeZone).date : null)
+  return v?.start_on && due && v.start_on < due ? rangeLabel(v.start_on, due, props.locale) : null
+})
+function onPanelKey(event: KeyboardEvent) {
+  // ⌘D / Ctrl+D (Figma 139:19635): duplicate the open task.
+  if ((event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'd' && canEdit.value && !isTyping(event.target)) {
+    event.preventDefault()
+    duplicateOpen.value = true
   }
 }
 
@@ -270,11 +355,11 @@ function addSubtask() {
     role="dialog"
     aria-modal="false"
     :aria-label="task?.title ?? t('project.panel.label')"
-    @keydown="onKeydown"
+    @keydown="onKeydown($event); onPanelKey($event)"
   >
     <header class="panel__head">
       <button
-        v-if="task"
+        v-if="task && !decidesHere"
         type="button"
         class="panel__complete"
         :class="{ 'is-done': task.completed }"
@@ -303,17 +388,13 @@ function addSubtask() {
 
     <div v-else-if="task" class="panel__body">
       <div class="panel__title">
-        <button
-          type="button"
-          class="check"
-          role="checkbox"
-          :aria-checked="task.completed"
-          :aria-label="t('project.complete', { title: task.title })"
+        <TaskLead
+          :task="task"
+          size="lg"
           :disabled="!canComplete"
-          @click="detail.update({ completed: !task.completed })"
-        >
-          <VtIcon v-if="task.completed" name="check" :size="12" />
-        </button>
+          @toggle="detail.update({ completed: !task.completed })"
+          @decide="panel?.querySelector<HTMLElement>('[data-testid=approval-approve]')?.focus()"
+        />
         <input
           ref="titleInput"
           v-model="title"
@@ -326,6 +407,16 @@ function addSubtask() {
           @blur="saveTitle"
         />
       </div>
+      <p v-if="isApproval || task.type === 'milestone'" class="panel__kind">
+        <span class="panel__kindname">{{ t(`tasklevel.type.${task.type}`) }}</span>
+        <ApprovalBadge v-if="isApproval" :task="task" :me="me" data-testid="approval-badge" />
+      </p>
+      <ApprovalBar v-if="decidesHere && task.approval_status !== 'approved'" :requester="requester" :due="dueLabel || null" :busy="deciding" @decide="decide" />
+      <p v-if="task.follow_up" class="panel__followup" data-testid="follow-up-of">
+        <VtIcon name="repeat" :size="14" />
+        <button v-if="task.follow_up.id" type="button" class="panel__followlink" @click="emit('open', task.follow_up.id!)">{{ t('tasklevel.followUp.of', { title: task.follow_up.title ?? '' }) }}</button>
+        <span v-else>{{ t('tasklevel.followUp.ofRestricted') }}</span>
+      </p>
 
       <dl class="fields">
         <dt><VtIcon name="user" :size="14" /><span class="fields__label">{{ t('project.column.assignee') }}</span></dt>
@@ -340,11 +431,19 @@ function addSubtask() {
         <dt><VtIcon name="calendar" :size="14" /><span class="fields__label">{{ t('project.column.due') }}</span></dt>
         <dd>
           <VtPopover v-if="canEdit" v-model:open="dueOpen" :label="t('project.due.pick', { title: task.title })">
-            <template #trigger><span class="value" :class="{ 'is-empty': !dueLabel }" :title="dueLabel || undefined">{{ dueLabel || t('project.due.none') }}</span></template>
+            <template #trigger><span class="value" :class="{ 'is-empty': !dueLabel, 'is-range': !!rangeText }" :title="rangeText ?? dueLabel ?? undefined">{{ rangeText ?? (dueLabel || t('project.due.none')) }}</span></template>
             <DuePicker :due-on="task.due_on" :due-at="task.due_at" :start-on="task.start_on" :today="today" :locale="locale" :week-start="weekStart" :time-zone="timeZone" @change="(c) => detail.update(c)" />
           </VtPopover>
-          <span v-else class="value">{{ dueLabel || t('project.due.none') }}</span>
-          <span v-if="task.start_on" class="meta">{{ t('project.panel.startsOn', { date: shortDate(task.start_on, locale) }) }}</span>
+          <span v-else class="value">{{ rangeText ?? (dueLabel || t('project.due.none')) }}</span>
+          <span v-if="task.start_on && !rangeText" class="meta">{{ t('project.panel.startsOn', { date: shortDate(task.start_on, locale) }) }}</span>
+          <VtPopover v-model:open="reminderOpen" :label="t('tasklevel.reminder.add', { title: task.title })" placement="bottom-end">
+            <template #trigger><span class="bell" data-testid="reminder-button" :title="t('tasklevel.reminder.add', { title: task.title })"><VtIcon name="bell" :size="14" /><span class="sr">{{ t('tasklevel.reminder.add', { title: task.title }) }}</span></span></template>
+            <ReminderMenu :today="today" :locale="locale" :time-zone="timeZone" @remind="remind" />
+          </VtPopover>
+          <span v-for="r in task.reminders ?? []" :key="r.id" class="reminder" data-testid="reminder-chip">
+            <VtIcon name="bell" :size="12" />{{ reminderLabel(r.remind_at, today, locale, t, timeZone) }}
+            <button type="button" class="chip__x" :aria-label="t('tasklevel.reminder.remove', { when: reminderLabel(r.remind_at, today, locale, t, timeZone) })" @click="level.forget(r)"><VtIcon name="x" :size="12" /></button>
+          </span>
         </dd>
 
         <dt><VtIcon name="flag" :size="14" /><span class="fields__label">{{ t('project.column.priority') }}</span></dt>
@@ -416,10 +515,35 @@ function addSubtask() {
         </label>
       </section>
 
-      <TaskAttachments ref="attachments" :slug="slug" :task-id="task.id" :can-attach="canComment" :locale="locale" />
+      <TaskAttachments ref="attachments" :slug="slug" :task-id="task.id" :can-attach="canComment" :locale="locale" :cover-file-id="task.cover_file_id ?? null" :can-set-cover="canEdit" @cover="(id) => detail.update({ cover_file_id: id })" />
 
       <TaskTimeline ref="timeline" :slug="slug" :task-id="task.id" :me="me" :people="people" :can-comment="canComment" :locale="locale" :time-zone="timeZone" />
     </div>
+    <template v-if="task">
+      <DuplicateDialog
+        v-model:open="duplicateOpen"
+        :title="task.title"
+        :where="here ? [here.project_name, here.section_name].filter(Boolean).join(' · ') : null"
+        :subtasks="detail.subtasks.value.length"
+        :assignee="assignee?.name ?? null"
+        :projects="(task.projects ?? []).length"
+        @duplicate="duplicate"
+      />
+      <FollowUpDialog
+        v-model:open="followUpOpen"
+        :title="task.title"
+        :members="members"
+        :projects="projects"
+        :project-id="here?.project_id ?? null"
+        :section-id="here?.section_id ?? null"
+        :sections="sections"
+        :current-project-id="projectId"
+        :today="today"
+        :can-complete="canComplete && !task.completed"
+        @create="followUp"
+      />
+      <ParentPicker v-model:open="parentOpen" :api="api" :project-id="here?.project_id ?? projectId" :task-id="task.id" @pick="pickParent" />
+    </template>
   </aside>
 </template>
 
@@ -664,6 +788,61 @@ function addSubtask() {
 .meta {
   color: var(--vt-text-secondary);
   font: var(--vt-type-caption);
+}
+/* M6.2 (Figma 138:19620): a range chip, the bell, and my reminders under the due date. */
+.value.is-range {
+  padding: calc(var(--vt-space-1) / 2) var(--vt-space-2);
+  border-radius: var(--vt-radius-sm);
+  background: var(--vt-status-warning-soft);
+  color: var(--vt-status-warning);
+  font: var(--vt-type-caption);
+}
+.bell {
+  display: inline-grid;
+  place-items: center;
+  width: var(--vt-space-6);
+  height: var(--vt-space-6);
+  border-radius: var(--vt-radius-sm);
+  color: var(--vt-text-secondary);
+  cursor: pointer;
+}
+.bell:hover {
+  background: var(--vt-surface-hover);
+  color: var(--vt-text-primary);
+}
+.reminder {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vt-space-1);
+  padding-left: var(--vt-space-2);
+  color: var(--vt-text-tertiary);
+  font: var(--vt-type-caption);
+  font-weight: var(--vt-weight-medium);
+}
+.panel__kind {
+  display: flex;
+  align-items: center;
+  gap: var(--vt-space-2);
+  margin: 0;
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-caption);
+}
+.panel__followup {
+  display: flex;
+  align-items: center;
+  gap: var(--vt-space-2);
+  margin: 0;
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-body-s);
+}
+.panel__followlink {
+  all: unset;
+  color: var(--vt-accent);
+  cursor: pointer;
+}
+.panel__followlink:hover,
+.panel__followlink:focus-visible {
+  text-decoration: underline;
 }
 .chip {
   display: inline-flex;

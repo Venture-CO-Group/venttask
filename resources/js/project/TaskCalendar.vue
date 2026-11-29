@@ -3,7 +3,7 @@ import { computed, nextTick, ref } from 'vue'
 import { VtButton, VtIcon, VtSegmented } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 import { addDaysIso } from './dates'
-import { byDay, daysOf, dueDay, moveTo, shift } from './calendar'
+import { barPart, byDay, daysOf, dueDay, moveTo, shift } from './calendar'
 import type { BoardTask } from './types'
 
 /**
@@ -35,6 +35,16 @@ const over = ref<string | null>(null)
 const live = ref('')
 
 const days = computed(() => daysOf(mode.value, cursor.value, props.weekStart))
+// M6.2 T4: a range is one bar over its days — rounded where it starts and ends, the title where it
+// starts and again at the start of each week row it continues into.
+function barClass(task: BoardTask, day: string): string | undefined {
+  const part = barPart(task, day, props.weekStart, props.timeZone)
+  return part ? `is-bar is-bar-${part}` : undefined
+}
+const barHidesTitle = (task: BoardTask, day: string) => {
+  const part = barPart(task, day, props.weekStart, props.timeZone)
+  return part === 'middle' || part === 'end'
+}
 const map = computed(() => byDay(props.tasks, days.value, props.timeZone))
 const unscheduled = computed(() => props.tasks.filter((task) => dueDay(task, props.timeZone) === null && !task.completed))
 const modes = computed(() => [{ value: 'month', label: t('calendar.month') }, { value: 'week', label: t('calendar.week') }])
@@ -135,7 +145,7 @@ function commit() {
               :key="task.id"
               type="button"
               class="cal__task"
-              :class="{ 'is-done': task.completed, 'is-bar': !!task.start_on, 'is-dragging': dragging === task.id }"
+              :class="[{ 'is-done': task.completed, 'is-dragging': dragging === task.id, 'is-milestone': task.type === 'milestone' }, barClass(task, day)]"
               :draggable="canEdit"
               :data-cal-task="task.id"
               :aria-keyshortcuts="canEdit ? 'Meta+ArrowLeft Meta+ArrowRight Control+ArrowLeft Control+ArrowRight' : undefined"
@@ -143,7 +153,7 @@ function commit() {
               @dragend="dragging = null; over = null"
               @click="emit('open', task.id)"
               @keydown="onKey($event, task)"
-            >{{ task.title }}</button>
+            ><span v-if="task.type === 'milestone'" class="cal__diamond" aria-hidden="true" /><span :class="{ 'cal__cont': barHidesTitle(task, day) }">{{ task.title }}</span></button>
             <button v-if="hidden(day) > 0" type="button" class="cal__more" @click="mode = 'week'; cursor = day">{{ t('calendar.more', { count: hidden(day) }) }}</button>
             <input
               v-if="adding === day"
@@ -300,7 +310,37 @@ function commit() {
   white-space: normal;
 }
 .cal__task.is-bar {
-  border-left: 2px solid var(--vt-accent);
+  background: var(--vt-accent-soft);
+}
+.cal__task.is-bar-start {
+  border-radius: var(--vt-radius-sm) 0 0 var(--vt-radius-sm);
+  box-shadow: inset 2px 0 0 var(--vt-accent);
+}
+.cal__task.is-bar-middle {
+  border-radius: 0;
+}
+.cal__task.is-bar-end {
+  border-radius: 0 var(--vt-radius-sm) var(--vt-radius-sm) 0;
+}
+/* A continuation keeps its height (and its accessible name) but shows no repeated title. */
+.cal__cont {
+  opacity: 0;
+}
+.cal__diamond {
+  display: inline-block;
+  width: calc(var(--vt-space-2) + var(--vt-space-1) / 2);
+  height: calc(var(--vt-space-2) + var(--vt-space-1) / 2);
+  margin-right: var(--vt-space-1);
+  box-sizing: border-box;
+  border: 1.5px solid var(--vt-status-warning);
+  border-radius: 1px;
+  transform: rotate(45deg);
+}
+.cal__task.is-done .cal__diamond {
+  background: var(--vt-status-warning);
+}
+.cal__task.is-milestone {
+  font-weight: var(--vt-weight-medium);
 }
 .cal__task.is-done {
   color: var(--vt-text-secondary);

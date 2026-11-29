@@ -6,6 +6,7 @@ import { HttpError } from '@/http'
 import { shortDate } from '@/project/dates'
 import { myDayApi, type QuickToken } from './api'
 import { pieces, tokenBefore } from './quickAdd'
+import { rangeLabel } from '@/tasklevel/kinds'
 import type { TaskPayload } from '@/project/api'
 
 /**
@@ -125,6 +126,8 @@ function revert(token: QuickToken) {
 }
 
 function chipLabel(token: QuickToken): string {
+  // M6.2 T4: a range ("Mar 3–7") shows as "Mar 3 → Mar 7".
+  if (token.type === 'due' && token.range_start) return rangeLabel(token.range_start, token.value, props.locale)
   if (token.type === 'due') return token.value === props.today ? t('project.due.today') : shortDate(token.value, props.locale)
   if (token.type === 'project') return props.projects[token.value] ?? token.text
   if (token.type === 'assignee') return props.people[token.value] ?? token.text
