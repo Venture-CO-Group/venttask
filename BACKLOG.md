@@ -63,7 +63,37 @@ Addig minden workspace minden funkciót ingyen kap (`config('venttask.default_en
 Null-billing); ha a számlázás jön, a meglévő adat a 10. szabály szerint legfeljebb csak olvashatóvá
 válik, nem vész el.
 
-### M6 — v1.1 (szintén backlog)
+## M6 — v1.1 (2026-11-29 óta aktív fázis)
+
+Lásd `PHASE.md`. A tulajdonos 2026-11-29-i döntése: az alábbi régi M6-backlog **M7** néven marad, kivéve
+a webes pusht (M6.7) és a Claude AI-asszisztenst (M6.9).
+
+### M7 (a régi M6-backlog, szintén backlog)
 Timeline · Táblázat · automatizációk · mentett nézetek · API-tokenek, webhookok · Trello- és
 monday-import · e-mailből task · push · nyilvános board-link · közös leírás-szerkesztés (CRDT) · AI ·
 ventVault-driver · ventSupport / ventOS / ventPost integráció · task másolása workspace-ek között.
+
+M6 által behúzva (nem M7 többé):
+- **push:** csak a webes rész (Web Push, M6.7); a mobil natív push M7 marad;
+- **AI:** csak a Claude AI-asszisztens (M6.9, ADR-0016); az egyéb AI (altask-bontás, összefoglaló)
+  M7;
+- **e-mailből task** (M6.8 I2) szintén bekerült az M6-ba (ventMail inbound; a brief szerint).
+
+Közös leírás-szerkesztés (CRDT): az M6.6 doksik csak If-Match + összevetés-nézet; a valós idejű
+CRDT M7 (közös alap a v2 Vászonnal).
+
+## v2 — Vászon (Miro-szerű)
+
+Csak gyűjtés, **nem épül**; a megkezdése tilos (M6 brief).
+
+- végtelen vászon projektenként, „Whiteboard” fülként;
+- cetlik, alakzatok, összekötők, szabadkézi rajz, szöveg;
+- cetliből task egy mozdulattal, élő task-kártya a vásznon (állapot-szinkron);
+- keretek és sablonok: retró, brainstorm, user story map, mind map, folyamatábra, SWOT;
+- valós idejű közös szerkesztés, kurzorok (Yjs CRDT — közös alap az M7 közös leírás-szerkesztésével);
+- szavazás, időzítő, prezentációs mód keretenként;
+- komment a vászon egy pontjára, @említéssel;
+- képek és fájlok (ventVault);
+- export PNG / PDF, csak olvasható megosztási link;
+- technológia-döntés előtt licencvizsgálat: az Excalidraw MIT; a tldraw SDK éles használathoz
+  kereskedelmi licencet kér.
