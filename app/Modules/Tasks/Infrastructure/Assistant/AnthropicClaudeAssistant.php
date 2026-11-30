@@ -110,7 +110,7 @@ final class AnthropicClaudeAssistant implements ClaudeAssistant
     private function send(array $payload, Carbon $deadline): array
     {
         $response = null;
-        for ($attempt = 1; $attempt <= self::MAX_ATTEMPTS; $attempt++) {
+        for ($attempt = 1; ; $attempt++) { // ends at MAX_ATTEMPTS (break below)
             $left = (int) floor(now()->diffInSeconds($deadline, false));
             if ($left <= 0) {
                 Log::warning('ai.deadline', ['event' => 'ai.deadline']);
