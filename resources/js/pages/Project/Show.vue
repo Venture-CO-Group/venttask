@@ -138,7 +138,9 @@ onMounted(() => window.addEventListener('vt:synced', onSynced))
 onBeforeUnmount(() => window.removeEventListener('vt:synced', onSynced))
 const presence = usePresence(channel, page.props.shell?.user.sub ?? '')
 const viewers = computed(() => presence.others.value.filter((m) => presence.viewing.value[m.sub] === openTask.value))
-const editable = computed(() => roleCanEdit(board.role.value))
+// Until the board has loaded, the page's own prop knows the role: the header's New task button is
+// there from the first paint, so nothing beside it (settings link, mute) shifts under a tap.
+const editable = computed(() => roleCanEdit(board.loading.value && props.project.role ? props.project.role : board.role.value))
 const manageable = computed(() => board.role.value === 'admin')
 
 // ---- preferences ---------------------------------------------------------------------------
