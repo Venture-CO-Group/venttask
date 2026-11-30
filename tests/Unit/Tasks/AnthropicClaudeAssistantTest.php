@@ -12,7 +12,9 @@ use App\Modules\Tasks\Infrastructure\Assistant\AnthropicClaudeAssistant;
 use App\Modules\Tasks\Infrastructure\Assistant\NullClaudeAssistant;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Sleep;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -109,4 +111,37 @@ it('checks every argument strictly: unknown tools, extra fields, bad ids and dat
     ] as [$tool, $input]) {
         expect(fn () => AssistantTools::check($tool, $input))->toThrow(InvalidToolCall::class);
     }
+});
+
+it('stops the whole planning call at its total deadline, across turns', function () {
+    config(['venttask.ai.deadline_seconds' => 90]);
+    Carbon::setTestNow('2026-11-30 10:00:00');
+    $http = new Factory;
+    // Every turn takes 50 s on the fake clock and asks for another: the third would start after 100 s.
+    $http->fake(['api.anthropic.test/*' => function () use ($http) {
+        Carbon::setTestNow(now()->addSeconds(50));
+
+        return $http->response(['content' => [caToolUse('tu'.random_int(1, 9999), 'set_dates', ['task_id' => '01JAAAAAAAAAAAAAAAAAAAAAAA', 'due_on' => '2026-12-07'])], 'stop_reason' => 'tool_use', 'usage' => []]);
+    }]);
+
+    expect(fn () => (new AnthropicClaudeAssistant($http))->plan(caRequest()))->toThrow(AssistantRefused::class);
+    expect($http->recorded())->toHaveCount(2);
+    Carbon::setTestNow();
+});
+
+it('does not retry past the deadline', function () {
+    config(['venttask.ai.deadline_seconds' => 90]);
+    Sleep::fake();
+    Carbon::setTestNow('2026-11-30 10:00:00');
+    $http = new Factory;
+    // An overloaded API that answers only after 95 s: the deadline has passed, so no retry follows.
+    $http->fake(['api.anthropic.test/*' => function () use ($http) {
+        Carbon::setTestNow(now()->addSeconds(95));
+
+        return $http->response(['type' => 'error', 'error' => ['type' => 'overloaded_error']], 529);
+    }]);
+
+    expect(fn () => (new AnthropicClaudeAssistant($http))->plan(caRequest()))->toThrow(AssistantRefused::class);
+    expect($http->recorded())->toHaveCount(1);
+    Carbon::setTestNow();
 });

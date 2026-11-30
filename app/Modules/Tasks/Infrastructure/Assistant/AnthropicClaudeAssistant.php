@@ -11,6 +11,7 @@ use App\Modules\Tasks\Domain\Contracts\ClaudeAssistant;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory as Http;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -19,7 +20,8 @@ use Throwable;
  * new dependency). Only with CLAUDE_LIVE on and a key (HUMAN-QUEUE H44); the model and key come from
  * config. The workspace data goes in its own delimited block as data, the tool allowlist is strict,
  * and every tool call is answered "recorded — nothing was executed": the model can only propose.
- * It may take a few turns to propose a long plan; it stops at the plan's limit. Logs carry ids,
+ * It may take a few turns to propose a long plan; it stops at the plan's limit, and the whole call
+ * (every turn and retry) at one total deadline (venttask.ai.deadline_seconds). Logs carry ids,
  * token counts and stop reasons — never the prompt, the data or the plan.
  */
 final class AnthropicClaudeAssistant implements ClaudeAssistant
@@ -41,6 +43,7 @@ final class AnthropicClaudeAssistant implements ClaudeAssistant
             throw AssistantRefused::unavailable();
         }
         $model = (string) config('venttask.ai.model');
+        $deadline = now()->addSeconds(max(1, (int) config('venttask.ai.deadline_seconds', 90)));
         $messages = [[
             'role' => 'user',
             'content' => [
@@ -61,7 +64,7 @@ final class AnthropicClaudeAssistant implements ClaudeAssistant
                 'output_config' => ['effort' => (string) config('venttask.ai.effort', 'low')],
                 'fallbacks' => 'default',
                 'messages' => $messages,
-            ]);
+            ], $deadline);
             $in += (int) ($body['usage']['input_tokens'] ?? 0) + (int) ($body['usage']['cache_read_input_tokens'] ?? 0) + (int) ($body['usage']['cache_creation_input_tokens'] ?? 0);
             $out += (int) ($body['usage']['output_tokens'] ?? 0);
             $stop = (string) ($body['stop_reason'] ?? '');
@@ -92,8 +95,13 @@ final class AnthropicClaudeAssistant implements ClaudeAssistant
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
      */
-    private function send(array $payload): array
+    private function send(array $payload, Carbon $deadline): array
     {
+        $left = (int) floor(now()->diffInSeconds($deadline, false));
+        if ($left <= 0) {
+            Log::warning('ai.deadline', ['event' => 'ai.deadline']);
+            throw AssistantRefused::failed();
+        }
         try {
             $response = $this->http->baseUrl(rtrim((string) config('venttask.ai.base_url'), '/'))
                 ->withHeaders([
@@ -101,8 +109,9 @@ final class AnthropicClaudeAssistant implements ClaudeAssistant
                     'anthropic-version' => self::API_VERSION,
                     'anthropic-beta' => 'server-side-fallback-2026-07-01',
                 ])
-                ->acceptJson()->asJson()->timeout((int) config('venttask.ai.timeout', 60))->connectTimeout(5)
-                ->retry(2, 500, fn (Throwable $e): bool => $e instanceof ConnectionException || ($e instanceof RequestException && in_array($e->response->status(), [429, 500, 502, 503, 529], true)), throw: false)
+                ->acceptJson()->asJson()->timeout(max(1, min((int) config('venttask.ai.timeout', 60), $left)))->connectTimeout(min(5, $left))
+                ->retry(2, 500, fn (Throwable $e): bool => now()->lessThan($deadline)
+                    && ($e instanceof ConnectionException || ($e instanceof RequestException && in_array($e->response->status(), [429, 500, 502, 503, 529], true))), throw: false)
                 ->post('/v1/messages', $payload);
         } catch (ConnectionException) {
             Log::warning('ai.unreachable', ['event' => 'ai.unreachable']);
