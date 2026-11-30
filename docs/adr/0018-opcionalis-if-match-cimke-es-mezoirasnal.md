@@ -1,6 +1,6 @@
 # ADR-0018 — Opcionális If-Match a címke- és mezőírásnál (/v1)
 
-**Státusz:** elfogadva (M6 záró review, 2026-11-30) — kiegészíti az ADR-0012-t
+**Státusz:** Elfogadva — a tulajdonos jóváhagyta 2026-11-30 (HUMAN-QUEUE H63; az M6 záró review javaslata) — kiegészíti az ADR-0012-t
 **Dátum:** 2026-11-30
 
 ## Kontextus

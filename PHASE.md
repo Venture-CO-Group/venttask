@@ -158,6 +158,24 @@ E3 (Inbox, mobil): a szűrőváltás listaolvasása a sor megnyitása után érk
 olvasatlan állapotot — egy jelölés előtt indult listaolvasás eredménye most eldobódik, és a lista a
 jelölések válasza után újra betöltődik (Vitest-teszt).
 
+### Célzott biztonsági újra-review (2026-11-30)
+
+**Ítélet.** `venture-security` a javításokra: egy kötelező (S-1), egy ajánlott (S-2) és négy kicsi
+(N-1–N-3, N-5) megállapítás, plusz egy folyamatpont (N-4). Mind javítva (Pest + pint + larastan zöld):
+
+| # | Megállapítás | Javítás |
+|---|---|---|
+| S-1 | Az AI-keret advisory lockja a teljes kérés-tranzakcióig (a ≤ 90 s-os modellhívással együtt) tartott — pm.max_children=5 mellett egy tag minden workert lekötött | a foglalás külön, rövid tranzakció egy saját kapcsolaton (`pgsql_ai`, ugyanaz az app-szerep, RLS; `WorkspaceScope::runOn`): `pg_try_advisory_xact_lock` → számlálás → `pending` sor → commit; a modellhívás lock és tranzakció nélkül fut, az eredmény újabb rövid tranzakcióban íródik (egy 502-es válasz sem görgeti vissza: a sikertelen terv számít). Foglalt lock → 429 `ai_busy` + Retry-After (nem vár). Globális plafon: egyszerre legfeljebb 2 élő hívás a szerveren (`Cache::lock`-szemafor, `VENTTASK_AI_CONCURRENCY`), fölötte 429 `ai_busy`. A 3 percnél régebbi `pending` sort (elhalt kérés) a következő foglalás `failed`-re zárja; **számít** a keretbe (a modellt elérhette, költség), de semmit nem tart és nem blokkol. Az R3 / S7 sorban leírt „a lock a kérés tranzakciójáig tart” így megszűnt. Tesztek: `AssistantLedgerTest` (valódi második kapcsolat: a foglalás commitolva és lock nincs a hívás alatt, párhuzamos foglalás számít, foglalt lock → 429, elakadt sor nem blokkol), `AssistantTest` (foglalt slotok → 429) |
+| S-2 | A fordulónkénti `retry()` a 90 s-os határidőn túl is futhatott | kézi próbálkozás-ciklus: minden próba előtt újraszámolt maradék idő, időtúllépés `min(60, maradék)`, újrapróba csak 5 s-nál több maradéknál; teszt: az első próba időtúllépése után a második 30 s-ot kap, 86 s után nincs újrapróba |
+| N-1 | Az űrlap-feltöltés takarítása a közben befejeződött feltöltés bájtjait is törölhette | a sor csak `upload_status = pending` mellett törlődik, a bájtok csak ténylegesen törölt sor után; teszt párhuzamos befejezéssel |
+| N-2 | Az űrlap időbélyege nem volt az űrlaphoz kötve és nem járt le; hibás `VENTTASK_FORM_STAMP_GRACE_UNTIL` kivételt dobott | titkosított `form_id\|idő`, 24 óra után érvénytelen (`forms.stamp_max_age_hours`), más űrlapé / lejárt / régi formátum → robot (csendes „elfogadva”); hibás türelmi dátum → nincs türelmi idő, csak log |
+| N-3 | Hiányzó indexnél minden kérés az összes indexet újrakonfigurálta | csak a hiányzó index jön létre a beállításaival, `Cache::lock` mögött; a meglévők érintetlenek (teszt jelölő-beállítással) |
+| N-5 | Az „unavailable nem számít” teszt nem bizonyított | 1-es keret: egy `unavailable` kérés után a következő sikeres (valódi ledger-kapcsolaton, commitolt sorral) |
+| N-4 | Az ADR-0018 a 7. szabályt enyhíti tulajdonosi jóváhagyás nélkül | a tulajdonos 2026-11-30-án jóváhagyta: ADR-0018 „Elfogadva”, H63 ✅; a viselkedés változatlan |
+
+Nyitva (frontend, a futó e2e miatt most nem): az `ai_busy` kódnak még nincs saját szövege az
+`AssistantDialog`-ban (a generikus hibaüzenet jelenik meg) — öt nyelvű kulcs + a `known` lista bővítése.
+
 ---
 
 ## Előző fázis — M5 · SaaS-élesítés (számlázás nélkül)
