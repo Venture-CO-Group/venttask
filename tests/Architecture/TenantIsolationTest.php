@@ -65,6 +65,10 @@ const PLATFORM_TABLES = [
     // workspace; the secret only as a hash + sealed copy). The address's target workspace is a checked
     // preference (target_workspace_id), never a scope: each e-mail re-resolves the membership.
     'calendar_feeds', 'inbound_addresses',
+    // M6.8 G1: a person's own Google grant (sub + provider; the refresh token only sealed). It is used
+    // in every workspace they belong to and checked against each one's switch and allowed domains on
+    // every use — the person's, not a workspace's (its drive_links are tenant data, with RLS).
+    'oauth_connections',
 ];
 
 /** @return list<string> every public table that carries a workspace_id column, plus workspaces itself */
@@ -177,6 +181,9 @@ beforeEach(function () {
         $file = (string) DB::table('files')->where('workspace_id', $this->b['id'])->value('id');
         $pin = (string) Str::ulid();
         DB::table('file_pins')->insert(['id' => $pin, 'workspace_id' => $this->b['id'], 'file_id' => $file, 'number' => 1, 'x' => 0.5, 'y' => 0.5, 'created_by' => $this->other, 'created_at' => now(), 'updated_at' => now()]);
+        // M6.8 G1: the workspace's Drive switch and a Drive link on a task.
+        DB::table('workspace_integrations')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'kind' => 'google_drive', 'enabled' => true, 'allowed_domains' => '["bravo.example"]', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('drive_links')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'task_id' => $task, 'provider' => 'google', 'drive_id' => '1BravoBravoBravo0', 'kind' => 'file', 'name' => 'Bravo doc', 'mime' => 'application/vnd.google-apps.document', 'web_view_link' => 'https://docs.google.com/document/d/1BravoBravoBravo0/edit', 'linked_by' => $this->other, 'created_at' => now(), 'updated_at' => now()]);
     });
 });
 

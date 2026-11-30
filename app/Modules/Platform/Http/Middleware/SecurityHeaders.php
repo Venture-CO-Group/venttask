@@ -23,6 +23,12 @@ use Symfony\Component\HttpFoundation\Response;
  * - The colour-scheme client hint (M6.2): not security, but every page needs it before its first paint.
  *
  * While Vite's dev server runs (public/hot), the policy steps aside: its client is another origin.
+ *
+ * M6.8 G1: only with GOOGLE_DRIVE_LIVE (the Google driver bound) and only on the signed-in app's
+ * workspace pages (/w/…), the Google Picker's origins join: its loader script (apis.google.com), the
+ * picker frame (docs.google.com, drive.google.com), the API calls it makes (www/content.googleapis.com)
+ * and its static assets (gstatic). Everywhere else — and on every page while Drive is off — none of
+ * them. The Drive links themselves are plain https links opened in a new tab (no CSP needed).
  */
 final class SecurityHeaders
 {
@@ -62,23 +68,34 @@ final class SecurityHeaders
         $socket = ($request->isSecure() ? 'wss://' : 'ws://').$request->getHttpHost();
         // M5.7: ventCookie's loader and its API, on the public pages only.
         $consent = VentCookie::on($request) ? VentCookie::origin() : '';
+        $picker = self::pickerOn($request);
+        $pickerScript = $picker ? 'https://apis.google.com' : '';
+        $pickerFrame = $picker ? 'https://docs.google.com https://drive.google.com' : '';
+        $pickerConnect = $picker ? 'https://www.googleapis.com https://content.googleapis.com' : '';
+        $pickerStatic = $picker ? 'https://ssl.gstatic.com https://www.gstatic.com' : '';
 
         return implode('; ', [
             "default-src 'self'",
-            trim("script-src 'self' {$consent}"),
-            "style-src 'self' 'unsafe-inline'",
+            trim(preg_replace('/\s+/', ' ', "script-src 'self' {$consent} {$pickerScript}") ?? ''),
+            trim("style-src 'self' 'unsafe-inline' {$pickerStatic}"),
             "font-src 'self'",
-            trim("img-src 'self' data: blob: {$files}"),
+            trim(preg_replace('/\s+/', ' ', "img-src 'self' data: blob: {$files} {$pickerStatic}") ?? ''),
             trim("media-src 'self' blob: {$files}"),
-            trim(preg_replace('/\s+/', ' ', "connect-src 'self' {$socket} {$files} {$consent}") ?? ''),
+            trim(preg_replace('/\s+/', ' ', "connect-src 'self' {$socket} {$files} {$consent} {$pickerConnect}") ?? ''),
             "worker-src 'self'",
             "manifest-src 'self'",
             "object-src 'none'",
-            "frame-src 'none'",
+            $picker ? "frame-src {$pickerFrame}" : "frame-src 'none'",
             "frame-ancestors 'none'",
             "base-uri 'self'",
             trim("form-action 'self' {$sso}"),
         ]);
+    }
+
+    /** M6.8 G1: the Google Picker may load here — Drive live, a workspace page of the app. */
+    private static function pickerOn(Request $request): bool
+    {
+        return config('venttask.drivers.cloud_drive') === 'google' && $request->is('w/*');
     }
 
     /** scheme://host[:port] of a URL, or '' when it has none. */

@@ -55,6 +55,8 @@ return [
         'push' => env('WEB_PUSH_LIVE', false) ? 'vapid' : 'null',
         // M6.8 I2: e-mail to task through ventMail's inbound routing (HUMAN-QUEUE H40); Null until then.
         'inbound_mail' => env('VENTMAIL_INBOUND_LIVE', false) ? 'ventmail' : 'null',
+        // M6.8 G1: Google Drive links through the member's own Google account (HUMAN-QUEUE H38); Null until then.
+        'cloud_drive' => env('GOOGLE_DRIVE_LIVE', false) ? 'google' : 'null',
         'file_storage' => env('FILE_STORAGE_DRIVER', 'fake'),
     ],
 
@@ -82,6 +84,7 @@ return [
         'ventsec' => (bool) env('VENTSEC_SCAN_LIVE', false),
         'web_push' => (bool) env('WEB_PUSH_LIVE', false),
         'ventmail_inbound' => (bool) env('VENTMAIL_INBOUND_LIVE', false),
+        'google_drive' => (bool) env('GOOGLE_DRIVE_LIVE', false),
         'wasabi' => null,
     ],
 
@@ -205,6 +208,30 @@ return [
         'library' => env('CRYPTO_CORE_LIBRARY'),
         // Base64 32-byte key-encryption key for sealed tokens (ADR-0010). Never in the repo.
         'token_kek' => env('VENTTASK_TOKEN_KEK'),
+    ],
+
+    /*
+     * M6.8 G1 (spec 23.8): Google Drive links on tasks. The member's own Google account, OAuth 2.0 with
+     * PKCE and ONLY the drive.file scope (plus openid + email for the account's address and its Google
+     * Workspace domain, hd). Nothing is downloaded or proxied: ventTask stores the link. The owner
+     * creates the Google Cloud project, the web OAuth client and the Picker API key (HUMAN-QUEUE H38).
+     */
+    'google_drive' => [
+        'client_id' => env('GOOGLE_DRIVE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_DRIVE_CLIENT_SECRET'),
+        // The browser key the Picker needs (restricted to the Picker API and to task.ventureco.app).
+        'api_key' => env('GOOGLE_DRIVE_PICKER_API_KEY'),
+        // The Cloud project number: with drive.file the Picker grants the app access to what was picked.
+        'app_id' => env('GOOGLE_DRIVE_APP_ID'),
+        // Registered at Google exactly as written here (no wildcard, no trailing slash).
+        'redirect_uri' => env('GOOGLE_DRIVE_REDIRECT_URI', rtrim((string) env('APP_URL', 'http://localhost'), '/').'/integrations/google/callback'),
+        'auth_url' => 'https://accounts.google.com/o/oauth2/v2/auth',
+        'token_url' => 'https://oauth2.googleapis.com/token',
+        'revoke_url' => 'https://oauth2.googleapis.com/revoke',
+        'api_base_url' => 'https://www.googleapis.com/drive/v3',
+        'issuers' => ['https://accounts.google.com', 'accounts.google.com'],
+        // At most this many items per pick; the Picker is told the same.
+        'max_items' => 20,
     ],
 
     'asana' => [

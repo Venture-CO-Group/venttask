@@ -2,10 +2,16 @@
 
 declare(strict_types=1);
 
+use App\Modules\Files\Application\Actions\CloudDriveConnections;
+use App\Modules\Files\Domain\Contracts\CloudDriveLinker;
+use App\Modules\Platform\Domain\Contracts\SecretSealer;
+use App\Modules\Platform\Domain\Secret;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\Support\Api;
+use Tests\Support\FakeCloudDriveLinker;
+use Tests\Support\FakeSecretSealer;
 
 uses(DatabaseTransactions::class);
 
@@ -61,6 +67,11 @@ $implemented = [
     'templates.new_project' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 403],
     // M6.8 I1 / I2: my own calendar feed and e-mail address — every role (a guest's feed has only what they see).
     'integrations.manage' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => true],
+    // M6.8 G1: the workspace's own integrations — owners and admins change them, members read them,
+    // guests have no settings; my Google account is mine in every role (Drive on or not).
+    'integrations.workspace_manage' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 403],
+    'integrations.workspace_read' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 404],
+    'drive.account' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => true],
 ];
 /** Acceptance criteria of later packages: each becomes a real cell with its feature. */
 $pending = [
@@ -128,6 +139,9 @@ function workspaceAction(object $test, string $action, string $role): bool|int
         'time.export_own' => $test->get(Api::url($t['ws'], 'time-entries/export')),
         'templates.list' => $test->getJson(Api::url($t['ws'], 'project-templates')),
         'integrations.manage' => $test->postJson(Api::url($t['ws'], 'me/integrations/calendar'), [], Api::key()),
+        'integrations.workspace_manage' => $test->patchJson(Api::url($t['ws'], 'workspace-integrations/google_drive'), ['enabled' => true, 'allowed_domains' => ['ventureco.group']]),
+        'integrations.workspace_read' => $test->getJson(Api::url($t['ws'], 'workspace-integrations')),
+        'drive.account' => $test->getJson(Api::url($t['ws'], 'me/drive')),
         'templates.save_workspace' => $test->postJson(Api::url($t['ws'], "projects/{$test->open['id']}/templates"), ['name' => 'T', 'scope' => 'workspace'], Api::key()),
         'templates.save_personal' => $test->postJson(Api::url($t['ws'], "projects/{$test->open['id']}/templates"), ['name' => 'T', 'scope' => 'personal'], Api::key()),
         'templates.manage_workspace' => (function () use ($test, $t, $role) {
@@ -144,6 +158,20 @@ function workspaceAction(object $test, string $action, string $role): bool|int
     }
 
     return $response->isSuccessful() ? true : $response->status();
+}
+
+/** M6.8 G1: Google faked, Drive on in the workspace, $who's Google account connected; acts as $who. */
+function rmDrive(object $test, array $t, ?string $who = null): void
+{
+    $drive = new FakeCloudDriveLinker;
+    $drive->put('1DocDocDocDocDoc0', 'Copy deck');
+    app()->instance(CloudDriveLinker::class, $drive);
+    app()->instance(SecretSealer::class, $sealer = new FakeSecretSealer);
+    $test->actingAs(Api::user($t['owner']))->patchJson(Api::url($t['ws'], 'workspace-integrations/google_drive'), ['enabled' => true])->assertOk();
+    $who ??= $t['member'];
+    $id = (string) Str::ulid();
+    DB::table('oauth_connections')->insert(['id' => $id, 'sub' => $who, 'provider' => 'google', 'scopes' => 'https://www.googleapis.com/auth/drive.file', 'refresh_token_sealed' => $sealer->seal(new Secret('refresh-rm'), CloudDriveConnections::aad('google', $who, $id)), 'created_at' => now(), 'updated_at' => now()]);
+    $test->actingAs(Api::user($who));
 }
 
 beforeEach(function () {
@@ -180,6 +208,9 @@ $projectMatrix = [
     'project.update' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
     'comment.post' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
     'file.attach' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    // M6.8 G1: linking from Google Drive is attaching (commenter and up); the one who linked or an editor removes.
+    'drive.link' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    'drive.unlink_other' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'task.label' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'field.define' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
     // M6.2: the approval's assignee decides (like completing their own task); nobody decides for them.
@@ -283,6 +314,18 @@ foreach ($projectRoles as $projectRole) {
                 'card.defaults' => $this->patchJson(Api::url($ws, "projects/{$project['id']}"), ['card_defaults' => ['files' => false]], Api::ifMatch(1)),
                 'card.own' => $this->putJson(Api::url($ws, "projects/{$project['id']}/view-preferences"), ['card' => ['files' => false], 'lanes' => ['by' => 'assignee']]),
                 'file.attach' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/files"), ['name' => 'a.txt', 'mime' => 'text/plain', 'bytes' => 3], Api::key()),
+                'drive.link' => (function () use ($ws, $t, $other) {
+                    rmDrive($this, $t);
+
+                    return $this->postJson(Api::url($ws, "tasks/{$other['id']}/drive-links"), ['ids' => ['1DocDocDocDocDoc0']], Api::key());
+                })(),
+                'drive.unlink_other' => (function () use ($ws, $t, $other) {
+                    rmDrive($this, $t, $t['member2']);
+                    $id = $this->postJson(Api::url($ws, "tasks/{$other['id']}/drive-links"), ['ids' => ['1DocDocDocDocDoc0']], Api::key())->assertCreated()->json('data.0.id');
+                    $this->actingAs(Api::user($t['member']));
+
+                    return $this->deleteJson(Api::url($ws, "drive-links/{$id}"));
+                })(),
                 'workload.drag' => $this->patchJson(Api::url($ws, "tasks/{$other['id']}"), ['due_on' => now()->addWeek()->toDateString(), 'assignee_sub' => $t['member']], Api::ifMatch(1)),
                 'workload.project' => $this->getJson(Api::url($ws, "workload?project={$project['id']}")),
                 'dashboard.project' => $this->getJson(Api::url($ws, "dashboard?project={$project['id']}")),

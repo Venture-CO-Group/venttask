@@ -13,6 +13,7 @@ use App\Modules\Platform\Console\RekeyPositionsCommand;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Platform\Domain\Contracts\Outbox;
 use App\Modules\Platform\Domain\Contracts\ProcessedEvents;
+use App\Modules\Platform\Domain\Contracts\SecretSealer;
 use App\Modules\Platform\Domain\Contracts\ServiceTokens;
 use App\Modules\Platform\Domain\Contracts\Signatures;
 use App\Modules\Platform\Domain\Contracts\UndoTokens;
@@ -20,6 +21,7 @@ use App\Modules\Platform\Domain\Events\OutboxRecorded;
 use App\Modules\Platform\Domain\RequestId;
 use App\Modules\Platform\Http\Middleware\Idempotent;
 use App\Modules\Platform\Http\Middleware\RequireServiceToken;
+use App\Modules\Platform\Infrastructure\CryptoCoreSecretSealer;
 use App\Modules\Platform\Infrastructure\CryptoCoreSignatures;
 use App\Modules\Platform\Infrastructure\DatabaseAuditLog;
 use App\Modules\Platform\Infrastructure\DatabaseOutbox;
@@ -39,6 +41,8 @@ class PlatformServiceProvider extends ServiceProvider
         $this->app->singleton(ServiceTokens::class, fn ($app): ServiceTokens => config('venttask.internal_api.verifier') === 'jwks' ? $app->make(JwksServiceTokens::class) : new NullServiceTokens);
         // Signature checks through @venture/crypto-core (ADR-0015 superseded: no raw libsodium).
         $this->app->singleton(Signatures::class, fn (): Signatures => CryptoCoreSignatures::fromConfig());
+        // ADR-0010: stored secrets (the Asana token, M6.8 the Google refresh token) under VENTTASK_TOKEN_KEK.
+        $this->app->singleton(SecretSealer::class, fn (): SecretSealer => CryptoCoreSecretSealer::fromConfig());
         $this->app->scoped(RequestId::class);
         $this->app->bind(AuditLog::class, DatabaseAuditLog::class);
         $this->app->bind(Outbox::class, DatabaseOutbox::class);

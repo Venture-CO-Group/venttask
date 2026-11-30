@@ -7,6 +7,7 @@ namespace App\Modules\Files\Http\Controllers;
 use App\Modules\Accounts\Application\Queries\ProfileNames;
 use App\Modules\Files\Application\Actions\Attachments;
 use App\Modules\Files\Application\Queries\FileStorageStatus;
+use App\Modules\Files\Application\Queries\TaskDriveLinks;
 use App\Modules\Files\Application\Queries\TaskFiles;
 use App\Modules\Files\Http\Requests\StartUploadRequest;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
@@ -15,10 +16,15 @@ use Illuminate\Http\JsonResponse;
 /** Files on a task (spec 9). Thin: the rules live in Attachments. The bytes never pass here. */
 final class FileController
 {
-    public function index(string $slug, string $task, WorkspaceContext $context, TaskFiles $files, FileStorageStatus $storage): JsonResponse
+    public function index(string $slug, string $task, WorkspaceContext $context, TaskFiles $files, FileStorageStatus $storage, TaskDriveLinks $drive): JsonResponse
     {
         // M6.0 B10: whether uploads work here, so the panel can say so before anyone tries.
-        return new JsonResponse(['data' => $files->handle($context, $task), 'meta' => ['uploads_available' => $storage->available()]]);
+        // M6.8 G1: the task's Drive links come along, and whether "Link from Google Drive" is offered.
+        return new JsonResponse([
+            'data' => $files->handle($context, $task),
+            'drive_links' => $drive->handle($context, $task),
+            'meta' => ['uploads_available' => $storage->available(), 'drive' => $drive->meta($context)],
+        ]);
     }
 
     public function store(StartUploadRequest $request, string $slug, string $task, WorkspaceContext $context, Attachments $attachments): JsonResponse

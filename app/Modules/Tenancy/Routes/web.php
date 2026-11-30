@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Modules\Tenancy\Application\Queries\WorkspaceIntegrations;
 use App\Modules\Tenancy\Http\Controllers\CreateWorkspaceController;
 use App\Modules\Tenancy\Http\Controllers\HomeController;
 use App\Modules\Tenancy\Http\Controllers\InvitationPageController;
 use App\Modules\Tenancy\Http\Controllers\MembersController;
 use App\Modules\Tenancy\Http\Controllers\MyWorkspacesController;
 use App\Modules\Tenancy\Http\Controllers\WorkspaceHomeController;
+use App\Modules\Tenancy\Http\Controllers\WorkspaceIntegrationsController;
 use App\Modules\Tenancy\Http\Controllers\WorkspaceMembersController;
 use App\Modules\Tenancy\Http\Middleware\ScopeToMyWorkspaces;
 use App\Modules\Tenancy\Http\Middleware\ScopeToWorkspace;
@@ -43,6 +45,17 @@ Route::middleware(['web', 'auth'])->group(function (): void {
             Route::get('/', WorkspaceHomeController::class)->name('workspace.home');
             Route::get('/welcome', [WorkspaceHomeController::class, 'welcome'])->name('workspace.welcome');
             Route::get('/settings/members', [InvitationPageController::class, 'members'])->name('members.page');
+            // M6.8 G1 / M6.9: the workspace's own integrations (/settings/integrations is my personal tab).
+            Route::get('/settings/workspace-integrations', [WorkspaceIntegrationsController::class, 'page'])->name('workspace-integrations.page');
+        });
+
+    Route::prefix('/api/v1/w/{slug}')
+        ->where(['slug' => '[a-z0-9-]{1,64}'])
+        ->middleware(['throttle:120,1,api', ScopeToWorkspace::class])
+        ->group(function (): void {
+            Route::get('/workspace-integrations', [WorkspaceIntegrationsController::class, 'show'])->name('workspace-integrations.show');
+            Route::patch('/workspace-integrations/{kind}', [WorkspaceIntegrationsController::class, 'update'])
+                ->whereIn('kind', WorkspaceIntegrations::KINDS)->name('workspace-integrations.update');
         });
 
     Route::get('/api/v1/w/{slug}/members', WorkspaceMembersController::class)

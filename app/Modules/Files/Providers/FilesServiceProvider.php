@@ -4,22 +4,31 @@ declare(strict_types=1);
 
 namespace App\Modules\Files\Providers;
 
+use App\Modules\Accounts\Domain\Events\AccountErased;
+use App\Modules\Files\Application\Actions\ForgetCloudDrive;
+use App\Modules\Files\Application\Queries\CloudDriveData;
 use App\Modules\Files\Console\CheckFilesCommand;
 use App\Modules\Files\Console\PurgeFilesCommand;
 use App\Modules\Files\Console\RescanFilesCommand;
+use App\Modules\Files\Domain\Contracts\CloudDriveLinker;
 use App\Modules\Files\Domain\Contracts\FileImports;
 use App\Modules\Files\Domain\Contracts\FileStorage;
 use App\Modules\Files\Domain\Contracts\FormUploads;
 use App\Modules\Files\Domain\Contracts\MalwareScanner;
 use App\Modules\Files\Domain\Contracts\TaskFileBytes;
 use App\Modules\Files\Infrastructure\AttachmentFormUploads;
+use App\Modules\Files\Infrastructure\CloudDrive\GoogleDriveLinker;
+use App\Modules\Files\Infrastructure\CloudDrive\NullCloudDriveLinker;
 use App\Modules\Files\Infrastructure\DatabaseTaskFileBytes;
 use App\Modules\Files\Infrastructure\FakeFileStorage;
 use App\Modules\Files\Infrastructure\NullMalwareScanner;
 use App\Modules\Files\Infrastructure\StorageFileImports;
 use App\Modules\Files\Infrastructure\VentSec\VentSecScanner;
 use App\Modules\Files\Infrastructure\WasabiS3Storage;
+use App\Modules\Tenancy\Domain\Events\MemberLeft;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
@@ -40,6 +49,11 @@ class FilesServiceProvider extends ServiceProvider
                 default => throw new RuntimeException('Unknown file storage driver: '.config('venttask.drivers.file_storage')),
             };
         });
+        // M6.8 G1: Google Drive links — Null until the owner sets Google up (GOOGLE_DRIVE_LIVE, HUMAN-QUEUE H38).
+        $this->app->singleton(CloudDriveLinker::class, fn ($app): CloudDriveLinker => config('venttask.drivers.cloud_drive') === 'google'
+            ? new GoogleDriveLinker($app->make(Factory::class), (array) config('venttask.google_drive'))
+            : new NullCloudDriveLinker);
+        $this->app->tag([CloudDriveData::class], 'personal-data');
         $this->app->singleton(MalwareScanner::class, function (): MalwareScanner {
             return match (config('venttask.drivers.malware_scanner')) {
                 'null' => new NullMalwareScanner,
@@ -65,6 +79,9 @@ class FilesServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
+        // M6.8 G1: a Google grant goes with the account, and with the last membership.
+        Event::listen(AccountErased::class, [ForgetCloudDrive::class, 'erased']);
+        Event::listen(MemberLeft::class, [ForgetCloudDrive::class, 'left']);
 
         if (! $this->app->routesAreCached()) {
             $this->loadRoutesFrom(__DIR__.'/../Routes/api.php');

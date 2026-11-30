@@ -11,6 +11,7 @@ use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Projects\Domain\Contracts\ProjectMemberships;
 use App\Modules\Tasks\Domain\Contracts\MemberHandover;
 use App\Modules\Tenancy\Domain\Contracts\MembershipMirror;
+use App\Modules\Tenancy\Domain\Events\MemberLeft;
 use App\Modules\Tenancy\Domain\MembershipRefused;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Database\ConnectionInterface;
@@ -137,7 +138,8 @@ final class ManageMembers
             $this->db->table('workspace_members')->where('sub', $sub)->delete();
             $this->audit->record($action, $context->workspaceId, 'member', $sub, ['role' => $role], ['tasks_to' => $to, 'tasks' => $handed], $context->sub);
         });
-        $this->mirror->syncFor($sub);
+        $remaining = $this->mirror->syncFor($sub);
+        event(new MemberLeft((string) $context->workspaceId, $sub, count($remaining)));
     }
 
     private function roleOf(string $sub): string
