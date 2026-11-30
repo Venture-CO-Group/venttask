@@ -43,12 +43,17 @@ final class PurgeFiles
     public function abandonedFormUploads(ConnectionInterface $db, DateTimeInterface $before): int
     {
         $rows = $db->table('files')->where('origin', 'form')->where('upload_status', 'pending')->where('created_at', '<', $before)
-            ->limit(5000)->get(['id', 'storage_key']);
+            ->orderBy('id')->limit(5000)->get(['id', 'storage_key']);
+        $purged = 0;
         foreach ($rows as $row) {
-            $this->storage->delete((string) $row->storage_key);
-            $db->table('files')->where('id', $row->id)->delete();
+            // Re-review N-1: an upload completed since the read keeps its row and its bytes — the row
+            // goes only while still pending, and the bytes only once the row is really gone.
+            if ($db->table('files')->where('id', $row->id)->where('upload_status', 'pending')->delete() === 1) {
+                $this->storage->delete((string) $row->storage_key);
+                $purged++;
+            }
         }
 
-        return $rows->count();
+        return $purged;
     }
 }

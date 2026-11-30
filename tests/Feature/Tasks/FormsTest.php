@@ -428,4 +428,42 @@ describe('files with a response — E3, rule 9', function () {
             ->and(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('files')->whereIn('id', [$old['id'], $fresh['id'], $member['id']])->pluck('id')->all()))
             ->toEqualCanonicalizing([$fresh['id'], $member['id']]);
     });
+
+    it('keeps an expired form upload that completed after the purge read it — its row and its bytes (re-review N-1)', function () {
+        $task = $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Inbox', 'project_id' => $this->project['id']], Api::key())->json('data.id');
+        $row = fn () => [
+            'id' => (string) Str::ulid(), 'workspace_id' => $this->ws['id'], 'task_id' => $task, 'uploaded_by' => 'x', 'origin' => 'form',
+            'name' => 'a.pdf', 'mime' => 'application/pdf', 'bytes' => 10, 'storage_key' => $this->ws['id']."/{$task}/".Str::ulid(),
+            'created_at' => now()->subHour(), 'updated_at' => now()->subHour(),
+        ];
+        $gone = $row();
+        $late = $row();
+        $storage = new class extends FakeFileStorage
+        {
+            /** @var (Closure(): void)|null */
+            public ?Closure $afterDelete = null;
+
+            public function delete(string $key): void
+            {
+                parent::delete($key);
+                if ($this->afterDelete !== null) {
+                    ($this->afterDelete)();
+                    $this->afterDelete = null;
+                }
+            }
+        };
+        foreach ([$gone, $late] as $f) {
+            $storage->put($f['storage_key'], 'ten bytes!', 'application/pdf');
+        }
+        // While the first is purged, the second's upload completes (a concurrent /complete).
+        $storage->afterDelete = fn () => DB::table('files')->where('id', $late['id'])->update(['upload_status' => 'complete']);
+        Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('files')->insert([$gone, $late]));
+
+        $purged = Api::inScope($this->ws, $this->t['owner'], fn () => (new PurgeFiles($storage))->abandonedFormUploads(DB::connection(), now()->subMinutes(10)));
+
+        expect($purged)->toBe(1)
+            ->and($storage->exists($gone['storage_key']))->toBeFalse()
+            ->and($storage->exists($late['storage_key']))->toBeTrue()
+            ->and(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('files')->whereIn('id', [$gone['id'], $late['id']])->pluck('id')->all()))->toBe([$late['id']]);
+    });
 });
