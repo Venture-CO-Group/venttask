@@ -84,6 +84,15 @@ it('erases an account: name and address go, its own rows go, what it wrote stays
     $this->actingAs(Api::user($t['owner']));
     $name = (string) DB::table('user_profiles')->where('sub', $gone)->value('name');
     $this->postJson(Api::url($ws, "tasks/{$task}/comments"), ['body' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'mention', 'attrs' => ['id' => $gone, 'label' => $name]], ['type' => 'text', 'text' => ' please check']]]]]], Api::key())->assertCreated();
+    // M6.6 E1, E2: a post and a page mention them too; they wrote a post and saved a page.
+    $mention = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'mention', 'attrs' => ['id' => $gone, 'label' => $name]], ['type' => 'text', 'text' => ' owns this']]]]];
+    $this->postJson(Api::url($ws, "projects/{$project}/posts"), ['body' => $mention], Api::key())->assertCreated();
+    $page = $this->postJson(Api::url($ws, "projects/{$project}/docs"), ['title' => 'Plan'], Api::key())->assertCreated()->json('data.id');
+    $this->patchJson(Api::url($ws, "docs/{$page}"), ['body' => ['type' => 'doc', 'content' => [['type' => 'heading', 'attrs' => ['level' => 2], 'content' => [['type' => 'text', 'text' => 'Who']]], ...$mention['content']]]], Api::ifMatch(1))->assertOk();
+    $this->actingAs(Api::user($gone));
+    $this->postJson(Api::url($ws, "projects/{$project}/posts"), ['body' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'My post stays']]]]]], Api::key())->assertCreated();
+    $this->patchJson(Api::url($ws, "docs/{$page}"), ['title' => 'Plan v2'], Api::ifMatch(2))->assertOk();
+    $this->actingAs(Api::user($t['owner']));
 
     $owner = DB::connection('pgsql_owner');
     try {
@@ -110,6 +119,12 @@ it('erases an account: name and address go, its own rows go, what it wrote stays
             // the workspace keeps what they wrote and the task they had
             ->and($owner->table('comments')->where('author_sub', $gone)->count())->toBe(1)
             ->and((string) $owner->table('comments')->where('author_sub', $t['owner'])->value('body_text'))->toBe('@Deleted user please check')
+            // M6.6: their post and their save stay as "Deleted user"; mentions of them are relabelled.
+            ->and($owner->table('project_posts')->where('author_sub', $gone)->count())->toBe(1)
+            ->and((string) $owner->table('project_posts')->where('author_sub', $t['owner'])->value('body_text'))->toBe('@Deleted user owns this')
+            ->and((string) $owner->table('project_docs')->where('id', $page)->value('updated_by'))->toBe($gone)
+            ->and((string) $owner->table('project_docs')->where('id', $page)->value('body_text'))->toBe("Who\n@Deleted user owns this")
+            ->and($owner->table('project_doc_versions')->where('doc_id', $page)->whereRaw('body::text like ?', ['%'.$name.'%'])->count())->toBe(0)
             ->and($owner->table('account_erasures')->where('sub', $gone)->value('email'))->toBeNull()
             ->and(trim((string) $owner->table('tasks')->where('id', $task)->value('title')))->toBe('Stays');
         $filters = $owner->table('view_preferences')->where('project_id', $project)->pluck('preferences')->map(fn ($p) => json_decode((string) $p, true)['filter']['assignees'] ?? [])->flatten()->all();
@@ -122,6 +137,8 @@ it('erases an account: name and address go, its own rows go, what it wrote stays
         $this->actingAs(UserProfile::query()->findOrFail($gone))->get('/me/workspaces')->assertRedirect(route('login'));
     } finally {
         $owner->table('comments')->where('workspace_id', $ws['id'])->delete();
+        $owner->table('project_posts')->where('workspace_id', $ws['id'])->delete();
+        $owner->table('project_docs')->where('workspace_id', $ws['id'])->delete();
         $owner->table('activities')->where('workspace_id', $ws['id'])->delete();
         $owner->table('view_preferences')->where('workspace_id', $ws['id'])->delete();
         foreach (['favorites', 'sidebar_preferences', 'recent_items', 'member_capacity', 'time_entries'] as $table) {

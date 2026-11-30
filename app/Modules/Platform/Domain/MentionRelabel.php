@@ -14,7 +14,7 @@ final class MentionRelabel
      * @param  array<string, mixed>  $document  a Tiptap JSON document
      * @return array{0: array<string, mixed>, 1: string, 2: bool} [document, plain text, changed]
      */
-    public static function apply(array $document, string $sub, string $label): array
+    public static function apply(array $document, string $sub, string $label, bool $page = false): array
     {
         $changed = false;
         $walk = function (array $node) use (&$walk, $sub, $label, &$changed): array {
@@ -29,7 +29,7 @@ final class MentionRelabel
             return $node;
         };
         $document = $walk($document);
-        $clean = RichText::clean($document, null, true);
+        $clean = RichText::clean($document, null, true, null, $page);
 
         return [$clean->document, $clean->text, $changed];
     }

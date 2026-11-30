@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Notifications\Application\Queries;
 
 use App\Modules\Accounts\Application\Queries\ProfileNames;
+use App\Modules\Notifications\Domain\ProjectLine;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Projects\Application\Queries\ProjectNames;
 use App\Modules\Tasks\Application\Queries\MyDay;
@@ -23,7 +24,7 @@ final class Inbox
     public const FILTERS = ['all', 'mentions', 'assigned', 'comments', 'due', 'archived'];
 
     private const KINDS = [
-        'mentions' => ['mentioned'], 'comments' => ['commented', 'mentioned'],
+        'mentions' => ['mentioned', 'post_mentioned'], 'comments' => ['commented', 'mentioned', 'post_reply', 'post_mentioned'],
         'due' => ['due_today', 'due_tomorrow', 'overdue', 'due_changed', 'reminder'],
         'assigned' => ['assigned', 'approval_approved', 'approval_changes_requested', 'approval_rejected'],
     ];
@@ -70,9 +71,9 @@ final class Inbox
                 continue;
             }
             $data = json_decode((string) $n->data, true) ?: [];
-            // M6.3 N6: a line about a project — only while I may still see it (rule 2).
+            // M6.3 N6, M6.6 E1: a line about a project — only while I may still see it (rule 2).
             $project = is_string($data['project_id'] ?? null) ? ($projects[$data['project_id']] ?? null) : null;
-            if (str_starts_with((string) $n->kind, 'status_') && $project === null) {
+            if (ProjectLine::is((string) $n->kind) && $project === null) {
                 continue;
             }
             $ws = $byId[(string) $n->workspace_id] ?? null;
@@ -86,8 +87,7 @@ final class Inbox
                 'link' => $ws === null ? null : match ((string) $n->kind) {
                     'import_finished', 'import_failed' => is_string($data['run_id'] ?? null) ? "/w/{$ws['slug']}/import/{$data['run_id']}" : null,
                     'export_ready', 'export_failed' => "/w/{$ws['slug']}/settings/import-export",
-                    'status_update', 'status_reminder' => $project === null ? null : "/w/{$ws['slug']}/p/{$project['id']}?status=1",
-                    default => null,
+                    default => ProjectLine::is((string) $n->kind) && $project !== null ? ProjectLine::path((string) $n->kind, $ws['slug'], $project['id'], $data) : null,
                 },
                 'project' => $project,
                 'status' => is_string($data['status'] ?? null) ? $data['status'] : null,
@@ -119,7 +119,7 @@ final class Inbox
         $wanted = [];
         foreach ($rows as $n) {
             $data = json_decode((string) $n->data, true) ?: [];
-            if (str_starts_with((string) $n->kind, 'status_') && is_string($data['project_id'] ?? null) && isset($byId[(string) $n->workspace_id])) {
+            if (ProjectLine::is((string) $n->kind) && is_string($data['project_id'] ?? null) && isset($byId[(string) $n->workspace_id])) {
                 $wanted[(string) $n->workspace_id][] = $data['project_id'];
             }
         }
@@ -171,7 +171,7 @@ final class Inbox
         $projects = $this->projectsOf($sub, $rows->all(), array_column($memberships, null, 'id'));
 
         return $rows->filter(function (object $r) use ($visible, $projects): bool {
-            if (str_starts_with((string) $r->kind, 'status_')) {
+            if (ProjectLine::is((string) $r->kind)) {
                 $projectId = (json_decode((string) $r->data, true) ?: [])['project_id'] ?? null;
 
                 return is_string($projectId) && isset($projects[$projectId]);

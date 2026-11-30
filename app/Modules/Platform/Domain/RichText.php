@@ -23,6 +23,12 @@ final class RichText
         'taskRef' => ['id', 'workspace'],
     ];
 
+    /**
+     * M6.6 E2: a project doc (wiki page) also takes headings (levels 2–3: the page title is the 1)
+     * and a task embedded as a live card — a block with the task id and workspace only, as taskRef.
+     */
+    private const DOC_NODES = ['heading' => ['level'], 'taskCard' => ['id', 'workspace']];
+
     private const ULID = '/^[0-9A-HJKMNP-TV-Z]{26}$/';
 
     private const MARKS = ['bold', 'italic', 'strike', 'code', 'link'];
@@ -54,22 +60,23 @@ final class RichText
      * @param  list<string>|null  $allowedMentions  subs that may be mentioned (null = anyone)
      * @param  string|null  $workspaceId  task links must point into this workspace (null = keep any well-formed one)
      */
-    private function __construct(private readonly ?array $allowedMentions, private readonly ?string $workspaceId) {}
+    private function __construct(private readonly ?array $allowedMentions, private readonly ?string $workspaceId, private readonly bool $document = false) {}
 
     /**
      * @param  array<mixed>  $document
      * @param  list<string>|null  $allowedMentions
      * @param  bool  $allowEmpty  an empty document is fine (it comes back with text '')
      * @param  string|null  $workspaceId  the workspace a task link must point into; a link elsewhere is dropped
+     * @param  bool  $page  a project doc (M6.6 E2): headings and task cards are allowed too
      *
      * @throws InvalidRichText
      */
-    public static function clean(array $document, ?array $allowedMentions = null, bool $allowEmpty = false, ?string $workspaceId = null): CleanRichText
+    public static function clean(array $document, ?array $allowedMentions = null, bool $allowEmpty = false, ?string $workspaceId = null, bool $page = false): CleanRichText
     {
         if (strlen((string) json_encode($document)) > self::MAX_JSON || ($document['type'] ?? null) !== 'doc') {
             throw new InvalidRichText;
         }
-        $cleaner = new self($allowedMentions, $workspaceId);
+        $cleaner = new self($allowedMentions, $workspaceId, $page);
         $clean = $cleaner->node($document, 0) ?? throw new InvalidRichText;
         $cleaner->breakLine();
         $text = trim(implode("\n", array_filter($cleaner->lines, fn (string $l): bool => $l !== '')));
@@ -90,7 +97,7 @@ final class RichText
             throw new InvalidRichText;
         }
         $type = $node['type'] ?? null;
-        if (! is_string($type) || ! array_key_exists($type, self::NODES)) {
+        if (! is_string($type) || ! array_key_exists($type, $this->document ? [...self::NODES, ...self::DOC_NODES] : self::NODES)) {
             throw new InvalidRichText;
         }
 
@@ -105,8 +112,15 @@ final class RichText
         if ($type === 'mention') {
             return $this->mention($node);
         }
-        if ($type === 'taskRef') {
-            return $this->taskRef($node);
+        if ($type === 'taskRef' || $type === 'taskCard') {
+            $ref = $this->taskRef($node);
+            if ($ref !== null && $type === 'taskCard') {
+                $this->breakLine();
+
+                return ['type' => 'taskCard', 'attrs' => $ref['attrs']];
+            }
+
+            return $ref;
         }
 
         $out = ['type' => $type];
@@ -121,7 +135,7 @@ final class RichText
             // A dropped child (a task link that may not stay) leaves no hole.
             $out['content'] = array_values(array_filter(array_map(fn ($child): ?array => $this->node($child, $depth + 1), $node['content'])));
         }
-        if (in_array($type, ['paragraph', 'codeBlock'], true)) {
+        if (in_array($type, ['paragraph', 'codeBlock', 'heading'], true)) {
             $this->breakLine();
         }
 
@@ -233,10 +247,12 @@ final class RichText
             return [];
         }
         $out = [];
-        foreach (self::NODES[$type] as $name) {
+        foreach ([...self::NODES, ...self::DOC_NODES][$type] as $name) {
             $value = $attrs[$name] ?? null;
             if ($name === 'checked' && is_bool($value)) {
                 $out[$name] = $value;
+            } elseif ($name === 'level' && is_int($value)) {
+                $out[$name] = max(2, min(3, $value));
             } elseif ($name === 'start' && is_int($value) && $value >= 0 && $value < 100000 && $value !== 1) {
                 $out[$name] = $value;
             }

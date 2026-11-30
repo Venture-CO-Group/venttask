@@ -13,7 +13,7 @@ use Illuminate\Database\ConnectionInterface;
 final class NotificationSettings
 {
     /** Event groups as the settings list them; each notification kind belongs to one. */
-    public const GROUPS = ['assigned', 'mentioned', 'commented', 'followed', 'due', 'invited', 'files', 'import', 'approvals', 'reminders', 'status'];
+    public const GROUPS = ['assigned', 'mentioned', 'commented', 'followed', 'due', 'invited', 'files', 'import', 'approvals', 'reminders', 'status', 'messages'];
 
     public const KIND_GROUP = [
         'assigned' => 'assigned', 'mentioned' => 'mentioned', 'commented' => 'commented',
@@ -21,6 +21,8 @@ final class NotificationSettings
         'due_today' => 'due', 'due_tomorrow' => 'due', 'overdue' => 'due',
         'approval_approved' => 'approvals', 'approval_changes_requested' => 'approvals', 'approval_rejected' => 'approvals', 'reminder' => 'reminders',
         'status_update' => 'status', 'status_reminder' => 'status',
+        // M6.6 E1: a project's messages (a mention in one is a mention).
+        'project_post' => 'messages', 'post_reply' => 'messages', 'post_mentioned' => 'mentioned',
         'invited' => 'invited', 'file_infected' => 'files', 'import_finished' => 'import', 'import_failed' => 'import', 'export_ready' => 'import', 'export_failed' => 'import',
     ];
 
@@ -39,6 +41,8 @@ final class NotificationSettings
                 'approvals' => $on(true), 'reminders' => $on(false),
                 // M6.3 N6: status updates of the projects I follow, and the weekly reminder to post one.
                 'status' => $on(true),
+                // M6.6 E1: new posts in the projects I follow and replies in my threads.
+                'messages' => $on(true),
             ],
             // M6.2 T8 (Figma 138:19620): automatic reminders on tasks assigned to me, at 09:00 my time. Off unless chosen.
             'reminders' => ['day_before' => false, 'on_due' => false],

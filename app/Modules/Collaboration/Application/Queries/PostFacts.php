@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Collaboration\Application\Queries;
+
+use Illuminate\Database\ConnectionInterface;
+
+/**
+ * M6.6 E1: what a notification about a post needs (call inside the workspace's scope) — its
+ * project, author, words (the reply's, when one is named) and who took part in its thread.
+ */
+final class PostFacts
+{
+    public function __construct(private readonly ConnectionInterface $db) {}
+
+    /** @return array{project_id: string, author_sub: string, text: string, participants: list<string>}|null null: gone */
+    public function of(string $postId, ?string $replyId = null): ?array
+    {
+        $post = $this->db->table('project_posts')->where('id', $postId)->whereNull('deleted_at')->first(['project_id', 'author_sub', 'body_text']);
+        if ($post === null) {
+            return null;
+        }
+        $text = (string) $post->body_text;
+        if ($replyId !== null) {
+            $reply = $this->db->table('comments')->where('id', $replyId)->where('post_id', $postId)->whereNull('deleted_at')->value('body_text');
+            if (! is_string($reply)) {
+                return null;
+            }
+            $text = $reply;
+        }
+        $participants = $this->db->table('comments')->where('post_id', $postId)->whereNull('deleted_at')->distinct()->pluck('author_sub')
+            ->map(fn ($s): string => (string) $s)->values()->all();
+
+        return ['project_id' => (string) $post->project_id, 'author_sub' => (string) $post->author_sub, 'text' => $text, 'participants' => $participants];
+    }
+}

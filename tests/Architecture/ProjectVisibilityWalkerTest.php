@@ -41,3 +41,35 @@ it('answers 404 on every route for a private project, its section and its task t
         }
     }
 });
+
+/*
+ * M6.6 E1, E2: a private project's posts, replies, pages and versions — every route with one of
+ * those ids answers 404 to a member and a guest who were not added (rule 2).
+ */
+it('answers 404 on every post, reply, doc and version route of a private project to an outsider', function () {
+    $t = Api::team();
+    $ws = $t['ws'];
+    $this->actingAs(Api::user($t['member2']));
+    $project = $this->postJson(Api::url($ws, 'projects'), ['name' => 'Secret', 'visibility' => 'private'], Api::key())->json('data');
+    $words = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Inside']]]]];
+    $ids = ['post' => $this->postJson(Api::url($ws, "projects/{$project['id']}/posts"), ['body' => $words], Api::key())->assertCreated()->json('data.id')];
+    $ids['reply'] = $this->postJson(Api::url($ws, "posts/{$ids['post']}/replies"), ['body' => $words], Api::key())->assertCreated()->json('data.id');
+    $ids['doc'] = $this->postJson(Api::url($ws, "projects/{$project['id']}/docs"), ['title' => 'Plan'], Api::key())->assertCreated()->json('data.id');
+    $ids['version'] = $this->getJson(Api::url($ws, "docs/{$ids['doc']}/versions"))->json('data.0.id');
+
+    $routes = collect(Route::getRoutes()->getRoutes())
+        ->filter(fn ($route) => str_starts_with($route->uri(), 'api/v1/w/{slug}') && preg_match('/\{(post|reply|doc|version)\}/', $route->uri()) === 1);
+    expect($routes->count())->toBeGreaterThanOrEqual(16);
+
+    $body = ['body' => $words, 'title' => 'x', 'parent_id' => null, 'position' => 0, 'emoji' => '👍'];
+    foreach (['member', 'guest'] as $outsider) {
+        $this->actingAs(Api::user($t[$outsider]));
+        foreach ($routes as $route) {
+            $uri = preg_replace_callback('/\{(\w+)\}/', fn ($m) => $m[1] === 'slug' ? $ws['slug'] : $ids[$m[1]], $route->uri());
+            foreach (array_diff($route->methods(), ['HEAD']) as $method) {
+                $this->json($method, '/'.$uri, $body, ['If-Match' => '"1"', 'Idempotency-Key' => (string) Str::uuid()])
+                    ->assertStatus(404, "{$method} /{$uri} as {$outsider}");
+            }
+        }
+    }
+});

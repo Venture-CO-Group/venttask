@@ -29,6 +29,11 @@ final class MeilisearchIndex implements SearchIndex
             'filterableAttributes' => ['workspace_id', 'open', 'readers', 'archived'],
             'displayedAttributes' => ['id', 'workspace_id', 'title', 'color', 'tasks'],
         ],
+        SearchIndex::DOCS => [
+            'searchableAttributes' => ['title', 'text', 'folded'],
+            'filterableAttributes' => ['workspace_id', 'open', 'readers', 'archived'],
+            'displayedAttributes' => ['id', 'kind', 'ref_id', 'workspace_id', 'project_id', 'project_name', 'title'],
+        ],
     ];
 
     /** @var list<int> the engine's tasks this process queued (waitForAll, e.g. in tests) */
@@ -67,19 +72,22 @@ final class MeilisearchIndex implements SearchIndex
     public function search(string $sub, array $roles, string $query, int $limit): array
     {
         if ($roles === []) {
-            return ['tasks' => [], 'projects' => []];
+            return ['tasks' => [], 'projects' => [], 'docs' => []];
         }
         [$keyUid, $key] = $this->searchKey();
         $token = $this->admin->generateTenantToken($keyUid, [
             $this->uid(SearchIndex::TASKS) => ['filter' => SearchFilter::tasks($sub, $roles)],
             $this->uid(SearchIndex::PROJECTS) => ['filter' => SearchFilter::projects($sub, $roles)],
+            // A doc or post is found exactly like its project (rule 2).
+            $this->uid(SearchIndex::DOCS) => ['filter' => SearchFilter::projects($sub, $roles)],
         ], ['apiKey' => $key, 'expiresAt' => new \DateTimeImmutable('+1 minute')]);
         $results = (new Client($this->host, $token))->multiSearch([
             (new SearchQuery)->setIndexUid($this->uid(SearchIndex::TASKS))->setQuery($query)->setFilter(['archived = false'])->setLimit($limit),
             (new SearchQuery)->setIndexUid($this->uid(SearchIndex::PROJECTS))->setQuery($query)->setFilter(['archived = false'])->setLimit($limit),
+            (new SearchQuery)->setIndexUid($this->uid(SearchIndex::DOCS))->setQuery($query)->setFilter(['archived = false'])->setLimit($limit),
         ]);
 
-        return ['tasks' => $results['results'][0]['hits'] ?? [], 'projects' => $results['results'][1]['hits'] ?? []];
+        return ['tasks' => $results['results'][0]['hits'] ?? [], 'projects' => $results['results'][1]['hits'] ?? [], 'docs' => $results['results'][2]['hits'] ?? []];
     }
 
     /** Waits until everything this process queued is applied (tests, re-indexing). */

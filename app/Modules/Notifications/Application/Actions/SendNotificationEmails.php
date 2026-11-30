@@ -12,6 +12,7 @@ use App\Modules\Localization\Application\Queries\Messages;
 use App\Modules\Notifications\Application\Queries\NotificationSettings;
 use App\Modules\Notifications\Domain\Contracts\Mailer;
 use App\Modules\Notifications\Domain\MailRejected;
+use App\Modules\Notifications\Domain\ProjectLine;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Tasks\Application\Queries\TaskAccess;
 use App\Modules\Tenancy\Application\Queries\AsMember;
@@ -120,7 +121,7 @@ final class SendNotificationEmails
             'cta_label' => $this->messages->format($locale, 'mail.open'),
             'cta_url' => match (true) {
                 $row->task_id !== null => "{$base}/w/{$slug}?task={$row->task_id}",
-                self::projectOf($row) !== null => "{$base}/w/{$slug}/p/".self::projectOf($row).'?status=1',
+                self::projectOf($row) !== null => $base.ProjectLine::path((string) $row->kind, $slug, (string) self::projectOf($row), $data),
                 str_starts_with((string) $row->kind, 'export_') => "{$base}/w/{$slug}/settings/import-export",
                 default => "{$base}/w/{$slug}/inbox",
             },
@@ -138,10 +139,10 @@ final class SendNotificationEmails
             && ($projectId === null || $this->projects->roleFor($ctx, $projectId) !== null)) === true;
     }
 
-    /** M6.3 N6: the project a status line is about. */
+    /** M6.3 N6, M6.6 E1: the project a status or message line is about. */
     private static function projectOf(object $row): ?string
     {
-        if (! str_starts_with((string) $row->kind, 'status_')) {
+        if (! ProjectLine::is((string) $row->kind)) {
             return null;
         }
         $id = (json_decode((string) $row->data, true) ?: [])['project_id'] ?? null;

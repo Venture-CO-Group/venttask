@@ -17,6 +17,6 @@ final class NullSearchIndex implements SearchIndex
 
     public function search(string $sub, array $roles, string $query, int $limit): array
     {
-        return ['tasks' => [], 'projects' => []];
+        return ['tasks' => [], 'projects' => [], 'docs' => []];
     }
 }

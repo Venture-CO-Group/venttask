@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Tasks\Application\Queries;
 
+use App\Modules\Accounts\Application\Queries\ProfileNames;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Projects\Application\Queries\ProjectNames;
 use App\Modules\Tasks\Domain\Models\Task;
@@ -22,6 +23,7 @@ final class TaskCards
         private readonly ConnectionInterface $db,
         private readonly ProjectAccess $access,
         private readonly ProjectNames $names,
+        private readonly ProfileNames $people,
     ) {}
 
     /**
@@ -52,7 +54,10 @@ final class TaskCards
             array_values(array_unique(array_filter(array_map(fn (object $p): ?string => $p->section_id === null ? null : (string) $p->section_id, array_filter($first))))),
         );
 
-        return array_map(function (string $id) use ($tasks, $first, $names): array {
+        // M6.6 E2: an embedded task card also shows the assignee and the due date.
+        $assignees = $this->people->of($tasks->pluck('assignee_sub')->filter(fn ($s): bool => is_string($s) && $s !== '')->map(fn ($s): string => (string) $s)->unique()->values()->all());
+
+        return array_map(function (string $id) use ($tasks, $first, $names, $assignees): array {
             $task = $tasks->get($id);
             if (! $task instanceof Task) {
                 return ['id' => $id, 'restricted' => true];
@@ -69,6 +74,8 @@ final class TaskCards
                 'project_id' => $place === null ? null : (string) $place->project_id,
                 'project_name' => $place === null ? null : ($names['projects'][(string) $place->project_id]['name'] ?? null),
                 'section_name' => $place === null || $place->section_id === null ? null : ($names['sections'][(string) $place->section_id] ?? null),
+                'assignee' => is_string($task->assignee_sub) && $task->assignee_sub !== '' ? ['sub' => $task->assignee_sub, 'name' => $assignees[$task->assignee_sub] ?? ''] : null,
+                'due_on' => $task->due_on?->format('Y-m-d'),
             ];
         }, $ids);
     }

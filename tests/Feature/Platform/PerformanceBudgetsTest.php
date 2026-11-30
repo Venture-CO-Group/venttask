@@ -96,7 +96,7 @@ it('answers a search in p95 ≤ 100 ms', function () {
         expect(p95Of(fn () => $this->getJson($url)->assertOk()))->toBeLessThanOrEqual(100.0);
     } finally {
         $client = new Client((string) config('scout.meilisearch.host'), (string) config('scout.meilisearch.key'));
-        foreach ([SearchIndex::TASKS, SearchIndex::PROJECTS] as $index) {
+        foreach ([SearchIndex::TASKS, SearchIndex::PROJECTS, SearchIndex::DOCS] as $index) {
             $client->deleteIndex($prefix.$index);
         }
     }

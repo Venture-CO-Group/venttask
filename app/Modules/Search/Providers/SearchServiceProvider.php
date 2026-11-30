@@ -6,6 +6,8 @@ namespace App\Modules\Search\Providers;
 
 use App\Modules\Accounts\Domain\Events\AccountErased;
 use App\Modules\Collaboration\Domain\Events\CommentChanged;
+use App\Modules\Collaboration\Domain\Events\ProjectDocChanged;
+use App\Modules\Collaboration\Domain\Events\ProjectPostChanged;
 use App\Modules\Projects\Domain\Events\ProjectChanged;
 use App\Modules\Search\Application\Actions\ForgetErasedRecents;
 use App\Modules\Search\Application\Actions\IndexOnChange;
@@ -53,5 +55,7 @@ class SearchServiceProvider extends ServiceProvider
         Event::listen(AccountErased::class, [ForgetErasedRecents::class, 'handle']);
         Event::listen(ProjectChanged::class, [IndexOnChange::class, 'handle']);
         Event::listen(CommentChanged::class, [IndexOnChange::class, 'handle']);
+        Event::listen(ProjectDocChanged::class, [IndexOnChange::class, 'handle']);
+        Event::listen(ProjectPostChanged::class, [IndexOnChange::class, 'handle']);
     }
 }

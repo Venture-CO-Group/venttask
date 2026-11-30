@@ -15,6 +15,9 @@ interface SearchIndex
 
     public const PROJECTS = 'projects';
 
+    /** M6.6: project docs and posts (one index; private with their project). */
+    public const DOCS = 'docs';
+
     /** Creates the indexes and their settings (idempotent). */
     public function configure(): void;
 
@@ -26,7 +29,7 @@ interface SearchIndex
 
     /**
      * @param  array<string, string>  $roles  workspace id => my role there (computed by the server)
-     * @return array{tasks: list<array<string, mixed>>, projects: list<array<string, mixed>>}
+     * @return array{tasks: list<array<string, mixed>>, projects: list<array<string, mixed>>, docs: list<array<string, mixed>>}
      */
     public function search(string $sub, array $roles, string $query, int $limit): array;
 }

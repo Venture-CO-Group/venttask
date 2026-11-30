@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Modules\Accounts\Domain\Models\UserProfile;
 use App\Modules\Collaboration\Application\Actions\Comments;
+use App\Modules\Collaboration\Application\Actions\ProjectDocs;
+use App\Modules\Collaboration\Application\Actions\ProjectPosts;
 use App\Modules\Files\Application\Actions\Attachments;
 use App\Modules\Notifications\Application\Actions\InboxMarks;
 use App\Modules\Platform\Domain\Contracts\Undoable;
@@ -156,6 +158,12 @@ beforeEach(function () {
         // M6.5 T6: a workspace template and a personal one.
         app(SaveTemplate::class)->project(app(WorkspaceContext::class), $project->id, ['name' => 'Bravo template', 'scope' => 'workspace']);
         app(SaveTemplate::class)->task(app(WorkspaceContext::class), (string) $task, ['name' => 'Bravo task', 'scope' => 'personal']);
+        // M6.6 E1: a post with a reaction and a reply; E2: a page (its first version comes with it).
+        $words = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Probe']]]]];
+        $post = app(ProjectPosts::class)->post(app(WorkspaceContext::class), $project->id, $words);
+        app(ProjectPosts::class)->react(app(WorkspaceContext::class), $post, '👍', true);
+        app(ProjectPosts::class)->reply(app(WorkspaceContext::class), $post, $words);
+        app(ProjectDocs::class)->create(app(WorkspaceContext::class), $project->id, 'Probe page', null);
     });
 });
 

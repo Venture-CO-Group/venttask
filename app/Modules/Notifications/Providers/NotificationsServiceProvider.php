@@ -6,6 +6,7 @@ namespace App\Modules\Notifications\Providers;
 
 use App\Modules\Accounts\Domain\Events\AccountErased;
 use App\Modules\Collaboration\Domain\Events\CommentChanged;
+use App\Modules\Collaboration\Domain\Events\ProjectPostChanged;
 use App\Modules\Export\Domain\Events\ExportFinished;
 use App\Modules\Files\Domain\Events\FileChanged;
 use App\Modules\Import\Domain\Events\ImportProgressed;
@@ -14,6 +15,7 @@ use App\Modules\Notifications\Application\Actions\NotifyOnComment;
 use App\Modules\Notifications\Application\Actions\NotifyOnExport;
 use App\Modules\Notifications\Application\Actions\NotifyOnImport;
 use App\Modules\Notifications\Application\Actions\NotifyOnInfectedFile;
+use App\Modules\Notifications\Application\Actions\NotifyOnProjectPost;
 use App\Modules\Notifications\Application\Actions\NotifyOnStatusUpdate;
 use App\Modules\Notifications\Application\Actions\NotifyOnTaskChange;
 use App\Modules\Notifications\Application\Queries\NotificationData;
@@ -78,6 +80,7 @@ class NotificationsServiceProvider extends ServiceProvider
         Event::listen(ImportProgressed::class, [NotifyOnImport::class, 'handle']);
         Event::listen(ExportFinished::class, [NotifyOnExport::class, 'handle']);
         Event::listen(ProjectStatusPosted::class, [NotifyOnStatusUpdate::class, 'handle']);
+        Event::listen(ProjectPostChanged::class, [NotifyOnProjectPost::class, 'handle']); // M6.6 E1
     }
 
     /**

@@ -211,6 +211,22 @@ $projectMatrix = [
     'template.apply_task' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'template.save_task' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
     'template.save_project' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    // M6.6 E1: messages — commenters and up post, reply and react; the author edits their own; the author
+    // or the project admin deletes; the project admin pins. Everyone who sees the project reads.
+    'post.create' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    'post.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    'post.edit_own' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    'post.edit_other' => ['admin' => false, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    'post.delete_other' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    'post.pin' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    'post.react' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    'post.reply' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    // M6.6 E2: docs — editors and up create, save, move, delete and restore a version; everyone reads.
+    'doc.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    'doc.create' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'doc.edit' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'doc.delete' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'doc.restore' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
 ];
 
 foreach ($projectRoles as $projectRole) {
@@ -279,6 +295,31 @@ foreach ($projectRoles as $projectRole) {
                 })(),
                 'template.save_task' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/templates"), ['name' => 'T', 'scope' => 'personal'], Api::key()),
                 'template.save_project' => $this->postJson(Api::url($ws, "projects/{$project['id']}/templates"), ['name' => 'T', 'scope' => 'personal'], Api::key()),
+                'post.create' => $this->postJson(Api::url($ws, "projects/{$project['id']}/posts"), ['body' => rmWords()], Api::key()),
+                'post.read' => $this->getJson(Api::url($ws, "projects/{$project['id']}/posts")),
+                'post.edit_own' => (function () use ($ws, $project) {
+                    $post = $this->postJson(Api::url($ws, "projects/{$project['id']}/posts"), ['body' => rmWords()], Api::key());
+
+                    return $post->isSuccessful() ? $this->patchJson(Api::url($ws, 'posts/'.$post->json('data.id')), ['body' => rmWords('Edited')], Api::ifMatch(1)) : $post;
+                })(),
+                'post.edit_other' => $this->patchJson(Api::url($ws, 'posts/'.rmOthersPost($this, $t, $ws, $project['id'])), ['body' => rmWords('Edited')], Api::ifMatch(1)),
+                'post.delete_other' => $this->deleteJson(Api::url($ws, 'posts/'.rmOthersPost($this, $t, $ws, $project['id']))),
+                'post.pin' => $this->putJson(Api::url($ws, 'posts/'.rmOthersPost($this, $t, $ws, $project['id']).'/pin')),
+                'post.react' => $this->putJson(Api::url($ws, 'posts/'.rmOthersPost($this, $t, $ws, $project['id']).'/reactions'), ['emoji' => '👍']),
+                'post.reply' => $this->postJson(Api::url($ws, 'posts/'.rmOthersPost($this, $t, $ws, $project['id']).'/replies'), ['body' => rmWords()], Api::key()),
+                'doc.read' => $this->getJson(Api::url($ws, 'docs/'.rmOthersDoc($this, $t, $ws, $project['id']))),
+                'doc.create' => $this->postJson(Api::url($ws, "projects/{$project['id']}/docs"), ['title' => 'Page'], Api::key()),
+                'doc.edit' => $this->patchJson(Api::url($ws, 'docs/'.rmOthersDoc($this, $t, $ws, $project['id'])), ['body' => rmWords('Edited')], Api::ifMatch(1)),
+                'doc.delete' => $this->deleteJson(Api::url($ws, 'docs/'.rmOthersDoc($this, $t, $ws, $project['id']))),
+                'doc.restore' => (function () use ($ws, $t, $project) {
+                    $doc = rmOthersDoc($this, $t, $ws, $project['id']);
+                    $this->actingAs(Api::user($t['member2']));
+                    $this->patchJson(Api::url($ws, "docs/{$doc}"), ['body' => rmWords('Second')], Api::ifMatch(1))->assertOk();
+                    $first = collect($this->getJson(Api::url($ws, "docs/{$doc}/versions"))->json('data'))->firstWhere('version', 1)['id'];
+                    $this->actingAs(Api::user($t['member']));
+
+                    return $this->postJson(Api::url($ws, "docs/{$doc}/versions/{$first}/restore"), [], Api::ifMatch(2));
+                })(),
             };
 
             // Visible either way: a refusal is 403, never 404.
@@ -286,4 +327,30 @@ foreach ($projectRoles as $projectRole) {
                 ->and($response->isSuccessful())->toBe($expected[$projectRole]);
         });
     }
+}
+
+/** @return array<string, mixed> a one-paragraph Tiptap document */
+function rmWords(string $text = 'Hi'): array
+{
+    return ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $text]]]]];
+}
+
+/** M6.6: a post by the project's owner (member2); the caller acts as member again. */
+function rmOthersPost(object $test, array $t, array $ws, string $projectId): string
+{
+    $test->actingAs(Api::user($t['member2']));
+    $id = $test->postJson(Api::url($ws, "projects/{$projectId}/posts"), ['body' => rmWords()], Api::key())->assertCreated()->json('data.id');
+    $test->actingAs(Api::user($t['member']));
+
+    return $id;
+}
+
+/** M6.6: a page by the project's owner (member2); the caller acts as member again. */
+function rmOthersDoc(object $test, array $t, array $ws, string $projectId): string
+{
+    $test->actingAs(Api::user($t['member2']));
+    $id = $test->postJson(Api::url($ws, "projects/{$projectId}/docs"), ['title' => 'Owner page'], Api::key())->assertCreated()->json('data.id');
+    $test->actingAs(Api::user($t['member']));
+
+    return $id;
 }

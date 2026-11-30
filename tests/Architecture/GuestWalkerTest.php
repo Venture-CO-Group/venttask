@@ -84,10 +84,16 @@ it('answers 404 on every field, label, invitation, member and import route for a
 
     // M6.4 T5: a time entry (on its task: the walker fills both).
     $ids['entry'] = $this->postJson(Api::url($ws, "tasks/{$ids['task']}/time-entries"), ['minutes' => 5], Api::key())->assertCreated()->json('data.id');
+    // M6.6 E1, E2: a post, its reply, a page and one of its versions.
+    $words = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Inside']]]]];
+    $ids['post'] = $this->postJson(Api::url($ws, "projects/{$project['id']}/posts"), ['body' => $words], Api::key())->assertCreated()->json('data.id');
+    $ids['reply'] = $this->postJson(Api::url($ws, "posts/{$ids['post']}/replies"), ['body' => $words], Api::key())->assertCreated()->json('data.id');
+    $ids['doc'] = $this->postJson(Api::url($ws, "projects/{$project['id']}/docs"), ['title' => 'Page'], Api::key())->assertCreated()->json('data.id');
+    $ids['version'] = $this->getJson(Api::url($ws, "docs/{$ids['doc']}/versions"))->assertOk()->json('data.0.id');
 
     $routes = collect(Route::getRoutes()->getRoutes())
-        ->filter(fn ($route) => str_starts_with($route->uri(), 'api/v1/w/{slug}') && preg_match('/\{(field|label|invitation|sub|run|export|update|entry)\}/', $route->uri()) === 1);
-    expect($routes->count())->toBeGreaterThanOrEqual(13);
+        ->filter(fn ($route) => str_starts_with($route->uri(), 'api/v1/w/{slug}') && preg_match('/\{(field|label|invitation|sub|run|export|update|entry|post|reply|doc|version)\}/', $route->uri()) === 1);
+    expect($routes->count())->toBeGreaterThanOrEqual(30);
 
     $other = Api::team('Beta');
     $this->actingAs(Api::user($other['owner']));
