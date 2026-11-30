@@ -4,9 +4,11 @@
 
 Hatályos: [dátum a közzétételkor]
 
+Utolsó módosítás: 2026. november 30. (AI-asszisztens, nyilvános űrlapok, Google Drive, böngésző-értesítés, e-mailből feladat)
+
 Ez a tájékoztató elmondja, milyen személyes adatot kezelünk, amikor a ventTaskot (task.ventureco.app) használod, miért, meddig, kinek adjuk át, és mit tehetsz, ha kérdésed vagy kérésed van. Az (EU) 2016/679 rendelet (GDPR) 13. és 14. cikke szerinti tájékoztatás.
 
-Röviden: a belépést a Venture-fiók intézi, jelszót nem tárolunk. Az adatok az Európai Unióban vannak. Nincs mesterséges intelligencia, nincs hirdetés, nincs követő süti, és adatot nem adunk el.
+Röviden: a belépést a Venture-fiók intézi, jelszót nem tárolunk. Az adatok az Európai Unióban vannak. Mesterséges intelligenciát csak akkor használunk, ha egy munkaterület tulajdonosa vagy adminisztrátora bekapcsolja az AI-asszisztenst (alapból ki van kapcsolva). Nincs hirdetés, nincs követő süti, és adatot nem adunk el.
 
 ## 1. Ki kezeli az adataidat?
 
@@ -26,10 +28,36 @@ Röviden: a belépést a Venture-fiók intézi, jelszót nem tárolunk. Az adato
 - Meghívók: a meghívott személy e-mail-címe. Ezt nem tőled, hanem a meghívótól kapjuk.
 - Munkaterület tartalma (az Ügyfél megbízásából): feladatok, hozzászólások (formázott szöveg), fájlmellékletek, címkék, egyedi mezők értékei, a tevékenységi és ellenőrzési (audit) napló.
 - Értesítési beállítások és kiküldött értesítések.
+- Böngésző-értesítés (ha bekapcsolod): az eszközöd böngészője által adott feliratkozás (végpont és kulcsok), titkosítva. Az értesítés tartalom nélkül megy ki: a böngésző-szolgáltatón csak egy jelzés megy át, a szöveget az eszközöd közvetlenül tőlünk kéri le.
+- Google Drive (ha összekapcsolod): a Google-fiókod e-mail-címe és domainje, és egy titkosított hozzáférési token. Csak a „drive.file” engedélyt kérjük: a ventTask csak azokat a fájlokat látja, amelyeket te választasz ki. A fájlok tartalmát nem töltjük le; a feladathoz csak a fájl nevét, típusát és linkjét mentjük.
+- Naptár-feed és e-mailből feladat (ha bekapcsolod): a személyes feed-link és a személyes beérkező cím titkos tokenje. A beérkező címre küldött levél tárgyából, szövegéből és mellékleteiből feladat lesz; csak a Venture-fiókod ellenőrzött e-mail-címéről küldött levelet fogadjuk el.
 - Asana-import: a feltöltött Asana-exportfájlok, vagy egy Asana személyes hozzáférési token. A tokent titkosítva, csak az import futásának idejére tároljuk, és a futás végén (sikeres és sikertelen futás esetén is) töröljük; naplóba soha nem írjuk.
 - Technikai adatok: a biztonsághoz és a visszaélések megelőzéséhez szükséges kérésnaplók. A naplókban személyes adatot nem írunk ki szövegként, csak azonosítót.
 
 Automatizált döntéshozatalt és profilalkotást nem végzünk.
+
+### Az AI-asszisztens (Claude)
+
+- A munkaterület tulajdonosa vagy adminisztrátora a munkaterületen bekapcsolhatja a Claude AI-asszisztenst. Alapból ki van kapcsolva; amíg ki van kapcsolva, semmilyen adat nem megy az AI-szolgáltatóhoz.
+- Ha használod, a kérésed (prompt) és a munkaterület minimalizált adatai feldolgozásra az Anthropichoz kerülnek: a számodra látható projektek, szekciók és sablonok neve és azonosítója; a munkaterület tagjainak neve és azonosítója; a mai dátum, az időzónád és a nyelved; a promptban név szerint említett projektek számodra látható, nyitott feladatainak címe és mezői (szekció, felelős, kezdő- és határidő, prioritás).
+- Soha nem megy el: feladat leírása, hozzászólás, fájl, e-mail-cím, más munkaterület adata, és olyan feladat, amelyet nem látsz.
+- Az asszisztens csak javaslatot (tervet) ad. Semmi nem mentődik, amíg kifejezetten az „Alkalmaz” gombra nem kattintasz; a változás ekkor a te nevedben, a saját jogosultságaiddal történik, és rövid ideig visszavonható. Automatizált döntés nincs: minden változásról ember dönt.
+- A kérés és a terv tartalmát nem tároljuk. Kérésenként csak egy sort őrzünk: azonosítók (ki, melyik munkaterületen), időpont, modell, tokenszám, a használt eszközök neve, a változások száma, az állapot és a terv lenyomata (hash). A sorokat 13 hónap után töröljük; ha a Venture-fiókodat törlöd, a fiókazonosítód lekerül róluk. A naplókba tartalom nem kerül.
+- Ezeknek az adatoknak is az Ügyfél (a munkaterület üzemeltetője) az adatkezelője; mi adatfeldolgozóként, az Anthropic további adatfeldolgozóként jár el (6. és 7. pont, adatfeldolgozói megállapodás).
+
+### Nyilvános űrlapok beküldői
+
+Egy munkaterület nyilvános űrlapot tehet közzé, például kérések fogadására. Ha ilyen űrlapot töltesz ki, ez a rész szól neked, akkor is, ha nem vagy ventTask-felhasználó.
+
+- Adatkezelő: az a szervezet (az Ügyfél), amelyik az űrlapot közzétette. A ventTask az ő megbízásából, adatfeldolgozóként kezeli az adataidat. Kéréseddel (például hozzáférés vagy törlés) elsősorban hozzá fordulj; ha nekünk írsz, továbbítjuk neki.
+- Milyen adatot: a nevedet (ha az űrlap kéri), az e-mail-címedet, a válaszaidat, és a csatolt fájlokat, ha az űrlap engedi és csatolsz.
+- Cél: a kérésed rögzítése és intézése. A beküldésből feladat lesz az Ügyfél munkaterületén, ahol a munkaterület jogosult tagjai látják. A munkaterülethez hozzáférést nem kapsz.
+- Jogalap: az Ügyfél (az adatkezelő) határozza meg.
+- Megőrzés: a nevedet és az e-mail-címedet a beküldés után 12 hónappal töröljük; a feladat megmarad. Ha a feladatot véglegesen törlik, ezek az adatok is vele együtt törlődnek. A válaszaidat és a fájlokat a feladat részeként az Ügyfél őrzi, amíg törli őket, vagy amíg a munkaterület megszűnik (5. pont).
+- Fájlok: a csatolt fájlokat kártevőszűrésen futtatjuk, mielőtt bárki megnyithatná őket.
+- IP-cím: nem tároljuk. A tömeges beküldés ellen az IP-cím egyirányú lenyomatával (hash) számolunk, legfeljebb egy órán át.
+- Visszaigazoló e-mail: ha az Ügyfél bekapcsolja, a megadott e-mail-címre visszaigazolást küldünk a kérés címével és hivatkozási számával, a ventMail útján (a Venture CO Group Kft. saját szolgáltatása).
+- Sütik: az űrlap oldalán is a 9. pont érvényes.
 
 ## 4. Miért és milyen jogalapon?
 
@@ -47,6 +75,10 @@ Automatizált döntéshozatalt és profilalkotást nem végzünk.
 - Értesítések: 90 napig.
 - Importnaplók: 90 napig.
 - Asana-token: csak az import futásának idejére.
+- AI-asszisztens kérésnaplója (tartalom nélkül): 13 hónapig.
+- Nyilvános űrlap beküldőjének neve és e-mail-címe: 12 hónapig.
+- Böngésző-értesítés feliratkozása: kijelentkezésig (az adott eszközé), illetve amíg ki nem kapcsolod vagy a fiókodat nem törlöd.
+- Google Drive-kapcsolat: amíg le nem választod, vagy a fiókodat nem törlöd; leválasztáskor a hozzáférést a Google-nél is visszavonjuk.
 - Törölt munkaterület: 30 napig még exportálható, utána véglegesen töröljük, a tárolt fájlokkal együtt.
 - Napi adatbázis-mentések: 30 napig, módosítás és törlés ellen védett (object lock) tárolóban; a mentéseket csak helyreállításra használjuk.
 - Számviteli bizonylatok (fizetős csomagok esetén): a számviteli jogszabályok szerinti ideig. [ellenőrizendő a fizetős csomagok bevezetésekor.]
@@ -60,11 +92,17 @@ Személyes adatot nem adunk el, és hirdetési célra nem használunk. Hatóság
 - Wasabi Technologies LLC: fájlok és mentések tárolása az Európai Unióban. [ellenőrizendő: pontos régió.]
 - A Venture CO Group Kft. saját szolgáltatásai: ventSSO (belépés), ventMail (e-mailek kiküldése), ventSec (a feltöltött fájlok kártevőszűrése), ventCookie (süti-hozzájárulás). Ezeket ugyanaz a cég üzemelteti, így nem külön címzettek. A ventMail tárhelyszolgáltatója: OVH, az Európai Unióban. [ellenőrizendő]
 
+- Anthropic, PBC (Egyesült Államok): az AI-asszisztens kéréseinek feldolgozása (Claude), csak azokon a munkaterületeken, ahol az asszisztens be van kapcsolva. A kapott adatokat a vele kötött feltételek szerint nem használhatja modelljei tanítására. [ellenőrizendő: a tréning-tilalom szerződéses rögzítése, az Anthropic megőrzési ideje és a feldolgozás helye.]
+
 A keresőmotort (Meilisearch) és a valós idejű kiszolgálót (Laravel Reverb) a saját szervereinken üzemeltetjük; ezek nem külső szolgáltatók.
+
+Nem adatfeldolgozóink, de a te döntésed alapján kapcsolatba kerülnek a szolgáltatással: a Google (ha a Google-fiókodat összekapcsolod; a fiókodra a Google saját feltételei vonatkoznak, munkaterület-tartalmat nem küldünk neki), és a böngésződ értesítési szolgáltatója (például Google, Mozilla, Apple, Microsoft), amelyen csak tartalom nélküli jelzés megy át.
 
 ## 7. Adattovábbítás az EU-n kívülre
 
 Az adatokat az Európai Unióban tároljuk. A Vultr és a Wasabi egyesült államokbeli cég; ha az anyavállalat hozzáférése adattovábbításnak minősül, annak garanciája: EU-USA adatvédelmi keret és/vagy az Európai Bizottság általános szerződési feltételei (SCC). [ellenőrizendő]
+
+Az AI-asszisztens használatakor a 3. pontban leírt adatok az Anthropichoz, az Egyesült Államokba kerülhetnek. Ennek garanciája: az Európai Bizottság általános szerződési feltételei (SCC) és/vagy az EU-USA adatvédelmi keret. [ellenőrizendő: a mechanizmus és a feldolgozás helye.]
 
 ## 8. Hogyan védjük az adatokat?
 

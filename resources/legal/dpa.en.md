@@ -4,6 +4,8 @@
 
 Effective: [date of publication]
 
+Last amended: 30 November 2026 (AI assistant, public forms, Google Drive, browser notifications, task from e-mail)
+
 ## 1. The parties and the subject of the agreement
 
 This data processing agreement (the "Agreement") is an inseparable annex of the ventTask Terms of Service (the "Terms") and is a contract under Article 28(3) of Regulation (EU) 2016/679 (GDPR).
@@ -17,23 +19,38 @@ The Agreement does not cover data for which ventTask itself is the controller (u
 
 ## 2. Nature, purpose and duration of the processing
 
-- Subject and purpose: ventTask processes the workspace content on the Customer's behalf in order to provide the task and project management service: managing projects and tasks, comments, file attachments, notifications, search, Asana import and export.
-- Nature: storage, organisation, retrieval, building a search index, display, sending notifications, import, export, erasure.
+- Subject and purpose: ventTask processes the workspace content on the Customer's behalf in order to provide the task and project management service: managing projects and tasks, comments, file attachments, notifications, search, Asana import and export, public forms, task from e-mail, Google Drive links, browser notifications and, if the Customer turns it on, the AI assistant.
+- Nature: storage, organisation, retrieval, building a search index, display, sending notifications, import, export, erasure; with the AI assistant turned on, sending the request and minimised data to the AI provider (section 3).
 - Duration: for the term of the contract under the Terms, and after its termination for the period set out in section 10.
 
 ## 3. Data subjects and categories of data
 
-- Data subjects: members and guests of the Customer's workspace, invited persons, and persons the workspace content is about.
-- Data: name, e-mail address, initials derived from names; workspace memberships and roles; tasks, comments (rich text), file attachments, labels, custom field values; the activity and audit log; notification settings and notifications; invitation e-mail addresses; for an Asana import, the uploaded export files or the Asana personal access token (see below).
+- Data subjects: members and guests of the Customer's workspace, invited persons, people who submit public forms, and persons the workspace content is about.
+- Data: name, e-mail address, initials derived from names; workspace memberships and roles; tasks, comments (rich text), file attachments, labels, custom field values; the activity and audit log; notification settings and notifications; invitation e-mail addresses; for an Asana import, the uploaded export files or the Asana personal access token (see below); the name, e-mail address, answers and attached files of public form submitters; for tasks made from e-mail, the message's subject, text and attachments; Google Drive link data (name, type, link); metadata of AI assistant requests (see below).
 - Special categories of data: the service is not designed for processing special categories of data. If the Customer uploads such data, the Customer is responsible for the legal basis and the necessary measures.
 - Asana token: we store the token encrypted, only for the duration of the import run, and delete it at the end of the run (whether it succeeds or fails); it is never written to a log.
+
+### Public forms
+
+- The submitter's name and e-mail address are kept with the submission record for 12 months after submission, then deleted (the task stays); they are deleted earlier if the task is permanently deleted.
+- Attached files are scanned for malware before anyone can open them.
+- The submitter's IP address is not stored; against abuse we count with a one-way fingerprint (hash) of the IP address, for at most one hour.
+- The submitter gets no access to the workspace. If the Customer turns it on, the submitter receives a confirmation e-mail through ventMail.
+
+### AI assistant
+
+- It works only if the Customer (an owner or admin) has turned it on for the workspace; it is off by default. Turning it on is the Customer's instruction (section 4).
+- Sent to Anthropic: the user's request (prompt); the names and identifiers of the projects, sections and templates the user can see; the names and identifiers of the workspace members; today's date, the user's time zone and language; and, for projects the prompt names, the titles and fields (section, assignee, start and due date, priority) of the open tasks the user can see.
+- Never sent: task descriptions, comments, files, e-mail addresses, data of other workspaces, or tasks the user cannot see.
+- The model only returns a plan. Nothing is saved until the user explicitly clicks "Apply"; the changes are then made under the user's permissions, with the usual checks and audit logging, and can be undone for a short time.
+- What we store: not the content of the request or the plan. For each request we keep one row: identifiers, time, model, token counts, the names of the tools used, the number of changes, the status and a fingerprint (hash) of the plan. These rows are deleted after 13 months; when the user's Venture account is deleted, the account identifier is removed from them.
 
 ## 4. The Customer's instructions and responsibilities
 
 - ventTask processes the data only on the Customer's documented instructions. Instructions are the Terms, this Agreement, and the settings and actions performed by the Customer (and its users) in the ventTask interface (for example inviting a member, starting an import, an export or a deletion).
 - If in our opinion an instruction infringes the GDPR or other data protection law, we inform you immediately.
 - If Union or Member State law requires ventTask to process data other than as instructed, we inform you before processing, unless that law prohibits this on important grounds of public interest.
-- We do not use the data for our own purposes: we do not process it with artificial intelligence, do not use it for advertising and do not sell it.
+- We do not use the data for our own purposes: we do not use it for advertising, do not sell it, and do not use it to train artificial intelligence; we require the same of the AI provider. Data is processed with artificial intelligence only by the AI assistant, and only if the Customer has turned it on (section 3).
 - The Customer is responsible for the processing having a legal basis and for informing the data subjects (for example invited persons).
 
 ## 5. Confidentiality
@@ -64,7 +81,11 @@ The Customer gives ventTask general authorisation to engage the sub-processors b
 - The Constant Company, LLC (Vultr; United States): servers and database, in the European Union. [to be verified: exact region.] Transfer safeguard: EU–US Data Privacy Framework and/or standard contractual clauses (SCC). [to be verified]
 - Wasabi Technologies LLC (United States): file and backup storage in the European Union. [to be verified: exact region.] Transfer safeguard: EU–US Data Privacy Framework and/or standard contractual clauses (SCC). [to be verified]
 
+- Anthropic, PBC (United States): processing AI assistant requests (Claude model), only in workspaces where the Customer has turned the assistant on. Under the terms agreed with it, it may not use the data to train its models. Processing location: United States. [to be verified: exact processing location, availability of EU processing, Anthropic's retention period, contractual training exclusion.] Transfer safeguard: standard contractual clauses (SCC) and/or the EU–US Data Privacy Framework. [to be verified]
+
 ventTask runs the search engine (Meilisearch) and the real-time server (Laravel Reverb) on its own servers; they are not sub-processors.
+
+Not sub-processors: Google, to which a user connects their own Google account by their own choice (with the "drive.file" permission only; we never download file contents and send it no workspace content), and browsers' push services (for example Google, Mozilla, Apple, Microsoft), through which only a signal without content passes. Inbound e-mails are received by ventMail.
 
 Venture CO Group Kft.'s own services (ventSSO – sign-in, ventMail – e-mail sending, ventSec – malware scanning, ventCookie – cookie consent) are not sub-processors: they are operated by the same legal entity. ventMail's hosting provider is OVH, in the European Union. [to be verified]
 
@@ -84,6 +105,7 @@ Data is stored in the European Union. Data may go to a third country only in the
 ## 10. Deletion and return of data
 
 - You can export the workspace data at any time during the contract.
+- Public form submitters' names and e-mail addresses are deleted 12 months after submission, and the AI assistant request log after 13 months (section 3).
 - After the workspace is deleted (the contract ends) you can still export the data for 30 days. After that we permanently delete the data, together with the stored files, unless Union or Member State law requires further storage.
 - Data is removed from the daily backups when their 30-day retention period ends; until then backups are used only for restoration.
 - On request we confirm the deletion in writing.

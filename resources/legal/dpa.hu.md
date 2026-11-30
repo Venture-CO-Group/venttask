@@ -4,6 +4,8 @@
 
 Hatályos: [dátum a közzétételkor]
 
+Utolsó módosítás: 2026. november 30. (AI-asszisztens, nyilvános űrlapok, Google Drive, böngésző-értesítés, e-mailből feladat)
+
 ## 1. A felek és a megállapodás tárgya
 
 Ez az adatfeldolgozói megállapodás (a továbbiakban: Megállapodás) a ventTask Általános Szerződési Feltételeinek (ÁSZF) elválaszthatatlan melléklete, és az (EU) 2016/679 rendelet (GDPR) 28. cikkének (3) bekezdése szerinti szerződés.
@@ -17,23 +19,38 @@ Nem tartoznak a Megállapodás alá azok az adatok, amelyeknek a ventTask maga a
 
 ## 2. Az adatkezelés jellege, célja és időtartama
 
-- Tárgy és cél: a ventTask az Ügyfél megbízásából, a feladat- és projektkezelő szolgáltatás nyújtásához kezeli a munkaterület tartalmát: projektek és feladatok kezelése, hozzászólások, fájlmellékletek, értesítések, keresés, Asana-import és export.
-- Jelleg: tárolás, rendszerezés, lekérdezés, keresési index készítése, megjelenítés, értesítések kiküldése, import, export, törlés.
+- Tárgy és cél: a ventTask az Ügyfél megbízásából, a feladat- és projektkezelő szolgáltatás nyújtásához kezeli a munkaterület tartalmát: projektek és feladatok kezelése, hozzászólások, fájlmellékletek, értesítések, keresés, Asana-import és export, nyilvános űrlapok, feladat e-mailből, Google Drive-linkek, böngésző-értesítések, és ha az Ügyfél bekapcsolja, az AI-asszisztens.
+- Jelleg: tárolás, rendszerezés, lekérdezés, keresési index készítése, megjelenítés, értesítések kiküldése, import, export, törlés; bekapcsolt AI-asszisztensnél a kérés és a minimalizált adatok továbbítása az AI-szolgáltatónak (3. pont).
 - Időtartam: az ÁSZF szerinti szerződés hatálya alatt, és a megszűnése után a 10. pontban írt ideig.
 
 ## 3. Az érintettek és az adatok köre
 
-- Érintettek: az Ügyfél munkaterületének tagjai és vendégei, a meghívott személyek, valamint azok a személyek, akikről a munkaterület tartalma szól.
-- Adatok: név, e-mail-cím, a nevekből képzett monogram; a munkaterületi tagságok és szerepkörök; feladatok, hozzászólások (formázott szöveg), fájlmellékletek, címkék, egyedi mezők értékei; a tevékenységi és ellenőrzési (audit) napló; értesítési beállítások és értesítések; a meghívók e-mail-címei; Asana-importnál a feltöltött exportfájlok, illetve az Asana személyes hozzáférési token (lásd alább).
+- Érintettek: az Ügyfél munkaterületének tagjai és vendégei, a meghívott személyek, a nyilvános űrlapok beküldői, valamint azok a személyek, akikről a munkaterület tartalma szól.
+- Adatok: név, e-mail-cím, a nevekből képzett monogram; a munkaterületi tagságok és szerepkörök; feladatok, hozzászólások (formázott szöveg), fájlmellékletek, címkék, egyedi mezők értékei; a tevékenységi és ellenőrzési (audit) napló; értesítési beállítások és értesítések; a meghívók e-mail-címei; Asana-importnál a feltöltött exportfájlok, illetve az Asana személyes hozzáférési token (lásd alább); a nyilvános űrlapok beküldőinek neve, e-mail-címe, válaszai és csatolt fájljai; az e-mailből készült feladatoknál a levél tárgya, szövege és mellékletei; a Google Drive-linkek adatai (név, típus, link); az AI-asszisztens kéréseinek metaadatai (lásd alább).
 - Különleges adat: a szolgáltatás nem különleges adatok kezelésére készült. Ha az Ügyfél ilyet tölt fel, a jogalapért és a szükséges intézkedésekért ő felel.
 - Asana-token: a tokent titkosítva, csak az import futásának idejére tároljuk, és a futás végén (sikeres és sikertelen futás esetén is) töröljük; naplóba soha nem írjuk.
+
+### Nyilvános űrlapok
+
+- A beküldő nevét és e-mail-címét a beküldés adatai között, a beküldés után 12 hónapig őrizzük, utána töröljük (a feladat megmarad); a feladat végleges törlésével korábban is törlődnek.
+- A csatolt fájlokat kártevőszűrésen futtatjuk, mielőtt bárki megnyithatná őket.
+- A beküldő IP-címét nem tároljuk; a visszaélések ellen legfeljebb egy órán át az IP-cím egyirányú lenyomatával (hash) számolunk.
+- A beküldő a munkaterülethez nem kap hozzáférést. Ha az Ügyfél bekapcsolja, a beküldő visszaigazoló e-mailt kap a ventMail útján.
+
+### AI-asszisztens
+
+- Csak akkor működik, ha az Ügyfél (tulajdonos vagy adminisztrátor) a munkaterületen bekapcsolta; alapból ki van kapcsolva. A bekapcsolás az Ügyfél utasítása (4. pont).
+- Ami az Anthropichoz kerül: a felhasználó kérése (prompt); a felhasználó által látható projektek, szekciók és sablonok neve és azonosítója; a munkaterület tagjainak neve és azonosítója; a mai dátum, a felhasználó időzónája és nyelve; a promptban név szerint említett projektek felhasználó által látható, nyitott feladatainak címe és mezői (szekció, felelős, kezdő- és határidő, prioritás).
+- Ami soha nem kerül oda: feladat leírása, hozzászólás, fájl, e-mail-cím, más munkaterület adata, és olyan feladat, amelyet a felhasználó nem lát.
+- A modell csak tervet ad. Semmi nem mentődik, amíg a felhasználó kifejezetten az „Alkalmaz” gombra nem kattint; ekkor a változás a felhasználó jogosultságai szerint, a szokásos ellenőrzésekkel és naplózással történik, és rövid ideig visszavonható.
+- Amit tárolunk: a kérés és a terv tartalmát nem. Kérésenként egy sort őrzünk: azonosítók, időpont, modell, tokenszám, a használt eszközök neve, a változások száma, az állapot és a terv lenyomata (hash). A sorokat 13 hónap után töröljük; a felhasználó Venture-fiókjának törlésekor a fiókazonosító lekerül róluk.
 
 ## 4. Az Ügyfél utasításai és felelőssége
 
 - A ventTask az adatokat kizárólag az Ügyfél dokumentált utasításai alapján kezeli. Utasításnak minősül az ÁSZF, ez a Megállapodás, és az Ügyfél (és felhasználói) által a ventTask felületén végzett beállítás és művelet (például egy tag meghívása, egy import indítása, egy export vagy törlés).
 - Ha egy utasítás véleményünk szerint sérti a GDPR-t vagy más adatvédelmi jogszabályt, erről haladéktalanul tájékoztatunk.
 - Ha uniós vagy tagállami jog a ventTaskot az utasítástól eltérő adatkezelésre kötelezi, erről az adatkezelés előtt tájékoztatunk, kivéve, ha a jog ezt fontos közérdekből tiltja.
-- Az adatokat saját célra nem használjuk: mesterséges intelligenciával nem dolgozzuk fel, hirdetésre nem használjuk, és nem adjuk el.
+- Az adatokat saját célra nem használjuk: hirdetésre nem használjuk, nem adjuk el, és mesterséges intelligencia tanítására sem használjuk; ezt az AI-szolgáltatótól is megköveteljük. Mesterséges intelligenciával csak az AI-asszisztens dolgozza fel őket, és csak ha az Ügyfél bekapcsolta (3. pont).
 - Az Ügyfél felel azért, hogy az adatkezelésnek legyen jogalapja, és hogy az érintetteket (például a meghívottakat) tájékoztassa.
 
 ## 5. Titoktartás
@@ -64,7 +81,11 @@ Az Ügyfél általános felhatalmazást ad arra, hogy a ventTask az alábbi tov�
 - The Constant Company, LLC (Vultr; Egyesült Államok): szerverek és adatbázis, az Európai Unióban. [ellenőrizendő: pontos régió.] Adattovábbítás: EU-USA adatvédelmi keret és/vagy általános szerződési feltételek (SCC). [ellenőrizendő]
 - Wasabi Technologies LLC (Egyesült Államok): fájlok és mentések tárolása az Európai Unióban. [ellenőrizendő: pontos régió.] Adattovábbítás: EU-USA adatvédelmi keret és/vagy általános szerződési feltételek (SCC). [ellenőrizendő]
 
+- Anthropic, PBC (Egyesült Államok): az AI-asszisztens kéréseinek feldolgozása (Claude modell), kizárólag azokon a munkaterületeken, ahol az Ügyfél az asszisztenst bekapcsolta. Az adatokat a vele kötött feltételek szerint nem használhatja modelljei tanítására. Feldolgozás helye: Egyesült Államok. [ellenőrizendő: a feldolgozás pontos helye, EU-s feldolgozás lehetősége, az Anthropic megőrzési ideje, a tréning-tilalom szerződéses rögzítése.] Adattovábbítás: általános szerződési feltételek (SCC) és/vagy EU-USA adatvédelmi keret. [ellenőrizendő]
+
 A keresőmotort (Meilisearch) és a valós idejű kiszolgálót (Laravel Reverb) a ventTask a saját szerverein üzemelteti; ezek nem további adatfeldolgozók.
+
+Nem további adatfeldolgozók: a Google, amelyhez a felhasználó a saját döntése alapján a saját Google-fiókját kapcsolja (csak „drive.file” engedéllyel; a fájlok tartalmát nem töltjük le, munkaterület-tartalmat nem küldünk neki), és a böngészők értesítési szolgáltatói (például Google, Mozilla, Apple, Microsoft), amelyeken csak tartalom nélküli jelzés megy át. A beérkező e-maileket a ventMail fogadja.
 
 A Venture CO Group Kft. saját szolgáltatásai (ventSSO – belépés, ventMail – e-mail-küldés, ventSec – kártevőszűrés, ventCookie – süti-hozzájárulás) nem további adatfeldolgozók: ugyanaz a jogi személy üzemelteti őket. A ventMail tárhelyszolgáltatója az OVH, az Európai Unióban. [ellenőrizendő]
 
@@ -84,6 +105,7 @@ Az adatokat az Európai Unióban tároljuk. Harmadik országba adat csak a 7. po
 ## 10. Az adatok törlése és visszaadása
 
 - A munkaterület adatait a szerződés ideje alatt bármikor exportálhatod.
+- A nyilvános űrlapok beküldőinek nevét és e-mail-címét a beküldés után 12 hónappal, az AI-asszisztens kérésnaplóját 13 hónap után töröljük (3. pont).
 - A munkaterület törlése (a szerződés megszűnése) után 30 napig még exportálhatod az adatokat. Ezt követően az adatokat véglegesen töröljük, a tárolt fájlokkal együtt, kivéve, ha uniós vagy tagállami jog a további tárolásukat írja elő.
 - A napi mentésekből az adatok a mentések 30 napos megőrzési idejének lejártával törlődnek; addig a mentéseket csak helyreállításra használjuk.
 - Kérésre írásban megerősítjük a törlést.

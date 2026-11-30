@@ -4,6 +4,8 @@
 
 Effective: [date of publication]
 
+Last amended: 30 November 2026 (AI assistant, public forms, Google Drive, browser notifications, task from e-mail)
+
 ## 1. The parties and the scope of this document
 
 These Terms of Service (the "Terms") govern the use of the ventTask task and project management service (task.ventureco.app).
@@ -28,9 +30,19 @@ ventTask is an online task and project management service. Its main features:
 - comments, file attachments, labels and custom fields;
 - notifications and search;
 - importing data from Asana, and exporting data;
+- public forms whose submissions become tasks;
+- integrations: calendar feed, task from e-mail, Google Drive links, browser notifications;
+- an AI assistant the Customer can turn on (see below);
 - the interface is available in five languages (English, Hungarian, German, Russian, Spanish).
 
-ventTask does not process your content with artificial intelligence, shows no advertising and does not sell data.
+ventTask processes your content with artificial intelligence only if the Customer turns on the AI assistant. ventTask shows no advertising and does not sell data.
+
+### The AI assistant
+
+- The Customer (through the workspace owner or an admin) can turn on the Claude AI assistant for the workspace. It is off by default and can be turned off at any time. A monthly request quota applies.
+- Based on a user's request (prompt), the assistant proposes a plan for creating or changing projects, sections and tasks. Nothing is saved until the user explicitly clicks "Apply"; the changes are then made in the user's name, under the user's permissions, can be undone for a short time, and are marked as AI-made in the task's activity.
+- A proposal may be wrong or incomplete. The user decides whether to apply it and should check the plan before applying it.
+- By turning it on, the Customer instructs that the request and minimised workspace data be processed by Anthropic, PBC as a sub-processor. Exactly what is sent and what is not, and what we store and for how long, is set out in the DPA and the Privacy Notice. Under the terms agreed with it, Anthropic may not use the data to train its models.
 
 ## 3. Registration and sign-in
 
@@ -74,6 +86,7 @@ You may not use ventTask:
 - For the term of the contract you grant ventTask a non-exclusive, royalty-free right to use the content solely to provide the service (storage, display, search, notifications, export).
 - The Customer is responsible for holding the necessary rights to the uploaded content and for that content not being unlawful.
 - Uploaded files are scanned for malware; downloads are always delivered as files (attachments).
+- Public forms: the Customer is the controller of the data submitted through a form. The public page refers to the Privacy Notice; the Customer is responsible for the form asking only for the data it needs, and for the processing having a legal basis.
 
 ## 8. Data processing
 

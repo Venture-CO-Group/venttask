@@ -4,6 +4,8 @@
 
 Hatályos: [dátum a közzétételkor]
 
+Utolsó módosítás: 2026. november 30. (AI-asszisztens, nyilvános űrlapok, Google Drive, böngésző-értesítés, e-mailből feladat)
+
 ## 1. A felek és a dokumentum hatálya
 
 Ez az Általános Szerződési Feltételek (a továbbiakban: ÁSZF) a ventTask feladat- és projektkezelő szolgáltatás (task.ventureco.app) használatára vonatkozik.
@@ -28,9 +30,19 @@ A ventTask online feladat- és projektkezelő szolgáltatás. Főbb funkciói:
 - hozzászólások, fájlmellékletek, címkék és egyedi mezők;
 - értesítések és keresés;
 - adatok importja az Asanából, és az adatok exportja;
+- nyilvános űrlapok, amelyek beküldéséből feladat lesz;
+- integrációk: naptár-feed, feladat e-mailből, Google Drive-linkek, böngésző-értesítések;
+- az Ügyfél által bekapcsolható AI-asszisztens (lásd alább);
 - a felület öt nyelven (angol, magyar, német, orosz, spanyol) érhető el.
 
-A ventTask mesterséges intelligenciával nem dolgozza fel a tartalmaidat, nem jelenít meg hirdetést, és az adatokat nem adja el.
+A ventTask a tartalmaidat mesterséges intelligenciával csak akkor dolgozza fel, ha az Ügyfél bekapcsolja az AI-asszisztenst. A ventTask nem jelenít meg hirdetést, és az adatokat nem adja el.
+
+### Az AI-asszisztens
+
+- Az Ügyfél (a munkaterület tulajdonosa vagy adminisztrátora útján) a munkaterületen bekapcsolhatja a Claude AI-asszisztenst. Alapból ki van kapcsolva, és bármikor kikapcsolható. Havi kérés-keret vonatkozik rá.
+- Az asszisztens a felhasználó kérése (promptja) alapján javaslatot (tervet) ad projektek, szekciók és feladatok létrehozására vagy módosítására. Semmi nem mentődik, amíg a felhasználó kifejezetten az „Alkalmaz” gombra nem kattint; a változás ekkor a felhasználó nevében, a jogosultságai szerint történik, rövid ideig visszavonható, és a feladat tevékenységében AI-eredetűként jelenik meg.
+- A javaslat hibás vagy hiányos lehet. Az alkalmazásról a felhasználó dönt; ellenőrizze a tervet, mielőtt alkalmazza.
+- A bekapcsolással az Ügyfél utasítást ad arra, hogy a kérést és a munkaterület minimalizált adatait az Anthropic, PBC további adatfeldolgozóként feldolgozza. Hogy pontosan mi megy el és mi nem, mit tárolunk és meddig, azt az Adatfeldolgozói megállapodás és az adatkezelési tájékoztató írja le. Az Anthropic az adatokat a vele kötött feltételek szerint nem használhatja modelljei tanítására.
 
 ## 3. Regisztráció és belépés
 
@@ -74,6 +86,7 @@ A ventTaskot nem használhatod:
 - A szerződés idejére nem kizárólagos, díjmentes felhasználási jogot adsz a ventTasknak a tartalomra, kizárólag a szolgáltatás nyújtásához (tároláshoz, megjelenítéshez, kereséshez, értesítésekhez, exporthoz).
 - Az Ügyfél felel azért, hogy a feltöltött tartalomhoz megvannak a szükséges jogai, és hogy az nem jogellenes.
 - A feltöltött fájlokat kártevőszűrésen futtatjuk; a letöltés mindig fájlként (mellékletként) történik.
+- Nyilvános űrlap: az űrlapon beküldött adatoknak az Ügyfél az adatkezelője. A nyilvános oldal az adatkezelési tájékoztatóra hivatkozik; az Ügyfél felel azért, hogy az űrlap csak a szükséges adatot kérje, és hogy az adatkezelésnek legyen jogalapja.
 
 ## 8. Adatkezelés
 
