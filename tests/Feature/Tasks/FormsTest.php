@@ -67,7 +67,10 @@ function fmToken(array $form): string
 /** @param  array<string, mixed>  $answers */
 function fmSubmit(object $test, string $token, array $answers, array $extra = []): TestResponse
 {
-    return $test->postJson("/f/{$token}", ['answers' => $answers, 'client_key' => $extra['client_key'] ?? bin2hex(random_bytes(12)), ...$extra]);
+    // As the page sends it: its sealed time stamp from a while ago (null in $extra leaves it out).
+    $body = ['answers' => $answers, 'client_key' => $extra['client_key'] ?? bin2hex(random_bytes(12)), 'started' => Crypt::encryptString((string) (time() - 30)), ...$extra];
+
+    return $test->postJson("/f/{$token}", array_filter($body, fn ($v): bool => $v !== null));
 }
 
 describe('managing forms — E3', function () {
@@ -243,6 +246,21 @@ describe('a response — E3', function () {
         // not too fast after a few seconds
         fmSubmit($this, fmToken($form), $answers, ['started' => Crypt::encryptString((string) (time() - 5))])->assertCreated();
         expect(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('tasks')->where('title', 'Spam')->count()))->toBe(1);
+    });
+
+    it('answers a response without a valid page time stamp as if accepted, and stores nothing (final M6 review, S3)', function () {
+        $form = fmCreate($this);
+        auth()->logout();
+        $answers = ['name' => 'A', 'email' => 'a@b.co', 'title' => 'No stamp'];
+        fmSubmit($this, fmToken($form), $answers, ['started' => null])->assertCreated()->assertJsonStructure(['data' => ['reference']]);
+        fmSubmit($this, fmToken($form), $answers, ['started' => 'forged'])->assertCreated();
+        fmSubmit($this, fmToken($form), $answers, ['started' => ['x']])->assertCreated();
+        expect(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('tasks')->where('title', 'No stamp')->count()))->toBe(0);
+
+        // A short grace after the deploy, for pages served before the stamp was required.
+        config(['venttask.forms.stamp_grace_until' => now()->addHour()->toIso8601String()]);
+        fmSubmit($this, fmToken($form), $answers, ['started' => null])->assertCreated();
+        expect(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('tasks')->where('title', 'No stamp')->count()))->toBe(1);
     });
 
     it('limits responses per address — tries with wrong tokens count too — and per form', function () {

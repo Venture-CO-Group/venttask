@@ -20,6 +20,7 @@ use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
@@ -314,7 +315,12 @@ final class SubmitForm
         try {
             $started = (int) Crypt::decryptString(is_string($input['started'] ?? null) ? $input['started'] : '');
         } catch (DecryptException) {
-            return false; // no stamp (an old page): the limits still apply
+            // No valid stamp: every page carries one, so a missing or forged stamp is a script's
+            // (final M6 review, S3) — except during a short grace after the deploy that made it
+            // required, for pages served before it (venttask.forms.stamp_grace_until).
+            $grace = config('venttask.forms.stamp_grace_until');
+
+            return ! (is_string($grace) && $grace !== '' && now()->lessThan(Carbon::parse($grace)));
         }
 
         return time() - $started < (int) config('venttask.forms.min_seconds');

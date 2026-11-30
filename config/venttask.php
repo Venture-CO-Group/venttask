@@ -333,6 +333,9 @@ return [
         ],
         // A response faster than this after the page was served is a bot's (answered as if accepted).
         'min_seconds' => 2,
+        // A response without a valid stamp is a bot's (answered as if accepted) — until this moment (ISO
+        // 8601; set it to the deploy time + 1 day once, for pages served before the stamp was required).
+        'stamp_grace_until' => env('VENTTASK_FORM_STAMP_GRACE_UNTIL'),
         // The submitter's name and e-mail are cleared from responses older than this (forms:prune;
         // 12 months, final M6 review / H58 — the privacy notice must say so).
         'retention_days' => 365,
