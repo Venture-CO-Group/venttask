@@ -14,6 +14,9 @@ final class PreferencesController
     public function update(UpdateUiPreferencesRequest $request, UpdateUiPreferences $update): JsonResponse
     {
         $changes = $request->validated();
+        if (isset($changes['pomodoro']) && is_array($changes['pomodoro'])) {
+            $changes['pomodoro'] = array_map('intval', $changes['pomodoro']);
+        }
         foreach (['toast_seconds' => 'int', 'reduce_motion' => 'bool'] as $key => $type) {
             if (array_key_exists($key, $changes) && $changes[$key] !== null) {
                 $changes[$key] = $type === 'int' ? (int) $changes[$key] : (bool) $changes[$key];

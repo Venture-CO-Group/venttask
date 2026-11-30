@@ -274,6 +274,8 @@ final class RunImport
             // M6.2: Asana milestones and approvals keep their type (and an approval its status); a re-run updates them.
             'type' => $task->type((bool) ($options['milestones'] ?? true)),
             'approval_status' => $task->approval ? ($task->approvalStatus ?? 'pending') : null,
+            // M6.4 T5: Asana's estimated time, when the source has one.
+            ...($task->estimateMinutes === null ? [] : ['estimate_minutes' => $task->estimateMinutes]),
         ]);
         $id = $written['id'];
         $ids[$task->externalId] = $id;
@@ -322,7 +324,34 @@ final class RunImport
         }
         $this->comments($context, $runId, $task, $id, $people, $result);
         $this->attachments($context, $runId, $task, $id, $result);
+        $this->timeEntries($context, $writer, $runId, $task, $id, $people, $result);
         $log[] = [$fileName, $task->externalId, $task->title, $existing === null ? 'created' : ($written['changed'] ? 'updated' : 'unchanged'), $id];
+    }
+
+    /**
+     * M6.4 T5: Asana's time tracking entries, each once (also on a re-import), under the person they
+     * map to; an entry of someone who maps to nobody here is not logged in anyone else's name.
+     *
+     * @param  array{assign: array<string, string|null>, pending: array<string, string>, invited: int, unmapped: int}  $people
+     * @param  array<string, mixed>  $result
+     */
+    private function timeEntries(WorkspaceContext $context, TaskImports $writer, string $runId, ImportedTask $task, string $taskId, array $people, array &$result): void
+    {
+        foreach ($task->timeEntries as $entry) {
+            if ($this->refOf('asana', 'time_entry', $entry->externalId, false) !== null) {
+                continue;
+            }
+            $sub = $entry->personKey === null ? null : ($people['assign'][$entry->personKey] ?? null);
+            if ($sub === null) {
+                $result['time_unattributed'] = ($result['time_unattributed'] ?? 0) + 1;
+
+                continue;
+            }
+            $id = $writer->logTime($context, $taskId, $sub, $entry->minutes, $entry->enteredOn);
+            $this->ref($context, $runId, 'asana', 'time_entry', $entry->externalId, $id);
+            $this->items($context, $runId, 'time_entry', [$id]);
+            $result['time_entries'] = ($result['time_entries'] ?? 0) + 1;
+        }
     }
 
     /**

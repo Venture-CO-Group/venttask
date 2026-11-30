@@ -124,11 +124,11 @@ it('recalculates after a task changes, though it is cached', function () {
     expect(dbGet($this, $this->project['id'])['kpi']['open'])->toBe(2);
 });
 
-it('keeps the time cards empty until time can be logged (M6.4), but sums the estimates there are', function () {
+it('reads the time cards from the time entries (M6.4 LoggedTime): nothing logged is zero, no estimate is none', function () {
     dbTask($this, ['title' => 'One']);
     $data = dbGet($this, $this->project['id']);
 
-    expect($data['kpi']['logged_minutes'])->toBeNull()
+    expect($data['kpi']['logged_minutes'])->toBe(0)
         ->and($data['kpi']['estimate_minutes'])->toBeNull()
-        ->and($data['time_by_assignee'])->toBeNull();
+        ->and($data['time_by_assignee'])->toBe([]);
 });

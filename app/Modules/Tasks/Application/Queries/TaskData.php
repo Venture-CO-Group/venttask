@@ -31,7 +31,7 @@ final class TaskData implements PersonalDataSource
     {
         $memberships = $this->workspaces->handle($sub);
         if ($memberships === []) {
-            return ['items' => [], 'my_day' => [], 'reminders' => []];
+            return ['items' => [], 'my_day' => [], 'reminders' => [], 'time_entries' => []];
         }
         $names = array_column($memberships, 'name', 'id');
         $clauses = [];
@@ -68,6 +68,11 @@ final class TaskData implements PersonalDataSource
             // M6.2 T8: the person's own reminders (the task by id: its title is in "items" when visible).
             'reminders' => array_map(fn (object $r): array => TaskReminderView::of($r),
                 $this->db->select('select id, task_id, remind_at, state, auto from task_reminders where sub = ? order by remind_at', [$sub])),
+            // M6.4 T5: the person's own time entries (the task by id, as above).
+            'time_entries' => array_map(fn (object $r): array => [
+                'id' => trim((string) $r->id), 'task_id' => trim((string) $r->task_id), 'source' => (string) $r->source, 'spent_on' => substr((string) $r->spent_on, 0, 10),
+                'started_at' => $r->started_at, 'ended_at' => $r->ended_at, 'minutes' => $r->minutes === null ? null : (int) $r->minutes, 'note' => $r->note,
+            ], $this->db->select('select id, task_id, source, spent_on, started_at, ended_at, minutes, note from time_entries where sub = ? order by spent_on, id', [$sub])),
         ];
     }
 }

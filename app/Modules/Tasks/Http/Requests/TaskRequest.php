@@ -43,6 +43,8 @@ final class TaskRequest extends FormRequest
                 'recurrence' => ['sometimes', 'nullable', 'string', 'max:120'],
                 // M6.2 T7: a clean image attachment of this task (checked by the action), or null.
                 'cover_file_id' => ['sometimes', 'nullable', 'string', self::ULID],
+                // M6.4 T5: the estimate in whole minutes (the panel parses "1h 30m"), null = none.
+                'estimate_minutes' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100000'],
             ]),
         ];
     }
@@ -51,6 +53,9 @@ final class TaskRequest extends FormRequest
     public function taskData(): array
     {
         $data = $this->validated();
+        if (isset($data['estimate_minutes'])) {
+            $data['estimate_minutes'] = (int) $data['estimate_minutes'];
+        }
         if (isset($data['due_at'])) {
             $data['due_at'] = Carbon::parse((string) $data['due_at'])->utc();
         }

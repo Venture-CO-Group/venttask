@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Accounts\Http\Controllers\FocusController;
 use App\Modules\Accounts\Http\Controllers\OutOfOfficeController;
 use App\Modules\Accounts\Http\Controllers\PersonalDataController;
 use App\Modules\Accounts\Http\Controllers\PersonalSettingsPageController;
@@ -35,6 +36,9 @@ Route::middleware('web')->group(function (): void {
         // The person who covers must share a workspace: checked in the personal scope (RLS).
         Route::put('/api/v1/me/out-of-office', [OutOfOfficeController::class, 'update'])->middleware('workspace.personal')->name('me.ooo.update');
         Route::delete('/api/v1/me/out-of-office', [OutOfOfficeController::class, 'destroy'])->name('me.ooo.destroy');
+        // M6.4 U7: my Pomodoro (focus mode) — its state survives a reload, and holds my e-mail while I focus.
+        Route::get('/api/v1/me/focus', [FocusController::class, 'show'])->name('me.focus.show');
+        Route::put('/api/v1/me/focus', [FocusController::class, 'update'])->name('me.focus.update');
     });
 });
 

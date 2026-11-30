@@ -11,7 +11,7 @@ use Illuminate\Validation\Rule;
 /** Appearance: ventTask's own settings. "light" only while the light theme is switched on (H43). */
 final class UpdateUiPreferencesRequest extends FormRequest
 {
-    /** @return array<string, list<mixed>> */
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         $themes = AccountSettings::lightThemeOn() ? AccountSettings::THEMES : array_values(array_diff(AccountSettings::THEMES, ['light']));
@@ -22,6 +22,10 @@ final class UpdateUiPreferencesRequest extends FormRequest
             'date_format' => ['sometimes', 'string', Rule::in(AccountSettings::DATE_FORMATS)],
             'toast_seconds' => ['sometimes', 'integer', Rule::in(AccountSettings::TOAST_SECONDS)],
             'reduce_motion' => ['sometimes', 'nullable', 'boolean'],
+            // M6.4 U7: the Pomodoro (all four together).
+            'pomodoro' => ['sometimes', 'array:focus,short,long,rounds'],
+            ...array_merge(...array_map(fn (string $key, array $range): array => ["pomodoro.{$key}" => ['required_with:pomodoro', 'integer', 'min:'.$range[0], 'max:'.$range[1]]],
+                array_keys(AccountSettings::POMODORO_RANGES), AccountSettings::POMODORO_RANGES)),
         ];
     }
 }

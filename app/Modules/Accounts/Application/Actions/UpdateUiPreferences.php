@@ -18,7 +18,7 @@ final class UpdateUiPreferences
     public function __construct(private readonly AccountSettings $settings) {}
 
     /**
-     * @param  array{theme?: string, density?: string, date_format?: string, toast_seconds?: int, reduce_motion?: bool|null}  $changes
+     * @param  array{theme?: string, density?: string, date_format?: string, toast_seconds?: int, reduce_motion?: bool|null, pomodoro?: array<string, int>}  $changes
      * @return array<string, mixed> AccountSettings::ui
      */
     public function handle(string $sub, array $changes): array

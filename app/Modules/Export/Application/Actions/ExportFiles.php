@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Export\Application\Actions;
 
+use App\Modules\Platform\Domain\SpreadsheetCell;
+
 /**
  * The two project formats (spec 11.6). The CSV has Asana's export columns, the JSON Asana's export
  * shape (`data`, `gid`, `memberships`, `custom_fields`…) — a file from here imports again (here or
@@ -105,16 +107,9 @@ final class ExportFiles
         return ($base !== '' ? mb_substr($base, 0, 80) : 'project').'.'.$extension;
     }
 
+    /** M5.6 S7: one rule for every CSV of the app (SpreadsheetCell). */
     private static function cell(mixed $value): string
     {
-        $value = (string) $value;
-
-        // A plain negative number stays a number; anything else a spreadsheet would evaluate becomes text
-        // (e.g. "-1+cmd|…" starts like a number but is a formula).
-        if (preg_match('/^-\d+([.,]\d+)?$/', $value) === 1) {
-            return $value;
-        }
-
-        return preg_match('/^[=+\-@\t\r]/', $value) === 1 ? "'".$value : $value;
+        return SpreadsheetCell::safe($value);
     }
 }

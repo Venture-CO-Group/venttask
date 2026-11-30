@@ -10,13 +10,14 @@ use App\Modules\Tasks\Http\Controllers\MyDayController;
 use App\Modules\Tasks\Http\Controllers\TaskController;
 use App\Modules\Tasks\Http\Controllers\TaskLevelController;
 use App\Modules\Tasks\Http\Controllers\TaskRefController;
+use App\Modules\Tasks\Http\Controllers\TimeController;
 use App\Modules\Tasks\Http\Controllers\TrashController;
 use App\Modules\Tasks\Http\Controllers\WorkloadController;
 use Illuminate\Support\Facades\Route;
 
 // /api/v1/w/{slug}: workspace-scoped (every route is walked by the 404 test, TenantIsolationTest).
 Route::prefix('/api/v1/w/{slug}')
-    ->where(['slug' => '[a-z0-9-]{1,64}', 'project' => '[0-9A-HJKMNP-TV-Z]{26}', 'task' => '[0-9A-HJKMNP-TV-Z]{26}', 'reminder' => '[0-9A-HJKMNP-TV-Z]{26}'])
+    ->where(['slug' => '[a-z0-9-]{1,64}', 'project' => '[0-9A-HJKMNP-TV-Z]{26}', 'task' => '[0-9A-HJKMNP-TV-Z]{26}', 'reminder' => '[0-9A-HJKMNP-TV-Z]{26}', 'entry' => '[0-9A-HJKMNP-TV-Z]{26}'])
     ->middleware(['web', 'auth', 'throttle:600,1,api', 'workspace.scoped'])
     ->group(function (): void {
         Route::get('/projects/{project}/tasks', BoardController::class)->name('projects.board');
@@ -55,6 +56,15 @@ Route::prefix('/api/v1/w/{slug}')
         Route::patch('/tasks/{task}/reminders/{reminder}', [TaskLevelController::class, 'updateReminder'])->name('tasks.reminders.update');
         Route::delete('/tasks/{task}/reminders/{reminder}', [TaskLevelController::class, 'deleteReminder'])->name('tasks.reminders.destroy');
 
+        // M6.4 T5: time on a task — the totals and entries, manual entries, the author's edits, the stopwatch, the CSV.
+        Route::get('/tasks/{task}/time', [TimeController::class, 'show'])->name('tasks.time');
+        Route::post('/tasks/{task}/time-entries', [TimeController::class, 'store'])->middleware('idempotent')->name('tasks.time.store');
+        Route::patch('/tasks/{task}/time-entries/{entry}', [TimeController::class, 'update'])->name('tasks.time.update');
+        Route::delete('/tasks/{task}/time-entries/{entry}', [TimeController::class, 'destroy'])->name('tasks.time.destroy');
+        Route::post('/tasks/{task}/timer', [TimeController::class, 'start'])->middleware('idempotent')->name('tasks.timer.start');
+        Route::get('/timer', [TimeController::class, 'running'])->name('timer.show');
+        Route::get('/time-entries/export', [TimeController::class, 'export'])->name('time.export');
+
         // M6.2 T9: task links in descriptions and comments, resolved for the viewer.
         Route::get('/task-refs', TaskRefController::class)->name('tasks.refs');
 
@@ -68,6 +78,8 @@ Route::prefix('/api/v1/w/{slug}')
 Route::middleware(['web', 'auth', 'throttle:600,1,api', 'workspace.personal'])->group(function (): void {
     Route::get('/api/v1/me/day', [MyDayController::class, 'show'])->name('me.day');
     Route::put('/api/v1/me/day/order', [MyDayController::class, 'order'])->name('me.day.order');
+    // M6.4 T5: stop my timer wherever it runs (the topbar's ■, "a timer is running elsewhere").
+    Route::post('/api/v1/me/timer/stop', [TimeController::class, 'stop'])->name('me.timer.stop');
 });
 
 // spec 17 internal API, for ventHub (M5.7): a ventSSO service token with venttask.internal.read.

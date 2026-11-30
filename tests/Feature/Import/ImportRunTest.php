@@ -135,6 +135,46 @@ describe('the run — M4.2', function () {
         expect($row('m1')->type)->toBe('task');
     });
 
+    it('maps Asana\'s estimated time and time tracking entries; a re-run logs nothing twice; the undo takes them away (M6.4)', function () {
+        $member = $this->t['member'].'@example.test';
+        DB::table('user_profiles')->where('sub', $this->t['member'])->update(['email' => $member]);
+        $task = fn (string $gid, string $name, array $more) => [...['gid' => $gid, 'name' => $name, 'resource_type' => 'task', 'completed' => false, 'assignee' => null, 'followers' => [], 'tags' => [], 'notes' => '',
+            'projects' => [['gid' => 'p7', 'name' => 'Timed']], 'memberships' => [['project' => ['gid' => 'p7', 'name' => 'Timed'], 'section' => ['gid' => 's7', 'name' => 'Doing']]], 'custom_fields' => [], 'subtasks' => [], 'dependencies' => []], ...$more];
+        $estimate = fn (int $minutes) => ['gid' => 'cf-est', 'name' => 'Estimated time', 'resource_subtype' => 'number', 'type' => 'number', 'representation_type' => 'duration', 'number_value' => $minutes];
+        $json = ['data' => [
+            $task('h1', 'Hero copy', ['custom_fields' => [$estimate(360)], 'time_tracking_entries' => [
+                ['gid' => 'te1', 'duration_minutes' => 100, 'entered_on' => '2026-11-25', 'created_by' => ['gid' => 'u1', 'name' => 'Member', 'email' => $member]],
+                ['gid' => 'te2', 'duration_minutes' => 30, 'entered_on' => '2026-11-26', 'created_by' => ['gid' => 'u9', 'name' => 'Outsider', 'email' => 'outsider@agency.test']],
+            ]]),
+            $task('h2', 'Pricing', []),
+        ]];
+        $path = 'storage/framework/testing/asana-time-'.uniqid().'.json';
+        @mkdir(base_path('storage/framework/testing'), 0775, true);
+        file_put_contents(base_path($path), json_encode($json, JSON_THROW_ON_ERROR));
+        try {
+            $people = ['asana:u1' => ['action' => 'member', 'sub' => $this->t['member']]];
+            $result = startRun($this, runWith($this, $path), people: $people);
+            $id = fn (string $ext) => inWs($this, fn () => trim((string) DB::table('external_refs')->where('entity_type', 'task')->where('external_id', $ext)->value('entity_id')));
+            $entries = fn () => inWs($this, fn () => DB::table('time_entries')->get(['sub', 'minutes', 'spent_on', 'source', 'task_id'])->all());
+            expect(inWs($this, fn () => DB::table('tasks')->where('id', $id('h1'))->value('estimate_minutes')))->toBe(360)
+                ->and(inWs($this, fn () => DB::table('tasks')->where('id', $id('h2'))->value('estimate_minutes')))->toBeNull()
+                // The duration field is the estimate, not a custom field.
+                ->and(inWs($this, fn () => DB::table('custom_fields')->where('name', 'Estimated time')->count()))->toBe(0)
+                ->and($entries())->toHaveCount(1)
+                ->and($entries()[0]->sub)->toBe($this->t['member'])->and((int) $entries()[0]->minutes)->toBe(100)
+                ->and(substr((string) $entries()[0]->spent_on, 0, 10))->toBe('2026-11-25')->and($entries()[0]->source)->toBe('import');
+
+            // A re-run logs nothing twice.
+            startRun($this, runWith($this, $path), people: $people);
+            expect($entries())->toHaveCount(1);
+
+            $this->postJson(Api::url($this->ws, "imports/{$result['id']}/undo"))->assertOk();
+            expect($entries())->toHaveCount(0);
+        } finally {
+            @unlink(base_path($path));
+        }
+    });
+
     it('leaves completed tasks out when asked — a subtask goes with its parent', function () {
         $file = startRun($this, runWith($this, 'tests/Fixtures/import/asana-rich.json'), options: ['completed' => 'open'])['report']['files'][0];
         expect([$file['source'], $file['selected'], $file['created']])->toBe([4, 3, 3]); // t4 (done) out; t3 (done) stays under open t2

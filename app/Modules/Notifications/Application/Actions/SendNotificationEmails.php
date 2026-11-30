@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Notifications\Application\Actions;
 
 use App\Modules\Accounts\Application\Queries\AccountSettings;
+use App\Modules\Accounts\Application\Queries\FocusSession;
 use App\Modules\Accounts\Application\Queries\OutOfOffice;
 use App\Modules\Accounts\Application\Queries\ProfileNames;
 use App\Modules\Localization\Application\Queries\Messages;
@@ -41,6 +42,7 @@ final class SendNotificationEmails
         private readonly TaskAccess $tasks,
         private readonly OutOfOffice $away,
         private readonly ProjectAccess $projects,
+        private readonly FocusSession $focus,
     ) {}
 
     /** @param  ConnectionInterface  $db  the owner connection (every workspace), or a scoped one */
@@ -68,6 +70,11 @@ final class SendNotificationEmails
                 continue;
             }
             $quietUntil = $this->quietUntil($settings['quiet'], $this->zone($sub), $now);
+            // M6.4 U7: while the person focuses (a running Pomodoro focus phase) the e-mail waits too.
+            $focusUntil = $this->focus->holdUntil($sub, $now);
+            if ($focusUntil !== null && ($quietUntil === null || $focusUntil > $quietUntil)) {
+                $quietUntil = $focusUntil;
+            }
             if ($quietUntil !== null) {
                 $db->table('notification_deliveries')->whereIn('id', $ids)->update(['available_at' => $quietUntil->format(DATE_ATOM)]);
 

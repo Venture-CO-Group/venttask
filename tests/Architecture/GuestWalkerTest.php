@@ -29,7 +29,9 @@ it('answers 404 to a guest on every route for a workspace project not shared wit
     $task = $board['data'][0]['id'];
     $comment = $this->postJson(Api::url($ws, "tasks/{$task}/comments"), ['body' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Inside']]]]]], Api::key())->json('data.id');
     $file = $this->postJson(Api::url($ws, "tasks/{$task}/files"), ['name' => 'a.txt', 'mime' => 'text/plain', 'bytes' => 3], Api::key())->json('data.id');
-    $ids = ['project' => $project['id'], 'section' => $board['sections'][0]['id'], 'task' => $task, 'comment' => $comment, 'file' => $file];
+    // M6.4 T5: a time entry on the task.
+    $entry = $this->postJson(Api::url($ws, "tasks/{$task}/time-entries"), ['minutes' => 30], Api::key())->assertCreated()->json('data.id');
+    $ids = ['project' => $project['id'], 'section' => $board['sections'][0]['id'], 'task' => $task, 'comment' => $comment, 'file' => $file, 'entry' => $entry];
 
     $routes = collect(Route::getRoutes()->getRoutes())
         ->filter(fn ($route) => str_starts_with($route->uri(), 'api/v1/w/{slug}') || str_starts_with($route->uri(), 'w/{slug}/'))
@@ -39,7 +41,7 @@ it('answers 404 to a guest on every route for a workspace project not shared wit
     $this->actingAs(Api::user($t['guest']));
     $body = ['title' => 'x', 'name' => 'x', 'project_id' => $ids['project'], 'section_id' => $ids['section'], 'parent_id' => $ids['task'], 'emoji' => '👍'];
     foreach ($routes as $route) {
-        $uri = preg_replace_callback('/\{(slug|project|task|section|comment|file|emoji)\}/', fn ($m) => match ($m[1]) {
+        $uri = preg_replace_callback('/\{(slug|project|task|section|comment|file|emoji|entry)\}/', fn ($m) => match ($m[1]) {
             'slug' => $ws['slug'], 'emoji' => '👍', default => $ids[$m[1]],
         }, $route->uri());
         foreach (array_diff($route->methods(), ['HEAD']) as $method) {
@@ -80,8 +82,11 @@ it('answers 404 on every field, label, invitation, member and import route for a
         'update' => $this->postJson(Api::url($ws, "projects/{$project['id']}/status-updates"), ['status' => 'on_track', 'body' => ['type' => 'doc', 'content' => [['type' => 'paragraph']]]], Api::key())->assertCreated()->json('data.id'),
     ];
 
+    // M6.4 T5: a time entry (on its task: the walker fills both).
+    $ids['entry'] = $this->postJson(Api::url($ws, "tasks/{$ids['task']}/time-entries"), ['minutes' => 5], Api::key())->assertCreated()->json('data.id');
+
     $routes = collect(Route::getRoutes()->getRoutes())
-        ->filter(fn ($route) => str_starts_with($route->uri(), 'api/v1/w/{slug}') && preg_match('/\{(field|label|invitation|sub|run|export|update)\}/', $route->uri()) === 1);
+        ->filter(fn ($route) => str_starts_with($route->uri(), 'api/v1/w/{slug}') && preg_match('/\{(field|label|invitation|sub|run|export|update|entry)\}/', $route->uri()) === 1);
     expect($routes->count())->toBeGreaterThanOrEqual(13);
 
     $other = Api::team('Beta');

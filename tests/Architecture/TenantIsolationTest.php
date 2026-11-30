@@ -16,6 +16,7 @@ use App\Modules\Projects\Application\Actions\StatusUpdates;
 use App\Modules\Search\Application\Actions\RecordRecentItem;
 use App\Modules\Tasks\Application\Actions\PlanMyDay;
 use App\Modules\Tasks\Application\Actions\SetMemberCapacity;
+use App\Modules\Tasks\Application\Actions\TrackTime;
 use App\Modules\Tasks\Application\Actions\UpdateTask;
 use App\Modules\Tenancy\Application\Queries\WorkspaceContextResolver;
 use App\Modules\Tenancy\Domain\BelongsToWorkspace;
@@ -147,6 +148,9 @@ beforeEach(function () {
         app(StatusUpdates::class)->post(app(WorkspaceContext::class), $project->id, 'on_track', ['type' => 'doc', 'content' => [['type' => 'paragraph']]]);
         // M6.3 N8: a person's capacity.
         app(SetMemberCapacity::class)->handle(app(WorkspaceContext::class), $this->other, 30);
+        // M6.4 T5: a manual time entry and a running timer.
+        app(TrackTime::class)->log(app(WorkspaceContext::class), (string) $task, ['minutes' => 30, 'note' => 'Probe']);
+        app(TrackTime::class)->start(app(WorkspaceContext::class), (string) $task);
         app(UpdateTask::class)->handle(app(WorkspaceContext::class), (string) $task, (int) DB::table('tasks')->where('id', $task)->value('version'), ['title' => 'Renamed']);
     });
 });
@@ -327,6 +331,20 @@ describe('tenant isolation (ADR-0002) — M0.3', function () {
                 $this->json($method, '/'.str_replace($this->b['slug'], 'no-such-workspace', $uri))->assertNotFound();
             }
         }
+    });
+
+    it('keeps the one-running-timer index per person: B\'s timer neither blocks nor shows in A (M6.4)', function () {
+        $context = app(WorkspaceContextResolver::class)->forWorkspace($this->u, $this->a['slug']);
+        $mine = app(WorkspaceScope::class)->run($context, function () use ($context): array {
+            app(CreateProject::class)->handle($context, ['name' => 'Alpha board', 'template' => 'kanban'], 'en');
+            $taskId = (string) DB::table('tasks')->where('workspace_id', $this->a['id'])->value('id');
+
+            return [app(TrackTime::class)->start($context, $taskId), DB::table('time_entries')->whereNull('ended_at')->pluck('sub')->all()];
+        });
+        expect($mine[0]['running'])->toBeTrue()->and($mine[1])->toBe([$this->u]);
+        // The owner-role lookup answers only about the sub it is given.
+        expect(DB::selectOne('select count(*) as c from venttask_running_timer(?)', [$this->u])->c)->toBe(1)
+            ->and(trim((string) DB::selectOne('select workspace_id from venttask_running_timer(?)', [$this->u])->workspace_id))->toBe($this->a['id']);
     });
 
     it('has no users table and no password column', function () {

@@ -107,6 +107,8 @@ final class TaskView
             'cover_file_id' => $task->cover_file_id,
             'assignee_sub' => $task->assignee_sub,
             'priority' => $task->priority,
+            // M6.4 T5: the estimate in minutes (null = none).
+            'estimate_minutes' => $task->estimate_minutes === null ? null : (int) $task->estimate_minutes,
             'start_on' => $task->start_on?->format('Y-m-d'),
             // All-day due dates are plain dates: no time zone can move them (spec 15.2).
             'due_on' => $task->due_on?->format('Y-m-d'),

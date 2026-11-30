@@ -166,6 +166,7 @@ final class AsanaConnection
     {
         $gid = (string) $task['gid'];
         $task['__comments'] = $this->asana->comments($token, $gid);
+        $task['__time_entries'] = $this->asana->timeEntries($token, $gid); // M6.4 T5
         $task['__attachments'] = array_map(fn (array $a): array => ['gid' => (string) $a['gid'], 'name' => (string) ($a['name'] ?? ''), 'host' => (string) ($a['host'] ?? 'external'), 'view_url' => $a['view_url'] ?? null],
             $this->asana->attachments($token, $gid));
         $task['subtasks'] = (int) ($task['num_subtasks'] ?? 0) > 0 && $depth < 20

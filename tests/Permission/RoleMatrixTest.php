@@ -50,6 +50,8 @@ $implemented = [
     // M6.3 N8, N9: everyone reads the Workload and the Dashboard (of what they can see).
     'workload.read' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => true],
     'dashboard.read' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => true],
+    // M6.4 T5: everyone exports their own time (the tasks they still see); a project's is its admin's.
+    'time.export_own' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => true],
 ];
 /** Acceptance criteria of later packages: each becomes a real cell with its feature. */
 $pending = [
@@ -114,6 +116,7 @@ function workspaceAction(object $test, string $action, string $role): bool|int
         'capacity.others' => $test->putJson(Api::url($t['ws'], "capacity/{$t['member2']}"), ['hours_per_week' => 32]),
         'workload.read' => $test->getJson(Api::url($t['ws'], 'workload')),
         'dashboard.read' => $test->getJson(Api::url($t['ws'], 'dashboard')),
+        'time.export_own' => $test->get(Api::url($t['ws'], 'time-entries/export')),
     };
     if ($response->status() === 299) {
         return false; // answered, but without what only admins see
@@ -178,6 +181,14 @@ $projectMatrix = [
     'workload.drag' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'workload.project' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
     'dashboard.project' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    // M6.4 T5: logging time is working on the task (commenter and up, like a comment); the entry is
+    // its author's alone — nobody edits another's; the project admin reads (exports) everyone's.
+    'time.log' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    'time.timer' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    'time.edit_own' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    'time.edit_other' => ['admin' => false, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    'time.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    'time.read_all' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
 ];
 
 foreach ($projectRoles as $projectRole) {
@@ -223,6 +234,22 @@ foreach ($projectRoles as $projectRole) {
                 'workload.drag' => $this->patchJson(Api::url($ws, "tasks/{$other['id']}"), ['due_on' => now()->addWeek()->toDateString(), 'assignee_sub' => $t['member']], Api::ifMatch(1)),
                 'workload.project' => $this->getJson(Api::url($ws, "workload?project={$project['id']}")),
                 'dashboard.project' => $this->getJson(Api::url($ws, "dashboard?project={$project['id']}")),
+                'time.log' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/time-entries"), ['minutes' => 30], Api::key()),
+                'time.timer' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/timer"), [], Api::key()),
+                'time.edit_own' => (function () use ($ws, $other) {
+                    $entry = $this->postJson(Api::url($ws, "tasks/{$other['id']}/time-entries"), ['minutes' => 30], Api::key());
+
+                    return $entry->isSuccessful() ? $this->patchJson(Api::url($ws, "tasks/{$other['id']}/time-entries/".$entry->json('data.id')), ['minutes' => 45]) : $entry;
+                })(),
+                'time.edit_other' => (function () use ($ws, $other, $t) {
+                    $this->actingAs(Api::user($t['member2']));
+                    $entry = $this->postJson(Api::url($ws, "tasks/{$other['id']}/time-entries"), ['minutes' => 30], Api::key())->assertCreated()->json('data.id');
+                    $this->actingAs(Api::user($t['member']));
+
+                    return $this->patchJson(Api::url($ws, "tasks/{$other['id']}/time-entries/{$entry}"), ['minutes' => 45]);
+                })(),
+                'time.read' => $this->getJson(Api::url($ws, "tasks/{$other['id']}/time")),
+                'time.read_all' => $this->get(Api::url($ws, "time-entries/export?project={$project['id']}")),
             };
 
             // Visible either way: a refusal is 403, never 404.

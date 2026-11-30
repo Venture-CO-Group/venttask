@@ -37,6 +37,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $approval_status pending | approved | changes_requested | rejected (approval only)
  * @property string|null $follow_up_of
  * @property string|null $cover_file_id
+ * @property int|null $estimate_minutes M6.4 T5, whole minutes
  */
 final class Task extends Model
 {
@@ -51,6 +52,7 @@ final class Task extends Model
         'due_at' => 'datetime',
         'completed_at' => 'datetime',
         'version' => 'integer',
+        'estimate_minutes' => 'integer',
         'description' => 'array',
     ];
 }

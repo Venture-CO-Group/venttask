@@ -30,6 +30,14 @@ interface AsanaApi
     /** @return list<array<string, mixed>> the task's comments (stories of subtype comment_added) */
     public function comments(SecretToken $token, string $taskGid): array;
 
+    /**
+     * M6.4 T5: the task's time tracking entries (gid, duration_minutes, entered_on, created_by) — empty
+     * where the Asana plan has no time tracking (the endpoint is refused there; the import goes on).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function timeEntries(SecretToken $token, string $taskGid): array;
+
     /** @return list<array<string, mixed>> name, host, download_url, view_url */
     public function attachments(SecretToken $token, string $taskGid): array;
 

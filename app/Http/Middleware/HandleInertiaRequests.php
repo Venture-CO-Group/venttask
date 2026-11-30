@@ -9,6 +9,7 @@ use App\Modules\Accounts\Application\Queries\OutOfOffice;
 use App\Modules\Notifications\Application\Queries\Inbox;
 use App\Modules\Projects\Application\Queries\Sidebar;
 use App\Modules\Tasks\Application\Queries\OpenTaskCounts;
+use App\Modules\Tasks\Application\Queries\TaskTime;
 use App\Modules\Tenancy\Application\Actions\Invitations;
 use App\Modules\Tenancy\Application\Queries\AsPerson;
 use App\Modules\Tenancy\Application\Queries\ShellWorkspaces;
@@ -92,6 +93,8 @@ class HandleInertiaRequests extends Middleware
                     // Unread Inbox lines per workspace (the badge and the switcher's dots), across all of mine.
                     'unread' => app(AsPerson::class)->run($sub, fn (): array => app(Inbox::class)->unreadByWorkspace($sub)),
                     // spec 5.5: my pending invitations, in the switcher (accept / decline on their page).
+                    // M6.4 T5: my running timer for the topbar pill (the task only when it runs in this workspace).
+                    'timer' => app(TaskTime::class)->running($sub, app()->bound(WorkspaceContext::class) ? app(WorkspaceContext::class) : null),
                     'invitations' => array_values(array_map(
                         fn (array $i): array => ['id' => $i['id'], 'name' => $i['workspace']['name'], 'href' => '/invitations/'.$i['id']],
                         array_filter(app(Invitations::class)->mine($sub), fn (array $i): bool => $i['state'] === 'pending'),

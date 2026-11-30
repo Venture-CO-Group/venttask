@@ -10,7 +10,13 @@ use App\Modules\Accounts\Domain\Models\UserProfile;
 final class AccountSettings
 {
     /** ventTask's own appearance settings in ui_prefs (M6.1). */
-    public const UI_KEYS = ['theme', 'density', 'date_format', 'toast_seconds', 'reduce_motion'];
+    public const UI_KEYS = ['theme', 'density', 'date_format', 'toast_seconds', 'reduce_motion', 'pomodoro'];
+
+    /** M6.4 U7: the Pomodoro's lengths in minutes and the focus rounds before a long break (Appearance). */
+    public const POMODORO = ['focus' => 25, 'short' => 5, 'long' => 15, 'rounds' => 4];
+
+    /** @var array<string, array{0: int, 1: int}> each length's allowed range */
+    public const POMODORO_RANGES = ['focus' => [5, 90], 'short' => [1, 30], 'long' => [5, 60], 'rounds' => [2, 8]];
 
     public const THEMES = ['dark', 'light', 'system'];
 
@@ -34,7 +40,7 @@ final class AccountSettings
         return is_string($id) ? $id : null;
     }
 
-    /** @return array{weekStart: int|null, timezone: string, theme: string, density: string, dateFormat: string, toastSeconds: int, reduceMotion: bool|null, lightTheme: bool} */
+    /** @return array{weekStart: int|null, timezone: string, theme: string, density: string, dateFormat: string, toastSeconds: int, reduceMotion: bool|null, lightTheme: bool, pomodoro: array{focus: int, short: int, long: int, rounds: int}} */
     public function preferences(string $sub): array
     {
         $row = $this->profile($sub);
@@ -50,6 +56,7 @@ final class AccountSettings
             'reduceMotion' => $ui['reduce_motion'],
             // U5: offered only while the owner has the light theme switched on (H43).
             'lightTheme' => self::lightThemeOn(),
+            'pomodoro' => $ui['pomodoro'],
         ];
     }
 
@@ -76,7 +83,7 @@ final class AccountSettings
      * The appearance settings with their defaults; a stored "light" reads as dark while the light
      * theme is switched off (the choice comes back when it is on again).
      *
-     * @return array{theme: string, density: string, date_format: string, toast_seconds: int, reduce_motion: bool|null}
+     * @return array{theme: string, density: string, date_format: string, toast_seconds: int, reduce_motion: bool|null, pomodoro: array{focus: int, short: int, long: int, rounds: int}}
      */
     public function ui(string $sub): array
     {
@@ -91,7 +98,22 @@ final class AccountSettings
             'date_format' => $pick('date_format', self::DATE_FORMATS, 'auto'),
             'toast_seconds' => $pick('toast_seconds', self::TOAST_SECONDS, 8),
             'reduce_motion' => is_bool($prefs['reduce_motion'] ?? null) ? $prefs['reduce_motion'] : null,
+            'pomodoro' => self::pomodoro($prefs['pomodoro'] ?? null),
         ];
+    }
+
+    /** @return array{focus: int, short: int, long: int, rounds: int} the stored lengths, each in its range, else the default */
+    public static function pomodoro(mixed $stored): array
+    {
+        $out = self::POMODORO;
+        foreach (self::POMODORO_RANGES as $key => [$min, $max]) {
+            $value = is_array($stored) ? ($stored[$key] ?? null) : null;
+            if (is_int($value) && $value >= $min && $value <= $max) {
+                $out[$key] = $value;
+            }
+        }
+
+        return $out;
     }
 
     /** Where e-mail goes (ventMail sends it; it is never logged). */

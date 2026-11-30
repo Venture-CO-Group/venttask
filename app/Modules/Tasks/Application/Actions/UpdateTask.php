@@ -22,7 +22,7 @@ use InvalidArgumentException;
 /** Changes a task's fields with If-Match (rule 7): a stale version gets 409 with the current task. */
 final class UpdateTask
 {
-    private const FIELDS = ['title', 'assignee_sub', 'priority', 'start_on', 'due_on', 'due_at'];
+    private const FIELDS = ['title', 'assignee_sub', 'priority', 'start_on', 'due_on', 'due_at', 'estimate_minutes'];
 
     public function __construct(
         private readonly TaskWrites $writes,

@@ -88,6 +88,27 @@ describe('notification e-mails — M2.4', function () {
             ->and(sendMail($this, '2026-11-27 07:00:00 UTC'))->toBe(1); // 08:00 there
     });
 
+    it('holds the e-mail while the person focuses (M6.4 U7) — the Inbox still has it', function () {
+        $this->actingAs(Api::user($this->t['member']));
+        // A 25-minute focus phase starts at 10:00 (the server stamps the moment).
+        $this->putJson('/api/v1/me/focus', ['phase' => 'focus', 'round' => 1, 'running' => true, 'left_seconds' => 1500])->assertOk()
+            ->assertJsonPath('data.at', '2026-11-26T10:00:00Z');
+        assignTo($this, $this->t['member']);
+
+        expect(sendMail($this, '2026-11-26 10:10:00 UTC'))->toBe(0)
+            ->and(sendMail($this, '2026-11-26 10:24:00 UTC'))->toBe(0)
+            ->and(sendMail($this, '2026-11-26 10:25:00 UTC'))->toBe(1);
+        // The Inbox line was there all along (only the e-mail waited).
+        expect(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('notifications')->where('sub', $this->t['member'])->where('kind', 'assigned')->count()))->toBe(1);
+    });
+
+    it('does not hold the e-mail during a break or a paused focus (M6.4 U7)', function () {
+        $this->actingAs(Api::user($this->t['member']));
+        $this->putJson('/api/v1/me/focus', ['phase' => 'focus', 'round' => 1, 'running' => false, 'left_seconds' => 1500])->assertOk();
+        assignTo($this, $this->t['member']);
+        expect(sendMail($this, '2026-11-26 10:01:00 UTC'))->toBe(1);
+    });
+
     it('waits 15 minutes with comments and sends them in one e-mail', function () {
         assignTo($this, $this->t['member']);
         sendMail($this);

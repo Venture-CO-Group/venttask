@@ -24,12 +24,12 @@ use App\Modules\Tasks\Domain\Contracts\TaskVersions;
 use App\Modules\Tasks\Domain\Events\TaskChanged;
 use App\Modules\Tasks\Domain\Models\Task;
 use App\Modules\Tasks\Infrastructure\DatabaseFollowers;
+use App\Modules\Tasks\Infrastructure\DatabaseLoggedTime;
 use App\Modules\Tasks\Infrastructure\DatabaseMemberHandover;
 use App\Modules\Tasks\Infrastructure\DatabaseReminderLedger;
 use App\Modules\Tasks\Infrastructure\DatabaseTaskImports;
 use App\Modules\Tasks\Infrastructure\DatabaseTaskLinks;
 use App\Modules\Tasks\Infrastructure\DatabaseTaskVersions;
-use App\Modules\Tasks\Infrastructure\NoLoggedTime;
 use App\Modules\Tasks\Infrastructure\TemplateTasks;
 use App\Modules\Tasks\Infrastructure\VisibleTasksScope;
 use Illuminate\Support\Facades\Event;
@@ -48,8 +48,8 @@ class TasksServiceProvider extends ServiceProvider
         $this->app->bind(MemberHandover::class, DatabaseMemberHandover::class);
         $this->app->bind(TaskImports::class, DatabaseTaskImports::class);
         $this->app->bind(ReminderLedger::class, DatabaseReminderLedger::class);
-        // M6.3 N9: logged time arrives with M6.4 (T5); until then the Dashboard's time cards are empty.
-        $this->app->bind(LoggedTime::class, NoLoggedTime::class);
+        // M6.3 N9 / M6.4 T5: the Dashboard's time cards read the time entries.
+        $this->app->bind(LoggedTime::class, DatabaseLoggedTime::class);
         $this->app->bind(TaskVersions::class, DatabaseTaskVersions::class);
     }
 

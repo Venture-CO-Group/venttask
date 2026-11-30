@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 final class DatabaseActivityLog implements ActivityLog
 {
     /** The fields a timeline line may name; the description is named, never copied. */
-    private const FIELDS = ['title', 'assignee_sub', 'priority', 'start_on', 'due_on', 'due_at', 'completed', 'project_id', 'section_id', 'parent_id', 'file', 'labels', 'field', 'value', 'recurrence', 'waiting_on', 'type', 'approval_status', 'comment', 'follow_up_of', 'follow_up', 'source'];
+    private const FIELDS = ['title', 'assignee_sub', 'priority', 'start_on', 'due_on', 'due_at', 'completed', 'project_id', 'section_id', 'parent_id', 'file', 'labels', 'field', 'value', 'recurrence', 'waiting_on', 'type', 'approval_status', 'comment', 'follow_up_of', 'follow_up', 'source', 'estimate_minutes'];
 
     public function __construct(private readonly ConnectionInterface $db) {}
 
