@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Tasks\Domain\Assistant\AssistantRefused;
 use App\Modules\Tasks\Domain\Assistant\AssistantRequest;
 use App\Modules\Tasks\Domain\Contracts\ClaudeAssistant;
 use App\Modules\Tasks\Infrastructure\Assistant\NullClaudeAssistant;
@@ -9,6 +10,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\Api;
 use Tests\Support\FakeClaudeAssistant;
@@ -310,6 +312,50 @@ describe('limits', function () {
         aiPlan($this)->assertOk();
         aiPlan($this)->assertStatus(429)->assertJsonPath('code', 'ai_quota_exceeded');
         expect($this->ai->requests)->toHaveCount(1);
+    });
+
+    it('reserves the quota atomically: a pending row under the workspace lock before the model is called', function () {
+        config(['venttask.ai.monthly_requests' => 2]);
+        $seen = [];
+        $this->ai->willPlan(function (AssistantRequest $r) use (&$seen): array {
+            // While the model "thinks": this request's row already counts, and the workspace's
+            // advisory lock is held (count and insert were one step for every concurrent request).
+            $seen = [
+                'pending' => DB::table('ai_requests')->where('status', 'pending')->count(),
+                'locked' => (bool) DB::selectOne("select exists(select 1 from pg_locks where locktype = 'advisory' and pid = pg_backend_pid() and granted and objsubid = 1
+                    and ((classid::bigint << 32) | objid::bigint) = hashtext(?)::bigint) as l", ['venttask:ai:quota:'.$this->ws['id']])->l,
+            ];
+
+            return aiEventPlan($this);
+        });
+
+        $plan = aiPlan($this)->assertOk();
+
+        expect($seen)->toBe(['pending' => 1, 'locked' => true])
+            ->and(aiDb($this, fn () => DB::table('ai_requests')->where('id', $plan->json('data.request_id'))->value('status')))->toBe('planned');
+    });
+
+    it('counts another request still in flight (pending) against the quota', function () {
+        config(['venttask.ai.monthly_requests' => 1]);
+        aiDb($this, fn () => DB::table('ai_requests')->insert([
+            'id' => (string) Str::ulid(), 'workspace_id' => $this->ws['id'], 'sub' => $this->t['member'], 'status' => 'pending',
+            'tool_names' => '[]', 'created_at' => now(), 'updated_at' => now(),
+        ]));
+        $this->ai->willPlan(aiEventPlan($this));
+
+        aiPlan($this)->assertStatus(429)->assertJsonPath('code', 'ai_quota_exceeded');
+        expect($this->ai->requests)->toHaveCount(0);
+    });
+
+    it('does not count a reservation the model turned out to be unavailable for', function () {
+        config(['venttask.ai.monthly_requests' => 1]);
+        $this->ai->willPlan(function (): array {
+            $this->ai->available = false;
+            throw AssistantRefused::unavailable();
+        });
+
+        aiPlan($this)->assertStatus(503);
+        expect(aiDb($this, fn () => DB::table('ai_requests')->where('status', '<>', 'unavailable')->count()))->toBe(0);
     });
 
     it('rate-limits per person and per workspace', function () {

@@ -65,17 +65,16 @@ final class PlanWithAssistant
             throw AssistantRefused::unavailable();
         }
         $this->throttle($context);
-        if ($this->usage->thisMonth((string) $context->workspaceId) >= $this->usage->quota()) {
-            throw AssistantRefused::quota();
-        }
+        $id = $this->reserve($context);
 
         $max = (int) config('venttask.ai.max_changes', 50);
         $data = $this->data->build($context, $prompt, $language);
-        $id = (string) Str::ulid();
         try {
             $reply = $this->assistant->plan(new AssistantRequest(self::SYSTEM, $prompt, $data, AssistantTools::definitions(), $max));
         } catch (AssistantRefused $e) {
             if ($e->errorCode() === 'ai_unavailable') {
+                $this->record($context, $id, 'unavailable', null, 0, 0, [], 0, null);
+
                 throw $e;
             }
             $this->record($context, $id, 'failed', null, 0, 0, [], 0, null);
@@ -162,13 +161,34 @@ final class PlanWithAssistant
         return $pick ? $all : $needed;
     }
 
+    /**
+     * The quota is reserved, not checked-then-used: under the workspace's advisory lock the month's
+     * rows are counted and this request's `pending` row is inserted in one step, so two concurrent
+     * requests can never both take the last slot. The request runs in one transaction (the workspace
+     * scope), so the lock is held until it commits — a workspace's plans are made one at a time,
+     * bounded by the driver's total deadline (venttask.ai.deadline_seconds).
+     */
+    private function reserve(WorkspaceContext $context): string
+    {
+        $this->db->select('select pg_advisory_xact_lock(hashtext(?))', ['venttask:ai:quota:'.$context->workspaceId]);
+        if ($this->usage->thisMonth((string) $context->workspaceId) >= $this->usage->quota()) {
+            throw AssistantRefused::quota();
+        }
+        $id = (string) Str::ulid();
+        $this->db->table('ai_requests')->insert([
+            'id' => $id, 'workspace_id' => $context->workspaceId, 'sub' => $context->sub, 'status' => 'pending',
+            'tool_names' => '[]', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        return $id;
+    }
+
     /** @param  list<string>  $tools */
     private function record(WorkspaceContext $context, string $id, string $status, ?string $model, int $in, int $out, array $tools, int $changes, ?string $hash): void
     {
-        $this->db->table('ai_requests')->insert([
-            'id' => $id, 'workspace_id' => $context->workspaceId, 'sub' => $context->sub, 'status' => $status, 'model' => $model,
-            'input_tokens' => $in, 'output_tokens' => $out, 'tool_names' => json_encode($tools, JSON_THROW_ON_ERROR), 'change_count' => $changes,
-            'plan_hash' => $hash, 'created_at' => now(), 'updated_at' => now(),
+        $this->db->table('ai_requests')->where('id', $id)->update([
+            'status' => $status, 'model' => $model, 'input_tokens' => $in, 'output_tokens' => $out,
+            'tool_names' => json_encode($tools, JSON_THROW_ON_ERROR), 'change_count' => $changes, 'plan_hash' => $hash, 'updated_at' => now(),
         ]);
         // No prompt, no workspace data, no plan: ids, counts and tool names only.
         Log::info('ai.request', ['event' => 'ai.request', 'workspace_id' => $context->workspaceId, 'ai_request_id' => $id, 'status' => $status, 'model' => $model, 'input_tokens' => $in, 'output_tokens' => $out, 'tools' => $tools, 'changes' => $changes]);
