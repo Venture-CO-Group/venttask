@@ -13,6 +13,7 @@ use App\Modules\Tasks\Application\Queries\TaskTime;
 use App\Modules\Tenancy\Application\Actions\Invitations;
 use App\Modules\Tenancy\Application\Queries\AsPerson;
 use App\Modules\Tenancy\Application\Queries\ShellWorkspaces;
+use App\Modules\Tenancy\Application\Queries\WorkspaceIntegrations;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -109,13 +110,13 @@ class HandleInertiaRequests extends Middleware
      * their open-task counter) in my order, my favourites, the folders that hold something I may see,
      * my collapsed folders. Empty outside a workspace-scoped page.
      *
-     * @return array{projects: list<array<string, mixed>>, sidebar: array<string, mixed>|null}
+     * @return array{projects: list<array<string, mixed>>, sidebar: array<string, mixed>|null, ai: bool}
      */
     private function sidebar(): array
     {
         $context = app()->bound(WorkspaceContext::class) ? app(WorkspaceContext::class) : null;
         if (! $context instanceof WorkspaceContext || ! $context->isScoped()) {
-            return ['projects' => [], 'sidebar' => null];
+            return ['projects' => [], 'sidebar' => null, 'ai' => false];
         }
 
         $sidebar = app(Sidebar::class)->for($context);
@@ -123,6 +124,10 @@ class HandleInertiaRequests extends Middleware
         $projects = array_map(fn (array $p): array => [...$p, 'open' => $counts[$p['id']] ?? 0], $sidebar['projects']);
         unset($sidebar['projects']);
 
-        return ['projects' => $projects, 'sidebar' => $sidebar];
+        // M6.9 (Figma 146:24278 dev note 2): the ✨ / ⌘J / ⌘K entries exist only where the workspace turned the
+        // assistant on — and never for a guest.
+        $ai = $context->role !== 'guest' && app(WorkspaceIntegrations::class)->of((string) $context->workspaceId, 'ai')['enabled'];
+
+        return ['projects' => $projects, 'sidebar' => $sidebar, 'ai' => $ai];
     }
 }

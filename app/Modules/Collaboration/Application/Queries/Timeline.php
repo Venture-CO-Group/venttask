@@ -129,6 +129,8 @@ final class Timeline
             'people' => array_intersect_key($people, array_flip($this->subsIn($a))),
             'created_at' => $this->iso($a->created_at),
             ...($source === null ? [] : ['source' => ['id' => (string) $source['id'], 'title' => (string) $source['title']]]),
+            // M6.9: a line the AI assistant's plan wrote ("with ventTask AI on behalf of …").
+            ...($a->kind === 'assistant' ? ['created' => (bool) ($data['created'] ?? false)] : []),
         ];
     }
 

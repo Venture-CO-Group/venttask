@@ -17,7 +17,7 @@ use InvalidArgumentException;
 /**
  * M6.8 G1 (spec 23.8, Figma 146:24278 dev note 1): Settings · Integrations of a workspace — owners and
  * admins turn Google Drive on or off and may limit it to Google Workspace domains (empty = any Google
- * account). Turning it off deletes nothing: links already on tasks stay as plain links, nobody makes
+ * account); M6.9: they turn the Claude AI assistant on or off (off by default). Turning it off deletes nothing: links already on tasks stay as plain links, nobody makes
  * new ones. Every change is audited (before → after). M6.9 adds its switch to the same table.
  */
 final class ManageWorkspaceIntegrations
@@ -46,7 +46,8 @@ final class ManageWorkspaceIntegrations
         }
         $valid = Validator::make($changes, [
             'enabled' => ['sometimes', 'boolean'],
-            'allowed_domains' => ['sometimes', 'array', 'max:'.self::MAX_DOMAINS],
+            // M6.9: the AI switch is on / off only (its monthly quota comes from config).
+            'allowed_domains' => [$kind === 'ai' ? 'prohibited' : 'sometimes', 'array', 'max:'.self::MAX_DOMAINS],
             'allowed_domains.*' => ['string', 'max:255'],
         ])->validate();
         $domains = null;

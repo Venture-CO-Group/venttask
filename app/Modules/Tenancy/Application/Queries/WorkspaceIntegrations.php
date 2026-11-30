@@ -12,8 +12,8 @@ use Illuminate\Database\ConnectionInterface;
  */
 final class WorkspaceIntegrations
 {
-    /** The switches owners and admins set: Google Drive now, the AI assistant with M6.9. */
-    public const KINDS = ['google_drive'];
+    /** The switches owners and admins set: Google Drive (M6.8 G1) and the Claude AI assistant (M6.9). */
+    public const KINDS = ['google_drive', 'ai'];
 
     public function __construct(private readonly ConnectionInterface $db) {}
 

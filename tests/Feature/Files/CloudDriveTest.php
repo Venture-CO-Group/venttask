@@ -101,7 +101,7 @@ describe('workspace switch (dev note 1)', function () {
         drvSettings($this, ['allowed_domains' => ['not a domain']])->assertStatus(422);
         drvSettings($this, ['allowed_domains' => ['https://evil.example/']])->assertStatus(422);
         drvSettings($this, ['allowed_domains' => array_map(fn ($i) => "d{$i}.example", range(1, 21))])->assertStatus(422);
-        $this->patchJson(Api::url($this->ws, 'workspace-integrations/ai'), ['enabled' => true])->assertNotFound();
+        $this->patchJson(Api::url($this->ws, 'workspace-integrations/dropbox'), ['enabled' => true])->assertNotFound(); // M6.9: "ai" is a kind now
     });
 
     it('keeps another workspace\'s switch out of reach (404)', function () {

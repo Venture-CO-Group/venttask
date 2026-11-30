@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Tasks\Infrastructure\Assistant;
+
+use App\Modules\Tasks\Domain\Assistant\AssistantRefused;
+use App\Modules\Tasks\Domain\Assistant\AssistantReply;
+use App\Modules\Tasks\Domain\Assistant\AssistantRequest;
+use App\Modules\Tasks\Domain\Contracts\ClaudeAssistant;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Factory as Http;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Facades\Log;
+use Throwable;
+
+/**
+ * M6.9 (ADR-0016): the live driver — the Claude Messages API over Laravel's HTTP client (no SDK, no
+ * new dependency). Only with CLAUDE_LIVE on and a key (HUMAN-QUEUE H44); the model and key come from
+ * config. The workspace data goes in its own delimited block as data, the tool allowlist is strict,
+ * and every tool call is answered "recorded — nothing was executed": the model can only propose.
+ * It may take a few turns to propose a long plan; it stops at the plan's limit. Logs carry ids,
+ * token counts and stop reasons — never the prompt, the data or the plan.
+ */
+final class AnthropicClaudeAssistant implements ClaudeAssistant
+{
+    private const API_VERSION = '2026-10-21';
+
+    private const MAX_TURNS = 4;
+
+    public function __construct(private readonly Http $http) {}
+
+    public function available(): bool
+    {
+        return (string) config('venttask.ai.api_key') !== '';
+    }
+
+    public function plan(AssistantRequest $request): AssistantReply
+    {
+        if (! $this->available()) {
+            throw AssistantRefused::unavailable();
+        }
+        $model = (string) config('venttask.ai.model');
+        $messages = [[
+            'role' => 'user',
+            'content' => [
+                ['type' => 'text', 'text' => "<workspace_data>\n".json_encode($request->context, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)."\n</workspace_data>"],
+                ['type' => 'text', 'text' => "<user_request>\n{$request->prompt}\n</user_request>"],
+            ],
+        ]];
+        $calls = [];
+        $in = 0;
+        $out = 0;
+        for ($turn = 0; $turn < self::MAX_TURNS; $turn++) {
+            $body = $this->send([
+                'model' => $model,
+                'max_tokens' => 16000,
+                'system' => [['type' => 'text', 'text' => $request->system, 'cache_control' => ['type' => 'ephemeral']]],
+                'tools' => $request->tools,
+                'tool_choice' => ['type' => 'auto'],
+                'output_config' => ['effort' => (string) config('venttask.ai.effort', 'low')],
+                'fallbacks' => 'default',
+                'messages' => $messages,
+            ]);
+            $in += (int) ($body['usage']['input_tokens'] ?? 0) + (int) ($body['usage']['cache_read_input_tokens'] ?? 0) + (int) ($body['usage']['cache_creation_input_tokens'] ?? 0);
+            $out += (int) ($body['usage']['output_tokens'] ?? 0);
+            $stop = (string) ($body['stop_reason'] ?? '');
+            if ($stop === 'refusal') {
+                Log::warning('ai.refusal', ['event' => 'ai.refusal', 'category' => $body['stop_details']['category'] ?? null]);
+                throw AssistantRefused::failed();
+            }
+            $content = is_array($body['content'] ?? null) ? $body['content'] : [];
+            $results = [];
+            foreach ($content as $block) {
+                if (is_array($block) && ($block['type'] ?? null) === 'tool_use') {
+                    $calls[] = ['name' => (string) ($block['name'] ?? ''), 'input' => $block['input'] ?? null];
+                    $results[] = ['type' => 'tool_result', 'tool_use_id' => (string) ($block['id'] ?? ''), 'content' => 'Recorded in the plan. Nothing was executed.'];
+                }
+            }
+            if ($stop !== 'tool_use' || $results === [] || count($calls) > $request->maxCalls) {
+                break;
+            }
+            // One user message with every tool result, as the API expects.
+            $messages[] = ['role' => 'assistant', 'content' => $content];
+            $messages[] = ['role' => 'user', 'content' => $results];
+        }
+
+        return new AssistantReply($calls, $in, $out, $model);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    private function send(array $payload): array
+    {
+        try {
+            $response = $this->http->baseUrl(rtrim((string) config('venttask.ai.base_url'), '/'))
+                ->withHeaders([
+                    'x-api-key' => (string) config('venttask.ai.api_key'),
+                    'anthropic-version' => self::API_VERSION,
+                    'anthropic-beta' => 'server-side-fallback-2026-07-01',
+                ])
+                ->acceptJson()->asJson()->timeout((int) config('venttask.ai.timeout', 60))->connectTimeout(5)
+                ->retry(2, 500, fn (Throwable $e): bool => $e instanceof ConnectionException || ($e instanceof RequestException && in_array($e->response->status(), [429, 500, 502, 503, 529], true)), throw: false)
+                ->post('/v1/messages', $payload);
+        } catch (ConnectionException) {
+            Log::warning('ai.unreachable', ['event' => 'ai.unreachable']);
+            throw AssistantRefused::failed();
+        }
+        if (! $response->successful()) {
+            Log::warning('ai.http_error', ['event' => 'ai.http_error', 'status' => $response->status(), 'type' => $response->json('error.type')]);
+            throw AssistantRefused::failed();
+        }
+        $body = $response->json();
+
+        return is_array($body) ? $body : throw AssistantRefused::failed();
+    }
+}

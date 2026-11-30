@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Tasks\Http\Controllers\AssistantController;
 use App\Modules\Tasks\Http\Controllers\BoardController;
 use App\Modules\Tasks\Http\Controllers\DashboardController;
 use App\Modules\Tasks\Http\Controllers\FollowController;
@@ -22,6 +23,9 @@ Route::prefix('/api/v1/w/{slug}')
     ->where(['slug' => '[a-z0-9-]{1,64}', 'project' => '[0-9A-HJKMNP-TV-Z]{26}', 'task' => '[0-9A-HJKMNP-TV-Z]{26}', 'reminder' => '[0-9A-HJKMNP-TV-Z]{26}', 'entry' => '[0-9A-HJKMNP-TV-Z]{26}', 'form' => '[0-9A-HJKMNP-TV-Z]{26}'])
     ->middleware(['web', 'auth', 'throttle:600,1,api', 'workspace.scoped'])
     ->group(function (): void {
+        // M6.9 (ADR-0016): "Ask ventTask" — a plan to preview, then Apply (rate limits and quota in the Action).
+        Route::post('/assistant/plan', [AssistantController::class, 'plan'])->middleware(['idempotent:secret', 'throttle:30,1,assistant'])->name('assistant.plan');
+        Route::post('/assistant/requests/{aiRequest}/apply', [AssistantController::class, 'apply'])->where('aiRequest', '[0-9A-HJKMNP-TV-Z]{26}')->middleware(['idempotent:secret', 'throttle:30,1,assistant'])->name('assistant.apply');
         // M6.8 I1 / I2: my own calendar feed and e-mail-to-task address (Settings · Integrations). Personal
         // (keyed by me, every workspace), but under the open workspace so Regenerate / Turn off carry an Undo.
         Route::get('/me/integrations', [IntegrationsController::class, 'show'])->name('integrations.show');

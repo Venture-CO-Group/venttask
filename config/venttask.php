@@ -57,6 +57,8 @@ return [
         'inbound_mail' => env('VENTMAIL_INBOUND_LIVE', false) ? 'ventmail' : 'null',
         // M6.8 G1: Google Drive links through the member's own Google account (HUMAN-QUEUE H38); Null until then.
         'cloud_drive' => env('GOOGLE_DRIVE_LIVE', false) ? 'google' : 'null',
+        // M6.9: the Claude AI assistant through the Messages API (HUMAN-QUEUE H44); Null until then.
+        'assistant' => env('CLAUDE_LIVE', false) ? 'claude' : 'null',
         'file_storage' => env('FILE_STORAGE_DRIVER', 'fake'),
     ],
 
@@ -85,6 +87,7 @@ return [
         'web_push' => (bool) env('WEB_PUSH_LIVE', false),
         'ventmail_inbound' => (bool) env('VENTMAIL_INBOUND_LIVE', false),
         'google_drive' => (bool) env('GOOGLE_DRIVE_LIVE', false),
+        'claude' => (bool) env('CLAUDE_LIVE', false),
         'wasabi' => null,
     ],
 
@@ -232,6 +235,29 @@ return [
         'issuers' => ['https://accounts.google.com', 'accounts.google.com'],
         // At most this many items per pick; the Picker is told the same.
         'max_items' => 20,
+    ],
+
+    /*
+     * M6.9 (ADR-0016): the "Ask ventTask" assistant. Server-side only; the key never reaches the
+     * browser or a log. The owner sets the key, the model and the monthly budget (HUMAN-QUEUE H44);
+     * each workspace's owner or admin turns it on (off by default). A plan holds at most max_changes
+     * changes; the quota counts requests per workspace per calendar month (UTC).
+     */
+    'ai' => [
+        'api_key' => env('CLAUDE_API_KEY'),
+        'model' => env('CLAUDE_MODEL', 'claude-sonnet-5-5'),
+        'effort' => env('CLAUDE_EFFORT', 'low'),
+        'base_url' => env('CLAUDE_BASE_URL', 'https://api.anthropic.com'),
+        'timeout' => (int) env('CLAUDE_TIMEOUT', 60),
+        'monthly_requests' => (int) env('VENTTASK_AI_MONTHLY_REQUESTS', 500),
+        'per_user_per_minute' => (int) env('VENTTASK_AI_PER_USER_PER_MINUTE', 6),
+        'per_workspace_per_minute' => (int) env('VENTTASK_AI_PER_WORKSPACE_PER_MINUTE', 30),
+        'max_changes' => 50,
+        'max_prompt' => 2000,
+        // How long a shown plan can still be applied.
+        'plan_ttl_minutes' => 30,
+        // Tasks of a project named in the prompt that go to the model (title and fields, never descriptions).
+        'max_context_tasks' => 200,
     ],
 
     'asana' => [

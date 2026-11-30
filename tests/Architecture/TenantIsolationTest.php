@@ -183,6 +183,8 @@ beforeEach(function () {
         DB::table('file_pins')->insert(['id' => $pin, 'workspace_id' => $this->b['id'], 'file_id' => $file, 'number' => 1, 'x' => 0.5, 'y' => 0.5, 'created_by' => $this->other, 'created_at' => now(), 'updated_at' => now()]);
         // M6.8 G1: the workspace's Drive switch and a Drive link on a task.
         DB::table('workspace_integrations')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'kind' => 'google_drive', 'enabled' => true, 'allowed_domains' => '["bravo.example"]', 'created_at' => now(), 'updated_at' => now()]);
+        // M6.9: an AI request (no content) and the workspace's AI switch.
+        DB::table('ai_requests')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'sub' => $this->other, 'status' => 'planned', 'model' => 'fake', 'tool_names' => '["create_task"]', 'change_count' => 1, 'created_at' => now(), 'updated_at' => now()]);
         DB::table('drive_links')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'task_id' => $task, 'provider' => 'google', 'drive_id' => '1BravoBravoBravo0', 'kind' => 'file', 'name' => 'Bravo doc', 'mime' => 'application/vnd.google-apps.document', 'web_view_link' => 'https://docs.google.com/document/d/1BravoBravoBravo0/edit', 'linked_by' => $this->other, 'created_at' => now(), 'updated_at' => now()]);
     });
 });

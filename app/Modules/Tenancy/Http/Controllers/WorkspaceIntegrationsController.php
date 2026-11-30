@@ -7,6 +7,8 @@ namespace App\Modules\Tenancy\Http\Controllers;
 use App\Modules\Files\Domain\Contracts\CloudDriveLinker;
 use App\Modules\Import\Domain\Contracts\TokenSealer;
 use App\Modules\Platform\Domain\ResourceNotFound;
+use App\Modules\Tasks\Application\Queries\AssistantUsage;
+use App\Modules\Tasks\Domain\Contracts\ClaudeAssistant;
 use App\Modules\Tasks\Domain\Contracts\InboundMail;
 use App\Modules\Tenancy\Application\Actions\ManageWorkspaceIntegrations;
 use App\Modules\Tenancy\Application\Queries\WorkspaceIntegrations;
@@ -34,7 +36,7 @@ final class WorkspaceIntegrationsController
         return Inertia::render('Settings/Integrations', ['workspace' => $summary->handle($context) ?? abort(404)]);
     }
 
-    public function show(string $slug, WorkspaceContext $context, WorkspaceIntegrations $integrations, CloudDriveLinker $drive, InboundMail $mail, TokenSealer $sealer): JsonResponse
+    public function show(string $slug, WorkspaceContext $context, WorkspaceIntegrations $integrations, CloudDriveLinker $drive, InboundMail $mail, TokenSealer $sealer, ClaudeAssistant $assistant, AssistantUsage $usage): JsonResponse
     {
         if ($context->role === 'guest') {
             throw new ResourceNotFound;
@@ -43,6 +45,13 @@ final class WorkspaceIntegrationsController
         return new JsonResponse(['data' => [
             'can_manage' => in_array($context->role, ['owner', 'admin'], true),
             'google_drive' => [...$integrations->of((string) $context->workspaceId, 'google_drive'), 'available' => $drive->available()],
+            // M6.9 (dev note 2): on / off, whether a model is set up (H44), this month's requests and the quota.
+            'ai' => [
+                'enabled' => $integrations->of((string) $context->workspaceId, 'ai')['enabled'],
+                'available' => $assistant->available(),
+                'used' => $usage->thisMonth((string) $context->workspaceId),
+                'quota' => $usage->quota(),
+            ],
             'email' => ['accepting' => $mail->accepting()],
             'calendar' => ['ready' => true],
             'asana' => ['ready' => $sealer->available()],

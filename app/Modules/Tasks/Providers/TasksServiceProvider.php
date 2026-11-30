@@ -17,6 +17,7 @@ use App\Modules\Tasks\Application\Queries\IntegrationData;
 use App\Modules\Tasks\Application\Queries\TaskData;
 use App\Modules\Tasks\Console\PruneFormSubmissionsCommand;
 use App\Modules\Tasks\Console\PurgeTrashCommand;
+use App\Modules\Tasks\Domain\Contracts\ClaudeAssistant;
 use App\Modules\Tasks\Domain\Contracts\Followers;
 use App\Modules\Tasks\Domain\Contracts\InboundMail;
 use App\Modules\Tasks\Domain\Contracts\LoggedTime;
@@ -29,6 +30,8 @@ use App\Modules\Tasks\Domain\Contracts\TaskVersions;
 use App\Modules\Tasks\Domain\Events\TaskChanged;
 use App\Modules\Tasks\Domain\Models\Task;
 use App\Modules\Tasks\Infrastructure\ActionSubtaskWriter;
+use App\Modules\Tasks\Infrastructure\Assistant\AnthropicClaudeAssistant;
+use App\Modules\Tasks\Infrastructure\Assistant\NullClaudeAssistant;
 use App\Modules\Tasks\Infrastructure\DatabaseFollowers;
 use App\Modules\Tasks\Infrastructure\DatabaseLoggedTime;
 use App\Modules\Tasks\Infrastructure\DatabaseMemberHandover;
@@ -61,6 +64,8 @@ class TasksServiceProvider extends ServiceProvider
         $this->app->bind(TaskVersions::class, DatabaseTaskVersions::class);
         $this->app->bind(SubtaskWriter::class, ActionSubtaskWriter::class); // M6.6 E4
         // M6.8 I2: e-mail to task through ventMail's inbound routing (VENTMAIL_INBOUND_LIVE, H40); Null until then.
+        // M6.9: the AI assistant's model — Null until CLAUDE_LIVE (HUMAN-QUEUE H44).
+        $this->app->bind(ClaudeAssistant::class, fn ($app) => config('venttask.drivers.assistant') === 'claude' ? $app->make(AnthropicClaudeAssistant::class) : new NullClaudeAssistant);
         $this->app->bind(InboundMail::class, fn () => config('venttask.drivers.inbound_mail') === 'ventmail' ? new VentMailInboundMail : new NullInboundMail);
     }
 

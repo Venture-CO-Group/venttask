@@ -17,4 +17,17 @@ interface ActivityLog
      * @param  array<string, mixed>|null  $after
      */
     public function record(WorkspaceContext $context, string $taskId, string $kind, ?array $before, ?array $after): void;
+
+    /**
+     * M6.9 (ADR-0016): runs $work with the lines it writes folded into ONE line per task, kind
+     * "assistant" — "created / changed with ventTask AI on behalf of …" (the actor stays the person
+     * who applied the plan). Written when $work returns, inside the same transaction; nothing when it
+     * throws.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $work
+     * @return T
+     */
+    public function asAssistant(callable $work): mixed;
 }

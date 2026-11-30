@@ -6,10 +6,13 @@ use App\Modules\Files\Application\Actions\CloudDriveConnections;
 use App\Modules\Files\Domain\Contracts\CloudDriveLinker;
 use App\Modules\Platform\Domain\Contracts\SecretSealer;
 use App\Modules\Platform\Domain\Secret;
+use App\Modules\Tasks\Domain\Contracts\ClaudeAssistant;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Tests\Support\Api;
+use Tests\Support\FakeClaudeAssistant;
 use Tests\Support\FakeCloudDriveLinker;
 use Tests\Support\FakeSecretSealer;
 
@@ -72,6 +75,9 @@ $implemented = [
     'integrations.workspace_manage' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 403],
     'integrations.workspace_read' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 404],
     'drive.account' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => true],
+    // M6.9: the Claude AI switch is the owners' and admins'; once on, everyone but a guest asks it.
+    'ai.toggle' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 403],
+    'ai.use' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 403],
 ];
 /** Acceptance criteria of later packages: each becomes a real cell with its feature. */
 $pending = [
@@ -142,6 +148,16 @@ function workspaceAction(object $test, string $action, string $role): bool|int
         'integrations.workspace_manage' => $test->patchJson(Api::url($t['ws'], 'workspace-integrations/google_drive'), ['enabled' => true, 'allowed_domains' => ['ventureco.group']]),
         'integrations.workspace_read' => $test->getJson(Api::url($t['ws'], 'workspace-integrations')),
         'drive.account' => $test->getJson(Api::url($t['ws'], 'me/drive')),
+        'ai.toggle' => $test->patchJson(Api::url($t['ws'], 'workspace-integrations/ai'), ['enabled' => true]),
+        'ai.use' => (function () use ($test, $t, $role) {
+            $ai = new FakeClaudeAssistant;
+            $ai->willPlan([['name' => 'create_task', 'input' => ['ref' => 't1', 'title' => 'From AI', 'project_id' => $test->open['id']]]]);
+            app()->instance(ClaudeAssistant::class, $ai);
+            $test->actingAs(Api::user($t['owner']))->patchJson(Api::url($t['ws'], 'workspace-integrations/ai'), ['enabled' => true])->assertOk();
+            RateLimiter::clear('ai:workspace:'.$t['ws']['id']);
+
+            return $test->actingAs(Api::user($t[$role]))->postJson(Api::url($t['ws'], 'assistant/plan'), ['prompt' => 'Add a task'], Api::key());
+        })(),
         'templates.save_workspace' => $test->postJson(Api::url($t['ws'], "projects/{$test->open['id']}/templates"), ['name' => 'T', 'scope' => 'workspace'], Api::key()),
         'templates.save_personal' => $test->postJson(Api::url($t['ws'], "projects/{$test->open['id']}/templates"), ['name' => 'T', 'scope' => 'personal'], Api::key()),
         'templates.manage_workspace' => (function () use ($test, $t, $role) {
