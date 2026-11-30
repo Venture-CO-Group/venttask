@@ -68,6 +68,20 @@ it('serves the terms, the privacy notice and the DPA, without raw HTML', functio
     ['dpa', 'de', 'ventTask'],
 ]);
 
+it('states the AI assistant and the public form terms in every legal text (H45, H58)', function (string $doc, string $locale, array $phrases) {
+    $html = (string) $this->get("/legal/{$doc}/{$locale}")->assertOk()->getContent();
+    foreach ($phrases as $phrase) {
+        expect($html)->toContain($phrase);
+    }
+})->with([
+    ['privacy', 'hu', ['Az AI-asszisztens (Claude)', 'Nyilvános űrlapok beküldői', '12 hónappal', '13 hónap', 'Anthropic, PBC']],
+    ['privacy', 'en', ['The AI assistant (Claude)', 'People who submit public forms', '12 months', '13 months', 'Anthropic, PBC']],
+    ['terms', 'hu', ['Az AI-asszisztens', 'Nyilvános űrlap']],
+    ['terms', 'en', ['The AI assistant', 'Public forms']],
+    ['dpa', 'hu', ['AI-asszisztens', 'Nyilvános űrlapok', 'Anthropic, PBC']],
+    ['dpa', 'es', ['AI assistant', 'Public forms', 'Anthropic, PBC']],
+]);
+
 it('carries the ventCookie domain-verification token on the landing page, and nothing without one', function () {
     config(['venttask.ventcookie.site_verification' => 'ventcookie-site-verification=abc123']);
     expect($this->get('/en')->getContent())->toContain('<meta name="ventcookie-site-verification" content="ventcookie-site-verification=abc123">');

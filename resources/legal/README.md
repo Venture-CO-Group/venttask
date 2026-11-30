@@ -25,6 +25,7 @@ A szövegben a nyitott kérdéseket `[ellenőrizendő]` (angolul `[to be verifie
 5. A fizetős csomagok feltételei (díjak, számlázás, lemondás, felelősségi felső határ, számviteli megőrzés), amikor a számlázás (ventPay) elkészül.
 6. Fordítás németre, oroszra és spanyolra.
 7. Kisebb pontok: az illetékes bíróság kikötése (ÁSZF 16.); konkrét határidő vállalása az incidens-értesítésre (DPA 9.).
+8. AI-asszisztens (2026-11-30, H45): az Anthropic, PBC mint további adatfeldolgozó — a feldolgozás helye (EU-s feldolgozás lehetősége), az adattovábbítás mechanizmusa (SCC / DPF), az Anthropic megőrzési ideje, és a tréning-tilalom szerződéses rögzítése; az új adatfeldolgozóról a DPA 7. pontja szerinti 30 napos előzetes értesítés.
 
 ## Öt nyelv
 
