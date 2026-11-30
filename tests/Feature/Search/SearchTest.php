@@ -63,6 +63,17 @@ function find(object $test, string $as, string $q, string $workspace = 'all'): a
     return $test->getJson('/api/v1/search?'.http_build_query(['q' => $q, 'workspace' => $workspace]))->assertOk()->json('data');
 }
 
+it('still finds tasks when an index is missing (a new index after a deploy without search:reindex), and creates it', function () {
+    $client = new Client((string) config('scout.meilisearch.host'), (string) config('scout.meilisearch.key'));
+    $client->waitForTask($client->deleteIndex($this->prefix.SearchIndex::DOCS)['taskUid']);
+
+    $hits = find($this, $this->t['owner'], 'Redrent', $this->ws['id']);
+
+    expect(array_column($hits['tasks'], 'id'))->toBe([$this->task['id']]);
+    app(SearchIndex::class)->waitForAll();
+    expect($client->getIndex($this->prefix.SearchIndex::DOCS)->getUid())->toBe($this->prefix.SearchIndex::DOCS);
+});
+
 describe('⌘K search — M2.5', function () {
     it('finds a task by its title, description and comments, with its workspace and project', function () {
         $this->patchJson(Api::url($this->ws, "tasks/{$this->task['id']}"), ['description' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Contract annex attached']]]]]], Api::ifMatch(1))->assertOk();

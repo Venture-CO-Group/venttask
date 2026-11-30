@@ -7,8 +7,10 @@ namespace App\Modules\Search\Infrastructure;
 use App\Modules\Search\Domain\Contracts\SearchIndex;
 use App\Modules\Search\Domain\SearchFilter;
 use Illuminate\Contracts\Cache\Repository as Cache;
+use Illuminate\Support\Facades\Log;
 use Meilisearch\Client;
 use Meilisearch\Contracts\SearchQuery;
+use Meilisearch\Exceptions\ApiException;
 use RuntimeException;
 
 /**
@@ -81,11 +83,25 @@ final class MeilisearchIndex implements SearchIndex
             // A doc or post is found exactly like its project (rule 2).
             $this->uid(SearchIndex::DOCS) => ['filter' => SearchFilter::projects($sub, $roles)],
         ], ['apiKey' => $key, 'expiresAt' => new \DateTimeImmutable('+1 minute')]);
-        $results = (new Client($this->host, $token))->multiSearch([
+        $queries = [
             (new SearchQuery)->setIndexUid($this->uid(SearchIndex::TASKS))->setQuery($query)->setFilter(['archived = false'])->setLimit($limit),
             (new SearchQuery)->setIndexUid($this->uid(SearchIndex::PROJECTS))->setQuery($query)->setFilter(['archived = false'])->setLimit($limit),
             (new SearchQuery)->setIndexUid($this->uid(SearchIndex::DOCS))->setQuery($query)->setFilter(['archived = false'])->setLimit($limit),
-        ]);
+        ];
+        $client = new Client($this->host, $token);
+        try {
+            $results = $client->multiSearch($queries);
+        } catch (ApiException $e) {
+            if ($e->errorCode !== 'index_not_found') {
+                throw $e;
+            }
+            // An index added by a later release (M6.6 docs) and a deploy that did not run
+            // search:reindex: create the indexes with their settings once, then ask again.
+            Log::warning('search.index_missing', ['event' => 'search.index_missing']);
+            $this->configure();
+            $this->waitForAll();
+            $results = $client->multiSearch($queries);
+        }
 
         return ['tasks' => $results['results'][0]['hits'] ?? [], 'projects' => $results['results'][1]['hits'] ?? [], 'docs' => $results['results'][2]['hits'] ?? []];
     }
