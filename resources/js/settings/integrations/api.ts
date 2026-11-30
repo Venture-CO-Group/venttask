@@ -26,6 +26,8 @@ export interface ChoiceWorkspace {
 
 export interface Integrations {
   calendar: CalendarFeed | null
+  /** e-mail to task switched on (venttask.features.mail_in; off: backlog M7 — no card, no address) */
+  email_enabled: boolean
   email: EmailAddress | null
   /** ventMail routes the inbound domain (false: the Null driver — "Waiting for ventMail inbound") */
   email_live: boolean

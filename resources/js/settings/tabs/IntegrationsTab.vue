@@ -223,7 +223,8 @@ async function copy(text: string | null | undefined): Promise<void> {
       </section>
 
       <!-- I2 · e-mail to task (dev note 2) -->
-      <section class="ig__card" data-integration="email" aria-labelledby="ig-email">
+      <!-- E-mail to task is behind a flag (venttask.features.mail_in, off: backlog M7) — no card at all then. -->
+      <section v-if="state.email_enabled" class="ig__card" data-integration="email" aria-labelledby="ig-email">
         <div class="ig__head">
           <span class="ig__icon" aria-hidden="true"><VtIcon name="mail" :size="16" /></span>
           <div class="ig__text">

@@ -52,7 +52,8 @@ final class WorkspaceIntegrationsController
                 'used' => $usage->thisMonth((string) $context->workspaceId),
                 'quota' => $usage->quota(),
             ],
-            'email' => ['accepting' => $mail->accepting()],
+            // E-mail to task is behind a flag (off: backlog M7) — the card is not shown at all then.
+            'email' => ['enabled' => (bool) config('venttask.features.mail_in'), 'accepting' => $mail->accepting()],
             'calendar' => ['ready' => true],
             'asana' => ['ready' => $sealer->available()],
         ]], 200, ['Cache-Control' => 'no-store, private']);

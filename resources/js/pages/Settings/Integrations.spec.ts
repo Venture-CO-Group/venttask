@@ -15,13 +15,13 @@ vi.mock('@inertiajs/vue3', async (original) => ({
  * the allowed domains saved at once (and back with an error toast on a refusal), a malformed domain
  * refused before it leaves the page, members read-only, "Waiting for …" while a driver is Null.
  */
-let state: { can_manage: boolean; google_drive: { enabled: boolean; allowed_domains: string[]; available: boolean }; ai: { enabled: boolean; available: boolean; used: number; quota: number }; email: { accepting: boolean }; calendar: { ready: boolean }; asana: { ready: boolean } }
+let state: { can_manage: boolean; google_drive: { enabled: boolean; allowed_domains: string[]; available: boolean }; ai: { enabled: boolean; available: boolean; used: number; quota: number }; email: { enabled: boolean; accepting: boolean }; calendar: { ready: boolean }; asana: { ready: boolean } }
 let calls: [string, string, unknown][]
 let refuse = false
 
 enableAutoUnmount(afterEach)
 beforeEach(async () => {
-  state = { can_manage: true, google_drive: { enabled: true, allowed_domains: ['ventureco.group'], available: false }, ai: { enabled: false, available: true, used: 1284, quota: 5000 }, email: { accepting: false }, calendar: { ready: true }, asana: { ready: true } }
+  state = { can_manage: true, google_drive: { enabled: true, allowed_domains: ['ventureco.group'], available: false }, ai: { enabled: false, available: true, used: 1284, quota: 5000 }, email: { enabled: true, accepting: false }, calendar: { ready: true }, asana: { ready: true } }
   calls = []
   refuse = false
   await loadNamespace('integrations')
@@ -57,6 +57,15 @@ describe('workspace integrations — M6.8 G1', () => {
     expect(w.get('[data-testid="wi-domain"]').text()).toBe('@ventureco.group')
     expect(w.get('[data-testid="wi-email-waiting"]').text()).toBe('Waiting for ventMail inbound')
     expect(w.get('[data-integration="asana"]').text()).toContain('Ready')
+  })
+
+  it('shows no e-mail card while e-mail to task is switched off (backlog M7, owner 2026-11-30)', async () => {
+    state.email.enabled = false
+    const w = render()
+    await flushPromises()
+    expect(w.find('[data-integration="email"]').exists()).toBe(false)
+    expect(w.find('[data-testid="wi-email-waiting"]').exists()).toBe(false)
+    expect(w.get('[data-integration="calendar"]').exists()).toBe(true)
   })
 
   it('turns Drive off at once and back on a refusal with an error toast', async () => {

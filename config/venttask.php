@@ -71,6 +71,10 @@ return [
         // U5: the light theme (venture-design 2.5.0's light tokens, approved — HUMAN-QUEUE H43). On by
         // default; the flag stays as a kill switch (false: everyone sees dark, their choice is kept).
         'light_theme' => (bool) env('VENTTASK_LIGHT_THEME', true),
+        // M6.8 I2: e-mail to task. Owner, 2026-11-30: not needed now — backlog M7 (ventMail inbound
+        // blockers, HUMAN-QUEUE H40). Off: no Settings card, the inbound webhook and the personal
+        // address API are 404, no address is made. The code stays so it can come back.
+        'mail_in' => (bool) env('VENTTASK_MAIL_IN', false),
     ],
 
     // Local e2e only: multiplies the literal `throttle:N,M` limits when APP_ENV=local (the Playwright

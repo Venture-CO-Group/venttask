@@ -84,6 +84,7 @@ it('erases an account: name and address go, its own rows go, what it wrote stays
     $this->putJson('/api/v1/me/push/subscription', ['endpoint' => 'https://fcm.googleapis.com/fcm/send/erased-device', 'keys' => ['p256dh' => str_repeat('B', 87), 'auth' => str_repeat('a', 22)]])->assertOk();
     // M6.8 I1 / I2: their calendar feed and e-mail-to-task address.
     $feed = (string) $this->postJson(Api::url($ws, 'me/integrations/calendar'), [], Api::key())->assertCreated()->json('data.calendar.url');
+    config(['venttask.features.mail_in' => true]);
     $this->postJson(Api::url($ws, 'me/integrations/email'), [], Api::key())->assertCreated();
     // Someone else mentions them by name.
     $this->actingAs(Api::user($t['owner']));

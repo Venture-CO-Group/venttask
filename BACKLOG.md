@@ -70,14 +70,29 @@ a webes pusht (M6.7) és a Claude AI-asszisztenst (M6.9).
 
 ### M7 (a régi M6-backlog, szintén backlog)
 Timeline · Táblázat · automatizációk · mentett nézetek · API-tokenek, webhookok · Trello- és
-monday-import · e-mailből task · push · nyilvános board-link · közös leírás-szerkesztés (CRDT) · AI ·
+monday-import · e-mailből task (lásd lent) · push · nyilvános board-link · közös leírás-szerkesztés (CRDT) · AI ·
 ventVault-driver · ventSupport / ventOS / ventPost integráció · task másolása workspace-ek között.
 
 M6 által behúzva (nem M7 többé):
 - **push:** csak a webes rész (Web Push, M6.7); a mobil natív push M7 marad;
 - **AI:** csak a Claude AI-asszisztens (M6.9, ADR-0016); az egyéb AI (altask-bontás, összefoglaló)
   M7;
-- **e-mailből task** (M6.8 I2) szintén bekerült az M6-ba (ventMail inbound; a brief szerint).
+- ~~**e-mailből task** (M6.8 I2) szintén bekerült az M6-ba~~ → **visszakerült az M7-be** (lásd lent).
+
+**E-mailből task — vissza az M7-be (a tulajdonos döntése, 2026-11-30: „most nem kell”).** A ventTask
+oldala kész és megmarad (kontraktus `InboundMail`, Null / ventMail driver, webhook, cím-API, tesztek), de
+a `venttask.features.mail_in` flag (env `VENTTASK_MAIL_IN`, alapból `false`) kikapcsolja: nincs
+beállítás-kártya, a `/hooks/ventmail/inbound` és a személyes cím-API 404, cím nem keletkezik. Visszahozni
+csak a ventMail-oldali blokkolók után (HUMAN-QUEUE H40, ventmail PR #72 draft — `docs/handoff/ventmail-inbound.md`):
+- külön MX / IP az inboundnak, vagy Postal-továbbítás (a 25-ös port mindkét IP-n a Postalé);
+- DNS: `mx.ventmail.app` A-rekord + PTR, `MX in.task.ventureco.app → mx.ventmail.app`, a domain
+  DKIM / SPF / DMARC-ja;
+- a ventMailnek **magának** kell ellenőriznie az SPF / DKIM / DMARC-ot (és `dkim_aligned`-et adnia) egy
+  `Authentication-Results` fejléc elhitelezése helyett — **venture-security review**;
+- payload-formátum döntés: A) a ventTask áll át a ventMail natív `forward(url)` formátumára (javasolt),
+  vagy B) route-szintű `venttask-inbound/1` formátum a ventMailben;
+- utána: route, `VENTMAIL_INBOUND_SECRET`, `VENTMAIL_INBOUND_LIVE`, és `VENTTASK_MAIL_IN=true`
+  (emberi lépés); a jogi szövegek nyitott pontja (`resources/legal/README.md` 9.) lezárható.
 
 Közös leírás-szerkesztés (CRDT): az M6.6 doksik csak If-Match + összevetés-nézet; a valós idejű
 CRDT M7 (közös alap a v2 Vászonnal).

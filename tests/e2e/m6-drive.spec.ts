@@ -108,7 +108,9 @@ for (const locale of LOCALES) {
       const card = page.locator('[data-integration="google_drive"]')
       await expect(card.getByRole('heading', { name: ig(l, 'admin.drive.title') })).toBeVisible()
       await expect(page.getByTestId('wi-drive-waiting')).toHaveText(ig(l, 'admin.drive.waiting')) // the Null driver (H38)
-      await expect(page.locator('[data-integration="email"]')).toContainText(ig(l, 'admin.email.waiting'))
+      // E-mail to task is switched off (venttask.features.mail_in, backlog M7): no card on the dev stack.
+      await expect(page.locator('[data-integration="calendar"]')).toBeVisible()
+      await expect(page.locator('[data-integration="email"]')).toHaveCount(0)
 
       const toggle = page.getByTestId('wi-drive-toggle').getByRole('switch')
       await toggle.click()

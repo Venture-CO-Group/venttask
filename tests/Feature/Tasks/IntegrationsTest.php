@@ -374,9 +374,46 @@ function igIn(Closure $callback): mixed
     return Api::inScope($test->ws, $test->t['owner'], $callback);
 }
 
+describe('I2 — e-mail to task switched off (owner, 2026-11-30: backlog M7)', function () {
+    beforeEach(function () {
+        // Everything else is ready (live driver, secret): the feature flag alone keeps it closed.
+        config(['venttask.features.mail_in' => false, 'venttask.drivers.inbound_mail' => 'ventmail', 'venttask.ventmail.inbound_secret' => INB_SECRET]);
+    });
+
+    it('is off by default', function () {
+        expect((require base_path('config/venttask.php'))['features']['mail_in'])->toBeFalse();
+    })->skip(fn () => getenv('VENTTASK_MAIL_IN') !== false, 'VENTTASK_MAIL_IN set in this environment');
+
+    it('answers the inbound webhook 404 before reading anything — even a validly signed delivery', function () {
+        igDeliver($this, igMail($this, str_repeat('a', 32).'@in.task.ventureco.app'))->assertNotFound();
+        $this->call('POST', '/hooks/ventmail/inbound', [], [], [], ['CONTENT_TYPE' => 'application/json'], 'not json')->assertNotFound();
+    });
+
+    it('has no personal e-mail address API: create, regenerate, target and turn off are 404, and none is made', function () {
+        $this->actingAs(Api::user($this->me));
+        $this->postJson(Api::url($this->ws, 'me/integrations/email'), [], Api::key())->assertNotFound();
+        $this->patchJson(Api::url($this->ws, 'me/integrations/email'), ['workspace_id' => $this->ws['id'], 'project_id' => null])->assertNotFound();
+        $this->deleteJson(Api::url($this->ws, 'me/integrations/email'))->assertNotFound();
+        expect(DB::table('inbound_addresses')->count())->toBe(0);
+        // The calendar feed is not affected.
+        $this->postJson(Api::url($this->ws, 'me/integrations/calendar'), [], Api::key())->assertCreated();
+        $this->getJson(Api::url($this->ws, 'me/integrations'))->assertOk()
+            ->assertJsonPath('data.email_enabled', false)->assertJsonPath('data.email', null);
+        $this->getJson(Api::url($this->ws, 'workspace-integrations'))->assertOk()->assertJsonPath('data.email.enabled', false);
+    });
+
+    it('hides an address made while the flag was on, and keeps it for when it comes back', function () {
+        config(['venttask.features.mail_in' => true]);
+        igAddress($this);
+        config(['venttask.features.mail_in' => false]);
+        $this->getJson(Api::url($this->ws, 'me/integrations'))->assertJsonPath('data.email', null);
+        expect(DB::table('inbound_addresses')->whereNull('revoked_at')->count())->toBe(1);
+    });
+});
+
 describe('I2 — e-mail to task', function () {
     beforeEach(function () {
-        config(['venttask.drivers.inbound_mail' => 'ventmail', 'venttask.ventmail.inbound_secret' => INB_SECRET]);
+        config(['venttask.features.mail_in' => true, 'venttask.drivers.inbound_mail' => 'ventmail', 'venttask.ventmail.inbound_secret' => INB_SECRET]);
     });
 
     it('gives a personal address in the inbound domain, "not live" while ventMail is Null, and no webhook then', function () {
@@ -520,6 +557,7 @@ describe('I2 — e-mail to task', function () {
 
 describe('personal data — I1 / I2', function () {
     it('exports my feeds and addresses without any secret, (the erasure: AccountErasureTest)', function () {
+        config(['venttask.features.mail_in' => true]);
         $url = igFeed($this)['data']['calendar']['url'];
         $address = igAddress($this);
         $export = $this->get('/me/export')->assertOk()->json();

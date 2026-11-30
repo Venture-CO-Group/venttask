@@ -22,7 +22,8 @@ interface State {
   can_manage: boolean
   google_drive: { enabled: boolean; allowed_domains: string[]; available: boolean }
   ai: { enabled: boolean; available: boolean; used: number; quota: number }
-  email: { accepting: boolean }
+  /** enabled: e-mail to task is switched on (venttask.features.mail_in; off: backlog M7 — no card) */
+  email: { enabled: boolean; accepting: boolean }
   calendar: { ready: boolean }
   asana: { ready: boolean }
 }
@@ -101,7 +102,7 @@ const others = computed<{ key: string; icon: VtIconName; ok: boolean; body: stri
   const s = state.value
   if (!s) return []
   return [
-    { key: 'email', icon: 'mail', ok: s.email.accepting, body: t('integrations.admin.email.body'), waiting: t('integrations.admin.email.waiting') },
+    ...(s.email.enabled ? [{ key: 'email', icon: 'mail' as VtIconName, ok: s.email.accepting, body: t('integrations.admin.email.body'), waiting: t('integrations.admin.email.waiting') }] : []),
     { key: 'calendar', icon: 'calendar', ok: s.calendar.ready, body: t('integrations.admin.calendar.body'), waiting: '' },
     { key: 'asana', icon: 'plug', ok: s.asana.ready, body: t(s.asana.ready ? 'integrations.admin.asana.ready' : 'integrations.admin.asana.notReady'), waiting: t('integrations.admin.asana.waiting') },
   ]

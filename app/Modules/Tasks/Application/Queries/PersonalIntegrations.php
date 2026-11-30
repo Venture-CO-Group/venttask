@@ -6,6 +6,7 @@ namespace App\Modules\Tasks\Application\Queries;
 
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Tasks\Domain\Contracts\InboundMail;
+use App\Modules\Tasks\Domain\MailIn;
 use App\Modules\Tenancy\Application\Queries\AsPerson;
 use App\Modules\Tenancy\Application\Queries\MyWorkspaces;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
@@ -29,16 +30,23 @@ final class PersonalIntegrations
         private readonly InboundMail $inbound,
     ) {}
 
-    /** @return array{calendar: array<string, mixed>|null, email: array<string, mixed>|null, email_live: bool, workspaces: list<array<string, mixed>>} */
+    /**
+     * E-mail to task switched off (backlog M7): `email_enabled` false and no address — one made while it
+     * was on is kept, not shown.
+     *
+     * @return array{calendar: array<string, mixed>|null, email_enabled: bool, email: array<string, mixed>|null, email_live: bool, workspaces: list<array<string, mixed>>}
+     */
     public function for(string $sub): array
     {
         $feed = $this->db->table('calendar_feeds')->where('sub', $sub)->whereNull('revoked_at')->first();
-        $address = $this->db->table('inbound_addresses')->where('sub', $sub)->whereNull('revoked_at')->first();
+        $mailIn = MailIn::enabled();
+        $address = $mailIn ? $this->db->table('inbound_addresses')->where('sub', $sub)->whereNull('revoked_at')->first() : null;
 
         return [
             'calendar' => $feed === null ? null : self::calendar($feed),
+            'email_enabled' => $mailIn,
             'email' => $address === null ? null : $this->email($address),
-            'email_live' => $this->inbound->accepting(),
+            'email_live' => $mailIn && $this->inbound->accepting(),
             'workspaces' => $this->choices($sub),
         ];
     }
