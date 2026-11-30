@@ -147,18 +147,34 @@ let saveTimer: ReturnType<typeof setTimeout> | undefined
 // Only a person's own change is saved: never before the saved settings arrived (a failed load
 // must not overwrite them with defaults), and never the defaults themselves.
 let lastSaved: string | null = null
-watch(prefs, (value) => {
-  if (lastSaved === null || JSON.stringify(value) === lastSaved) return
+async function savePrefs(keepalive = false) {
   clearTimeout(saveTimer)
-  saveTimer = setTimeout(async () => {
-    try {
-      await api.savePreferences(props.project.id, value)
-      lastSaved = JSON.stringify(value)
-    } catch {
-      toast({ variant: 'error', title: t('project.toast.prefsFailed') })
-    }
-  }, 500)
+  saveTimer = undefined
+  const value = prefs.value
+  const json = JSON.stringify(value)
+  if (lastSaved === null || json === lastSaved) return
+  try {
+    await api.savePreferences(props.project.id, value, keepalive)
+    lastSaved = json
+  } catch {
+    toast({ variant: 'error', title: t('project.toast.prefsFailed') })
+  }
+}
+// A change is saved after a short pause. A later change (a scroll, another click) rides along with
+// the save already waiting instead of postponing it — a choice is never held back by scrolling.
+watch(prefs, (value) => {
+  if (lastSaved === null || JSON.stringify(value) === lastSaved || saveTimer !== undefined) return
+  saveTimer = setTimeout(() => void savePrefs(), 500)
 }, { deep: true })
+// Leaving the page (reload, close, another page) sends a waiting change at once, so it is kept.
+function flushPrefs() {
+  if (saveTimer !== undefined) void savePrefs(true)
+}
+window.addEventListener('pagehide', flushPrefs)
+onBeforeUnmount(() => {
+  window.removeEventListener('pagehide', flushPrefs)
+  flushPrefs()
+})
 
 onMounted(async () => {
   const [, , loaded] = await Promise.all([

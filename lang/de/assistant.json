@@ -66,6 +66,7 @@
     "ai_unavailable": "Der KI-Assistent ist auf diesem Server noch nicht eingerichtet.",
     "ai_quota_exceeded": "Dieser Workspace hat seine KI-Anfragen für diesen Monat aufgebraucht.",
     "ai_rate_limited": "Zu viele Anfragen — versuche es in einer Minute erneut.",
+    "ai_busy": "ventTask AI ist gerade ausgelastet — versuche es in ein paar Sekunden erneut.",
     "ai_plan_too_large": "Das wären mehr als 50 Änderungen. Bitte um weniger auf einmal.",
     "ai_plan_invalid": "Dieser Plan kann nicht mehr angewendet werden. Sende den Prompt erneut.",
     "ai_failed": "Claude konnte keinen Plan erstellen. Versuche es erneut.",

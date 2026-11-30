@@ -137,6 +137,14 @@ describe('Ask ventTask — M6.9', () => {
     expect(useToast().toasts.at(-1)).toMatchObject({ variant: 'error', title: 'This workspace has used its AI requests for this month.' })
     expect(q('[data-testid="assistant-count"]')).toBeNull()
   })
+
+  it('says the assistant is busy when every slot is taken (429 ai_busy)', async () => {
+    answer = () => new Response(JSON.stringify({ message: 'busy', errors: {}, code: 'ai_busy' }), { status: 429, headers: { 'Retry-After': '5' } })
+    await open()
+    await click('[data-testid="assistant-send"]')
+    expect(useToast().toasts.at(-1)).toMatchObject({ variant: 'error', title: 'ventTask AI is busy — try again in a few seconds.' })
+    expect(q('[data-testid="assistant-count"]')).toBeNull()
+  })
 })
 
 describe('plan selection helpers', () => {

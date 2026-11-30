@@ -102,7 +102,8 @@ export function projectApi(slug: string) {
     updateSection: (id: string, body: Record<string, unknown>) => requestJson<{ data: Section }>('PATCH', `${base}/sections/${id}`, body),
     deleteSection: (id: string) => requestJson<UndoAnswer>('DELETE', `${base}/sections/${id}`),
     preferences: (projectId: string) => requestJson<{ data: ViewPreferences }>('GET', `${base}/projects/${projectId}/view-preferences`),
-    savePreferences: (projectId: string, prefs: ViewPreferences) => requestJson<{ data: ViewPreferences }>('PUT', `${base}/projects/${projectId}/view-preferences`, prefs),
+    savePreferences: (projectId: string, prefs: ViewPreferences, keepalive = false) =>
+      requestJson<{ data: ViewPreferences }>('PUT', `${base}/projects/${projectId}/view-preferences`, prefs, {}, undefined, keepalive ? { keepalive: true } : undefined),
     members: () => requestJson<{ data: Member[] }>('GET', `${base}/members`),
     // M6.2 part A (spec 23.2): the actions part B's context menu also calls.
     convertTask: (id: string, version: number, to: 'task' | 'milestone' | 'approval' | 'subtask', parentId?: string) =>

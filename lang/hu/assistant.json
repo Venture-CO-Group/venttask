@@ -66,6 +66,7 @@
     "ai_unavailable": "Az AI-asszisztens ezen a szerveren még nincs beállítva.",
     "ai_quota_exceeded": "Ez a workspace elhasználta az e havi AI-kéréseit.",
     "ai_rate_limited": "Túl sok kérés — próbáld újra egy perc múlva.",
+    "ai_busy": "A ventTask AI most foglalt — próbáld újra pár másodperc múlva.",
     "ai_plan_too_large": "Ez több mint 50 változás lenne. Kérj egyszerre kevesebbet.",
     "ai_plan_invalid": "Ez a terv már nem alkalmazható. Küldd el újra a promptot.",
     "ai_failed": "Claude nem tudott tervet készíteni. Próbáld újra.",

@@ -89,7 +89,7 @@ async function send() {
 
 function failure(error: unknown): string {
   const code = error instanceof HttpError ? error.code : null
-  const known = ['ai_disabled', 'ai_unavailable', 'ai_quota_exceeded', 'ai_rate_limited', 'ai_plan_too_large', 'ai_plan_invalid', 'ai_failed']
+  const known = ['ai_disabled', 'ai_unavailable', 'ai_quota_exceeded', 'ai_rate_limited', 'ai_busy', 'ai_plan_too_large', 'ai_plan_invalid', 'ai_failed']
   if (error instanceof HttpError && error.status === 409) return t('assistant.error.conflict')
   return code && known.includes(code) ? t(`assistant.error.${code}`) : t('assistant.error.generic')
 }

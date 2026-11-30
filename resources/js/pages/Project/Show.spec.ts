@@ -117,6 +117,38 @@ describe('Project page (M1.2)', () => {
     vi.useRealTimers()
   })
 
+  it('a later change (a scroll) never postpones saving an earlier choice: one save carries both', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const w = render()
+    await flushPromises()
+    const mine = w.findAll('.vt-chip').find((c) => c.text() === 'Only mine')!
+    await mine.trigger('click')
+    vi.advanceTimersByTime(400)
+    await w.findAll('.vt-chip').find((c) => c.text() === 'Only mine')!.trigger('click')
+    await w.findAll('.vt-chip').find((c) => c.text() === 'Only mine')!.trigger('click')
+    vi.advanceTimersByTime(150)
+    await flushPromises()
+    expect(saved).toHaveLength(1)
+    expect(saved.at(-1)).toMatchObject({ filter: { mine: true } })
+    vi.useRealTimers()
+  })
+
+  it('saves a pending change when the page is left (keepalive), so a reload keeps it', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const w = render()
+    await flushPromises()
+    await w.findAll('.vt-chip').find((c) => c.text() === 'Only mine')!.trigger('click')
+    window.dispatchEvent(new Event('pagehide'))
+    await flushPromises()
+    expect(saved.at(-1)).toMatchObject({ filter: { mine: true } })
+    const put = vi.mocked(fetch).mock.calls.find(([url, init]) => String(url).endsWith('/view-preferences') && init?.method === 'PUT')
+    expect(put?.[1]?.keepalive).toBe(true)
+    vi.advanceTimersByTime(1000)
+    await flushPromises()
+    expect(saved).toHaveLength(1)
+    vi.useRealTimers()
+  })
+
   it('keeps — and saves — a choice made while the saved settings were still loading', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     savedPrefs = { sort: { field: 'due', dir: 'asc' } }
