@@ -13,16 +13,19 @@ use App\Modules\Tasks\Application\Actions\ForgetErasedReminders;
 use App\Modules\Tasks\Application\Actions\RelabelErasedInDescriptions;
 use App\Modules\Tasks\Application\Queries\Dashboard;
 use App\Modules\Tasks\Application\Queries\TaskData;
+use App\Modules\Tasks\Console\PruneFormSubmissionsCommand;
 use App\Modules\Tasks\Console\PurgeTrashCommand;
 use App\Modules\Tasks\Domain\Contracts\Followers;
 use App\Modules\Tasks\Domain\Contracts\LoggedTime;
 use App\Modules\Tasks\Domain\Contracts\MemberHandover;
 use App\Modules\Tasks\Domain\Contracts\ReminderLedger;
+use App\Modules\Tasks\Domain\Contracts\SubtaskWriter;
 use App\Modules\Tasks\Domain\Contracts\TaskImports;
 use App\Modules\Tasks\Domain\Contracts\TaskLinks;
 use App\Modules\Tasks\Domain\Contracts\TaskVersions;
 use App\Modules\Tasks\Domain\Events\TaskChanged;
 use App\Modules\Tasks\Domain\Models\Task;
+use App\Modules\Tasks\Infrastructure\ActionSubtaskWriter;
 use App\Modules\Tasks\Infrastructure\DatabaseFollowers;
 use App\Modules\Tasks\Infrastructure\DatabaseLoggedTime;
 use App\Modules\Tasks\Infrastructure\DatabaseMemberHandover;
@@ -51,6 +54,7 @@ class TasksServiceProvider extends ServiceProvider
         // M6.3 N9 / M6.4 T5: the Dashboard's time cards read the time entries.
         $this->app->bind(LoggedTime::class, DatabaseLoggedTime::class);
         $this->app->bind(TaskVersions::class, DatabaseTaskVersions::class);
+        $this->app->bind(SubtaskWriter::class, ActionSubtaskWriter::class); // M6.6 E4
     }
 
     public function boot(): void
@@ -73,7 +77,7 @@ class TasksServiceProvider extends ServiceProvider
             $this->loadRoutesFrom(__DIR__.'/../Routes/web.php');
         }
         if ($this->app->runningInConsole()) {
-            $this->commands([PurgeTrashCommand::class]);
+            $this->commands([PurgeTrashCommand::class, PruneFormSubmissionsCommand::class]);
         }
     }
 }

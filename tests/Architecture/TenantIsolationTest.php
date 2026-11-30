@@ -17,6 +17,7 @@ use App\Modules\Projects\Application\Actions\SaveTemplate;
 use App\Modules\Projects\Application\Actions\SaveViewPreferences;
 use App\Modules\Projects\Application\Actions\StatusUpdates;
 use App\Modules\Search\Application\Actions\RecordRecentItem;
+use App\Modules\Tasks\Application\Actions\ManageForms;
 use App\Modules\Tasks\Application\Actions\PlanMyDay;
 use App\Modules\Tasks\Application\Actions\SetMemberCapacity;
 use App\Modules\Tasks\Application\Actions\TrackTime;
@@ -164,6 +165,12 @@ beforeEach(function () {
         app(ProjectPosts::class)->react(app(WorkspaceContext::class), $post, '👍', true);
         app(ProjectPosts::class)->reply(app(WorkspaceContext::class), $post, $words);
         app(ProjectDocs::class)->create(app(WorkspaceContext::class), $project->id, 'Probe page', null);
+        // M6.6 E3: a form and a response; E4: a pin on a (probe) file with its first comment.
+        $form = app(ManageForms::class)->create(app(WorkspaceContext::class), $project->id, 'Probe form', 'en');
+        DB::table('form_submissions')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'form_id' => $form['id'], 'task_id' => $task, 'client_key' => 'probe-'.Str::random(12), 'reference' => 'F-PROBE001', 'submitter_email' => 'probe@example.test', 'created_at' => now()]);
+        $file = (string) DB::table('files')->where('workspace_id', $this->b['id'])->value('id');
+        $pin = (string) Str::ulid();
+        DB::table('file_pins')->insert(['id' => $pin, 'workspace_id' => $this->b['id'], 'file_id' => $file, 'number' => 1, 'x' => 0.5, 'y' => 0.5, 'created_by' => $this->other, 'created_at' => now(), 'updated_at' => now()]);
     });
 });
 

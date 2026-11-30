@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Tasks\Http\Controllers\DashboardController;
 use App\Modules\Tasks\Http\Controllers\FocusPageController;
+use App\Modules\Tasks\Http\Controllers\PublicFormController;
 use App\Modules\Tasks\Http\Controllers\TrashController;
 use App\Modules\Tasks\Http\Controllers\WorkloadController;
 use Illuminate\Support\Facades\Route;
@@ -19,4 +20,17 @@ Route::prefix('/w/{slug}')
         Route::get('/dashboard', [DashboardController::class, 'page'])->name('dashboard.page');
         // M6.4 U7: focus mode (F, or the My Day header button).
         Route::get('/focus', FocusPageController::class)->name('focus.page');
+    });
+
+/*
+ * M6.6 E3: the public form page — deliberately outside the web group: no session, no cookie of ours,
+ * no CSRF (anyone with the link may answer). Page loads are throttled per address (every token
+ * tried counts); responses and upload completions have their own limits in SubmitForm.
+ */
+Route::prefix('/f/{token}')
+    ->where(['token' => '[A-Za-z0-9_-]{1,64}', 'file' => '[0-9A-HJKMNP-TV-Z]{26}'])
+    ->group(function (): void {
+        Route::get('/', [PublicFormController::class, 'show'])->middleware('throttle:60,1,forms')->name('forms.public');
+        Route::post('/', [PublicFormController::class, 'submit'])->middleware('throttle:60,1,forms')->name('forms.public.submit');
+        Route::post('/files/{file}/complete', [PublicFormController::class, 'complete'])->middleware('throttle:60,1,forms')->name('forms.public.complete');
     });

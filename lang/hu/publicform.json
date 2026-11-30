@@ -1,0 +1,69 @@
+{
+  "meta": {
+    "title": "Űrlap"
+  },
+  "skip": "Ugrás az űrlapra",
+  "header": "{workspace} · {project}",
+  "language": "Nyelv",
+  "required": "kötelező",
+  "honeypot": "Ezt a mezőt hagyd üresen",
+  "missing": {
+    "title": "Ez a link nem működik",
+    "body": "Lehet, hogy az űrlapot törölték, vagy új linket kapott. Kérj új linket attól, aki küldte."
+  },
+  "paused": "Ez az űrlap most nem fogad válaszokat.",
+  "limited": "A hálózatodról túl sok válasz érkezett. Próbáld újra egy óra múlva.",
+  "done": {
+    "title": "Köszönjük, megkaptuk",
+    "body": "A hivatkozási számod: {reference}. Ha írsz nekünk erről a kérésről, add meg ezt is.",
+    "filesFailed": "Néhány fájlt nem sikerült feltölteni. A kérésed nélkülük érkezett meg."
+  },
+  "errors": {
+    "summary": "Kérjük, ellenőrizd a következőket:",
+    "form_answer_required": "Ezt kötelező kitölteni.",
+    "form_answer_too_long": "Ez a válasz túl hosszú.",
+    "form_answer_email": "Adj meg érvényes e-mail-címet.",
+    "form_answer_date": "Adj meg érvényes dátumot.",
+    "form_answer_option": "Válassz a lehetőségek közül.",
+    "form_page_expired": "Ez az oldal elavult. Töltsd újra, és próbáld meg ismét.",
+    "form_files_not_allowed": "Ez az űrlap nem fogad fájlt.",
+    "form_too_many_files": "Túl sok a fájl.",
+    "form_file_invalid": "Egy fájlt nem sikerült beolvasni.",
+    "form_file_type": "Ilyen típusú fájl nem küldhető.",
+    "form_file_too_large": "Egy fájl túl nagy.",
+    "form_files_unavailable": "Most nem lehet fájlt küldeni. Küldd el az űrlapot nélkülük.",
+    "form_rate_limited": "A hálózatodról túl sok válasz érkezett. Próbáld újra egy óra múlva.",
+    "form_paused": "Ez az űrlap most nem fogad válaszokat.",
+    "form_not_found": "Ez a link már nem működik.",
+    "network": "Valami hiba történt. Ellenőrizd a kapcsolatot, és próbáld újra."
+  },
+  "files": {
+    "label": "Fájlok",
+    "hint": "Húzd ide a fájlokat, vagy tallózz · legfeljebb {count} × {size} MB",
+    "noScript": "Fájlküldéshez JavaScript kell. A válaszaidat nélküle is elküldheted.",
+    "uploading": "{name} feltöltése…",
+    "remove": "Eltávolítás",
+    "failed": "A feltöltés nem sikerült"
+  },
+  "privacy": {
+    "stored": "A nevedet és az e-mail-címedet a kéréssel együtt tároljuk.",
+    "link": "Adatkezelési tájékoztató",
+    "footer": "Adatvédelem"
+  },
+  "submit": "Kérés elküldése",
+  "sending": "Küldés…",
+  "powered": "A ventTask működteti",
+  "cookies": "Süti-beállítások",
+  "mail": {
+    "subject": "Megkaptuk a kérésedet: {title}",
+    "heading": "Megkaptuk a kérésedet: {title}",
+    "summary": "A hivatkozási számod: {reference}. Erre a címre válaszolunk.",
+    "footer": "Azért kapod ezt a levelet, mert ezt a címet adták meg egy ventTask-űrlapon."
+  },
+  "defaults": {
+    "name": "A neved",
+    "email": "Az e-mail-címed",
+    "title": "Miben segíthetünk?",
+    "details": "Részletek"
+  }
+}

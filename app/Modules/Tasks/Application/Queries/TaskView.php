@@ -72,7 +72,22 @@ final class TaskView
             'cover' => $task->cover_file_id === null ? null : ($this->covers->forTasks([$task->id => $task->cover_file_id])[$task->id] ?? null),
             // Allowlisted Tiptap JSON (RichText); the client renders it node by node, never as HTML.
             'description' => $task->description,
+            // M6.6 E3: the public-form response this task came from — who sent it, to reply to them.
+            'submission' => $this->submission($task->id),
             'role' => $role?->value,
+        ];
+    }
+
+    /** @return array{form: string, reference: string, name: string|null, email: string|null, created_at: string}|null */
+    private function submission(string $taskId): ?array
+    {
+        $row = $this->db->table('form_submissions as s')->join('forms as f', 'f.id', '=', 's.form_id')->where('s.task_id', $taskId)
+            ->first(['f.name as form', 's.reference', 's.submitter_name', 's.submitter_email', 's.created_at']);
+
+        return $row === null ? null : [
+            'form' => (string) $row->form, 'reference' => (string) $row->reference,
+            'name' => $row->submitter_name, 'email' => $row->submitter_email,
+            'created_at' => (new \DateTimeImmutable((string) $row->created_at))->format(DATE_ATOM),
         ];
     }
 

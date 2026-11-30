@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Files\Domain\Contracts\FileStorage;
 use App\Modules\Files\Infrastructure\FakeFileStorage;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Tests\Support\Api;
@@ -90,10 +91,16 @@ it('answers 404 on every field, label, invitation, member and import route for a
     $ids['reply'] = $this->postJson(Api::url($ws, "posts/{$ids['post']}/replies"), ['body' => $words], Api::key())->assertCreated()->json('data.id');
     $ids['doc'] = $this->postJson(Api::url($ws, "projects/{$project['id']}/docs"), ['title' => 'Page'], Api::key())->assertCreated()->json('data.id');
     $ids['version'] = $this->getJson(Api::url($ws, "docs/{$ids['doc']}/versions"))->assertOk()->json('data.0.id');
+    // M6.6 E3, E4: a form, and a pin on a task file (its id is the file walked here too).
+    $ids['form'] = $this->postJson(Api::url($ws, "projects/{$project['id']}/forms"), ['name' => 'Intake'], Api::key())->assertCreated()->json('data.id');
+    app()->instance(FileStorage::class, new FakeFileStorage);
+    $image = $this->postJson(Api::url($ws, "tasks/{$ids['task']}/files"), ['name' => 'hero.png', 'mime' => 'image/png', 'bytes' => 10], Api::key())->assertCreated()->json('data.id');
+    $ids['pin'] = (string) Str::ulid();
+    Api::inScope($ws, $t['owner'], fn () => DB::table('file_pins')->insert(['id' => $ids['pin'], 'workspace_id' => $ws['id'], 'file_id' => $image, 'number' => 1, 'x' => 0.5, 'y' => 0.5, 'created_by' => $t['owner'], 'created_at' => now(), 'updated_at' => now()]));
 
     $routes = collect(Route::getRoutes()->getRoutes())
-        ->filter(fn ($route) => str_starts_with($route->uri(), 'api/v1/w/{slug}') && preg_match('/\{(field|label|invitation|sub|run|export|update|entry|post|reply|doc|version)\}/', $route->uri()) === 1);
-    expect($routes->count())->toBeGreaterThanOrEqual(30);
+        ->filter(fn ($route) => str_starts_with($route->uri(), 'api/v1/w/{slug}') && preg_match('/\{(field|label|invitation|sub|run|export|update|entry|post|reply|doc|version|form|pin)\}/', $route->uri()) === 1);
+    expect($routes->count())->toBeGreaterThanOrEqual(40);
 
     $other = Api::team('Beta');
     $this->actingAs(Api::user($other['owner']));

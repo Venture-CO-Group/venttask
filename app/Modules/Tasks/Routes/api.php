@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Tasks\Http\Controllers\BoardController;
 use App\Modules\Tasks\Http\Controllers\DashboardController;
 use App\Modules\Tasks\Http\Controllers\FollowController;
+use App\Modules\Tasks\Http\Controllers\FormController;
 use App\Modules\Tasks\Http\Controllers\InternalTodayController;
 use App\Modules\Tasks\Http\Controllers\MyDayController;
 use App\Modules\Tasks\Http\Controllers\TaskController;
@@ -17,9 +18,16 @@ use Illuminate\Support\Facades\Route;
 
 // /api/v1/w/{slug}: workspace-scoped (every route is walked by the 404 test, TenantIsolationTest).
 Route::prefix('/api/v1/w/{slug}')
-    ->where(['slug' => '[a-z0-9-]{1,64}', 'project' => '[0-9A-HJKMNP-TV-Z]{26}', 'task' => '[0-9A-HJKMNP-TV-Z]{26}', 'reminder' => '[0-9A-HJKMNP-TV-Z]{26}', 'entry' => '[0-9A-HJKMNP-TV-Z]{26}'])
+    ->where(['slug' => '[a-z0-9-]{1,64}', 'project' => '[0-9A-HJKMNP-TV-Z]{26}', 'task' => '[0-9A-HJKMNP-TV-Z]{26}', 'reminder' => '[0-9A-HJKMNP-TV-Z]{26}', 'entry' => '[0-9A-HJKMNP-TV-Z]{26}', 'form' => '[0-9A-HJKMNP-TV-Z]{26}'])
     ->middleware(['web', 'auth', 'throttle:600,1,api', 'workspace.scoped'])
     ->group(function (): void {
+        // M6.6 E3: a project's public forms (owner, admin, project admin).
+        Route::get('/projects/{project}/forms', [FormController::class, 'index'])->name('forms.index');
+        Route::post('/projects/{project}/forms', [FormController::class, 'store'])->middleware('idempotent')->name('forms.store');
+        Route::get('/forms/{form}', [FormController::class, 'show'])->name('forms.show');
+        Route::patch('/forms/{form}', [FormController::class, 'update'])->name('forms.update');
+        Route::post('/forms/{form}/link', [FormController::class, 'regenerate'])->name('forms.regenerate');
+        Route::delete('/forms/{form}', [FormController::class, 'destroy'])->name('forms.destroy');
         Route::get('/projects/{project}/tasks', BoardController::class)->name('projects.board');
         // M6.3 N8, N9: the Workload and the Dashboard (a project via ?project=, else the workspace).
         Route::get('/workload', [WorkloadController::class, 'index'])->name('workload.index');

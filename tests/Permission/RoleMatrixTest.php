@@ -227,6 +227,17 @@ $projectMatrix = [
     'doc.edit' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'doc.delete' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'doc.restore' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    // M6.6 E3: public forms — the project admin (and workspace owner / admin) only; the link is theirs to hand out.
+    'form.manage' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    'form.read' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    // M6.6 E4: proofing — everyone who sees the task reads the pins; commenters and up pin and reply; the
+    // pin's author or an editor resolves; an editor makes a subtask; the author or the project admin deletes.
+    'pin.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    'pin.create' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    'pin.reply' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    'pin.resolve_other' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'pin.subtask' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'pin.delete_other' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
 ];
 
 foreach ($projectRoles as $projectRole) {
@@ -320,6 +331,14 @@ foreach ($projectRoles as $projectRole) {
 
                     return $this->postJson(Api::url($ws, "docs/{$doc}/versions/{$first}/restore"), [], Api::ifMatch(2));
                 })(),
+                'form.manage' => $this->postJson(Api::url($ws, "projects/{$project['id']}/forms"), ['name' => 'Intake'], Api::key()),
+                'form.read' => $this->getJson(Api::url($ws, "projects/{$project['id']}/forms")),
+                'pin.read' => $this->getJson(Api::url($ws, 'files/'.rmCleanImage($t, $ws, $other['id']).'/pins')),
+                'pin.create' => $this->postJson(Api::url($ws, 'files/'.rmCleanImage($t, $ws, $other['id']).'/pins'), ['x' => 0.5, 'y' => 0.5, 'body' => rmWords()], Api::key()),
+                'pin.reply' => $this->postJson(Api::url($ws, 'pins/'.rmOthersPin($this, $t, $ws, $other['id']).'/comments'), ['body' => rmWords()], Api::key()),
+                'pin.resolve_other' => $this->putJson(Api::url($ws, 'pins/'.rmOthersPin($this, $t, $ws, $other['id']).'/resolve')),
+                'pin.subtask' => $this->postJson(Api::url($ws, 'pins/'.rmOthersPin($this, $t, $ws, $other['id']).'/subtask')),
+                'pin.delete_other' => $this->deleteJson(Api::url($ws, 'pins/'.rmOthersPin($this, $t, $ws, $other['id']))),
             };
 
             // Visible either way: a refusal is 403, never 404.
@@ -350,6 +369,29 @@ function rmOthersDoc(object $test, array $t, array $ws, string $projectId): stri
 {
     $test->actingAs(Api::user($t['member2']));
     $id = $test->postJson(Api::url($ws, "projects/{$projectId}/docs"), ['title' => 'Owner page'], Api::key())->assertCreated()->json('data.id');
+    $test->actingAs(Api::user($t['member']));
+
+    return $id;
+}
+
+/** M6.6 E4: a clean image (with its preview) on the task — written as the scan would leave it. */
+function rmCleanImage(array $t, array $ws, string $taskId): string
+{
+    $id = (string) Str::ulid();
+    Api::inScope($ws, $t['owner'], fn () => DB::table('files')->insert([
+        'id' => $id, 'workspace_id' => $ws['id'], 'task_id' => $taskId, 'uploaded_by' => $t['member2'], 'name' => 'hero.png', 'mime' => 'image/png', 'bytes' => 10,
+        'storage_key' => "{$ws['id']}/{$taskId}/{$id}/final", 'upload_status' => 'complete', 'scan_status' => 'clean', 'thumbnail_key' => "{$ws['id']}/{$taskId}/{$id}/final.thumb.jpg",
+        'created_at' => now(), 'updated_at' => now(),
+    ]));
+
+    return $id;
+}
+
+/** M6.6 E4: a pin by the project's owner (member2) on a clean image; the caller acts as member again. */
+function rmOthersPin(object $test, array $t, array $ws, string $taskId): string
+{
+    $test->actingAs(Api::user($t['member2']));
+    $id = $test->postJson(Api::url($ws, 'files/'.rmCleanImage($t, $ws, $taskId).'/pins'), ['x' => 0.5, 'y' => 0.5, 'body' => rmWords()], Api::key())->assertCreated()->json('data.id');
     $test->actingAs(Api::user($t['member']));
 
     return $id;

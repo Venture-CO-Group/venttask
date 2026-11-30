@@ -31,8 +31,8 @@ final class ProjectPageController
         return Inertia::render('Project/Show', [
             'workspace' => $workspace->handle($context),
             'project' => ProjectView::of($model, $role),
-            // M6.3 N8, N9: the Workload and Dashboard tabs; M6.6 E1, E2: Messages and Docs (their data is /api/v1).
-            'view' => in_array($view, ['board', 'calendar', 'messages', 'docs', 'workload', 'dashboard'], true) && ($view !== 'calendar' || $calendar) ? $view : 'list',
+            // M6.3 N8, N9: the Workload and Dashboard tabs; M6.6 E1, E2: Messages and Docs; E3: Forms (project ··· menu; their data is /api/v1).
+            'view' => in_array($view, ['board', 'calendar', 'messages', 'docs', 'workload', 'dashboard', 'forms'], true) && ($view !== 'calendar' || $calendar) ? $view : 'list',
             // Plans without the Calendar view (spec 13): the tab says so; nothing else changes.
             'calendarEnabled' => $calendar,
             // Archived projects are read-only, but their admins still manage (restore) them.

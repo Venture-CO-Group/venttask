@@ -1,0 +1,69 @@
+{
+  "meta": {
+    "title": "Formular"
+  },
+  "skip": "Zum Formular springen",
+  "header": "{workspace} · {project}",
+  "language": "Sprache",
+  "required": "Pflichtfeld",
+  "honeypot": "Dieses Feld leer lassen",
+  "missing": {
+    "title": "Dieser Link funktioniert nicht",
+    "body": "Das Formular wurde vielleicht entfernt oder hat einen neuen Link. Bitte die Person, die ihn geschickt hat, um einen neuen Link."
+  },
+  "paused": "Dieses Formular nimmt gerade keine Antworten an.",
+  "limited": "Aus deinem Netzwerk kamen zu viele Antworten. Bitte versuche es in einer Stunde erneut.",
+  "done": {
+    "title": "Danke, ist angekommen",
+    "body": "Deine Referenznummer ist {reference}. Gib sie an, wenn du uns zu dieser Anfrage schreibst.",
+    "filesFailed": "Einige Dateien konnten nicht hochgeladen werden. Deine Anfrage kam ohne sie an."
+  },
+  "errors": {
+    "summary": "Bitte prüfe Folgendes:",
+    "form_answer_required": "Pflichtangabe.",
+    "form_answer_too_long": "Diese Antwort ist zu lang.",
+    "form_answer_email": "Gib eine gültige E-Mail-Adresse ein.",
+    "form_answer_date": "Gib ein gültiges Datum ein.",
+    "form_answer_option": "Wähle eine der Optionen.",
+    "form_page_expired": "Diese Seite ist veraltet. Lade sie neu und versuche es erneut.",
+    "form_files_not_allowed": "Dieses Formular nimmt keine Dateien an.",
+    "form_too_many_files": "Zu viele Dateien.",
+    "form_file_invalid": "Eine Datei konnte nicht gelesen werden.",
+    "form_file_type": "Dateien dieses Typs können nicht gesendet werden.",
+    "form_file_too_large": "Eine Datei ist zu groß.",
+    "form_files_unavailable": "Dateien können gerade nicht gesendet werden. Sende das Formular ohne sie.",
+    "form_rate_limited": "Aus deinem Netzwerk kamen zu viele Antworten. Bitte versuche es in einer Stunde erneut.",
+    "form_paused": "Dieses Formular nimmt gerade keine Antworten an.",
+    "form_not_found": "Dieser Link funktioniert nicht mehr.",
+    "network": "Etwas ist schiefgelaufen. Prüfe deine Verbindung und versuche es erneut."
+  },
+  "files": {
+    "label": "Dateien",
+    "hint": "Dateien hierher ziehen oder auswählen · max. {count} × {size} MB",
+    "noScript": "Zum Senden von Dateien wird JavaScript benötigt. Deine Antworten kannst du auch ohne senden.",
+    "uploading": "{name} wird hochgeladen…",
+    "remove": "Entfernen",
+    "failed": "Hochladen fehlgeschlagen"
+  },
+  "privacy": {
+    "stored": "Wir speichern deinen Namen und deine E-Mail-Adresse mit der Anfrage.",
+    "link": "Datenschutzhinweis",
+    "footer": "Datenschutz"
+  },
+  "submit": "Anfrage senden",
+  "sending": "Wird gesendet…",
+  "powered": "Bereitgestellt von ventTask",
+  "cookies": "Cookie-Einstellungen",
+  "mail": {
+    "subject": "Deine Anfrage ist eingegangen: {title}",
+    "heading": "Deine Anfrage ist eingegangen: {title}",
+    "summary": "Deine Referenznummer ist {reference}. Wir antworten an diese Adresse.",
+    "footer": "Du erhältst diese E-Mail, weil diese Adresse in einem ventTask-Formular angegeben wurde."
+  },
+  "defaults": {
+    "name": "Dein Name",
+    "email": "Deine E-Mail",
+    "title": "Was brauchst du?",
+    "details": "Details"
+  }
+}

@@ -44,7 +44,9 @@ final class TaskFiles
             'scan_status' => $status->value,
             'uploaded_by' => ['sub' => (string) $f->uploaded_by, 'name' => $uploader],
             'created_at' => (new \DateTimeImmutable((string) $f->created_at))->format(DATE_ATOM),
-            'can' => ['download' => $status->allowsDownload() && $f->upload_status === 'complete', 'preview' => $status->allowsPreview() && $f->thumbnail_key !== null, 'remove' => $canRemove],
+            // M6.6 E3: a file from a public form ("form") opens only when clean (rule 9).
+            'origin' => ($f->origin ?? null) === 'form' ? 'form' : null,
+            'can' => ['download' => $status->allowsDownload() && $f->upload_status === 'complete' && (($f->origin ?? null) !== 'form' || $status === ScanStatus::Clean), 'preview' => $status->allowsPreview() && $f->thumbnail_key !== null, 'remove' => $canRemove],
         ];
     }
 
@@ -58,5 +60,21 @@ final class TaskFiles
         $row = $this->db->table('files')->where('id', $fileId)->first(['name', 'uploaded_by', 'task_id']);
 
         return $row === null ? null : ['name' => (string) $row->name, 'uploaded_by' => (string) $row->uploaded_by, 'task_id' => trim((string) $row->task_id)];
+    }
+
+    /**
+     * M6.6 E4: a live file as proofing needs it — its task, name, and whether it is a clean image
+     * with a preview (pins only there, rule 9). Inside the scope; visibility is the caller's check.
+     *
+     * @return array{task_id: string, name: string, proofable: bool}|null
+     */
+    public function image(string $fileId): ?array
+    {
+        $row = $this->db->table('files')->where('id', $fileId)->whereNull('deleted_at')->where('upload_status', 'complete')->first(['task_id', 'name', 'mime', 'scan_status', 'thumbnail_key']);
+
+        return $row === null ? null : [
+            'task_id' => trim((string) $row->task_id), 'name' => (string) $row->name,
+            'proofable' => $row->scan_status === 'clean' && $row->thumbnail_key !== null && in_array($row->mime, (array) config('venttask.files.thumbnail_types'), true),
+        ];
     }
 }

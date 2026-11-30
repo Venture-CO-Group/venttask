@@ -156,7 +156,7 @@ return [
         'site_verification' => env('VENTCOOKIE_SITE_VERIFICATION', ''),
         'loader_src' => env('VENTCOOKIE_LOADER_SRC', 'https://cookie.ventureco.app/cdn/v1/loader.js'),
         'loader_sri' => env('VENTCOOKIE_LOADER_SRI', ''),
-        'public_routes' => ['signed-out', 'landing', 'landing.locale', 'legal'],
+        'public_routes' => ['signed-out', 'landing', 'landing.locale', 'legal', 'forms.public'],
     ],
 
     // spec 17 internal API (M5.7): the ventSSO client ids allowed to call it (ventHub's, H36).
@@ -222,6 +222,33 @@ return [
         'thumbnail_max_bytes' => 20 * 1024 * 1024,
         // M5.6 security S8: a small file can declare a huge picture; decoding it would exhaust the worker.
         'thumbnail_max_pixels' => 40_000_000,
+    ],
+
+    // M6.6 E3: public forms (security review: limits, honeypot, files, retention — PHASE.md M6.6 B).
+    'forms' => [
+        // Responses per hour from one address (Figma 145:23561: "10 / hour / IP") and to one form.
+        'per_ip_hour' => 10,
+        'per_form_hour' => 120,
+        // Page loads per minute from one address (every token tried counts — no enumeration).
+        'page_per_minute' => 60,
+        // Files with one response: how many and how large (also never above the plan's file.max_mb).
+        'max_files' => 5,
+        'file_max_mb' => 20,
+        'file_types' => [
+            'image/png', 'image/jpeg', 'image/gif', 'image/webp', 'application/pdf', 'text/plain', 'text/csv',
+            'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+            'application/zip',
+        ],
+        // A response faster than this after the page was served is a bot's (answered as if accepted).
+        'min_seconds' => 2,
+        // The submitter's name and e-mail are cleared from responses older than this (venttask:forms:prune).
+        'retention_days' => 730,
+        // The confirmation e-mail waits for ventMail's venttask_form_receipt template (HUMAN-QUEUE H58).
+        'receipt_enabled' => (bool) env('VENTTASK_FORM_RECEIPT', false),
+        // At most this many confirmation e-mails a day to one address (nobody's inbox is flooded through us).
+        'receipts_per_address_day' => 3,
     ],
 
     // Until billing exists (M5.1, M5.2 in the backlog) every workspace gets every feature for free.

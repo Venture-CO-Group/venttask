@@ -13,6 +13,7 @@ use App\Modules\Import\Domain\Events\ImportProgressed;
 use App\Modules\Notifications\Application\Actions\ForgetErasedNotifications;
 use App\Modules\Notifications\Application\Actions\NotifyOnComment;
 use App\Modules\Notifications\Application\Actions\NotifyOnExport;
+use App\Modules\Notifications\Application\Actions\NotifyOnFormSubmission;
 use App\Modules\Notifications\Application\Actions\NotifyOnImport;
 use App\Modules\Notifications\Application\Actions\NotifyOnInfectedFile;
 use App\Modules\Notifications\Application\Actions\NotifyOnProjectPost;
@@ -28,6 +29,7 @@ use App\Modules\Notifications\Domain\Contracts\Mailer;
 use App\Modules\Notifications\Infrastructure\NullMailer;
 use App\Modules\Notifications\Infrastructure\VentMailMailer;
 use App\Modules\Projects\Domain\Events\ProjectStatusPosted;
+use App\Modules\Tasks\Domain\Events\FormSubmitted;
 use App\Modules\Tasks\Domain\Events\TaskChanged;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Arr;
@@ -81,6 +83,7 @@ class NotificationsServiceProvider extends ServiceProvider
         Event::listen(ExportFinished::class, [NotifyOnExport::class, 'handle']);
         Event::listen(ProjectStatusPosted::class, [NotifyOnStatusUpdate::class, 'handle']);
         Event::listen(ProjectPostChanged::class, [NotifyOnProjectPost::class, 'handle']); // M6.6 E1
+        Event::listen(FormSubmitted::class, [NotifyOnFormSubmission::class, 'handle']); // M6.6 E3
     }
 
     /**

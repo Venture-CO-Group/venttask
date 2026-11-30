@@ -37,7 +37,10 @@ final class SecurityHeaders
         }
         $headers->set('X-Content-Type-Options', 'nosniff');
         $headers->set('X-Frame-Options', 'DENY');
-        $headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
+        // A page may be stricter (M6.6 E3: the public form sends no Referer at all — its URL is a secret).
+        if (! $headers->has('Referrer-Policy')) {
+            $headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
+        }
         $headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()');
         $headers->set('Cross-Origin-Opener-Policy', 'same-origin');
         // M6.2 (H43): ask for the colour-scheme hint, so a "system" theme is painted right the first time.

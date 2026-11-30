@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Modules\Files\Domain\Contracts\FileStorage;
+use App\Modules\Files\Infrastructure\FakeFileStorage;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Tests\Support\Api;
@@ -62,6 +65,42 @@ it('answers 404 on every post, reply, doc and version route of a private project
     expect($routes->count())->toBeGreaterThanOrEqual(16);
 
     $body = ['body' => $words, 'title' => 'x', 'parent_id' => null, 'position' => 0, 'emoji' => '👍'];
+    foreach (['member', 'guest'] as $outsider) {
+        $this->actingAs(Api::user($t[$outsider]));
+        foreach ($routes as $route) {
+            $uri = preg_replace_callback('/\{(\w+)\}/', fn ($m) => $m[1] === 'slug' ? $ws['slug'] : $ids[$m[1]], $route->uri());
+            foreach (array_diff($route->methods(), ['HEAD']) as $method) {
+                $this->json($method, '/'.$uri, $body, ['If-Match' => '"1"', 'Idempotency-Key' => (string) Str::uuid()])
+                    ->assertStatus(404, "{$method} /{$uri} as {$outsider}");
+            }
+        }
+    }
+});
+
+/*
+ * M6.6 E3, E4: a private project's forms and the pins on its images — every route with a form,
+ * file or pin id answers 404 to a member and a guest who were not added (rule 2).
+ */
+it('answers 404 on every form, file-pin and pin route of a private project to an outsider', function () {
+    app()->instance(FileStorage::class, new FakeFileStorage);
+    $t = Api::team();
+    $ws = $t['ws'];
+    $this->actingAs(Api::user($t['member2']));
+    $project = $this->postJson(Api::url($ws, 'projects'), ['name' => 'Secret', 'visibility' => 'private'], Api::key())->json('data');
+    $task = $this->postJson(Api::url($ws, 'tasks'), ['title' => 'Hero', 'project_id' => $project['id']], Api::key())->json('data.id');
+    $ids = [
+        'project' => $project['id'],
+        'form' => $this->postJson(Api::url($ws, "projects/{$project['id']}/forms"), ['name' => 'Intake'], Api::key())->assertCreated()->json('data.id'),
+        'file' => $this->postJson(Api::url($ws, "tasks/{$task}/files"), ['name' => 'hero.png', 'mime' => 'image/png', 'bytes' => 10], Api::key())->assertCreated()->json('data.id'),
+        'pin' => (string) Str::ulid(),
+    ];
+    Api::inScope($ws, $t['member2'], fn () => DB::table('file_pins')->insert(['id' => $ids['pin'], 'workspace_id' => $ws['id'], 'file_id' => $ids['file'], 'number' => 1, 'x' => 0.5, 'y' => 0.5, 'created_by' => $t['member2'], 'created_at' => now(), 'updated_at' => now()]), 'member');
+
+    $routes = collect(Route::getRoutes()->getRoutes())
+        ->filter(fn ($route) => str_starts_with($route->uri(), 'api/v1/w/{slug}') && preg_match('/\{(form|pin)\}|\{project\}\/forms|\{file\}\/pins/', $route->uri()) === 1);
+    expect($routes->count())->toBeGreaterThanOrEqual(12);
+
+    $body = ['name' => 'x', 'x' => 0.5, 'y' => 0.5, 'body' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'x']]]]]];
     foreach (['member', 'guest'] as $outsider) {
         $this->actingAs(Api::user($t[$outsider]));
         foreach ($routes as $route) {

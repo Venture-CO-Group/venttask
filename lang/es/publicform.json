@@ -1,0 +1,69 @@
+{
+  "meta": {
+    "title": "Formulario"
+  },
+  "skip": "Ir al formulario",
+  "header": "{workspace} · {project}",
+  "language": "Idioma",
+  "required": "obligatorio",
+  "honeypot": "Deja este campo vacío",
+  "missing": {
+    "title": "Este enlace no funciona",
+    "body": "Puede que el formulario se haya eliminado o que su enlace haya cambiado. Pide un enlace nuevo a quien te lo envió."
+  },
+  "paused": "Este formulario no acepta respuestas en este momento.",
+  "limited": "Se enviaron demasiadas respuestas desde tu red. Inténtalo de nuevo dentro de una hora.",
+  "done": {
+    "title": "Gracias, lo hemos recibido",
+    "body": "Tu número de referencia es {reference}. Indícalo si nos escribes sobre esta solicitud.",
+    "filesFailed": "Algunos archivos no se pudieron subir. Tu solicitud llegó sin ellos."
+  },
+  "errors": {
+    "summary": "Revisa lo siguiente:",
+    "form_answer_required": "Este campo es obligatorio.",
+    "form_answer_too_long": "Esta respuesta es demasiado larga.",
+    "form_answer_email": "Escribe una dirección de correo válida.",
+    "form_answer_date": "Escribe una fecha válida.",
+    "form_answer_option": "Elige una de las opciones.",
+    "form_page_expired": "Esta página está desactualizada. Recárgala e inténtalo de nuevo.",
+    "form_files_not_allowed": "Este formulario no acepta archivos.",
+    "form_too_many_files": "Demasiados archivos.",
+    "form_file_invalid": "No se pudo leer un archivo.",
+    "form_file_type": "No se pueden enviar archivos de este tipo.",
+    "form_file_too_large": "Un archivo es demasiado grande.",
+    "form_files_unavailable": "Ahora no se pueden enviar archivos. Envía el formulario sin ellos.",
+    "form_rate_limited": "Se enviaron demasiadas respuestas desde tu red. Inténtalo de nuevo dentro de una hora.",
+    "form_paused": "Este formulario no acepta respuestas en este momento.",
+    "form_not_found": "Este enlace ya no funciona.",
+    "network": "Algo salió mal. Revisa tu conexión e inténtalo de nuevo."
+  },
+  "files": {
+    "label": "Archivos",
+    "hint": "Arrastra archivos o búscalos · máx. {count} × {size} MB",
+    "noScript": "Para enviar archivos se necesita JavaScript. Puedes enviar tus respuestas sin él.",
+    "uploading": "Subiendo {name}…",
+    "remove": "Quitar",
+    "failed": "No se pudo subir"
+  },
+  "privacy": {
+    "stored": "Guardamos tu nombre y tu correo junto con la solicitud.",
+    "link": "Aviso de privacidad",
+    "footer": "Privacidad"
+  },
+  "submit": "Enviar solicitud",
+  "sending": "Enviando…",
+  "powered": "Con la tecnología de ventTask",
+  "cookies": "Configuración de cookies",
+  "mail": {
+    "subject": "Hemos recibido tu solicitud: {title}",
+    "heading": "Hemos recibido tu solicitud: {title}",
+    "summary": "Tu número de referencia es {reference}. Responderemos a esta dirección.",
+    "footer": "Recibes este correo porque esta dirección se indicó en un formulario de ventTask."
+  },
+  "defaults": {
+    "name": "Tu nombre",
+    "email": "Tu correo",
+    "title": "¿Qué necesitas?",
+    "details": "Detalles"
+  }
+}

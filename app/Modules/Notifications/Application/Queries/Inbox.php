@@ -92,6 +92,8 @@ final class Inbox
                 'project' => $project,
                 'status' => is_string($data['status'] ?? null) ? $data['status'] : null,
                 'excerpt' => $data['excerpt'] ?? null,
+                // M6.6 E4: a comment on a proofing pin (the image's name and the pin's number).
+                'pin' => is_array($data['pin'] ?? null) ? ['file' => (string) ($data['pin']['file'] ?? ''), 'number' => (int) ($data['pin']['number'] ?? 0)] : null,
                 'due_on' => $data['due_on'] ?? null,
                 'due_at' => $data['due_at'] ?? null,
                 'read' => $n->read_at !== null,

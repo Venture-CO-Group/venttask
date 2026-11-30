@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 use App\Modules\Collaboration\Http\Controllers\CommentController;
 use App\Modules\Collaboration\Http\Controllers\DocController;
+use App\Modules\Collaboration\Http\Controllers\PinController;
 use App\Modules\Collaboration\Http\Controllers\PostController;
 use Illuminate\Support\Facades\Route;
 
 // /api/v1/w/{slug}: workspace-scoped (every route is walked by the 404 test, TenantIsolationTest).
 Route::prefix('/api/v1/w/{slug}')
     ->where(['slug' => '[a-z0-9-]{1,64}', 'task' => '[0-9A-HJKMNP-TV-Z]{26}', 'comment' => '[0-9A-HJKMNP-TV-Z]{26}',
-        'project' => '[0-9A-HJKMNP-TV-Z]{26}', 'post' => '[0-9A-HJKMNP-TV-Z]{26}', 'reply' => '[0-9A-HJKMNP-TV-Z]{26}', 'doc' => '[0-9A-HJKMNP-TV-Z]{26}', 'version' => '[0-9A-HJKMNP-TV-Z]{26}'])
+        'project' => '[0-9A-HJKMNP-TV-Z]{26}', 'post' => '[0-9A-HJKMNP-TV-Z]{26}', 'reply' => '[0-9A-HJKMNP-TV-Z]{26}', 'doc' => '[0-9A-HJKMNP-TV-Z]{26}', 'version' => '[0-9A-HJKMNP-TV-Z]{26}', 'file' => '[0-9A-HJKMNP-TV-Z]{26}', 'pin' => '[0-9A-HJKMNP-TV-Z]{26}'])
     ->middleware(['web', 'auth', 'throttle:600,1,api', 'workspace.scoped'])
     ->group(function (): void {
         Route::get('/tasks/{task}/timeline', [CommentController::class, 'timeline'])->name('tasks.timeline');
@@ -45,4 +46,13 @@ Route::prefix('/api/v1/w/{slug}')
         Route::get('/docs/{doc}/versions', [DocController::class, 'versions'])->name('docs.versions');
         Route::get('/docs/{doc}/versions/{version}', [DocController::class, 'version'])->name('docs.version');
         Route::post('/docs/{doc}/versions/{version}/restore', [DocController::class, 'restore'])->name('docs.restore');
+
+        // M6.6 E4: proofing — pins on a clean image, their threads, resolve, subtask.
+        Route::get('/files/{file}/pins', [PinController::class, 'index'])->name('pins.index');
+        Route::post('/files/{file}/pins', [PinController::class, 'store'])->middleware('idempotent')->name('pins.store');
+        Route::post('/pins/{pin}/comments', [PinController::class, 'reply'])->middleware('idempotent')->name('pins.reply');
+        Route::put('/pins/{pin}/resolve', [PinController::class, 'resolve'])->name('pins.resolve');
+        Route::delete('/pins/{pin}/resolve', [PinController::class, 'resolve'])->name('pins.reopen');
+        Route::post('/pins/{pin}/subtask', [PinController::class, 'subtask'])->name('pins.subtask');
+        Route::delete('/pins/{pin}', [PinController::class, 'destroy'])->name('pins.destroy');
     });

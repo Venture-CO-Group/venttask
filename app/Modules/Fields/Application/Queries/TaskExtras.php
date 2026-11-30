@@ -65,6 +65,17 @@ final class TaskExtras
         ];
     }
 
+    /**
+     * M6.6 E3: a project's live fields with their options — for a form's editor and its public page.
+     * Visibility is the caller's check (the editor's project role; the public form's own project).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function fieldsOf(string $projectId): array
+    {
+        return $this->fields([$projectId]);
+    }
+
     private function inPlan(WorkspaceContext $context): bool
     {
         return $this->billing->entitlementsFor((string) $context->workspaceId)->enabled('custom_fields.enabled');

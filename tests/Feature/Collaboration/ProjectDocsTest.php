@@ -187,10 +187,11 @@ describe('pages — E2', function () {
 });
 
 describe('schema — E1/E2', function () {
-    it('makes comments.task_id nullable with post_id and a CHECK that exactly one is set', function () {
-        $check = DB::selectOne("select convalidated, pg_get_constraintdef(oid) as def from pg_constraint where conname = 'comments_one_parent'");
+    it('makes comments.task_id nullable with post_id (and, since M6.6 B, pin_id) and a CHECK that exactly one is set', function () {
+        $check = DB::selectOne("select convalidated, pg_get_constraintdef(oid) as def from pg_constraint where conname = 'comments_one_anchor'");
         expect($check->convalidated)->toBeTrue()
-            ->and($check->def)->toContain('num_nonnulls(task_id, post_id)');
+            ->and($check->def)->toContain('num_nonnulls(task_id, post_id, pin_id)')
+            ->and(DB::selectOne("select count(*) as c from pg_constraint where conname = 'comments_one_parent'")->c)->toBe(0);
         $nullable = DB::selectOne("select is_nullable from information_schema.columns where table_name = 'comments' and column_name = 'task_id'");
         expect($nullable->is_nullable)->toBe('YES');
     });
