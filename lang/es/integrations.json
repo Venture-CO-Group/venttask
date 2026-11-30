@@ -121,6 +121,13 @@
       "ready": "La importación con token está configurada (VENTTASK_TOKEN_KEK).",
       "notReady": "La importación con token necesita VENTTASK_TOKEN_KEK; la importación CSV funciona.",
       "waiting": "Esperando la clave"
+    },
+    "ai": {
+      "title": "Asistente de IA Claude",
+      "body": "Crea y cambia tareas y proyectos con una petición (⌘J). Funciona con Anthropic Claude; las peticiones no se usan para entrenar. No se guarda nada hasta que alguien aplica un plan.",
+      "toggle": "Asistente de IA Claude para este espacio de trabajo",
+      "usage": "{used, number} / {quota, number} peticiones este mes",
+      "waiting": "Esperando la clave de la API de Claude"
     }
   }
 }

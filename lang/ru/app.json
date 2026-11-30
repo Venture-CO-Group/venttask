@@ -624,7 +624,9 @@
       "imported": "{name} импортировал(а) эту задачу",
       "pin_comment": "{name} прокомментировал(а) {file} #{number}",
       "pin_resolved": "{name} отметил(а) решённым {file} #{number}",
-      "pin_subtask": "{name} сделал(а) подзадачу из {file} #{number}"
+      "pin_subtask": "{name} сделал(а) подзадачу из {file} #{number}",
+      "aiCreated": "{name} создал(а) это с помощью ventTask AI",
+      "aiChanged": "ventTask AI изменил это от имени {name}"
     },
     "at": "{time}"
   },
@@ -961,7 +963,8 @@
       "switch": "Сменить рабочее пространство…",
       "settings": "Настройки уведомлений",
       "create": "Создать задачу…",
-      "shortcuts": "Сочетания клавиш"
+      "shortcuts": "Сочетания клавиш",
+      "ask": "Спросить ventTask…"
     },
     "shortcut": "{mod}K",
     "recent": {
@@ -1843,7 +1846,8 @@
     "listExtend": "Расширить выделение",
     "listClear": "Снять выделение",
     "focusMode": "Режим фокуса",
-    "timer": "Запустить или остановить таймер открытой задачи"
+    "timer": "Запустить или остановить таймер открытой задачи",
+    "assistant": "Спросить ventTask (ИИ)"
   },
   "ooo": {
     "until": "Нет на месте до {date}",

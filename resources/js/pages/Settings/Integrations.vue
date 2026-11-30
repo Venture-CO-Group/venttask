@@ -15,11 +15,13 @@ import type { WorkspaceItem } from '@/shell'
  * the drivers' live state: a "Waiting for …" badge is a HUMAN-QUEUE item, not an error. Changes are
  * saved at once and jump back with an error toast on a refusal (rule 6).
  *
- * M6.9 (dev note 2) adds the Claude AI switch in the slot marked below — same page, same table.
+ * M6.9 (dev note 2): the Claude AI switch with this month's requests against the quota (from config);
+ * off → the ⌘J / ✨ / ⌘K entries disappear for everyone in the workspace (the next page load).
  */
 interface State {
   can_manage: boolean
   google_drive: { enabled: boolean; allowed_domains: string[]; available: boolean }
+  ai: { enabled: boolean; available: boolean; used: number; quota: number }
   email: { accepting: boolean }
   calendar: { ready: boolean }
   asana: { ready: boolean }
@@ -59,6 +61,20 @@ async function saveDrive(change: { enabled?: boolean; allowed_domains?: string[]
     s.google_drive = before
     toast({ variant: 'error', title: t('toast.saveFailed') })
     return false
+  }
+}
+
+async function saveAi(enabled: boolean): Promise<void> {
+  const s = state.value
+  if (!s) return
+  const before = s.ai.enabled
+  s.ai = { ...s.ai, enabled }
+  try {
+    const saved = (await requestJson<{ data: { enabled: boolean } }>('PATCH', `${url.value}/ai`, { enabled })).data
+    s.ai = { ...s.ai, enabled: saved.enabled }
+  } catch {
+    s.ai = { ...s.ai, enabled: before }
+    toast({ variant: 'error', title: t('toast.saveFailed') })
   }
 }
 
@@ -149,7 +165,25 @@ const others = computed<{ key: string; icon: VtIconName; ok: boolean; body: stri
             <p class="wi__hint">{{ t('integrations.admin.domains.hint') }}</p>
           </div>
 
-          <!-- M6.9 slot: the Claude AI assistant switch (Figma 146:24278 pin 2) goes here. -->
+          <!-- M6.9 · the Claude AI assistant (Figma 146:24278 pin 2, dev note 2). -->
+          <section class="wi__card" data-integration="ai" aria-labelledby="wi-ai">
+            <span class="wi__icon" aria-hidden="true"><VtIcon name="sparkle" :size="20" /></span>
+            <div class="wi__text">
+              <h3 id="wi-ai" class="wi__name">{{ t('integrations.admin.ai.title') }}</h3>
+              <p class="wi__body">{{ t('integrations.admin.ai.body') }}</p>
+            </div>
+            <span class="wi__pill">
+              <VtBadge v-if="!state.ai.available" tone="warning" dot data-testid="wi-ai-waiting">{{ t('integrations.admin.ai.waiting') }}</VtBadge>
+              <VtBadge v-else tone="neutral" :dot="false" data-testid="wi-ai-usage">{{ t('integrations.admin.ai.usage', { used: state.ai.used, quota: state.ai.quota }) }}</VtBadge>
+            </span>
+            <VtToggle
+              data-testid="wi-ai-toggle"
+              :model-value="state.ai.enabled"
+              :disabled="!state.can_manage"
+              :label="t('integrations.admin.ai.toggle')"
+              @update:model-value="(v: boolean) => saveAi(v)"
+            />
+          </section>
 
           <section v-for="o in others" :key="o.key" class="wi__card" :data-integration="o.key" :aria-labelledby="`wi-${o.key}`">
             <span class="wi__icon" aria-hidden="true"><VtIcon :name="o.icon" :size="20" /></span>

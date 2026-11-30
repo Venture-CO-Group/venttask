@@ -21,9 +21,9 @@ import type { ShellProps } from '@/shell'
  * M6.1 U2 (Figma 137:18054): empty, it shows the last 10 tasks and projects I opened in this
  * workspace (the server's list: newest first, only what I may still see), then the actions.
  */
-const props = defineProps<{ workspace: WorkspaceItem; locale: string }>()
+const props = defineProps<{ workspace: WorkspaceItem; locale: string; ai?: boolean }>()
 const open = defineModel<boolean>('open', { default: false })
-const emit = defineEmits<{ newTask: [text: string]; switchWorkspace: []; shortcuts: [] }>()
+const emit = defineEmits<{ newTask: [text: string]; switchWorkspace: []; shortcuts: []; ask: [text: string] }>()
 const { t } = useI18n()
 const { toast } = useToast()
 const undo = useUndo()
@@ -106,6 +106,8 @@ const commands = computed<VtCommandItem[]>(() => {
   const q = query.value.trim()
   const all: VtCommandItem[] = [
     q !== '' ? { id: 'cmd:new', label: t('search.cmd.newTask', { text: q }), hint: hint('quickAdd') } : { id: 'cmd:create', label: t('search.cmd.create'), hint: hint('quickAdd') },
+    // M6.9: "Ask ventTask…" with what is typed as the prompt.
+    ...(props.ai ? [{ id: 'cmd:ask', label: t('search.cmd.ask'), description: q || undefined, hint: hint('assistant') }] : []),
     { id: 'cmd:myDay', label: t('search.cmd.myDay'), hint: hint('goMyDay') },
     { id: 'cmd:inbox', label: t('search.cmd.inbox'), hint: hint('goInbox') },
     { id: 'cmd:switch', label: t('search.cmd.switch'), hint: hint('switchWorkspace') },
@@ -113,7 +115,7 @@ const commands = computed<VtCommandItem[]>(() => {
     { id: 'cmd:settings', label: t('search.cmd.settings') },
   ]
   const needle = q.toLocaleLowerCase(props.locale)
-  return all.filter((c) => c.id === 'cmd:new' || c.id === 'cmd:create' || needle === '' || c.label.toLocaleLowerCase(props.locale).includes(needle))
+  return all.filter((c) => c.id === 'cmd:new' || c.id === 'cmd:create' || c.id === 'cmd:ask' || needle === '' || c.label.toLocaleLowerCase(props.locale).includes(needle))
 })
 
 const groups = computed<VtCommandGroup[]>(() => {
@@ -228,6 +230,7 @@ function onSelect(item: VtCommandItem) {
     const doc = r?.docs?.find((x) => x.id === docId && x.kind === docKind)
     if (doc) router.visit(`/w/${doc.workspace.slug}/p/${doc.project.id}/${doc.kind === 'doc' ? `docs?doc=${doc.id}` : `messages?post=${doc.id}`}`)
   } else if (id === 'new') emit('newTask', query.value.trim())
+  else if (id === 'ask') emit('ask', query.value.trim())
   else if (id === 'myDay') router.visit(`/w/${props.workspace.slug}`)
   else if (id === 'inbox') router.visit(`/w/${props.workspace.slug}/inbox`)
   else if (id === 'switch') emit('switchWorkspace')

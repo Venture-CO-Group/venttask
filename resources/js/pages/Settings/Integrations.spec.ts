@@ -15,13 +15,13 @@ vi.mock('@inertiajs/vue3', async (original) => ({
  * the allowed domains saved at once (and back with an error toast on a refusal), a malformed domain
  * refused before it leaves the page, members read-only, "Waiting for …" while a driver is Null.
  */
-let state: { can_manage: boolean; google_drive: { enabled: boolean; allowed_domains: string[]; available: boolean }; email: { accepting: boolean }; calendar: { ready: boolean }; asana: { ready: boolean } }
+let state: { can_manage: boolean; google_drive: { enabled: boolean; allowed_domains: string[]; available: boolean }; ai: { enabled: boolean; available: boolean; used: number; quota: number }; email: { accepting: boolean }; calendar: { ready: boolean }; asana: { ready: boolean } }
 let calls: [string, string, unknown][]
 let refuse = false
 
 enableAutoUnmount(afterEach)
 beforeEach(async () => {
-  state = { can_manage: true, google_drive: { enabled: true, allowed_domains: ['ventureco.group'], available: false }, email: { accepting: false }, calendar: { ready: true }, asana: { ready: true } }
+  state = { can_manage: true, google_drive: { enabled: true, allowed_domains: ['ventureco.group'], available: false }, ai: { enabled: false, available: true, used: 1284, quota: 5000 }, email: { accepting: false }, calendar: { ready: true }, asana: { ready: true } }
   calls = []
   refuse = false
   await loadNamespace('integrations')
@@ -32,6 +32,10 @@ beforeEach(async () => {
     if (!url.includes('workspace-integrations')) return new Response(JSON.stringify({ data: [] }))
     if (method === 'PATCH') {
       if (refuse) return new Response(JSON.stringify({ message: 'no' }), { status: 403 })
+      if (url.endsWith('/ai')) {
+        state.ai = { ...state.ai, ...body }
+        return new Response(JSON.stringify({ data: { enabled: state.ai.enabled, allowed_domains: [] } }))
+      }
       state.google_drive = { ...state.google_drive, ...body }
       return new Response(JSON.stringify({ data: { enabled: state.google_drive.enabled, allowed_domains: state.google_drive.allowed_domains } }))
     }
@@ -88,5 +92,29 @@ describe('workspace integrations — M6.8 G1', () => {
     expect(w.find('[data-testid="wi-readonly"]').exists()).toBe(true)
     expect(w.get('[data-testid="wi-drive-toggle"] [role="switch"]').attributes()).toHaveProperty('disabled')
     expect(w.find('[data-testid="wi-domain-add"]').exists()).toBe(false)
+  })
+
+  // M6.9 (dev note 2): the Claude AI switch with the month's requests against the quota.
+  it('turns the AI assistant on at once, shows the usage, and jumps back on a refusal', async () => {
+    const w = render()
+    await flushPromises()
+    expect(w.get('[data-integration="ai"]').text()).toContain('Claude AI assistant')
+    expect(w.get('[data-testid="wi-ai-usage"]').text()).toBe('1,284 / 5,000 requests this month')
+    await w.get('[data-testid="wi-ai-toggle"] [role="switch"]').trigger('click')
+    await flushPromises()
+    expect(calls.at(-1)).toEqual(['PATCH', '/api/v1/w/alpha/workspace-integrations/ai', { enabled: true }])
+    expect(w.get('[data-testid="wi-ai-toggle"] [role="switch"]').attributes('aria-checked')).toBe('true')
+    refuse = true
+    await w.get('[data-testid="wi-ai-toggle"] [role="switch"]').trigger('click')
+    await flushPromises()
+    expect(w.get('[data-testid="wi-ai-toggle"] [role="switch"]').attributes('aria-checked')).toBe('true')
+    expect(useToast().toasts.at(-1)?.variant).toBe('error')
+  })
+
+  it('says it waits for the Claude API key while the Null driver is on (H44)', async () => {
+    state.ai.available = false
+    const w = render()
+    await flushPromises()
+    expect(w.get('[data-testid="wi-ai-waiting"]').text()).toBe('Waiting for the Claude API key')
   })
 })

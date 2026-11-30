@@ -1,0 +1,77 @@
+{
+  "claude": "Claude",
+  "planning": "Claude erstellt einen Plan…",
+  "prompt": {
+    "label": "Was soll ventTask tun?",
+    "placeholder": "Zum Beispiel: Lege ein Projekt für die Veranstaltung am 11. Dezember an, mit Ort, Einladungen und Presse — der Ort an Anna, eine Woche vorher.",
+    "hint": "{mod}J öffnen · {mod}↵ senden · Esc schließen",
+    "send": "Senden"
+  },
+  "overline": "{count, plural, one {Plan · # Änderung · noch nichts gespeichert} other {Plan · # Änderungen · noch nichts gespeichert}}",
+  "selectAll": "Alle auswählen",
+  "selectNone": "Keine auswählen",
+  "createdList": "Was der Plan anlegt",
+  "changesTable": "Was der Plan ändert",
+  "line": {
+    "project": "Projekt „{name}“ anlegen",
+    "section": "Abschnitt „{name}“",
+    "template": "Vorlage „{name}“ hinzufügen"
+  },
+  "meta": {
+    "fromTemplate": "aus der Vorlage {name}",
+    "start": "Beginn {date}",
+    "under": "unter „{title}“"
+  },
+  "problem": {
+    "person": "Kein Mitglied namens {name} — bitte auswählen",
+    "project": "Kein Projekt namens {name} — wird nicht angelegt",
+    "forbidden": "Du kannst diesem Projekt nichts hinzufügen",
+    "depends": "Hängt von einer Zeile ab, die nicht angewendet werden kann"
+  },
+  "pickFor": "Zuständig für „{title}“",
+  "someone": "Jemand",
+  "col": {
+    "task": "Aufgabe",
+    "field": "Feld",
+    "before": "Vorher",
+    "after": "Nachher"
+  },
+  "field": {
+    "title": "Titel",
+    "priority": "Priorität",
+    "completed": "Status",
+    "assignee_sub": "Zuständig",
+    "start_on": "Beginn",
+    "due_on": "Fällig",
+    "section": "Abschnitt"
+  },
+  "value": {
+    "none": "—",
+    "done": "Erledigt",
+    "open": "Offen",
+    "pick": "Mitglied auswählen"
+  },
+  "skipped": {
+    "forbidden": "{count, plural, one {1 Aufgabe, die du nicht bearbeiten darfst, wurde ausgelassen.} other {# Aufgaben, die du nicht bearbeiten darfst, wurden ausgelassen.}}",
+    "unusable": "{count, plural, one {1 Vorschlag konnte nicht verwendet werden.} other {# Vorschläge konnten nicht verwendet werden.}}"
+  },
+  "warning": "Claude kann sich irren — prüfe Namen und Daten. Beim Anwenden werden alle markierten Änderungen auf einmal vorgenommen; 60 Sekunden lang kannst du sie rückgängig machen.",
+  "nothing": "Claude hat nichts zu ändern gefunden. Formuliere es anders.",
+  "refine": "Prompt anpassen",
+  "apply": "Anwenden",
+  "applyCount": "{count, plural, =0 {Anwenden} one {# Änderung anwenden} other {# Änderungen anwenden}}",
+  "applied": "{count, plural, one {ventTask AI hat # Änderung vorgenommen} other {ventTask AI hat # Änderungen vorgenommen}}",
+  "error": {
+    "ai_disabled": "Der KI-Assistent ist in diesem Workspace ausgeschaltet.",
+    "ai_unavailable": "Der KI-Assistent ist auf diesem Server noch nicht eingerichtet.",
+    "ai_quota_exceeded": "Dieser Workspace hat seine KI-Anfragen für diesen Monat aufgebraucht.",
+    "ai_rate_limited": "Zu viele Anfragen — versuche es in einer Minute erneut.",
+    "ai_plan_too_large": "Das wären mehr als 50 Änderungen. Bitte um weniger auf einmal.",
+    "ai_plan_invalid": "Dieser Plan kann nicht mehr angewendet werden. Sende den Prompt erneut.",
+    "ai_failed": "Claude konnte keinen Plan erstellen. Versuche es erneut.",
+    "conflict": "Eine Aufgabe wurde seit der Vorschau geändert — nichts wurde angewendet. Sende den Prompt erneut.",
+    "generic": "Etwas ist schiefgelaufen — nichts wurde geändert."
+  },
+  "changeOf": "{field} von „{title}“",
+  "title": "ventTask fragen"
+}

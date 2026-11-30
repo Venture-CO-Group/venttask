@@ -121,6 +121,13 @@
       "ready": "Token-based import is set up (VENTTASK_TOKEN_KEK).",
       "notReady": "Token-based import needs VENTTASK_TOKEN_KEK; CSV import works.",
       "waiting": "Waiting for the key"
+    },
+    "ai": {
+      "title": "Claude AI assistant",
+      "body": "Create and change tasks and projects from a prompt (⌘J). Runs on Anthropic Claude; prompts are not used for training. Nothing is saved until someone applies a plan.",
+      "toggle": "Claude AI assistant for this workspace",
+      "usage": "{used, number} / {quota, number} requests this month",
+      "waiting": "Waiting for the Claude API key"
     }
   }
 }

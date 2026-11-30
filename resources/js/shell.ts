@@ -28,6 +28,8 @@ export interface ShellProps {
   invitations?: InvitationItem[]
   /** M6.4 T5: my running timer (the task only when it runs in this workspace). */
   timer?: import('@/time/api').RunningTimer | null
+  /** M6.9: the open workspace has the AI assistant on (and I am not a guest). */
+  ai?: boolean
   /** Unread count per workspace id (Inbox); absent until notifications exist. */
   unread?: Record<string, number>
 }

@@ -35,6 +35,8 @@ export interface ActivityItem {
   created_at: string
   /** M6.2 T9 "Mentioned in …": the linking task — sent only to viewers who may see it. */
   source?: { id: string; title: string }
+  /** M6.9: an AI plan's line — it created the task (else it changed it). */
+  created?: boolean
 }
 
 export type TimelineItem = CommentItem | ActivityItem

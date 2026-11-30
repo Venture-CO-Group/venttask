@@ -121,6 +121,13 @@
       "ready": "Der tokenbasierte Import ist eingerichtet (VENTTASK_TOKEN_KEK).",
       "notReady": "Der tokenbasierte Import braucht VENTTASK_TOKEN_KEK; der CSV-Import funktioniert.",
       "waiting": "Wartet auf den Schlüssel"
+    },
+    "ai": {
+      "title": "Claude-KI-Assistent",
+      "body": "Aufgaben und Projekte per Prompt anlegen und ändern (⌘J). Läuft auf Anthropic Claude; Prompts werden nicht zum Training verwendet. Nichts wird gespeichert, bevor jemand einen Plan anwendet.",
+      "toggle": "Claude-KI-Assistent für diesen Workspace",
+      "usage": "{used, number} / {quota, number} Anfragen in diesem Monat",
+      "waiting": "Wartet auf den Claude-API-Schlüssel"
     }
   }
 }

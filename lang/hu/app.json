@@ -624,7 +624,9 @@
       "imported": "{name} importálta ezt a taskot",
       "pin_comment": "{name} megjegyzést írt: {file} #{number}",
       "pin_resolved": "{name} megoldottnak jelölte: {file} #{number}",
-      "pin_subtask": "{name} altaskot készített: {file} #{number}"
+      "pin_subtask": "{name} altaskot készített: {file} #{number}",
+      "aiCreated": "{name} a ventTask AI-jal hozta létre",
+      "aiChanged": "A ventTask AI módosította {name} nevében"
     },
     "at": "{time}"
   },
@@ -961,7 +963,8 @@
       "switch": "Workspace váltása…",
       "settings": "Értesítési beállítások",
       "create": "Új feladat…",
-      "shortcuts": "Billentyűparancsok"
+      "shortcuts": "Billentyűparancsok",
+      "ask": "Kérdezd a ventTaskot…"
     },
     "shortcut": "{mod}K",
     "recent": {
@@ -1843,7 +1846,8 @@
     "listExtend": "Kijelölés bővítése",
     "listClear": "Kijelölés megszüntetése",
     "focusMode": "Fókuszmód",
-    "timer": "Stopper indítása vagy leállítása a nyitott taskon"
+    "timer": "Stopper indítása vagy leállítása a nyitott taskon",
+    "assistant": "Kérdezd a ventTaskot (AI)"
   },
   "ooo": {
     "until": "Távol: {date}-ig",

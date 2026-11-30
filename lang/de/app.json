@@ -624,7 +624,9 @@
       "imported": "{name} hat diese Aufgabe importiert",
       "pin_comment": "{name} hat {file} #{number} kommentiert",
       "pin_resolved": "{name} hat {file} #{number} als erledigt markiert",
-      "pin_subtask": "{name} hat aus {file} #{number} eine Unteraufgabe gemacht"
+      "pin_subtask": "{name} hat aus {file} #{number} eine Unteraufgabe gemacht",
+      "aiCreated": "{name} hat dies mit ventTask AI angelegt",
+      "aiChanged": "ventTask AI hat dies im Auftrag von {name} geändert"
     },
     "at": "{time}"
   },
@@ -961,7 +963,8 @@
       "switch": "Workspace wechseln…",
       "settings": "Benachrichtigungseinstellungen",
       "create": "Aufgabe erstellen…",
-      "shortcuts": "Tastenkürzel"
+      "shortcuts": "Tastenkürzel",
+      "ask": "ventTask fragen…"
     },
     "shortcut": "{mod}K",
     "recent": {
@@ -1843,7 +1846,8 @@
     "listExtend": "Auswahl erweitern",
     "listClear": "Auswahl aufheben",
     "focusMode": "Fokusmodus",
-    "timer": "Timer der geöffneten Aufgabe starten oder stoppen"
+    "timer": "Timer der geöffneten Aufgabe starten oder stoppen",
+    "assistant": "ventTask fragen (KI)"
   },
   "ooo": {
     "until": "Abwesend bis {date}",

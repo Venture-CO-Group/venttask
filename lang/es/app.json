@@ -624,7 +624,9 @@
       "imported": "{name} importó esta tarea",
       "pin_comment": "{name} comentó {file} #{number}",
       "pin_resolved": "{name} resolvió {file} #{number}",
-      "pin_subtask": "{name} convirtió {file} #{number} en subtarea"
+      "pin_subtask": "{name} convirtió {file} #{number} en subtarea",
+      "aiCreated": "{name} lo creó con ventTask AI",
+      "aiChanged": "ventTask AI lo cambió en nombre de {name}"
     },
     "at": "{time}"
   },
@@ -961,7 +963,8 @@
       "switch": "Cambiar de espacio de trabajo…",
       "settings": "Ajustes de notificaciones",
       "create": "Crear tarea…",
-      "shortcuts": "Atajos de teclado"
+      "shortcuts": "Atajos de teclado",
+      "ask": "Preguntar a ventTask…"
     },
     "shortcut": "{mod}K",
     "recent": {
@@ -1843,7 +1846,8 @@
     "listExtend": "Ampliar la selección",
     "listClear": "Borrar la selección",
     "focusMode": "Modo enfoque",
-    "timer": "Iniciar o detener el temporizador de la tarea abierta"
+    "timer": "Iniciar o detener el temporizador de la tarea abierta",
+    "assistant": "Preguntar a ventTask (IA)"
   },
   "ooo": {
     "until": "Fuera hasta el {date}",

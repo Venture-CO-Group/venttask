@@ -12,7 +12,6 @@ import { todayIn } from '@/project/dates'
 import type { TaskPayload } from '@/project/api'
 import { useShortcuts } from '@/composables/useHotkeys'
 import { useContextMenu, type ContextMenuItem } from '@/composables/useContextMenu'
-import SettingsModal from '@/settings/SettingsModal.vue'
 import { forgetSettings, openSettings, settingsModal, type SettingsTab } from '@/settings/modal'
 import { appearance, applyAppearance, followSystemTheme, toastMs, type Appearance } from '@/settings/appearance'
 import { switchLanguage } from '@/settings/account'
@@ -180,6 +179,7 @@ useShortcuts({
   help: () => (sheetOpen.value = !sheetOpen.value),
   // M6.4 U7: F — focus mode (today's tasks, nothing else).
   focusMode: () => router.visit(`/w/${props.workspace.slug}/focus`),
+  assistant: () => (ask.value = ask.value === null && shell.value?.ai ? '' : null),
 })
 
 const main = computed<NavItem[]>(() => [
@@ -216,6 +216,12 @@ const projects = computed(() => shell.value?.projects ?? [])
 // M6.5 T6: the New project gallery and "Save as template" — their own chunks, loaded when first opened.
 const NewProjectModal = defineAsyncComponent(() => import('@/sidebar/NewProjectModal.vue'))
 const SaveTemplateDialog = defineAsyncComponent(() => import('@/templates/SaveTemplateDialog.vue'))
+// M6.9 "Ask ventTask" (Figma 148:24987): its own chunk and messages, loaded on ⌘J / ✨ / ⌘K only — and
+// only where the workspace turned the assistant on (never for a guest; the server says so).
+// The settings modal is its own chunk too (opened from the avatar menu or ⌘,) — the budget for ✨ above.
+const SettingsModal = defineAsyncComponent(() => import('@/settings/SettingsModal.vue'))
+const AssistantDialog = defineAsyncComponent(() => import('@/assistant/AssistantDialog.vue'))
+const ask = ref<string | null>(null)
 const shellTimeZone = computed(() => (page.props as { preferences?: { timezone?: string } | null }).preferences?.timezone)
 // M6.1 U1 (Figma 137:17730): the shortcut sheet — ?, the avatar menu, ⌘K.
 const sheetOpen = ref(false)
@@ -482,6 +488,7 @@ function signOut() {
       <h1 class="shell__title">{{ title }}</h1>
       <TimerPill :slug="workspace.slug" :compact="isPhone" />
       <div class="shell__actions"><slot name="actions" /></div>
+      <button v-if="shell?.ai" type="button" class="shell__search is-icon" :aria-label="t('search.cmd.ask')" :title="t('search.cmd.ask')" aria-keyshortcuts="Meta+J Control+J" data-testid="ask-button" @click="ask = ''"><VtIcon name="sparkle" :size="16" /></button>
       <button type="button" class="shell__search" :class="{ 'is-icon': isPhone }" :aria-label="t('search.button')" aria-keyshortcuts="Meta+K Control+K" @click="paletteOpen = true">
         <VtIcon name="search" :size="16" />
         <template v-if="!isPhone">
@@ -541,7 +548,8 @@ function signOut() {
       @add="quickOpen = true"
     />
 
-    <CommandPalette v-model:open="paletteOpen" :workspace="workspace" :locale="quickLocale" @new-task="newTaskFrom" @switch-workspace="switcherOpen = true" @shortcuts="sheetOpen = true" />
+    <CommandPalette v-model:open="paletteOpen" :workspace="workspace" :locale="quickLocale" :ai="shell?.ai" @new-task="newTaskFrom" @switch-workspace="switcherOpen = true" @shortcuts="sheetOpen = true" @ask="(q: string) => (ask = q)" />
+    <AssistantDialog v-if="ask !== null" :workspace="workspace" :locale="quickLocale" :initial-prompt="ask" @close="ask = null" />
     <ShortcutSheet v-model:open="sheetOpen" />
     <NewProjectModal v-if="newProjectDialog.open" :workspace="workspace" :time-zone="shellTimeZone" />
     <SaveTemplateDialog v-if="saveTemplateDialog.open" :workspace="workspace" />

@@ -624,7 +624,9 @@
       "imported": "{name} imported this task",
       "pin_comment": "{name} commented on {file} #{number}",
       "pin_resolved": "{name} resolved {file} #{number}",
-      "pin_subtask": "{name} made {file} #{number} a subtask"
+      "pin_subtask": "{name} made {file} #{number} a subtask",
+      "aiCreated": "{name} created this with ventTask AI",
+      "aiChanged": "ventTask AI changed this on behalf of {name}"
     },
     "at": "{time}"
   },
@@ -961,7 +963,8 @@
       "switch": "Switch workspace…",
       "settings": "Notification settings",
       "create": "Create task…",
-      "shortcuts": "Keyboard shortcuts"
+      "shortcuts": "Keyboard shortcuts",
+      "ask": "Ask ventTask…"
     },
     "shortcut": "{mod}K",
     "recent": {
@@ -1843,7 +1846,8 @@
     "listExtend": "Extend the selection",
     "listClear": "Clear the selection",
     "focusMode": "Focus mode",
-    "timer": "Start or stop the timer on the open task"
+    "timer": "Start or stop the timer on the open task",
+    "assistant": "Ask ventTask (AI)"
   },
   "ooo": {
     "until": "Out until {date}",

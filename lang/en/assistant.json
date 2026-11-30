@@ -1,0 +1,77 @@
+{
+  "claude": "Claude",
+  "planning": "Claude is drafting a plan…",
+  "prompt": {
+    "label": "What should ventTask do?",
+    "placeholder": "For example: create a project for the Dec 11 event with venue, invitations and press — venue to Anna a week before.",
+    "hint": "{mod}J to open · {mod}↵ to send · Esc to close",
+    "send": "Send"
+  },
+  "overline": "{count, plural, one {Plan · # change · nothing is saved yet} other {Plan · # changes · nothing is saved yet}}",
+  "selectAll": "Select all",
+  "selectNone": "Select none",
+  "createdList": "What the plan creates",
+  "changesTable": "What the plan changes",
+  "line": {
+    "project": "Create project “{name}”",
+    "section": "Section “{name}”",
+    "template": "Add template “{name}”"
+  },
+  "meta": {
+    "fromTemplate": "from template {name}",
+    "start": "start {date}",
+    "under": "under “{title}”"
+  },
+  "problem": {
+    "person": "No member called {name} — pick one",
+    "project": "No project called {name} — not created",
+    "forbidden": "You can’t add to this project",
+    "depends": "Depends on a line that can’t be applied"
+  },
+  "pickFor": "Assignee for “{title}”",
+  "someone": "Someone",
+  "col": {
+    "task": "Task",
+    "field": "Field",
+    "before": "Before",
+    "after": "After"
+  },
+  "field": {
+    "title": "Title",
+    "priority": "Priority",
+    "completed": "Status",
+    "assignee_sub": "Assignee",
+    "start_on": "Start",
+    "due_on": "Due",
+    "section": "Section"
+  },
+  "value": {
+    "none": "—",
+    "done": "Done",
+    "open": "Open",
+    "pick": "Pick a member"
+  },
+  "skipped": {
+    "forbidden": "{count, plural, one {1 task you can’t edit was left out.} other {# tasks you can’t edit were left out.}}",
+    "unusable": "{count, plural, one {1 suggestion couldn’t be used.} other {# suggestions couldn’t be used.}}"
+  },
+  "warning": "Claude can be wrong — check names and dates. Applying makes every ticked change at once; you can undo for 60 s.",
+  "nothing": "Claude found nothing to change. Try saying it differently.",
+  "refine": "Refine prompt",
+  "apply": "Apply",
+  "applyCount": "{count, plural, =0 {Apply} one {Apply # change} other {Apply # changes}}",
+  "applied": "{count, plural, one {ventTask AI made # change} other {ventTask AI made # changes}}",
+  "error": {
+    "ai_disabled": "The AI assistant is turned off for this workspace.",
+    "ai_unavailable": "The AI assistant isn’t set up on this server yet.",
+    "ai_quota_exceeded": "This workspace has used its AI requests for this month.",
+    "ai_rate_limited": "Too many requests — try again in a minute.",
+    "ai_plan_too_large": "That would be more than 50 changes. Ask for less at once.",
+    "ai_plan_invalid": "This plan can no longer be applied. Send the prompt again.",
+    "ai_failed": "Claude couldn’t make a plan. Try again.",
+    "conflict": "A task changed since the preview — nothing was applied. Send the prompt again.",
+    "generic": "Something went wrong — nothing was changed."
+  },
+  "changeOf": "{field} of “{title}”",
+  "title": "Ask ventTask"
+}

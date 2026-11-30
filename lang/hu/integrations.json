@@ -121,6 +121,13 @@
       "ready": "A tokenes import be van állítva (VENTTASK_TOKEN_KEK).",
       "notReady": "A tokenes importhoz VENTTASK_TOKEN_KEK kell; a CSV-import működik.",
       "waiting": "A kulcsra vár"
+    },
+    "ai": {
+      "title": "Claude AI-asszisztens",
+      "body": "Taskok és projektek létrehozása és módosítása promptból (⌘J). Az Anthropic Claude-ján fut; a promptokat nem használják tanításra. Semmi nem mentődik, amíg valaki nem alkalmaz egy tervet.",
+      "toggle": "Claude AI-asszisztens ebben a workspace-ben",
+      "usage": "{used, number} / {quota, number} kérés ebben a hónapban",
+      "waiting": "A Claude API-kulcsra vár"
     }
   }
 }

@@ -314,3 +314,21 @@ describe('AppShell (Figma 112:736)', () => {
     vi.unstubAllGlobals()
   })
 })
+
+// M6.9 (Figma 146:24278 dev note 2): ✨ and ⌘J exist only where the workspace turned the assistant on.
+describe('Ask ventTask entry — M6.9', () => {
+  it('has no ✨ and ignores ⌘J while the assistant is off', async () => {
+    const w = render()
+    expect(w.find('[data-testid="ask-button"]').exists()).toBe(false)
+    press({ key: 'j', code: 'KeyJ', ctrlKey: true })
+    await nextTick()
+    expect(document.querySelector('[data-testid="assistant"]')).toBeNull()
+  })
+
+  it('shows ✨ with its shortcut when the workspace has it on', () => {
+    shell.value = { ...shell.value!, ai: true }
+    const w = render()
+    expect(w.get('[data-testid="ask-button"]').attributes()).toMatchObject({ 'aria-label': 'Ask ventTask…', 'aria-keyshortcuts': 'Meta+J Control+J' })
+  })
+})
+

@@ -108,6 +108,8 @@ export const SHORTCUTS: ShortcutDef[] = [
   { id: 'help', group: 'navigation', keys: ['?'] },
   // M6.4 U7: focus mode; T5: T starts / stops the timer on the open task (the panel binds it).
   { id: 'focusMode', group: 'navigation', keys: ['f'] },
+  // M6.9: "Ask ventTask" (only where the workspace turned the assistant on).
+  { id: 'assistant', group: 'navigation', keys: ['mod+j'] },
   { id: 'quickAdd', group: 'tasks', keys: ['q'] },
   { id: 'listComplete', group: 'tasks', keys: ['space', 'x'], bind: false },
   { id: 'timer', group: 'tasks', keys: ['t'], bind: false },
