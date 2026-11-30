@@ -1,4 +1,5 @@
 import { idempotencyKey, requestJson } from '@/http'
+import type { DriveLink, DriveMeta } from './drive/api'
 
 /** M2.2: files on a task (spec 9). The bytes go straight to storage through presigned URLs. */
 export interface TaskFile {
@@ -23,7 +24,7 @@ export function filesApi(slug: string) {
   const base = `/api/v1/w/${encodeURIComponent(slug)}`
   return {
     /** meta.uploads_available (M6.0 B10): false while this box has no (complete) file store. */
-    list: (taskId: string) => requestJson<{ data: TaskFile[]; meta?: { uploads_available?: boolean } }>('GET', `${base}/tasks/${taskId}/files`),
+    list: (taskId: string) => requestJson<{ data: TaskFile[]; drive_links?: DriveLink[]; meta?: { uploads_available?: boolean; drive?: DriveMeta } }>('GET', `${base}/tasks/${taskId}/files`),
     start: (taskId: string, file: { name: string; mime: string; bytes: number }) => requestJson<StartedUpload>('POST', `${base}/tasks/${taskId}/files`, file, idempotencyKey()),
     complete: (id: string) => requestJson<{ data: TaskFile }>('POST', `${base}/files/${id}/complete`),
     download: (id: string) => requestJson<{ url: string }>('GET', `${base}/files/${id}/download`),

@@ -756,7 +756,8 @@
       "trash": "Papierkorb",
       "importExport": "Import & Export",
       "myData": "Meine Daten",
-      "profile": "Profil und Einstellungen"
+      "profile": "Profil und Einstellungen",
+      "workspaceIntegrations": "Integrationen"
     },
     "account": {
       "title": "Meine Daten",
@@ -879,13 +880,6 @@
       "pauseDigest": "Zusammenfassungs-E-Mail pausieren",
       "inboxOnly": "Neue Benachrichtigungen nur in den Posteingang (keine E-Mail)",
       "preview": "Vorschau · wenn dir jemand etwas zuweist"
-    },
-    "integrations": {
-      "later": "Kommt mit einem späteren Update",
-      "google": {
-        "title": "Google-Konto",
-        "body": "Wird nur von der Google-Drive-Auswahl genutzt, wenn du Dateien mit Aufgaben verknüpfst."
-      }
     }
   },
   "mail": {

@@ -756,7 +756,8 @@
       "trash": "Trash",
       "importExport": "Import & export",
       "myData": "My data",
-      "profile": "Profile and settings"
+      "profile": "Profile and settings",
+      "workspaceIntegrations": "Integrations"
     },
     "account": {
       "title": "My data",
@@ -879,13 +880,6 @@
       "pauseDigest": "Pause my summary e-mail",
       "inboxOnly": "Send new notifications to my Inbox only (no e-mail)",
       "preview": "Preview · when someone assigns you"
-    },
-    "integrations": {
-      "later": "Coming in a later update",
-      "google": {
-        "title": "Google account",
-        "body": "Used only by the Google Drive picker when you link files to tasks."
-      }
     }
   },
   "mail": {

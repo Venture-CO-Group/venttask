@@ -23,6 +23,8 @@ const sections = computed(() => {
           // Import and export are for owners and admins (spec 5.3).
           ...(props.workspace.role === 'owner' || props.workspace.role === 'admin' ? [{ key: 'importExport', icon: 'download' as VtIconName, href: `${base}/import-export` }] : []),
           { key: 'trash', icon: 'trash', href: `${base}/trash` },
+          // M6.8 G1 / M6.9: the workspace's own integrations (members read, owners and admins change).
+          { key: 'workspaceIntegrations', icon: 'plug', href: `${base}/workspace-integrations` },
         ]
   const account: { key: string; icon: VtIconName; href: string; tab?: SettingsTab }[] = [
     { key: 'profile', icon: 'user', href: `${base}/profile`, tab: 'profile' },

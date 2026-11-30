@@ -221,7 +221,8 @@ function onKey(event: KeyboardEvent, inSub: boolean) {
 <style scoped>
 .ctx {
   position: fixed;
-  z-index: var(--vt-z-overlay);
+  /* M6.8: above the task panel (a modal layer) — a menu opened inside it must not hide behind it; toasts stay on top. */
+  z-index: calc(var(--vt-z-modal) + 1);
   min-width: calc(var(--vt-space-14) * 4);
   max-width: calc(100vw - 2 * var(--vt-space-2));
   max-height: calc(100vh - 2 * var(--vt-space-2));

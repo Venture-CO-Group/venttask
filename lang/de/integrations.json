@@ -33,5 +33,94 @@
     "waiting": "Wartet auf ventMail-Eingang",
     "regenerated": "Neue Adresse — die alte nimmt keine E-Mails mehr an",
     "turnedOff": "E-Mail zu Aufgabe ausgeschaltet"
+  },
+  "google": {
+    "title": "Google-Konto",
+    "body": "Nur für die Google-Drive-Auswahl, wenn du Dateien mit Aufgaben verlinkst (drive.file — ventTask sieht nur, was du auswählst).",
+    "connected": "Verbunden · {email}",
+    "connectedPlain": "Verbunden",
+    "notConnected": "Nicht verbunden — du verbindest dich beim ersten Verlinken aus Google Drive.",
+    "waiting": "Wartet auf Google-Zugangsdaten",
+    "disconnect": "Trennen",
+    "disconnected": "Google-Konto getrennt — verlinkte Elemente bleiben als Links",
+    "connectedToast": "Google-Konto verbunden",
+    "cancelled": "Google-Anmeldung abgebrochen"
+  },
+  "drive": {
+    "folder": "Google-Drive-Ordner · verlinkt von {name}",
+    "file": "{type} · verlinkt von {name}",
+    "plain": "Link · verlinkt von {name}",
+    "type": {
+      "document": "Google Docs",
+      "spreadsheet": "Google Tabellen",
+      "presentation": "Google Präsentationen",
+      "form": "Google Formulare",
+      "drawing": "Google Zeichnungen",
+      "pdf": "PDF in Google Drive",
+      "image": "Bild in Google Drive",
+      "other": "Google-Drive-Datei"
+    },
+    "open": "{name} in Google Drive öffnen (neuer Tab)",
+    "actions": "Aktionen für {name}",
+    "remove": "Link entfernen",
+    "removed": "Link entfernt: {name}",
+    "linked": "{count, plural, one {# Element aus Google Drive verlinkt} other {# Elemente aus Google Drive verlinkt}}",
+    "listLabel": "Aus Google Drive verlinkt",
+    "error": {
+      "drive_unavailable": "Google Drive ist auf diesem Server noch nicht eingerichtet.",
+      "drive_disabled": "Google Drive ist für diesen Workspace ausgeschaltet.",
+      "drive_domain_not_allowed": "Dieses Google-Konto ist in diesem Workspace nicht erlaubt.",
+      "drive_scope_refused": "Google hat mehr Zugriff gewährt, als ventTask anfragt — daher abgelehnt. Versuche es erneut und erlaube nur die ausgewählten Dateien.",
+      "drive_handshake_failed": "Die Google-Anmeldung konnte nicht abgeschlossen werden. Versuche es erneut.",
+      "drive_item_refused": "Eines der ausgewählten Elemente kann nicht verlinkt werden.",
+      "drive_not_connected": "Verbinde zuerst dein Google-Konto.",
+      "pickerFailed": "Die Google-Drive-Auswahl konnte nicht geöffnet werden.",
+      "linkFailed": "Die Elemente konnten nicht verlinkt werden."
+    },
+    "menu": {
+      "label": "Anhängen-Optionen",
+      "upload": "Vom Computer hochladen",
+      "drive": "Aus Google Drive verlinken"
+    }
+  },
+  "admin": {
+    "title": "Integrationen",
+    "subtitle": "Verbindungen für den ganzen Workspace. Nur Inhaber und Admins können sie ändern.",
+    "readOnly": "Nur Inhaber und Admins können sie ändern.",
+    "loadFailed": "Die Integrationen dieses Workspace konnten nicht geladen werden.",
+    "ready": "Bereit",
+    "drive": {
+      "title": "Google Drive",
+      "body": "Mitglieder können Drive-Dateien und -Ordner mit dem Google Picker mit Aufgaben verlinken. ventTask speichert nur den Link (Name, Typ, Symbol) — nie Dateiinhalte.",
+      "toggle": "Google Drive für diesen Workspace",
+      "waiting": "Wartet auf Google-Zugangsdaten"
+    },
+    "domains": {
+      "title": "Erlaubte Google-Konten",
+      "hint": "Leer = jedes Google-Konto. Beim Ausschalten bleiben verlinkte Elemente als einfache Links.",
+      "add": "Domain hinzufügen",
+      "save": "Hinzufügen",
+      "cancel": "Abbrechen",
+      "label": "Google-Workspace-Domain",
+      "placeholder": "beispiel.de",
+      "remove": "{domain} entfernen",
+      "invalid": "Gib eine Domain wie beispiel.de ein.",
+      "none": "Jedes Google-Konto"
+    },
+    "email": {
+      "title": "E-Mail zu Aufgabe",
+      "body": "Persönliche Eingangsadressen (…@in.task.ventureco.app).",
+      "waiting": "Wartet auf ventMail-Eingang"
+    },
+    "calendar": {
+      "title": "Kalender-Feeds (ICS)",
+      "body": "Mitglieder können persönliche, schreibgeschützte Feeds erstellen."
+    },
+    "asana": {
+      "title": "Asana-Import",
+      "ready": "Der tokenbasierte Import ist eingerichtet (VENTTASK_TOKEN_KEK).",
+      "notReady": "Der tokenbasierte Import braucht VENTTASK_TOKEN_KEK; der CSV-Import funktioniert.",
+      "waiting": "Wartet auf den Schlüssel"
+    }
   }
 }

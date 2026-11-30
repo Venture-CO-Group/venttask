@@ -33,5 +33,94 @@
     "waiting": "Waiting for ventMail inbound",
     "regenerated": "New address — the old one no longer takes e-mail",
     "turnedOff": "E-mail to task turned off"
+  },
+  "google": {
+    "title": "Google account",
+    "body": "Used only by the Google Drive picker when you link files to tasks (drive.file — ventTask sees only what you pick).",
+    "connected": "Connected · {email}",
+    "connectedPlain": "Connected",
+    "notConnected": "Not connected — you connect the first time you link from Google Drive.",
+    "waiting": "Waiting for Google credentials",
+    "disconnect": "Disconnect",
+    "disconnected": "Google account disconnected — linked items stay as links",
+    "connectedToast": "Google account connected",
+    "cancelled": "Google sign-in cancelled"
+  },
+  "drive": {
+    "folder": "Google Drive folder · linked by {name}",
+    "file": "{type} · linked by {name}",
+    "plain": "Link · linked by {name}",
+    "type": {
+      "document": "Google Docs",
+      "spreadsheet": "Google Sheets",
+      "presentation": "Google Slides",
+      "form": "Google Forms",
+      "drawing": "Google Drawings",
+      "pdf": "PDF in Google Drive",
+      "image": "Image in Google Drive",
+      "other": "Google Drive file"
+    },
+    "open": "Open {name} in Google Drive (new tab)",
+    "actions": "Actions for {name}",
+    "remove": "Remove link",
+    "removed": "Link removed: {name}",
+    "linked": "{count, plural, one {# item linked from Google Drive} other {# items linked from Google Drive}}",
+    "listLabel": "Linked from Google Drive",
+    "error": {
+      "drive_unavailable": "Google Drive is not set up on this server yet.",
+      "drive_disabled": "Google Drive is turned off for this workspace.",
+      "drive_domain_not_allowed": "This Google account is not allowed in this workspace.",
+      "drive_scope_refused": "Google granted more access than ventTask asks for, so it was refused. Try again and allow only the selected files.",
+      "drive_handshake_failed": "The Google sign-in could not be completed. Try again.",
+      "drive_item_refused": "One of the picked items cannot be linked.",
+      "drive_not_connected": "Connect your Google account first.",
+      "pickerFailed": "The Google Drive picker could not open.",
+      "linkFailed": "The items could not be linked."
+    },
+    "menu": {
+      "label": "Attach options",
+      "upload": "Upload from computer",
+      "drive": "Link from Google Drive"
+    }
+  },
+  "admin": {
+    "title": "Integrations",
+    "subtitle": "Workspace-wide connections. Only owners and admins can change these.",
+    "readOnly": "Only owners and admins can change these.",
+    "loadFailed": "Could not load the integrations of this workspace.",
+    "ready": "Ready",
+    "drive": {
+      "title": "Google Drive",
+      "body": "Members can link Drive files and folders to tasks with the Google Picker. ventTask stores only the link (name, type, icon) — never file contents.",
+      "toggle": "Google Drive for this workspace",
+      "waiting": "Waiting for Google credentials"
+    },
+    "domains": {
+      "title": "Allowed Google accounts",
+      "hint": "Empty = any Google account. Linked items stay as plain links if you turn this off.",
+      "add": "Add domain",
+      "save": "Add",
+      "cancel": "Cancel",
+      "label": "Google Workspace domain",
+      "placeholder": "example.com",
+      "remove": "Remove {domain}",
+      "invalid": "Enter a domain like example.com.",
+      "none": "Any Google account"
+    },
+    "email": {
+      "title": "E-mail to task",
+      "body": "Personal inbound addresses (…@in.task.ventureco.app).",
+      "waiting": "Waiting for ventMail inbound"
+    },
+    "calendar": {
+      "title": "Calendar feeds (ICS)",
+      "body": "Members can create personal read-only feeds."
+    },
+    "asana": {
+      "title": "Asana import",
+      "ready": "Token-based import is set up (VENTTASK_TOKEN_KEK).",
+      "notReady": "Token-based import needs VENTTASK_TOKEN_KEK; CSV import works.",
+      "waiting": "Waiting for the key"
+    }
   }
 }

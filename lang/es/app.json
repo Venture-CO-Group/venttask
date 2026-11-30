@@ -756,7 +756,8 @@
       "trash": "Papelera",
       "importExport": "Importar y exportar",
       "myData": "Mis datos",
-      "profile": "Perfil y configuración"
+      "profile": "Perfil y configuración",
+      "workspaceIntegrations": "Integraciones"
     },
     "account": {
       "title": "Mis datos",
@@ -879,13 +880,6 @@
       "pauseDigest": "Pausar mi correo de resumen",
       "inboxOnly": "Enviar los avisos nuevos solo a mi bandeja (sin correo)",
       "preview": "Vista previa · cuando alguien te asigna"
-    },
-    "integrations": {
-      "later": "Llegará en una próxima actualización",
-      "google": {
-        "title": "Cuenta de Google",
-        "body": "Solo lo usa el selector de Google Drive al vincular archivos a tareas."
-      }
     }
   },
   "mail": {

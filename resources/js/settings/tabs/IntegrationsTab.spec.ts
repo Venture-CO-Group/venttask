@@ -21,10 +21,12 @@ let state: Integrations
 let calls: [string, string, unknown][]
 let refuse = false
 let written: string[]
+let google: Record<string, unknown>
 
 enableAutoUnmount(afterEach)
 beforeEach(async () => {
   state = base()
+  google = { connected: true, email: 'tamas@ventureco.group', domain: 'ventureco.group', connected_at: null, enabled: true, available: true }
   calls = []
   refuse = false
   written = []
@@ -34,6 +36,14 @@ beforeEach(async () => {
     const body = init.body ? JSON.parse(String(init.body)) : null
     const method = init.method ?? 'GET'
     calls.push([method, url, body])
+    if (url.endsWith('/me/drive')) {
+      if (method === 'DELETE') {
+        if (refuse) return new Response(JSON.stringify({ message: 'no' }), { status: 500 })
+        google = { ...google, connected: false, email: null }
+        return new Response(JSON.stringify({ data: google, undo_token: 'u9' }))
+      }
+      return new Response(JSON.stringify({ data: google }))
+    }
     if (method !== 'GET' && refuse) return new Response(JSON.stringify({ message: 'no' }), { status: 500 })
     if (method === 'PATCH' && url.endsWith('/calendar')) state.calendar = { ...state.calendar!, ...body }
     if (method === 'POST' && url.endsWith('/calendar')) {
@@ -104,5 +114,30 @@ describe('settings · integrations — M6.8', () => {
     await flushPromises()
     expect(w.find('[data-testid="ics-create"]').exists()).toBe(true)
     expect(w.find('[data-testid="email-create"]').exists()).toBe(true)
+  })
+
+  it('shows my Google account and disconnects it at once with an Undo (G1, dev note 3)', async () => {
+    const w = render()
+    await flushPromises()
+    expect(w.get('[data-testid="google-connected"]').text()).toBe('Connected · tamas@ventureco.group')
+    await w.get('[data-testid="google-disconnect"]').trigger('click')
+    await flushPromises()
+    expect(calls.some(([m, u]) => m === 'DELETE' && u.endsWith('/me/drive'))).toBe(true)
+    expect(w.find('[data-testid="google-not-connected"]').exists()).toBe(true)
+    expect(useToast().toasts.at(-1)?.title).toBe('Google account disconnected — linked items stay as links')
+  })
+
+  it('jumps back when the disconnect is refused, and says when Google is not set up', async () => {
+    const w = render()
+    await flushPromises()
+    refuse = true
+    await w.get('[data-testid="google-disconnect"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-testid="google-connected"]').exists()).toBe(true)
+    expect(useToast().toasts.at(-1)?.variant).toBe('error')
+    google = { ...google, connected: false, available: false }
+    const v = render()
+    await flushPromises()
+    expect(v.get('[data-testid="google-waiting"]').text()).toBe('Waiting for Google credentials')
   })
 })

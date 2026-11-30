@@ -5,9 +5,12 @@ import { useI18n } from '@/i18n'
 import { HttpError } from '@/http'
 import { useUndo } from '@/composables/useUndo'
 import { filesApi, putWithProgress, UploadError, type TaskFile } from './api'
+import type { DriveLink, DriveMeta } from './drive/api'
 
 // M6.6 E4: proofing — the lightbox with pins on a clean image, in its own chunk.
 const ProofingLightbox = defineAsyncComponent(() => import('./ProofingLightbox.vue'))
+// M6.8 G1: Google Drive links and the picker, in their own chunk.
+const DriveLinks = defineAsyncComponent(() => import('./DriveLinks.vue'))
 
 /**
  * Attachments of a task (spec 9, Figma 115:4229; M6.0 B10 states, 134:15581): (1) ready — an empty
@@ -45,12 +48,20 @@ const canUpload = computed(() => props.canAttach && available.value)
 const proofable = (f: TaskFile) => f.can.preview && f.mime.startsWith('image/')
 const images = computed(() => files.value.filter(proofable))
 const proofing = ref<string | null>(null)
+/** M6.8 G1: the task's Drive links, and whether "Link from Google Drive" is offered (dev note 1). */
+const driveLinks = ref<DriveLink[]>([])
+const drive = ref<DriveMeta>({ enabled: false, available: false, connected: false })
+const drivePane = ref<{ attachMenu: (event: MouseEvent, upload: () => void) => void } | null>(null)
+const driveShown = computed(() => driveLinks.value.length > 0 || (props.canAttach && drive.value.enabled))
+const backFromGoogle = () => /[?&]drive(_error)?=/.test(window.location.search)
 
 async function load(): Promise<void> {
   try {
     const answer = await api.value.list(props.taskId)
     files.value = Array.isArray(answer?.data) ? answer.data : []
     available.value = answer?.meta?.uploads_available !== false
+    driveLinks.value = Array.isArray(answer?.drive_links) ? answer.drive_links : []
+    if (answer?.meta?.drive) drive.value = answer.meta.drive
     emit('changed', files.value.length)
     for (const f of files.value.filter((x) => x.can.preview && !previews.value[x.id])) {
       api.value.preview(f.id).then(({ url }) => (previews.value = { ...previews.value, [f.id]: url })).catch(() => {})
@@ -126,6 +137,10 @@ function onDrop(event: DragEvent) {
 }
 const browse = () => picker.value?.click()
 
+/** "Attach files ▾" (Figma 146:25467): the menu lives with the Drive links (their chunk). */
+const fromComputer = () => (available.value ? browse() : notAvailable())
+const attach = (event: MouseEvent) => (drive.value.enabled && drivePane.value ? drivePane.value.attachMenu(event, fromComputer) : fromComputer())
+
 async function download(file: TaskFile): Promise<void> {
   try {
     const { url } = await api.value.download(file.id)
@@ -169,11 +184,12 @@ defineExpose({ reload: load })
           size="sm"
           icon="paperclip"
           data-testid="attach-files"
-          :aria-disabled="available ? undefined : 'true'"
+          :aria-disabled="available || drive.enabled ? undefined : 'true'"
           :title="available ? undefined : t('files.unavailable.body')"
-          :class="{ 'is-off': !available }"
-          @click="available ? browse() : notAvailable()"
-        >{{ t('files.add') }}</VtButton>
+          :class="{ 'is-off': !available && !drive.enabled }"
+          :aria-haspopup="drive.enabled ? 'menu' : undefined"
+          @click="attach"
+        >{{ t('files.add') }}<VtIcon v-if="drive.enabled" name="chevron-down" :size="14" /></VtButton>
         <input v-if="available" ref="picker" type="file" multiple class="sr" tabindex="-1" aria-hidden="true" @change="onPick" />
       </template>
     </header>
@@ -231,13 +247,15 @@ defineExpose({ reload: load })
       </li>
     </ul>
 
+    <DriveLinks v-if="driveShown || backFromGoogle()" ref="drivePane" :slug="slug" :task-id="taskId" :links="driveLinks" :meta="drive" :locale="locale" @changed="load" />
+
     <!-- State 1: nothing attached yet — the drop zone (or a plain line for those who cannot attach). -->
-    <button v-if="canUpload && !files.length && !uploading.length && !failed.length" type="button" class="att__zone" @click="browse">
+    <button v-if="canUpload && !files.length && !driveLinks.length && !uploading.length && !failed.length" type="button" class="att__zone" @click="browse">
       <VtIcon name="upload" :size="16" />
       <span class="att__zone-title">{{ t('files.zone.title') }}</span>
       <span class="att__zone-hint">{{ t('files.zone.hint') }}</span>
     </button>
-    <p v-else-if="!canAttach && !files.length" class="att__empty">{{ t('files.empty') }}</p>
+    <p v-else-if="!canAttach && !files.length && !driveLinks.length" class="att__empty">{{ t('files.empty') }}</p>
     <ProofingLightbox v-if="proofing" :slug="slug" :files="images" :previews="previews" :start-id="proofing" :locale="locale" :time-zone="timeZone" @close="proofing = null; emit('proofed')" />
   </section>
 </template>

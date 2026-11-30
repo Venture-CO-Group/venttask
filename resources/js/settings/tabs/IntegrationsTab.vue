@@ -5,12 +5,14 @@ import { loadNamespace, useI18n } from '@/i18n'
 import { useUndo } from '@/composables/useUndo'
 import type { WorkspaceItem } from '@/shell'
 import { integrationsApi, maskFeedUrl, type IntegrationKind, type Integrations } from '../integrations/api'
+import { driveApi, type DriveAccount } from '@/files/drive/api'
 
 /**
  * Settings · Integrations (M6.1 places, M6.8 I1 / I2 — Figma 136:17085 + dev notes 1–2): my calendar
  * feed (a secret URL: copy, regenerate — the old one stops at once, with Undo — what it includes) and
  * my e-mail-to-task address (copy, where new tasks land; "Waiting for ventMail inbound" while ventMail's
- * inbound routing is not live). The Google account card comes with part B (G1).
+ * inbound routing is not live). G1 (dev note 3): my Google account for the Drive picker — connected on
+ * first use from a task; Disconnect stops it at once (Undo), linked items stay as links.
  * Choices are saved at once and jump back with an error toast on a refusal (rule 6).
  */
 const props = defineProps<{ workspace: WorkspaceItem }>()
@@ -31,10 +33,34 @@ async function load(): Promise<void> {
   }
 }
 
+// ---- G1 Google account -------------------------------------------------------------------------
+const drive = driveApi(props.workspace.slug)
+const google = ref<DriveAccount | null>(null)
+async function loadGoogle(): Promise<void> {
+  try {
+    google.value = (await drive.account()).data
+  } catch {
+    google.value = null
+  }
+}
+async function disconnectGoogle(): Promise<void> {
+  const before = google.value
+  if (!before) return
+  google.value = { ...before, connected: false, email: null } // at once (rule 6)
+  try {
+    const res = await drive.disconnect()
+    google.value = res.data
+    undo.offer({ token: res.undo_token, title: t('integrations.google.disconnected'), onUndone: () => void loadGoogle() })
+  } catch {
+    google.value = before
+    toast({ variant: 'error', title: t('toast.saveFailed') })
+  }
+}
+
 onMounted(async () => {
   await loadNamespace('integrations').catch(() => undefined)
   ready.value = true
-  await load()
+  await Promise.all([load(), loadGoogle()])
 })
 
 const several = computed(() => (state.value?.workspaces.length ?? 0) > 1)
@@ -232,16 +258,26 @@ async function copy(text: string | null | undefined): Promise<void> {
         </div>
       </section>
 
-      <!-- G1 · Google account: M6.8 part B -->
+      <!-- G1 · Google account (dev note 3) -->
       <section class="ig__card" data-integration="google" aria-labelledby="ig-google">
         <div class="ig__head">
           <span class="ig__icon" aria-hidden="true"><VtIcon name="drive" :size="16" /></span>
           <div class="ig__text">
-            <h3 id="ig-google" class="ig__title">{{ t('settings.integrations.google.title') }}</h3>
-            <p class="ig__body">{{ t('settings.integrations.google.body') }}</p>
+            <h3 id="ig-google" class="ig__title">{{ t('integrations.google.title') }}</h3>
+            <p class="ig__body">{{ t('integrations.google.body') }}</p>
           </div>
         </div>
-        <div class="ig__row"><VtBadge tone="neutral" dot>{{ t('settings.integrations.later') }}</VtBadge></div>
+        <div class="ig__row" data-testid="google-state">
+          <template v-if="google && !google.available">
+            <span class="ig__pill"><VtBadge tone="warning" dot data-testid="google-waiting">{{ t('integrations.google.waiting') }}</VtBadge></span>
+          </template>
+          <template v-else-if="google?.connected">
+            <span class="ig__pill"><VtBadge tone="success" dot data-testid="google-connected">{{ google.email ? t('integrations.google.connected', { email: google.email }) : t('integrations.google.connectedPlain') }}</VtBadge></span>
+            <span class="ig__grow" />
+            <VtButton variant="ghost" size="sm" data-testid="google-disconnect" @click="disconnectGoogle">{{ t('integrations.google.disconnect') }}</VtButton>
+          </template>
+          <p v-else class="ig__body" data-testid="google-not-connected">{{ t('integrations.google.notConnected') }}</p>
+        </div>
       </section>
     </template>
   </div>
