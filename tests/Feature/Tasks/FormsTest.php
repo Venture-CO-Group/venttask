@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Files\Application\Actions\PurgeFiles;
 use App\Modules\Files\Domain\Contracts\FileStorage;
 use App\Modules\Files\Domain\Contracts\MalwareScanner;
 use App\Modules\Files\Domain\ScanStatus;
@@ -325,5 +326,76 @@ describe('files with a response — E3, rule 9', function () {
         fmSubmit($this, fmToken($form), $answers, ['files' => [['name' => 'run.exe', 'mime' => 'application/pdf', 'bytes' => 10]]])->assertJsonPath('code', 'form_file_type');
         fmSubmit($this, fmToken($form), $answers, ['files' => [['name' => 'page.html', 'mime' => 'text/html', 'bytes' => 10]]])->assertJsonPath('code', 'form_file_type');
         expect(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('form_submissions')->count()))->toBe(0);
+    });
+
+    it('never counts unfinished form uploads toward the workspace quota: a member\'s 1 MB upload still fits (final M6 review, S1)', function () {
+        config(['venttask.default_entitlements' => ['storage.gb' => 1] + config('venttask.default_entitlements')]);
+        $task = $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Inbox', 'project_id' => $this->project['id']], Api::key())->json('data.id');
+        // Sixty presigned-but-never-finished form uploads of 20 MB each: 1.2 GB declared.
+        Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('files')->insert(array_map(fn (int $i): array => [
+            'id' => (string) Str::ulid(), 'workspace_id' => $this->ws['id'], 'task_id' => $task, 'uploaded_by' => 'system:form:x', 'origin' => 'form',
+            'name' => "junk{$i}.pdf", 'mime' => 'application/pdf', 'bytes' => 20 * 1024 * 1024, 'storage_key' => $this->ws['id']."/{$task}/junk{$i}",
+            'created_at' => now(), 'updated_at' => now(),
+        ], range(1, 60))));
+
+        $this->postJson(Api::url($this->ws, "tasks/{$task}/files"), ['name' => 'brief.pdf', 'mime' => 'application/pdf', 'bytes' => 1024 * 1024], Api::key())->assertCreated();
+    });
+
+    it('checks the quota again when a form upload completes, against what really arrived', function () {
+        config(['venttask.default_entitlements' => ['storage.gb' => 1] + config('venttask.default_entitlements')]);
+        $form = fmSave($this, fmCreate($this), ['allow_files' => true])->json('data');
+        auth()->logout();
+        $res = fmSubmit($this, fmToken($form), ['name' => 'A', 'email' => 'a@b.co', 'title' => 'With file'], ['files' => [['name' => 'brief.pdf', 'mime' => 'application/pdf', 'bytes' => 10]]])->assertCreated();
+        $upload = $res->json('data.uploads.0');
+        $file = Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('files')->where('id', $upload['id'])->first());
+        // Meanwhile the workspace filled up with members' finished files.
+        Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('files')->insert([
+            'id' => (string) Str::ulid(), 'workspace_id' => $this->ws['id'], 'task_id' => $file->task_id, 'uploaded_by' => $this->t['owner'],
+            'name' => 'big.zip', 'mime' => 'application/zip', 'bytes' => 1024 * 1024 * 1024 - 5, 'storage_key' => 'k/big', 'upload_status' => 'complete',
+            'created_at' => now(), 'updated_at' => now(),
+        ]));
+        $this->storage->arrive((string) $file->storage_key, 'ten bytes!');
+
+        $this->postJson('/f/'.fmToken($form)."/files/{$upload['id']}/complete", [], ['X-Upload-Ticket' => $res->json('data.ticket')])
+            ->assertStatus(402)->assertJsonPath('code', 'storage_quota_exceeded');
+        // Not kept: the bytes are gone, the row stays an unfinished upload (the five-minute purge drops it).
+        $after = Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('files')->where('id', $upload['id'])->first());
+        expect($after?->upload_status)->not->toBe('complete')
+            ->and($this->storage->exists((string) $file->storage_key))->toBeFalse()
+            ->and($this->storage->exists((string) $after?->storage_key))->toBeFalse();
+    });
+
+    it('caps the bytes one form may announce in a day; past it the response is refused with "send it without files"', function () {
+        config(['venttask.forms.daily_upload_mb' => 1]);
+        RateLimiter::clear('form-upload-bytes:'.fmCreate($this, 'probe')['id']);
+        $form = fmSave($this, fmCreate($this), ['allow_files' => true])->json('data');
+        RateLimiter::clear('form-upload-bytes:'.$form['id']);
+        auth()->logout();
+        $file = ['name' => 'brief.pdf', 'mime' => 'application/pdf', 'bytes' => 600 * 1024];
+        $answers = ['name' => 'A', 'email' => 'a@b.co', 'title' => 'With file'];
+
+        fmSubmit($this, fmToken($form), $answers, ['files' => [$file]])->assertCreated();
+        fmSubmit($this, fmToken($form), $answers, ['files' => [$file]])->assertStatus(429)->assertJsonPath('code', 'form_files_unavailable');
+        fmSubmit($this, fmToken($form), $answers)->assertCreated();
+        expect(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('form_submissions')->where('form_id', $form['id'])->count()))->toBe(2);
+    });
+
+    it('drops an unfinished form upload a few minutes after its upload URL expired; a member\'s waits for the daily purge', function () {
+        $task = $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Inbox', 'project_id' => $this->project['id']], Api::key())->json('data.id');
+        $row = fn (?string $origin = null, int $ago = 0) => [
+            'id' => (string) Str::ulid(), 'workspace_id' => $this->ws['id'], 'task_id' => $task, 'uploaded_by' => 'x', 'origin' => $origin,
+            'name' => 'a.pdf', 'mime' => 'application/pdf', 'bytes' => 10, 'storage_key' => $this->ws['id']."/{$task}/".Str::ulid(),
+            'created_at' => now()->subSeconds($ago), 'updated_at' => now()->subSeconds($ago),
+        ];
+        $old = $row('form', 300 + 301);
+        $fresh = $row('form', 300 + 200);
+        $member = $row(null, 3600);
+        Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('files')->insert([$old, $fresh, $member]));
+
+        $purged = Api::inScope($this->ws, $this->t['owner'], fn () => app(PurgeFiles::class)->abandonedFormUploads(DB::connection(), now()->subSeconds(300 + 300)));
+
+        expect($purged)->toBe(1)
+            ->and(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('files')->whereIn('id', [$old['id'], $fresh['id'], $member['id']])->pluck('id')->all()))
+            ->toEqualCanonicalizing([$fresh['id'], $member['id']]);
     });
 });

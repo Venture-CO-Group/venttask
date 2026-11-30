@@ -322,6 +322,8 @@ return [
         // Files with one response: how many and how large (also never above the plan's file.max_mb).
         'max_files' => 5,
         'file_max_mb' => 20,
+        // What one form may announce in uploads per day, all responses together (final M6 review, S1).
+        'daily_upload_mb' => 1024,
         'file_types' => [
             'image/png', 'image/jpeg', 'image/gif', 'image/webp', 'application/pdf', 'text/plain', 'text/csv',
             'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',

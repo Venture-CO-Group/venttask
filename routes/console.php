@@ -19,6 +19,7 @@ Schedule::command('platform:prune')->dailyAt('03:30')->onOneServer();
 // The trash keeps deleted tasks and projects 30 days (spec 8.5).
 // The bytes of files gone for good go first, before their tasks are purged (spec 9, 15.2).
 Schedule::command('files:purge')->dailyAt('03:40')->onOneServer();
+Schedule::command('files:purge --form-uploads')->everyFiveMinutes()->withoutOverlapping()->onOneServer(); // final M6 review S1
 Schedule::command('tasks:purge-trash')->dailyAt('03:45')->onOneServer();
 Schedule::command('forms:prune')->dailyAt('03:47')->onOneServer(); // M6.6 E3: submitter data after 12 months
 Schedule::command('assistant:prune')->dailyAt('03:48')->onOneServer(); // M6.9: AI request rows after 13 months

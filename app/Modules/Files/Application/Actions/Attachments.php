@@ -9,6 +9,7 @@ use App\Modules\Collaboration\Domain\Contracts\ActivityLog;
 use App\Modules\Files\Application\Jobs\ForgetUploadKey;
 use App\Modules\Files\Application\Jobs\ScanFile;
 use App\Modules\Files\Application\Queries\FileStorageStatus;
+use App\Modules\Files\Application\Queries\StorageUsage;
 use App\Modules\Files\Domain\Contracts\FileStorage;
 use App\Modules\Files\Domain\Events\FileChanged;
 use App\Modules\Files\Domain\FileRefused;
@@ -24,6 +25,7 @@ use App\Modules\Projects\Domain\ProjectRole;
 use App\Modules\Tasks\Application\Queries\TaskAccess;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
@@ -44,6 +46,7 @@ final class Attachments
         private readonly ActivityLog $activities,
         private readonly UndoTokens $undo,
         private readonly FileStorageStatus $storageStatus,
+        private readonly StorageUsage $usage,
     ) {}
 
     /**
@@ -79,7 +82,7 @@ final class Attachments
             }
             // Serialise uploads of one workspace so two at once cannot both fit into the last gigabyte.
             $this->db->select('select pg_advisory_xact_lock(hashtext(?))', ['venttask:files:quota:'.$context->workspaceId]);
-            $used = (int) $this->db->table('files')->where('workspace_id', $context->workspaceId)->sum('bytes');
+            $used = $this->usage->bytes((string) $context->workspaceId);
             if ($used + $bytes > $limits->int('storage.gb') * 1024 * 1024 * 1024) {
                 throw FileRefused::overQuota();
             }
@@ -106,7 +109,7 @@ final class Attachments
      */
     public function startForForm(WorkspaceContext $context, string $taskId, string $formId, array $input): array
     {
-        return $this->db->transaction(function () use ($context, $taskId, $input): array {
+        return $this->db->transaction(function () use ($context, $taskId, $formId, $input): array {
             if (! $this->storageStatus->available()) {
                 throw FileRefused::unavailable();
             }
@@ -126,8 +129,17 @@ final class Attachments
             if ($bytes > min($limits->int('file.max_mb'), (int) config('venttask.forms.file_max_mb')) * 1024 * 1024) {
                 throw FileRefused::tooLarge();
             }
+            // What one form may announce in a day (final M6 review, S1): outsiders cannot keep the
+            // store busy with endless presigned uploads, whatever the per-address limits.
+            $dayKey = 'form-upload-bytes:'.$formId;
+            if (RateLimiter::attempts($dayKey) + $bytes > max(1, (int) config('venttask.forms.daily_upload_mb', 1024)) * 1024 * 1024) {
+                throw FileRefused::formDailyLimit(RateLimiter::availableIn($dayKey));
+            }
+            RateLimiter::increment($dayKey, 86400, $bytes);
+            // An unfinished form upload is no reservation (StorageUsage): checked here against what is
+            // stored, and again on completion against what arrived.
             $this->db->select('select pg_advisory_xact_lock(hashtext(?))', ['venttask:files:quota:'.$context->workspaceId]);
-            $used = (int) $this->db->table('files')->where('workspace_id', $context->workspaceId)->sum('bytes');
+            $used = $this->usage->bytes((string) $context->workspaceId);
             if ($used + $bytes > $limits->int('storage.gb') * 1024 * 1024 * 1024) {
                 throw FileRefused::overQuota();
             }
@@ -151,7 +163,8 @@ final class Attachments
             if ($file === null) {
                 throw new ResourceNotFound;
             }
-            $this->finish($context, $file);
+            $this->db->select('select pg_advisory_xact_lock(hashtext(?))', ['venttask:files:quota:'.$context->workspaceId]);
+            $this->finish($context, $file, checkQuota: true);
         });
         ScanFile::dispatch((string) $context->workspaceId, $fileId)->afterCommit();
     }
@@ -173,7 +186,8 @@ final class Attachments
     }
 
     /** Moves an arrived upload to its final key (or drops it when it is not what was announced). */
-    private function finish(WorkspaceContext $context, object $file): object
+    /** @param  bool  $checkQuota  a form upload: it reserved nothing, so what arrived must still fit */
+    private function finish(WorkspaceContext $context, object $file, bool $checkQuota = false): object
     {
         $fileId = (string) $file->id;
         if ($file->upload_status === 'complete') {
@@ -196,6 +210,11 @@ final class Attachments
             }
             $this->db->table('files')->where('id', $fileId)->delete();
             throw FileRefused::notArrived();
+        }
+        if ($checkQuota && $this->usage->bytes((string) $context->workspaceId) + $stat['bytes'] > $this->billing->entitlementsFor((string) $context->workspaceId)->int('storage.gb') * 1024 * 1024 * 1024) {
+            $this->storage->delete($finalKey);
+            $this->db->table('files')->where('id', $fileId)->delete();
+            throw FileRefused::overQuota();
         }
         ForgetUploadKey::dispatch($uploadKey)->delay(now()->addSeconds((int) config('venttask.files.presign_seconds') + 60))->afterCommit();
         $this->db->table('files')->where('id', $fileId)->update(['upload_status' => 'complete', 'storage_key' => $finalKey, 'updated_at' => now()]);
