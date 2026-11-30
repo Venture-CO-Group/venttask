@@ -114,11 +114,11 @@ csak a tulajdonos jóváhagyásával jöhet.
 
 ## Definition of Done (M6)
 
-- [ ] M6.0–M6.9 kész; a fázis végén egy `venture-reviewer` a teljes ágra, `venture-security` a fenti csomagokra, a megállapítások javítva (javítva: Záró review, 2026-11-30; újra-review a koordinátornál)
-- [ ] spec + UI/UX terv + fejlesztési terv + Figma-node-térkép frissítve (`/spec-sync`)
-- [ ] Playwright öt nyelven, asztalin és mobilon, sötét és világos témán
-- [ ] `TenantIsolation`, `ModuleBoundaries`, `RoleMatrix`, `I18nCoverage` zöld
-- [ ] `HUMAN-QUEUE.md` új tételei dátummal (Google Cloud, VAPID, ventMail inbound + digest-sablon, ventSSO profil-API, venture-design világos téma, Claude API-kulcs és keret, ÁSZF/DPA AI-kiegészítés)
+- [x] M6.0–M6.9 kész; a fázis végén egy `venture-reviewer` a teljes ágra, `venture-security` a teljes ágra, a megállapítások javítva; célzott újra-review tiszta (2026-11-30)
+- [x] spec + UI/UX terv + fejlesztési terv + Figma-node-térkép frissítve (`/spec-sync`)
+- [x] Playwright öt nyelven, asztalin és mobilon, sötét és világos témán (teljes suite, 2026-11-30)
+- [x] `TenantIsolation`, `ModuleBoundaries`, `RoleMatrix`, `I18nCoverage` zöld
+- [x] `HUMAN-QUEUE.md` új tételei dátummal (Google Cloud, VAPID, ventMail inbound + digest-sablon, ventSSO profil-API, venture-design világos téma, Claude API-kulcs és keret, ÁSZF/DPA AI-kiegészítés)
 - [ ] `make check` zöld, tag `m6`; utána push + deploy
 
 A brief csomagonkénti tagje (`m6.0`) és PR-ja a tulajdonosi felülírás miatt elmarad: egy ág, egy `m6` tag.
@@ -157,6 +157,11 @@ adott — a keresés most hiányzó indexnél egyszer létrehozza az indexeket a
 E3 (Inbox, mobil): a szűrőváltás listaolvasása a sor megnyitása után érkezett meg, és visszaírta az
 olvasatlan állapotot — egy jelölés előtt indult listaolvasás eredménye most eldobódik, és a lista a
 jelölések válasza után újra betöltődik (Vitest-teszt).
+
+### Teljes Playwright-futás (2026-11-30)
+
+- Szűkített futás (m6-*, a11y, import, inbox; 785 teszt): 771 zöld, 4 piros → javítva: a mobil swimlane-teszt gyökéroka a görgetés közben folyton halasztott nézet-mentés (most rövid szünet után mindig ment, oldalelhagyáskor azonnal, `keepalive`); az űrlap-teszt a futás közben bekerült bélyeg-változás miatt bukott (újrafuttatva zöld). Utána m6-views + m6-forms + m6-assistant: 151/151.
+- Teljes suite (1159 teszt, ~1 óra): 1108 zöld, 7 piros, 44 kihagyott (csak-asztali esetek mobilon) → javítva: `list-board` hu/ru (a lokátor részszöveg-egyezése az M6.5 „Feladat hozzáadása másképp” gombjára is illett — `exact`), `pseudo-locale` (a bent maradt lejárt e2e-taskok `Intl`-dátuma adat, nem üzenet), `project-settings` mobil (valódi elrendezés-ugrás: a fejléc New task gombja csak a board betöltése után jelent meg, és eltolta a Beállítások linket — most a szerep a page propból jön az első festéstől). Az érintett specek háromszor egymás után 78/78 zöld; `make check` zöld.
 
 ### Célzott biztonsági újra-review (2026-11-30)
 
