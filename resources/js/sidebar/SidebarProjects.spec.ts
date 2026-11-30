@@ -97,7 +97,7 @@ describe('the sidebar projects — M6.1', () => {
     render([project('P1', 'Website relaunch')])
     document.querySelector('[data-project-row="P1"]')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 10 }))
     await flushPromises()
-    expect(menuLabels()).toEqual(['Add to favourites', 'Rename', 'Icon', 'Move to folder', 'Copy link', 'Project settings', 'Archive'])
+    expect(menuLabels()).toEqual(['Add to favourites', 'Rename', 'Icon', 'Save as template…', 'Move to folder', 'Copy link', 'Project settings', 'Archive'])
     document.querySelector<HTMLElement>('[data-testid="project-menu-favorite"]')!.click()
     await flushPromises()
     expect(names('[data-testid="sidebar-favorites"]')).toEqual(['Website relaunch'])
@@ -116,7 +116,8 @@ describe('the sidebar projects — M6.1', () => {
     render([project('P1', 'Shared', { manage: false })], { can_manage_folders: false })
     document.querySelector('[data-project-row="P1"]')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
     await flushPromises()
-    expect(menuLabels()).toEqual(['Add to favourites', 'Copy link'])
+    // M6.5 T6: saving a template of one's own is for everyone but a guest.
+    expect(menuLabels()).toEqual(['Add to favourites', 'Save as template…', 'Copy link'])
   })
 
   it('archives undoably from the menu', async () => {

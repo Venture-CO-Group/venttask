@@ -198,6 +198,78 @@
       "tick": "Pipálj ki — kattints a bal oldali körre",
       "drag": "Húzz át egy másik oszlopba (vagy nyiss meg, és válaszd az „Áthelyezés ide” pontot)",
       "add": "Nyomd meg a Q-t, és vegyél fel egy saját taskot"
+    },
+    "description": {
+      "kanban": "Teendő, folyamatban, kész",
+      "weekly": "Hétköznaponként egy oszlop",
+      "client": "A brieftől a jóváhagyásig",
+      "grant": "Előkészítés, beadás, megvalósítás, elszámolás"
+    },
+    "gallery": {
+      "title": "Új projekt",
+      "sources": "Sablonforrások",
+      "blank": "Üres projekt",
+      "all": "Minden sablon",
+      "mine": "Sajátjaim",
+      "starters": "Venture-alapsablonok",
+      "search": "Sablonok keresése…",
+      "empty": "Nincs ilyen sablon.",
+      "noTemplates": "Itt még nincs sablon. Projektet a menüjéből menthetsz sablonként.",
+      "tasks": "{count, plural, one {# feladat} other {# feladat}}",
+      "sections": "{count, plural, one {# szakasz} other {# szakasz}}",
+      "previewSections": "Szakaszok",
+      "previewTasks": "Első feladatok",
+      "startDate": "Kezdőnap",
+      "use": "Sablon használata",
+      "created": "Projekt létrehozva a(z) „{name}” sablonból",
+      "failed": "A sablont nem sikerült használni. Próbáld újra.",
+      "loadFailed": "A sablonokat nem sikerült betölteni."
+    },
+    "save": {
+      "title": "„{name}” mentése sablonként",
+      "taskTitle": "„{name}” mentése feladatsablonként",
+      "name": "Sablon neve",
+      "description": "Leírás (nem kötelező)",
+      "include": "Mi kerüljön bele",
+      "tasks": "Szakaszok és feladatok",
+      "tasksCount": "{sections} · {tasks}",
+      "subtasks": "Részfeladatok",
+      "dates": "Dátumok — a projekt kezdetéhez képest",
+      "datesRange": "0. nap … {last}. nap",
+      "fields": "Egyedi mezők, címkék és feladattípusok",
+      "card": "Kártya-megjelenés és alapnézet",
+      "descriptions": "Leírások",
+      "assignees": "Felelősök",
+      "assigneesNote": "nem marad meg — használatkor választod",
+      "never": "Hozzászólások, mellékletek, idő",
+      "neverNote": "soha nem másolódik",
+      "availableTo": "Kinek érhető el",
+      "everyone": "Mindenki itt: {workspace}",
+      "onlyMe": "Csak én",
+      "privateNote": "Ami privát, privát marad: csak magadnak mentheted.",
+      "adminNote": "A workspace-szintű sablonokat a tulajdonos és az adminok kezelik.",
+      "taskIncludes": "A feladat a részfeladataival, leírásával, mezőivel és típusával. A dátumok a használat napjától számítanak.",
+      "submit": "Sablon mentése",
+      "saved": "„{name}” sablon elmentve",
+      "failed": "A sablont nem sikerült menteni. Próbáld újra.",
+      "tooLarge": "Egy sablonban legfeljebb 500 feladat lehet."
+    },
+    "menu": {
+      "more": "Feladat hozzáadása másképp",
+      "newTask": "Új feladat",
+      "blank": "Üres feladat",
+      "heading": "Feladatsablonok",
+      "subtasks": "{count, plural, one {# részfeladat} other {# részfeladat}}",
+      "empty": "Még nincs feladatsablon — egy feladat menüjéből menthetsz",
+      "applied": "„{name}” hozzáadva",
+      "failed": "A feladatsablont nem sikerült hozzáadni. Próbáld újra."
+    },
+    "projectMenu": {
+      "label": "Projektmenü",
+      "saveAsTemplate": "Mentés sablonként…"
+    },
+    "taskMenu": {
+      "saveAsTemplate": "Mentés feladatsablonként…"
     }
   },
   "project": {

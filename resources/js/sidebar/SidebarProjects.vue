@@ -8,6 +8,7 @@ import { useUndo } from '@/composables/useUndo'
 import { contextMenuHandlers, type ContextMenuItem } from '@/composables/useContextMenu'
 import type { SidebarProject, SidebarState, WorkspaceItem } from '@/shell'
 import StatusDot from '@/status/StatusDot.vue'
+import { openSaveTemplate } from '@/templates/dialogs'
 import { PROJECT_ICONS, SIDEBAR_CHANGED, hueVar, isEmojiIcon, sidebarApi } from './api'
 
 /**
@@ -269,6 +270,8 @@ function projectItems(p: SidebarProject): ContextMenuItem[] {
       ],
     })
   }
+  // M6.5 T6 (Figma 143:22216 dev note 2): anyone but a guest saves a template (theirs; owners and admins also the workspace's).
+  if (props.canCreate) items.push({ key: 'template', label: t('templates.projectMenu.saveAsTemplate'), icon: 'layers', testid: 'project-menu-template' })
   if (canManageFolders.value) {
     items.push({
       key: 'folder',
@@ -297,6 +300,7 @@ function onProjectMenu(p: SidebarProject, item: ContextMenuItem) {
   if (item.key.startsWith('folder:')) return void changeProject(p, { folder_id: item.key.slice(7) || null })
   if (item.key === 'newFolder') return void startEditing({ kind: 'newFolder', id: null, value: '', project: p.id })
   if (item.key === 'copy') return void copyLink(p)
+  if (item.key === 'template') return void openSaveTemplate('project', p.id, p.name)
   if (item.key === 'settings') return void router.visit(`${href(p)}/settings`)
   if (item.key === 'archive') return void archive(p)
 }

@@ -198,6 +198,78 @@
       "tick": "Márcame como hecha: haz clic en el círculo de la izquierda",
       "drag": "Arrástrame a otra columna (o ábreme y elige «Mover a»)",
       "add": "Pulsa Q y añade una tarea tuya"
+    },
+    "description": {
+      "kanban": "Por hacer, en curso, hecho",
+      "weekly": "Una columna por día laborable",
+      "client": "Del briefing a la aprobación",
+      "grant": "Preparación, presentación, ejecución, justificación"
+    },
+    "gallery": {
+      "title": "Nuevo proyecto",
+      "sources": "Origen de las plantillas",
+      "blank": "Proyecto en blanco",
+      "all": "Todas las plantillas",
+      "mine": "Mías",
+      "starters": "Plantillas de Venture",
+      "search": "Buscar plantillas…",
+      "empty": "Ninguna plantilla coincide.",
+      "noTemplates": "Aún no hay plantillas. Guarda un proyecto como plantilla desde su menú.",
+      "tasks": "{count, plural, one {# tarea} other {# tareas}}",
+      "sections": "{count, plural, one {# sección} other {# secciones}}",
+      "previewSections": "Secciones",
+      "previewTasks": "Primeras tareas",
+      "startDate": "Fecha de inicio",
+      "use": "Usar plantilla",
+      "created": "Proyecto creado a partir de «{name}»",
+      "failed": "No se pudo usar la plantilla. Inténtalo de nuevo.",
+      "loadFailed": "No se pudieron cargar las plantillas."
+    },
+    "save": {
+      "title": "Guardar «{name}» como plantilla",
+      "taskTitle": "Guardar «{name}» como plantilla de tarea",
+      "name": "Nombre de la plantilla",
+      "description": "Descripción (opcional)",
+      "include": "Incluir",
+      "tasks": "Secciones y tareas",
+      "tasksCount": "{sections} · {tasks}",
+      "subtasks": "Subtareas",
+      "dates": "Fechas — relativas al inicio del proyecto",
+      "datesRange": "día 0 … día {last}",
+      "fields": "Campos personalizados, etiquetas y tipos de tarea",
+      "card": "Aspecto de las tarjetas y vista predeterminada",
+      "descriptions": "Descripciones",
+      "assignees": "Responsables",
+      "assigneesNote": "no se guardan: elígelos al usarla",
+      "never": "Comentarios, adjuntos, tiempo",
+      "neverNote": "nunca se copian",
+      "availableTo": "Disponible para",
+      "everyone": "Todo {workspace}",
+      "onlyMe": "Solo yo",
+      "privateNote": "Lo privado sigue siendo privado: solo puedes guardarlo para ti.",
+      "adminNote": "Los propietarios y administradores comparten plantillas con el espacio.",
+      "taskIncludes": "La tarea con sus subtareas, descripción, campos y tipo. Las fechas cuentan desde el día en que se usa.",
+      "submit": "Guardar plantilla",
+      "saved": "Plantilla «{name}» guardada",
+      "failed": "No se pudo guardar la plantilla. Inténtalo de nuevo.",
+      "tooLarge": "Una plantilla admite como máximo 500 tareas."
+    },
+    "menu": {
+      "more": "Más formas de añadir una tarea",
+      "newTask": "Nueva tarea",
+      "blank": "Tarea en blanco",
+      "heading": "Plantillas de tarea",
+      "subtasks": "{count, plural, one {# subtarea} other {# subtareas}}",
+      "empty": "Aún no hay plantillas de tarea: guarda una desde el menú de una tarea",
+      "applied": "«{name}» añadida",
+      "failed": "No se pudo añadir la plantilla de tarea. Inténtalo de nuevo."
+    },
+    "projectMenu": {
+      "label": "Menú del proyecto",
+      "saveAsTemplate": "Guardar como plantilla…"
+    },
+    "taskMenu": {
+      "saveAsTemplate": "Guardar como plantilla de tarea…"
     }
   },
   "project": {

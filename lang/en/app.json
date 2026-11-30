@@ -198,6 +198,78 @@
       "tick": "Tick me off — click the circle on the left",
       "drag": "Drag me to another column (or open me and choose “Move to”)",
       "add": "Press Q and add a task of your own"
+    },
+    "description": {
+      "kanban": "To do, in progress, done",
+      "weekly": "One column per weekday",
+      "client": "From brief to approval",
+      "grant": "Preparation, submission, implementation, settlement"
+    },
+    "gallery": {
+      "title": "New project",
+      "sources": "Template sources",
+      "blank": "Blank project",
+      "all": "All templates",
+      "mine": "Mine",
+      "starters": "Venture starters",
+      "search": "Search templates…",
+      "empty": "No template matches.",
+      "noTemplates": "No templates here yet. Save a project as a template from its menu.",
+      "tasks": "{count, plural, one {# task} other {# tasks}}",
+      "sections": "{count, plural, one {# section} other {# sections}}",
+      "previewSections": "Sections",
+      "previewTasks": "First tasks",
+      "startDate": "Start date",
+      "use": "Use template",
+      "created": "Project created from “{name}”",
+      "failed": "The template could not be used. Try again.",
+      "loadFailed": "The templates could not be loaded."
+    },
+    "save": {
+      "title": "Save “{name}” as a template",
+      "taskTitle": "Save “{name}” as a task template",
+      "name": "Template name",
+      "description": "Description (optional)",
+      "include": "Include",
+      "tasks": "Sections and tasks",
+      "tasksCount": "{sections} · {tasks}",
+      "subtasks": "Subtasks",
+      "dates": "Dates — relative to the project start",
+      "datesRange": "day 0 … day {last}",
+      "fields": "Custom fields, labels and task types",
+      "card": "Card appearance & default view",
+      "descriptions": "Descriptions",
+      "assignees": "Assignees",
+      "assigneesNote": "not kept — pick on use",
+      "never": "Comments, attachments, time",
+      "neverNote": "never copied",
+      "availableTo": "Available to",
+      "everyone": "Everyone in {workspace}",
+      "onlyMe": "Only me",
+      "privateNote": "Private content stays private: it can only be saved for you.",
+      "adminNote": "Owners and admins share templates with the workspace.",
+      "taskIncludes": "The task with its subtasks, description, fields and type. Dates count from the day it is used.",
+      "submit": "Save template",
+      "saved": "Template “{name}” saved",
+      "failed": "The template could not be saved. Try again.",
+      "tooLarge": "A template holds at most 500 tasks."
+    },
+    "menu": {
+      "more": "More ways to add a task",
+      "newTask": "New task",
+      "blank": "Blank task",
+      "heading": "Task templates",
+      "subtasks": "{count, plural, one {# subtask} other {# subtasks}}",
+      "empty": "No task templates yet — save one from a task’s menu",
+      "applied": "“{name}” added",
+      "failed": "The task template could not be added. Try again."
+    },
+    "projectMenu": {
+      "label": "Project menu",
+      "saveAsTemplate": "Save as template…"
+    },
+    "taskMenu": {
+      "saveAsTemplate": "Save as task template…"
     }
   },
   "project": {

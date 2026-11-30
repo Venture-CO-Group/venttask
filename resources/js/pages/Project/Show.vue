@@ -10,6 +10,9 @@ import { useUndo } from '@/composables/useUndo'
 import { onOwnHistory } from '@/historyGate'
 import { onOpenTask } from '@/richtext/taskRefs'
 import { isTyping } from '@/composables/useHotkeys'
+import { useContextMenu, type ContextMenuItem } from '@/composables/useContextMenu'
+import { templatesApi, type TemplateCard } from '@/templates/api'
+import { openSaveTemplate, TEMPLATES_CHANGED } from '@/templates/dialogs'
 import { useMediaQuery } from '@/composables/useMediaQuery'
 import { onChanges, usePresence } from '@/realtime/channels'
 import { inboxApi } from '@/inbox/api'
@@ -517,7 +520,7 @@ const taskMenu = useTaskMenu<BoardTask>(
     lanes: boardLanes.value ? { items: boardLanes.value.map((l) => ({ key: l.key, label: l.label })), of: (task) => laneKeyOf(board.task(task.id) ?? (task as BoardTask), laneBy.value, extras.value, sortedLabels.value.map((l) => l.id), laneField.value?.id) } : undefined,
     // M6.4 T5: commenters and up log time (a viewer does not).
     timerTask: timer.current?.elsewhere ? null : (timer.current?.task_id ?? null),
-    can: { open: true, newTab: true, copyLink: true, complete: true, timer: board.role.value !== 'viewer', subtask: true, duplicate: true, followUp: true, convert: true, section: true, lane: true, project: true, assign: true, due: true, priority: true, remind: true, delete: true },
+    can: { open: true, newTab: true, copyLink: true, complete: true, timer: board.role.value !== 'viewer', subtask: true, duplicate: true, template: props.workspace.role !== 'guest', followUp: true, convert: true, section: true, lane: true, project: true, assign: true, due: true, priority: true, remind: true, delete: true },
   }),
   {
     api: () => api,
@@ -677,6 +680,85 @@ async function newTask() {
   focusTitleOf.value = id
   showTask(id)
 }
+
+// M6.5 T6 (Figma 143:22216 + dev notes): "New task ▾" — the main part makes a blank task (B5), the
+// chevron lists the task templates (the workspace's and mine); one goes in at the top of the same
+// group as a blank one, its row at once, with an Undo. The project header's ▾ menu saves the
+// project as a template (anyone but a guest; the dialog decides who may share it).
+const contextMenu = useContextMenu()
+const taskTemplates = ref<TemplateCard[] | null>(null)
+const canUseTemplates = computed(() => props.workspace.role !== 'guest')
+async function loadTaskTemplates(): Promise<TemplateCard[]> {
+  if (taskTemplates.value === null) taskTemplates.value = (await templatesApi(props.workspace.slug).list('task')).data
+  return taskTemplates.value
+}
+const forgetTaskTemplates = () => (taskTemplates.value = null)
+onMounted(() => window.addEventListener(TEMPLATES_CHANGED, forgetTaskTemplates))
+onBeforeUnmount(() => window.removeEventListener(TEMPLATES_CHANGED, forgetTaskTemplates))
+async function openNewTaskMenu(event: MouseEvent) {
+  const button = event.currentTarget as HTMLElement
+  let list: TemplateCard[] = []
+  try {
+    list = await loadTaskTemplates()
+  } catch {
+    toast({ variant: 'error', title: t('templates.gallery.loadFailed') })
+  }
+  const items: ContextMenuItem[] = [
+    { key: 'blank', label: t('templates.menu.blank'), icon: 'plus', section: t('templates.menu.newTask'), testid: 'new-task-blank' },
+    ...(list.length
+      ? list.map((tpl, i): ContextMenuItem => ({
+          key: `template:${tpl.id}`,
+          label: tpl.name,
+          icon: 'clipboard',
+          meta: tpl.type && tpl.type !== 'task' ? t(`taskMenu.type.${tpl.type}`) : tpl.subtasks > 0 ? t('templates.menu.subtasks', { count: tpl.subtasks }) : undefined,
+          divider: i === 0,
+          section: i === 0 ? t('templates.menu.heading') : undefined,
+          testid: `new-task-template-${tpl.id}`,
+        }))
+      : [{ key: 'none', label: t('templates.menu.empty'), disabled: true, divider: true, section: t('templates.menu.heading') }]),
+  ]
+  const box = button.getBoundingClientRect()
+  contextMenu.openAt(box.right, box.bottom + 4, items, (item) => {
+    if (item.key === 'blank') return void newTask()
+    const tpl = list.find((x) => `template:${x.id}` === item.key)
+    if (tpl) void applyTaskTemplate(tpl)
+  }, button, { align: 'end', label: t('templates.menu.more') })
+}
+async function applyTaskTemplate(tpl: TemplateCard) {
+  const { section_id } = newTaskTarget(props.view === 'workload' || props.view === 'dashboard' ? 'list' : props.view, groups.value, prefs.value.group, today.value)
+  const sectionId = section_id ?? null
+  const id = await board.fromTemplate(sectionId, { title: tpl.title ?? tpl.name, type: tpl.type ?? 'task', subtasks: tpl.subtasks }, async () => {
+    const res = await templatesApi(props.workspace.slug).applyToProject(props.project.id, tpl.id, sectionId)
+    undo.offer({ token: res.undo_token, title: t('templates.menu.applied', { name: tpl.name }), onUndone: () => void board.load(true) })
+    return res.data.task_id
+  }, t('templates.menu.failed'))
+  if (!id) return
+  freshTask.value = id
+  clearTimeout(freshTimer)
+  freshTimer = setTimeout(() => (freshTask.value = null), 1200)
+  showTask(id)
+}
+function openProjectMenu(event: MouseEvent) {
+  const button = event.currentTarget as HTMLElement
+  const items: ContextMenuItem[] = [
+    { key: 'favorite', label: starred.value ? t('sidebar.menu.unfavorite') : t('sidebar.menu.favorite'), icon: 'star', testid: 'header-menu-favorite' },
+    ...(canUseTemplates.value ? [{ key: 'template', label: t('templates.projectMenu.saveAsTemplate'), icon: 'layers' as const, testid: 'header-menu-template' }] : []),
+    { key: 'copy', label: t('sidebar.menu.copyLink'), icon: 'link', testid: 'header-menu-copy' },
+    ...(props.projectAdmin ? [{ key: 'settings', label: t('sidebar.menu.settings'), icon: 'sliders' as const, testid: 'header-menu-settings' }] : []),
+  ]
+  const box = button.getBoundingClientRect()
+  contextMenu.openAt(box.left, box.bottom + 4, items, async (item) => {
+    if (item.key === 'favorite') return void toggleStar()
+    if (item.key === 'template') return openSaveTemplate('project', props.project.id, props.project.name)
+    if (item.key === 'settings') return void router.visit(`/w/${props.workspace.slug}/p/${props.project.id}/settings`)
+    try {
+      await navigator.clipboard.writeText(new URL(`/w/${props.workspace.slug}/p/${props.project.id}`, window.location.origin).toString())
+      toast({ variant: 'success', title: t('project.panel.linkCopied') })
+    } catch {
+      toast({ variant: 'error', title: t('project.panel.linkNotCopied') })
+    }
+  }, button, { label: t('templates.projectMenu.label') })
+}
 </script>
 
 <template>
@@ -704,6 +786,9 @@ async function newTask() {
           >
             <VtIcon name="star" :size="18" />
           </button>
+          <button type="button" class="head__star" aria-haspopup="menu" :aria-label="t('templates.projectMenu.label')" :title="t('templates.projectMenu.label')" data-testid="project-header-menu" @click="openProjectMenu">
+            <VtIcon name="chevron-down" :size="18" />
+          </button>
           <StatusPill v-if="!isPhone && (projectState.status || editable)" :status="projectState.status" @open="statusOpen = true" />
         </div>
         <p class="head__meta"><template v-if="project.description">{{ project.description }} · </template>{{ t('project.progress', { done: doneCount, total: board.tasks.value.length }) }}</p>
@@ -713,7 +798,10 @@ async function newTask() {
       </span>
       <button type="button" class="head__mute" :aria-pressed="muted" :aria-label="t(muted ? 'inbox.unmute' : 'inbox.mute')" :title="t(muted ? 'inbox.unmute' : 'inbox.mute')" @click="toggleMute"><VtIcon :name="muted ? 'bell' : 'bell'" :size="16" /><span class="sr">{{ t(muted ? 'inbox.unmute' : 'inbox.mute') }}</span><span v-if="muted" class="head__muted">{{ t('inbox.muted') }}</span></button>
       <Link v-if="projectAdmin" :href="`/w/${workspace.slug}/p/${project.id}/settings`" class="head__mute" :aria-label="t('project.settings')" :title="t('project.settings')"><VtIcon name="sliders" :size="16" /></Link>
-      <VtButton v-if="editable" icon="plus" data-testid="project-new-task" @click="newTask">{{ t('project.newTask') }}</VtButton>
+      <span v-if="editable" class="split">
+        <VtButton icon="plus" data-testid="project-new-task" @click="newTask">{{ t('project.newTask') }}</VtButton>
+        <VtButton v-if="canUseTemplates" class="split__more" icon="chevron-down" aria-haspopup="menu" :aria-label="t('templates.menu.more')" :title="t('templates.menu.more')" data-testid="project-new-task-more" @click="openNewTaskMenu" />
+      </span>
     </header>
 
     <!-- Phone: the title row has no room — the status pill gets its own line under it. -->
@@ -967,6 +1055,14 @@ async function newTask() {
 }
 .head__muted {
   font-size: var(--vt-type-caption-size);
+}
+.split {
+  display: inline-flex;
+  flex: none;
+  gap: calc(var(--vt-space-1) / 4);
+}
+.split :deep(.split__more) {
+  padding-inline: var(--vt-space-2);
 }
 .head__presence {
   display: inline-flex;

@@ -43,7 +43,7 @@ export interface TaskMenuPlace {
   can: Partial<Record<TaskMenuAction, boolean>>
 }
 
-export type TaskMenuAction = 'open' | 'newTab' | 'copyLink' | 'complete' | 'timer' | 'subtask' | 'duplicate' | 'followUp' | 'convert' | 'section' | 'lane' | 'project' | 'assign' | 'due' | 'priority' | 'remind' | 'delete'
+export type TaskMenuAction = 'open' | 'newTab' | 'copyLink' | 'complete' | 'timer' | 'subtask' | 'duplicate' | 'template' | 'followUp' | 'convert' | 'section' | 'lane' | 'project' | 'assign' | 'due' | 'priority' | 'remind' | 'delete'
 
 type T = (key: string, params?: Record<string, unknown>) => string
 
@@ -74,6 +74,8 @@ export function taskMenuItems(task: MenuTask, place: TaskMenuPlace, t: T): Conte
   const copy: ContextMenuItem[] = []
   if (can('duplicate') && edit) copy.push({ key: 'duplicate', label: t('tasklevel.duplicate.menu'), icon: 'copy', shortcut: '⌘D' })
   if (can('followUp') && edit) copy.push({ key: 'followUp', label: t('taskMenu.followUp'), icon: 'repeat' })
+  // M6.5 T6: anyone who sees it saves it as their own task template (the place hides it from guests).
+  if (can('template')) copy.push({ key: 'template', label: t('templates.taskMenu.saveAsTemplate'), icon: 'clipboard' })
   if (can('convert') && edit) {
     const kind = task.type ?? 'task'
     copy.push({
@@ -182,7 +184,7 @@ export function dueFor(choice: string, today: string): string | null {
 
 /** What a chosen item means — the place carries it out. */
 export type TaskMenuChoice =
-  | { kind: 'open' | 'newTab' | 'copyLink' | 'subtask' | 'duplicate' | 'followUp' | 'delete' | 'timer' }
+  | { kind: 'open' | 'newTab' | 'copyLink' | 'subtask' | 'duplicate' | 'followUp' | 'delete' | 'timer' | 'template' }
   | { kind: 'complete'; completed: boolean }
   | { kind: 'convert'; to: 'task' | 'milestone' | 'approval' | 'subtask' }
   | { kind: 'section'; sectionId: string }
@@ -204,6 +206,7 @@ export function readChoice(key: string, task: MenuTask, today: string): TaskMenu
     case 'followUp':
     case 'delete':
     case 'timer':
+    case 'template':
       return { kind: head }
     case 'complete':
       return value === 'all' ? { kind: 'bulk', action: 'complete' } : { kind: 'complete', completed: !task.completed }

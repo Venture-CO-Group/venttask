@@ -37,6 +37,11 @@ export interface ProjectBoard {
   /** The saved id, or null (failed: the row is gone and a toast said so; offline: it waits in the queue). */
   create: (sectionId: string | null, title: string, extra?: CreateExtra) => Promise<string | null>
   remove: (id: string) => Promise<void>
+  /**
+   * M6.5 T6: a task template at the top of a section — its row shows at once (rule 6), the server's
+   * tree replaces it; a failure takes the row away and says so. The saved id, or null.
+   */
+  fromTemplate: (sectionId: string | null, row: { title: string; type: BoardTask['type']; subtasks: number }, apply: () => Promise<string>, failedTitle: string) => Promise<string | null>
   bulk: (action: string, ids: string[], value?: Record<string, unknown>) => Promise<void>
   /** Takes a task as the server answered it elsewhere (the detail panel). */
   applyServer: (data: TaskPayload) => void
@@ -226,6 +231,26 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
     }
   }
 
+  async function fromTemplate(sectionId: string | null, row: { title: string; type: BoardTask['type']; subtasks: number }, apply: () => Promise<string>, failedTitle: string): Promise<string | null> {
+    const first = ordered(sectionId)[0]
+    const temp: BoardTask = {
+      id: `tmp-${++tempSeq}`, title: row.title, type: row.type, assignee_sub: null, priority: 'none', start_on: null, due_on: null, due_at: null,
+      completed: false, completed_at: null, version: 1, created_at: new Date().toISOString(), section_id: sectionId,
+      position: keyBetween(null, first?.position ?? null), subtasks: { total: row.subtasks, done: 0 },
+    }
+    tasks.value.push(temp)
+    try {
+      const id = await apply()
+      await load(true)
+      tasks.value = tasks.value.filter((x) => x.id !== temp.id)
+      return id
+    } catch {
+      tasks.value = tasks.value.filter((x) => x.id !== temp.id)
+      toast({ variant: 'error', title: failedTitle })
+      return null
+    }
+  }
+
   async function remove(id: string): Promise<void> {
     const local = task(id)
     if (local && id.startsWith('tmp-')) notYet()
@@ -320,5 +345,5 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
     } as BoardTask)
   }
 
-  return { role, sections, tasks, loading, load, task, ordered, overLimit, update, move, create, remove, bulk, applyServer: (data) => apply(data.id, data), remote }
+  return { role, sections, tasks, loading, load, task, ordered, overLimit, update, move, create, remove, fromTemplate, bulk, applyServer: (data) => apply(data.id, data), remote }
 }

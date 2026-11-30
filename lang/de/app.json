@@ -198,6 +198,78 @@
       "tick": "Hake mich ab — klicke auf den Kreis links",
       "drag": "Zieh mich in eine andere Spalte (oder öffne mich und wähle „Verschieben nach“)",
       "add": "Drück Q und lege eine eigene Aufgabe an"
+    },
+    "description": {
+      "kanban": "Zu erledigen, in Arbeit, erledigt",
+      "weekly": "Eine Spalte pro Wochentag",
+      "client": "Vom Briefing bis zur Freigabe",
+      "grant": "Vorbereitung, Einreichung, Umsetzung, Abrechnung"
+    },
+    "gallery": {
+      "title": "Neues Projekt",
+      "sources": "Vorlagenquellen",
+      "blank": "Leeres Projekt",
+      "all": "Alle Vorlagen",
+      "mine": "Meine",
+      "starters": "Venture-Starter",
+      "search": "Vorlagen suchen …",
+      "empty": "Keine passende Vorlage.",
+      "noTemplates": "Hier gibt es noch keine Vorlagen. Speichere ein Projekt über sein Menü als Vorlage.",
+      "tasks": "{count, plural, one {# Aufgabe} other {# Aufgaben}}",
+      "sections": "{count, plural, one {# Abschnitt} other {# Abschnitte}}",
+      "previewSections": "Abschnitte",
+      "previewTasks": "Erste Aufgaben",
+      "startDate": "Startdatum",
+      "use": "Vorlage verwenden",
+      "created": "Projekt aus „{name}“ erstellt",
+      "failed": "Die Vorlage konnte nicht verwendet werden. Versuche es erneut.",
+      "loadFailed": "Die Vorlagen konnten nicht geladen werden."
+    },
+    "save": {
+      "title": "„{name}“ als Vorlage speichern",
+      "taskTitle": "„{name}“ als Aufgabenvorlage speichern",
+      "name": "Name der Vorlage",
+      "description": "Beschreibung (optional)",
+      "include": "Enthält",
+      "tasks": "Abschnitte und Aufgaben",
+      "tasksCount": "{sections} · {tasks}",
+      "subtasks": "Unteraufgaben",
+      "dates": "Termine – relativ zum Projektstart",
+      "datesRange": "Tag 0 … Tag {last}",
+      "fields": "Eigene Felder, Labels und Aufgabentypen",
+      "card": "Kartendarstellung und Standardansicht",
+      "descriptions": "Beschreibungen",
+      "assignees": "Zuständige",
+      "assigneesNote": "nicht übernommen – bei Verwendung wählen",
+      "never": "Kommentare, Anhänge, Zeit",
+      "neverNote": "werden nie kopiert",
+      "availableTo": "Verfügbar für",
+      "everyone": "Alle in {workspace}",
+      "onlyMe": "Nur ich",
+      "privateNote": "Privates bleibt privat: Du kannst es nur für dich speichern.",
+      "adminNote": "Vorlagen für den Workspace teilen Inhaber und Admins.",
+      "taskIncludes": "Die Aufgabe mit Unteraufgaben, Beschreibung, Feldern und Typ. Termine zählen ab dem Tag der Verwendung.",
+      "submit": "Vorlage speichern",
+      "saved": "Vorlage „{name}“ gespeichert",
+      "failed": "Die Vorlage konnte nicht gespeichert werden. Versuche es erneut.",
+      "tooLarge": "Eine Vorlage enthält höchstens 500 Aufgaben."
+    },
+    "menu": {
+      "more": "Weitere Möglichkeiten, eine Aufgabe hinzuzufügen",
+      "newTask": "Neue Aufgabe",
+      "blank": "Leere Aufgabe",
+      "heading": "Aufgabenvorlagen",
+      "subtasks": "{count, plural, one {# Unteraufgabe} other {# Unteraufgaben}}",
+      "empty": "Noch keine Aufgabenvorlagen – speichere eine über das Menü einer Aufgabe",
+      "applied": "„{name}“ hinzugefügt",
+      "failed": "Die Aufgabenvorlage konnte nicht hinzugefügt werden. Versuche es erneut."
+    },
+    "projectMenu": {
+      "label": "Projektmenü",
+      "saveAsTemplate": "Als Vorlage speichern …"
+    },
+    "taskMenu": {
+      "saveAsTemplate": "Als Aufgabenvorlage speichern …"
     }
   },
   "project": {

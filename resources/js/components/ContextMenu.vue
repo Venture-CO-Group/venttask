@@ -90,6 +90,7 @@ function finish() {
 }
 
 function choose(item: ContextMenuItem) {
+  if (item.disabled) return
   const onSelect = state.onSelect
   finish()
   onSelect?.(item)
@@ -158,11 +159,13 @@ function onKey(event: KeyboardEvent, inSub: boolean) {
       </div>
       <template v-for="item in state.items" :key="item.key">
         <hr v-if="item.divider" class="menu-surface__divider" role="separator" />
+        <p v-if="item.section" class="menu-surface__heading" aria-hidden="true">{{ item.section }}</p>
         <button
           type="button"
           role="menuitem"
           class="menu-surface__item"
-          :class="{ 'is-danger': item.danger }"
+          :class="{ 'is-danger': item.danger, 'is-disabled': item.disabled }"
+          :aria-disabled="item.disabled ? 'true' : undefined"
           :data-key="item.key"
           :aria-haspopup="item.children?.length ? 'menu' : undefined"
           :aria-expanded="item.children?.length ? (sub?.item.key === item.key ? 'true' : 'false') : undefined"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Link, router, usePage } from '@inertiajs/vue3'
 import { VtAppIcon, VtAvatar, VtButton, VtDrawer, VtGlowLine, VtIcon, VtModal, VtToast, useToast } from '@venture-co-group/ui'
 import { useI18n, PSEUDO_LOCALE, SUPPORTED_LOCALES, type Locale } from '@/i18n'
@@ -7,7 +7,7 @@ import QuickAdd from '@/myday/QuickAdd.vue'
 import CommandPalette from '@/search/CommandPalette.vue'
 import ShortcutSheet from '@/components/ShortcutSheet.vue'
 import SidebarProjects from '@/sidebar/SidebarProjects.vue'
-import NewProjectModal from '@/sidebar/NewProjectModal.vue'
+import { newProjectDialog, openNewProject, saveTemplateDialog } from '@/templates/dialogs'
 import { todayIn } from '@/project/dates'
 import type { TaskPayload } from '@/project/api'
 import { useShortcuts } from '@/composables/useHotkeys'
@@ -213,7 +213,10 @@ if (shell.value?.user.sub) {
 }
 
 const projects = computed(() => shell.value?.projects ?? [])
-const newProjectOpen = ref(false)
+// M6.5 T6: the New project gallery and "Save as template" — their own chunks, loaded when first opened.
+const NewProjectModal = defineAsyncComponent(() => import('@/sidebar/NewProjectModal.vue'))
+const SaveTemplateDialog = defineAsyncComponent(() => import('@/templates/SaveTemplateDialog.vue'))
+const shellTimeZone = computed(() => (page.props as { preferences?: { timezone?: string } | null }).preferences?.timezone)
 // M6.1 U1 (Figma 137:17730): the shortcut sheet — ?, the avatar menu, ⌘K.
 const sheetOpen = ref(false)
 
@@ -389,7 +392,7 @@ function signOut() {
           :can-create="!isGuest"
           :tip="showTip"
           :hide-tip="hideTip"
-          @new-project="newProjectOpen = true"
+          @new-project="openNewProject"
         />
 
         <template v-if="workspaceNav.length > 0">
@@ -530,7 +533,8 @@ function signOut() {
 
     <CommandPalette v-model:open="paletteOpen" :workspace="workspace" :locale="quickLocale" @new-task="newTaskFrom" @switch-workspace="switcherOpen = true" @shortcuts="sheetOpen = true" />
     <ShortcutSheet v-model:open="sheetOpen" />
-    <NewProjectModal v-if="!isPhone" v-model:open="newProjectOpen" :slug="workspace.slug" />
+    <NewProjectModal v-if="newProjectDialog.open" :workspace="workspace" :time-zone="shellTimeZone" />
+    <SaveTemplateDialog v-if="saveTemplateDialog.open" :workspace="workspace" />
 
     <VtModal :open="sessionExpired" :title="t('states.session.title')" :close-label="t('shell.dismiss')" @update:open="(v) => (sessionExpired = v)">
       <p class="shell__session">{{ t('states.session.body') }}</p>

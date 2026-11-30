@@ -87,6 +87,10 @@ body {
 .menu-surface__item.is-danger {
   color: var(--vt-status-danger);
 }
+.menu-surface__item.is-disabled {
+  color: var(--vt-text-secondary);
+  cursor: default;
+}
 .menu-surface__label {
   flex: 1;
   min-width: 0;

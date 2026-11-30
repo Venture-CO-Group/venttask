@@ -6,6 +6,7 @@ import { useUndo } from '@/composables/useUndo'
 import { contextMenuHandlers, useContextMenu, type ContextMenuItem } from '@/composables/useContextMenu'
 import type { ProjectApi } from './api'
 import { useTimer } from '@/time/timer'
+import { openSaveTemplate } from '@/templates/dialogs'
 import { isBulk, readChoice, taskMenuItems, type MenuTask, type TaskMenuPlace } from './taskMenu'
 
 /**
@@ -97,6 +98,8 @@ export function useTaskMenu<Task extends MenuTask>(place: () => TaskMenuPlace, r
       case 'duplicate':
       case 'followUp':
         return run.intent?.(task, choice.kind)
+      case 'template':
+        return openSaveTemplate('task', task.id, task.title)
       case 'convert': {
         if (choice.to === 'subtask') return run.intent?.(task, 'parent')
         if (choice.to === (current.type ?? 'task') && !current.parent_id) return

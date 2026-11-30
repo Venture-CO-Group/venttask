@@ -133,3 +133,33 @@ it('computes the Dashboard of 500 tasks in p95 ≤ 400 ms, uncached', function (
         $this->getJson(Api::url($this->ws, 'dashboard'))->assertOk();
     }))->toBeLessThanOrEqual(400.0);
 })->group('performance');
+
+it('applies a 200-task project template (sections, subtasks, dates, labels, fields, descriptions) in p95 ≤ 400 ms (M6.5)', function () {
+    $node = fn (int $i, array $subtasks = []): array => [
+        'title' => "Task {$i}", 'type' => $i % 10 === 0 ? 'milestone' : 'task', 'priority' => 'medium', 'start' => $i % 30, 'due' => $i % 30 + 2,
+        'description' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => "Step {$i}: check the brief and the budget."]]]]],
+        'labels' => ['Copy', 'Design'], 'values' => [['field' => 'f1', 'options' => ['Web']], ['field' => 'f2', 'number' => $i]], 'subtasks' => $subtasks,
+    ];
+    $sections = [];
+    for ($s = 0; $s < 4; $s++) {
+        $tasks = [];
+        for ($r = 0; $r < 10; $r++) {
+            $base = ($s * 10 + $r) * 5;
+            $tasks[] = $node($base, array_map(fn (int $k): array => $node($base + $k), [1, 2, 3, 4]));
+        }
+        $sections[] = ['name' => "Phase {$s}", 'tasks' => $tasks];
+    }
+    $payload = ['v' => 1, 'labels' => [['name' => 'Copy', 'color' => 'sign'], ['name' => 'Design', 'color' => 'mail']],
+        'fields' => [['ref' => 'f1', 'name' => 'Channel', 'type' => 'select', 'options' => [['name' => 'Web', 'color' => 'mail']]], ['ref' => 'f2', 'name' => 'Points', 'type' => 'number']],
+        'sections' => $sections, 'loose' => []];
+    $id = (string) Str::ulid();
+    Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('project_templates')->insert([
+        'id' => $id, 'workspace_id' => $this->ws['id'], 'kind' => 'project', 'scope' => 'workspace', 'owner_sub' => $this->t['owner'], 'name' => 'Big', 'version' => 1,
+        'payload' => json_encode($payload), 'preview' => '{"sections":[],"tasks":[]}', 'task_count' => 40, 'subtask_count' => 160, 'created_at' => now(), 'updated_at' => now(),
+    ]));
+    $url = Api::url($this->ws, 'projects/from-template');
+    $created = $this->postJson($url, ['template' => $id], Api::key())->assertCreated()->json('data.id');
+    expect(Api::inScope($this->ws, $this->t['member'], fn () => DB::table('tasks')->where('root_id', '!=', '')->whereIn('root_id', DB::table('project_tasks')->where('project_id', $created)->select('task_id'))->count()))->toBe(200);
+
+    expect(p95Of(fn () => $this->postJson($url, ['template' => $id], Api::key())->assertCreated(), 10))->toBeLessThanOrEqual(400.0);
+})->group('performance');

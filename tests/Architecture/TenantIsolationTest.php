@@ -11,6 +11,7 @@ use App\Modules\Platform\Domain\Contracts\UndoTokens;
 use App\Modules\Projects\Application\Actions\CreateProject;
 use App\Modules\Projects\Application\Actions\ManageFolders;
 use App\Modules\Projects\Application\Actions\SaveSidebar;
+use App\Modules\Projects\Application\Actions\SaveTemplate;
 use App\Modules\Projects\Application\Actions\SaveViewPreferences;
 use App\Modules\Projects\Application\Actions\StatusUpdates;
 use App\Modules\Search\Application\Actions\RecordRecentItem;
@@ -152,6 +153,9 @@ beforeEach(function () {
         app(TrackTime::class)->log(app(WorkspaceContext::class), (string) $task, ['minutes' => 30, 'note' => 'Probe']);
         app(TrackTime::class)->start(app(WorkspaceContext::class), (string) $task);
         app(UpdateTask::class)->handle(app(WorkspaceContext::class), (string) $task, (int) DB::table('tasks')->where('id', $task)->value('version'), ['title' => 'Renamed']);
+        // M6.5 T6: a workspace template and a personal one.
+        app(SaveTemplate::class)->project(app(WorkspaceContext::class), $project->id, ['name' => 'Bravo template', 'scope' => 'workspace']);
+        app(SaveTemplate::class)->task(app(WorkspaceContext::class), (string) $task, ['name' => 'Bravo task', 'scope' => 'personal']);
     });
 });
 

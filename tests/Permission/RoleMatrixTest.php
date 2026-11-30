@@ -52,6 +52,13 @@ $implemented = [
     'dashboard.read' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => true],
     // M6.4 T5: everyone exports their own time (the tasks they still see); a project's is its admin's.
     'time.export_own' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => true],
+    // M6.5 T6: templates — workspace ones are owners' and admins' (save, rename, delete); everyone but a
+    // guest saves a personal one and uses them; a guest never sees a template (the open project is not theirs: 404).
+    'templates.list' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 403],
+    'templates.save_workspace' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 404],
+    'templates.save_personal' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 404],
+    'templates.manage_workspace' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 404],
+    'templates.new_project' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 403],
 ];
 /** Acceptance criteria of later packages: each becomes a real cell with its feature. */
 $pending = [
@@ -117,6 +124,17 @@ function workspaceAction(object $test, string $action, string $role): bool|int
         'workload.read' => $test->getJson(Api::url($t['ws'], 'workload')),
         'dashboard.read' => $test->getJson(Api::url($t['ws'], 'dashboard')),
         'time.export_own' => $test->get(Api::url($t['ws'], 'time-entries/export')),
+        'templates.list' => $test->getJson(Api::url($t['ws'], 'project-templates')),
+        'templates.save_workspace' => $test->postJson(Api::url($t['ws'], "projects/{$test->open['id']}/templates"), ['name' => 'T', 'scope' => 'workspace'], Api::key()),
+        'templates.save_personal' => $test->postJson(Api::url($t['ws'], "projects/{$test->open['id']}/templates"), ['name' => 'T', 'scope' => 'personal'], Api::key()),
+        'templates.manage_workspace' => (function () use ($test, $t, $role) {
+            $test->actingAs(Api::user($t['owner']));
+            $id = $test->postJson(Api::url($t['ws'], "projects/{$test->open['id']}/templates"), ['name' => 'Shared', 'scope' => 'workspace'], Api::key())->assertCreated()->json('data.id');
+            $test->actingAs(Api::user($t[$role]));
+
+            return $test->deleteJson(Api::url($t['ws'], "project-templates/{$id}"));
+        })(),
+        'templates.new_project' => $test->postJson(Api::url($t['ws'], 'projects/from-template'), ['template' => 'starter:kanban'], Api::key()),
     };
     if ($response->status() === 299) {
         return false; // answered, but without what only admins see
@@ -189,6 +207,10 @@ $projectMatrix = [
     'time.edit_other' => ['admin' => false, 'editor' => false, 'commenter' => false, 'viewer' => false],
     'time.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
     'time.read_all' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    // M6.5 T6: a task template goes in where tasks are made; anyone who sees a task saves it for themselves.
+    'template.apply_task' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'template.save_task' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    'template.save_project' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
 ];
 
 foreach ($projectRoles as $projectRole) {
@@ -250,6 +272,13 @@ foreach ($projectRoles as $projectRole) {
                 })(),
                 'time.read' => $this->getJson(Api::url($ws, "tasks/{$other['id']}/time")),
                 'time.read_all' => $this->get(Api::url($ws, "time-entries/export?project={$project['id']}")),
+                'template.apply_task' => (function () use ($ws, $other, $project, $sections) {
+                    $template = $this->postJson(Api::url($ws, "tasks/{$other['id']}/templates"), ['name' => 'T', 'scope' => 'personal'], Api::key())->assertCreated()->json('data.id');
+
+                    return $this->postJson(Api::url($ws, "projects/{$project['id']}/apply-template"), ['template_id' => $template, 'section_id' => $sections[0]['id']], Api::key());
+                })(),
+                'template.save_task' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/templates"), ['name' => 'T', 'scope' => 'personal'], Api::key()),
+                'template.save_project' => $this->postJson(Api::url($ws, "projects/{$project['id']}/templates"), ['name' => 'T', 'scope' => 'personal'], Api::key()),
             };
 
             // Visible either way: a refusal is 403, never 404.

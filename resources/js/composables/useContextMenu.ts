@@ -27,6 +27,10 @@ export interface ContextMenuItem {
   meta?: string
   /** Stable hook for tests (data-testid). */
   testid?: string
+  /** M6.5: an overline heading above this item (a group inside the menu, e.g. "Task templates"). */
+  section?: string
+  /** Shown but not chosen (e.g. "No task templates yet"). */
+  disabled?: boolean
 }
 
 /** M6.1 avatar menu: a heading block above the items (name, e-mail, an out-of-office badge). */

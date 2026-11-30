@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Projects\Http\Controllers\ProjectController;
 use App\Modules\Projects\Http\Controllers\ProjectMembersController;
+use App\Modules\Projects\Http\Controllers\ProjectTemplateController;
 use App\Modules\Projects\Http\Controllers\SectionController;
 use App\Modules\Projects\Http\Controllers\SidebarController;
 use App\Modules\Projects\Http\Controllers\StatusUpdateController;
@@ -13,10 +14,20 @@ use Illuminate\Support\Facades\Route;
 
 // /api/v1/w/{slug}: workspace-scoped (every route is walked by the 404 test, TenantIsolationTest).
 Route::prefix('/api/v1/w/{slug}')
-    ->where(['slug' => '[a-z0-9-]{1,64}', 'project' => '[0-9A-HJKMNP-TV-Z]{26}', 'section' => '[0-9A-HJKMNP-TV-Z]{26}', 'folder' => '[0-9A-HJKMNP-TV-Z]{26}', 'update' => '[0-9A-HJKMNP-TV-Z]{26}'])
+    ->where(['slug' => '[a-z0-9-]{1,64}', 'project' => '[0-9A-HJKMNP-TV-Z]{26}', 'section' => '[0-9A-HJKMNP-TV-Z]{26}', 'folder' => '[0-9A-HJKMNP-TV-Z]{26}', 'update' => '[0-9A-HJKMNP-TV-Z]{26}', 'template' => '[0-9A-HJKMNP-TV-Z]{26}', 'task' => '[0-9A-HJKMNP-TV-Z]{26}'])
     ->middleware(['web', 'auth', 'throttle:600,1,api', 'workspace.scoped'])
     ->group(function (): void {
         Route::get('/templates', TemplateController::class)->name('projects.templates');
+
+        // M6.5 T6: templates — the gallery, saving a project or a task, applying, managing (Undo on delete and apply).
+        Route::get('/project-templates', [ProjectTemplateController::class, 'index'])->name('project-templates.index');
+        Route::patch('/project-templates/{template}', [ProjectTemplateController::class, 'update'])->name('project-templates.update');
+        Route::delete('/project-templates/{template}', [ProjectTemplateController::class, 'destroy'])->name('project-templates.destroy');
+        Route::post('/projects/from-template', [ProjectTemplateController::class, 'newProject'])->middleware('idempotent')->name('project-templates.new-project');
+        Route::get('/projects/{project}/template-summary', [ProjectTemplateController::class, 'summary'])->name('project-templates.summary');
+        Route::post('/projects/{project}/templates', [ProjectTemplateController::class, 'saveProject'])->middleware('idempotent')->name('project-templates.save-project');
+        Route::post('/projects/{project}/apply-template', [ProjectTemplateController::class, 'applyToProject'])->middleware('idempotent')->name('project-templates.apply');
+        Route::post('/tasks/{task}/templates', [ProjectTemplateController::class, 'saveTask'])->middleware('idempotent')->name('project-templates.save-task');
 
         Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');
         Route::post('/projects', [ProjectController::class, 'store'])->middleware('idempotent')->name('projects.store');

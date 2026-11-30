@@ -1,20 +1,20 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { Head, Link, router, usePage } from '@inertiajs/vue3'
-import { VtButton, VtField, VtIcon, VtInput, VtModal, useToast } from '@venture-co-group/ui'
+import { computed } from 'vue'
+import { Head, Link, usePage } from '@inertiajs/vue3'
+import { VtIcon } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
-import { requestJson } from '@/http'
+import { openNewProject } from '@/templates/dialogs'
 import AppShell from '@/layouts/AppShell.vue'
 import StatusDot from '@/status/StatusDot.vue'
 import type { ShellProps, WorkspaceItem } from '@/shell'
 
 /**
  * Projects (M5.4, Figma 122:11519): the phone's Projects tab — every project I can see in this
- * workspace with its open tasks; + starts a new one. On a wide screen the sidebar lists the same.
+ * workspace with its open tasks; + opens the New project gallery (M6.5: blank or from a template).
+ * On a wide screen the sidebar lists the same.
  */
 const props = defineProps<{ workspace: WorkspaceItem }>()
 const { t } = useI18n()
-const { toast } = useToast()
 const page = usePage()
 const projects = computed(() => ((page?.props?.shell ?? null) as ShellProps | null)?.projects ?? [])
 const canCreate = computed(() => props.workspace.role !== 'guest')
@@ -22,30 +22,13 @@ const canCreate = computed(() => props.workspace.role !== 'guest')
 // A project's colour is an app identity hue name (spec 7.1); unknown names fall back to ventTask's.
 const APP_HUES = ['hub', 'pay', 'sso', 'sec', 'mail', 'cookie', 'vault', 'sign', 'support', 'url', 'docs', 'studio', 'pass', 'os', 'post', 'engh', 'task']
 const hue = (color: string | null) => `var(--vt-app-${color && APP_HUES.includes(color) ? color : 'task'})`
-
-const creating = ref(false)
-const name = ref('')
-const busy = ref(false)
-async function create() {
-  if (name.value.trim() === '') return
-  busy.value = true
-  try {
-    const created = await requestJson<{ data: { id: string } }>('POST', `/api/v1/w/${props.workspace.slug}/projects`, { name: name.value.trim() }, { 'Idempotency-Key': crypto.randomUUID() })
-    creating.value = false
-    router.visit(`/w/${props.workspace.slug}/p/${created.data.id}`)
-  } catch {
-    toast({ variant: 'error', title: t('projectsPage.createFailed') })
-  } finally {
-    busy.value = false
-  }
-}
 </script>
 
 <template>
   <Head :title="t('nav.projects')" />
   <AppShell :workspace="workspace" :title="t('nav.projects')" active="projects">
     <template #actions>
-      <button v-if="canCreate" type="button" class="icon-btn" :aria-label="t('projectsPage.new')" @click="creating = true">
+      <button v-if="canCreate" type="button" class="icon-btn" :aria-label="t('projectsPage.new')" data-testid="projects-new" @click="openNewProject">
         <VtIcon name="plus" :size="18" />
       </button>
     </template>
@@ -64,18 +47,6 @@ async function create() {
         </Link>
       </li>
     </ul>
-
-    <VtModal :open="creating" :title="t('projectsPage.new')" :close-label="t('shell.dismiss')" @update:open="(v) => (creating = v)">
-      <form id="new-project" @submit.prevent="create">
-        <VtField :label="t('projectsPage.name')" required>
-          <VtInput id="new-project-name" v-model="name" maxlength="120" autofocus />
-        </VtField>
-      </form>
-      <template #footer>
-        <VtButton variant="ghost" @click="creating = false">{{ t('projectsPage.cancel') }}</VtButton>
-        <VtButton type="submit" form="new-project" :disabled="busy || name.trim() === ''">{{ t('projectsPage.create') }}</VtButton>
-      </template>
-    </VtModal>
   </AppShell>
 </template>
 
