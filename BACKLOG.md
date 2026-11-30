@@ -86,6 +86,12 @@ KEK-rotáció (M6 záró review, venture-security, 2026-11-30; ADR-0017): a `Sec
 kulcsazonosítót (`kid`), a régi KEK-kel csomagolt tokeneket egy job csomagolja újra, és a régi KEK csak
 utána vehető ki — M7.
 
+Claude Teams-projekt összekötése (a tulajdonos kérése, 2026-11-30): egy ventTask taskhoz vagy projekthez
+hozzá lehessen kötni egy Claude (Teams) projektet — kétirányú hivatkozás (a taskon / projekten a Claude-
+projekt linkje és állapota; a Claude-projektből a task / projekt), csak hivatkozás, tartalom nem szinkronizál
+magától. Az ADR-0016 kerete érvényes (minden AI-hívás a `ClaudeAssistant` kontraktuson át, ember hagyja
+jóvá). Előtte: tisztázni, milyen API-t / integrációs felületet ad erre a Claude Teams — M7.
+
 ## v2 — Vászon (Miro-szerű)
 
 Csak gyűjtés, **nem épül**; a megkezdése tilos (M6 brief).
