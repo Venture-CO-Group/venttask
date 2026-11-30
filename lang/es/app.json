@@ -112,7 +112,8 @@
     "recurrence_invalid": "Esta regla de repetición no es compatible.",
     "dependency_invalid": "Elige tareas que puedas ver (20 como máximo), no la propia tarea.",
     "dependency_circle": "Estas tareas se esperarían unas a otras en círculo.",
-    "guest_project_admin": "Un invitado no puede administrar un proyecto."
+    "guest_project_admin": "Un invitado no puede administrar un proyecto.",
+    "doc_too_deep": "Las páginas tienen dos niveles: una subpágina no puede tener subpáginas."
   },
   "shell": {
     "switcher": {
@@ -289,7 +290,9 @@
       "board": "Tablero",
       "calendar": "Calendario",
       "workload": "Carga",
-      "dashboard": "Panel"
+      "dashboard": "Panel",
+      "messages": "Mensajes",
+      "docs": "Documentos"
     },
     "chips": {
       "mine": "Solo mías",
@@ -565,7 +568,12 @@
       "linkInvalid": "Usa una dirección web (https://…) o mailto:",
       "linkHint": "↵ aplicar · Esc cancelar",
       "linkRemove": "Quitar enlace",
-      "linkApply": "Aplicar"
+      "linkApply": "Aplicar",
+      "heading2": "Título",
+      "heading3": "Subtítulo",
+      "ordered": "Lista numerada",
+      "codeBlock": "Bloque de código",
+      "taskCard": "Insertar una tarea como tarjeta"
     },
     "mention": {
       "label": "Personas para mencionar",
@@ -720,7 +728,10 @@
       "approval_rejected": "{name} rechazó {task}",
       "reminder": "Recordatorio: {task}",
       "status_update": "{name} publicó una actualización de estado en {task}",
-      "status_reminder": "Toca la actualización de estado semanal: {task}"
+      "status_reminder": "Toca la actualización de estado semanal: {task}",
+      "project_post": "{name} publicó un mensaje en {task}",
+      "post_reply": "{name} respondió a un mensaje en {task}",
+      "post_mentioned": "{name} te mencionó en un mensaje en {task}"
     },
     "toast": {
       "loadFailed": "No se pudo cargar la bandeja.",
@@ -750,7 +761,8 @@
         "files": "Un archivo que subí está infectado",
         "approvals": "Una decisión sobre una aprobación que pedí",
         "reminders": "Mis recordatorios",
-        "status": "Actualizaciones de estado de los proyectos que sigo y mi recordatorio semanal"
+        "status": "Actualizaciones de estado de los proyectos que sigo y mi recordatorio semanal",
+        "messages": "Mensajes nuevos en los proyectos que sigo y respuestas a mis mensajes"
       },
       "digestTitle": "Resumen diario por correo",
       "digestText": "Las tareas de hoy y vencidas de todos tus espacios, en tu idioma.",
@@ -935,7 +947,10 @@
       "export_ready": "La exportación de tu espacio de trabajo está lista para descargar",
       "export_failed": "No se pudo preparar la exportación de tu espacio de trabajo",
       "status_update": "{name} publicó una actualización de estado en {task}",
-      "status_reminder": "Toca la actualización de estado semanal: {task}"
+      "status_reminder": "Toca la actualización de estado semanal: {task}",
+      "project_post": "{name} publicó un mensaje en {task}",
+      "post_reply": "{name} respondió a un mensaje en {task}",
+      "post_mentioned": "{name} te mencionó en un mensaje en {task}"
     },
     "context": "En el espacio de trabajo {workspace}",
     "open": "Abrir en ventTask",
@@ -982,7 +997,8 @@
       "elsewhere": "En tus otros espacios de trabajo",
       "commands": "Comandos",
       "recent": "Recientes",
-      "actions": "Acciones"
+      "actions": "Acciones",
+      "docs": "Documentos y mensajes"
     },
     "cmd": {
       "newTask": "Crear la tarea «{text}»",
@@ -998,7 +1014,9 @@
       "taskMeta": "{project} · tarea · {ago}",
       "privateTaskMeta": "tarea · {ago}",
       "projectMeta": "proyecto · {ago}"
-    }
+    },
+    "docMeta": "{project} · página",
+    "postMeta": "{project} · mensaje"
   },
   "members": {
     "title": "Miembros",
@@ -2426,6 +2444,108 @@
     "timerRunning": "temporizador en marcha {time}",
     "toast": {
       "loadFailed": "No se pudieron cargar las tareas de hoy."
+    }
+  },
+  "messages": {
+    "title": "Mensajes",
+    "composer": {
+      "placeholder": "Escribe un mensaje al proyecto… @ para mencionar, # para enlazar una tarea",
+      "label": "Mensaje nuevo",
+      "send": "Publicar"
+    },
+    "post": {
+      "label": "Mensaje de {name}",
+      "statusAt": "{time} · informe de estado",
+      "pinned": "Fijado",
+      "actions": "Acciones del mensaje",
+      "edit": "Editar",
+      "editLabel": "Editar mensaje",
+      "pin": "Fijar arriba",
+      "unpin": "Dejar de fijar",
+      "delete": "Eliminar"
+    },
+    "replies": {
+      "label": "{count, plural, =0 {Respuestas} one {# respuesta} other {# respuestas}}",
+      "placeholder": "Responder…",
+      "editLabel": "Editar respuesta",
+      "send": "Responder"
+    },
+    "toast": {
+      "deleted": "Mensaje eliminado",
+      "replyDeleted": "Respuesta eliminada",
+      "loadFailed": "No se pudieron cargar los mensajes."
+    },
+    "empty": {
+      "title": "Aún no hay mensajes",
+      "body": "Comparte novedades con todo el proyecto: les llegan a su Inbox.",
+      "readOnly": "Cuando alguien publique en este proyecto, aparecerá aquí."
+    },
+    "older": "Ver mensajes anteriores",
+    "about": {
+      "title": "Sobre los mensajes",
+      "body": "Las publicaciones llegan a todo el proyecto. Los informes de estado también aparecen aquí; el último queda fijado hasta el siguiente.",
+      "followers": "{count, plural, =0 {Aún sin seguidores · correo según sus ajustes} one {Seguidores: # · correo según sus ajustes} other {Seguidores: # · correo según sus ajustes}}"
+    }
+  },
+  "docs": {
+    "title": "Página",
+    "untitled": "Página sin título",
+    "card": {
+      "due": "vence {date}"
+    },
+    "tree": {
+      "label": "Páginas",
+      "title": "Páginas",
+      "add": "Página nueva",
+      "addSub": "Añadir una subpágina",
+      "up": "Subir",
+      "down": "Bajar",
+      "indent": "Mover bajo la página de arriba",
+      "outdent": "Mover al primer nivel",
+      "delete": "Eliminar página",
+      "actions": "Acciones de {title}",
+      "empty": "Aún no hay páginas."
+    },
+    "page": {
+      "titleLabel": "Título de la página",
+      "edited": "Editado por {name} · {time} · v{version}",
+      "history": "Historial",
+      "share": "Compartir",
+      "placeholder": "Escribe la página… @ para mencionar, # para enlazar una tarea",
+      "bodyLabel": "Texto de la página",
+      "unsaved": "Cambios sin guardar",
+      "save": "Guardar"
+    },
+    "toast": {
+      "loadFailed": "No se pudo cargar la página.",
+      "deleted": "Página eliminada",
+      "saved": "Página guardada",
+      "linkCopied": "Enlace copiado",
+      "linkFailed": "No se pudo copiar el enlace.",
+      "restored": "Versión {version} restaurada"
+    },
+    "conflict": {
+      "banner": "{name} guardó una versión más reciente mientras editabas: compara y combina antes de guardar.",
+      "compare": "Comparar",
+      "title": "Comparar versiones",
+      "theirs": "Guardado por {name} (v{version})",
+      "mine": "Tus cambios",
+      "keepTheirs": "Quedarse con la suya",
+      "merge": "Combinar a mano",
+      "keepMine": "Quedarse con la mía",
+      "merging": "Tu texto sigue en el editor: incorpora sus cambios y luego guarda."
+    },
+    "history": {
+      "title": "Historial de versiones",
+      "version": "Versión {version}",
+      "by": "{name} · {time}",
+      "restore": "Restaurar esta versión",
+      "pick": "Elige una versión para verla."
+    },
+    "empty": {
+      "title": "Aún no hay páginas",
+      "body": "Empieza la wiki del proyecto: briefings, pautas, notas de reuniones.",
+      "readOnly": "Cuando alguien escriba una página en este proyecto, aparecerá aquí."
     }
   }
 }

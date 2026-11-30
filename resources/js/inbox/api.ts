@@ -44,7 +44,7 @@ export interface NotificationSettings {
   reminders?: { day_before: boolean; on_due: boolean }
 }
 
-export const EVENT_GROUPS = ['assigned', 'mentioned', 'commented', 'followed', 'due', 'invited', 'files', 'import', 'approvals', 'reminders', 'status'] as const
+export const EVENT_GROUPS = ['assigned', 'mentioned', 'commented', 'followed', 'due', 'invited', 'files', 'import', 'approvals', 'reminders', 'status', 'messages'] as const
 
 export const inboxApi = {
   page: (workspace: string, filter: InboxFilter, cursor?: string | null) =>

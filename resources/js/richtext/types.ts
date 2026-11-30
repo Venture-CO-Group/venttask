@@ -1,6 +1,6 @@
 /**
  * Allowlisted Tiptap JSON (App\Modules\Platform\Domain\RichText): the only nodes and marks the
- * server keeps, so the only ones the client draws.
+ * server keeps, so the only ones the client draws. `heading` and `taskCard` only in project docs (M6.6 E2).
  */
 export interface RichMark {
   type: 'bold' | 'italic' | 'strike' | 'code' | 'link'
@@ -8,10 +8,10 @@ export interface RichMark {
 }
 
 export interface RichNode {
-  type: 'doc' | 'paragraph' | 'text' | 'hardBreak' | 'bulletList' | 'orderedList' | 'listItem' | 'taskList' | 'taskItem' | 'codeBlock' | 'blockquote' | 'mention' | 'taskRef'
+  type: 'doc' | 'paragraph' | 'text' | 'hardBreak' | 'bulletList' | 'orderedList' | 'listItem' | 'taskList' | 'taskItem' | 'codeBlock' | 'blockquote' | 'mention' | 'taskRef' | 'heading' | 'taskCard'
   text?: string
   marks?: RichMark[]
-  attrs?: { start?: number; checked?: boolean; id?: string; label?: string; workspace?: string }
+  attrs?: { start?: number; checked?: boolean; id?: string; label?: string; workspace?: string; level?: number }
   content?: RichNode[]
 }
 
@@ -26,7 +26,7 @@ export const safeHref = (href: unknown): string | null =>
 /** Whether a document says anything at all (words, a mention or a task link). */
 export function hasContent(node: RichNode | null | undefined): boolean {
   if (!node) return false
-  if (node.type === 'mention' || node.type === 'taskRef') return true
+  if (node.type === 'mention' || node.type === 'taskRef' || node.type === 'taskCard') return true
   if (node.type === 'text') return (node.text ?? '').trim() !== ''
   return (node.content ?? []).some(hasContent)
 }

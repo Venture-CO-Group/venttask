@@ -112,7 +112,8 @@
     "recurrence_invalid": "Diese Wiederholungsregel wird nicht unterstützt.",
     "dependency_invalid": "Wähle Aufgaben, die du sehen kannst (höchstens 20), nicht die Aufgabe selbst.",
     "dependency_circle": "Diese Aufgaben würden im Kreis aufeinander warten.",
-    "guest_project_admin": "Ein Gast kann kein Projektadmin sein."
+    "guest_project_admin": "Ein Gast kann kein Projektadmin sein.",
+    "doc_too_deep": "Seiten haben zwei Ebenen: Eine Unterseite kann keine Unterseiten haben."
   },
   "shell": {
     "switcher": {
@@ -289,7 +290,9 @@
       "board": "Board",
       "calendar": "Kalender",
       "workload": "Auslastung",
-      "dashboard": "Dashboard"
+      "dashboard": "Dashboard",
+      "messages": "Nachrichten",
+      "docs": "Dokumente"
     },
     "chips": {
       "mine": "Nur meine",
@@ -565,7 +568,12 @@
       "linkInvalid": "Gib eine Webadresse (https://…) oder mailto: ein",
       "linkHint": "↵ übernehmen · Esc abbrechen",
       "linkRemove": "Link entfernen",
-      "linkApply": "Übernehmen"
+      "linkApply": "Übernehmen",
+      "heading2": "Überschrift",
+      "heading3": "Zwischenüberschrift",
+      "ordered": "Nummerierte Liste",
+      "codeBlock": "Codeblock",
+      "taskCard": "Aufgabe als Karte einbetten"
     },
     "mention": {
       "label": "Personen zum Erwähnen",
@@ -720,7 +728,10 @@
       "approval_rejected": "{name} hat {task} abgelehnt",
       "reminder": "Erinnerung: {task}",
       "status_update": "{name} hat einen Statusbericht zu {task} veröffentlicht",
-      "status_reminder": "Zeit für den wöchentlichen Statusbericht: {task}"
+      "status_reminder": "Zeit für den wöchentlichen Statusbericht: {task}",
+      "project_post": "{name} hat eine Nachricht in {task} gepostet",
+      "post_reply": "{name} hat auf eine Nachricht in {task} geantwortet",
+      "post_mentioned": "{name} hat dich in einer Nachricht in {task} erwähnt"
     },
     "toast": {
       "loadFailed": "Der Posteingang konnte nicht geladen werden.",
@@ -750,7 +761,8 @@
         "files": "Eine von mir hochgeladene Datei ist infiziert",
         "approvals": "Eine Entscheidung zu einer Freigabe, um die ich gebeten habe",
         "reminders": "Meine Erinnerungen",
-        "status": "Statusberichte gefolgter Projekte und meine wöchentliche Erinnerung"
+        "status": "Statusberichte gefolgter Projekte und meine wöchentliche Erinnerung",
+        "messages": "Neue Nachrichten in Projekten, denen ich folge, und Antworten auf meine Nachrichten"
       },
       "digestTitle": "Tägliche Übersicht per E-Mail",
       "digestText": "Heutige und überfällige Aufgaben aus allen Arbeitsbereichen, in deiner Sprache.",
@@ -935,7 +947,10 @@
       "export_ready": "Dein Workspace-Export steht zum Download bereit",
       "export_failed": "Dein Workspace-Export konnte nicht erstellt werden",
       "status_update": "{name} hat einen Statusbericht zu {task} veröffentlicht",
-      "status_reminder": "Zeit für den wöchentlichen Statusbericht: {task}"
+      "status_reminder": "Zeit für den wöchentlichen Statusbericht: {task}",
+      "project_post": "{name} hat eine Nachricht in {task} gepostet",
+      "post_reply": "{name} hat auf eine Nachricht in {task} geantwortet",
+      "post_mentioned": "{name} hat dich in einer Nachricht in {task} erwähnt"
     },
     "context": "Im Workspace {workspace}",
     "open": "In ventTask öffnen",
@@ -982,7 +997,8 @@
       "elsewhere": "In deinen anderen Workspaces",
       "commands": "Befehle",
       "recent": "Zuletzt geöffnet",
-      "actions": "Aktionen"
+      "actions": "Aktionen",
+      "docs": "Dokumente und Nachrichten"
     },
     "cmd": {
       "newTask": "Aufgabe „{text}“ erstellen",
@@ -998,7 +1014,9 @@
       "taskMeta": "{project} · Aufgabe · {ago}",
       "privateTaskMeta": "Aufgabe · {ago}",
       "projectMeta": "Projekt · {ago}"
-    }
+    },
+    "docMeta": "{project} · Seite",
+    "postMeta": "{project} · Nachricht"
   },
   "members": {
     "title": "Mitglieder",
@@ -2426,6 +2444,108 @@
     "timerRunning": "Timer läuft {time}",
     "toast": {
       "loadFailed": "Die heutigen Aufgaben konnten nicht geladen werden."
+    }
+  },
+  "messages": {
+    "title": "Nachrichten",
+    "composer": {
+      "placeholder": "Schreib dem Projekt eine Nachricht… @ zum Erwähnen, # zum Verlinken einer Aufgabe",
+      "label": "Neue Nachricht",
+      "send": "Posten"
+    },
+    "post": {
+      "label": "Nachricht von {name}",
+      "statusAt": "{time} · Statusbericht",
+      "pinned": "Angeheftet",
+      "actions": "Aktionen für die Nachricht",
+      "edit": "Bearbeiten",
+      "editLabel": "Nachricht bearbeiten",
+      "pin": "Oben anheften",
+      "unpin": "Lösen",
+      "delete": "Löschen"
+    },
+    "replies": {
+      "label": "{count, plural, =0 {Antworten} one {# Antwort} other {# Antworten}}",
+      "placeholder": "Antworten…",
+      "editLabel": "Antwort bearbeiten",
+      "send": "Antworten"
+    },
+    "toast": {
+      "deleted": "Nachricht gelöscht",
+      "replyDeleted": "Antwort gelöscht",
+      "loadFailed": "Die Nachrichten konnten nicht geladen werden."
+    },
+    "empty": {
+      "title": "Noch keine Nachrichten",
+      "body": "Teile Neuigkeiten mit allen im Projekt – sie landen in ihrer Inbox.",
+      "readOnly": "Wenn jemand in diesem Projekt etwas postet, erscheint es hier."
+    },
+    "older": "Ältere Nachrichten anzeigen",
+    "about": {
+      "title": "Über Nachrichten",
+      "body": "Beiträge gehen an alle im Projekt. Statusberichte erscheinen ebenfalls hier, der neueste bleibt bis zum nächsten angeheftet.",
+      "followers": "{count, plural, =0 {Noch keine Follower · E-Mail laut ihren Einstellungen} one {Follower: # · E-Mail laut ihren Einstellungen} other {Follower: # · E-Mail laut ihren Einstellungen}}"
+    }
+  },
+  "docs": {
+    "title": "Seite",
+    "untitled": "Seite ohne Titel",
+    "card": {
+      "due": "fällig {date}"
+    },
+    "tree": {
+      "label": "Seiten",
+      "title": "Seiten",
+      "add": "Neue Seite",
+      "addSub": "Unterseite hinzufügen",
+      "up": "Nach oben",
+      "down": "Nach unten",
+      "indent": "Unter die Seite darüber",
+      "outdent": "Auf die oberste Ebene",
+      "delete": "Seite löschen",
+      "actions": "Aktionen für {title}",
+      "empty": "Noch keine Seiten."
+    },
+    "page": {
+      "titleLabel": "Seitentitel",
+      "edited": "Bearbeitet von {name} · {time} · v{version}",
+      "history": "Verlauf",
+      "share": "Teilen",
+      "placeholder": "Schreib die Seite… @ zum Erwähnen, # zum Verlinken einer Aufgabe",
+      "bodyLabel": "Seitentext",
+      "unsaved": "Ungespeicherte Änderungen",
+      "save": "Speichern"
+    },
+    "toast": {
+      "loadFailed": "Die Seite konnte nicht geladen werden.",
+      "deleted": "Seite gelöscht",
+      "saved": "Seite gespeichert",
+      "linkCopied": "Link kopiert",
+      "linkFailed": "Der Link konnte nicht kopiert werden.",
+      "restored": "Version {version} wiederhergestellt"
+    },
+    "conflict": {
+      "banner": "{name} hat während deiner Bearbeitung eine neuere Version gespeichert – vergleiche und führe zusammen, bevor du speicherst.",
+      "compare": "Vergleichen",
+      "title": "Versionen vergleichen",
+      "theirs": "Gespeichert von {name} (v{version})",
+      "mine": "Deine Änderungen",
+      "keepTheirs": "Ihre behalten",
+      "merge": "Von Hand zusammenführen",
+      "keepMine": "Meine behalten",
+      "merging": "Dein Text bleibt im Editor: Übernimm ihre Änderungen und speichere dann."
+    },
+    "history": {
+      "title": "Versionsverlauf",
+      "version": "Version {version}",
+      "by": "{name} · {time}",
+      "restore": "Diese Version wiederherstellen",
+      "pick": "Wähle eine Version für die Vorschau."
+    },
+    "empty": {
+      "title": "Noch keine Seiten",
+      "body": "Starte das Wiki des Projekts: Briefings, Richtlinien, Besprechungsnotizen.",
+      "readOnly": "Wenn jemand in diesem Projekt eine Seite schreibt, erscheint sie hier."
     }
   }
 }

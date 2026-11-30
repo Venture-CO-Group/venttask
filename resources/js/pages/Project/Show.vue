@@ -45,19 +45,24 @@ const StatusDialog = defineAsyncComponent(() => import('@/status/StatusDialog.vu
 // M6.3 N8, N9: the Workload and the Dashboard — their own chunks, loaded with their tab.
 const WorkloadGrid = defineAsyncComponent(() => import('@/workload/WorkloadGrid.vue'))
 const DashboardView = defineAsyncComponent(() => import('@/dashboard/DashboardView.vue'))
+// M6.6 E1, E2: Messages and Docs — their own chunks, loaded with their tab.
+const MessagesView = defineAsyncComponent(() => import('@/messages/MessagesView.vue'))
+const DocsView = defineAsyncComponent(() => import('@/docs/DocsView.vue'))
 
 /**
  * A project's List and Board (M1.2; Figma 113:1488, 113:2009, 113:2662, 113:3350). The data comes
  * from /api/v1; every change is optimistic (useProjectBoard). Filter / sort / group / collapsed
  * sections / board scroll are saved per person and per project.
  */
-const props = defineProps<{ workspace: WorkspaceItem; project: ProjectSummary; view: 'list' | 'board' | 'calendar' | 'workload' | 'dashboard'; projectAdmin?: boolean; calendarEnabled?: boolean }>()
+const props = defineProps<{ workspace: WorkspaceItem; project: ProjectSummary; view: 'list' | 'board' | 'calendar' | 'messages' | 'docs' | 'workload' | 'dashboard'; projectAdmin?: boolean; calendarEnabled?: boolean }>()
 const { t, locale: displayLocale } = useI18n()
 const { toast } = useToast()
 const undo = useUndo()
 const page = usePage<{ shell: ShellProps | null; preferences: { weekStart: 0 | 1 | null; timezone: string } | null }>()
 
 const locale = computed(() => (displayLocale.value === PSEUDO_LOCALE ? 'en' : displayLocale.value))
+/** Tabs that are not a view of the task list (no filters, no grouping): Messages, Docs, Workload, Dashboard. */
+const pageView = computed(() => ['messages', 'docs', 'workload', 'dashboard'].includes(props.view))
 const me = computed(() => page.props.shell?.user.sub ?? '')
 const timeZone = computed(() => page.props.preferences?.timezone)
 const today = computed(() => todayIn(timeZone.value))
@@ -671,7 +676,7 @@ const freshTask = ref<string | null>(null)
 const focusTitleOf = ref<string | null>(null)
 let freshTimer: ReturnType<typeof setTimeout> | undefined
 async function newTask() {
-  const { section_id, ...extra } = newTaskTarget(props.view === 'workload' || props.view === 'dashboard' ? 'list' : props.view, groups.value, prefs.value.group, today.value)
+  const { section_id, ...extra } = newTaskTarget(pageView.value ? 'list' : (props.view as 'list' | 'board' | 'calendar'), groups.value, prefs.value.group, today.value)
   const id = await board.create(section_id, t('project.untitledTask'), extra)
   if (!id) return
   freshTask.value = id
@@ -725,7 +730,7 @@ async function openNewTaskMenu(event: MouseEvent) {
   }, button, { align: 'end', label: t('templates.menu.more') })
 }
 async function applyTaskTemplate(tpl: TemplateCard) {
-  const { section_id } = newTaskTarget(props.view === 'workload' || props.view === 'dashboard' ? 'list' : props.view, groups.value, prefs.value.group, today.value)
+  const { section_id } = newTaskTarget(pageView.value ? 'list' : (props.view as 'list' | 'board' | 'calendar'), groups.value, prefs.value.group, today.value)
   const sectionId = section_id ?? null
   const id = await board.fromTemplate(sectionId, { title: tpl.title ?? tpl.name, type: tpl.type ?? 'task', subtasks: tpl.subtasks }, async () => {
     const res = await templatesApi(props.workspace.slug).applyToProject(props.project.id, tpl.id, sectionId)
@@ -813,10 +818,12 @@ function openProjectMenu(event: MouseEvent) {
         <Link :href="`/w/${workspace.slug}/p/${project.id}/board`" class="tab" :aria-current="view === 'board' ? 'page' : undefined">{{ t('project.views.board') }}</Link>
         <Link v-if="calendarEnabled !== false" :href="`/w/${workspace.slug}/p/${project.id}/calendar`" class="tab" :aria-current="view === 'calendar' ? 'page' : undefined">{{ t('project.views.calendar') }}</Link>
         <span v-else class="tab is-unavailable" aria-disabled="true" :title="t('calendar.notInPlan')">{{ t('project.views.calendar') }}</span>
+        <Link :href="`/w/${workspace.slug}/p/${project.id}/messages`" class="tab" :aria-current="view === 'messages' ? 'page' : undefined" data-testid="tab-messages">{{ t('project.views.messages') }}</Link>
+        <Link :href="`/w/${workspace.slug}/p/${project.id}/docs`" class="tab" :aria-current="view === 'docs' ? 'page' : undefined" data-testid="tab-docs">{{ t('project.views.docs') }}</Link>
         <Link :href="`/w/${workspace.slug}/p/${project.id}/workload`" class="tab" :aria-current="view === 'workload' ? 'page' : undefined" data-testid="tab-workload">{{ t('project.views.workload') }}</Link>
         <Link :href="`/w/${workspace.slug}/p/${project.id}/dashboard`" class="tab" :aria-current="view === 'dashboard' ? 'page' : undefined" data-testid="tab-dashboard">{{ t('project.views.dashboard') }}</Link>
       </nav>
-      <div v-if="view !== 'workload' && view !== 'dashboard'" class="tools">
+      <div v-if="!pageView" class="tools">
         <VtChip :selected="!!filter.mine" @update:selected="(v) => setFilter({ mine: v })">{{ t('project.chips.mine') }}</VtChip>
         <VtChip :selected="!!filter.week" @update:selected="(v) => setFilter({ week: v })">{{ t('project.chips.week') }}</VtChip>
         <VtChip :selected="!!filter.overdue" @update:selected="(v) => setFilter({ overdue: v })">{{ t('project.chips.overdue') }}</VtChip>
@@ -879,7 +886,9 @@ function openProjectMenu(event: MouseEvent) {
       </div>
     </div>
 
-    <WorkloadGrid v-if="view === 'workload'" :slug="workspace.slug" :project-id="project.id" :me="me" :locale="locale" :time-zone="timeZone ?? 'UTC'" />
+    <MessagesView v-if="view === 'messages'" :slug="workspace.slug" :project-id="project.id" :me="me" :people="mentionPeople" :locale="locale" :time-zone="timeZone" />
+    <DocsView v-else-if="view === 'docs'" :slug="workspace.slug" :project-id="project.id" :people="mentionPeople" :locale="locale" :time-zone="timeZone" />
+    <WorkloadGrid v-else-if="view === 'workload'" :slug="workspace.slug" :project-id="project.id" :me="me" :locale="locale" :time-zone="timeZone ?? 'UTC'" />
     <DashboardView v-else-if="view === 'dashboard'" :slug="workspace.slug" :project-id="project.id" :locale="locale" />
     <ListSkeleton v-else-if="board.loading.value" />
     <TaskList
@@ -1149,10 +1158,17 @@ function openProjectMenu(event: MouseEvent) {
 .tabs {
   display: flex;
   gap: var(--vt-space-4);
+  min-width: 0;
+  max-width: 100%;
   margin-right: auto;
+  /* M6.6: seven tabs — on a phone they scroll sideways instead of widening the page. */
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 .tab {
+  flex: none;
   padding: calc(var(--vt-space-2) + var(--vt-space-1) / 2) calc(var(--vt-space-1) / 2);
+  white-space: nowrap;
   border-bottom: 2px solid transparent;
   color: var(--vt-text-secondary);
   font: var(--vt-type-body-s-medium);

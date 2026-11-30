@@ -112,7 +112,8 @@
     "recurrence_invalid": "This repeat rule is not supported.",
     "dependency_invalid": "Choose tasks you can see (at most 20), not the task itself.",
     "dependency_circle": "These tasks would wait on each other in a circle.",
-    "guest_project_admin": "A guest cannot be a project admin."
+    "guest_project_admin": "A guest cannot be a project admin.",
+    "doc_too_deep": "Pages go two levels deep: a subpage cannot have subpages."
   },
   "shell": {
     "switcher": {
@@ -289,7 +290,9 @@
       "board": "Board",
       "calendar": "Calendar",
       "workload": "Workload",
-      "dashboard": "Dashboard"
+      "dashboard": "Dashboard",
+      "messages": "Messages",
+      "docs": "Docs"
     },
     "chips": {
       "mine": "Only mine",
@@ -565,7 +568,12 @@
       "linkInvalid": "Use a web address (https://…) or mailto:",
       "linkHint": "↵ apply · Esc cancel",
       "linkRemove": "Remove link",
-      "linkApply": "Apply"
+      "linkApply": "Apply",
+      "heading2": "Heading",
+      "heading3": "Subheading",
+      "ordered": "Numbered list",
+      "codeBlock": "Code block",
+      "taskCard": "Embed a task as a card"
     },
     "mention": {
       "label": "People to mention",
@@ -720,7 +728,10 @@
       "approval_rejected": "{name} rejected {task}",
       "reminder": "Reminder: {task}",
       "status_update": "{name} posted a status update on {task}",
-      "status_reminder": "Time for a weekly status update: {task}"
+      "status_reminder": "Time for a weekly status update: {task}",
+      "project_post": "{name} posted a message in {task}",
+      "post_reply": "{name} replied to a message in {task}",
+      "post_mentioned": "{name} mentioned you in a message in {task}"
     },
     "toast": {
       "loadFailed": "Could not load your Inbox.",
@@ -750,7 +761,8 @@
         "files": "A file I uploaded was found infected",
         "approvals": "A decision on an approval I asked for",
         "reminders": "My reminders",
-        "status": "Status updates of projects I follow, and my weekly reminder"
+        "status": "Status updates of projects I follow, and my weekly reminder",
+        "messages": "New messages in projects I follow, and replies to my messages"
       },
       "digestTitle": "Daily digest email",
       "digestText": "Today’s and overdue tasks from all workspaces, in your language.",
@@ -935,7 +947,10 @@
       "export_ready": "Your workspace export is ready to download",
       "export_failed": "Your workspace export could not be prepared",
       "status_update": "{name} posted a status update on {task}",
-      "status_reminder": "Time for a weekly status update: {task}"
+      "status_reminder": "Time for a weekly status update: {task}",
+      "project_post": "{name} posted a message in {task}",
+      "post_reply": "{name} replied to a message in {task}",
+      "post_mentioned": "{name} mentioned you in a message in {task}"
     },
     "context": "In the {workspace} workspace",
     "open": "Open in ventTask",
@@ -982,7 +997,8 @@
       "elsewhere": "In your other workspaces",
       "commands": "Commands",
       "recent": "Recent",
-      "actions": "Actions"
+      "actions": "Actions",
+      "docs": "Docs and messages"
     },
     "cmd": {
       "newTask": "Create task “{text}”",
@@ -998,7 +1014,9 @@
       "taskMeta": "{project} · task · {ago}",
       "privateTaskMeta": "task · {ago}",
       "projectMeta": "project · {ago}"
-    }
+    },
+    "docMeta": "{project} · page",
+    "postMeta": "{project} · message"
   },
   "members": {
     "title": "Members",
@@ -2426,6 +2444,108 @@
     "timerRunning": "timer running {time}",
     "toast": {
       "loadFailed": "Today's tasks could not be loaded."
+    }
+  },
+  "messages": {
+    "title": "Messages",
+    "composer": {
+      "placeholder": "Write a message to the project… @ to mention, # to link a task",
+      "label": "New message",
+      "send": "Post"
+    },
+    "post": {
+      "label": "Message from {name}",
+      "statusAt": "{time} · status update",
+      "pinned": "Pinned",
+      "actions": "Message actions",
+      "edit": "Edit",
+      "editLabel": "Edit message",
+      "pin": "Pin to the top",
+      "unpin": "Unpin",
+      "delete": "Delete"
+    },
+    "replies": {
+      "label": "{count, plural, =0 {Replies} one {# reply} other {# replies}}",
+      "placeholder": "Reply…",
+      "editLabel": "Edit reply",
+      "send": "Reply"
+    },
+    "toast": {
+      "deleted": "Message deleted",
+      "replyDeleted": "Reply deleted",
+      "loadFailed": "Could not load the messages."
+    },
+    "empty": {
+      "title": "No messages yet",
+      "body": "Share news with everyone in the project: they get it in their Inbox.",
+      "readOnly": "When someone posts in this project, it shows up here."
+    },
+    "older": "Show older messages",
+    "about": {
+      "title": "About messages",
+      "body": "Posts go to everyone in the project. Status updates appear here too, the latest pinned until the next one.",
+      "followers": "{count, plural, =0 {No followers yet · e-mail per their settings} one {Followers: # · e-mail per their settings} other {Followers: # · e-mail per their settings}}"
+    }
+  },
+  "docs": {
+    "title": "Page",
+    "untitled": "Untitled page",
+    "card": {
+      "due": "due {date}"
+    },
+    "tree": {
+      "label": "Pages",
+      "title": "Pages",
+      "add": "New page",
+      "addSub": "Add a subpage",
+      "up": "Move up",
+      "down": "Move down",
+      "indent": "Move under the page above",
+      "outdent": "Move to the top level",
+      "delete": "Delete page",
+      "actions": "Actions for {title}",
+      "empty": "No pages yet."
+    },
+    "page": {
+      "titleLabel": "Page title",
+      "edited": "Edited by {name} · {time} · v{version}",
+      "history": "History",
+      "share": "Share",
+      "placeholder": "Write the page… @ to mention, # to link a task",
+      "bodyLabel": "Page text",
+      "unsaved": "Unsaved changes",
+      "save": "Save"
+    },
+    "toast": {
+      "loadFailed": "Could not load the page.",
+      "deleted": "Page deleted",
+      "saved": "Page saved",
+      "linkCopied": "Link copied",
+      "linkFailed": "Could not copy the link.",
+      "restored": "Version {version} restored"
+    },
+    "conflict": {
+      "banner": "{name} saved a newer version while you were editing — compare and merge before saving.",
+      "compare": "Compare",
+      "title": "Compare versions",
+      "theirs": "Saved by {name} (v{version})",
+      "mine": "Your changes",
+      "keepTheirs": "Keep theirs",
+      "merge": "Merge by hand",
+      "keepMine": "Keep mine",
+      "merging": "Your text stays in the editor: bring in their changes, then save."
+    },
+    "history": {
+      "title": "Version history",
+      "version": "Version {version}",
+      "by": "{name} · {time}",
+      "restore": "Restore this version",
+      "pick": "Pick a version to preview it."
+    },
+    "empty": {
+      "title": "No pages yet",
+      "body": "Start the project’s wiki: briefs, guidelines, meeting notes.",
+      "readOnly": "When someone writes a page in this project, it shows up here."
     }
   }
 }

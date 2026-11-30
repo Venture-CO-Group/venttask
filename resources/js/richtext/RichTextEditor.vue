@@ -11,6 +11,7 @@ import { useI18n } from '@/i18n'
 import MentionList, { type MentionCandidate } from './MentionList.vue'
 import TaskRefList from './TaskRefList.vue'
 import { TaskRef } from './taskRefExtension'
+import { TaskCardBlock } from './taskCardExtension'
 import { fetchCards, rememberCards, workspaceIdOf, type TaskRefCard } from './taskRefs'
 import { searchApi } from '@/search/api'
 import { sidebarApi } from '@/sidebar/api'
@@ -33,6 +34,8 @@ const props = defineProps<{
   compact?: boolean
   /** M6.2 T9: the workspace (slug) this text lives in — `#` / `[[` link its tasks. Without it, no task links. */
   workspace?: string
+  /** M6.6 E2: a project doc — headings, numbered lists, code blocks, quotes and embedded task cards too; no height cap. */
+  page?: boolean
 }>()
 const emit = defineEmits<{ 'update:modelValue': [doc: RichDoc]; submit: [doc: RichDoc]; blur: [] }>()
 const { t } = useI18n()
@@ -135,7 +138,7 @@ const editor = new Editor({
       }),
     }),
     StarterKit.configure({
-      heading: false,
+      heading: props.page ? { levels: [2, 3] } : false,
       horizontalRule: false,
       underline: false,
       link: { openOnClick: false, autolink: true, isAllowedUri: (url) => safeHref(url) !== null, HTMLAttributes: { rel: 'noopener noreferrer nofollow ugc', target: '_blank' } },
@@ -155,7 +158,10 @@ const editor = new Editor({
       workspace: () => (props.workspace ? workspaceIdOf(props.workspace) : null),
       items: taskItems,
       render: floatingList<TaskRefCard>(TaskRefList, () => ({ loading: linking_.loading })),
+      asCard: () => embedding,
+      cardDone: () => (embedding = false),
     }),
+    ...(props.page ? [TaskCardBlock] : []),
   ],
   onUpdate: ({ editor: e }) => emit('update:modelValue', e.getJSON() as RichDoc),
   onBlur: () => emit('blur'),
@@ -203,7 +209,20 @@ function closeLink() {
   linking.value = null
   editor.commands.focus()
 }
-const tools = [
+// M6.6 E2: "Embed a task" opens the same # list; the task picked goes in as a card.
+let embedding = false
+function embedTask() {
+  embedding = true
+  editor.chain().focus().insertContent('#').run()
+}
+const pageTools = [
+  { key: 'heading2', icon: 'type', run: () => editor.chain().focus().toggleHeading({ level: 2 }).run() },
+  { key: 'heading3', icon: 'type', run: () => editor.chain().focus().toggleHeading({ level: 3 }).run() },
+  { key: 'ordered', icon: 'list', run: () => editor.chain().focus().toggleOrderedList().run() },
+  { key: 'codeBlock', icon: 'code', run: () => editor.chain().focus().toggleCodeBlock().run() },
+  { key: 'taskCard', icon: 'layout', run: embedTask },
+] as const
+const baseTools = [
   { key: 'bold', icon: 'type', run: () => editor.chain().focus().toggleBold().run() },
   { key: 'list', icon: 'list', run: () => editor.chain().focus().toggleBulletList().run() },
   { key: 'checklist', icon: 'check', run: () => editor.chain().focus().toggleTaskList().run() },
@@ -211,12 +230,13 @@ const tools = [
   { key: 'link', icon: 'link', run: link },
   { key: 'mention', icon: 'user', run: () => editor.chain().focus().insertContent('@').run() },
 ] as const
+const tools = props.page ? [...baseTools, ...pageTools] : baseTools
 
-defineExpose({ focus: () => editor.commands.focus('end'), clear: () => editor.commands.setContent(empty(), { emitUpdate: true }) })
+defineExpose({ focus: () => editor.commands.focus('end'), clear: () => editor.commands.setContent(empty(), { emitUpdate: true }), json: () => editor.getJSON() as RichDoc })
 </script>
 
 <template>
-  <div class="rte" :class="{ 'rte--compact': compact }">
+  <div class="rte" :class="{ 'rte--compact': compact, 'rte--page': page }">
     <EditorContent :editor="editor" />
     <div class="rte__bar">
       <div class="rte__tools" role="toolbar" :aria-label="t('collab.editor.tools')">
@@ -250,6 +270,30 @@ defineExpose({ focus: () => editor.commands.focus('end'), clear: () => editor.co
   font: var(--vt-type-body-m-size) / var(--vt-type-body-m-line-height) var(--vt-font-body);
   outline: none;
 }
+.rte--page :deep(.rte__area) {
+  min-height: calc(var(--vt-space-14) * 3);
+  max-height: none;
+}
+.rte--page :deep(.rte__area h2),
+.rte--page :deep(.rte__area h3) {
+  margin: var(--vt-space-3) 0 var(--vt-space-2);
+  font-family: var(--vt-font-display);
+  font-weight: var(--vt-weight-medium);
+}
+.rte--page :deep(.rte__area h2) {
+  font-size: var(--vt-type-heading-h2-size);
+  line-height: var(--vt-type-heading-h2-line-height);
+}
+.rte--page :deep(.rte__area h3) {
+  font-size: var(--vt-type-heading-h3-size);
+  line-height: var(--vt-type-heading-h3-line-height);
+}
+.rte--page :deep(.rte__area pre) {
+  padding: var(--vt-space-2) var(--vt-space-3);
+  border-radius: var(--vt-radius-sm);
+  background: var(--vt-surface-2);
+  font-family: var(--vt-font-mono);
+}
 .rte--compact :deep(.rte__area) {
   min-height: var(--vt-space-6);
 }
@@ -277,12 +321,14 @@ defineExpose({ focus: () => editor.commands.focus('end'), clear: () => editor.co
 }
 .rte__bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--vt-space-2);
 }
 .rte__tools {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--vt-space-1);
 }
 .rte__tool {

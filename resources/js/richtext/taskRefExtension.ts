@@ -15,6 +15,9 @@ export interface TaskRefOptions {
   workspace: () => string | null
   items: (query: string) => Promise<TaskRefCard[]>
   render: SuggestionOptions<TaskRefCard>['render']
+  /** M6.6 E2: the next pick goes in as an embedded card (a block), not a chip — then resets. */
+  asCard: () => boolean
+  cardDone: () => void
 }
 
 export const TaskRef = Node.create<TaskRefOptions>({
@@ -25,7 +28,7 @@ export const TaskRef = Node.create<TaskRefOptions>({
   selectable: true,
 
   addOptions() {
-    return { workspace: () => null, items: async () => [], render: undefined }
+    return { workspace: () => null, items: async () => [], render: undefined, asCard: () => false, cardDone: () => {} }
   },
 
   addAttributes() {
@@ -48,6 +51,11 @@ export const TaskRef = Node.create<TaskRefOptions>({
     const insert = ({ editor, range, props }: { editor: Editor; range: Range; props: TaskRefCard }) => {
       const workspace = this.options.workspace()
       if (!workspace) return
+      if (this.options.asCard()) {
+        this.options.cardDone()
+        editor.chain().focus().insertContentAt(range, [{ type: 'taskCard', attrs: { id: props.id, workspace } }]).run()
+        return
+      }
       editor.chain().focus().insertContentAt(range, [{ type: 'taskRef', attrs: { id: props.id, workspace } }, { type: 'text', text: ' ' }]).run()
     }
     const allow = () => this.options.workspace() !== null

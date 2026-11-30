@@ -18,6 +18,9 @@ export interface TaskRefCard {
   project_id?: string | null
   project_name?: string | null
   section_name?: string | null
+  /** M6.6 E2: the embedded card's assignee and due date */
+  assignee?: { sub: string; name: string } | null
+  due_on?: string | null
 }
 
 const TTL = 60_000

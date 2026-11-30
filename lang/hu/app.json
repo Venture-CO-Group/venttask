@@ -112,7 +112,8 @@
     "recurrence_invalid": "Ez az ismétlődési szabály nem támogatott.",
     "dependency_invalid": "Általad látható feladatokat válassz (legfeljebb 20-at), ne magát a feladatot.",
     "dependency_circle": "Ezek a feladatok körben várnának egymásra.",
-    "guest_project_admin": "Vendég nem lehet projektadmin."
+    "guest_project_admin": "Vendég nem lehet projektadmin.",
+    "doc_too_deep": "Az oldalak két szint mélyek: egy aloldalnak nem lehet aloldala."
   },
   "shell": {
     "switcher": {
@@ -289,7 +290,9 @@
       "board": "Board",
       "calendar": "Naptár",
       "workload": "Terhelés",
-      "dashboard": "Dashboard"
+      "dashboard": "Dashboard",
+      "messages": "Üzenetek",
+      "docs": "Doksik"
     },
     "chips": {
       "mine": "Csak az enyém",
@@ -565,7 +568,12 @@
       "linkInvalid": "Webcímet (https://…) vagy mailto: címet adj meg",
       "linkHint": "↵ alkalmaz · Esc mégse",
       "linkRemove": "Link eltávolítása",
-      "linkApply": "Alkalmaz"
+      "linkApply": "Alkalmaz",
+      "heading2": "Címsor",
+      "heading3": "Alcím",
+      "ordered": "Számozott lista",
+      "codeBlock": "Kódblokk",
+      "taskCard": "Task beágyazása kártyaként"
     },
     "mention": {
       "label": "Említhető emberek",
@@ -720,7 +728,10 @@
       "approval_rejected": "{name} elutasította: {task}",
       "reminder": "Emlékeztető: {task}",
       "status_update": "{name} státuszjelentést írt: {task}",
-      "status_reminder": "Ideje a heti státuszjelentésnek: {task}"
+      "status_reminder": "Ideje a heti státuszjelentésnek: {task}",
+      "project_post": "{name} üzenetet írt: {task}",
+      "post_reply": "{name} válaszolt egy üzenetre: {task}",
+      "post_mentioned": "{name} megemlített egy üzenetben: {task}"
     },
     "toast": {
       "loadFailed": "Nem sikerült betölteni az Inboxot.",
@@ -750,7 +761,8 @@
         "files": "Egy általam feltöltött fájl fertőzött",
         "approvals": "Döntés egy általam kért jóváhagyásról",
         "reminders": "Az emlékeztetőim",
-        "status": "A követett projektek státuszjelentései és a heti emlékeztetőm"
+        "status": "A követett projektek státuszjelentései és a heti emlékeztetőm",
+        "messages": "Új üzenet az általam követett projektekben, és válasz az üzeneteimre"
       },
       "digestTitle": "Napi összefoglaló e-mail",
       "digestText": "A mai és lejárt taskok minden workspace-edből, a nyelveden.",
@@ -935,7 +947,10 @@
       "export_ready": "Letölthető a munkaterület exportja",
       "export_failed": "A munkaterület exportját nem sikerült elkészíteni",
       "status_update": "{name} státuszjelentést írt: {task}",
-      "status_reminder": "Ideje a heti státuszjelentésnek: {task}"
+      "status_reminder": "Ideje a heti státuszjelentésnek: {task}",
+      "project_post": "{name} üzenetet írt: {task}",
+      "post_reply": "{name} válaszolt egy üzenetre: {task}",
+      "post_mentioned": "{name} megemlített egy üzenetben: {task}"
     },
     "context": "Workspace: {workspace}",
     "open": "Megnyitás a ventTaskban",
@@ -982,7 +997,8 @@
       "elsewhere": "A többi workspace-edben",
       "commands": "Parancsok",
       "recent": "Legutóbbiak",
-      "actions": "Műveletek"
+      "actions": "Műveletek",
+      "docs": "Doksik és üzenetek"
     },
     "cmd": {
       "newTask": "Feladat létrehozása: „{text}”",
@@ -998,7 +1014,9 @@
       "taskMeta": "{project} · feladat · {ago}",
       "privateTaskMeta": "feladat · {ago}",
       "projectMeta": "projekt · {ago}"
-    }
+    },
+    "docMeta": "{project} · oldal",
+    "postMeta": "{project} · üzenet"
   },
   "members": {
     "title": "Tagok",
@@ -2426,6 +2444,108 @@
     "timerRunning": "stopper fut: {time}",
     "toast": {
       "loadFailed": "A mai taskokat nem sikerült betölteni."
+    }
+  },
+  "messages": {
+    "title": "Üzenetek",
+    "composer": {
+      "placeholder": "Írj üzenetet a projektnek… @ az említéshez, # a task-hivatkozáshoz",
+      "label": "Új üzenet",
+      "send": "Küldés"
+    },
+    "post": {
+      "label": "{name} üzenete",
+      "statusAt": "{time} · státuszjelentés",
+      "pinned": "Kitűzve",
+      "actions": "Üzenet műveletei",
+      "edit": "Szerkesztés",
+      "editLabel": "Üzenet szerkesztése",
+      "pin": "Kitűzés felülre",
+      "unpin": "Kitűzés levétele",
+      "delete": "Törlés"
+    },
+    "replies": {
+      "label": "{count, plural, =0 {Válaszok} other {# válasz}}",
+      "placeholder": "Válasz…",
+      "editLabel": "Válasz szerkesztése",
+      "send": "Válasz"
+    },
+    "toast": {
+      "deleted": "Üzenet törölve",
+      "replyDeleted": "Válasz törölve",
+      "loadFailed": "Nem sikerült betölteni az üzeneteket."
+    },
+    "empty": {
+      "title": "Még nincs üzenet",
+      "body": "Ossz meg híreket a projekt minden tagjával – az Inboxukba kapják.",
+      "readOnly": "Ha valaki ír a projektbe, itt jelenik meg."
+    },
+    "older": "Régebbi üzenetek",
+    "about": {
+      "title": "Az üzenetekről",
+      "body": "A bejegyzés a projekt minden tagjához eljut. A státuszjelentések is itt jelennek meg, a legutóbbi kitűzve a következőig.",
+      "followers": "{count, plural, =0 {Még nincs követő · e-mail a beállításaik szerint} other {Követők: # · e-mail a beállításaik szerint}}"
+    }
+  },
+  "docs": {
+    "title": "Oldal",
+    "untitled": "Névtelen oldal",
+    "card": {
+      "due": "határidő: {date}"
+    },
+    "tree": {
+      "label": "Oldalak",
+      "title": "Oldalak",
+      "add": "Új oldal",
+      "addSub": "Aloldal hozzáadása",
+      "up": "Feljebb",
+      "down": "Lejjebb",
+      "indent": "A fölötte lévő oldal alá",
+      "outdent": "Legfelső szintre",
+      "delete": "Oldal törlése",
+      "actions": "{title} műveletei",
+      "empty": "Még nincs oldal."
+    },
+    "page": {
+      "titleLabel": "Az oldal címe",
+      "edited": "Szerkesztette: {name} · {time} · v{version}",
+      "history": "Előzmények",
+      "share": "Megosztás",
+      "placeholder": "Írd az oldalt… @ az említéshez, # a task-hivatkozáshoz",
+      "bodyLabel": "Az oldal szövege",
+      "unsaved": "Mentetlen változások",
+      "save": "Mentés"
+    },
+    "toast": {
+      "loadFailed": "Nem sikerült betölteni az oldalt.",
+      "deleted": "Oldal törölve",
+      "saved": "Oldal mentve",
+      "linkCopied": "Link másolva",
+      "linkFailed": "Nem sikerült másolni a linket.",
+      "restored": "A(z) {version}. verzió visszaállítva"
+    },
+    "conflict": {
+      "banner": "{name} újabb verziót mentett, amíg szerkesztettél – vesd össze, és fésüld össze mentés előtt.",
+      "compare": "Összevetés",
+      "title": "Verziók összevetése",
+      "theirs": "{name} mentése (v{version})",
+      "mine": "A te változásaid",
+      "keepTheirs": "Az övé marad",
+      "merge": "Kézi összefésülés",
+      "keepMine": "Az enyém marad",
+      "merging": "A szöveged a szerkesztőben marad: vedd át a változásaikat, aztán ments."
+    },
+    "history": {
+      "title": "Verzióelőzmények",
+      "version": "{version}. verzió",
+      "by": "{name} · {time}",
+      "restore": "Ennek a verziónak a visszaállítása",
+      "pick": "Válassz egy verziót az előnézethez."
+    },
+    "empty": {
+      "title": "Még nincs oldal",
+      "body": "Indítsd el a projekt wikijét: brief, irányelvek, megbeszélés-jegyzetek.",
+      "readOnly": "Ha valaki oldalt ír a projektben, itt jelenik meg."
     }
   }
 }

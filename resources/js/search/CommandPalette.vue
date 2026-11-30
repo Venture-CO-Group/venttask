@@ -129,6 +129,12 @@ const groups = computed<VtCommandGroup[]>(() => {
     ]
     if (tasks.length) out.push({ key: 'tasks', label: t('search.groups.tasks'), items: tasks })
     if (projects.length) out.push({ key: 'projects', label: t('search.groups.projects'), items: projects })
+    // M6.6: docs and messages of projects I see (any of my workspaces; the hint names another one).
+    const docs = (r.docs ?? []).map((d) => ({
+      id: `doc:${d.kind}:${d.id}`, label: d.title, description: t(d.kind === 'doc' ? 'search.docMeta' : 'search.postMeta', { project: d.project.name }),
+      ...(here(d.workspace) ? {} : { hint: d.workspace.name }),
+    }))
+    if (docs.length) out.push({ key: 'docs', label: t('search.groups.docs'), items: docs })
     if (elsewhere.length) out.push({ key: 'elsewhere', label: t('search.groups.elsewhere'), items: elsewhere })
   }
   if (query.value.trim() === '' && recent.value.length) out.push({ key: 'recent', label: t('search.groups.recent'), items: recent.value.map(recentItem) })
@@ -217,6 +223,10 @@ function onSelect(item: VtCommandItem) {
   } else if (kind === 'project') {
     const project = r?.projects.find((x) => x.id === id)
     if (project) router.visit(`/w/${project.workspace.slug}/p/${project.id}`)
+  } else if (kind === 'doc') {
+    const [docKind, docId] = id.split(':')
+    const doc = r?.docs?.find((x) => x.id === docId && x.kind === docKind)
+    if (doc) router.visit(`/w/${doc.workspace.slug}/p/${doc.project.id}/${doc.kind === 'doc' ? `docs?doc=${doc.id}` : `messages?post=${doc.id}`}`)
   } else if (id === 'new') emit('newTask', query.value.trim())
   else if (id === 'myDay') router.visit(`/w/${props.workspace.slug}`)
   else if (id === 'inbox') router.visit(`/w/${props.workspace.slug}/inbox`)
