@@ -36,5 +36,8 @@
     },
     "schedule_daily": "Täglich · {time} · ändern unter Einstellungen → Benachrichtigungen",
     "schedule_weekly": "Wöchentlich · {day, date, ::EEEE} {time} · ändern unter Einstellungen → Benachrichtigungen"
+  },
+  "inbound": {
+    "no_subject": "(kein Betreff)"
   }
 }

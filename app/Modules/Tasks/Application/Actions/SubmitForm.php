@@ -340,7 +340,7 @@ final class SubmitForm
     }
 
     /** @return list<array<string, mixed>> plain text as paragraphs, line breaks kept (never HTML) */
-    private static function paragraphs(string $text): array
+    public static function paragraphs(string $text): array
     {
         $out = [];
         foreach (preg_split("/\n{2,}/", $text) ?: [] as $chunk) {

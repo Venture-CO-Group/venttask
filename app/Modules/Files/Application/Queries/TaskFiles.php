@@ -45,8 +45,8 @@ final class TaskFiles
             'uploaded_by' => ['sub' => (string) $f->uploaded_by, 'name' => $uploader],
             'created_at' => (new \DateTimeImmutable((string) $f->created_at))->format(DATE_ATOM),
             // M6.6 E3: a file from a public form ("form") opens only when clean (rule 9).
-            'origin' => ($f->origin ?? null) === 'form' ? 'form' : null,
-            'can' => ['download' => $status->allowsDownload() && $f->upload_status === 'complete' && (($f->origin ?? null) !== 'form' || $status === ScanStatus::Clean), 'preview' => $status->allowsPreview() && $f->thumbnail_key !== null, 'remove' => $canRemove],
+            'origin' => in_array($f->origin ?? null, ['form', 'email'], true) ? (string) $f->origin : null,
+            'can' => ['download' => $status->allowsDownload() && $f->upload_status === 'complete' && (($f->origin ?? null) === null || $status === ScanStatus::Clean), 'preview' => $status->allowsPreview() && $f->thumbnail_key !== null, 'remove' => $canRemove],
         ];
     }
 

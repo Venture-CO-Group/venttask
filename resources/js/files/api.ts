@@ -10,7 +10,7 @@ export interface TaskFile {
   uploaded_by: { sub: string; name: string }
   created_at: string
   /** M6.6 E3: 'form' — sent with a public form; it opens only once the scan says clean. */
-  origin?: 'form' | null
+  origin?: 'form' | 'email' | null
   can: { download: boolean; preview: boolean; remove: boolean }
 }
 

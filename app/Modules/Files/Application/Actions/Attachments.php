@@ -216,7 +216,7 @@ final class Attachments
         }
         $status = ScanStatus::from((string) $file->scan_status);
         // M6.6 E3: an outsider's file (a public form) opens only once ventSec said clean (rule 9).
-        if (! $status->allowsDownload() || (($file->origin ?? null) === 'form' && $status !== ScanStatus::Clean)) {
+        if (! $status->allowsDownload() || (($file->origin ?? null) !== null && $status !== ScanStatus::Clean)) {
             throw $status === ScanStatus::Infected ? FileRefused::infected() : FileRefused::scanning();
         }
         $this->audit->record('file.downloaded', $context->workspaceId, 'file', $fileId, null, null, $context->sub);

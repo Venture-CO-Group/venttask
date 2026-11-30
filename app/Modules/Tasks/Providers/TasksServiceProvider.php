@@ -8,14 +8,17 @@ use App\Modules\Accounts\Domain\Events\AccountErased;
 use App\Modules\Platform\Domain\Events\OutboxRecorded;
 use App\Modules\Projects\Domain\Contracts\SectionContents;
 use App\Modules\Projects\Domain\Contracts\TemplateTaskWriter;
+use App\Modules\Tasks\Application\Actions\ForgetErasedIntegrations;
 use App\Modules\Tasks\Application\Actions\ForgetErasedMyDay;
 use App\Modules\Tasks\Application\Actions\ForgetErasedReminders;
 use App\Modules\Tasks\Application\Actions\RelabelErasedInDescriptions;
 use App\Modules\Tasks\Application\Queries\Dashboard;
+use App\Modules\Tasks\Application\Queries\IntegrationData;
 use App\Modules\Tasks\Application\Queries\TaskData;
 use App\Modules\Tasks\Console\PruneFormSubmissionsCommand;
 use App\Modules\Tasks\Console\PurgeTrashCommand;
 use App\Modules\Tasks\Domain\Contracts\Followers;
+use App\Modules\Tasks\Domain\Contracts\InboundMail;
 use App\Modules\Tasks\Domain\Contracts\LoggedTime;
 use App\Modules\Tasks\Domain\Contracts\MemberHandover;
 use App\Modules\Tasks\Domain\Contracts\ReminderLedger;
@@ -33,7 +36,9 @@ use App\Modules\Tasks\Infrastructure\DatabaseReminderLedger;
 use App\Modules\Tasks\Infrastructure\DatabaseTaskImports;
 use App\Modules\Tasks\Infrastructure\DatabaseTaskLinks;
 use App\Modules\Tasks\Infrastructure\DatabaseTaskVersions;
+use App\Modules\Tasks\Infrastructure\NullInboundMail;
 use App\Modules\Tasks\Infrastructure\TemplateTasks;
+use App\Modules\Tasks\Infrastructure\VentMailInboundMail;
 use App\Modules\Tasks\Infrastructure\VisibleTasksScope;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -43,7 +48,7 @@ class TasksServiceProvider extends ServiceProvider
     public function register(): void
     {
         // spec 18 (H33): this module's share of the personal data export.
-        $this->app->tag([TaskData::class], 'personal-data');
+        $this->app->tag([TaskData::class, IntegrationData::class], 'personal-data');
         $this->app->bind(TemplateTaskWriter::class, TemplateTasks::class);
         $this->app->bind(SectionContents::class, TemplateTasks::class);
         $this->app->bind(Followers::class, DatabaseFollowers::class);
@@ -55,6 +60,8 @@ class TasksServiceProvider extends ServiceProvider
         $this->app->bind(LoggedTime::class, DatabaseLoggedTime::class);
         $this->app->bind(TaskVersions::class, DatabaseTaskVersions::class);
         $this->app->bind(SubtaskWriter::class, ActionSubtaskWriter::class); // M6.6 E4
+        // M6.8 I2: e-mail to task through ventMail's inbound routing (VENTMAIL_INBOUND_LIVE, H40); Null until then.
+        $this->app->bind(InboundMail::class, fn () => config('venttask.drivers.inbound_mail') === 'ventmail' ? new VentMailInboundMail : new NullInboundMail);
     }
 
     public function boot(): void
@@ -63,6 +70,7 @@ class TasksServiceProvider extends ServiceProvider
         // spec 18 (H33): an account erased in ventSSO.
         Event::listen(AccountErased::class, [ForgetErasedMyDay::class, 'handle']);
         Event::listen(AccountErased::class, [ForgetErasedReminders::class, 'handle']); // M6.2 T8
+        Event::listen(AccountErased::class, [ForgetErasedIntegrations::class, 'handle']); // M6.8 I1 / I2
         // M6.3 N9: a committed task change makes the workspace's cached Dashboards stale.
         Event::listen(OutboxRecorded::class, function (OutboxRecorded $recorded): void {
             if ($recorded->event instanceof TaskChanged) {

@@ -61,6 +61,10 @@ const PLATFORM_TABLES = [
     'user_out_of_office',
     // M6.7 E5: an account's own browser push subscriptions (keyed by sub, one per device, every workspace).
     'push_subscriptions',
+    // M6.8 I1 / I2: an account's own calendar feed and e-mail-to-task address (keyed by sub, every
+    // workspace; the secret only as a hash + sealed copy). The address's target workspace is a checked
+    // preference (target_workspace_id), never a scope: each e-mail re-resolves the membership.
+    'calendar_feeds', 'inbound_addresses',
 ];
 
 /** @return list<string> every public table that carries a workspace_id column, plus workspaces itself */

@@ -59,6 +59,8 @@ $implemented = [
     'templates.save_personal' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 404],
     'templates.manage_workspace' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 404],
     'templates.new_project' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 403],
+    // M6.8 I1 / I2: my own calendar feed and e-mail address — every role (a guest's feed has only what they see).
+    'integrations.manage' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => true],
 ];
 /** Acceptance criteria of later packages: each becomes a real cell with its feature. */
 $pending = [
@@ -125,6 +127,7 @@ function workspaceAction(object $test, string $action, string $role): bool|int
         'dashboard.read' => $test->getJson(Api::url($t['ws'], 'dashboard')),
         'time.export_own' => $test->get(Api::url($t['ws'], 'time-entries/export')),
         'templates.list' => $test->getJson(Api::url($t['ws'], 'project-templates')),
+        'integrations.manage' => $test->postJson(Api::url($t['ws'], 'me/integrations/calendar'), [], Api::key()),
         'templates.save_workspace' => $test->postJson(Api::url($t['ws'], "projects/{$test->open['id']}/templates"), ['name' => 'T', 'scope' => 'workspace'], Api::key()),
         'templates.save_personal' => $test->postJson(Api::url($t['ws'], "projects/{$test->open['id']}/templates"), ['name' => 'T', 'scope' => 'personal'], Api::key()),
         'templates.manage_workspace' => (function () use ($test, $t, $role) {

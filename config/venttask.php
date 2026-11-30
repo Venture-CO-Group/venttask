@@ -53,6 +53,8 @@ return [
         'malware_scanner' => env('VENTSEC_SCAN_LIVE', false) ? 'ventsec' : 'null',
         // M6.7 E5: browser push through the push services with VAPID (HUMAN-QUEUE H39); Null until then.
         'push' => env('WEB_PUSH_LIVE', false) ? 'vapid' : 'null',
+        // M6.8 I2: e-mail to task through ventMail's inbound routing (HUMAN-QUEUE H40); Null until then.
+        'inbound_mail' => env('VENTMAIL_INBOUND_LIVE', false) ? 'ventmail' : 'null',
         'file_storage' => env('FILE_STORAGE_DRIVER', 'fake'),
     ],
 
@@ -79,6 +81,7 @@ return [
         'ventpay' => (bool) env('VENTPAY_LIVE', false),
         'ventsec' => (bool) env('VENTSEC_SCAN_LIVE', false),
         'web_push' => (bool) env('WEB_PUSH_LIVE', false),
+        'ventmail_inbound' => (bool) env('VENTMAIL_INBOUND_LIVE', false),
         'wasabi' => null,
     ],
 
@@ -124,6 +127,10 @@ return [
         'base_url' => env('VENTMAIL_BASE_URL', 'https://api.ventmail.app'),
         'api_key' => env('VENTMAIL_API_KEY'),
         'from' => env('VENTMAIL_FROM', 'ventTask <notify@task.ventureco.app>'),
+        // M6.8 I2 (H40): the inbound webhook's signing secret (HMAC-SHA256 over "<t>.<raw body>"); empty = no endpoint.
+        'inbound_secret' => env('VENTMAIL_INBOUND_SECRET', ''),
+        // The domain ventMail routes to us: <token>@in.task.ventureco.app.
+        'inbound_domain' => env('VENTMAIL_INBOUND_DOMAIN', 'in.task.ventureco.app'),
     ],
 
     /*
@@ -273,6 +280,25 @@ return [
         'receipt_enabled' => (bool) env('VENTTASK_FORM_RECEIPT', false),
         // At most this many confirmation e-mails a day to one address (nobody's inbox is flooded through us).
         'receipts_per_address_day' => 3,
+    ],
+
+    /*
+     * M6.8 I1 / I2 (spec 23.8): the personal calendar feed and e-mail to task. Both endpoints are public
+     * (no session); the literal throttle:N,M on the routes counts per address, these per feed / address.
+     */
+    'integrations' => [
+        // Calendar clients poll every 15–60 minutes; more than this from one feed in an hour is a 429.
+        'ics_per_feed_hour' => 120,
+        // At most this many tasks in one feed (the nearest due dates first).
+        'ics_max_events' => 1000,
+        // E-mails that become tasks from one address in an hour (beyond it: dropped, logged by id).
+        'inbound_per_address_hour' => 30,
+        // The webhook body, attachments included (base64), and the attachments themselves.
+        'inbound_max_body_mb' => 30,
+        'inbound_max_attachments' => 10,
+        'inbound_attachment_max_mb' => 20,
+        // The plain-text body kept as the description (characters).
+        'inbound_max_text' => 20000,
     ],
 
     // Until billing exists (M5.1, M5.2 in the backlog) every workspace gets every feature for free.

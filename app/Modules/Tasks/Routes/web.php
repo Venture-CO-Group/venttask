@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Modules\Tasks\Http\Controllers\CalendarFeedController;
 use App\Modules\Tasks\Http\Controllers\DashboardController;
 use App\Modules\Tasks\Http\Controllers\FocusPageController;
+use App\Modules\Tasks\Http\Controllers\InboundMailWebhookController;
 use App\Modules\Tasks\Http\Controllers\PublicFormController;
 use App\Modules\Tasks\Http\Controllers\TrashController;
 use App\Modules\Tasks\Http\Controllers\WorkloadController;
@@ -34,3 +36,13 @@ Route::prefix('/f/{token}')
         Route::post('/', [PublicFormController::class, 'submit'])->middleware('throttle:60,1,forms')->name('forms.public.submit');
         Route::post('/files/{file}/complete', [PublicFormController::class, 'complete'])->middleware('throttle:60,1,forms')->name('forms.public.complete');
     });
+
+/*
+ * M6.8 I1: the personal calendar feed — outside the web group (no session, no cookie of ours: calendar
+ * clients poll it). Every request from an address counts, whatever token it tries (no enumeration).
+ */
+Route::get('/ics/u/{token}.ics', CalendarFeedController::class)
+    ->where('token', '[A-Za-z0-9_-]{1,64}')->middleware('throttle:60,1,ics')->name('ics.feed');
+
+// M6.8 I2: ventMail's signed inbound webhook (HMAC over "<t>.<raw body>"; 404 until ventMail routes the domain).
+Route::post('/hooks/ventmail/inbound', InboundMailWebhookController::class)->middleware('throttle:120,1,inbound')->name('hooks.ventmail.inbound');

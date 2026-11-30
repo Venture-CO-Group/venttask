@@ -36,5 +36,8 @@
     },
     "schedule_daily": "Daily · {time} · change it in Settings → Notifications",
     "schedule_weekly": "Weekly · {day, date, ::EEEE} {time} · change it in Settings → Notifications"
+  },
+  "inbound": {
+    "no_subject": "(no subject)"
   }
 }

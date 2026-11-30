@@ -36,5 +36,8 @@
     },
     "schedule_daily": "Naponta · {time} · módosítás: Beállítások → Értesítések",
     "schedule_weekly": "Hetente · {day, date, ::EEEE} {time} · módosítás: Beállítások → Értesítések"
+  },
+  "inbound": {
+    "no_subject": "(nincs tárgy)"
   }
 }

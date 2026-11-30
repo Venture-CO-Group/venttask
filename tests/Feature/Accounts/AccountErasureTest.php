@@ -82,6 +82,9 @@ it('erases an account: name and address go, its own rows go, what it wrote stays
     $this->postJson(Api::url($ws, "tasks/{$task}/timer"), [], Api::key())->assertCreated();
     // M6.7 E5: a browser that takes their pushes.
     $this->putJson('/api/v1/me/push/subscription', ['endpoint' => 'https://fcm.googleapis.com/fcm/send/erased-device', 'keys' => ['p256dh' => str_repeat('B', 87), 'auth' => str_repeat('a', 22)]])->assertOk();
+    // M6.8 I1 / I2: their calendar feed and e-mail-to-task address.
+    $feed = (string) $this->postJson(Api::url($ws, 'me/integrations/calendar'), [], Api::key())->assertCreated()->json('data.calendar.url');
+    $this->postJson(Api::url($ws, 'me/integrations/email'), [], Api::key())->assertCreated();
     // Someone else mentions them by name.
     $this->actingAs(Api::user($t['owner']));
     $name = (string) DB::table('user_profiles')->where('sub', $gone)->value('name');
@@ -111,6 +114,9 @@ it('erases an account: name and address go, its own rows go, what it wrote stays
             ->and($owner->table('my_day_entries')->where('sub', $gone)->count())->toBe(0)
             ->and($owner->table('notification_preferences')->where('sub', $gone)->count())->toBe(0)
             ->and($owner->table('push_subscriptions')->where('sub', $gone)->count())->toBe(0)
+            ->and($owner->table('calendar_feeds')->where('sub', $gone)->count())->toBe(0)
+            ->and($owner->table('inbound_addresses')->where('sub', $gone)->count())->toBe(0)
+            ->and($this->get((string) parse_url($feed, PHP_URL_PATH))->getStatusCode())->toBe(404)
             ->and($owner->table('idempotency_keys')->where('sub', $gone)->count())->toBe(0)
             ->and($owner->table('favorites')->where('sub', $gone)->count())->toBe(0)
             ->and($owner->table('sidebar_preferences')->where('sub', $gone)->count())->toBe(0)
@@ -147,6 +153,8 @@ it('erases an account: name and address go, its own rows go, what it wrote stays
         foreach (['favorites', 'sidebar_preferences', 'recent_items', 'member_capacity', 'time_entries'] as $table) {
             $owner->table($table)->where('workspace_id', $ws['id'])->delete();
         }
+        $owner->table('calendar_feeds')->where('sub', $gone)->delete();
+        $owner->table('inbound_addresses')->where('sub', $gone)->delete();
     }
 });
 

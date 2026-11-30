@@ -6,6 +6,7 @@ use App\Modules\Tasks\Http\Controllers\BoardController;
 use App\Modules\Tasks\Http\Controllers\DashboardController;
 use App\Modules\Tasks\Http\Controllers\FollowController;
 use App\Modules\Tasks\Http\Controllers\FormController;
+use App\Modules\Tasks\Http\Controllers\IntegrationsController;
 use App\Modules\Tasks\Http\Controllers\InternalTodayController;
 use App\Modules\Tasks\Http\Controllers\MyDayController;
 use App\Modules\Tasks\Http\Controllers\TaskController;
@@ -21,6 +22,13 @@ Route::prefix('/api/v1/w/{slug}')
     ->where(['slug' => '[a-z0-9-]{1,64}', 'project' => '[0-9A-HJKMNP-TV-Z]{26}', 'task' => '[0-9A-HJKMNP-TV-Z]{26}', 'reminder' => '[0-9A-HJKMNP-TV-Z]{26}', 'entry' => '[0-9A-HJKMNP-TV-Z]{26}', 'form' => '[0-9A-HJKMNP-TV-Z]{26}'])
     ->middleware(['web', 'auth', 'throttle:600,1,api', 'workspace.scoped'])
     ->group(function (): void {
+        // M6.8 I1 / I2: my own calendar feed and e-mail-to-task address (Settings · Integrations). Personal
+        // (keyed by me, every workspace), but under the open workspace so Regenerate / Turn off carry an Undo.
+        Route::get('/me/integrations', [IntegrationsController::class, 'show'])->name('integrations.show');
+        Route::post('/me/integrations/{kind}', [IntegrationsController::class, 'issue'])->whereIn('kind', ['calendar', 'email'])->middleware(['idempotent', 'throttle:30,1,integrations'])->name('integrations.issue');
+        Route::delete('/me/integrations/{kind}', [IntegrationsController::class, 'revoke'])->whereIn('kind', ['calendar', 'email'])->middleware('throttle:30,1,integrations')->name('integrations.revoke');
+        Route::patch('/me/integrations/calendar', [IntegrationsController::class, 'updateCalendar'])->name('integrations.calendar.update');
+        Route::patch('/me/integrations/email', [IntegrationsController::class, 'updateEmail'])->name('integrations.email.update');
         // M6.6 E3: a project's public forms (owner, admin, project admin).
         Route::get('/projects/{project}/forms', [FormController::class, 'index'])->name('forms.index');
         Route::post('/projects/{project}/forms', [FormController::class, 'store'])->middleware('idempotent')->name('forms.store');
