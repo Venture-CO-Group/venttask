@@ -11,6 +11,7 @@ use App\Modules\Platform\Domain\Contracts\Outbox;
 use App\Modules\Platform\Domain\Forbidden;
 use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Tasks\Application\Queries\TaskAccess;
+use App\Modules\Tasks\Domain\Contracts\TaskVersions;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Str;
@@ -27,13 +28,17 @@ final class TagTasks
         private readonly ActivityLog $activities,
         private readonly AuditLog $audit,
         private readonly Outbox $outbox,
+        private readonly TaskVersions $versions,
     ) {}
 
     /**
+     * Rule 7 (M6.3): with If-Match a stale version is 409 with the task as it is now; a change bumps
+     * the task's version (the answer carries the new one).
+     *
      * @param  list<string>  $labelIds  the whole new set
-     * @return list<array{id: string, name: string, color: string}>
+     * @return array{labels: list<array{id: string, name: string, color: string}>, version: int}
      */
-    public function set(WorkspaceContext $context, string $taskId, array $labelIds): array
+    public function set(WorkspaceContext $context, string $taskId, array $labelIds, ?int $ifMatch = null): array
     {
         $role = $this->tasks->roleForId($context, $taskId);
         if ($role === null) {
@@ -48,14 +53,15 @@ final class TagTasks
             throw ValidationException::withMessages(['label_ids' => 'errors.labels_unknown']);
         }
 
-        return $this->db->transaction(function () use ($context, $taskId, $labelIds, $labels): array {
+        return $this->db->transaction(function () use ($context, $taskId, $labelIds, $labels, $ifMatch): array {
+            $version = $this->versions->lock($context, $taskId, $ifMatch);
             $before = $this->db->table('task_labels as tl')->join('labels as l', 'l.id', '=', 'tl.label_id')->where('tl.task_id', $taskId)
                 ->whereNull('l.deleted_at')->orderBy('l.name')->get(['l.id', 'l.name']);
             $had = $before->pluck('id')->map(fn ($id): string => trim((string) $id))->all();
             $remove = array_diff($had, $labelIds);
             $add = array_diff($labelIds, $had);
             if ($remove === [] && $add === []) {
-                return $this->shape($labels->all());
+                return ['labels' => $this->shape($labels->all()), 'version' => $version];
             }
             $this->db->table('task_labels')->where('task_id', $taskId)->whereIn('label_id', $remove)->delete();
             foreach ($add as $labelId) {
@@ -66,7 +72,7 @@ final class TagTasks
             $this->audit->record('task.labels_changed', $context->workspaceId, 'task', $taskId, ['labels' => $had], ['labels' => $labelIds], $context->sub);
             $this->outbox->record(new TaskFieldsChanged('labels', (string) $context->workspaceId, $taskId, $context->sub));
 
-            return $this->shape($labels->all());
+            return ['labels' => $this->shape($labels->all()), 'version' => $this->versions->bump($taskId)];
         });
     }
 

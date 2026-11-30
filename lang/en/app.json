@@ -13,7 +13,9 @@
     "import": "Import",
     "settings": "Settings",
     "workspaceCount": "{count, plural, one {# workspace} other {# workspaces}}",
-    "openTasks": "{count, plural, one {# open task} other {# open tasks}}"
+    "openTasks": "{count, plural, one {# open task} other {# open tasks}}",
+    "workload": "Workload",
+    "dashboard": "Dashboard"
   },
   "myDay": {
     "summary": "{done} of {total} tasks done today",
@@ -213,7 +215,9 @@
       "label": "Views",
       "list": "List",
       "board": "Board",
-      "calendar": "Calendar"
+      "calendar": "Calendar",
+      "workload": "Workload",
+      "dashboard": "Dashboard"
     },
     "chips": {
       "mine": "Only mine",
@@ -2103,5 +2107,124 @@
     "reset": "Back to the project default",
     "setDefault": "Make this the project default",
     "defaultSaved": "Project default saved"
+  },
+  "workload": {
+    "title": "Workload",
+    "subtitle": "Who has how much on their plate, week by week.",
+    "loadFailed": "Could not load the workload.",
+    "guestName": "{name} · guest",
+    "cell": {
+      "hours": "{load} h / {capacity} h",
+      "count": "{count, plural, one {# task} other {# tasks}}",
+      "aria": "{name}, {week}: {value}, {state}",
+      "ariaAway": "{name}, {week}: out of office"
+    },
+    "level": {
+      "ok": "within capacity",
+      "warn": "near capacity",
+      "over": "over capacity"
+    },
+    "away": "Out of office",
+    "partlyAway": "Out of office part of the week",
+    "caption": "Load per person and week. Select a cell to see its tasks.",
+    "person": "Person",
+    "mode": {
+      "hours": "Hours (estimates)",
+      "count": "Task count"
+    },
+    "capacityNote": "Capacity: {hours} h / week · out-of-office removed",
+    "empty": {
+      "title": "Nobody to show yet",
+      "body": "People appear here once they have tasks with due dates in these weeks."
+    },
+    "tooltip": {
+      "head": "{name} · {week} · {load} h of {capacity} h",
+      "headCount": "{name} · {week} · {count, plural, one {# task} other {# tasks}}",
+      "none": "No tasks this week.",
+      "task": "{title} · {hours} h",
+      "more": "+ {count} more · {hours} h"
+    },
+    "side": {
+      "title": "{name} · {week}",
+      "close": "Close the list",
+      "hint": "Drag a task onto another week or person, or use its menu.",
+      "range": "{start} – {due}",
+      "estimate": "{hours} h estimated",
+      "move": "Move “{title}”",
+      "earlier": "One week earlier",
+      "later": "One week later",
+      "handTo": "Hand over to {name}"
+    },
+    "moved": {
+      "week": "“{title}” moved to another week",
+      "person": "“{title}” handed over to {name}",
+      "both": "“{title}” moved and handed over to {name}"
+    },
+    "capacity": {
+      "title": "Capacity of {name}",
+      "label": "Hours per week",
+      "hint": "Out-of-office days are taken off automatically.",
+      "invalid": "Enter a whole number of hours between 0 and 168.",
+      "saved": "Capacity of {name}: {hours} h / week"
+    },
+    "allProjects": "All projects",
+    "projectFilter": "Project"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "subtitle": "Progress of the projects you can see.",
+    "loadFailed": "Could not load the dashboard.",
+    "empty": {
+      "title": "No tasks yet",
+      "body": "The cards fill in as soon as the project has tasks."
+    },
+    "kpi": {
+      "open": "Open tasks",
+      "openChange": "{change} vs last week",
+      "doneThisWeek": "Completed this week",
+      "doneChange": "{change} vs last week",
+      "overdue": "Overdue",
+      "overdueHigh": "{count, plural, =0 {none high priority} one {# high priority} other {# high priority}}",
+      "time": "Time logged",
+      "timeNone": "–",
+      "timeNotYet": "Time tracking is not on yet",
+      "noEstimate": "no estimates yet",
+      "ofEstimate": "of {hours} h estimated"
+    },
+    "hours": "{hours} h",
+    "unassigned": "Unassigned",
+    "unknownPerson": "Someone",
+    "others": "Everyone else",
+    "openDone": "{open} open · {done} done",
+    "loggedOf": "{logged} h of {estimate} h",
+    "burnup": {
+      "title": "Burn-up · scope vs done",
+      "summary": "Last {days} days: {scope} tasks in scope, {done} done.",
+      "day": "Day",
+      "scope": "Scope",
+      "done": "Done",
+      "scopeLegend": "Scope (tasks): {count}",
+      "doneLegend": "Done: {count}"
+    },
+    "viewAsTable": "View as table",
+    "viewAsChart": "View as chart",
+    "openByAssignee": "Open by assignee",
+    "nothingOpen": "Nothing open.",
+    "milestones": "Milestones",
+    "noMilestones": "No milestones in this project.",
+    "milestoneDone": ", done",
+    "milestone": {
+      "at_risk": "At risk",
+      "overdue": "Overdue"
+    },
+    "noDate": "No date",
+    "byProject": "By project",
+    "bySection": "By section",
+    "noSection": "No section",
+    "nothingYet": "Nothing yet.",
+    "overdueByAssignee": "Overdue by assignee",
+    "nothingOverdue": "Nothing overdue.",
+    "estimateVsLogged": "Estimated vs logged",
+    "timeEmpty": "Shows here once time is logged on tasks."
   }
 }

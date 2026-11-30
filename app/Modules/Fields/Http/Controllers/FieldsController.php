@@ -10,11 +10,11 @@ use App\Modules\Fields\Application\Actions\SetFieldValue;
 use App\Modules\Fields\Application\Actions\TagTasks;
 use App\Modules\Fields\Application\Queries\Labels;
 use App\Modules\Fields\Application\Queries\TaskExtras;
+use App\Modules\Platform\Domain\IfMatchRequired;
 use App\Modules\Platform\Domain\IssuedUndo;
 use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Tasks\Application\Queries\TaskAccess;
-use App\Modules\Tasks\Application\Queries\TaskView;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -56,13 +56,14 @@ final class FieldsController
         return new JsonResponse(['data' => ['id' => $into, 'tasks' => $labels->merge($context, $label, $into)]]);
     }
 
-    public function tagTask(Request $request, WorkspaceContext $context, TagTasks $tags, TaskAccess $access, TaskView $view, string $slug, string $task): JsonResponse
+    public function tagTask(Request $request, WorkspaceContext $context, TagTasks $tags, TaskAccess $access, string $slug, string $task): JsonResponse
     {
         $this->visibleTask($context, $access, $task);
         $input = $request->validate(['label_ids' => ['present', 'array', 'max:'.TagTasks::MAX], 'label_ids.*' => ['string', 'size:26']]);
-        $view->assertVersion($context, $task, $request->header('If-Match')); // M6.3 N1: a swimlane drag
+        $result = $tags->set($context, $task, array_values($input['label_ids']), self::ifMatch($request));
 
-        return new JsonResponse(['data' => $tags->set($context, $task, array_values($input['label_ids']))]);
+        // /v1: `data` stays the label list; the task's new version is added beside it (and as the ETag).
+        return new JsonResponse(['data' => $result['labels'], 'meta' => ['version' => $result['version']]], 200, ['ETag' => '"'.$result['version'].'"']);
     }
 
     public function projectExtras(WorkspaceContext $context, TaskExtras $extras, string $slug, string $project): JsonResponse
@@ -116,13 +117,25 @@ final class FieldsController
         return new JsonResponse(['data' => ['id' => $fields->copy($context, $field, $to)]], 201);
     }
 
-    public function setValue(Request $request, WorkspaceContext $context, SetFieldValue $set, TaskAccess $access, TaskView $view, string $slug, string $task, string $field): JsonResponse
+    public function setValue(Request $request, WorkspaceContext $context, SetFieldValue $set, TaskAccess $access, string $slug, string $task, string $field): JsonResponse
     {
         $this->visibleTask($context, $access, $task);
         $request->validate(['value' => ['present']]);
-        $view->assertVersion($context, $task, $request->header('If-Match')); // M6.3 N1: a swimlane drag
+        $result = $set->handle($context, $task, $field, $request->input('value'), self::ifMatch($request));
 
-        return new JsonResponse(['data' => ['value' => $set->handle($context, $task, $field, $request->input('value'))]]);
+        return new JsonResponse(['data' => $result], 200, ['ETag' => '"'.$result['version'].'"']);
+    }
+
+    /**
+     * Rule 7 on label and field writes (M6.3): the app's own client always sends If-Match; for a
+     * /v1 caller it stays optional — requiring it would break the published contract (no header: no
+     * check, the version still goes up). Decision in PHASE.md M6.3.
+     */
+    private static function ifMatch(Request $request): ?int
+    {
+        $header = $request->header('If-Match');
+
+        return $header === null || $header === '' ? null : IfMatchRequired::versionFrom($header);
     }
 
     /** Visibility comes before validation: for an invisible task every answer is 404, never 422. */

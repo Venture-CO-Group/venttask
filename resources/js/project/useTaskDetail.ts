@@ -31,6 +31,12 @@ export interface TaskDetail {
    * the person is told what changed and by whom (Figma 121:9510). Returns the changed fields' keys.
    */
   refresh: (actorName: string, keptMine?: boolean) => Promise<string[]>
+  /**
+   * Rule 7 (M6.3): a write another module makes on this task (labels, a field value) — queued
+   * after my pending edits, sent with the version they left; its answer's version becomes mine.
+   * A 409 takes the server's task (and says so); the error still reaches the caller to roll back.
+   */
+  versioned: <T>(write: (version: number) => Promise<{ result: T; version: number }>) => Promise<T>
 }
 
 export function useTaskDetail(api: ProjectApi, onChanged: (task: TaskPayload) => void, onReload: () => void): TaskDetail {
@@ -246,5 +252,31 @@ export function useTaskDetail(api: ProjectApi, onChanged: (task: TaskPayload) =>
     }
   }
 
-  return { refresh, task, subtasks, loading, missing, open, update, updateSubtask, moveTo, addSubtask, addToProject, removeFromProject, remove }
+  function versioned<T>(write: (version: number) => Promise<{ result: T; version: number }>): Promise<T> {
+    const run = queue.then(async () => {
+      const base = confirmed ?? task.value
+      if (!base) throw new Error('no task')
+      try {
+        const { result, version } = await write(base.version)
+        if (confirmed && version > confirmed.version) {
+          confirmed = { ...confirmed, version }
+          render()
+          onChanged(confirmed)
+        }
+        return result
+      } catch (error) {
+        if (error instanceof HttpError && error.status === 409 && error.body?.current && typeof error.body.current === 'object') {
+          confirmed = error.body.current as TaskPayload
+          render()
+          onChanged(confirmed)
+          toast({ variant: 'info', title: t('project.toast.conflict') })
+        }
+        throw error
+      }
+    })
+    queue = run.catch(() => undefined)
+    return run
+  }
+
+  return { refresh, task, subtasks, loading, missing, open, update, updateSubtask, moveTo, addSubtask, addToProject, removeFromProject, remove, versioned }
 }

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Tasks\Http\Controllers\BoardController;
+use App\Modules\Tasks\Http\Controllers\DashboardController;
 use App\Modules\Tasks\Http\Controllers\FollowController;
 use App\Modules\Tasks\Http\Controllers\InternalTodayController;
 use App\Modules\Tasks\Http\Controllers\MyDayController;
@@ -10,6 +11,7 @@ use App\Modules\Tasks\Http\Controllers\TaskController;
 use App\Modules\Tasks\Http\Controllers\TaskLevelController;
 use App\Modules\Tasks\Http\Controllers\TaskRefController;
 use App\Modules\Tasks\Http\Controllers\TrashController;
+use App\Modules\Tasks\Http\Controllers\WorkloadController;
 use Illuminate\Support\Facades\Route;
 
 // /api/v1/w/{slug}: workspace-scoped (every route is walked by the 404 test, TenantIsolationTest).
@@ -18,6 +20,10 @@ Route::prefix('/api/v1/w/{slug}')
     ->middleware(['web', 'auth', 'throttle:600,1,api', 'workspace.scoped'])
     ->group(function (): void {
         Route::get('/projects/{project}/tasks', BoardController::class)->name('projects.board');
+        // M6.3 N8, N9: the Workload and the Dashboard (a project via ?project=, else the workspace).
+        Route::get('/workload', [WorkloadController::class, 'index'])->name('workload.index');
+        Route::put('/capacity/{sub}', [WorkloadController::class, 'capacity'])->where('sub', '[A-Za-z0-9:._@|-]{1,255}')->name('capacity.update');
+        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
         Route::get('/trash', TrashController::class)->name('trash.index');
         // For good (rule 4: the client confirms): one task, one project, or everything the person can see.
         Route::delete('/trash', [TrashController::class, 'empty'])->name('trash.empty');

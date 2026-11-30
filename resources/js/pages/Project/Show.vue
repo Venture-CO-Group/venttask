@@ -25,7 +25,7 @@ import type { BoardLane } from '@/project/TaskBoard.vue'
 import { projectSettingsApi } from '@/project/settingsApi'
 import { displayValue, fieldsApi, hueVar, listOf, projectExtrasOf, type CustomField, type Label, type ProjectExtras } from '@/fields/api'
 import { filterByExtras, sortByField } from '@/fields/view'
-import { projectApi } from '@/project/api'
+import { projectApi, type TaskPayload } from '@/project/api'
 import { isEmojiIcon, markOpened, sidebarApi, sidebarChanged } from '@/sidebar/api'
 import { todayIn } from '@/project/dates'
 import { useProjectBoard } from '@/project/useProjectBoard'
@@ -38,13 +38,16 @@ import type { ShellProps, WorkspaceItem } from '@/shell'
 const TaskCalendar = defineAsyncComponent(() => import('@/project/TaskCalendar.vue'))
 // M6.3 N6: the status dialog carries the rich-text editor — loaded when it first opens.
 const StatusDialog = defineAsyncComponent(() => import('@/status/StatusDialog.vue'))
+// M6.3 N8, N9: the Workload and the Dashboard — their own chunks, loaded with their tab.
+const WorkloadGrid = defineAsyncComponent(() => import('@/workload/WorkloadGrid.vue'))
+const DashboardView = defineAsyncComponent(() => import('@/dashboard/DashboardView.vue'))
 
 /**
  * A project's List and Board (M1.2; Figma 113:1488, 113:2009, 113:2662, 113:3350). The data comes
  * from /api/v1; every change is optimistic (useProjectBoard). Filter / sort / group / collapsed
  * sections / board scroll are saved per person and per project.
  */
-const props = defineProps<{ workspace: WorkspaceItem; project: ProjectSummary; view: 'list' | 'board' | 'calendar'; projectAdmin?: boolean; calendarEnabled?: boolean }>()
+const props = defineProps<{ workspace: WorkspaceItem; project: ProjectSummary; view: 'list' | 'board' | 'calendar' | 'workload' | 'dashboard'; projectAdmin?: boolean; calendarEnabled?: boolean }>()
 const { t, locale: displayLocale } = useI18n()
 const { toast } = useToast()
 const undo = useUndo()
@@ -369,8 +372,12 @@ async function moveToLane(task: BoardTask, to: string, offerUndo = true): Promis
     if (write.kind === 'labels') data.labels = { ...data.labels, [task.id]: write.ids }
     else data.values = { ...data.values, [task.id]: { ...(data.values[task.id] ?? {}), [write.fieldId]: write.value } }
     try {
-      if (write.kind === 'labels') await fields.setLabels(task.id, write.ids, task.version)
-      else await fields.setValue(task.id, write.fieldId, write.value, task.version)
+      // Rule 7: the write bumps the task's version — the board keeps the new one for its next write.
+      const version = write.kind === 'labels'
+        ? (await fields.setLabels(task.id, write.ids, task.version)).meta?.version
+        : (await fields.setValue(task.id, write.fieldId, write.value, task.version)).data?.version
+      const now = board.task(task.id)
+      if (now && typeof version === 'number' && version > now.version) board.applyServer({ ...now, version } as unknown as TaskPayload)
     } catch (error) {
       ok = false
       data.labels = { ...data.labels, [task.id]: before.labels }
@@ -657,7 +664,7 @@ const freshTask = ref<string | null>(null)
 const focusTitleOf = ref<string | null>(null)
 let freshTimer: ReturnType<typeof setTimeout> | undefined
 async function newTask() {
-  const { section_id, ...extra } = newTaskTarget(props.view, groups.value, prefs.value.group, today.value)
+  const { section_id, ...extra } = newTaskTarget(props.view === 'workload' || props.view === 'dashboard' ? 'list' : props.view, groups.value, prefs.value.group, today.value)
   const id = await board.create(section_id, t('project.untitledTask'), extra)
   if (!id) return
   freshTask.value = id
@@ -714,8 +721,10 @@ async function newTask() {
         <Link :href="`/w/${workspace.slug}/p/${project.id}/board`" class="tab" :aria-current="view === 'board' ? 'page' : undefined">{{ t('project.views.board') }}</Link>
         <Link v-if="calendarEnabled !== false" :href="`/w/${workspace.slug}/p/${project.id}/calendar`" class="tab" :aria-current="view === 'calendar' ? 'page' : undefined">{{ t('project.views.calendar') }}</Link>
         <span v-else class="tab is-unavailable" aria-disabled="true" :title="t('calendar.notInPlan')">{{ t('project.views.calendar') }}</span>
+        <Link :href="`/w/${workspace.slug}/p/${project.id}/workload`" class="tab" :aria-current="view === 'workload' ? 'page' : undefined" data-testid="tab-workload">{{ t('project.views.workload') }}</Link>
+        <Link :href="`/w/${workspace.slug}/p/${project.id}/dashboard`" class="tab" :aria-current="view === 'dashboard' ? 'page' : undefined" data-testid="tab-dashboard">{{ t('project.views.dashboard') }}</Link>
       </nav>
-      <div class="tools">
+      <div v-if="view !== 'workload' && view !== 'dashboard'" class="tools">
         <VtChip :selected="!!filter.mine" @update:selected="(v) => setFilter({ mine: v })">{{ t('project.chips.mine') }}</VtChip>
         <VtChip :selected="!!filter.week" @update:selected="(v) => setFilter({ week: v })">{{ t('project.chips.week') }}</VtChip>
         <VtChip :selected="!!filter.overdue" @update:selected="(v) => setFilter({ overdue: v })">{{ t('project.chips.overdue') }}</VtChip>
@@ -778,7 +787,9 @@ async function newTask() {
       </div>
     </div>
 
-    <ListSkeleton v-if="board.loading.value" />
+    <WorkloadGrid v-if="view === 'workload'" :slug="workspace.slug" :project-id="project.id" :me="me" :locale="locale" :time-zone="timeZone ?? 'UTC'" />
+    <DashboardView v-else-if="view === 'dashboard'" :slug="workspace.slug" :project-id="project.id" :locale="locale" />
+    <ListSkeleton v-else-if="board.loading.value" />
     <TaskList
       v-else-if="view === 'list'"
       ref="listRef"

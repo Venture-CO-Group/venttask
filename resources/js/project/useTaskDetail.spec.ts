@@ -157,4 +157,31 @@ describe('useTaskDetail — someone else’s change (M1.5)', () => {
     await d.refresh('Anna')
     expect(d.missing.value).toBe(true)
   })
+
+  it('sends a label / field write with the version my edits left, and adopts the version it answers (rule 7, M6.3)', async () => {
+    const changed = vi.fn()
+    const d = setup({ updateTask: vi.fn().mockResolvedValue({ data: { ...base, title: 'New', version: 2 } }) }, changed)
+    await d.open('T')
+    void d.update({ title: 'New' })
+    const seen: number[] = []
+    await d.versioned(async (version) => {
+      seen.push(version)
+      return { result: null, version: version + 1 }
+    })
+    // Queued after the title: it went with version 2, and the panel holds 3 now.
+    expect(seen).toEqual([2])
+    expect(d.task.value?.version).toBe(3)
+    expect(changed).toHaveBeenLastCalledWith(expect.objectContaining({ version: 3 }))
+  })
+
+  it('takes the server\'s task on a 409 of such a write, says so, and lets the caller roll back', async () => {
+    const d = setup({})
+    await d.open('T')
+    const conflict = new HttpError(409, 'version_conflict', { current: { ...base, title: 'Theirs', version: 5 } })
+    await expect(d.versioned(async () => Promise.reject(conflict))).rejects.toBe(conflict)
+    expect(d.task.value?.title).toBe('Theirs')
+    expect(useToast().toasts[0]).toMatchObject({ variant: 'info' })
+    // The queue goes on.
+    await d.versioned(async (version) => ({ result: version, version }))
+  })
 })

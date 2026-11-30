@@ -13,7 +13,9 @@
     "import": "Import",
     "settings": "Einstellungen",
     "workspaceCount": "{count, plural, one {# Arbeitsbereich} other {# Arbeitsbereiche}}",
-    "openTasks": "{count, plural, one {# offene Aufgabe} other {# offene Aufgaben}}"
+    "openTasks": "{count, plural, one {# offene Aufgabe} other {# offene Aufgaben}}",
+    "workload": "Auslastung",
+    "dashboard": "Dashboard"
   },
   "myDay": {
     "summary": "{done} von {total} Aufgaben heute erledigt",
@@ -213,7 +215,9 @@
       "label": "Ansichten",
       "list": "Liste",
       "board": "Board",
-      "calendar": "Kalender"
+      "calendar": "Kalender",
+      "workload": "Auslastung",
+      "dashboard": "Dashboard"
     },
     "chips": {
       "mine": "Nur meine",
@@ -2103,5 +2107,124 @@
     "reset": "Zurück zum Projektstandard",
     "setDefault": "Als Projektstandard festlegen",
     "defaultSaved": "Projektstandard gespeichert"
+  },
+  "workload": {
+    "title": "Auslastung",
+    "subtitle": "Wer wie viel zu tun hat, Woche für Woche.",
+    "loadFailed": "Die Auslastung konnte nicht geladen werden.",
+    "guestName": "{name} · Gast",
+    "cell": {
+      "hours": "{load} Std. / {capacity} Std.",
+      "count": "{count, plural, one {# Aufgabe} other {# Aufgaben}}",
+      "aria": "{name}, {week}: {value}, {state}",
+      "ariaAway": "{name}, {week}: abwesend"
+    },
+    "level": {
+      "ok": "innerhalb der Kapazität",
+      "warn": "nahe der Kapazität",
+      "over": "über der Kapazität"
+    },
+    "away": "Abwesend",
+    "partlyAway": "In dieser Woche teilweise abwesend",
+    "caption": "Auslastung pro Person und Woche. Wähle eine Zelle, um ihre Aufgaben zu sehen.",
+    "person": "Person",
+    "mode": {
+      "hours": "Stunden (Schätzung)",
+      "count": "Anzahl Aufgaben"
+    },
+    "capacityNote": "Kapazität: {hours} Std. / Woche · Abwesenheit abgezogen",
+    "empty": {
+      "title": "Noch niemand zu zeigen",
+      "body": "Personen erscheinen hier, sobald sie in diesen Wochen Aufgaben mit Fälligkeit haben."
+    },
+    "tooltip": {
+      "head": "{name} · {week} · {load} von {capacity} Std.",
+      "headCount": "{name} · {week} · {count, plural, one {# Aufgabe} other {# Aufgaben}}",
+      "none": "Keine Aufgaben in dieser Woche.",
+      "task": "{title} · {hours} Std.",
+      "more": "+ {count} weitere · {hours} Std."
+    },
+    "side": {
+      "title": "{name} · {week}",
+      "close": "Liste schließen",
+      "hint": "Ziehe eine Aufgabe auf eine andere Woche oder Person oder nutze ihr Menü.",
+      "range": "{start} – {due}",
+      "estimate": "{hours} Std. geschätzt",
+      "move": "„{title}“ verschieben",
+      "earlier": "Eine Woche früher",
+      "later": "Eine Woche später",
+      "handTo": "Übergeben an {name}"
+    },
+    "moved": {
+      "week": "„{title}“ in eine andere Woche verschoben",
+      "person": "„{title}“ an {name} übergeben",
+      "both": "„{title}“ verschoben und an {name} übergeben"
+    },
+    "capacity": {
+      "title": "Kapazität von {name}",
+      "label": "Stunden pro Woche",
+      "hint": "Abwesenheitstage werden automatisch abgezogen.",
+      "invalid": "Gib eine ganze Stundenzahl zwischen 0 und 168 ein.",
+      "saved": "Kapazität von {name}: {hours} Std. / Woche"
+    },
+    "allProjects": "Alle Projekte",
+    "projectFilter": "Projekt"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "subtitle": "Fortschritt der Projekte, die du sehen kannst.",
+    "loadFailed": "Das Dashboard konnte nicht geladen werden.",
+    "empty": {
+      "title": "Noch keine Aufgaben",
+      "body": "Die Karten füllen sich, sobald das Projekt Aufgaben hat."
+    },
+    "kpi": {
+      "open": "Offene Aufgaben",
+      "openChange": "{change} gegenüber letzter Woche",
+      "doneThisWeek": "Diese Woche erledigt",
+      "doneChange": "{change} gegenüber letzter Woche",
+      "overdue": "Überfällig",
+      "overdueHigh": "{count, plural, =0 {keine mit hoher Priorität} one {# mit hoher Priorität} other {# mit hoher Priorität}}",
+      "time": "Erfasste Zeit",
+      "timeNone": "–",
+      "timeNotYet": "Zeiterfassung ist noch nicht aktiv",
+      "noEstimate": "noch keine Schätzungen",
+      "ofEstimate": "von {hours} Std. geschätzt"
+    },
+    "hours": "{hours} Std.",
+    "unassigned": "Nicht zugewiesen",
+    "unknownPerson": "Jemand",
+    "others": "Alle anderen",
+    "openDone": "{open} offen · {done} erledigt",
+    "loggedOf": "{logged} von {estimate} Std.",
+    "burnup": {
+      "title": "Burn-up · Umfang und erledigt",
+      "summary": "Letzte {days} Tage: {scope} Aufgaben im Umfang, {done} erledigt.",
+      "day": "Tag",
+      "scope": "Umfang",
+      "done": "Erledigt",
+      "scopeLegend": "Umfang (Aufgaben): {count}",
+      "doneLegend": "Erledigt: {count}"
+    },
+    "viewAsTable": "Als Tabelle",
+    "viewAsChart": "Als Diagramm",
+    "openByAssignee": "Offen nach Zuständigen",
+    "nothingOpen": "Nichts offen.",
+    "milestones": "Meilensteine",
+    "noMilestones": "Keine Meilensteine in diesem Projekt.",
+    "milestoneDone": ", erledigt",
+    "milestone": {
+      "at_risk": "Gefährdet",
+      "overdue": "Überfällig"
+    },
+    "noDate": "Kein Datum",
+    "byProject": "Nach Projekt",
+    "bySection": "Nach Abschnitt",
+    "noSection": "Kein Abschnitt",
+    "nothingYet": "Noch nichts.",
+    "overdueByAssignee": "Überfällig nach Zuständigen",
+    "nothingOverdue": "Nichts überfällig.",
+    "estimateVsLogged": "Geschätzt und erfasst",
+    "timeEmpty": "Erscheint hier, sobald auf Aufgaben Zeit erfasst wird."
   }
 }

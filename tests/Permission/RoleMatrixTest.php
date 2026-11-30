@@ -43,6 +43,13 @@ $implemented = [
     'folders.move_project' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 404],
     // M6.1 N3: favourites are personal — anyone who sees the project.
     'favorites.manage' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 404],
+    // M6.3 N8: capacity — owners and admins set anyone's, a member their own, a guest nobody's.
+    'capacity.own' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 403],
+    // A guest does not see the members: anyone else's capacity does not exist for them (404).
+    'capacity.others' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 404],
+    // M6.3 N8, N9: everyone reads the Workload and the Dashboard (of what they can see).
+    'workload.read' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => true],
+    'dashboard.read' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => true],
 ];
 /** Acceptance criteria of later packages: each becomes a real cell with its feature. */
 $pending = [
@@ -103,6 +110,10 @@ function workspaceAction(object $test, string $action, string $role): bool|int
             return $test->patchJson(Api::url($t['ws'], "projects/{$test->open['id']}"), ['folder_id' => $folder], Api::ifMatch((int) $test->open['version']));
         })(),
         'favorites.manage' => $test->putJson(Api::url($t['ws'], "favorites/{$test->open['id']}")),
+        'capacity.own' => $test->putJson(Api::url($t['ws'], "capacity/{$t[$role]}"), ['hours_per_week' => 32]),
+        'capacity.others' => $test->putJson(Api::url($t['ws'], "capacity/{$t['member2']}"), ['hours_per_week' => 32]),
+        'workload.read' => $test->getJson(Api::url($t['ws'], 'workload')),
+        'dashboard.read' => $test->getJson(Api::url($t['ws'], 'dashboard')),
     };
     if ($response->status() === 299) {
         return false; // answered, but without what only admins see
@@ -163,6 +174,10 @@ $projectMatrix = [
     // M6.3 N2: the card appearance everyone starts from is the project admin's (a person overrides it for themselves).
     'card.defaults' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
     'card.own' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    // M6.3 N8: dragging in the Workload reschedules and hands over — the task PATCH, editors and up.
+    'workload.drag' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'workload.project' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    'dashboard.project' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
 ];
 
 foreach ($projectRoles as $projectRole) {
@@ -205,6 +220,9 @@ foreach ($projectRoles as $projectRole) {
                 'card.defaults' => $this->patchJson(Api::url($ws, "projects/{$project['id']}"), ['card_defaults' => ['files' => false]], Api::ifMatch(1)),
                 'card.own' => $this->putJson(Api::url($ws, "projects/{$project['id']}/view-preferences"), ['card' => ['files' => false], 'lanes' => ['by' => 'assignee']]),
                 'file.attach' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/files"), ['name' => 'a.txt', 'mime' => 'text/plain', 'bytes' => 3], Api::key()),
+                'workload.drag' => $this->patchJson(Api::url($ws, "tasks/{$other['id']}"), ['due_on' => now()->addWeek()->toDateString(), 'assignee_sub' => $t['member']], Api::ifMatch(1)),
+                'workload.project' => $this->getJson(Api::url($ws, "workload?project={$project['id']}")),
+                'dashboard.project' => $this->getJson(Api::url($ws, "dashboard?project={$project['id']}")),
             };
 
             // Visible either way: a refusal is 403, never 404.

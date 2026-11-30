@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Platform\Application\Actions\DrainOutbox;
 use App\Modules\Platform\Domain\FractionalIndex;
 use App\Modules\Search\Domain\Contracts\SearchIndex;
+use App\Modules\Tasks\Application\Queries\Dashboard;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -105,4 +106,30 @@ it('lists the Inbox in p95 ≤ 300 ms', function () {
     $this->getJson('/api/v1/me/inbox')->assertOk();
 
     expect(p95Of(fn () => $this->getJson('/api/v1/me/inbox')->assertOk()))->toBeLessThanOrEqual(300.0);
+})->group('performance');
+
+it('draws the Workload of 500 tasks in p95 ≤ 400 ms', function () {
+    seedMyTasks($this->ws, $this->t['member'], $this->project['id'], 500);
+    $url = Api::url($this->ws, 'workload?weeks=12');
+    expect(collect($this->getJson($url)->assertOk()->json('data.tasks'))->count())->toBeGreaterThan(100);
+
+    expect(p95Of(fn () => $this->getJson($url)->assertOk()))->toBeLessThanOrEqual(400.0);
+    expect(p95Of(fn () => $this->getJson($url.'&project='.$this->project['id'])->assertOk()))->toBeLessThanOrEqual(400.0);
+})->group('performance');
+
+it('computes the Dashboard of 500 tasks in p95 ≤ 400 ms, uncached', function () {
+    seedMyTasks($this->ws, $this->t['member'], $this->project['id'], 500);
+    $dashboard = app(Dashboard::class);
+    $url = Api::url($this->ws, 'dashboard?project='.$this->project['id']);
+    expect($this->getJson($url)->assertOk()->json('data.kpi.total'))->toBeGreaterThanOrEqual(500);
+
+    // A new generation each time: every call computes, none is served from the cache.
+    expect(p95Of(function () use ($dashboard, $url) {
+        $dashboard->invalidate($this->ws['id']);
+        $this->getJson($url)->assertOk();
+    }))->toBeLessThanOrEqual(400.0);
+    expect(p95Of(function () use ($dashboard) {
+        $dashboard->invalidate($this->ws['id']);
+        $this->getJson(Api::url($this->ws, 'dashboard'))->assertOk();
+    }))->toBeLessThanOrEqual(400.0);
 })->group('performance');

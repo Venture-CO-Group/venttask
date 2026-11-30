@@ -13,7 +13,9 @@
     "import": "Importar",
     "settings": "Ajustes",
     "workspaceCount": "{count, plural, one {# espacio de trabajo} other {# espacios de trabajo}}",
-    "openTasks": "{count, plural, one {# tarea abierta} other {# tareas abiertas}}"
+    "openTasks": "{count, plural, one {# tarea abierta} other {# tareas abiertas}}",
+    "workload": "Carga de trabajo",
+    "dashboard": "Panel"
   },
   "myDay": {
     "summary": "{done} de {total} tareas hechas hoy",
@@ -213,7 +215,9 @@
       "label": "Vistas",
       "list": "Lista",
       "board": "Tablero",
-      "calendar": "Calendario"
+      "calendar": "Calendario",
+      "workload": "Carga",
+      "dashboard": "Panel"
     },
     "chips": {
       "mine": "Solo mías",
@@ -2103,5 +2107,124 @@
     "reset": "Volver al predeterminado del proyecto",
     "setDefault": "Usar como predeterminado del proyecto",
     "defaultSaved": "Predeterminado del proyecto guardado"
+  },
+  "workload": {
+    "title": "Carga de trabajo",
+    "subtitle": "Cuánto tiene cada persona, semana a semana.",
+    "loadFailed": "No se pudo cargar la carga de trabajo.",
+    "guestName": "{name} · invitado",
+    "cell": {
+      "hours": "{load} h / {capacity} h",
+      "count": "{count, plural, one {# tarea} other {# tareas}}",
+      "aria": "{name}, {week}: {value}, {state}",
+      "ariaAway": "{name}, {week}: fuera de la oficina"
+    },
+    "level": {
+      "ok": "dentro de la capacidad",
+      "warn": "cerca de la capacidad",
+      "over": "por encima de la capacidad"
+    },
+    "away": "Fuera de la oficina",
+    "partlyAway": "Fuera de la oficina parte de la semana",
+    "caption": "Carga por persona y semana. Selecciona una celda para ver sus tareas.",
+    "person": "Persona",
+    "mode": {
+      "hours": "Horas (estimación)",
+      "count": "Número de tareas"
+    },
+    "capacityNote": "Capacidad: {hours} h / semana · ausencias descontadas",
+    "empty": {
+      "title": "Aún no hay nadie que mostrar",
+      "body": "Las personas aparecen aquí cuando tienen tareas con fecha en estas semanas."
+    },
+    "tooltip": {
+      "head": "{name} · {week} · {load} h de {capacity} h",
+      "headCount": "{name} · {week} · {count, plural, one {# tarea} other {# tareas}}",
+      "none": "Sin tareas esta semana.",
+      "task": "{title} · {hours} h",
+      "more": "+ {count} más · {hours} h"
+    },
+    "side": {
+      "title": "{name} · {week}",
+      "close": "Cerrar la lista",
+      "hint": "Arrastra una tarea a otra semana o persona, o usa su menú.",
+      "range": "{start} – {due}",
+      "estimate": "{hours} h estimadas",
+      "move": "Mover «{title}»",
+      "earlier": "Una semana antes",
+      "later": "Una semana después",
+      "handTo": "Pasar a {name}"
+    },
+    "moved": {
+      "week": "«{title}» movida a otra semana",
+      "person": "«{title}» pasada a {name}",
+      "both": "«{title}» movida y pasada a {name}"
+    },
+    "capacity": {
+      "title": "Capacidad de {name}",
+      "label": "Horas por semana",
+      "hint": "Los días de ausencia se descuentan automáticamente.",
+      "invalid": "Introduce un número entero de horas entre 0 y 168.",
+      "saved": "Capacidad de {name}: {hours} h / semana"
+    },
+    "allProjects": "Todos los proyectos",
+    "projectFilter": "Proyecto"
+  },
+  "dashboard": {
+    "title": "Panel",
+    "subtitle": "Avance de los proyectos que puedes ver.",
+    "loadFailed": "No se pudo cargar el panel.",
+    "empty": {
+      "title": "Aún no hay tareas",
+      "body": "Las tarjetas se llenan en cuanto el proyecto tiene tareas."
+    },
+    "kpi": {
+      "open": "Tareas abiertas",
+      "openChange": "{change} respecto a la semana pasada",
+      "doneThisWeek": "Completadas esta semana",
+      "doneChange": "{change} respecto a la semana pasada",
+      "overdue": "Vencidas",
+      "overdueHigh": "{count, plural, =0 {ninguna de prioridad alta} one {# de prioridad alta} other {# de prioridad alta}}",
+      "time": "Tiempo registrado",
+      "timeNone": "–",
+      "timeNotYet": "El registro de tiempo aún no está activo",
+      "noEstimate": "aún sin estimaciones",
+      "ofEstimate": "de {hours} h estimadas"
+    },
+    "hours": "{hours} h",
+    "unassigned": "Sin asignar",
+    "unknownPerson": "Alguien",
+    "others": "Todos los demás",
+    "openDone": "{open} abiertas · {done} completadas",
+    "loggedOf": "{logged} h de {estimate} h",
+    "burnup": {
+      "title": "Burn-up · alcance y completadas",
+      "summary": "Últimos {days} días: {scope} tareas en el alcance, {done} completadas.",
+      "day": "Día",
+      "scope": "Alcance",
+      "done": "Completadas",
+      "scopeLegend": "Alcance (tareas): {count}",
+      "doneLegend": "Completadas: {count}"
+    },
+    "viewAsTable": "Ver como tabla",
+    "viewAsChart": "Ver como gráfico",
+    "openByAssignee": "Abiertas por responsable",
+    "nothingOpen": "Nada abierto.",
+    "milestones": "Hitos",
+    "noMilestones": "No hay hitos en este proyecto.",
+    "milestoneDone": ", completado",
+    "milestone": {
+      "at_risk": "En riesgo",
+      "overdue": "Vencido"
+    },
+    "noDate": "Sin fecha",
+    "byProject": "Por proyecto",
+    "bySection": "Por sección",
+    "noSection": "Sin sección",
+    "nothingYet": "Nada todavía.",
+    "overdueByAssignee": "Vencidas por responsable",
+    "nothingOverdue": "Nada vencido.",
+    "estimateVsLogged": "Estimado y registrado",
+    "timeEmpty": "Aparece aquí en cuanto se registre tiempo en las tareas."
   }
 }

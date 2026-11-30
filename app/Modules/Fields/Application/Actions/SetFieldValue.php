@@ -17,6 +17,7 @@ use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Tasks\Application\Queries\TaskAccess;
 use App\Modules\Tasks\Application\Queries\TaskIds;
+use App\Modules\Tasks\Domain\Contracts\TaskVersions;
 use App\Modules\Tenancy\Application\Queries\MembershipRole;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use DateTimeImmutable;
@@ -41,10 +42,16 @@ final class SetFieldValue
         private readonly ActivityLog $activities,
         private readonly AuditLog $audit,
         private readonly Outbox $outbox,
+        private readonly TaskVersions $versions,
     ) {}
 
-    /** @return mixed the stored value, as the API shows it */
-    public function handle(WorkspaceContext $context, string $taskId, string $fieldId, mixed $value): mixed
+    /**
+     * Rule 7 (M6.3): with If-Match a stale version is 409 with the task as it is now; the write
+     * bumps the task's version.
+     *
+     * @return array{value: mixed, version: int} the stored value, as the API shows it, and the task's new version
+     */
+    public function handle(WorkspaceContext $context, string $taskId, string $fieldId, mixed $value, ?int $ifMatch = null): array
     {
         $role = $this->tasks->roleForId($context, $taskId);
         $field = $this->db->table('custom_fields')->where('id', $fieldId)->whereNull('deleted_at')->first();
@@ -63,7 +70,8 @@ final class SetFieldValue
         $type = FieldType::from((string) $field->type);
         [$rows, $shown, $said] = $this->normalise($context, $type, $fieldId, $value);
 
-        return $this->db->transaction(function () use ($context, $taskId, $fieldId, $field, $rows, $shown, $said): mixed {
+        return $this->db->transaction(function () use ($context, $taskId, $fieldId, $field, $rows, $shown, $said, $ifMatch): array {
+            $this->versions->lock($context, $taskId, $ifMatch);
             $this->db->table('task_field_values')->where('task_id', $taskId)->where('field_id', $fieldId)->delete();
             foreach ($rows as $row) {
                 $this->db->table('task_field_values')->insert([
@@ -76,7 +84,7 @@ final class SetFieldValue
             $this->audit->record('task.field_set', $context->workspaceId, 'task', $taskId, null, ['field_id' => $fieldId], $context->sub);
             $this->outbox->record(new TaskFieldsChanged('field', (string) $context->workspaceId, $taskId, $context->sub));
 
-            return $shown;
+            return ['value' => $shown, 'version' => $this->versions->bump($taskId)];
         });
     }
 

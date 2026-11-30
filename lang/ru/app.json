@@ -13,7 +13,9 @@
     "import": "Импорт",
     "settings": "Настройки",
     "workspaceCount": "{count, plural, one {# пространство} few {# пространства} many {# пространств} other {# пространства}}",
-    "openTasks": "{count, plural, one {# открытая задача} few {# открытые задачи} many {# открытых задач} other {# открытой задачи}}"
+    "openTasks": "{count, plural, one {# открытая задача} few {# открытые задачи} many {# открытых задач} other {# открытой задачи}}",
+    "workload": "Загрузка",
+    "dashboard": "Дашборд"
   },
   "myDay": {
     "summary": "Сегодня выполнено {done} из {total} задач",
@@ -213,7 +215,9 @@
       "label": "Представления",
       "list": "Список",
       "board": "Доска",
-      "calendar": "Календарь"
+      "calendar": "Календарь",
+      "workload": "Загрузка",
+      "dashboard": "Дашборд"
     },
     "chips": {
       "mine": "Только мои",
@@ -2103,5 +2107,124 @@
     "reset": "Вернуть настройку проекта",
     "setDefault": "Сделать настройкой проекта",
     "defaultSaved": "Настройка проекта сохранена"
+  },
+  "workload": {
+    "title": "Загрузка",
+    "subtitle": "Сколько работы у каждого, неделя за неделей.",
+    "loadFailed": "Не удалось загрузить загрузку.",
+    "guestName": "{name} · гость",
+    "cell": {
+      "hours": "{load} ч / {capacity} ч",
+      "count": "{count, plural, one {# задача} few {# задачи} many {# задач} other {# задачи}}",
+      "aria": "{name}, {week}: {value}, {state}",
+      "ariaAway": "{name}, {week}: не в офисе"
+    },
+    "level": {
+      "ok": "в пределах нормы",
+      "warn": "почти на пределе",
+      "over": "сверх нормы"
+    },
+    "away": "Не в офисе",
+    "partlyAway": "Часть недели не в офисе",
+    "caption": "Загрузка по людям и неделям. Выберите ячейку, чтобы увидеть её задачи.",
+    "person": "Человек",
+    "mode": {
+      "hours": "Часы (оценка)",
+      "count": "Число задач"
+    },
+    "capacityNote": "Норма: {hours} ч / неделя · отсутствие вычтено",
+    "empty": {
+      "title": "Пока некого показать",
+      "body": "Люди появятся здесь, когда у них будут задачи со сроком на эти недели."
+    },
+    "tooltip": {
+      "head": "{name} · {week} · {load} ч из {capacity} ч",
+      "headCount": "{name} · {week} · {count, plural, one {# задача} few {# задачи} many {# задач} other {# задачи}}",
+      "none": "На этой неделе задач нет.",
+      "task": "{title} · {hours} ч",
+      "more": "+ ещё {count} · {hours} ч"
+    },
+    "side": {
+      "title": "{name} · {week}",
+      "close": "Закрыть список",
+      "hint": "Перетащите задачу на другую неделю или человека или используйте её меню.",
+      "range": "{start} – {due}",
+      "estimate": "оценка: {hours} ч",
+      "move": "Переместить «{title}»",
+      "earlier": "На неделю раньше",
+      "later": "На неделю позже",
+      "handTo": "Передать: {name}"
+    },
+    "moved": {
+      "week": "«{title}» перенесена на другую неделю",
+      "person": "«{title}» передана: {name}",
+      "both": "«{title}» перенесена и передана: {name}"
+    },
+    "capacity": {
+      "title": "Норма: {name}",
+      "label": "Часов в неделю",
+      "hint": "Дни отсутствия вычитаются автоматически.",
+      "invalid": "Введите целое число часов от 0 до 168.",
+      "saved": "Норма {name}: {hours} ч в неделю"
+    },
+    "allProjects": "Все проекты",
+    "projectFilter": "Проект"
+  },
+  "dashboard": {
+    "title": "Дашборд",
+    "subtitle": "Ход проектов, которые вы видите.",
+    "loadFailed": "Не удалось загрузить дашборд.",
+    "empty": {
+      "title": "Задач пока нет",
+      "body": "Карточки заполнятся, как только в проекте появятся задачи."
+    },
+    "kpi": {
+      "open": "Открытые задачи",
+      "openChange": "{change} к прошлой неделе",
+      "doneThisWeek": "Выполнено за неделю",
+      "doneChange": "{change} к прошлой неделе",
+      "overdue": "Просрочено",
+      "overdueHigh": "{count, plural, =0 {нет с высоким приоритетом} one {# с высоким приоритетом} few {# с высоким приоритетом} many {# с высоким приоритетом} other {# с высоким приоритетом}}",
+      "time": "Учтённое время",
+      "timeNone": "–",
+      "timeNotYet": "Учёт времени ещё не включён",
+      "noEstimate": "оценок пока нет",
+      "ofEstimate": "из {hours} ч по оценке"
+    },
+    "hours": "{hours} ч",
+    "unassigned": "Без исполнителя",
+    "unknownPerson": "Кто-то",
+    "others": "Все остальные",
+    "openDone": "открыто: {open} · выполнено: {done}",
+    "loggedOf": "{logged} ч из {estimate} ч",
+    "burnup": {
+      "title": "Burn-up · объём и выполнено",
+      "summary": "Последние дни ({days}): задач в объёме — {scope}, выполнено — {done}.",
+      "day": "День",
+      "scope": "Объём",
+      "done": "Выполнено",
+      "scopeLegend": "Объём (задачи): {count}",
+      "doneLegend": "Выполнено: {count}"
+    },
+    "viewAsTable": "Таблицей",
+    "viewAsChart": "Графиком",
+    "openByAssignee": "Открытые по исполнителям",
+    "nothingOpen": "Открытых нет.",
+    "milestones": "Вехи",
+    "noMilestones": "В этом проекте нет вех.",
+    "milestoneDone": ", выполнено",
+    "milestone": {
+      "at_risk": "Под угрозой",
+      "overdue": "Просрочено"
+    },
+    "noDate": "Без даты",
+    "byProject": "По проектам",
+    "bySection": "По разделам",
+    "noSection": "Без раздела",
+    "nothingYet": "Пока ничего.",
+    "overdueByAssignee": "Просроченные по исполнителям",
+    "nothingOverdue": "Просроченных нет.",
+    "estimateVsLogged": "Оценка и учтённое время",
+    "timeEmpty": "Появится здесь, когда по задачам начнут учитывать время."
   }
 }

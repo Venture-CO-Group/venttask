@@ -69,9 +69,17 @@ describe('a swimlane drag — label and field writes with If-Match', function ()
         $this->field = collect($this->getJson(Api::url($this->ws, "projects/{$this->project['id']}/extras"))->json('data.fields'))->firstWhere('id', $id);
     });
 
-    it('sets the label and the field when the version matches', function () {
-        $this->putJson(Api::url($this->ws, "tasks/{$this->task['id']}/labels"), ['label_ids' => [$this->label['id']]], Api::ifMatch($this->task['version']))->assertOk();
-        $this->putJson(Api::url($this->ws, "tasks/{$this->task['id']}/fields/{$this->field['id']}"), ['value' => $this->field['options'][0]['id']], Api::ifMatch($this->task['version']))->assertOk();
+    it('sets the label and the field when the version matches; each write bumps the task\'s version (rule 7)', function () {
+        $v = $this->task['version'];
+        $this->putJson(Api::url($this->ws, "tasks/{$this->task['id']}/labels"), ['label_ids' => [$this->label['id']]], Api::ifMatch($v))
+            ->assertOk()->assertJsonPath('data.0.id', $this->label['id'])->assertJsonPath('meta.version', $v + 1)->assertHeader('ETag', '"'.($v + 1).'"');
+        // The same set again changes nothing: the version stays.
+        $this->putJson(Api::url($this->ws, "tasks/{$this->task['id']}/labels"), ['label_ids' => [$this->label['id']]], Api::ifMatch($v + 1))->assertOk()->assertJsonPath('meta.version', $v + 1);
+        $this->putJson(Api::url($this->ws, "tasks/{$this->task['id']}/fields/{$this->field['id']}"), ['value' => $this->field['options'][0]['id']], Api::ifMatch($v + 1))
+            ->assertOk()->assertJsonPath('data.value', $this->field['options'][0]['id'])->assertJsonPath('data.version', $v + 2);
+        // The old version is stale now — for the task PATCH too.
+        $this->patchJson(Api::url($this->ws, "tasks/{$this->task['id']}"), ['title' => 'Late'], Api::ifMatch($v + 1))->assertStatus(409);
+        $this->getJson(Api::url($this->ws, "tasks/{$this->task['id']}"))->assertJsonPath('data.version', $v + 2);
     });
 
     it('answers 409 with the current task when someone changed it meanwhile', function () {
@@ -79,7 +87,9 @@ describe('a swimlane drag — label and field writes with If-Match', function ()
         $this->putJson(Api::url($this->ws, "tasks/{$this->task['id']}/labels"), ['label_ids' => [$this->label['id']]], Api::ifMatch($this->task['version']))
             ->assertStatus(409)->assertJsonPath('current.title', 'Renamed');
         $this->putJson(Api::url($this->ws, "tasks/{$this->task['id']}/fields/{$this->field['id']}"), ['value' => $this->field['options'][1]['id']], Api::ifMatch($this->task['version']))->assertStatus(409);
-        // Without the header the write stays as it was (M3.4 clients).
-        $this->putJson(Api::url($this->ws, "tasks/{$this->task['id']}/labels"), ['label_ids' => []])->assertOk();
+        // Without the header the write stays as it was for /v1 callers (M3.4 contract) — the version still goes up.
+        $this->putJson(Api::url($this->ws, "tasks/{$this->task['id']}/labels"), ['label_ids' => [$this->label['id']]])->assertOk()->assertJsonPath('meta.version', $this->task['version'] + 2);
+        // A malformed If-Match is refused, never ignored.
+        $this->putJson(Api::url($this->ws, "tasks/{$this->task['id']}/labels"), ['label_ids' => []], ['If-Match' => 'nope'])->assertStatus(428);
     });
 });

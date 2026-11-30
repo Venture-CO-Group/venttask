@@ -29,6 +29,9 @@ const modules = import.meta.glob<{ default: Component }>('./**/*.vue', { eager: 
 const fixtures: Record<string, Record<string, unknown>> = {
   MyDay: { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
   'Workspace/Create': {},
+  // M6.3 N8, N9: the workspace-level Workload and Dashboard (their data loads after mount).
+  'Workspace/Workload': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
+  'Workspace/Dashboard': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
   Inbox: { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
   'Settings/Personal': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' }, tab: 'shortcuts' },
   'Settings/Members': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },

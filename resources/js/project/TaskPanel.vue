@@ -488,7 +488,7 @@ function addSubtask() {
           :on-dependencies-saved="onDependenciesSaved"
           @repeat="(rule) => detail.update({ recurrence: rule })"
         />
-        <TaskExtras ref="extras" :slug="slug" :task-id="task.id" :can-edit="canEdit" :members="members" :locale="locale" @changed="timeline?.reload()" :on-saved="onExtrasSaved" />
+        <TaskExtras ref="extras" :slug="slug" :task-id="task.id" :can-edit="canEdit" :members="members" :locale="locale" :versioned="detail.versioned" @changed="timeline?.reload()" :on-saved="onExtrasSaved" />
 
         <dt><VtIcon name="folder" :size="14" /><span class="fields__label">{{ t('project.panel.projects') }}</span></dt>
         <dd class="projects">

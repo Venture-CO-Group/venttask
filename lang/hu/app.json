@@ -13,7 +13,9 @@
     "import": "Importálás",
     "settings": "Beállítások",
     "workspaceCount": "{count, plural, one {# munkaterület} other {# munkaterület}}",
-    "openTasks": "{count, plural, one {# nyitott feladat} other {# nyitott feladat}}"
+    "openTasks": "{count, plural, one {# nyitott feladat} other {# nyitott feladat}}",
+    "workload": "Terhelés",
+    "dashboard": "Dashboard"
   },
   "myDay": {
     "summary": "Ma {total} feladatból {done} kész",
@@ -213,7 +215,9 @@
       "label": "Nézetek",
       "list": "Lista",
       "board": "Board",
-      "calendar": "Naptár"
+      "calendar": "Naptár",
+      "workload": "Terhelés",
+      "dashboard": "Dashboard"
     },
     "chips": {
       "mine": "Csak az enyém",
@@ -2103,5 +2107,124 @@
     "reset": "Vissza a projekt alapértelmezéséhez",
     "setDefault": "Legyen ez a projekt alapértelmezése",
     "defaultSaved": "A projekt alapértelmezése mentve"
+  },
+  "workload": {
+    "title": "Terhelés",
+    "subtitle": "Kinek mennyi munkája van, hétről hétre.",
+    "loadFailed": "Nem sikerült betölteni a terhelést.",
+    "guestName": "{name} · vendég",
+    "cell": {
+      "hours": "{load} ó / {capacity} ó",
+      "count": "{count, plural, one {# task} other {# task}}",
+      "aria": "{name}, {week}: {value}, {state}",
+      "ariaAway": "{name}, {week}: szabadságon"
+    },
+    "level": {
+      "ok": "a kapacitáson belül",
+      "warn": "közel a kapacitáshoz",
+      "over": "túl a kapacitáson"
+    },
+    "away": "Szabadságon",
+    "partlyAway": "A hét egy részében szabadságon",
+    "caption": "Terhelés emberenként és hetenként. Egy cellát kiválasztva látod a taskjait.",
+    "person": "Személy",
+    "mode": {
+      "hours": "Órák (becslés)",
+      "count": "Taskszám"
+    },
+    "capacityNote": "Kapacitás: {hours} ó / hét · a szabadság levonva",
+    "empty": {
+      "title": "Még nincs kit mutatni",
+      "body": "Az emberek akkor jelennek meg, ha ezekre a hetekre határidős taskjuk van."
+    },
+    "tooltip": {
+      "head": "{name} · {week} · {load} ó a {capacity} órából",
+      "headCount": "{name} · {week} · {count, plural, one {# task} other {# task}}",
+      "none": "Ezen a héten nincs task.",
+      "task": "{title} · {hours} ó",
+      "more": "+ még {count} · {hours} ó"
+    },
+    "side": {
+      "title": "{name} · {week}",
+      "close": "A lista bezárása",
+      "hint": "Húzz egy taskot másik hétre vagy személyre, vagy használd a menüjét.",
+      "range": "{start} – {due}",
+      "estimate": "becslés: {hours} ó",
+      "move": "„{title}” áthelyezése",
+      "earlier": "Egy héttel korábbra",
+      "later": "Egy héttel későbbre",
+      "handTo": "Átadás neki: {name}"
+    },
+    "moved": {
+      "week": "„{title}” másik hétre került",
+      "person": "„{title}” átadva neki: {name}",
+      "both": "„{title}” áthelyezve és átadva neki: {name}"
+    },
+    "capacity": {
+      "title": "{name} kapacitása",
+      "label": "Óra hetente",
+      "hint": "A szabadságnapokat automatikusan levonjuk.",
+      "invalid": "Adj meg egy egész óraszámot 0 és 168 között.",
+      "saved": "{name} kapacitása: heti {hours} ó"
+    },
+    "allProjects": "Minden projekt",
+    "projectFilter": "Projekt"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "subtitle": "Az általad látott projektek haladása.",
+    "loadFailed": "Nem sikerült betölteni a dashboardot.",
+    "empty": {
+      "title": "Még nincs task",
+      "body": "A kártyák megtelnek, amint a projektben vannak taskok."
+    },
+    "kpi": {
+      "open": "Nyitott taskok",
+      "openChange": "{change} a múlt héthez képest",
+      "doneThisWeek": "Kész ezen a héten",
+      "doneChange": "{change} a múlt héthez képest",
+      "overdue": "Lejárt",
+      "overdueHigh": "{count, plural, =0 {egy sem magas prioritású} one {# magas prioritású} other {# magas prioritású}}",
+      "time": "Rögzített idő",
+      "timeNone": "–",
+      "timeNotYet": "Az időmérés még nincs bekapcsolva",
+      "noEstimate": "még nincs becslés",
+      "ofEstimate": "a becsült {hours} órából"
+    },
+    "hours": "{hours} ó",
+    "unassigned": "Nincs felelős",
+    "unknownPerson": "Valaki",
+    "others": "Mindenki más",
+    "openDone": "{open} nyitott · {done} kész",
+    "loggedOf": "{logged} ó a {estimate} órából",
+    "burnup": {
+      "title": "Burn-up · terjedelem és kész",
+      "summary": "Az elmúlt {days} nap: {scope} task a terjedelemben, {done} kész.",
+      "day": "Nap",
+      "scope": "Terjedelem",
+      "done": "Kész",
+      "scopeLegend": "Terjedelem (task): {count}",
+      "doneLegend": "Kész: {count}"
+    },
+    "viewAsTable": "Táblázatként",
+    "viewAsChart": "Grafikonként",
+    "openByAssignee": "Nyitott felelősönként",
+    "nothingOpen": "Nincs nyitott task.",
+    "milestones": "Mérföldkövek",
+    "noMilestones": "Ebben a projektben nincs mérföldkő.",
+    "milestoneDone": ", kész",
+    "milestone": {
+      "at_risk": "Veszélyben",
+      "overdue": "Lejárt"
+    },
+    "noDate": "Nincs dátum",
+    "byProject": "Projektenként",
+    "bySection": "Szekciónként",
+    "noSection": "Nincs szekció",
+    "nothingYet": "Még semmi.",
+    "overdueByAssignee": "Lejárt felelősönként",
+    "nothingOverdue": "Nincs lejárt task.",
+    "estimateVsLogged": "Becsült és rögzített idő",
+    "timeEmpty": "Itt jelenik meg, amint a taskokon időt rögzítenek."
   }
 }

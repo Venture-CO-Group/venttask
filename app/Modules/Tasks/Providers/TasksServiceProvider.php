@@ -5,24 +5,31 @@ declare(strict_types=1);
 namespace App\Modules\Tasks\Providers;
 
 use App\Modules\Accounts\Domain\Events\AccountErased;
+use App\Modules\Platform\Domain\Events\OutboxRecorded;
 use App\Modules\Projects\Domain\Contracts\SectionContents;
 use App\Modules\Projects\Domain\Contracts\TemplateTaskWriter;
 use App\Modules\Tasks\Application\Actions\ForgetErasedMyDay;
 use App\Modules\Tasks\Application\Actions\ForgetErasedReminders;
 use App\Modules\Tasks\Application\Actions\RelabelErasedInDescriptions;
+use App\Modules\Tasks\Application\Queries\Dashboard;
 use App\Modules\Tasks\Application\Queries\TaskData;
 use App\Modules\Tasks\Console\PurgeTrashCommand;
 use App\Modules\Tasks\Domain\Contracts\Followers;
+use App\Modules\Tasks\Domain\Contracts\LoggedTime;
 use App\Modules\Tasks\Domain\Contracts\MemberHandover;
 use App\Modules\Tasks\Domain\Contracts\ReminderLedger;
 use App\Modules\Tasks\Domain\Contracts\TaskImports;
 use App\Modules\Tasks\Domain\Contracts\TaskLinks;
+use App\Modules\Tasks\Domain\Contracts\TaskVersions;
+use App\Modules\Tasks\Domain\Events\TaskChanged;
 use App\Modules\Tasks\Domain\Models\Task;
 use App\Modules\Tasks\Infrastructure\DatabaseFollowers;
 use App\Modules\Tasks\Infrastructure\DatabaseMemberHandover;
 use App\Modules\Tasks\Infrastructure\DatabaseReminderLedger;
 use App\Modules\Tasks\Infrastructure\DatabaseTaskImports;
 use App\Modules\Tasks\Infrastructure\DatabaseTaskLinks;
+use App\Modules\Tasks\Infrastructure\DatabaseTaskVersions;
+use App\Modules\Tasks\Infrastructure\NoLoggedTime;
 use App\Modules\Tasks\Infrastructure\TemplateTasks;
 use App\Modules\Tasks\Infrastructure\VisibleTasksScope;
 use Illuminate\Support\Facades\Event;
@@ -41,6 +48,9 @@ class TasksServiceProvider extends ServiceProvider
         $this->app->bind(MemberHandover::class, DatabaseMemberHandover::class);
         $this->app->bind(TaskImports::class, DatabaseTaskImports::class);
         $this->app->bind(ReminderLedger::class, DatabaseReminderLedger::class);
+        // M6.3 N9: logged time arrives with M6.4 (T5); until then the Dashboard's time cards are empty.
+        $this->app->bind(LoggedTime::class, NoLoggedTime::class);
+        $this->app->bind(TaskVersions::class, DatabaseTaskVersions::class);
     }
 
     public function boot(): void
@@ -49,6 +59,12 @@ class TasksServiceProvider extends ServiceProvider
         // spec 18 (H33): an account erased in ventSSO.
         Event::listen(AccountErased::class, [ForgetErasedMyDay::class, 'handle']);
         Event::listen(AccountErased::class, [ForgetErasedReminders::class, 'handle']); // M6.2 T8
+        // M6.3 N9: a committed task change makes the workspace's cached Dashboards stale.
+        Event::listen(OutboxRecorded::class, function (OutboxRecorded $recorded): void {
+            if ($recorded->event instanceof TaskChanged) {
+                app(Dashboard::class)->invalidate($recorded->event->workspaceId);
+            }
+        });
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
         Task::addGlobalScope('visible', new VisibleTasksScope);
 

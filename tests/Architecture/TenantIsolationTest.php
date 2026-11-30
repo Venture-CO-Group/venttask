@@ -15,6 +15,7 @@ use App\Modules\Projects\Application\Actions\SaveViewPreferences;
 use App\Modules\Projects\Application\Actions\StatusUpdates;
 use App\Modules\Search\Application\Actions\RecordRecentItem;
 use App\Modules\Tasks\Application\Actions\PlanMyDay;
+use App\Modules\Tasks\Application\Actions\SetMemberCapacity;
 use App\Modules\Tasks\Application\Actions\UpdateTask;
 use App\Modules\Tenancy\Application\Queries\WorkspaceContextResolver;
 use App\Modules\Tenancy\Domain\BelongsToWorkspace;
@@ -144,6 +145,8 @@ beforeEach(function () {
         DB::table('task_reminders')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'task_id' => $task, 'sub' => $this->other, 'remind_at' => now()->addDay(), 'state' => 'pending', 'auto' => false, 'created_at' => now(), 'updated_at' => now()]);
         // M6.3: a status update.
         app(StatusUpdates::class)->post(app(WorkspaceContext::class), $project->id, 'on_track', ['type' => 'doc', 'content' => [['type' => 'paragraph']]]);
+        // M6.3 N8: a person's capacity.
+        app(SetMemberCapacity::class)->handle(app(WorkspaceContext::class), $this->other, 30);
         app(UpdateTask::class)->handle(app(WorkspaceContext::class), (string) $task, (int) DB::table('tasks')->where('id', $task)->value('version'), ['title' => 'Renamed']);
     });
 });

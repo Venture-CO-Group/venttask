@@ -75,6 +75,26 @@ final class OutOfOffice
     }
 
     /**
+     * M6.3 N8: who of these people is away on some day between $from and $to (Y-m-d, inclusive) —
+     * the Workload subtracts those days from their capacity. Dates only, no message or delegate.
+     *
+     * @param  list<string>  $subs
+     * @return array<string, array{starts_on: string, ends_on: string}>
+     */
+    public function rangesFor(array $subs, string $from, string $to): array
+    {
+        if ($subs === []) {
+            return [];
+        }
+
+        return $this->db->table('user_out_of_office')->whereIn('sub', array_values(array_unique($subs)))
+            ->where('starts_on', '<=', $to)->where('ends_on', '>=', $from)
+            ->get(['sub', 'starts_on', 'ends_on'])
+            ->mapWithKeys(fn (object $r): array => [(string) $r->sub => ['starts_on' => substr((string) $r->starts_on, 0, 10), 'ends_on' => substr((string) $r->ends_on, 0, 10)]])
+            ->all();
+    }
+
+    /**
      * How the person's notifications behave right now: null when not away.
      *
      * @return array{pause_digest: bool, inbox_only: bool}|null

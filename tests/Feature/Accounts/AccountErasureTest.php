@@ -75,6 +75,8 @@ it('erases an account: name and address go, its own rows go, what it wrote stays
     $this->putJson(Api::url($ws, "favorites/{$project}"))->assertNoContent();
     $this->putJson(Api::url($ws, 'sidebar/preferences'), ['project_order' => [$project]])->assertOk();
     $this->putJson(Api::url($ws, "recent/tasks/{$task}"))->assertNoContent();
+    // M6.3 N8: their capacity.
+    $this->putJson(Api::url($ws, "capacity/{$gone}"), ['hours_per_week' => 30])->assertOk();
     // Someone else mentions them by name.
     $this->actingAs(Api::user($t['owner']));
     $name = (string) DB::table('user_profiles')->where('sub', $gone)->value('name');
@@ -98,6 +100,7 @@ it('erases an account: name and address go, its own rows go, what it wrote stays
             ->and($owner->table('favorites')->where('sub', $gone)->count())->toBe(0)
             ->and($owner->table('sidebar_preferences')->where('sub', $gone)->count())->toBe(0)
             ->and($owner->table('recent_items')->where('sub', $gone)->count())->toBe(0)
+            ->and($owner->table('member_capacity')->where('sub', $gone)->count())->toBe(0)
             // the workspace keeps what they wrote and the task they had
             ->and($owner->table('comments')->where('author_sub', $gone)->count())->toBe(1)
             ->and((string) $owner->table('comments')->where('author_sub', $t['owner'])->value('body_text'))->toBe('@Deleted user please check')
@@ -115,7 +118,7 @@ it('erases an account: name and address go, its own rows go, what it wrote stays
         $owner->table('comments')->where('workspace_id', $ws['id'])->delete();
         $owner->table('activities')->where('workspace_id', $ws['id'])->delete();
         $owner->table('view_preferences')->where('workspace_id', $ws['id'])->delete();
-        foreach (['favorites', 'sidebar_preferences', 'recent_items'] as $table) {
+        foreach (['favorites', 'sidebar_preferences', 'recent_items', 'member_capacity'] as $table) {
             $owner->table($table)->where('workspace_id', $ws['id'])->delete();
         }
     }

@@ -186,6 +186,9 @@ const workspaceNav = computed<NavItem[]>(() =>
   isGuest.value
     ? []
     : [
+        // M6.3 N8, N9: the workspace-level Workload and Dashboard (with a project filter).
+        { key: 'workload', icon: 'activity', href: `/w/${props.workspace.slug}/workload` },
+        { key: 'dashboard', icon: 'chart', href: `/w/${props.workspace.slug}/dashboard` },
         { key: 'members', icon: 'users', href: `/w/${props.workspace.slug}/settings/members` },
         // Import is for owners and admins (spec 5.3); a member sees it unavailable, with the reason (B7).
         { key: 'import', icon: 'upload', href: props.workspace.role === 'owner' || props.workspace.role === 'admin' ? `/w/${props.workspace.slug}/import` : null },
