@@ -52,7 +52,8 @@ final class UpdateProfileDetails
             $sso = array_intersect_key($changed, array_flip(ProfileDetails::FORM_FIELDS));
             if ($sso !== []) {
                 // ventSSO first: if it refuses, nothing changes here (the client puts the field back).
-                $this->directory->updateProfile($sub, $sso, $idempotencyKey);
+                // The client's key is namespaced (app, action, person) before it leaves (final M6 review, S5).
+                $this->directory->updateProfile($sub, $sso, 'venttask:profile:'.$sub.':'.hash('sha256', $idempotencyKey));
             }
 
             $before = array_intersect_key($profile->getAttributes(), $changed);

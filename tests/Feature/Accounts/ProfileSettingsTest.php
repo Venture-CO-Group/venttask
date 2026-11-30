@@ -49,7 +49,11 @@ describe('settings · profile — M6.1', function () {
             ->assertOk()->assertHeader('ETag', '"2"')
             ->assertJsonPath('data.name', 'Vezér Tamás')->assertJsonPath('data.version', 2);
 
-        expect($this->directory->profileWrites['k-1'])->toBe(['sub' => $this->me, 'fields' => ['name' => 'Vezér Tamás', 'job_title' => 'Managing Director']])
+        // The client's key is namespaced to ventTask, the action and the person before it reaches
+        // ventSSO (final M6 review, S5): nobody's key can collide with another app's or person's.
+        $sent = 'venttask:profile:'.$this->me.':'.hash('sha256', 'k-1');
+        expect(array_keys($this->directory->profileWrites))->toBe([$sent])
+            ->and($this->directory->profileWrites[$sent])->toBe(['sub' => $this->me, 'fields' => ['name' => 'Vezér Tamás', 'job_title' => 'Managing Director']])
             ->and(m61ProfileRow($this->me))->toMatchObject(['name' => 'Vezér Tamás', 'job_title' => 'Managing Director', 'bio' => 'Ask me about Venture apps.', 'profile_version' => 2]);
     });
 
