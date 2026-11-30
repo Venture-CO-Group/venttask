@@ -802,6 +802,16 @@
       "motion": {
         "label": "Bewegung reduzieren",
         "hint": "Folgt der Systemeinstellung, außer du schaltest es hier ein."
+      },
+      "pomodoro": {
+        "label": "Pomodoro (Fokusmodus)",
+        "hint": "Während du dich fokussierst, läuft der Timer der Aufgabe und E-Mail-Benachrichtigungen warten.",
+        "focus": "Fokus",
+        "short": "Kurze Pause",
+        "long": "Lange Pause",
+        "rounds": "Lange Pause nach",
+        "minutes": "{count, plural, one {# Minute} other {# Minuten}}",
+        "roundsValue": "{count, plural, one {# Runde} other {# Runden}}"
       }
     },
     "ooo": {
@@ -1787,7 +1797,9 @@
     "duplicate": "Geöffnete Aufgabe duplizieren",
     "listNewTab": "Aufgabe in neuem Tab öffnen",
     "listExtend": "Auswahl erweitern",
-    "listClear": "Auswahl aufheben"
+    "listClear": "Auswahl aufheben",
+    "focusMode": "Fokusmodus",
+    "timer": "Timer der geöffneten Aufgabe starten oder stoppen"
   },
   "ooo": {
     "until": "Abwesend bis {date}",
@@ -2226,5 +2238,122 @@
     "nothingOverdue": "Nichts überfällig.",
     "estimateVsLogged": "Geschätzt und erfasst",
     "timeEmpty": "Erscheint hier, sobald auf Aufgaben Zeit erfasst wird."
+  },
+  "time": {
+    "duration": {
+      "hm": "{h} Std. {m} Min.",
+      "h": "{h} Std.",
+      "m": "{m} Min."
+    },
+    "durationLong": {
+      "hm": "{h, plural, one {# Stunde} other {# Stunden}} {m, plural, one {# Minute} other {# Minuten}}",
+      "h": "{h, plural, one {# Stunde} other {# Stunden}}",
+      "m": "{m, plural, one {# Minute} other {# Minuten}}"
+    },
+    "timer": {
+      "running": "Laufender Timer",
+      "stop": "Timer stoppen",
+      "stopShort": "Stopp",
+      "start": "Timer starten",
+      "startMenu": "Timer starten",
+      "stopMenu": "Timer stoppen",
+      "elsewhereShort": "Läuft in einem anderen Workspace",
+      "elsewhere": "Ein Timer läuft bereits woanders.",
+      "stopAndStart": "Dort stoppen, hier starten",
+      "startFailed": "Der Timer wurde nicht gestartet. Bitte erneut versuchen.",
+      "stopFailed": "Der Timer wurde nicht gestoppt. Bitte erneut versuchen."
+    },
+    "toast": {
+      "loadFailed": "Die Zeit dieser Aufgabe konnte nicht geladen werden.",
+      "deleted": "Zeiteintrag gelöscht"
+    },
+    "form": {
+      "kind": "Art der Zeitangabe",
+      "duration": "Dauer",
+      "range": "Von–bis",
+      "durationPlaceholder": "z. B. 1 Std. 30 Min.",
+      "day": "Tag",
+      "from": "Von",
+      "to": "Bis",
+      "note": "Notiz",
+      "notePlaceholder": "Woran hast du gearbeitet?",
+      "add": "Zeit erfassen",
+      "save": "Speichern",
+      "addTime": "Zeit hinzufügen",
+      "title": "Zeit erfassen für {title}",
+      "invalidDuration": "Gib eine Dauer ein, z. B. 1 Std. 30 Min., 90 Min. oder 1,5 Std.",
+      "invalidRange": "Das Ende muss nach dem Beginn liegen.",
+      "tooLong": "Ein Eintrag umfasst höchstens einen Tag.",
+      "invalidDay": "Wähle einen Tag."
+    },
+    "estimate": {
+      "label": "Schätzung",
+      "none": "Schätzung hinzufügen",
+      "pick": "Schätzung für {title}",
+      "hint": "Enter speichert; leer entfernt die Schätzung."
+    },
+    "row": {
+      "label": "Zeit",
+      "none": "Keine Zeit erfasst",
+      "logged": "{time} erfasst",
+      "loggedRunning": "{time} erfasst · ▶ läuft"
+    },
+    "section": {
+      "label": "Zeiterfassung",
+      "title": "ZEIT · {logged}",
+      "titleOf": "ZEIT · {logged} von {estimate}",
+      "progress": "Erfasste Zeit im Verhältnis zur Schätzung",
+      "progressValue": "{logged} von {estimate}",
+      "empty": "Noch keine Zeit erfasst."
+    },
+    "entry": {
+      "today": "Heute",
+      "yesterday": "Gestern",
+      "since": "{day} {from} →",
+      "range": "{day} {from}–{to}",
+      "withNote": "{when} · {note}",
+      "discard": "Laufenden Timer verwerfen",
+      "edit": "Zeiteintrag bearbeiten",
+      "delete": "Zeiteintrag löschen"
+    },
+    "export": {
+      "project": "Zeit des Projekts exportieren (CSV)",
+      "mine": "Meine Zeit exportieren (CSV)"
+    },
+    "activity": {
+      "estimateSet": "{name} hat die Schätzung auf {to} gesetzt",
+      "estimateRemoved": "{name} hat die Schätzung entfernt"
+    }
+  },
+  "focus": {
+    "open": "Fokus",
+    "title": "Fokus · Heute",
+    "notificationsPaused": "Benachrichtigungen pausiert bis {time}",
+    "exit": "Fokus beenden",
+    "escKey": "Esc",
+    "ringLabel": "Noch {time} · {phase}",
+    "phase": {
+      "focus": "Fokus {round} von {rounds} · {focus} / {short} Min.",
+      "short": "Kurze Pause · {minutes} Min.",
+      "long": "Lange Pause · {minutes} Min."
+    },
+    "start": "Starten",
+    "pause": "Pause",
+    "resume": "Fortsetzen",
+    "skipBreak": "Pause überspringen",
+    "keepBreak": "Pause behalten",
+    "current": "Aktuelle Aufgabe",
+    "complete": "Erledigt",
+    "next": "Nächste Aufgabe",
+    "empty": "Für heute ist in diesem Workspace nichts mehr offen.",
+    "upNext": "Heute als Nächstes",
+    "noProject": "Private Aufgabe",
+    "overdue": "überfällig",
+    "dueToday": "heute fällig",
+    "subtasks": "Unteraufgaben {done} / {total}",
+    "timerRunning": "Timer läuft {time}",
+    "toast": {
+      "loadFailed": "Die heutigen Aufgaben konnten nicht geladen werden."
+    }
   }
 }

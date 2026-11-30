@@ -26,6 +26,10 @@ import ReminderMenu from '@/tasklevel/ReminderMenu.vue'
 import { useTaskLevel } from '@/tasklevel/useTaskLevel'
 import { rangeLabel, reminderLabel, type Decision } from '@/tasklevel/kinds'
 import { hasContent, type RichDoc } from '@/richtext/types'
+import TaskTimeRows from '@/time/TaskTimeRows.vue'
+import TaskTimeSection from '@/time/TaskTimeSection.vue'
+import { useTaskTime } from '@/time/useTaskTime'
+import { timer, useTimer } from '@/time/timer'
 // M5.6 (spec 19): the editor (Tiptap/ProseMirror) loads only when a task is open.
 const RichTextEditor = defineAsyncComponent(() => import('@/richtext/RichTextEditor.vue'))
 
@@ -77,6 +81,14 @@ const level = useTaskLevel(props.api, detail, {
   open: (id) => (props.onOpenTask ? props.onOpenTask(id) : emit('open', id)),
 })
 
+// M6.4 T5: the task's time — estimate and logged rows, the time section, the stopwatch (T).
+const time = useTaskTime(() => props.slug, computed(() => (detail.task.value ? detail.task.value.id : null)))
+const stopwatch = useTimer()
+const timerRunsHere = computed(() => !!task.value && timer.current?.task_id === task.value.id && !timer.current.elsewhere)
+watch(() => task.value?.estimate_minutes, (minutes) => {
+  if (time.summary.value) time.summary.value.estimate_minutes = minutes ?? null
+})
+
 const panel = ref<HTMLElement>()
 const opener = typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null
 // Esc closes the panel from anywhere (the veil lets clicks through to the view behind), unless
@@ -116,6 +128,12 @@ function onKeydown(event: KeyboardEvent) {
       event.preventDefault()
       first?.focus()
     }
+    return
+  }
+  // M6.4 T5 (dev note 2): T starts or stops my timer on the open task.
+  if (event.code === 'KeyT' && !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey && !isTyping(event.target) && task.value && time.summary.value?.can_log) {
+    event.preventDefault()
+    void stopwatch.toggle(props.slug, { id: task.value.id, title: task.value.title })
     return
   }
   const priority = PRIORITY_KEYS[event.key]
@@ -475,6 +493,15 @@ function addSubtask() {
           <span v-else class="value" :data-priority="task.priority">{{ t(`project.priority.${task.priority}`) }}</span>
         </dd>
 
+        <TaskTimeRows
+          :estimate="task.estimate_minutes ?? null"
+          :summary="time.summary.value"
+          :can-edit="canEdit"
+          :running="timerRunsHere"
+          :title="task.title"
+          @estimate="(minutes) => detail.update({ estimate_minutes: minutes })"
+        />
+
         <TaskSchedule
           ref="schedule"
           :slug="slug"
@@ -538,6 +565,19 @@ function addSubtask() {
           <input ref="subtaskInput" v-model="newSubtask" maxlength="500" :placeholder="t('project.panel.addSubtask')" :aria-label="t('project.panel.addSubtask')" @keydown.enter.prevent="addSubtask" />
         </label>
       </section>
+
+      <TaskTimeSection
+        :slug="slug"
+        :task="{ id: task.id, title: task.title }"
+        :project-id="here?.project_id ?? null"
+        :summary="time.summary.value"
+        :today="today"
+        :locale="locale"
+        :time-zone="timeZone"
+        :log="time.log"
+        :update="time.update"
+        :remove="time.remove"
+      />
 
       <TaskAttachments ref="attachments" :slug="slug" :task-id="task.id" :can-attach="canComment" :locale="locale" :cover-file-id="task.cover_file_id ?? null" :can-set-cover="canEdit" @cover="(id) => detail.update({ cover_file_id: id })" />
 

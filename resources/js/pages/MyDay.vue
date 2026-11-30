@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { timer } from '@/time/timer'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Head, Link, usePage } from '@inertiajs/vue3'
 import { VtButton, VtIcon, VtMenu, useToast, type VtMenuItem } from '@venture-co-group/ui'
@@ -356,7 +357,9 @@ const dayMenu = useTaskMenu<DayItem>(
       today: today.value,
       timeZone: timeZone.value,
       selection: selected.value,
-      can: { open: true, newTab: true, copyLink: true, complete: true, subtask: one, duplicate: one, followUp: one, convert: one, assign: true, due: true, priority: true, remind: true, delete: true },
+      // M6.4 T5: my timer, on a task of this workspace (a viewer of its project is refused by the server).
+      timerTask: timer.current?.elsewhere ? null : (timer.current?.task_id ?? null),
+      can: { open: true, newTab: true, copyLink: true, complete: true, timer: one && !!item && item.workspace.slug === props.workspace.slug, subtask: one, duplicate: one, followUp: one, convert: one, assign: true, due: true, priority: true, remind: true, delete: true },
     }
   },
   {
@@ -373,6 +376,7 @@ const dayMenu = useTaskMenu<DayItem>(
     },
     reload: () => void load(),
     clearSelection: () => (selected.value = []),
+    slug: (item) => item.workspace.slug,
   },
 )
 const menuItem = ref<DayItem | null>(null)
@@ -417,6 +421,10 @@ onBeforeUnmount(() => releaseLinks?.())
 <template>
   <Head :title="t('nav.myDay')" />
   <AppShell :workspace="workspace" :title="t('nav.myDay')" active="myDay" :quick-add="() => quick?.focus()">
+    <!-- M6.4 U7 (dev note 1): focus mode from the My Day header (and F anywhere). -->
+    <template #actions>
+      <VtButton variant="secondary" size="sm" icon="target" :href="`/w/${workspace.slug}/focus`" data-testid="focus-open" aria-keyshortcuts="F">{{ t('focus.open') }}</VtButton>
+    </template>
     <p v-if="alone && !reminderHidden && (workspace.role === 'owner' || workspace.role === 'admin')" class="day__alone" role="note">
       <VtIcon name="users" :size="16" />
       <span>{{ t('onboarding.reminder.text') }}</span>

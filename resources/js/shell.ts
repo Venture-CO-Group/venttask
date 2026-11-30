@@ -26,6 +26,8 @@ export interface ShellProps {
   /** M6.1 N3, N4: my favourites and folders, my collapsed folders; null outside a workspace page. */
   sidebar?: SidebarState | null
   invitations?: InvitationItem[]
+  /** M6.4 T5: my running timer (the task only when it runs in this workspace). */
+  timer?: import('@/time/api').RunningTimer | null
   /** Unread count per workspace id (Inbox); absent until notifications exist. */
   unread?: Record<string, number>
 }

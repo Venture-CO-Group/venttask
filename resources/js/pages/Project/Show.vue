@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { timer } from '@/time/timer'
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import { VtAvatar, VtButton, VtChip, VtIcon, VtInput, VtMenu, VtModal, VtPopover, VtSelect, useToast, type VtMenuItem } from '@venture-co-group/ui'
@@ -514,7 +515,9 @@ const taskMenu = useTaskMenu<BoardTask>(
     selection: selected.value,
     // M6.3 N1: with swimlanes on the board, "Move to lane" too (the keyboard's way across lanes).
     lanes: boardLanes.value ? { items: boardLanes.value.map((l) => ({ key: l.key, label: l.label })), of: (task) => laneKeyOf(board.task(task.id) ?? (task as BoardTask), laneBy.value, extras.value, sortedLabels.value.map((l) => l.id), laneField.value?.id) } : undefined,
-    can: { open: true, newTab: true, copyLink: true, complete: true, subtask: true, duplicate: true, followUp: true, convert: true, section: true, lane: true, project: true, assign: true, due: true, priority: true, remind: true, delete: true },
+    // M6.4 T5: commenters and up log time (a viewer does not).
+    timerTask: timer.current?.elsewhere ? null : (timer.current?.task_id ?? null),
+    can: { open: true, newTab: true, copyLink: true, complete: true, timer: board.role.value !== 'viewer', subtask: true, duplicate: true, followUp: true, convert: true, section: true, lane: true, project: true, assign: true, due: true, priority: true, remind: true, delete: true },
   }),
   {
     api: () => api,
@@ -532,6 +535,7 @@ const taskMenu = useTaskMenu<BoardTask>(
     },
     reload: () => void board.load(true),
     clearSelection: () => (selected.value = []),
+    slug: () => props.workspace.slug,
   },
 )
 

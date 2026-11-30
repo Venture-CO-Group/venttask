@@ -32,6 +32,8 @@ const fixtures: Record<string, Record<string, unknown>> = {
   // M6.3 N8, N9: the workspace-level Workload and Dashboard (their data loads after mount).
   'Workspace/Workload': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
   'Workspace/Dashboard': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
+  // M6.4 U7: focus mode (today's tasks load after mount).
+  Focus: { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' }, session: { phase: 'focus', round: 2, running: true, left_seconds: 1082, at: '2026-11-30T14:45:00Z', task_id: null }, now: '2026-11-30T14:45:00Z' },
   Inbox: { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
   'Settings/Personal': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' }, tab: 'shortcuts' },
   'Settings/Members': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },

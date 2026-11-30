@@ -5,6 +5,7 @@ import { HttpError } from '@/http'
 import { useUndo } from '@/composables/useUndo'
 import { contextMenuHandlers, useContextMenu, type ContextMenuItem } from '@/composables/useContextMenu'
 import type { ProjectApi } from './api'
+import { useTimer } from '@/time/timer'
 import { isBulk, readChoice, taskMenuItems, type MenuTask, type TaskMenuPlace } from './taskMenu'
 
 /**
@@ -38,6 +39,8 @@ export interface TaskMenuRun<Task extends MenuTask> {
   reload?: () => void
   /** The selection was acted on: clear it. */
   clearSelection?: () => void
+  /** M6.4 T5: the workspace of the task (its timer starts there). */
+  slug?: (task: Task) => string
 }
 
 export function useTaskMenu<Task extends MenuTask>(place: () => TaskMenuPlace, run: TaskMenuRun<Task>) {
@@ -45,6 +48,7 @@ export function useTaskMenu<Task extends MenuTask>(place: () => TaskMenuPlace, r
   const { toast } = useToast()
   const undo = useUndo()
   const menu = useContextMenu()
+  const stopwatch = useTimer()
   /** The row whose menu is open (it keeps the selected highlight meanwhile — dev note 2). */
   const contextId = ref<string | null>(null)
 
@@ -86,6 +90,9 @@ export function useTaskMenu<Task extends MenuTask>(place: () => TaskMenuPlace, r
         return
       case 'complete':
         return run.update?.(task, { completed: choice.completed })
+      case 'timer':
+        if (run.slug) void stopwatch.toggle(run.slug(task), { id: task.id, title: task.title })
+        return
       case 'subtask':
       case 'duplicate':
       case 'followUp':

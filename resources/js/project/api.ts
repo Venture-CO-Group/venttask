@@ -39,6 +39,8 @@ export interface TaskPayload {
   /** My own pending reminders on it. */
   reminders?: Reminder[]
   cover_file_id?: string | null
+  /** M6.4 T5: the estimate in minutes (null = none). */
+  estimate_minutes?: number | null
   cover?: { file_id: string; name: string; url: string } | null
   created_by?: string
 }

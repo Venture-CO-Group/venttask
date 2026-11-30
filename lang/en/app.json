@@ -802,6 +802,16 @@
       "motion": {
         "label": "Reduce motion",
         "hint": "Follows the system setting unless you turn it on here."
+      },
+      "pomodoro": {
+        "label": "Pomodoro (focus mode)",
+        "hint": "While you focus, your time goes to the task's timer and e-mail notifications wait.",
+        "focus": "Focus",
+        "short": "Short break",
+        "long": "Long break",
+        "rounds": "Long break after",
+        "minutes": "{count, plural, one {# minute} other {# minutes}}",
+        "roundsValue": "{count, plural, one {# round} other {# rounds}}"
       }
     },
     "ooo": {
@@ -1787,7 +1797,9 @@
     "duplicate": "Duplicate the open task",
     "listNewTab": "Open the task in a new tab",
     "listExtend": "Extend the selection",
-    "listClear": "Clear the selection"
+    "listClear": "Clear the selection",
+    "focusMode": "Focus mode",
+    "timer": "Start or stop the timer on the open task"
   },
   "ooo": {
     "until": "Out until {date}",
@@ -2226,5 +2238,122 @@
     "nothingOverdue": "Nothing overdue.",
     "estimateVsLogged": "Estimated vs logged",
     "timeEmpty": "Shows here once time is logged on tasks."
+  },
+  "time": {
+    "duration": {
+      "hm": "{h} h {m} m",
+      "h": "{h} h",
+      "m": "{m} m"
+    },
+    "durationLong": {
+      "hm": "{h, plural, one {# hour} other {# hours}} {m, plural, one {# minute} other {# minutes}}",
+      "h": "{h, plural, one {# hour} other {# hours}}",
+      "m": "{m, plural, one {# minute} other {# minutes}}"
+    },
+    "timer": {
+      "running": "Running timer",
+      "stop": "Stop the timer",
+      "stopShort": "Stop",
+      "start": "Start timer",
+      "startMenu": "Start timer",
+      "stopMenu": "Stop timer",
+      "elsewhereShort": "Running in another workspace",
+      "elsewhere": "A timer is running elsewhere.",
+      "stopAndStart": "Stop it and start here",
+      "startFailed": "The timer did not start. Try again.",
+      "stopFailed": "The timer did not stop. Try again."
+    },
+    "toast": {
+      "loadFailed": "The time of this task could not be loaded.",
+      "deleted": "Time entry deleted"
+    },
+    "form": {
+      "kind": "How to enter the time",
+      "duration": "Duration",
+      "range": "From–to",
+      "durationPlaceholder": "e.g. 1h 30m",
+      "day": "Day",
+      "from": "From",
+      "to": "To",
+      "note": "Note",
+      "notePlaceholder": "What did you work on?",
+      "add": "Log time",
+      "save": "Save",
+      "addTime": "Add time",
+      "title": "Log time on {title}",
+      "invalidDuration": "Type a duration such as 1h 30m, 90m or 1,5 h.",
+      "invalidRange": "The end must be after the start.",
+      "tooLong": "One entry is at most a day.",
+      "invalidDay": "Choose a day."
+    },
+    "estimate": {
+      "label": "Estimate",
+      "none": "Add estimate",
+      "pick": "Estimate of {title}",
+      "hint": "Enter saves; empty removes the estimate."
+    },
+    "row": {
+      "label": "Time",
+      "none": "No time logged",
+      "logged": "{time} logged",
+      "loggedRunning": "{time} logged · ▶ running"
+    },
+    "section": {
+      "label": "Time tracking",
+      "title": "TIME · {logged}",
+      "titleOf": "TIME · {logged} of {estimate}",
+      "progress": "Logged time against the estimate",
+      "progressValue": "{logged} of {estimate}",
+      "empty": "No time logged yet."
+    },
+    "entry": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "since": "{day} {from} →",
+      "range": "{day} {from}–{to}",
+      "withNote": "{when} · {note}",
+      "discard": "Discard the running timer",
+      "edit": "Edit time entry",
+      "delete": "Delete time entry"
+    },
+    "export": {
+      "project": "Export the project's time (CSV)",
+      "mine": "Export my time (CSV)"
+    },
+    "activity": {
+      "estimateSet": "{name} set the estimate to {to}",
+      "estimateRemoved": "{name} removed the estimate"
+    }
+  },
+  "focus": {
+    "open": "Focus",
+    "title": "Focus · Today",
+    "notificationsPaused": "Notifications paused until {time}",
+    "exit": "Exit focus",
+    "escKey": "Esc",
+    "ringLabel": "{time} left · {phase}",
+    "phase": {
+      "focus": "Focus {round} of {rounds} · {focus} / {short} min",
+      "short": "Short break · {minutes} min",
+      "long": "Long break · {minutes} min"
+    },
+    "start": "Start",
+    "pause": "Pause",
+    "resume": "Resume",
+    "skipBreak": "Skip break",
+    "keepBreak": "Keep the break",
+    "current": "Current task",
+    "complete": "Complete",
+    "next": "Next task",
+    "empty": "Nothing left for today in this workspace.",
+    "upNext": "Up next today",
+    "noProject": "Private task",
+    "overdue": "overdue",
+    "dueToday": "due today",
+    "subtasks": "subtasks {done} / {total}",
+    "timerRunning": "timer running {time}",
+    "toast": {
+      "loadFailed": "Today's tasks could not be loaded."
+    }
   }
 }

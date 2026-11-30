@@ -47,6 +47,16 @@ describe('the task context menu (Figma 129:12777)', () => {
     expect(keys(taskMenuItems({ ...task, id: 'T9' }, place({ selection: ['T1', 'T2'] }), t))).toContain('duplicate')
   })
 
+  it('starts my timer on the task — or stops it where it runs (M6.4 T5, dev note 2)', () => {
+    const items = taskMenuItems(task, place({ can: { ...all, timer: true } }), t)
+    expect(keys(items).slice(3, 5)).toEqual(['complete', 'timer'])
+    expect(items.find((i) => i.key === 'timer')).toMatchObject({ label: 'Start timer', shortcut: 'T', icon: 'timer' })
+    expect(taskMenuItems(task, place({ can: { ...all, timer: true }, timerTask: 'T1' }), t).find((i) => i.key === 'timer')?.label).toBe('Stop timer')
+    expect(readChoice('timer', task, '2026-11-26')).toEqual({ kind: 'timer' })
+    // A place that does not offer it (a viewer, another workspace's row) hides it.
+    expect(keys(taskMenuItems(task, place(), t))).not.toContain('timer')
+  })
+
   it('reads a choice back, a reminder time with its colons included', () => {
     expect(readChoice('remind:2026-11-27T08:00:00Z', task, '2026-11-26')).toEqual({ kind: 'remind', at: '2026-11-27T08:00:00Z' })
     expect(readChoice('assign:', task, '2026-11-26')).toEqual({ kind: 'update', changes: { assignee_sub: null }, bulk: 'assign' })

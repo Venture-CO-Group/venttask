@@ -802,6 +802,16 @@
       "motion": {
         "label": "Reducir movimiento",
         "hint": "Sigue el ajuste del sistema salvo que lo actives aquí."
+      },
+      "pomodoro": {
+        "label": "Pomodoro (modo enfoque)",
+        "hint": "Mientras te enfocas, el tiempo va al temporizador de la tarea y las notificaciones por correo esperan.",
+        "focus": "Enfoque",
+        "short": "Descanso corto",
+        "long": "Descanso largo",
+        "rounds": "Descanso largo tras",
+        "minutes": "{count, plural, one {# minuto} other {# minutos}}",
+        "roundsValue": "{count, plural, one {# ronda} other {# rondas}}"
       }
     },
     "ooo": {
@@ -1787,7 +1797,9 @@
     "duplicate": "Duplicar la tarea abierta",
     "listNewTab": "Abrir la tarea en una pestaña nueva",
     "listExtend": "Ampliar la selección",
-    "listClear": "Borrar la selección"
+    "listClear": "Borrar la selección",
+    "focusMode": "Modo enfoque",
+    "timer": "Iniciar o detener el temporizador de la tarea abierta"
   },
   "ooo": {
     "until": "Fuera hasta el {date}",
@@ -2226,5 +2238,122 @@
     "nothingOverdue": "Nada vencido.",
     "estimateVsLogged": "Estimado y registrado",
     "timeEmpty": "Aparece aquí en cuanto se registre tiempo en las tareas."
+  },
+  "time": {
+    "duration": {
+      "hm": "{h} h {m} min",
+      "h": "{h} h",
+      "m": "{m} min"
+    },
+    "durationLong": {
+      "hm": "{h, plural, one {# hora} other {# horas}} {m, plural, one {# minuto} other {# minutos}}",
+      "h": "{h, plural, one {# hora} other {# horas}}",
+      "m": "{m, plural, one {# minuto} other {# minutos}}"
+    },
+    "timer": {
+      "running": "Temporizador en marcha",
+      "stop": "Detener el temporizador",
+      "stopShort": "Detener",
+      "start": "Iniciar temporizador",
+      "startMenu": "Iniciar temporizador",
+      "stopMenu": "Detener temporizador",
+      "elsewhereShort": "En marcha en otro espacio de trabajo",
+      "elsewhere": "Ya hay un temporizador en marcha en otro lugar.",
+      "stopAndStart": "Detenerlo e iniciar aquí",
+      "startFailed": "El temporizador no se inició. Inténtalo de nuevo.",
+      "stopFailed": "El temporizador no se detuvo. Inténtalo de nuevo."
+    },
+    "toast": {
+      "loadFailed": "No se pudo cargar el tiempo de esta tarea.",
+      "deleted": "Registro de tiempo eliminado"
+    },
+    "form": {
+      "kind": "Cómo indicar el tiempo",
+      "duration": "Duración",
+      "range": "Desde–hasta",
+      "durationPlaceholder": "p. ej. 1 h 30 min",
+      "day": "Día",
+      "from": "Desde",
+      "to": "Hasta",
+      "note": "Nota",
+      "notePlaceholder": "¿En qué trabajaste?",
+      "add": "Registrar tiempo",
+      "save": "Guardar",
+      "addTime": "Añadir tiempo",
+      "title": "Registrar tiempo en {title}",
+      "invalidDuration": "Escribe una duración, como 1 h 30 min, 90 min o 1,5 h.",
+      "invalidRange": "El final debe ser posterior al inicio.",
+      "tooLong": "Un registro dura como máximo un día.",
+      "invalidDay": "Elige un día."
+    },
+    "estimate": {
+      "label": "Estimación",
+      "none": "Añadir estimación",
+      "pick": "Estimación de {title}",
+      "hint": "Intro guarda; vacío elimina la estimación."
+    },
+    "row": {
+      "label": "Tiempo",
+      "none": "Sin tiempo registrado",
+      "logged": "{time} registrado",
+      "loggedRunning": "{time} registrado · ▶ en marcha"
+    },
+    "section": {
+      "label": "Registro de tiempo",
+      "title": "TIEMPO · {logged}",
+      "titleOf": "TIEMPO · {logged} de {estimate}",
+      "progress": "Tiempo registrado frente a la estimación",
+      "progressValue": "{logged} de {estimate}",
+      "empty": "Aún no hay tiempo registrado."
+    },
+    "entry": {
+      "today": "Hoy",
+      "yesterday": "Ayer",
+      "since": "{day} {from} →",
+      "range": "{day} {from}–{to}",
+      "withNote": "{when} · {note}",
+      "discard": "Descartar el temporizador en marcha",
+      "edit": "Editar registro de tiempo",
+      "delete": "Eliminar registro de tiempo"
+    },
+    "export": {
+      "project": "Exportar el tiempo del proyecto (CSV)",
+      "mine": "Exportar mi tiempo (CSV)"
+    },
+    "activity": {
+      "estimateSet": "{name} fijó la estimación en {to}",
+      "estimateRemoved": "{name} quitó la estimación"
+    }
+  },
+  "focus": {
+    "open": "Enfoque",
+    "title": "Enfoque · Hoy",
+    "notificationsPaused": "Notificaciones en pausa hasta las {time}",
+    "exit": "Salir del enfoque",
+    "escKey": "Esc",
+    "ringLabel": "Quedan {time} · {phase}",
+    "phase": {
+      "focus": "Enfoque {round} de {rounds} · {focus} / {short} min",
+      "short": "Descanso corto · {minutes} min",
+      "long": "Descanso largo · {minutes} min"
+    },
+    "start": "Empezar",
+    "pause": "Pausa",
+    "resume": "Reanudar",
+    "skipBreak": "Saltar descanso",
+    "keepBreak": "Mantener el descanso",
+    "current": "Tarea actual",
+    "complete": "Completar",
+    "next": "Siguiente tarea",
+    "empty": "No queda nada para hoy en este espacio de trabajo.",
+    "upNext": "A continuación hoy",
+    "noProject": "Tarea privada",
+    "overdue": "vencida",
+    "dueToday": "vence hoy",
+    "subtasks": "subtareas {done} / {total}",
+    "timerRunning": "temporizador en marcha {time}",
+    "toast": {
+      "loadFailed": "No se pudieron cargar las tareas de hoy."
+    }
   }
 }

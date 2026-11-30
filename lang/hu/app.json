@@ -802,6 +802,16 @@
       "motion": {
         "label": "Kevesebb mozgás",
         "hint": "A rendszer beállítását követi, hacsak itt be nem kapcsolod."
+      },
+      "pomodoro": {
+        "label": "Pomodoro (fókuszmód)",
+        "hint": "Fókusz alatt az idő a task stopperére kerül, az e-mail-értesítések várnak.",
+        "focus": "Fókusz",
+        "short": "Rövid szünet",
+        "long": "Hosszú szünet",
+        "rounds": "Hosszú szünet ennyi kör után",
+        "minutes": "{count} perc",
+        "roundsValue": "{count} kör"
       }
     },
     "ooo": {
@@ -1787,7 +1797,9 @@
     "duplicate": "A megnyitott feladat duplikálása",
     "listNewTab": "Feladat megnyitása új lapon",
     "listExtend": "Kijelölés bővítése",
-    "listClear": "Kijelölés megszüntetése"
+    "listClear": "Kijelölés megszüntetése",
+    "focusMode": "Fókuszmód",
+    "timer": "Stopper indítása vagy leállítása a nyitott taskon"
   },
   "ooo": {
     "until": "Távol: {date}-ig",
@@ -2226,5 +2238,122 @@
     "nothingOverdue": "Nincs lejárt task.",
     "estimateVsLogged": "Becsült és rögzített idő",
     "timeEmpty": "Itt jelenik meg, amint a taskokon időt rögzítenek."
+  },
+  "time": {
+    "duration": {
+      "hm": "{h} ó {m} p",
+      "h": "{h} ó",
+      "m": "{m} p"
+    },
+    "durationLong": {
+      "hm": "{h} óra {m} perc",
+      "h": "{h} óra",
+      "m": "{m} perc"
+    },
+    "timer": {
+      "running": "Futó stopper",
+      "stop": "Stopper leállítása",
+      "stopShort": "Leállítás",
+      "start": "Stopper indítása",
+      "startMenu": "Stopper indítása",
+      "stopMenu": "Stopper leállítása",
+      "elsewhereShort": "Másik munkaterületen fut",
+      "elsewhere": "Máshol már fut egy stopper.",
+      "stopAndStart": "Leállítás és indítás itt",
+      "startFailed": "A stopper nem indult el. Próbáld újra.",
+      "stopFailed": "A stopper nem állt le. Próbáld újra."
+    },
+    "toast": {
+      "loadFailed": "A task idejét nem sikerült betölteni.",
+      "deleted": "Időbejegyzés törölve"
+    },
+    "form": {
+      "kind": "Az idő megadása",
+      "duration": "Időtartam",
+      "range": "Mettől–meddig",
+      "durationPlaceholder": "pl. 1 ó 30 p",
+      "day": "Nap",
+      "from": "Kezdet",
+      "to": "Vég",
+      "note": "Megjegyzés",
+      "notePlaceholder": "Min dolgoztál?",
+      "add": "Rögzítés",
+      "save": "Mentés",
+      "addTime": "Idő hozzáadása",
+      "title": "Idő rögzítése: {title}",
+      "invalidDuration": "Adj meg egy időtartamot, például 1 ó 30 p, 90 p vagy 1,5 ó.",
+      "invalidRange": "A vég legyen a kezdet után.",
+      "tooLong": "Egy bejegyzés legfeljebb egy nap.",
+      "invalidDay": "Válassz napot."
+    },
+    "estimate": {
+      "label": "Becslés",
+      "none": "Becslés megadása",
+      "pick": "Becslés: {title}",
+      "hint": "Enter ment; üresen hagyva törli a becslést."
+    },
+    "row": {
+      "label": "Idő",
+      "none": "Nincs rögzített idő",
+      "logged": "{time} rögzítve",
+      "loggedRunning": "{time} rögzítve · ▶ fut"
+    },
+    "section": {
+      "label": "Időmérés",
+      "title": "IDŐ · {logged}",
+      "titleOf": "IDŐ · {logged} / {estimate}",
+      "progress": "Rögzített idő a becsléshez képest",
+      "progressValue": "{logged} a(z) {estimate} becslésből",
+      "empty": "Még nincs rögzített idő."
+    },
+    "entry": {
+      "today": "Ma",
+      "yesterday": "Tegnap",
+      "since": "{day} {from} →",
+      "range": "{day} {from}–{to}",
+      "withNote": "{when} · {note}",
+      "discard": "Futó stopper elvetése",
+      "edit": "Időbejegyzés szerkesztése",
+      "delete": "Időbejegyzés törlése"
+    },
+    "export": {
+      "project": "A projekt idejének exportja (CSV)",
+      "mine": "Saját időm exportja (CSV)"
+    },
+    "activity": {
+      "estimateSet": "{name} a becslést erre állította: {to}",
+      "estimateRemoved": "{name} törölte a becslést"
+    }
+  },
+  "focus": {
+    "open": "Fókusz",
+    "title": "Fókusz · Ma",
+    "notificationsPaused": "Értesítések szünetelnek eddig: {time}",
+    "exit": "Kilépés a fókuszból",
+    "escKey": "Esc",
+    "ringLabel": "Hátravan: {time} · {phase}",
+    "phase": {
+      "focus": "{round}. fókusz / {rounds} · {focus} / {short} perc",
+      "short": "Rövid szünet · {minutes} perc",
+      "long": "Hosszú szünet · {minutes} perc"
+    },
+    "start": "Indítás",
+    "pause": "Szünet",
+    "resume": "Folytatás",
+    "skipBreak": "Szünet kihagyása",
+    "keepBreak": "Szünet megtartása",
+    "current": "Aktuális task",
+    "complete": "Kész",
+    "next": "Következő task",
+    "empty": "Mára nincs több task ezen a munkaterületen.",
+    "upNext": "Ma következik",
+    "noProject": "Privát task",
+    "overdue": "lejárt",
+    "dueToday": "ma esedékes",
+    "subtasks": "altaskok {done} / {total}",
+    "timerRunning": "stopper fut: {time}",
+    "toast": {
+      "loadFailed": "A mai taskokat nem sikerült betölteni."
+    }
   }
 }

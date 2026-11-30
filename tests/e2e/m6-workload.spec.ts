@@ -113,7 +113,8 @@ for (const locale of LOCALES) {
       await expect(page.getByTestId('tab-dashboard')).toHaveAttribute('aria-current', 'page')
       await expect(page.getByTestId('kpi-open')).toContainText('3')
       await expect(page.getByTestId('kpi-overdue')).toContainText(msg(l, 'dashboard.kpi.overdueHigh', { count: 1 }))
-      await expect(page.getByTestId('kpi-time')).toContainText(msg(l, 'dashboard.kpi.timeNotYet'))
+      // M6.4: the time card reads the time entries — none logged, no estimate.
+      await expect(page.getByTestId('kpi-time')).toContainText(msg(l, 'dashboard.kpi.noEstimate'))
       await expect(page.getByTestId('dashboard')).toContainText(milestone.title)
       await expect(page.getByTestId('dashboard')).toContainText(msg(l, 'dashboard.milestone.at_risk'))
       await expect(page.getByTestId('dashboard')).toContainText(msg(l, 'dashboard.unassigned'))

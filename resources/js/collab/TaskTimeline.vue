@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDuration } from '@/time/duration'
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { VtAvatar, VtButton, VtIcon, VtMenu, VtPopover, useToast, type VtMenuItem } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
@@ -115,6 +116,8 @@ function sentences(a: ActivityItem): string[] {
   if ('due_on' in after || 'due_at' in after) dated('due', before.due_on ?? before.due_at, after.due_on ?? after.due_at)
   if ('start_on' in after) dated('start', before.start_on, after.start_on)
   if ('priority' in after) out.push(t('collab.activity.priority', { name, to: t(`project.priority.${String(after.priority)}`) }))
+  // M6.4 T5: the estimate.
+  if ('estimate_minutes' in after) out.push(after.estimate_minutes == null ? t('time.activity.estimateRemoved', { name }) : t('time.activity.estimateSet', { name, to: formatDuration(Number(after.estimate_minutes), t) }))
   if ('recurrence' in after) out.push(t(after.recurrence ? 'collab.activity.repeatSet' : 'collab.activity.repeatRemoved', { name }))
   if ('waiting_on' in after) out.push(t('collab.activity.waitingOn', { name, count: Number(after.waiting_on ?? 0) }))
   if ('completed' in after) out.push(t(after.completed ? 'collab.activity.completed' : 'collab.activity.reopened', { name }))

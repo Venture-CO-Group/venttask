@@ -33,6 +33,8 @@ import { inboxApi } from '@/inbox/api'
 import { forgetCachedApp } from '@/pwa'
 import type { NavItem, ShellProps, WorkspaceItem } from '@/shell'
 import { onTaskRefFailure, setWorkspaces } from '@/richtext/taskRefs'
+import TimerPill from '@/time/TimerPill.vue'
+import { setTimer } from '@/time/timer'
 
 /**
  * The app shell (UI/UX plan §4, Figma 112:736): 248 px sidebar + 60 px topbar + content with the
@@ -63,6 +65,8 @@ onTaskRefFailure(() => {
 })
 
 const isPhone = useMediaQuery('(max-width: 767.98px)')
+// M6.4 T5: my running timer comes with every page (its start is the server's), so it keeps running.
+watch(() => shell.value?.timer, (value) => setTimer(value ?? null), { immediate: true })
 
 // The phone tab bar's height, for bars that float above it (the bulk bar): --shell-bottom-inset.
 const tabbar = ref<InstanceType<typeof MobileTabBar>>()
@@ -174,6 +178,8 @@ useShortcuts({
   settings: () => openSettings(props.workspace.slug, 'profile'),
   // M6.1 U1: ? — the shortcut sheet (never while typing: a single key).
   help: () => (sheetOpen.value = !sheetOpen.value),
+  // M6.4 U7: F — focus mode (today's tasks, nothing else).
+  focusMode: () => router.visit(`/w/${props.workspace.slug}/focus`),
 })
 
 const main = computed<NavItem[]>(() => [
@@ -461,6 +467,7 @@ function signOut() {
         <span class="shell__sr">{{ t('shell.switcher.label', { name: workspace.name }) }}</span>
       </button>
       <h1 class="shell__title">{{ title }}</h1>
+      <TimerPill :slug="workspace.slug" :compact="isPhone" />
       <div class="shell__actions"><slot name="actions" /></div>
       <button type="button" class="shell__search" :class="{ 'is-icon': isPhone }" :aria-label="t('search.button')" aria-keyshortcuts="Meta+K Control+K" @click="paletteOpen = true">
         <VtIcon name="search" :size="16" />

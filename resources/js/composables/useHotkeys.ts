@@ -106,8 +106,11 @@ export const SHORTCUTS: ShortcutDef[] = [
   { id: 'sidebar', group: 'navigation', keys: ['['] },
   { id: 'settings', group: 'navigation', keys: ['mod+,'] },
   { id: 'help', group: 'navigation', keys: ['?'] },
+  // M6.4 U7: focus mode; T5: T starts / stops the timer on the open task (the panel binds it).
+  { id: 'focusMode', group: 'navigation', keys: ['f'] },
   { id: 'quickAdd', group: 'tasks', keys: ['q'] },
   { id: 'listComplete', group: 'tasks', keys: ['space', 'x'], bind: false },
+  { id: 'timer', group: 'tasks', keys: ['t'], bind: false },
   // M6.2: part A's ⌘D (the open task), U3 a new tab, U1 the selection.
   { id: 'duplicate', group: 'tasks', keys: ['mod+d'], bind: false },
   { id: 'listNewTab', group: 'list', keys: ['mod+enter'], bind: false },

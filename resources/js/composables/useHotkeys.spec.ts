@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { mount } from '@vue/test-utils'
-import { matchesCombo, useHotkeys, type Hotkeys } from './useHotkeys'
+import { matchesCombo, shortcutById, useHotkeys, useShortcuts, type Hotkeys } from './useHotkeys'
 
 const press = (init: KeyboardEventInit, target: EventTarget = document.body) => {
   const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init })
@@ -129,5 +129,23 @@ describe('useHotkeys', () => {
     press({ key: 'x', code: 'KeyX' })
     press({ key: 'w', code: 'KeyW' })
     expect(run).not.toHaveBeenCalled()
+  })
+})
+
+describe('M6.4 U7: F opens focus mode (the registry)', () => {
+  it('is registered as F in the navigation group, and T for the timer is listed', () => {
+    expect(shortcutById('focusMode')).toMatchObject({ group: 'navigation', keys: ['f'] })
+    expect(shortcutById('timer')).toMatchObject({ group: 'tasks', keys: ['t'], bind: false })
+  })
+
+  it('fires on F, never while typing or with a modifier', () => {
+    const open = vi.fn()
+    mount(defineComponent({ setup: () => (useShortcuts({ focusMode: open }), () => h('div')) }), { attachTo: document.body })
+    const input = document.body.appendChild(document.createElement('input'))
+    press({ key: 'f', code: 'KeyF' }, input)
+    press({ key: 'f', code: 'KeyF', ctrlKey: true })
+    expect(open).not.toHaveBeenCalled()
+    press({ key: 'f', code: 'KeyF' })
+    expect(open).toHaveBeenCalledOnce()
   })
 })

@@ -35,13 +35,15 @@ export interface TaskMenuPlace {
   timeZone?: string
   /** M6.3 N1 (dev note 2): the board's swimlanes — "Move to lane" beside "Move to section". */
   lanes?: { items: { key: string; label: string }[]; of: (task: MenuTask) => string }
+  /** M6.4 T5: the task my timer runs on (its item says "Stop timer" there). */
+  timerTask?: string | null
   /** The selected rows: a menu on one of several acts on all (bulk). */
   selection?: string[]
   /** Which actions the place wires up; a missing one hides its item. */
   can: Partial<Record<TaskMenuAction, boolean>>
 }
 
-export type TaskMenuAction = 'open' | 'newTab' | 'copyLink' | 'complete' | 'subtask' | 'duplicate' | 'followUp' | 'convert' | 'section' | 'lane' | 'project' | 'assign' | 'due' | 'priority' | 'remind' | 'delete'
+export type TaskMenuAction = 'open' | 'newTab' | 'copyLink' | 'complete' | 'timer' | 'subtask' | 'duplicate' | 'followUp' | 'convert' | 'section' | 'lane' | 'project' | 'assign' | 'due' | 'priority' | 'remind' | 'delete'
 
 type T = (key: string, params?: Record<string, unknown>) => string
 
@@ -64,6 +66,8 @@ export function taskMenuItems(task: MenuTask, place: TaskMenuPlace, t: T): Conte
   // An approval is decided, never ticked (Figma 138:18615 dev note 1): no "Mark complete" for it.
   const work: ContextMenuItem[] = []
   if (can('complete') && tick && task.type !== 'approval') work.push({ key: 'complete', label: t(task.completed ? 'project.contextMenu.markIncomplete' : 'project.contextMenu.markComplete'), icon: 'check' })
+  // M6.4 T5 (dev note 2): start my timer on it — or stop it where it runs (the place allows it: commenter and up).
+  if (can('timer')) work.push({ key: 'timer', label: t(place.timerTask === task.id ? 'time.timer.stopMenu' : 'time.timer.startMenu'), icon: 'timer', shortcut: 'T' })
   if (can('subtask') && edit) work.push({ key: 'subtask', label: t('taskMenu.addSubtask'), icon: 'branch' })
   if (work.length) items.push({ ...work[0]!, divider: items.length > 0 }, ...work.slice(1))
 
@@ -178,7 +182,7 @@ export function dueFor(choice: string, today: string): string | null {
 
 /** What a chosen item means — the place carries it out. */
 export type TaskMenuChoice =
-  | { kind: 'open' | 'newTab' | 'copyLink' | 'subtask' | 'duplicate' | 'followUp' | 'delete' }
+  | { kind: 'open' | 'newTab' | 'copyLink' | 'subtask' | 'duplicate' | 'followUp' | 'delete' | 'timer' }
   | { kind: 'complete'; completed: boolean }
   | { kind: 'convert'; to: 'task' | 'milestone' | 'approval' | 'subtask' }
   | { kind: 'section'; sectionId: string }
@@ -199,6 +203,7 @@ export function readChoice(key: string, task: MenuTask, today: string): TaskMenu
     case 'duplicate':
     case 'followUp':
     case 'delete':
+    case 'timer':
       return { kind: head }
     case 'complete':
       return value === 'all' ? { kind: 'bulk', action: 'complete' } : { kind: 'complete', completed: !task.completed }

@@ -22,9 +22,9 @@ const { toast } = useToast()
 
 const themes = computed<Theme[]>(() => (appearance.lightTheme ? ['dark', 'light', 'system'] : ['dark', 'system']))
 
-const UI_KEY: Record<keyof UiPreferences, keyof Appearance> = { theme: 'theme', density: 'density', date_format: 'dateFormat', toast_seconds: 'toastSeconds', reduce_motion: 'reduceMotion' }
+const UI_KEY: Record<Exclude<keyof UiPreferences, 'pomodoro'>, keyof Appearance> = { theme: 'theme', density: 'density', date_format: 'dateFormat', toast_seconds: 'toastSeconds', reduce_motion: 'reduceMotion' }
 
-async function save<K extends keyof UiPreferences>(key: K, value: UiPreferences[K]) {
+async function save<K extends Exclude<keyof UiPreferences, 'pomodoro'>>(key: K, value: UiPreferences[K]) {
   const field = UI_KEY[key]
   const before = appearance[field]
   applyAppearance({ [field]: value } as Partial<Appearance>)
@@ -70,6 +70,26 @@ const dateFormats = computed(() => {
     { value: 'iso', label: '2026-11-29' },
   ]
 })
+// M6.4 U7 (dev note 2): the Pomodoro — focus, short and long break, rounds before the long one.
+type Pomodoro = UiPreferences['pomodoro']
+const POMODORO_CHOICES: Record<keyof Pomodoro, number[]> = { focus: [15, 20, 25, 30, 45, 50, 60, 90], short: [3, 5, 10, 15], long: [10, 15, 20, 30], rounds: [2, 3, 4, 5, 6] }
+const pomodoro = computed<Pomodoro>(() => ({ focus: 25, short: 5, long: 15, rounds: 4, ...((page.props as { preferences?: { pomodoro?: Partial<Pomodoro> } | null }).preferences?.pomodoro ?? {}) }))
+const pomodoroOptions = (key: keyof Pomodoro) => {
+  const values = POMODORO_CHOICES[key].includes(pomodoro.value[key]) ? POMODORO_CHOICES[key] : [...POMODORO_CHOICES[key], pomodoro.value[key]].sort((a, b) => a - b)
+  return values.map((v) => ({ value: v, label: t(key === 'rounds' ? 'settings.appearance.pomodoro.roundsValue' : 'settings.appearance.pomodoro.minutes', { count: v }) }))
+}
+async function savePomodoro(key: keyof Pomodoro, value: number) {
+  const prefs = (page.props as { preferences?: { pomodoro?: Pomodoro } | null }).preferences
+  const before = { ...pomodoro.value }
+  const next = { ...before, [key]: value }
+  if (prefs) prefs.pomodoro = next
+  try {
+    await settingsApi.savePreferences({ pomodoro: next })
+  } catch {
+    if (prefs) prefs.pomodoro = before
+    toast({ variant: 'error', title: t('toast.saveFailed') })
+  }
+}
 const toastOptions = computed(() => [4, 6, 8, 12, 20].map((s) => ({ value: s, label: t(s === 8 ? 'settings.appearance.toast.default' : 'settings.appearance.toast.seconds', { count: s }) })))
 </script>
 
@@ -143,6 +163,17 @@ const toastOptions = computed(() => [4, 6, 8, 12, 20].map((s) => ({ value: s, la
         <VtToggle :model-value="appearance.reduceMotion === true" :label="t('settings.appearance.motion.label')" @update:model-value="(v: boolean) => save('reduce_motion', v ? true : null)" />
       </div>
     </div>
+
+    <section class="ap__block" data-testid="appearance-pomodoro">
+      <h3 class="ap__label">{{ t('settings.appearance.pomodoro.label') }}</h3>
+      <p class="ap__hint">{{ t('settings.appearance.pomodoro.hint') }}</p>
+      <div class="ap__grid ap__grid--wide">
+        <label v-for="key in (['focus', 'short', 'long', 'rounds'] as const)" :key="key" class="ap__field">
+          <span class="ap__label">{{ t(`settings.appearance.pomodoro.${key}`) }}</span>
+          <VtSelect :data-testid="`pomodoro-${key}`" :model-value="pomodoro[key]" :options="pomodoroOptions(key)" @update:model-value="(v) => savePomodoro(key, Number(v))" />
+        </label>
+      </div>
+    </section>
   </div>
 </template>
 
@@ -220,6 +251,10 @@ const toastOptions = computed(() => [4, 6, 8, 12, 20].map((s) => ({ value: s, la
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--vt-space-14) * 5)), 1fr));
   gap: var(--vt-space-4);
+}
+.ap__grid--wide {
+  width: 100%;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--vt-space-14) * 3)), 1fr));
 }
 .ap__field {
   display: grid;
