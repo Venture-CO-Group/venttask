@@ -1,0 +1,37 @@
+{
+  "loadFailed": "Could not load your integrations.",
+  "copy": "Copy",
+  "copied": "Copied to the clipboard",
+  "copyFailed": "Could not copy — select the text and copy it yourself.",
+  "regenerate": "Regenerate",
+  "turnOff": "Turn off",
+  "calendar": {
+    "title": "Calendar feed (ICS)",
+    "body": "Your tasks with due dates in Google Calendar, Apple Calendar or Outlook. Read-only, updates every ~15 min.",
+    "create": "Create feed link",
+    "empty": "No feed link yet. Create one, then subscribe to it in your calendar app.",
+    "urlLabel": "Calendar feed URL (secret)",
+    "include": "Include:",
+    "assigned": "Assigned to me",
+    "descriptions": "Descriptions",
+    "addProject": "Add a project",
+    "removeProject": "Remove {project}",
+    "projectIn": "{project} · {workspace}",
+    "regenerated": "New feed link — the old one stopped working",
+    "turnedOff": "Calendar feed turned off"
+  },
+  "email": {
+    "title": "E-mail to task",
+    "body": "Forward or write an e-mail to this address: subject → title, body → description, attachments → files (scanned).",
+    "create": "Create my address",
+    "empty": "No address yet. Only e-mail from your Venture account's address becomes a task.",
+    "addressLabel": "Your e-mail-to-task address",
+    "landIn": "New tasks land in:",
+    "private": "My tasks (private)",
+    "privateIn": "My tasks (private) · {workspace}",
+    "projectIn": "{project} · {workspace}",
+    "waiting": "Waiting for ventMail inbound",
+    "regenerated": "New address — the old one no longer takes e-mail",
+    "turnedOff": "E-mail to task turned off"
+  }
+}

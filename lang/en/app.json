@@ -882,14 +882,6 @@
     },
     "integrations": {
       "later": "Coming in a later update",
-      "calendar": {
-        "title": "Calendar feed (ICS)",
-        "body": "Your tasks with due dates in Google Calendar, Apple Calendar or Outlook — read-only."
-      },
-      "email": {
-        "title": "E-mail to task",
-        "body": "Forward an e-mail to your own address and it becomes a task."
-      },
       "google": {
         "title": "Google account",
         "body": "Used only by the Google Drive picker when you link files to tasks."

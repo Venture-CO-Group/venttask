@@ -1,0 +1,37 @@
+{
+  "loadFailed": "No se pudieron cargar tus integraciones.",
+  "copy": "Copiar",
+  "copied": "Copiado al portapapeles",
+  "copyFailed": "No se pudo copiar: selecciona el texto y cópialo tú.",
+  "regenerate": "Regenerar",
+  "turnOff": "Desactivar",
+  "calendar": {
+    "title": "Feed de calendario (ICS)",
+    "body": "Tus tareas con fecha límite en Google Calendar, Apple Calendar u Outlook. Solo lectura, se actualiza cada ~15 min.",
+    "create": "Crear enlace del feed",
+    "empty": "Aún no hay enlace del feed. Créalo y suscríbete desde tu app de calendario.",
+    "urlLabel": "URL del feed de calendario (secreta)",
+    "include": "Incluir:",
+    "assigned": "Asignadas a mí",
+    "descriptions": "Descripciones",
+    "addProject": "Añadir un proyecto",
+    "removeProject": "Quitar {project}",
+    "projectIn": "{project} · {workspace}",
+    "regenerated": "Nuevo enlace del feed: el anterior dejó de funcionar",
+    "turnedOff": "Feed de calendario desactivado"
+  },
+  "email": {
+    "title": "Correo a tarea",
+    "body": "Reenvía o escribe un correo a esta dirección: asunto → título, cuerpo → descripción, adjuntos → archivos (analizados).",
+    "create": "Crear mi dirección",
+    "empty": "Aún no tienes dirección. Solo los correos desde la dirección de tu cuenta Venture se convierten en tareas.",
+    "addressLabel": "Tu dirección de correo a tarea",
+    "landIn": "Las tareas nuevas van a:",
+    "private": "Mis tareas (privadas)",
+    "privateIn": "Mis tareas (privadas) · {workspace}",
+    "projectIn": "{project} · {workspace}",
+    "waiting": "Esperando la entrada de ventMail",
+    "regenerated": "Nueva dirección: la anterior ya no recibe correos",
+    "turnedOff": "Correo a tarea desactivado"
+  }
+}

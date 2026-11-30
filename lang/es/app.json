@@ -882,14 +882,6 @@
     },
     "integrations": {
       "later": "Llegará en una próxima actualización",
-      "calendar": {
-        "title": "Calendario (ICS)",
-        "body": "Tus tareas con fecha en Google Calendar, Apple Calendar u Outlook, solo lectura."
-      },
-      "email": {
-        "title": "Del correo a tarea",
-        "body": "Reenvía un correo a tu propia dirección y se convierte en tarea."
-      },
       "google": {
         "title": "Cuenta de Google",
         "body": "Solo lo usa el selector de Google Drive al vincular archivos a tareas."

@@ -882,14 +882,6 @@
     },
     "integrations": {
       "later": "Egy későbbi frissítésben érkezik",
-      "calendar": {
-        "title": "Naptár-feed (ICS)",
-        "body": "A határidős taskjaid a Google, Apple vagy Outlook naptáradban — csak olvasható."
-      },
-      "email": {
-        "title": "E-mailből task",
-        "body": "Továbbíts egy e-mailt a saját címedre, és task lesz belőle."
-      },
       "google": {
         "title": "Google-fiók",
         "body": "Csak a Google Drive-választó használja, amikor fájlt kapcsolsz egy taskhoz."

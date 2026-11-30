@@ -55,10 +55,14 @@ export function loadLocale(locale: string): Promise<void> {
 // M6.6: a screen's own messages (lang/*/formeditor.json, proofing.json) — loaded with its chunk,
 // never with the app's first page (the bundle budget), every language at once (a switch needs no wait).
 // M6.7: the notification settings and the push opt-in (lang/*/notifsettings.json).
-const namespaces = import.meta.glob<Messages>(['../../../lang/*/formeditor.json', '../../../lang/*/proofing.json', '../../../lang/*/notifsettings.json'], { import: 'default' })
+// M6.8: Settings · Integrations (lang/*/integrations.json).
+const namespaces = import.meta.glob<Messages>(
+  ['../../../lang/*/formeditor.json', '../../../lang/*/proofing.json', '../../../lang/*/notifsettings.json', '../../../lang/*/integrations.json'],
+  { import: 'default' },
+)
 const loadingNamespaces = new Map<string, Promise<void>>()
 /** Makes a lazy namespace (`formeditor`, `proofing`) available; its keys are `{namespace}.{key}`. */
-export function loadNamespace(namespace: 'formeditor' | 'proofing' | 'notifsettings'): Promise<void> {
+export function loadNamespace(namespace: 'formeditor' | 'proofing' | 'notifsettings' | 'integrations'): Promise<void> {
   let pending = loadingNamespaces.get(namespace)
   if (!pending) {
     const files = Object.entries(namespaces).filter(([path]) => path.endsWith(`/${namespace}.json`))

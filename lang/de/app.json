@@ -882,14 +882,6 @@
     },
     "integrations": {
       "later": "Kommt mit einem späteren Update",
-      "calendar": {
-        "title": "Kalender-Feed (ICS)",
-        "body": "Deine Aufgaben mit Fälligkeit in Google, Apple oder Outlook Kalender – nur lesend."
-      },
-      "email": {
-        "title": "E-Mail zu Aufgabe",
-        "body": "Leite eine E-Mail an deine eigene Adresse weiter, und sie wird zur Aufgabe."
-      },
       "google": {
         "title": "Google-Konto",
         "body": "Wird nur von der Google-Drive-Auswahl genutzt, wenn du Dateien mit Aufgaben verknüpfst."

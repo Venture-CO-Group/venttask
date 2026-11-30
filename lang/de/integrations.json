@@ -1,0 +1,37 @@
+{
+  "loadFailed": "Deine Integrationen konnten nicht geladen werden.",
+  "copy": "Kopieren",
+  "copied": "In die Zwischenablage kopiert",
+  "copyFailed": "Kopieren fehlgeschlagen — markiere den Text und kopiere ihn selbst.",
+  "regenerate": "Neu erzeugen",
+  "turnOff": "Ausschalten",
+  "calendar": {
+    "title": "Kalender-Feed (ICS)",
+    "body": "Deine Aufgaben mit Fälligkeit in Google Kalender, Apple Kalender oder Outlook. Nur lesbar, Aktualisierung etwa alle 15 Min.",
+    "create": "Feed-Link erstellen",
+    "empty": "Noch kein Feed-Link. Erstelle einen und abonniere ihn in deiner Kalender-App.",
+    "urlLabel": "Kalender-Feed-URL (geheim)",
+    "include": "Enthält:",
+    "assigned": "Mir zugewiesen",
+    "descriptions": "Beschreibungen",
+    "addProject": "Projekt hinzufügen",
+    "removeProject": "{project} entfernen",
+    "projectIn": "{project} · {workspace}",
+    "regenerated": "Neuer Feed-Link — der alte funktioniert nicht mehr",
+    "turnedOff": "Kalender-Feed ausgeschaltet"
+  },
+  "email": {
+    "title": "E-Mail zu Aufgabe",
+    "body": "Leite eine E-Mail an diese Adresse weiter oder schreib eine: Betreff → Titel, Text → Beschreibung, Anhänge → Dateien (geprüft).",
+    "create": "Meine Adresse erstellen",
+    "empty": "Noch keine Adresse. Nur E-Mails von der Adresse deines Venture-Kontos werden zu Aufgaben.",
+    "addressLabel": "Deine E-Mail-zu-Aufgabe-Adresse",
+    "landIn": "Neue Aufgaben landen in:",
+    "private": "Meine Aufgaben (privat)",
+    "privateIn": "Meine Aufgaben (privat) · {workspace}",
+    "projectIn": "{project} · {workspace}",
+    "waiting": "Wartet auf ventMail-Eingang",
+    "regenerated": "Neue Adresse — die alte nimmt keine E-Mails mehr an",
+    "turnedOff": "E-Mail zu Aufgabe ausgeschaltet"
+  }
+}
