@@ -46,7 +46,7 @@
     "failed": "Upload failed"
   },
   "privacy": {
-    "stored": "We store your name and e-mail with the request.",
+    "stored": "We keep your name and e-mail with the request for 12 months.",
     "link": "Privacy notice",
     "footer": "Privacy"
   },

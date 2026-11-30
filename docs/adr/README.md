@@ -17,4 +17,6 @@
 | [0013](0013-entitlement-fails-open-soha-nem-torol.md) | Entitlement: fails open, soha nem töröl | javasolt |
 | [0014](0014-kereses-jogosultsag-szurese.md) | Keresés: jogosultság a tokenben és a szerveren | javasolt |
 | [0015](0015-ventsec-itelet-ed25519-ideiglenes-kivetel.md) | A ventSec-ítélet Ed25519-ellenőrzése: ideiglenes kivétel | felváltva (2026-11-29) |
-| [0016](0016-ai-asszisztens-csak-tervet-ad-ember-hagyja-jova.md) | AI-asszisztens: csak tervet ad, ember hagyja jóvá | elfogadva (Tamás, 2026-11-29) |
+| [0016](0016-ai-asszisztens-csak-tervet-ad-ember-hagyja-jova.md) | AI-asszisztens: csak tervet ad, ember hagyja jóvá | elfogadva (Tamás, 2026-11-29); eltérés 2026-11-30: közvetlen, cserélhető driver |
+| [0017](0017-titkok-tarolasa-app-key-vagy-kek.md) | Titkok tárolása: APP_KEY vagy KEK | elfogadva (M6 záró review, 2026-11-30) |
+| [0018](0018-opcionalis-if-match-cimke-es-mezoirasnal.md) | Opcionális If-Match a címke- és mezőírásnál (/v1) | elfogadva (M6 záró review, 2026-11-30) |

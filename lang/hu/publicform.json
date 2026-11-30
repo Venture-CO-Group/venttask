@@ -46,7 +46,7 @@
     "failed": "A feltöltés nem sikerült"
   },
   "privacy": {
-    "stored": "A nevedet és az e-mail-címedet a kéréssel együtt tároljuk.",
+    "stored": "A nevedet és az e-mail-címedet 12 hónapig tároljuk a kéréssel együtt.",
     "link": "Adatkezelési tájékoztató",
     "footer": "Adatvédelem"
   },

@@ -82,6 +82,10 @@ M6 által behúzva (nem M7 többé):
 Közös leírás-szerkesztés (CRDT): az M6.6 doksik csak If-Match + összevetés-nézet; a valós idejű
 CRDT M7 (közös alap a v2 Vászonnal).
 
+KEK-rotáció (M6 záró review, venture-security, 2026-11-30; ADR-0017): a `SecretSealer` envelope kapjon
+kulcsazonosítót (`kid`), a régi KEK-kel csomagolt tokeneket egy job csomagolja újra, és a régi KEK csak
+utána vehető ki — M7.
+
 ## v2 — Vászon (Miro-szerű)
 
 Csak gyűjtés, **nem épül**; a megkezdése tilos (M6 brief).

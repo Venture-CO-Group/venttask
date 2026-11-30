@@ -46,7 +46,7 @@
     "failed": "No se pudo subir"
   },
   "privacy": {
-    "stored": "Guardamos tu nombre y tu correo junto con la solicitud.",
+    "stored": "Guardamos tu nombre y tu correo junto con la solicitud durante 12 meses.",
     "link": "Aviso de privacidad",
     "footer": "Privacidad"
   },
