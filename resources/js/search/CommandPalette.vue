@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { router, usePage } from '@inertiajs/vue3'
 import { VtCommandPalette, useToast, type VtCommandGroup, type VtCommandItem } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
+import { relativeAgo } from '@/i18n/relativeAgo'
 import type { WorkspaceItem } from '@/shell'
 import { keycaps, shortcutById } from '@/composables/useHotkeys'
 import { sidebarApi, type RecentItem } from '@/sidebar/api'
@@ -72,17 +73,7 @@ watch(
   },
   { immediate: true },
 )
-const relative = computed(() => new Intl.RelativeTimeFormat(props.locale, { numeric: 'auto', style: 'short' }))
-function ago(iso: string): string {
-  const seconds = Math.round((Date.parse(iso) - Date.now()) / 1000)
-  const steps: [Intl.RelativeTimeFormatUnit, number][] = [['second', 60], ['minute', 60], ['hour', 24], ['day', 7], ['week', 4.35], ['month', 12], ['year', Infinity]]
-  let value = seconds
-  for (const [unit, size] of steps) {
-    if (Math.abs(value) < size) return relative.value.format(Math.round(value), unit)
-    value /= size
-  }
-  return ''
-}
+const ago = (iso: string): string => relativeAgo(props.locale, iso)
 function recentItem(item: RecentItem): VtCommandItem {
   const when = ago(item.opened_at)
   const description =

@@ -1,5 +1,36 @@
 # PHASE — M6 · v1.1
 
+## M6.10 — Figma-igazítás (2026-11-30, ág: `feat/m6.10-figma`)
+
+**Cél:** az élesben futó M6 v1.1 felülete igazodjon a Figma új, 20. sorához („M6 gaps”, `152:25689`, a
+keretekben belül Dev notes) — ami a HUMAN-QUEUE H47–H62 szerint Figma nélkül épült, azt a Figma-tervre
+cseréljük (két változat nem marad). Ütközésnél a `docs/prompts/M6-v1.1.md` 20. sora dönt, az eseménylistánál
+a kód. Térkép: a frame-ek és Dev notes azonosítói a `docs/prompts/M6-v1.1.md` 20. sorában.
+
+**A tulajdonos döntése (2026-11-30): „Mind épüljön meg”** — a kilenc extra: (1) melléklet a projekt-bejegyzésen
+(max. 10 fájl, egyenként 50 MB, Files modul, 9. szabály); (2) ikon- és színválasztó Emoji és Icons füllel +
+10 színtoken (csak design token); (3) projekt duplikálása dátumeltolással; (4) export JSON + nyomtatható, a
+nagy export sorban, Inbox-elem 24 órás aláírt linkkel; (5) sablonkezelő: duplikálás + tartalom szerkesztése;
+(6) értesítések „More” blokk: auto-követés, saját műveletről értesítés, projekt némítása, próba-értesítés;
+(7) AI napi kvóta (429) + „Workspace-beállítások → AI” szakasz; (8) doksik: duplikálás, áthelyezés…,
+visszaállítás; (9) űrlapok: duplikálás, válaszok szüneteltetése.
+**Szintén a tulajdonos döntése (2026-11-30):** az e-mailből task most nem kell → `VENTTASK_MAIL_IN` flag
+(alapból ki), vissza az M7 backlogba (HUMAN-QUEUE H40).
+
+Éles rendszer: csak nem destruktív migráció, `*_LIVE` flag nem változik, deploy a fázis-review után.
+
+| Rész | Tartalom | Állapot |
+|---|---|---|
+| 1 | M6.1 (Jump back in, ikon- és színválasztó = extra 2, mappák; névmás: kimarad) + e-mailből task kikapcsolása | ✅ kész (2026-12-01). **E-mailből task ki:** `venttask.features.mail_in` (`VENTTASK_MAIL_IN`, alapból `false`) — nincs kártya (személyes és workspace-integrációk), a `/hooks/ventmail/inbound` minden más előtt 404, a cím-API (`POST/PATCH/DELETE …/me/integrations/email`, visszavonás is) 404, cím nem keletkezik, a korábban létrehozott rejtve marad; a kód és a tesztek megmaradtak (a flag-et bekapcsolva futnak); BACKLOG M7 + H40 + jogi README 9. pont. **Jump back in** (`152:25696`): 320 px-es kártya a Saját napom jobb oszlopában (1200 px alatt a blokkok alatt), ⌘K-jelzés, max. 5 sor, „típus · mikor”, valódi linkek. **Ikon és szín** (`152:25740`, extra 2): egy panel az új projektben, a projektbeállításokban és az oldalsáv menüjében — Emoji (40, keresés öt nyelven), Ikonok (32 Venture-glyph), Nincs, 10 `app/*` szín; a szerver csak e 10 tokent fogadja (`ProjectColor`); a glyph a projekt színében; a régi `IconPicker` megszűnt; az oldalsáv egy projekt írásait sorba állítja (nincs 409 gyors egymásutánban). **Mappák** (`152:25801`): létrehozás / átnevezés párbeszédben, 1–60 jel, munkaterületenként egyedi (422 `errors.folder_name_taken` a mező alatt), ··· / jobb klikk: Átnevezés, Új projekt a mappában, Mappa törlése (Visszavonás + „N projekt a „Nincs mappa” alá került.”). **Névmás:** kimarad (H49). Eltérések: a kártya „típus · mikor” felirata és a picker SZÍN-overline-ja text/secondary (a Figma text/tertiary-je a surface/1-en 3,5:1 — AA-hiba, H43 mintája); a picker és a mappa-párbeszéd a szövegeivel (`lang/*/iconpicker.json`, `folders.json`) első használatkor töltődik (My Day első betöltése 239,8 kB, keret 240 kB); a „Jump back in” nem mutat doksit — a ⌘K recents ma csak taskot és projektet rögzít (doksi-recents: 5. rész, M6.6a). Tesztek: Pest (IntegrationsTest flag ki / be, SidebarTest szín- és mappanév-szabály), Vitest (picker, jelölés, Jump back in, oldalsáv-párbeszédek, integrációs kártyák), Playwright m6-sidebar / m6-integrations / m6-drive öt nyelven, desktop + mobil, két témában az a11y-auditokkal. |
+| 2 | M6.2 | ☐ |
+| 3 | M6.3 | ☐ |
+| 4 | M6.4 + M6.5 + extra 3–5 | ☐ |
+| 5 | M6.6a + extra 1, 8 | ☐ |
+| 6 | M6.6b + extra 9 | ☐ |
+| 7 | M6.7 + M6.8 + M6.9 + extra 6, 7 | ☐ |
+| — | Fázis-review (venture-reviewer + venture-security), teljes e2e, deploy | ☐ |
+
+
 > **Indítva (2026-11-29).** A tulajdonos döntése: a régi M6-backlog **M7** néven marad (`BACKLOG.md`),
 > kivéve, amit a `docs/prompts/M6-v1.1.md` kifejezetten behúz: a **webes push (M6.7)** és a
 > **Claude AI-asszisztens (M6.9)**. Ez felülírja a CLAUDE.md korábbi „AI-hívást bekötni (v1-ben nincs)”

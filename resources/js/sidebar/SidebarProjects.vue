@@ -1,15 +1,19 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
 import { VtIcon, useToast } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 import { HttpError } from '@/http'
 import { useUndo } from '@/composables/useUndo'
-import { contextMenuHandlers, type ContextMenuItem } from '@/composables/useContextMenu'
+import { contextMenuHandlers, useContextMenu, type ContextMenuItem } from '@/composables/useContextMenu'
 import type { SidebarProject, SidebarState, WorkspaceItem } from '@/shell'
 import StatusDot from '@/status/StatusDot.vue'
 import { openSaveTemplate } from '@/templates/dialogs'
-import { PROJECT_ICONS, SIDEBAR_CHANGED, hueVar, isEmojiIcon, sidebarApi } from './api'
+import ProjectMark from '@/projects/mark/ProjectMark.vue'
+import { SIDEBAR_CHANGED, sidebarApi } from './api'
+// Loaded when first opened: they stay out of every page's first bundle (check-bundle budget).
+const FloatingIconPicker = defineAsyncComponent(() => import('@/projects/mark/FloatingIconPicker.vue'))
+const FolderDialog = defineAsyncComponent(() => import('./FolderDialog.vue'))
 
 /**
  * The sidebar's projects (M6.1 N3, N4, U6 — Figma 136:17418 and its dev notes):
@@ -17,8 +21,13 @@ import { PROJECT_ICONS, SIDEBAR_CHANGED, hueVar, isEmojiIcon, sidebarApi } from 
  *    projects and folders are re-ordered by drag, per person — Alt+↑/↓ on a focused row does the same.
  * 2. Folders (the workspace's; owners and admins manage them), collapsible per person. The server
  *    sends only what I may see: a private project — and a folder that is empty for me — never arrives.
- * 3. A project's icon (emoji or glyph) replaces its colour dot.
+ * 3. A project's icon (emoji or glyph) replaces its colour dot; "Icon & colour" in the project menu
+ *    opens the picker beside the row (M6.10, Figma 152:25740).
  * 4. Right-click / Shift+F10: the project menu on the shared ContextMenu; Archive is undoable.
+ * 5. Folders (M6.10, Figma 152:25801): "New folder" and "Rename" are a dialog (1–60 characters, unique
+ *    per workspace — the refusal shows under the field); the folder's ··· / right-click menu has
+ *    Rename, New project in folder, Delete folder (owners and admins). Delete never deletes projects:
+ *    they move to "No folder", with Undo (8 s).
  * Every change shows at once; a refusal puts it back and says so (rule 6).
  */
 const props = defineProps<{
@@ -31,7 +40,7 @@ const props = defineProps<{
   tip: (event: Event, text: string) => void
   hideTip: () => void
 }>()
-const emit = defineEmits<{ newProject: [] }>()
+const emit = defineEmits<{ newProject: [folderId?: string] }>()
 const { t } = useI18n()
 const { toast } = useToast()
 const undo = useUndo()
@@ -151,15 +160,23 @@ async function toggleFolder(id: string) {
 }
 
 // ---- project changes (rename, icon, folder, archive) --------------------------------------------
-async function changeProject(p: SidebarProject, changes: Partial<Pick<SidebarProject, 'name' | 'icon' | 'folder_id'>>) {
-  const before = { ...p }
+// One write at a time per project: each reads the version just before its If-Match, so quick choices
+// in a row (an icon, then a colour) never trip over each other with a 409.
+const writes = new Map<string, Promise<void>>()
+function changeProject(p: SidebarProject, changes: Partial<Pick<SidebarProject, 'name' | 'icon' | 'color' | 'folder_id'>>): Promise<void> {
+  const keys = Object.keys(changes) as (keyof typeof changes)[]
+  const before = Object.fromEntries(keys.map((k) => [k, p[k]])) as typeof changes
   Object.assign(p, changes)
-  try {
-    await api.value.updateProject(p.id, changes)
-  } catch (error) {
-    Object.assign(p, before)
-    toast({ variant: 'error', title: error instanceof HttpError && error.status === 409 ? t('projectSettings.conflict') : t('toast.saveFailed') })
-  }
+  const run = (writes.get(p.id) ?? Promise.resolve()).then(async () => {
+    try {
+      await api.value.updateProject(p.id, changes)
+    } catch (error) {
+      Object.assign(p, before)
+      toast({ variant: 'error', title: error instanceof HttpError && error.status === 409 ? t('projectSettings.conflict') : t('toast.saveFailed') })
+    }
+  })
+  writes.set(p.id, run)
+  return run
 }
 async function archive(p: SidebarProject) {
   const before = projects.value
@@ -187,11 +204,12 @@ async function deleteFolder(id: string) {
   const folder = folders.value.find((f) => f.id === id)
   if (!folder) return
   const before = { folders: folders.value, projects: projects.value }
+  const moved = projects.value.filter((p) => p.folder_id === id).length
   folders.value = folders.value.filter((f) => f.id !== id)
   projects.value = projects.value.map((p) => (p.folder_id === id ? { ...p, folder_id: null } : p))
   try {
     const res = await api.value.deleteFolder(id)
-    undo.offer({ token: res.undo_token, title: t('sidebar.folder.deleted', { name: folder.name }), onUndone: reloadShell })
+    undo.offer({ token: res.undo_token, title: t('sidebar.folder.deleted', { name: folder.name }), description: t('sidebar.folder.movedOut', { count: moved }), onUndone: reloadShell })
   } catch {
     folders.value = before.folders
     projects.value = before.projects
@@ -199,8 +217,8 @@ async function deleteFolder(id: string) {
   }
 }
 
-// ---- inline editing: rename a project or a folder, name a new folder ---------------------------
-type Editing = { kind: 'project' | 'folder'; id: string; value: string } | { kind: 'newFolder'; id: null; value: string; project: string | null }
+// ---- inline editing: rename a project ------------------------------------------------------------
+type Editing = { kind: 'project'; id: string; value: string }
 const editing = ref<Editing | null>(null)
 const editInput = ref<HTMLInputElement[]>([])
 async function startEditing(next: Editing) {
@@ -214,31 +232,40 @@ async function commitEditing() {
   editing.value = null
   if (!current) return
   const name = current.value.trim()
-  if (current.kind === 'project') {
-    const p = byId.value.get(current.id)
-    if (p && name !== '' && name !== p.name) await changeProject(p, { name })
-  } else if (current.kind === 'folder') {
-    const folder = folders.value.find((f) => f.id === current.id)
-    if (!folder || name === '' || name === folder.name) return
-    const before = folder.name
-    folder.name = name
-    try {
-      await api.value.renameFolder(folder.id, name)
-    } catch {
-      folder.name = before
-      failed()
-    }
-  } else if (current.kind === 'newFolder' && name !== '') {
-    try {
-      const { data } = await api.value.createFolder(name)
-      folders.value = [...folders.value, data]
-      const p = current.project ? byId.value.get(current.project) : undefined
-      if (p) await changeProject(p, { folder_id: data.id })
-    } catch {
-      failed()
-    }
-  }
+  const p = byId.value.get(current.id)
+  if (p && name !== '' && name !== p.name) await changeProject(p, { name })
 }
+
+// ---- the folder dialog (it saves; the sidebar shows the result): New folder (maybe for a project), Rename
+const folderDialog = ref<{ mode: 'create' | 'rename'; id: string | null; initial: string; project: string | null } | null>(null)
+let folderOrigin: HTMLElement | null = null
+function openFolderDialog(next: NonNullable<typeof folderDialog.value>) {
+  folderOrigin = document.activeElement instanceof HTMLElement ? document.activeElement : null
+  folderDialog.value = next
+}
+function closeFolderDialog() {
+  folderDialog.value = null
+  folderOrigin?.focus()
+}
+function onFolderSaved(saved: { id: string; name: string }) {
+  const dialog = folderDialog.value
+  const folder = folders.value.find((f) => f.id === saved.id)
+  if (folder) folder.name = saved.name
+  else folders.value = [...folders.value, saved]
+  const p = dialog?.project ? byId.value.get(dialog.project) : undefined
+  closeFolderDialog()
+  if (p) void changeProject(p, { folder_id: saved.id })
+}
+
+// ---- the icon & colour picker beside a project row ----------------------------------------------
+const picking = ref<{ id: string; anchor: DOMRect; origin: HTMLElement | null } | null>(null)
+const pickingProject = computed(() => (picking.value ? (byId.value.get(picking.value.id) ?? null) : null))
+function openPicker(p: SidebarProject) {
+  const row = document.querySelector<HTMLElement>(`.sb [data-project-row="${p.id}"] .sb__item`)
+  if (!row) return
+  picking.value = { id: p.id, anchor: row.getBoundingClientRect(), origin: row }
+}
+
 function onEditKey(event: KeyboardEvent) {
   if (event.key === 'Enter') {
     event.preventDefault()
@@ -258,17 +285,7 @@ function projectItems(p: SidebarProject): ContextMenuItem[] {
   ]
   if (p.manage) {
     items.push({ key: 'rename', label: t('sidebar.menu.rename'), icon: 'edit', testid: 'project-menu-rename' })
-    items.push({
-      key: 'icon',
-      label: t('sidebar.menu.icon'),
-      icon: 'smile',
-      heading: t('sidebar.menu.icon'),
-      testid: 'project-menu-icon',
-      children: [
-        ...PROJECT_ICONS.map((icon) => ({ key: `icon:${icon}`, label: icon, checked: p.icon === icon, testid: `project-icon-${icon}` })),
-        { key: 'icon:', label: t('sidebar.menu.noIcon'), checked: !p.icon, divider: true, testid: 'project-icon-none' },
-      ],
-    })
+    items.push({ key: 'icon', label: t('sidebar.menu.icon'), icon: 'smile', testid: 'project-menu-icon' })
   }
   // M6.5 T6 (Figma 143:22216 dev note 2): anyone but a guest saves a template (theirs; owners and admins also the workspace's).
   if (props.canCreate) items.push({ key: 'template', label: t('templates.projectMenu.saveAsTemplate'), icon: 'layers', testid: 'project-menu-template' })
@@ -296,30 +313,38 @@ function projectItems(p: SidebarProject): ContextMenuItem[] {
 function onProjectMenu(p: SidebarProject, item: ContextMenuItem) {
   if (item.key === 'favorite') return void toggleFavorite(p)
   if (item.key === 'rename') return void startEditing({ kind: 'project', id: p.id, value: p.name })
-  if (item.key.startsWith('icon:')) return void changeProject(p, { icon: item.key.slice(5) || null })
+  if (item.key === 'icon') return void openPicker(p)
   if (item.key.startsWith('folder:')) return void changeProject(p, { folder_id: item.key.slice(7) || null })
-  if (item.key === 'newFolder') return void startEditing({ kind: 'newFolder', id: null, value: '', project: p.id })
+  if (item.key === 'newFolder') return void openFolderDialog({ mode: 'create', id: null, initial: '', project: p.id })
   if (item.key === 'copy') return void copyLink(p)
   if (item.key === 'template') return void openSaveTemplate('project', p.id, p.name)
   if (item.key === 'settings') return void router.visit(`${href(p)}/settings`)
   if (item.key === 'archive') return void archive(p)
 }
 const projectMenu = (p: SidebarProject) => contextMenuHandlers(() => projectItems(p), (item) => onProjectMenu(p, item))
-const folderMenu = (id: string) =>
-  contextMenuHandlers(
-    () =>
-      canManageFolders.value
-        ? [
-            { key: 'rename', label: t('sidebar.folder.rename'), icon: 'edit', testid: 'folder-menu-rename' },
-            { key: 'delete', label: t('sidebar.folder.delete'), icon: 'trash', danger: true, testid: 'folder-menu-delete' },
-          ]
-        : [],
-    (item) => {
-      const folder = folders.value.find((f) => f.id === id)
-      if (item.key === 'rename' && folder) void startEditing({ kind: 'folder', id, value: folder.name })
-      if (item.key === 'delete') void deleteFolder(id)
-    },
-  )
+function folderItems(): ContextMenuItem[] {
+  return canManageFolders.value
+    ? [
+        { key: 'rename', label: t('sidebar.menu.rename'), icon: 'edit', testid: 'folder-menu-rename' },
+        { key: 'newProject', label: t('sidebar.folder.newProject'), icon: 'plus', testid: 'folder-menu-new-project' },
+        { key: 'delete', label: t('sidebar.folder.delete'), icon: 'trash', danger: true, testid: 'folder-menu-delete' },
+      ]
+    : []
+}
+function onFolderMenu(id: string, item: ContextMenuItem) {
+  const folder = folders.value.find((f) => f.id === id)
+  if (item.key === 'rename' && folder) openFolderDialog({ mode: 'rename', id, initial: folder.name, project: null })
+  if (item.key === 'newProject') emit('newProject', id)
+  if (item.key === 'delete') void deleteFolder(id)
+}
+const folderMenu = (id: string) => contextMenuHandlers(folderItems, (item) => onFolderMenu(id, item))
+const contextMenu = useContextMenu()
+/** The folder row's ··· button: the same menu, under the button. */
+function openFolderMore(event: MouseEvent, id: string) {
+  const button = event.currentTarget as HTMLElement
+  const box = button.getBoundingClientRect()
+  contextMenu.openAt(box.left, box.bottom, folderItems(), (item) => onFolderMenu(id, item), button)
+}
 
 // ---- drag and drop (and its keyboard twin, Alt+↑/↓) --------------------------------------------
 type Dragging = { kind: 'project'; id: string; from: 'favorites' | 'projects' } | { kind: 'folder'; id: string }
@@ -455,8 +480,7 @@ const hinted = (zone: string, id: string) => (hint.value?.zone === zone && hint.
             @focus="tip($event, projectLabel(p))"
             @blur="hideTip"
           >
-            <span v-if="isEmojiIcon(p.icon)" class="sb__emoji" aria-hidden="true">{{ p.icon }}</span>
-            <span v-else class="sb__dot" :style="{ background: hueVar(p.color) }" aria-hidden="true" />
+            <span class="sb__mark"><ProjectMark :icon="p.icon" :color="p.color" :size="isRail ? 20 : 16" /></span>
             <span class="sb__label">{{ p.name }}</span>
             <StatusDot v-if="!isRail && p.status" :status="p.status" class="sb__status" /><span v-if="!isRail" class="sb__open" :title="t('nav.openTasks', { count: p.open })">{{ p.open }}</span>
           </Link>
@@ -474,18 +498,8 @@ const hinted = (zone: string, id: string) => (hint.value?.zone === zone && hint.
       </div>
       <ul class="sb__list">
         <li v-for="g in grouped" :key="`folder-${g.folder.id}`" class="sb__folder" :data-folder-row="g.folder.id" :class="hinted('folder', g.folder.id)">
-          <input
-            v-if="editing?.kind === 'folder' && editing.id === g.folder.id"
-            ref="editInput"
-            v-model="editing.value"
-            class="sb__edit"
-            maxlength="80"
-            :aria-label="t('sidebar.folder.rename')"
-            @keydown="onEditKey"
-            @blur="commitEditing"
-          />
+          <div class="sb__folder-line">
           <button
-            v-else
             type="button"
             class="sb__item sb__folder-row"
             :class="{ 'is-target': hint?.zone === 'folder' && hint.id === g.folder.id && dragging?.kind === 'project' }"
@@ -509,6 +523,19 @@ const hinted = (zone: string, id: string) => (hint.value?.zone === zone && hint.
             <VtIcon name="folder" :size="isRail ? 20 : 16" />
             <span class="sb__label">{{ g.folder.name }}</span>
           </button>
+          <button
+            v-if="canManageFolders && !isRail"
+            type="button"
+            class="sb__more"
+            :aria-label="t('sidebar.folder.more', { name: g.folder.name })"
+            :title="t('sidebar.folder.more', { name: g.folder.name })"
+            aria-haspopup="menu"
+            data-testid="sidebar-folder-more"
+            @click="openFolderMore($event, g.folder.id)"
+          >
+            <VtIcon name="more" :size="14" />
+          </button>
+          </div>
           <ul v-if="!collapsed.includes(g.folder.id)" class="sb__list sb__list--nested">
             <li
               v-for="p in g.items"
@@ -536,16 +563,12 @@ const hinted = (zone: string, id: string) => (hint.value?.zone === zone && hint.
                 @focus="tip($event, projectLabel(p))"
                 @blur="hideTip"
               >
-                <span v-if="isEmojiIcon(p.icon)" class="sb__emoji" aria-hidden="true">{{ p.icon }}</span>
-                <span v-else class="sb__dot" :style="{ background: hueVar(p.color) }" aria-hidden="true" />
+                <span class="sb__mark"><ProjectMark :icon="p.icon" :color="p.color" :size="isRail ? 20 : 16" /></span>
                 <span class="sb__label">{{ p.name }}</span>
                 <StatusDot v-if="!isRail && p.status" :status="p.status" class="sb__status" /><span v-if="!isRail" class="sb__open" :title="t('nav.openTasks', { count: p.open })">{{ p.open }}</span>
               </Link>
             </li>
           </ul>
-        </li>
-        <li v-if="editing?.kind === 'newFolder'" class="sb__folder">
-          <input ref="editInput" v-model="editing.value" class="sb__edit" maxlength="80" :placeholder="t('sidebar.folder.namePlaceholder')" :aria-label="t('sidebar.menu.newFolder')" data-testid="sidebar-new-folder" @keydown="onEditKey" @blur="commitEditing" />
         </li>
         <li
           v-for="p in loose"
@@ -573,14 +596,34 @@ const hinted = (zone: string, id: string) => (hint.value?.zone === zone && hint.
             @focus="tip($event, projectLabel(p))"
             @blur="hideTip"
           >
-            <span v-if="isEmojiIcon(p.icon)" class="sb__emoji" aria-hidden="true">{{ p.icon }}</span>
-            <span v-else class="sb__dot" :style="{ background: hueVar(p.color) }" aria-hidden="true" />
+            <span class="sb__mark"><ProjectMark :icon="p.icon" :color="p.color" :size="isRail ? 20 : 16" /></span>
             <span class="sb__label">{{ p.name }}</span>
             <StatusDot v-if="!isRail && p.status" :status="p.status" class="sb__status" /><span v-if="!isRail" class="sb__open" :title="t('nav.openTasks', { count: p.open })">{{ p.open }}</span>
           </Link>
         </li>
       </ul>
     </section>
+
+    <FolderDialog
+      v-if="folderDialog"
+      :slug="workspace.slug"
+      :mode="folderDialog.mode"
+      :folder-id="folderDialog.id"
+      :initial="folderDialog.initial"
+      @saved="onFolderSaved"
+      @close="closeFolderDialog"
+    />
+    <FloatingIconPicker
+      v-if="pickingProject"
+      :open="!!pickingProject"
+      :anchor="picking?.anchor ?? null"
+      :origin="picking?.origin ?? null"
+      :icon="pickingProject?.icon ?? null"
+      :color="pickingProject?.color ?? null"
+      @close="picking = null"
+      @update:icon="(icon) => pickingProject && changeProject(pickingProject, { icon })"
+      @update:color="(color) => pickingProject && changeProject(pickingProject, { color })"
+    />
   </div>
 </template>
 
@@ -703,6 +746,9 @@ const hinted = (zone: string, id: string) => (hint.value?.zone === zone && hint.
 .sb__folder-row {
   gap: var(--vt-space-2);
 }
+.sb:not(.is-rail) .sb__folder-line .sb__folder-row {
+  padding-inline-end: var(--vt-space-8);
+}
 .sb__folder-row.is-target {
   background: var(--vt-accent-soft);
 }
@@ -716,20 +762,49 @@ const hinted = (zone: string, id: string) => (hint.value?.zone === zone && hint.
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.sb__dot {
-  width: var(--vt-space-2);
-  height: var(--vt-space-2);
-  flex: none;
-  margin: 0 var(--vt-space-1);
-  border-radius: var(--vt-radius-full);
-}
-.sb__emoji {
+.sb__mark {
   display: inline-grid;
   flex: none;
   place-items: center;
   width: var(--vt-space-4);
   font: var(--vt-type-body-s);
   line-height: 1;
+}
+.sb__folder-line {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.sb__more {
+  all: unset;
+  position: absolute;
+  inset-inline-end: var(--vt-space-1);
+  display: inline-grid;
+  place-items: center;
+  width: var(--vt-space-6);
+  height: var(--vt-space-6);
+  border-radius: var(--vt-radius-sm);
+  color: var(--vt-text-secondary);
+  cursor: pointer;
+  opacity: 0;
+}
+.sb__folder-line:hover .sb__more,
+.sb__more:focus-visible,
+.sb__more[aria-expanded='true'] {
+  opacity: 1;
+}
+@media (hover: none) {
+  .sb__more {
+    opacity: 1;
+  }
+}
+.sb__more:hover {
+  background: var(--vt-surface-hover);
+  color: var(--vt-text-primary);
+}
+.sb__more:focus-visible {
+  outline: 2px solid var(--vt-accent);
+  outline-offset: 2px;
 }
 .sb__open {
   margin-left: auto;
@@ -768,9 +843,8 @@ const hinted = (zone: string, id: string) => (hint.value?.zone === zone && hint.
 .sb.is-rail .sb__list--nested {
   padding-left: 0;
 }
-.sb.is-rail .sb__dot {
-  width: var(--vt-space-3);
-  height: var(--vt-space-3);
+.sb.is-rail .sb__mark {
+  width: var(--vt-space-5);
 }
 .sb.is-rail .sb__head {
   justify-content: center;

@@ -1,0 +1,9 @@
+{
+  "new": "Neuer Ordner",
+  "create": "Ordner erstellen",
+  "save": "Speichern",
+  "helper": "Für alle sichtbar; private Projekte darin bleiben privat.",
+  "name": "Ordnername",
+  "rename": "Ordner umbenennen",
+  "nameTaken": "Ein Ordner mit diesem Namen existiert bereits"
+}

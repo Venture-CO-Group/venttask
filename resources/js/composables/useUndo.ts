@@ -9,6 +9,8 @@ export interface UndoOffer {
   /** The UndoToken the server issued with the change (POST /api/v1/undo/{token}). */
   token: string
   title: string
+  /** A second line under the title (e.g. "3 projects moved to “No folder”."). */
+  description?: string
   /** Merge with offers of the same kind ("3 tasks moved"); one Undo redeems every token. */
   coalesce?: { key: string; render: (count: number) => { title: string; description?: string } }
   /** Called after the server undid the change (reload the affected data). */
@@ -62,6 +64,7 @@ export function useUndo(post: (url: string) => Promise<unknown> = postJson): Und
       variant: 'undo',
       duration: UNDO_TOAST_MS,
       title: o.title,
+      description: o.description,
       coalesce: o.coalesce,
       action: { label: t('actions.undo'), onAction: () => void redeem(o.token, o.onUndone) },
     })

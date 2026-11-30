@@ -52,8 +52,7 @@
     },
     "dateLine": "{date}",
     "removed": "„{title}” kikerült a Mából",
-    "jumpBack": "Folytasd, ahol abbahagytad",
-    "jumpBackProject": "Projekt"
+    "jumpBack": "Folytasd, ahol abbahagytad"
   },
   "actions": {
     "newTask": "Új feladat",
@@ -113,7 +112,8 @@
     "dependency_invalid": "Általad látható feladatokat válassz (legfeljebb 20-at), ne magát a feladatot.",
     "dependency_circle": "Ezek a feladatok körben várnának egymásra.",
     "guest_project_admin": "Vendég nem lehet projektadmin.",
-    "doc_too_deep": "Az oldalak két szint mélyek: egy aloldalnak nem lehet aloldala."
+    "doc_too_deep": "Az oldalak két szint mélyek: egy aloldalnak nem lehet aloldala.",
+    "folder_name_taken": "Már van ilyen nevű mappa"
   },
   "shell": {
     "switcher": {
@@ -1163,7 +1163,7 @@
       "joinRole": "A csatlakozók szerepe",
       "autosave": "A változások maguktól mentődnek",
       "saved": "Mentve",
-      "icon": "Ikon",
+      "icon": "Ikon és szín",
       "statusReminders": "Heti státusz-emlékeztető",
       "statusRemindersHint": "Hétfőnként a projekt adminjai emlékeztetőt kapnak, ha azon a héten még nem volt státuszjelentés."
     },
@@ -1867,8 +1867,7 @@
       "favorite": "Hozzáadás a kedvencekhez",
       "unfavorite": "Eltávolítás a kedvencek közül",
       "rename": "Átnevezés",
-      "icon": "Ikon",
-      "noIcon": "Nincs ikon",
+      "icon": "Ikon és szín",
       "moveToFolder": "Mappába helyezés",
       "noFolder": "Nincs mappa",
       "newFolder": "Új mappa…",
@@ -1877,10 +1876,11 @@
       "archive": "Archiválás"
     },
     "folder": {
-      "rename": "Mappa átnevezése",
       "delete": "Mappa törlése",
-      "deleted": "A(z) {name} mappa törölve",
-      "namePlaceholder": "Mappa neve"
+      "deleted": "A(z) „{name}” mappa törölve",
+      "newProject": "Új projekt a mappában",
+      "more": "Mappa műveletei: {name}",
+      "movedOut": "{count, plural, one {# projekt a „Nincs mappa” alá került.} other {# projekt a „Nincs mappa” alá került.}}"
     }
   },
   "tasklevel": {

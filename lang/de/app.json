@@ -52,8 +52,7 @@
     },
     "dateLine": "{date}",
     "removed": "„{title}“ aus Heute entfernt",
-    "jumpBack": "Weitermachen",
-    "jumpBackProject": "Projekt"
+    "jumpBack": "Weitermachen"
   },
   "actions": {
     "newTask": "Neue Aufgabe",
@@ -113,7 +112,8 @@
     "dependency_invalid": "Wähle Aufgaben, die du sehen kannst (höchstens 20), nicht die Aufgabe selbst.",
     "dependency_circle": "Diese Aufgaben würden im Kreis aufeinander warten.",
     "guest_project_admin": "Ein Gast kann kein Projektadmin sein.",
-    "doc_too_deep": "Seiten haben zwei Ebenen: Eine Unterseite kann keine Unterseiten haben."
+    "doc_too_deep": "Seiten haben zwei Ebenen: Eine Unterseite kann keine Unterseiten haben.",
+    "folder_name_taken": "Ein Ordner mit diesem Namen existiert bereits"
   },
   "shell": {
     "switcher": {
@@ -1163,7 +1163,7 @@
       "joinRole": "Rolle beim Beitreten",
       "autosave": "Änderungen werden automatisch gespeichert",
       "saved": "Gespeichert",
-      "icon": "Symbol",
+      "icon": "Symbol & Farbe",
       "statusReminders": "Wöchentliche Status-Erinnerung",
       "statusRemindersHint": "Jeden Montag werden die Projekt-Admins um einen Statusbericht gebeten, sofern in der Woche noch keiner kam."
     },
@@ -1867,8 +1867,7 @@
       "favorite": "Zu Favoriten hinzufügen",
       "unfavorite": "Aus Favoriten entfernen",
       "rename": "Umbenennen",
-      "icon": "Symbol",
-      "noIcon": "Kein Symbol",
+      "icon": "Symbol & Farbe",
       "moveToFolder": "In Ordner verschieben",
       "noFolder": "Kein Ordner",
       "newFolder": "Neuer Ordner…",
@@ -1877,10 +1876,11 @@
       "archive": "Archivieren"
     },
     "folder": {
-      "rename": "Ordner umbenennen",
       "delete": "Ordner löschen",
-      "deleted": "Ordner {name} gelöscht",
-      "namePlaceholder": "Ordnername"
+      "deleted": "Ordner „{name}“ gelöscht",
+      "newProject": "Neues Projekt im Ordner",
+      "more": "Ordneraktionen: {name}",
+      "movedOut": "{count, plural, one {# Projekt nach „Kein Ordner“ verschoben.} other {# Projekte nach „Kein Ordner“ verschoben.}}"
     }
   },
   "tasklevel": {

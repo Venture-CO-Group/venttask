@@ -65,7 +65,7 @@ describe('workspace integrations — M6.8 G1', () => {
     await flushPromises()
     expect(w.find('[data-integration="email"]').exists()).toBe(false)
     expect(w.find('[data-testid="wi-email-waiting"]').exists()).toBe(false)
-    expect(w.get('[data-integration="calendar"]').exists()).toBe(true)
+    expect(w.find('[data-integration="calendar"]').exists()).toBe(true)
   })
 
   it('turns Drive off at once and back on a refusal with an error toast', async () => {

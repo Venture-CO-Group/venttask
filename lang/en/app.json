@@ -52,8 +52,7 @@
     },
     "dateLine": "{date}",
     "removed": "“{title}” removed from Today",
-    "jumpBack": "Jump back in",
-    "jumpBackProject": "Project"
+    "jumpBack": "Jump back in"
   },
   "actions": {
     "newTask": "New task",
@@ -113,7 +112,8 @@
     "dependency_invalid": "Choose tasks you can see (at most 20), not the task itself.",
     "dependency_circle": "These tasks would wait on each other in a circle.",
     "guest_project_admin": "A guest cannot be a project admin.",
-    "doc_too_deep": "Pages go two levels deep: a subpage cannot have subpages."
+    "doc_too_deep": "Pages go two levels deep: a subpage cannot have subpages.",
+    "folder_name_taken": "A folder with this name exists"
   },
   "shell": {
     "switcher": {
@@ -1163,7 +1163,7 @@
       "joinRole": "Role for people who join",
       "autosave": "Changes save automatically",
       "saved": "Saved",
-      "icon": "Icon",
+      "icon": "Icon & colour",
       "statusReminders": "Weekly status reminder",
       "statusRemindersHint": "Every Monday the project admins are asked for a status update, unless one was posted that week."
     },
@@ -1867,8 +1867,7 @@
       "favorite": "Add to favourites",
       "unfavorite": "Remove from favourites",
       "rename": "Rename",
-      "icon": "Icon",
-      "noIcon": "No icon",
+      "icon": "Icon & colour",
       "moveToFolder": "Move to folder",
       "noFolder": "No folder",
       "newFolder": "New folder…",
@@ -1877,10 +1876,11 @@
       "archive": "Archive"
     },
     "folder": {
-      "rename": "Rename folder",
       "delete": "Delete folder",
-      "deleted": "Folder {name} deleted",
-      "namePlaceholder": "Folder name"
+      "deleted": "Folder “{name}” deleted",
+      "newProject": "New project in folder",
+      "more": "Folder actions: {name}",
+      "movedOut": "{count, plural, one {# project moved to “No folder”.} other {# projects moved to “No folder”.}}"
     }
   },
   "tasklevel": {

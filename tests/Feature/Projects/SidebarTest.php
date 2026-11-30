@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Api;
+use Tests\Support\Tenancy;
 
 uses(DatabaseTransactions::class);
 
@@ -81,7 +82,7 @@ describe('folders (N4)', function () {
         foreach (['owner', 'admin'] as $role) {
             $this->actingAs(Api::user($this->t[$role]));
             $folder = $this->postJson(Api::url($this->ws, 'folders'), ['name' => "Clients {$role}"], Api::key())->assertCreated()->json('data');
-            $this->patchJson(Api::url($this->ws, "folders/{$folder['id']}"), ['name' => 'Renamed'])->assertOk()->assertJsonPath('data.name', 'Renamed');
+            $this->patchJson(Api::url($this->ws, "folders/{$folder['id']}"), ['name' => "Renamed {$role}"])->assertOk()->assertJsonPath('data.name', "Renamed {$role}");
         }
         foreach (['member', 'guest'] as $role) {
             $this->actingAs(Api::user($this->t[$role]));
@@ -89,10 +90,29 @@ describe('folders (N4)', function () {
         }
     });
 
-    it('validates a folder name', function () {
+    it('validates a folder name: 1–60 characters (Figma 152:25876 dev note 3)', function () {
         $this->actingAs(Api::user($this->t['owner']));
         $this->postJson(Api::url($this->ws, 'folders'), ['name' => ''], Api::key())->assertUnprocessable();
-        $this->postJson(Api::url($this->ws, 'folders'), ['name' => str_repeat('x', 81)], Api::key())->assertUnprocessable();
+        $this->postJson(Api::url($this->ws, 'folders'), ['name' => '   '], Api::key())->assertUnprocessable();
+        $this->postJson(Api::url($this->ws, 'folders'), ['name' => str_repeat('x', 61)], Api::key())->assertUnprocessable();
+        $this->postJson(Api::url($this->ws, 'folders'), ['name' => str_repeat('é', 60)], Api::key())->assertCreated();
+    });
+
+    it('keeps folder names unique per workspace (case and spaces aside), on create and rename', function () {
+        $this->actingAs(Api::user($this->t['owner']));
+        $clients = $this->postJson(Api::url($this->ws, 'folders'), ['name' => 'Clients'], Api::key())->assertCreated()->json('data');
+        $this->postJson(Api::url($this->ws, 'folders'), ['name' => '  clients '], Api::key())->assertUnprocessable()
+            ->assertJsonPath('errors.name.0', 'errors.folder_name_taken');
+        $intern = $this->postJson(Api::url($this->ws, 'folders'), ['name' => 'Internal'], Api::key())->assertCreated()->json('data');
+        $this->patchJson(Api::url($this->ws, "folders/{$intern['id']}"), ['name' => 'CLIENTS'])->assertUnprocessable()
+            ->assertJsonPath('errors.name.0', 'errors.folder_name_taken');
+        // Its own name (another case) is not a clash; another workspace's folder neither.
+        $this->patchJson(Api::url($this->ws, "folders/{$clients['id']}"), ['name' => 'CLIENTS'])->assertOk()->assertJsonPath('data.name', 'CLIENTS');
+        $other = Tenancy::workspace('Other', [$this->t['owner'] => 'owner']);
+        $this->postJson(Api::url($other, 'folders'), ['name' => 'Clients'], Api::key())->assertCreated();
+        // A deleted folder frees its name.
+        $this->deleteJson(Api::url($this->ws, "folders/{$intern['id']}"))->assertOk();
+        $this->postJson(Api::url($this->ws, 'folders'), ['name' => 'Internal'], Api::key())->assertCreated();
     });
 
     it('shows a private project inside a folder only to the entitled, and hides a folder that is empty for me', function () {
@@ -213,6 +233,20 @@ describe('project icons (U6)', function () {
         $this->patchJson(Api::url($this->ws, "projects/{$rocket['id']}"), ['icon' => '👩🏽‍💻'], Api::ifMatch($rocket['version']))->assertOk()->assertJsonPath('data.icon', '👩🏽‍💻');
         $this->patchJson(Api::url($this->ws, "projects/{$rocket['id']}"), ['icon' => 'layout'], Api::ifMatch($rocket['version'] + 1))->assertOk()->assertJsonPath('data.icon', 'layout');
         $this->patchJson(Api::url($this->ws, "projects/{$rocket['id']}"), ['icon' => null], Api::ifMatch($rocket['version'] + 2))->assertOk()->assertJsonPath('data.icon', null);
+    });
+
+    it('takes a project colour only from the ten app tokens of the picker (Figma 152:25740)', function () {
+        $this->actingAs(Api::user($this->t['owner']));
+        foreach (['task', 'pay', 'sso', 'mail', 'sec', 'docs', 'post', 'studio', 'url', 'support'] as $color) {
+            $this->postJson(Api::url($this->ws, 'projects'), ['name' => "C {$color}", 'color' => $color], Api::key())->assertCreated()->assertJsonPath('data.color', $color);
+        }
+        foreach (['hub', 'vault', 'red', '#ff0000', 'var(--x)', 'TASK'] as $color) {
+            $this->postJson(Api::url($this->ws, 'projects'), ['name' => 'X', 'color' => $color], Api::key())->assertUnprocessable();
+        }
+        $this->patchJson(Api::url($this->ws, "projects/{$this->open['id']}"), ['color' => 'studio', 'icon' => 'rocket'], Api::ifMatch($this->open['version']))->assertOk()
+            ->assertJsonPath('data.color', 'studio')->assertJsonPath('data.icon', 'rocket');
+        $this->patchJson(Api::url($this->ws, "projects/{$this->open['id']}"), ['color' => 'engh'], Api::ifMatch($this->open['version'] + 1))->assertUnprocessable();
+        $this->patchJson(Api::url($this->ws, "projects/{$this->open['id']}"), ['color' => null], Api::ifMatch($this->open['version'] + 1))->assertOk()->assertJsonPath('data.color', null);
     });
 
     it('refuses text, markup or several emoji as an icon', function () {

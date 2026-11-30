@@ -1,0 +1,9 @@
+{
+  "new": "Új mappa",
+  "create": "Mappa létrehozása",
+  "save": "Mentés",
+  "helper": "Mindenki látja; a benne lévő privát projektek privátok maradnak.",
+  "name": "Mappa neve",
+  "rename": "Mappa átnevezése",
+  "nameTaken": "Már van ilyen nevű mappa"
+}

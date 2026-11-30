@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { timer } from '@/time/timer'
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Head, Link, usePage } from '@inertiajs/vue3'
+import { Head, usePage } from '@inertiajs/vue3'
 import { VtButton, VtIcon, VtMenu, useToast, type VtMenuItem } from '@venture-co-group/ui'
 import { useI18n, PSEUDO_LOCALE } from '@/i18n'
 import { defaultWeekStart } from '@/i18n/format'
@@ -19,7 +19,7 @@ import { projectApi, type TaskPayload } from '@/project/api'
 import { shortDate, todayIn } from '@/project/dates'
 import type { Member } from '@/project/types'
 import type { ShellProps, WorkspaceItem } from '@/shell'
-import { isEmojiIcon, sidebarApi, type RecentItem } from '@/sidebar/api'
+import { sidebarApi, type RecentItem } from '@/sidebar/api'
 import { onOpenTask } from '@/richtext/taskRefs'
 import { isTyping } from '@/composables/useHotkeys'
 import { HttpError } from '@/http'
@@ -32,9 +32,13 @@ import { longPress, useTaskMenu, type PanelIntent } from '@/project/useTaskMenu'
  * today without touching its due date; Today keeps my own order (drag, or ⌘↑↓).
  */
 const props = defineProps<{ workspace: WorkspaceItem; alone?: boolean }>()
-// M6.1 U2 (dev note 137:18249): "Jump back in" — the last 5 tasks and projects I opened in this
-// workspace (the server's list: only what I may still see). Only a shortcut: it hides when empty.
+// M6.1 U2; M6.10 (Figma 152:25696 + dev note 1 of 152:25876): "Jump back in" — the last 5 tasks and
+// projects I opened in this workspace, the ⌘K recents (the server's list: only what I may still see).
+// Only a shortcut: it hides when empty.
+// Its own chunk: it shows only once the recents arrive (and My Day's first bundle has a budget).
+const JumpBackIn = defineAsyncComponent(() => import('@/myday/JumpBackIn.vue'))
 const jumpBack = ref<RecentItem[]>([])
+const showJump = computed(() => !loading.value && jumpBack.value.length > 0)
 onMounted(() => {
   sidebarApi(props.workspace.slug).recent(5).then(({ data }) => (jumpBack.value = data)).catch(() => (jumpBack.value = []))
 })
@@ -441,6 +445,9 @@ onBeforeUnmount(() => releaseLinks?.())
       <button type="button" class="day__alone-x" :aria-label="t('onboarding.reminder.dismiss')" @click="hideReminder"><VtIcon name="x" :size="14" /></button>
     </p>
     <PushOptIn v-if="offerPush" />
+    <!-- M6.10 (Figma 152:25696): "Jump back in" is a 320 px card in the right column; below on narrow screens. -->
+    <div class="day__layout" :class="{ 'has-side': showJump }">
+    <div class="day__main">
     <header class="day__head">
       <div class="day__intro">
         <p class="day__date">{{ dateLine }}<template v-if="many"> · {{ scopeName }}</template></p>
@@ -511,20 +518,11 @@ onBeforeUnmount(() => releaseLinks?.())
       </ul>
     </section>
 
-    <section v-if="!loading && jumpBack.length > 0" class="block" data-block="recent" data-testid="jump-back" :aria-labelledby="'jump-back-title'">
-      <header class="block__head">
-        <h3 id="jump-back-title" class="block__name block__title">{{ t('myDay.jumpBack') }}</h3>
-      </header>
-      <ul class="rows">
-        <li v-for="item in jumpBack" :key="`${item.type}:${item.id}`" class="row">
-          <VtIcon v-if="item.type === 'task'" name="check" :size="14" class="jump__icon" />
-          <span v-else-if="isEmojiIcon(item.icon)" class="jump__icon" aria-hidden="true">{{ item.icon }}</span>
-          <VtIcon v-else name="layout" :size="14" class="jump__icon" />
-          <Link :href="item.type === 'task' ? `/w/${workspace.slug}?task=${item.id}` : `/w/${workspace.slug}/p/${item.id}`" class="row__title jump__link">{{ item.title }}</Link>
-          <span class="row__project">{{ item.type === 'task' ? (item.project?.name ?? '') : t('myDay.jumpBackProject') }}</span>
-        </li>
-      </ul>
-    </section>
+    </div>
+    <aside v-if="showJump" class="day__side">
+      <JumpBackIn :slug="workspace.slug" :items="jumpBack" :locale="locale" />
+    </aside>
+    </div>
 
     <p class="sr" aria-live="polite">{{ announcement }}</p>
 
@@ -567,6 +565,30 @@ onBeforeUnmount(() => releaseLinks?.())
 </template>
 
 <style scoped>
+.day__layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vt-space-5);
+  min-width: 0;
+}
+.day__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vt-space-5);
+  min-width: 0;
+}
+@media (min-width: 1200px) {
+  .day__layout.has-side {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) calc(var(--vt-space-10) * 8);
+    align-items: start;
+    gap: var(--vt-space-6);
+  }
+  .day__side {
+    position: sticky;
+    top: var(--vt-space-5);
+  }
+}
 .day__alone {
   display: flex;
   flex-wrap: wrap;
@@ -657,20 +679,6 @@ onBeforeUnmount(() => releaseLinks?.())
   margin: 0;
   color: var(--vt-text-primary);
   font: var(--vt-type-body-s-medium);
-}
-.jump__icon {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: var(--vt-space-4);
-  color: var(--vt-text-secondary);
-}
-.jump__link {
-  color: var(--vt-text-primary);
-  text-decoration: none;
-}
-.jump__link:hover {
-  text-decoration: underline;
 }
 .block__head {
   display: flex;

@@ -52,8 +52,7 @@
     },
     "dateLine": "{date}",
     "removed": "«{title}» quitada de Hoy",
-    "jumpBack": "Retoma donde lo dejaste",
-    "jumpBackProject": "Proyecto"
+    "jumpBack": "Retoma donde lo dejaste"
   },
   "actions": {
     "newTask": "Nueva tarea",
@@ -113,7 +112,8 @@
     "dependency_invalid": "Elige tareas que puedas ver (20 como máximo), no la propia tarea.",
     "dependency_circle": "Estas tareas se esperarían unas a otras en círculo.",
     "guest_project_admin": "Un invitado no puede administrar un proyecto.",
-    "doc_too_deep": "Las páginas tienen dos niveles: una subpágina no puede tener subpáginas."
+    "doc_too_deep": "Las páginas tienen dos niveles: una subpágina no puede tener subpáginas.",
+    "folder_name_taken": "Ya existe una carpeta con este nombre"
   },
   "shell": {
     "switcher": {
@@ -1163,7 +1163,7 @@
       "joinRole": "Rol de quien se une",
       "autosave": "Los cambios se guardan solos",
       "saved": "Guardado",
-      "icon": "Icono",
+      "icon": "Icono y color",
       "statusReminders": "Recordatorio semanal de estado",
       "statusRemindersHint": "Cada lunes se pide a los admins del proyecto una actualización de estado, salvo que ya haya una esa semana."
     },
@@ -1867,8 +1867,7 @@
       "favorite": "Añadir a favoritos",
       "unfavorite": "Quitar de favoritos",
       "rename": "Cambiar nombre",
-      "icon": "Icono",
-      "noIcon": "Sin icono",
+      "icon": "Icono y color",
       "moveToFolder": "Mover a carpeta",
       "noFolder": "Sin carpeta",
       "newFolder": "Nueva carpeta…",
@@ -1877,10 +1876,11 @@
       "archive": "Archivar"
     },
     "folder": {
-      "rename": "Cambiar nombre de la carpeta",
       "delete": "Eliminar carpeta",
-      "deleted": "Carpeta {name} eliminada",
-      "namePlaceholder": "Nombre de la carpeta"
+      "deleted": "Carpeta «{name}» eliminada",
+      "newProject": "Nuevo proyecto en la carpeta",
+      "more": "Acciones de la carpeta: {name}",
+      "movedOut": "{count, plural, one {# proyecto movido a «Sin carpeta».} other {# proyectos movidos a «Sin carpeta».}}"
     }
   },
   "tasklevel": {

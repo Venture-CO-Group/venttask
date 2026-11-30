@@ -11,9 +11,11 @@ export function openSaveTemplate(kind: 'project' | 'task', id: string, name: str
   Object.assign(saveTemplateDialog, { open: true, kind, id, name })
 }
 
-export const newProjectDialog = reactive<{ open: boolean }>({ open: false })
+/** `folderId`: "New project in folder" (M6.10, Figma 152:25801) — the new project lands in that folder. */
+export const newProjectDialog = reactive<{ open: boolean; folderId: string | null }>({ open: false, folderId: null })
 
-export function openNewProject(): void {
+export function openNewProject(folderId: string | null = null): void {
+  newProjectDialog.folderId = typeof folderId === 'string' ? folderId : null
   newProjectDialog.open = true
 }
 

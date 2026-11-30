@@ -408,7 +408,7 @@ function signOut() {
           :can-create="!isGuest"
           :tip="showTip"
           :hide-tip="hideTip"
-          @new-project="openNewProject"
+          @new-project="(folderId?: string) => openNewProject(folderId ?? null)"
         />
 
         <template v-if="workspaceNav.length > 0">
