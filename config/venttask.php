@@ -249,6 +249,8 @@ return [
         'effort' => env('CLAUDE_EFFORT', 'low'),
         'base_url' => env('CLAUDE_BASE_URL', 'https://api.anthropic.com'),
         'timeout' => (int) env('CLAUDE_TIMEOUT', 60),
+        // One planning call — every turn and retry together — never takes longer than this.
+        'deadline_seconds' => (int) env('CLAUDE_DEADLINE_SECONDS', 90),
         'monthly_requests' => (int) env('VENTTASK_AI_MONTHLY_REQUESTS', 500),
         'per_user_per_minute' => (int) env('VENTTASK_AI_PER_USER_PER_MINUTE', 6),
         'per_workspace_per_minute' => (int) env('VENTTASK_AI_PER_WORKSPACE_PER_MINUTE', 30),
@@ -258,6 +260,8 @@ return [
         'plan_ttl_minutes' => 30,
         // Tasks of a project named in the prompt that go to the model (title and fields, never descriptions).
         'max_context_tasks' => 200,
+        // ai_requests rows (no content) are deleted after this (assistant:prune).
+        'retention_months' => 13,
     ],
 
     'asana' => [
@@ -327,8 +331,9 @@ return [
         ],
         // A response faster than this after the page was served is a bot's (answered as if accepted).
         'min_seconds' => 2,
-        // The submitter's name and e-mail are cleared from responses older than this (venttask:forms:prune).
-        'retention_days' => 730,
+        // The submitter's name and e-mail are cleared from responses older than this (forms:prune;
+        // 12 months, final M6 review / H58 — the privacy notice must say so).
+        'retention_days' => 365,
         // The confirmation e-mail waits for ventMail's venttask_form_receipt template (HUMAN-QUEUE H58).
         'receipt_enabled' => (bool) env('VENTTASK_FORM_RECEIPT', false),
         // At most this many confirmation e-mails a day to one address (nobody's inbox is flooded through us).

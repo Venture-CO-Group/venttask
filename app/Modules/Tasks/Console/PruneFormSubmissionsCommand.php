@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * M6.6 E3 retention (PHASE.md M6.6 B): a form response keeps the submitter's name and e-mail while
  * its task lives (they go with the task when the trash is purged); after the retention period
- * (venttask.forms.retention_days, 2 years) they are cleared — the response and its task stay.
+ * (venttask.forms.retention_days, 12 months — H58) they are cleared — the response and its task stay.
  * Runs as the owner role across workspaces: it only ever blanks those two columns.
  */
 final class PruneFormSubmissionsCommand extends Command

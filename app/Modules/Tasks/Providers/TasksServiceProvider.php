@@ -8,6 +8,7 @@ use App\Modules\Accounts\Domain\Events\AccountErased;
 use App\Modules\Platform\Domain\Events\OutboxRecorded;
 use App\Modules\Projects\Domain\Contracts\SectionContents;
 use App\Modules\Projects\Domain\Contracts\TemplateTaskWriter;
+use App\Modules\Tasks\Application\Actions\ForgetErasedAssistantRequests;
 use App\Modules\Tasks\Application\Actions\ForgetErasedIntegrations;
 use App\Modules\Tasks\Application\Actions\ForgetErasedMyDay;
 use App\Modules\Tasks\Application\Actions\ForgetErasedReminders;
@@ -15,6 +16,7 @@ use App\Modules\Tasks\Application\Actions\RelabelErasedInDescriptions;
 use App\Modules\Tasks\Application\Queries\Dashboard;
 use App\Modules\Tasks\Application\Queries\IntegrationData;
 use App\Modules\Tasks\Application\Queries\TaskData;
+use App\Modules\Tasks\Console\PruneAssistantRequestsCommand;
 use App\Modules\Tasks\Console\PruneFormSubmissionsCommand;
 use App\Modules\Tasks\Console\PurgeTrashCommand;
 use App\Modules\Tasks\Domain\Contracts\ClaudeAssistant;
@@ -76,6 +78,7 @@ class TasksServiceProvider extends ServiceProvider
         Event::listen(AccountErased::class, [ForgetErasedMyDay::class, 'handle']);
         Event::listen(AccountErased::class, [ForgetErasedReminders::class, 'handle']); // M6.2 T8
         Event::listen(AccountErased::class, [ForgetErasedIntegrations::class, 'handle']); // M6.8 I1 / I2
+        Event::listen(AccountErased::class, [ForgetErasedAssistantRequests::class, 'handle']); // M6.9, final review S8
         // M6.3 N9: a committed task change makes the workspace's cached Dashboards stale.
         Event::listen(OutboxRecorded::class, function (OutboxRecorded $recorded): void {
             if ($recorded->event instanceof TaskChanged) {
@@ -90,7 +93,7 @@ class TasksServiceProvider extends ServiceProvider
             $this->loadRoutesFrom(__DIR__.'/../Routes/web.php');
         }
         if ($this->app->runningInConsole()) {
-            $this->commands([PurgeTrashCommand::class, PruneFormSubmissionsCommand::class]);
+            $this->commands([PurgeTrashCommand::class, PruneFormSubmissionsCommand::class, PruneAssistantRequestsCommand::class]);
         }
     }
 }
