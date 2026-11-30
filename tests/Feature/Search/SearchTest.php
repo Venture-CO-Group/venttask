@@ -6,6 +6,7 @@ use App\Modules\Platform\Application\Actions\DrainOutbox;
 use App\Modules\Search\Application\Actions\IndexDocuments;
 use App\Modules\Search\Domain\Contracts\SearchIndex;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Meilisearch\Client;
@@ -72,6 +73,21 @@ it('still finds tasks when an index is missing (a new index after a deploy witho
     expect(array_column($hits['tasks'], 'id'))->toBe([$this->task['id']]);
     app(SearchIndex::class)->waitForAll();
     expect($client->getIndex($this->prefix.SearchIndex::DOCS)->getUid())->toBe($this->prefix.SearchIndex::DOCS);
+});
+
+it('creates only the missing index with its settings and leaves the existing ones alone (re-review N-3)', function () {
+    $client = new Client((string) config('scout.meilisearch.host'), (string) config('scout.meilisearch.key'));
+    $client->waitForTask($client->deleteIndex($this->prefix.SearchIndex::DOCS)['taskUid']);
+    // A marker on an existing index: a full reconfigure would reset it.
+    $tasks = $client->index($this->prefix.SearchIndex::TASKS);
+    $client->waitForTask($tasks->updateFilterableAttributes(['workspace_id', 'in_project', 'open', 'readers', 'archived', 'zz_marker'])['taskUid']);
+
+    find($this, $this->t['owner'], 'Redrent', $this->ws['id']);
+
+    expect($tasks->getFilterableAttributes())->toContain('zz_marker')
+        ->and($client->index($this->prefix.SearchIndex::DOCS)->getFilterableAttributes())->toEqualCanonicalizing(['workspace_id', 'open', 'readers', 'archived'])
+        // the lock is given back
+        ->and(Cache::lock('search:meili-create-missing:'.$this->prefix, 1)->get())->toBeTrue();
 });
 
 describe('⌘K search — M2.5', function () {
