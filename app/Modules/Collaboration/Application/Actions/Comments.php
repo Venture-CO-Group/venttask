@@ -16,6 +16,7 @@ use App\Modules\Platform\Domain\VersionConflict;
 use App\Modules\Projects\Domain\ProjectRole;
 use App\Modules\Tasks\Application\Queries\TaskAccess;
 use App\Modules\Tasks\Domain\Contracts\Followers;
+use App\Modules\Tasks\Domain\Contracts\TaskLinks;
 use App\Modules\Tenancy\Application\Queries\WorkspaceMembers;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Database\ConnectionInterface;
@@ -39,6 +40,7 @@ final class Comments
         private readonly Outbox $outbox,
         private readonly UndoTokens $undo,
         private readonly Followers $followers,
+        private readonly TaskLinks $links,
     ) {}
 
     /** @param  array<mixed>  $body */
@@ -49,7 +51,7 @@ final class Comments
             if (! $role->canComment()) {
                 throw new Forbidden;
             }
-            $clean = RichText::clean($body, $this->mentionable($context));
+            $clean = RichText::clean($body, $this->mentionable($context), false, $context->workspaceId);
             $id = (string) Str::ulid();
             $this->db->table('comments')->insert([
                 'id' => $id, 'workspace_id' => $context->workspaceId, 'task_id' => $taskId, 'author_sub' => $context->sub,
@@ -59,6 +61,7 @@ final class Comments
             $this->saveMentions($context, $id, $taskId, $clean->mentions);
             // Who comments or is mentioned follows the task from now on (spec 8.1).
             $this->followers->add($context, $taskId, [$context->sub, ...$clean->mentions]);
+            $this->links->note($context, $taskId, $clean->taskRefs);
             $this->audit->record('comment.posted', $context->workspaceId, 'comment', $id, null, ['task_id' => $taskId], $context->sub);
             $this->outbox->record(new CommentChanged('posted', (string) $context->workspaceId, $taskId, $id, $context->sub, $clean->mentions));
 
@@ -77,7 +80,7 @@ final class Comments
             if ((int) $comment->version !== $version) {
                 throw new VersionConflict(['id' => (string) $comment->id, 'version' => (int) $comment->version, 'body' => json_decode((string) $comment->body, true)], (int) $comment->version);
             }
-            $clean = RichText::clean($body, $this->mentionable($context));
+            $clean = RichText::clean($body, $this->mentionable($context), false, $context->workspaceId);
             $before = $this->db->table('mentions')->where('comment_id', $commentId)->pluck('sub')->map(fn ($s): string => (string) $s)->all();
             $this->db->table('comments')->where('id', $commentId)->update([
                 'body' => json_encode($clean->document, JSON_THROW_ON_ERROR), 'body_text' => $clean->text,
@@ -86,6 +89,7 @@ final class Comments
             $this->db->table('mentions')->where('comment_id', $commentId)->delete();
             $this->saveMentions($context, $commentId, (string) $comment->task_id, $clean->mentions);
             $this->followers->add($context, (string) $comment->task_id, $clean->mentions);
+            $this->links->note($context, (string) $comment->task_id, $clean->taskRefs);
             $this->audit->record('comment.edited', $context->workspaceId, 'comment', $commentId, null, null, $context->sub);
             // Only someone newly mentioned is told (M2.3).
             $this->outbox->record(new CommentChanged('edited', (string) $context->workspaceId, (string) $comment->task_id, $commentId, $context->sub, array_values(array_diff($clean->mentions, $before))));

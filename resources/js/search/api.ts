@@ -26,10 +26,19 @@ export interface PersonHit {
   name: string
   workspace: WorkspaceLabel
 }
+/** M6.6: a project doc (wiki page) or a post, found like its project. */
+export interface DocHit {
+  id: string
+  kind: 'doc' | 'post'
+  title: string
+  workspace: WorkspaceLabel
+  project: { id: string; name: string }
+}
 export interface SearchResults {
   tasks: TaskHit[]
   projects: ProjectHit[]
   people: PersonHit[]
+  docs?: DocHit[]
 }
 
 export const searchApi = {

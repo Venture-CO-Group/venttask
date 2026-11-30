@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dueDate, dueState, filterTasks, groupTasks, sortTasks } from './view'
+import { dueDate, dueState, filterTasks, groupTasks, newTaskTarget, sortTasks } from './view'
 import type { BoardTask, Section } from './types'
 
 const task = (over: Partial<BoardTask>): BoardTask => ({
@@ -105,5 +105,35 @@ describe('groupTasks', () => {
     expect(groupTasks(tasks, sections, 'assignee', today).map((g) => g.key)).toEqual(['ann', 'none'])
     expect(groupTasks(tasks, sections, 'priority', today).map((g) => g.key)).toEqual(['high', 'low'])
     expect(groupTasks(tasks, sections, 'due', today).map((g) => g.key)).toEqual(['overdue', 'none'])
+  })
+})
+
+describe('newTaskTarget (B5: “New task” always creates, at the top of the first visible group)', () => {
+  const s1: Section = { id: 'S1', name: 'To do', position: 'a', is_done_column: false, wip_limit: null }
+  const s2: Section = { id: 'S2', name: 'Doing', position: 'b', is_done_column: false, wip_limit: null }
+  const a = task({ id: 'A', section_id: 'S1' })
+  const b = task({ id: 'B', section_id: 'S2', assignee_sub: 'sub-ada', priority: 'high' })
+
+  it('list by section: the first group, above its first task', () => {
+    expect(newTaskTarget('list', groupTasks([a, b], [s1, s2], 'section', today), 'section', today)).toEqual({ section_id: 'S1', before_id: 'A' })
+  })
+
+  it('a project with no sections: the “No section” group', () => {
+    expect(newTaskTarget('list', groupTasks([], [], 'section', today), 'section', today)).toEqual({ section_id: null })
+    expect(newTaskTarget('board', [], 'section', today)).toEqual({ section_id: null })
+  })
+
+  it('an empty first section: into it', () => {
+    expect(newTaskTarget('board', groupTasks([b], [s1, s2], 'section', today), 'section', today)).toEqual({ section_id: 'S1' })
+  })
+
+  it('grouped by something else: the first visible group, with its value', () => {
+    expect(newTaskTarget('list', groupTasks([b], [s1, s2], 'assignee', today), 'assignee', today)).toEqual({ section_id: 'S2', before_id: 'B', assignee_sub: 'sub-ada' })
+    expect(newTaskTarget('list', groupTasks([b], [s1, s2], 'priority', today), 'priority', today)).toEqual({ section_id: 'S2', before_id: 'B', priority: 'high' })
+    expect(newTaskTarget('list', groupTasks([task({ id: 'C', due_on: today })], [s1], 'due', today), 'due', today)).toEqual({ section_id: 'S1', before_id: 'C', due_on: today })
+  })
+
+  it('calendar: today', () => {
+    expect(newTaskTarget('calendar', groupTasks([a], [s1], 'section', today), 'section', today)).toEqual({ section_id: 'S1', before_id: 'A', due_on: today })
   })
 })

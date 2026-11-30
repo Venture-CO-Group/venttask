@@ -5,8 +5,9 @@ import { call, cleanUp, LOCALES, newProject, newTask, unique, useLocale, workspa
 /**
  * M5.6 — WCAG 2.2 AA audit (tests/e2e/support/a11y.ts) of every screen, in en, hu, de, ru and es,
  * on desktop and phone, with no Content Security Policy violation; and the spec 19 first-paint
- * budget: My Day LCP ≤ 1.2 s.
+ * budget: My Day LCP ≤ 1.2 s. M6.2 (H43): every screen in both themes, dark and light.
  */
+const THEMES = ['dark', 'light'] as const
 async function screens(page: Page) {
   const ws = await workspace(page)
   const project = await newProject(page, ws.slug, unique('Audit'))
@@ -35,13 +36,18 @@ async function screens(page: Page) {
 }
 
 for (const locale of LOCALES) {
+  for (const theme of THEMES) {
   const l = locale as Locale
-  test.describe(`accessibility (${locale})`, () => {
+  test.describe(`accessibility (${locale}, ${theme})`, () => {
     test.beforeEach(async ({ page }) => {
       await page.goto('/workspaces/new')
       await useLocale(page, l)
+      expect((await call(page, 'PATCH', '/api/v1/me/preferences', { theme })).status).toBe(200)
     })
-    test.afterEach(async ({ page }) => cleanUp(page))
+    test.afterEach(async ({ page }) => {
+      await cleanUp(page)
+      await call(page, 'PATCH', '/api/v1/me/preferences', { theme: 'dark' })
+    })
 
     test('every screen passes the WCAG 2.2 AA audit', async ({ page }) => {
       test.setTimeout(120_000)
@@ -54,6 +60,7 @@ for (const locale of LOCALES) {
       for (const [name, url] of Object.entries(await screens(page))) {
         await page.goto(url)
         await page.waitForLoadState('networkidle')
+        if (!['offline', 'new workspace'].includes(name)) expect(await page.evaluate(() => document.documentElement.dataset.theme), name).toBe(theme)
         // Skeletons and enter transitions settle first: the audit reads the painted page.
         await page.waitForTimeout(400)
         for (const v of await audit(page)) {
@@ -72,6 +79,7 @@ for (const locale of LOCALES) {
       expect(found, found.join('\n')).toEqual([])
     })
   })
+  }
 }
 
 test('My Day paints its largest content within 1.2 s (spec 19)', async ({ page }) => {

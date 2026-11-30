@@ -11,10 +11,13 @@ use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Platform\Domain\VersionConflict;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Projects\Application\Queries\ProjectView;
+use App\Modules\Projects\Application\Queries\Sidebar;
 use App\Modules\Projects\Domain\Events\ProjectChanged;
 use App\Modules\Projects\Domain\Models\Project;
+use App\Modules\Projects\Domain\Models\ProjectFolder;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Validation\ValidationException;
 
 /** Settings and archiving (spec 7.1, 8.5); project admins only; If-Match (rule 7). */
 final class UpdateProject
@@ -26,7 +29,7 @@ final class UpdateProject
         private readonly Outbox $outbox,
     ) {}
 
-    /** @param  array<string, mixed>  $changes  validated: name, color, icon, visibility, default_view, member_default_role, archived */
+    /** @param  array<string, mixed>  $changes  validated: name, color, icon, visibility, default_view, member_default_role, archived, folder_id */
     public function handle(WorkspaceContext $context, string $projectId, int $expectedVersion, array $changes): Project
     {
         return $this->db->transaction(function () use ($context, $projectId, $expectedVersion, $changes): Project {
@@ -40,6 +43,16 @@ final class UpdateProject
             }
             if ($project->version !== $expectedVersion) {
                 throw new VersionConflict(ProjectView::of($project, $this->access->roleFor($context, $projectId)), $project->version);
+            }
+
+            // N4: folders are the workspace's — only owners and admins move a project between them.
+            if (array_key_exists('folder_id', $changes)) {
+                if (! Sidebar::canManageFolders($context)) {
+                    throw new Forbidden;
+                }
+                if ($changes['folder_id'] !== null && ! ProjectFolder::query()->whereKey($changes['folder_id'])->exists()) {
+                    throw ValidationException::withMessages(['folder_id' => [__('validation.exists', ['attribute' => 'folder_id'])]]);
+                }
             }
 
             $before = $project->only(array_keys($changes));

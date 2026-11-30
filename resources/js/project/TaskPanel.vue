@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useAwayWarning } from '@/settings/away'
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { VtAvatar, VtIcon, VtMenu, VtPopover, useToast, type VtMenuItem } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
@@ -15,7 +16,20 @@ import TaskTimeline from '@/collab/TaskTimeline.vue'
 import TaskAttachments from '@/files/TaskAttachments.vue'
 import { inboxApi } from '@/inbox/api'
 import RichTextView from '@/richtext/RichTextView.vue'
+import TaskLead from '@/tasklevel/TaskLead.vue'
+import ApprovalBadge from '@/tasklevel/ApprovalBadge.vue'
+import ApprovalBar from '@/tasklevel/ApprovalBar.vue'
+import DuplicateDialog from '@/tasklevel/DuplicateDialog.vue'
+import FollowUpDialog from '@/tasklevel/FollowUpDialog.vue'
+import ParentPicker from '@/tasklevel/ParentPicker.vue'
+import ReminderMenu from '@/tasklevel/ReminderMenu.vue'
+import { useTaskLevel } from '@/tasklevel/useTaskLevel'
+import { rangeLabel, reminderLabel, type Decision } from '@/tasklevel/kinds'
 import { hasContent, type RichDoc } from '@/richtext/types'
+import TaskTimeRows from '@/time/TaskTimeRows.vue'
+import TaskTimeSection from '@/time/TaskTimeSection.vue'
+import { useTaskTime } from '@/time/useTaskTime'
+import { timer, useTimer } from '@/time/timer'
 // M5.6 (spec 19): the editor (Tiptap/ProseMirror) loads only when a task is open.
 const RichTextEditor = defineAsyncComponent(() => import('@/richtext/RichTextEditor.vue'))
 
@@ -45,14 +59,35 @@ const props = defineProps<{
   onDependenciesSaved?: () => void
   /** Labels or a custom field value were saved (a function, so it still arrives if the panel closed meanwhile). */
   onExtrasSaved?: () => void
+  /** Just created with “New task” (B5): the title is focused and selected, typing replaces it. */
+  focusTitle?: boolean
+  /** M6.2: tasks of the view changed (a copy, a conversion, an Undo) — a function, so an Undo after this panel closed still reaches the view. */
+  onTasksChanged?: () => void
+  /** M6.2: open another task (the copy; the original again after an Undo) — also after this panel closed. */
+  onOpenTask?: (id: string) => void
+  /** M6.2: opened from the context menu — this dialog or field is ready as soon as the task is there. */
+  intent?: 'duplicate' | 'followUp' | 'subtask' | 'parent' | null
 }>()
-const emit = defineEmits<{ close: []; open: [id: string]; changed: [task: TaskPayload]; reload: [] }>()
+const emit = defineEmits<{ close: []; open: [id: string]; changed: [task: TaskPayload]; reload: []; intentDone: [] }>()
 const { t } = useI18n()
 const { toast } = useToast()
 
 const detail = useTaskDetail(props.api, (task) => emit('changed', task), () => emit('reload'))
 const task = detail.task
 watch(() => props.taskId, (id) => void detail.open(id), { immediate: true })
+// M6.2 part A: convert, approval decision, duplicate, follow-up, reminders.
+const level = useTaskLevel(props.api, detail, {
+  reload: () => (props.onTasksChanged ? props.onTasksChanged() : emit('reload')),
+  open: (id) => (props.onOpenTask ? props.onOpenTask(id) : emit('open', id)),
+})
+
+// M6.4 T5: the task's time — estimate and logged rows, the time section, the stopwatch (T).
+const time = useTaskTime(() => props.slug, computed(() => (detail.task.value ? detail.task.value.id : null)))
+const stopwatch = useTimer()
+const timerRunsHere = computed(() => !!task.value && timer.current?.task_id === task.value.id && !timer.current.elsewhere)
+watch(() => task.value?.estimate_minutes, (minutes) => {
+  if (time.summary.value) time.summary.value.estimate_minutes = minutes ?? null
+})
 
 const panel = ref<HTMLElement>()
 const opener = typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null
@@ -64,7 +99,7 @@ function onDocumentKey(event: KeyboardEvent) {
   emit('close')
 }
 onMounted(() => {
-  void nextTick(() => panel.value?.querySelector<HTMLElement>('.panel__close')?.focus())
+  if (!props.focusTitle) void nextTick(() => panel.value?.querySelector<HTMLElement>('.panel__close')?.focus())
   document.addEventListener('keydown', onDocumentKey)
 })
 onBeforeUnmount(() => {
@@ -95,6 +130,12 @@ function onKeydown(event: KeyboardEvent) {
     }
     return
   }
+  // M6.4 T5 (dev note 2): T starts or stops my timer on the open task.
+  if (event.code === 'KeyT' && !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey && !isTyping(event.target) && task.value && time.summary.value?.can_log) {
+    event.preventDefault()
+    void stopwatch.toggle(props.slug, { id: task.value.id, title: task.value.title })
+    return
+  }
   const priority = PRIORITY_KEYS[event.key]
   if (priority && !isTyping(event.target) && !event.metaKey && !event.ctrlKey && !event.altKey && task.value && canEdit.value) {
     event.preventDefault()
@@ -108,12 +149,16 @@ const canComplete = computed(() => canEdit.value || (task.value?.role === 'comme
 const canComment = computed(() => task.value?.role === 'admin' || task.value?.role === 'editor' || task.value?.role === 'commenter')
 
 // ---- description (spec 8.1): allowlisted Tiptap JSON, saved when leaving the editor ------------------
-const people = computed(() => props.members.map((m) => ({ id: m.sub, label: m.name })))
+const people = computed(() => props.members.map((m) => ({ id: m.sub, label: m.name, guest: m.role === 'guest', away: m.away ?? null })))
 const describing = ref(false)
 const description = ref<RichDoc | null>(null)
 function editDescription() {
   description.value = (task.value?.description as RichDoc | null | undefined) ?? null
   describing.value = true
+}
+function onDescriptionClick(event: MouseEvent) {
+  if ((event.target as HTMLElement).closest('a, button')) return
+  editDescription()
 }
 function saveDescription() {
   describing.value = false
@@ -161,8 +206,22 @@ const otherProjects = computed(() => props.projects.filter((p) => !(task.value?.
 const subDone = computed(() => detail.subtasks.value.filter((s) => s.completed).length)
 
 const priorityItems = computed<VtMenuItem[]>(() => (['urgent', 'high', 'medium', 'low', 'none'] as Priority[]).map((p, i) => ({ key: p, label: t(`project.priority.${p}`), description: String(i === 4 ? 0 : i + 1) })))
+// M6.2: "Convert to", Duplicate (⌘D), Follow-up — part B puts the same actions in the context menu.
+const convertItems = computed<VtMenuItem[]>(() => {
+  const v = task.value
+  if (!v || !canEdit.value) return []
+  const kind = v.type ?? 'task'
+  return [
+    ...(['task', 'milestone', 'approval'] as const)
+      .filter((to) => to !== kind || (to === 'task' && !!v.parent_id))
+      .map((to) => ({ key: `convert:${to}`, label: t(to === 'task' && v.parent_id ? 'tasklevel.convert.toTopLevel' : `tasklevel.convert.to.${to}`) })),
+    { key: 'convert:subtask', label: t('tasklevel.convert.to.subtask') },
+  ]
+})
 const menuItems = computed<VtMenuItem[]>(() => [
   { key: 'copy', label: t('project.panel.copyLink') },
+  ...(canEdit.value ? [{ key: 'duplicate', label: t('tasklevel.duplicate.menu'), description: '⌘D' }, { key: 'followUp', label: t('tasklevel.followUp.menu') }] : []),
+  ...convertItems.value,
   // Moving between sections only for a task of this project (not a subtask, not one opened from a link elsewhere).
   ...(canEdit.value && inThisProject.value ? props.sections.filter((s) => s.id !== here.value?.section_id).map((s) => ({ key: `move:${s.id}`, label: t('project.panel.moveTo', { section: s.name }) })) : []),
   ...(canEdit.value ? [{ key: 'delete', label: t('project.bulk.delete'), danger: true }] : []),
@@ -197,6 +256,22 @@ function remote(change: { id: string; actor: string; change?: string }) {
   void detail.refresh(name, typingTitle())
 }
 defineExpose({ remote })
+// B5 (Figma 131:13615): a new task's title is focused and selected as soon as the task is there.
+if (props.focusTitle) {
+  const stop = watch(task, async (loaded) => {
+    if (!loaded) return
+    stop()
+    await nextTick()
+    titleInput.value?.focus()
+    titleInput.value?.select()
+  }, { immediate: true })
+}
+function titleKey(event: KeyboardEvent) {
+  // Esc keeps the title and leaves the field (saving what was typed); the panel stays open.
+  event.preventDefault()
+  event.stopPropagation()
+  titleInput.value?.blur()
+}
 function saveTitle() {
   const value = title.value.trim()
   if (!task.value || value === task.value.title) return
@@ -208,6 +283,14 @@ function saveTitle() {
 }
 
 const assigneeOpen = ref(false)
+// M6.1: someone out of office is assigned anyway; the warning offers the person who covers.
+const warnAway = useAwayWarning()
+function chooseAssignee(sub: string | null) {
+  assigneeOpen.value = false
+  if (sub === task.value?.assignee_sub) return
+  void detail.update({ assignee_sub: sub })
+  warnAway(props.members.find((m) => m.sub === sub), (delegate) => void detail.update({ assignee_sub: delegate }))
+}
 const dueOpen = ref(false)
 const projectOpen = ref(false)
 const newSubtask = ref('')
@@ -224,8 +307,76 @@ async function onMenu(item: VtMenuItem) {
     if (await detail.moveTo(props.projectId, item.key.slice(5))) toast({ variant: 'success', title: t('project.panel.movedTo', { section: props.sections.find((s) => s.id === item.key.slice(5))?.name ?? '' }) })
   } else if (item.key === 'delete') {
     if (await detail.remove()) emit('close')
+  } else if (item.key === 'duplicate') {
+    duplicateOpen.value = true
+  } else if (item.key === 'followUp') {
+    followUpOpen.value = true
+  } else if (item.key === 'convert:subtask') {
+    parentOpen.value = true
+  } else if (item.key.startsWith('convert:')) {
+    void level.convert(item.key.slice(8) as 'task' | 'milestone' | 'approval')
   }
 }
+
+// ---- M6.2 part A ------------------------------------------------------------------------------
+const duplicateOpen = ref(false)
+const followUpOpen = ref(false)
+const parentOpen = ref(false)
+const reminderOpen = ref(false)
+const deciding = ref(false)
+const isApproval = computed(() => task.value?.type === 'approval')
+// Figma 138:18792: the assignee decides in the bar; "Mark complete" in the header gives way to it.
+const decidesHere = computed(() => isApproval.value && task.value?.assignee_sub === props.me && canComplete.value)
+const requester = computed(() => props.members.find((m) => m.sub === task.value?.created_by)?.name ?? null)
+async function decide(decision: Decision, comment: string) {
+  deciding.value = true
+  try {
+    await level.decide(decision, comment || undefined)
+  } finally {
+    deciding.value = false
+  }
+}
+async function duplicate(name: string, include: Record<string, boolean>) {
+  if (await level.duplicate(name, include)) duplicateOpen.value = false
+}
+async function followUp(body: Record<string, unknown>, completeOriginal: boolean) {
+  if (await level.followUp(body, completeOriginal)) followUpOpen.value = false
+}
+async function pickParent(parentId: string) {
+  parentOpen.value = false
+  await level.convert('subtask', parentId)
+}
+function remind(at: string) {
+  reminderOpen.value = false
+  void level.remind(at)
+}
+const rangeText = computed(() => {
+  const v = task.value
+  const due = v?.due_on ?? (v?.due_at ? utcToZoned(v.due_at, props.timeZone).date : null)
+  return v?.start_on && due && v.start_on < due ? rangeLabel(v.start_on, due, props.locale) : null
+})
+function onPanelKey(event: KeyboardEvent) {
+  // ⌘D / Ctrl+D (Figma 139:19635): duplicate the open task.
+  if ((event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'd' && canEdit.value && !isTyping(event.target)) {
+    event.preventDefault()
+    duplicateOpen.value = true
+  }
+}
+
+// M6.2: the context menu's Duplicate…, Create follow-up task, Subtask of…, Add subtask.
+const subtaskInput = ref<HTMLInputElement>()
+watch([task, () => props.intent], async ([loaded, intent]) => {
+  if (!loaded || !intent) return
+  if (intent === 'duplicate') duplicateOpen.value = true
+  else if (intent === 'followUp') followUpOpen.value = true
+  else if (intent === 'parent') parentOpen.value = true
+  else if (intent === 'subtask') {
+    await nextTick()
+    subtaskInput.value?.scrollIntoView?.({ block: 'center' })
+    subtaskInput.value?.focus()
+  }
+  emit('intentDone')
+}, { immediate: true })
 
 function addSubtask() {
   const value = newSubtask.value.trim()
@@ -243,11 +394,11 @@ function addSubtask() {
     role="dialog"
     aria-modal="false"
     :aria-label="task?.title ?? t('project.panel.label')"
-    @keydown="onKeydown"
+    @keydown="onKeydown($event); onPanelKey($event)"
   >
     <header class="panel__head">
       <button
-        v-if="task"
+        v-if="task && !decidesHere"
         type="button"
         class="panel__complete"
         :class="{ 'is-done': task.completed }"
@@ -276,17 +427,13 @@ function addSubtask() {
 
     <div v-else-if="task" class="panel__body">
       <div class="panel__title">
-        <button
-          type="button"
-          class="check"
-          role="checkbox"
-          :aria-checked="task.completed"
-          :aria-label="t('project.complete', { title: task.title })"
+        <TaskLead
+          :task="task"
+          size="lg"
           :disabled="!canComplete"
-          @click="detail.update({ completed: !task.completed })"
-        >
-          <VtIcon v-if="task.completed" name="check" :size="12" />
-        </button>
+          @toggle="detail.update({ completed: !task.completed })"
+          @decide="panel?.querySelector<HTMLElement>('[data-testid=approval-approve]')?.focus()"
+        />
         <input
           ref="titleInput"
           v-model="title"
@@ -295,37 +442,65 @@ function addSubtask() {
           :readonly="!canEdit"
           :aria-label="t('project.panel.title')"
           @keydown.enter.prevent="($event.target as HTMLInputElement).blur()"
+          @keydown.esc="titleKey"
           @blur="saveTitle"
         />
       </div>
+      <p v-if="isApproval || task.type === 'milestone'" class="panel__kind">
+        <span class="panel__kindname">{{ t(`tasklevel.type.${task.type}`) }}</span>
+        <ApprovalBadge v-if="isApproval" :task="task" :me="me" data-testid="approval-badge" />
+      </p>
+      <ApprovalBar v-if="decidesHere && task.approval_status !== 'approved'" :requester="requester" :due="dueLabel || null" :busy="deciding" @decide="decide" />
+      <p v-if="task.follow_up" class="panel__followup" data-testid="follow-up-of">
+        <VtIcon name="repeat" :size="14" />
+        <button v-if="task.follow_up.id" type="button" class="panel__followlink" @click="emit('open', task.follow_up.id!)">{{ t('tasklevel.followUp.of', { title: task.follow_up.title ?? '' }) }}</button>
+        <span v-else>{{ t('tasklevel.followUp.ofRestricted') }}</span>
+      </p>
 
       <dl class="fields">
-        <dt><VtIcon name="user" :size="14" />{{ t('project.column.assignee') }}</dt>
+        <dt><VtIcon name="user" :size="14" /><span class="fields__label">{{ t('project.column.assignee') }}</span></dt>
         <dd>
           <VtPopover v-if="canEdit" v-model:open="assigneeOpen" :label="t('project.assignee.pick', { title: task.title })">
-            <template #trigger><span class="value">{{ assignee?.name ?? t('project.assignee.none') }}</span></template>
-            <AssigneePicker :assignee="task.assignee_sub" :members="members" :me="me" @choose="(sub) => { assigneeOpen = false; detail.update({ assignee_sub: sub }) }" />
+            <template #trigger><span class="value" :class="{ 'is-empty': !assignee }" :title="assignee?.name">{{ assignee?.name ?? t('project.assignee.none') }}</span></template>
+            <AssigneePicker :assignee="task.assignee_sub" :members="members" :me="me" @choose="chooseAssignee" />
           </VtPopover>
           <span v-else class="value">{{ assignee?.name ?? t('project.assignee.none') }}</span>
         </dd>
 
-        <dt><VtIcon name="calendar" :size="14" />{{ t('project.column.due') }}</dt>
+        <dt><VtIcon name="calendar" :size="14" /><span class="fields__label">{{ t('project.column.due') }}</span></dt>
         <dd>
           <VtPopover v-if="canEdit" v-model:open="dueOpen" :label="t('project.due.pick', { title: task.title })">
-            <template #trigger><span class="value" :class="{ 'is-empty': !dueLabel }">{{ dueLabel || t('project.due.none') }}</span></template>
+            <template #trigger><span class="value" :class="{ 'is-empty': !dueLabel, 'is-range': !!rangeText }" :title="rangeText ?? dueLabel ?? undefined">{{ rangeText ?? (dueLabel || t('project.due.none')) }}</span></template>
             <DuePicker :due-on="task.due_on" :due-at="task.due_at" :start-on="task.start_on" :today="today" :locale="locale" :week-start="weekStart" :time-zone="timeZone" @change="(c) => detail.update(c)" />
           </VtPopover>
-          <span v-else class="value">{{ dueLabel || t('project.due.none') }}</span>
-          <span v-if="task.start_on" class="meta">{{ t('project.panel.startsOn', { date: shortDate(task.start_on, locale) }) }}</span>
+          <span v-else class="value">{{ rangeText ?? (dueLabel || t('project.due.none')) }}</span>
+          <span v-if="task.start_on && !rangeText" class="meta">{{ t('project.panel.startsOn', { date: shortDate(task.start_on, locale) }) }}</span>
+          <VtPopover v-model:open="reminderOpen" :label="t('tasklevel.reminder.add', { title: task.title })" placement="bottom-end">
+            <template #trigger><span class="bell" data-testid="reminder-button" :title="t('tasklevel.reminder.add', { title: task.title })"><VtIcon name="bell" :size="14" /><span class="sr">{{ t('tasklevel.reminder.add', { title: task.title }) }}</span></span></template>
+            <ReminderMenu :today="today" :locale="locale" :time-zone="timeZone" @remind="remind" />
+          </VtPopover>
+          <span v-for="r in task.reminders ?? []" :key="r.id" class="reminder" data-testid="reminder-chip">
+            <VtIcon name="bell" :size="12" />{{ reminderLabel(r.remind_at, today, locale, t, timeZone) }}
+            <button type="button" class="chip__x" :aria-label="t('tasklevel.reminder.remove', { when: reminderLabel(r.remind_at, today, locale, t, timeZone) })" @click="level.forget(r)"><VtIcon name="x" :size="12" /></button>
+          </span>
         </dd>
 
-        <dt><VtIcon name="flag" :size="14" />{{ t('project.column.priority') }}</dt>
+        <dt><VtIcon name="flag" :size="14" /><span class="fields__label">{{ t('project.column.priority') }}</span></dt>
         <dd>
           <VtMenu v-if="canEdit" :items="priorityItems" :label="t('project.priority.pick', { title: task.title })" @select="(item) => detail.update({ priority: item.key })">
             <template #trigger="slot"><button type="button" class="value" :data-priority="task.priority" v-bind="slot">{{ t(`project.priority.${task.priority}`) }}</button></template>
           </VtMenu>
           <span v-else class="value" :data-priority="task.priority">{{ t(`project.priority.${task.priority}`) }}</span>
         </dd>
+
+        <TaskTimeRows
+          :estimate="task.estimate_minutes ?? null"
+          :summary="time.summary.value"
+          :can-edit="canEdit"
+          :running="timerRunsHere"
+          :title="task.title"
+          @estimate="(minutes) => detail.update({ estimate_minutes: minutes })"
+        />
 
         <TaskSchedule
           ref="schedule"
@@ -340,9 +515,9 @@ function addSubtask() {
           :on-dependencies-saved="onDependenciesSaved"
           @repeat="(rule) => detail.update({ recurrence: rule })"
         />
-        <TaskExtras ref="extras" :slug="slug" :task-id="task.id" :can-edit="canEdit" :members="members" :locale="locale" @changed="timeline?.reload()" :on-saved="onExtrasSaved" />
+        <TaskExtras ref="extras" :slug="slug" :task-id="task.id" :can-edit="canEdit" :members="members" :locale="locale" :versioned="detail.versioned" @changed="timeline?.reload()" :on-saved="onExtrasSaved" />
 
-        <dt><VtIcon name="folder" :size="14" />{{ t('project.panel.projects') }}</dt>
+        <dt><VtIcon name="folder" :size="14" /><span class="fields__label">{{ t('project.panel.projects') }}</span></dt>
         <dd class="projects">
           <span v-for="p in task.projects ?? []" :key="p.project_id" class="chip">
             {{ p.project_name }}<template v-if="p.section_name"> · {{ p.section_name }}</template>
@@ -357,13 +532,27 @@ function addSubtask() {
         </dd>
       </dl>
 
+      <!-- M6.6 E3: sent with a public form — the submitter is no member; their address is here to reply. -->
+      <p v-if="task.submission" class="panel__submission" data-testid="task-submission">
+        <VtIcon name="list" :size="14" />
+        <span>
+          <span class="panel__submission-form">{{ t('forms.submission', { form: task.submission.form, reference: task.submission.reference }) }}</span>
+          <span v-if="task.submission.email && task.submission.name">{{ t('forms.from', { name: task.submission.name, email: task.submission.email }) }}</span>
+          <span v-else-if="task.submission.email">{{ t('forms.fromEmail', { email: task.submission.email }) }}</span>
+          <span v-else>{{ t('forms.erased') }}</span>
+        </span>
+      </p>
+
       <section class="desc" :aria-label="t('collab.description.label')">
         <h3 class="desc__head">{{ t('collab.description.label') }}</h3>
-        <RichTextEditor v-if="describing" v-model="description" :people="people" :placeholder="t('collab.description.placeholder')" :label="t('collab.description.label')" autofocus @blur="saveDescription" @submit="(doc) => { description = doc; saveDescription() }" />
-        <button v-else-if="canEdit" type="button" class="desc__view" :aria-label="t('collab.description.edit')" @click="editDescription">
+        <RichTextEditor v-if="describing" v-model="description" :people="people" :workspace="slug" :placeholder="t('collab.description.placeholder')" :label="t('collab.description.label')" autofocus @blur="saveDescription" @submit="(doc) => { description = doc; saveDescription() }" />
+        <!-- M6.2 T9: task links inside are real links, so the text is not itself a button: a click
+             outside a link starts editing (mouse), the pencil does the same (keyboard). -->
+        <div v-else-if="canEdit" class="desc__view" @click="onDescriptionClick">
           <RichTextView v-if="task.description" :doc="(task.description as RichDoc)" />
           <span v-else class="desc__empty">{{ t('collab.description.placeholder') }}</span>
-        </button>
+          <button type="button" class="desc__edit" :aria-label="t('collab.description.edit')" :title="t('collab.description.edit')" @click.stop="editDescription"><VtIcon name="edit" :size="14" /></button>
+        </div>
         <RichTextView v-else-if="task.description" :doc="(task.description as RichDoc)" />
         <p v-else class="desc__empty">{{ t('collab.description.empty') }}</p>
       </section>
@@ -384,14 +573,52 @@ function addSubtask() {
         </ul>
         <label v-if="canEdit" class="subtasks__add">
           <VtIcon name="plus" :size="14" />
-          <input v-model="newSubtask" maxlength="500" :placeholder="t('project.panel.addSubtask')" :aria-label="t('project.panel.addSubtask')" @keydown.enter.prevent="addSubtask" />
+          <input ref="subtaskInput" v-model="newSubtask" maxlength="500" :placeholder="t('project.panel.addSubtask')" :aria-label="t('project.panel.addSubtask')" @keydown.enter.prevent="addSubtask" />
         </label>
       </section>
 
-      <TaskAttachments ref="attachments" :slug="slug" :task-id="task.id" :can-attach="canComment" :locale="locale" />
+      <TaskTimeSection
+        :slug="slug"
+        :task="{ id: task.id, title: task.title }"
+        :project-id="here?.project_id ?? null"
+        :summary="time.summary.value"
+        :today="today"
+        :locale="locale"
+        :time-zone="timeZone"
+        :log="time.log"
+        :update="time.update"
+        :remove="time.remove"
+      />
+
+      <TaskAttachments ref="attachments" :slug="slug" :task-id="task.id" :can-attach="canComment" :locale="locale" :cover-file-id="task.cover_file_id ?? null" :can-set-cover="canEdit" :time-zone="timeZone" @cover="(id) => detail.update({ cover_file_id: id })" @proofed="timeline?.reload()" />
 
       <TaskTimeline ref="timeline" :slug="slug" :task-id="task.id" :me="me" :people="people" :can-comment="canComment" :locale="locale" :time-zone="timeZone" />
     </div>
+    <template v-if="task">
+      <DuplicateDialog
+        v-model:open="duplicateOpen"
+        :title="task.title"
+        :where="here ? [here.project_name, here.section_name].filter(Boolean).join(' · ') : null"
+        :subtasks="detail.subtasks.value.length"
+        :assignee="assignee?.name ?? null"
+        :projects="(task.projects ?? []).length"
+        @duplicate="duplicate"
+      />
+      <FollowUpDialog
+        v-model:open="followUpOpen"
+        :title="task.title"
+        :members="members"
+        :projects="projects"
+        :project-id="here?.project_id ?? null"
+        :section-id="here?.section_id ?? null"
+        :sections="sections"
+        :current-project-id="projectId"
+        :today="today"
+        :can-complete="canComplete && !task.completed"
+        @create="followUp"
+      />
+      <ParentPicker v-model:open="parentOpen" :api="api" :project-id="here?.project_id ?? projectId" :task-id="task.id" @pick="pickParent" />
+    </template>
   </aside>
 </template>
 
@@ -407,15 +634,35 @@ function addSubtask() {
   text-transform: uppercase;
 }
 .desc__view {
-  all: unset;
+  position: relative;
   display: block;
-  padding: var(--vt-space-2);
+  padding: var(--vt-space-2) calc(var(--vt-space-6) + var(--vt-space-2)) var(--vt-space-2) var(--vt-space-2);
   border-radius: var(--vt-radius-md);
   cursor: text;
 }
 .desc__view:hover,
-.desc__view:focus-visible {
+.desc__view:focus-within {
   background: var(--vt-surface-hover);
+}
+.desc__edit {
+  all: unset;
+  position: absolute;
+  inset-block-start: var(--vt-space-1);
+  inset-inline-end: var(--vt-space-1);
+  display: inline-grid;
+  place-items: center;
+  width: var(--vt-space-6);
+  height: var(--vt-space-6);
+  border-radius: var(--vt-radius-sm);
+  color: var(--vt-text-secondary);
+  cursor: pointer;
+}
+.desc__edit:hover {
+  color: var(--vt-text-primary);
+}
+.desc__edit:focus-visible {
+  outline: 2px solid var(--vt-accent);
+  outline-offset: 2px;
 }
 .desc__empty {
   margin: 0;
@@ -566,35 +813,62 @@ function addSubtask() {
   background: var(--vt-status-success);
 }
 .fields {
+  /*
+   * B6 (Figma 132:14260): ONE grid for every field row — here and in TaskSchedule / TaskExtras.
+   * 132 px label column, 8 px gap, value column always at x = 140; a long DE / RU label wraps (two
+   * lines at most) and never pushes the value.
+   */
   display: grid;
-  grid-template-columns: calc(var(--vt-space-14) * 2) minmax(0, 1fr);
-  gap: var(--vt-space-3) var(--vt-space-4);
+  grid-template-columns: calc(var(--vt-space-14) * 2 + var(--vt-space-5)) minmax(0, 1fr);
+  grid-auto-rows: minmax(var(--vt-space-8), auto);
+  align-items: center;
+  gap: calc(var(--vt-space-1) / 2) var(--vt-space-2);
   margin: 0;
 }
-.fields dt {
+.fields :deep(dt) {
   display: flex;
   align-items: center;
   gap: var(--vt-space-2);
+  min-width: 0;
   color: var(--vt-text-secondary);
   font: var(--vt-type-body-s);
 }
-.fields dd {
+.fields :deep(dt > svg) {
+  flex: none;
+}
+.fields :deep(.fields__label) {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.fields :deep(dd) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--vt-space-2);
+  min-width: 0;
   margin: 0;
 }
 .value {
   all: unset;
-  padding: var(--vt-space-1) var(--vt-space-2);
+  /* B6: no inline padding — every value starts at the value column's edge (x = 140). */
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  padding: var(--vt-space-1) 0;
   border-radius: var(--vt-radius-sm);
   color: var(--vt-text-primary);
   font: var(--vt-type-body-s-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: pointer;
 }
 .value:hover {
-  background: var(--vt-surface-hover);
+  color: var(--vt-accent);
 }
 .value.is-empty {
   color: var(--vt-text-secondary);
@@ -609,6 +883,61 @@ function addSubtask() {
 .meta {
   color: var(--vt-text-secondary);
   font: var(--vt-type-caption);
+}
+/* M6.2 (Figma 138:19620): a range chip, the bell, and my reminders under the due date. */
+.value.is-range {
+  padding: calc(var(--vt-space-1) / 2) var(--vt-space-2);
+  border-radius: var(--vt-radius-sm);
+  background: var(--vt-status-warning-soft);
+  color: var(--vt-status-warning);
+  font: var(--vt-type-caption);
+}
+.bell {
+  display: inline-grid;
+  place-items: center;
+  width: var(--vt-space-6);
+  height: var(--vt-space-6);
+  border-radius: var(--vt-radius-sm);
+  color: var(--vt-text-secondary);
+  cursor: pointer;
+}
+.bell:hover {
+  background: var(--vt-surface-hover);
+  color: var(--vt-text-primary);
+}
+.reminder {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vt-space-1);
+  padding-left: var(--vt-space-2);
+  color: var(--vt-text-tertiary);
+  font: var(--vt-type-caption);
+  font-weight: var(--vt-weight-medium);
+}
+.panel__kind {
+  display: flex;
+  align-items: center;
+  gap: var(--vt-space-2);
+  margin: 0;
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-caption);
+}
+.panel__followup {
+  display: flex;
+  align-items: center;
+  gap: var(--vt-space-2);
+  margin: 0;
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-body-s);
+}
+.panel__followlink {
+  all: unset;
+  color: var(--vt-accent);
+  cursor: pointer;
+}
+.panel__followlink:hover,
+.panel__followlink:focus-visible {
+  text-decoration: underline;
 }
 .chip {
   display: inline-flex;
@@ -668,7 +997,8 @@ function addSubtask() {
   text-transform: uppercase;
 }
 .subtasks__count {
-  color: var(--vt-app-task);
+  /* H43: Figma draws app/task here; a text token keeps AA in both themes (app/* is for AppIcon / GlowLine). */
+  color: var(--vt-text-secondary);
 }
 .bar {
   position: relative;
@@ -735,5 +1065,25 @@ function addSubtask() {
   .panel {
     width: 100vw;
   }
+}
+.panel__submission {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--vt-space-2);
+  margin: 0;
+  padding: var(--vt-space-2) var(--vt-space-3);
+  border-radius: var(--vt-radius-md);
+  background: var(--vt-surface-2);
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-caption);
+}
+.panel__submission > span {
+  display: grid;
+  gap: calc(var(--vt-space-1) / 2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.panel__submission-form {
+  color: var(--vt-text-primary);
 }
 </style>

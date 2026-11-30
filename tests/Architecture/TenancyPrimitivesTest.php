@@ -95,3 +95,23 @@ it('calls the SECURITY DEFINER lookups only from Tenancy application and infrast
 
     expect($offenders)->toBe([]);
 });
+
+/*
+ * M6.6 E3: the public form's token lookup crosses workspaces (as the owner role). It is called from
+ * exactly one place — the PublicForm query — which hashes the token first and then works only inside
+ * that one workspace's scope.
+ */
+it('calls the public form token lookup only from the PublicForm query', function () {
+    $offenders = [];
+    foreach ((new Finder)->files()->in(app_path())->name('*.php') as $file) {
+        if (preg_match('/venttask_form_for_token\s*\(/', $file->getContents()) !== 1) {
+            continue;
+        }
+        $path = str_replace('\\', '/', $file->getRealPath());
+        if (! str_ends_with($path, 'Modules/Tasks/Application/Queries/PublicForm.php') && ! str_contains($path, 'Modules/Tasks/Database/Migrations/')) {
+            $offenders[] = $path;
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});

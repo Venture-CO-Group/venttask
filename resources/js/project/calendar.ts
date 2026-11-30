@@ -68,3 +68,14 @@ export function moveTo(task: Dated, day: string, timeZone?: string): { due_on?: 
   }
   return changes
 }
+
+/**
+ * M6.2 T4: which part of a range bar a day is — 'start' (its first day, or the first day of a week
+ * row it continues into), 'middle', 'end' (its last day); null for a single-day task.
+ */
+export function barPart(task: Dated, day: string, weekStart: number, timeZone?: string): 'start' | 'middle' | 'end' | null {
+  const s = span(task, timeZone)
+  if (!s || s.from === s.to || day < s.from || day > s.to) return null
+  if (day === s.from || day === startOfWeek(day, weekStart)) return 'start'
+  return day === s.to ? 'end' : 'middle'
+}

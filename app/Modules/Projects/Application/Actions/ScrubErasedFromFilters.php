@@ -25,5 +25,16 @@ final class ScrubErasedFromFilters
                 and jsonb_exists(preferences->'filter'->'assignees', ?)",
             [$event->sub, $event->sub, $event->sub],
         );
+        // M6.3 N1: a collapsed swimlane is a person's id too.
+        DB::connection('pgsql_owner')->update(
+            "update view_preferences
+                set board = jsonb_set(board, '{lanes,collapsed}',
+                    coalesce((select jsonb_agg(a) from jsonb_array_elements(board->'lanes'->'collapsed') a where a <> to_jsonb(?::text)), '[]'::jsonb)),
+                    updated_at = now()
+              where sub <> ?
+                and jsonb_typeof(board->'lanes'->'collapsed') = 'array'
+                and jsonb_exists(board->'lanes'->'collapsed', ?)",
+            [$event->sub, $event->sub, $event->sub],
+        );
     }
 }

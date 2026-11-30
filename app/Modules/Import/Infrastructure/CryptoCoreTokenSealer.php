@@ -7,83 +7,40 @@ namespace App\Modules\Import\Infrastructure;
 use App\Modules\Import\Domain\Contracts\TokenSealer;
 use App\Modules\Import\Domain\ImportRefused;
 use App\Modules\Import\Domain\SecretToken;
+use App\Modules\Platform\Domain\Contracts\SecretSealer;
+use App\Modules\Platform\Domain\Secret;
 use Throwable;
-use Venture\Crypto\VentureCrypto;
 
 /**
- * ADR-0010 with @venture/crypto-core (XChaCha20-Poly1305): every token gets its own data key,
- * which is wrapped under the key-encryption key from the environment (VENTTASK_TOKEN_KEK); the
- * token is sealed under the data key with the run id as associated data, so a sealed token moved
- * to another run does not open. No primitive of our own: the library does all the cryptography.
+ * ADR-0010 for the Asana token: the platform's envelope encryption (@venture/crypto-core, the
+ * key-encryption key VENTTASK_TOKEN_KEK, a fresh data key per token) with the run id as associated
+ * data, so a sealed token moved to another run does not open. Since M6.8 the envelope itself lives in
+ * Platform (the SecretSealer contract, shared with the Google Drive refresh token); the format is unchanged.
  */
 final class CryptoCoreTokenSealer implements TokenSealer
 {
-    private const VERSION = 1;
-
-    public function __construct(
-        private readonly ?VentureCrypto $crypto,
-        #[\SensitiveParameter] private readonly ?string $kek,
-    ) {}
-
-    public static function fromConfig(): self
-    {
-        $library = (string) config('venttask.crypto.library');
-        $kek = base64_decode((string) config('venttask.crypto.token_kek'), true);
-        try {
-            $crypto = $library !== '' && is_file($library) ? new VentureCrypto($library) : null;
-        } catch (Throwable) {
-            $crypto = null; // FFI not allowed here, or the library missing: the API import stays closed
-        }
-
-        return new self($crypto, is_string($kek) && strlen($kek) === 32 ? $kek : null);
-    }
+    public function __construct(private readonly SecretSealer $sealer) {}
 
     public function available(): bool
     {
-        return $this->crypto !== null && $this->kek !== null;
+        return $this->sealer->available();
     }
 
     public function seal(SecretToken $token, string $aad): string
     {
-        [$crypto, $kek] = $this->ready();
-
         try {
-            $dek = $crypto->randomBytes(32);
-
-            return base64_encode((string) json_encode([
-                'v' => self::VERSION,
-                'dek' => base64_encode($crypto->wrapKey($kek, $dek)),
-                'ct' => base64_encode($crypto->seal($dek, $aad, $token->reveal())),
-            ], JSON_THROW_ON_ERROR));
+            return $this->sealer->seal(new Secret($token->reveal()), $aad);
         } catch (Throwable) {
-            throw ImportRefused::apiUnavailable(); // never a trace with key or token arguments in it
+            throw ImportRefused::apiUnavailable();
         }
     }
 
     public function open(string $sealed, string $aad): SecretToken
     {
-        [$crypto, $kek] = $this->ready();
-        $envelope = json_decode((string) base64_decode($sealed, true), true);
-        if (! is_array($envelope) || ($envelope['v'] ?? null) !== self::VERSION || ! is_string($envelope['dek'] ?? null) || ! is_string($envelope['ct'] ?? null)) {
-            throw ImportRefused::apiUnavailable();
-        }
-
         try {
-            $dek = $crypto->unwrapKey($kek, (string) base64_decode($envelope['dek'], true));
-
-            return new SecretToken($crypto->open($dek, $aad, (string) base64_decode($envelope['ct'], true)));
+            return new SecretToken($this->sealer->open($sealed, $aad)->reveal());
         } catch (Throwable) {
             throw ImportRefused::apiUnavailable(); // tampered, another run's, or another key: never a partial secret
         }
-    }
-
-    /** @return array{0: VentureCrypto, 1: string} */
-    private function ready(): array
-    {
-        if ($this->crypto === null || $this->kek === null) {
-            throw ImportRefused::apiUnavailable();
-        }
-
-        return [$this->crypto, $this->kek];
     }
 }

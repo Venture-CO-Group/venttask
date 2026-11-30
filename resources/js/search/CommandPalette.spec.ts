@@ -86,3 +86,44 @@ describe('⌘K (Figma 112:2417)', () => {
     expect(useToast().toasts.map((x) => x.title)).toContain('Search is not available right now. Try again in a moment.')
   })
 })
+
+describe('⌘K · Recently opened (M6.1 U2, Figma 137:18054)', () => {
+  const recent = [
+    { type: 'task', id: 'T9', title: 'Review homepage hero copy', completed: false, project: { id: 'P1', name: 'Website relaunch' }, opened_at: new Date(Date.now() - 120_000).toISOString() },
+    { type: 'project', id: 'P3', title: 'NKA grant 2026', icon: null, color: null, opened_at: new Date(Date.now() - 3_600_000).toISOString() },
+  ]
+
+  it('shows what I opened last in this workspace, then the actions — and searches once I type', async () => {
+    respond = async (url) => new Response(JSON.stringify({ data: url.includes('/recent') ? recent : answer }), { status: 200 })
+    render()
+    await flushPromises()
+    expect(labels()).toEqual(['Recent', 'Actions'])
+    expect(options()[0]).toContain('Review homepage hero copy')
+    expect(options()[0]).toContain('Website relaunch · task ·')
+    expect(options()[1]).toContain('project ·')
+    expect(options()).toContain('Create task…Q')
+    expect(options()).toContain('Keyboard shortcuts?')
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url) === '/api/v1/w/alpha/recent?limit=10')).toBe(true)
+
+    await type('offer')
+    expect(labels()).not.toContain('Recent')
+  })
+
+  it('opens a recent task or project in this workspace', async () => {
+    respond = async (url) => new Response(JSON.stringify({ data: url.includes('/recent') ? recent : answer }), { status: 200 })
+    render()
+    await flushPromises()
+    document.querySelectorAll<HTMLElement>('[role="option"]')[1].click()
+    await flushPromises()
+    expect(visit).toHaveBeenCalledWith('/w/alpha/p/P3')
+  })
+
+  it('still searches when the recent list cannot be read', async () => {
+    respond = async (url) => (url.includes('/recent') ? new Response('{}', { status: 500 }) : new Response(JSON.stringify({ data: answer }), { status: 200 }))
+    render()
+    await flushPromises()
+    expect(labels()).toEqual(['Actions'])
+    await type('offer')
+    expect(labels()).toContain('Tasks')
+  })
+})

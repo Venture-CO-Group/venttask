@@ -112,6 +112,7 @@ final class ControlImport
         $this->comments->remove($context, $created('comment'));
         $this->files->remove($context, $created('file'));
         $this->tasks->unlink($context, $created('project_task'));
+        $this->tasks->forgetTime($context, $created('time_entry')); // M6.4 T5: the time it logged
         $this->db->table('external_refs')->where('run_id', $runId)->delete();
         $this->db->table('import_pending_assignees')->where('run_id', $runId)->delete();
         $this->db->table('import_runs')->where('id', $runId)->update(['status' => 'undone', 'undone_at' => now(), 'updated_at' => now()]);

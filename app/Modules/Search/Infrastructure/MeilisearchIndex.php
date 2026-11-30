@@ -6,9 +6,12 @@ namespace App\Modules\Search\Infrastructure;
 
 use App\Modules\Search\Domain\Contracts\SearchIndex;
 use App\Modules\Search\Domain\SearchFilter;
+use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Cache\Repository as Cache;
+use Illuminate\Support\Facades\Log;
 use Meilisearch\Client;
 use Meilisearch\Contracts\SearchQuery;
+use Meilisearch\Exceptions\ApiException;
 use RuntimeException;
 
 /**
@@ -28,6 +31,11 @@ final class MeilisearchIndex implements SearchIndex
             'searchableAttributes' => ['title', 'folded'],
             'filterableAttributes' => ['workspace_id', 'open', 'readers', 'archived'],
             'displayedAttributes' => ['id', 'workspace_id', 'title', 'color', 'tasks'],
+        ],
+        SearchIndex::DOCS => [
+            'searchableAttributes' => ['title', 'text', 'folded'],
+            'filterableAttributes' => ['workspace_id', 'open', 'readers', 'archived'],
+            'displayedAttributes' => ['id', 'kind', 'ref_id', 'workspace_id', 'project_id', 'project_name', 'title'],
         ],
     ];
 
@@ -67,19 +75,75 @@ final class MeilisearchIndex implements SearchIndex
     public function search(string $sub, array $roles, string $query, int $limit): array
     {
         if ($roles === []) {
-            return ['tasks' => [], 'projects' => []];
+            return ['tasks' => [], 'projects' => [], 'docs' => []];
         }
         [$keyUid, $key] = $this->searchKey();
         $token = $this->admin->generateTenantToken($keyUid, [
             $this->uid(SearchIndex::TASKS) => ['filter' => SearchFilter::tasks($sub, $roles)],
             $this->uid(SearchIndex::PROJECTS) => ['filter' => SearchFilter::projects($sub, $roles)],
+            // A doc or post is found exactly like its project (rule 2).
+            $this->uid(SearchIndex::DOCS) => ['filter' => SearchFilter::projects($sub, $roles)],
         ], ['apiKey' => $key, 'expiresAt' => new \DateTimeImmutable('+1 minute')]);
-        $results = (new Client($this->host, $token))->multiSearch([
+        $queries = [
             (new SearchQuery)->setIndexUid($this->uid(SearchIndex::TASKS))->setQuery($query)->setFilter(['archived = false'])->setLimit($limit),
             (new SearchQuery)->setIndexUid($this->uid(SearchIndex::PROJECTS))->setQuery($query)->setFilter(['archived = false'])->setLimit($limit),
-        ]);
+            (new SearchQuery)->setIndexUid($this->uid(SearchIndex::DOCS))->setQuery($query)->setFilter(['archived = false'])->setLimit($limit),
+        ];
+        $client = new Client($this->host, $token);
+        try {
+            $results = $client->multiSearch($queries);
+        } catch (ApiException $e) {
+            if ($e->errorCode !== 'index_not_found') {
+                throw $e;
+            }
+            // An index added by a later release (M6.6 docs) and a deploy that did not run
+            // search:reindex: create the missing one with its settings, then ask again.
+            Log::warning('search.index_missing', ['event' => 'search.index_missing']);
+            $this->createMissing();
+            $results = $client->multiSearch($queries);
+        }
 
-        return ['tasks' => $results['results'][0]['hits'] ?? [], 'projects' => $results['results'][1]['hits'] ?? []];
+        return ['tasks' => $results['results'][0]['hits'] ?? [], 'projects' => $results['results'][1]['hits'] ?? [], 'docs' => $results['results'][2]['hits'] ?? []];
+    }
+
+    /**
+     * Re-review N-3: only the indexes that do not exist are created (with their settings), the
+     * existing ones are left alone; behind a lock, so concurrent searches do not all reconfigure —
+     * the ones that waited find the index there and do nothing.
+     */
+    private function createMissing(): void
+    {
+        $create = function (): void {
+            foreach (self::SETTINGS as $name => $settings) {
+                $uid = $this->uid($name);
+                if (! $this->exists($uid)) {
+                    $this->remember($this->admin->createIndex($uid, ['primaryKey' => 'id']));
+                    $this->remember($this->admin->index($uid)->updateSettings($settings));
+                }
+            }
+            $this->waitForAll();
+        };
+        $store = $this->cache->getStore();
+        if ($store instanceof LockProvider) {
+            $store->lock('search:meili-create-missing:'.$this->prefix, 60)->block(15, $create);
+
+            return;
+        }
+        $create();
+    }
+
+    private function exists(string $uid): bool
+    {
+        try {
+            $this->admin->getIndex($uid);
+
+            return true;
+        } catch (ApiException $e) {
+            if ($e->errorCode === 'index_not_found') {
+                return false;
+            }
+            throw $e;
+        }
     }
 
     /** Waits until everything this process queued is applied (tests, re-indexing). */

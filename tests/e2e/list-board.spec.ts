@@ -64,7 +64,8 @@ for (const locale of LOCALES) {
       await expect.poll(async () => (await getTask(page, s.slug, s.tasks[1]!.id)).priority, { intervals: [300, 700, 1000] }).toBe('urgent')
 
       const added = unique('Charlie')
-      await page.getByRole('button', { name: msg(l, 'project.addTask') }).first().click()
+      // exact: M6.5's split button "… másképp / другим способом" contains the same words in hu/ru.
+      await page.getByRole('button', { name: msg(l, 'project.addTask'), exact: true }).first().click()
       const input = page.getByRole('textbox', { name: msg(l, 'project.addTaskIn', { section: 'To do' }) })
       await input.fill(added)
       await input.press('Enter')

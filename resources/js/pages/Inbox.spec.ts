@@ -38,11 +38,11 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-function render() {
+function render(stubs: Record<string, boolean> = {}) {
   return mount(Inbox, {
     attachTo: document.body,
     props: { workspace: { id: 'W1', slug: 'alpha', name: 'Alpha', role: 'owner' } },
-    global: { provide: { [I18N_KEY as symbol]: createI18n('en') } },
+    global: { provide: { [I18N_KEY as symbol]: createI18n('en') }, stubs },
   })
 }
 
@@ -65,6 +65,34 @@ describe('Inbox (Figma 112:2959)', () => {
     await flushPromises()
     expect(w.findAll('.line')).toHaveLength(2)
     expect(useToast().toasts[0]?.variant).toBe('error')
+  })
+
+  it('keeps a line read when a list read asked for before the mark answers after it (E3)', async () => {
+    let release: (() => void) | null = null
+    let slow = false
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
+      calls.push([init.method ?? 'GET', url])
+      const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s })
+      if (url.startsWith('/api/v1/me/inbox?')) {
+        const read = calls.some(([m]) => m === 'POST')
+        const body = { items: [line('N1', { read }), line('N2')], unread: read ? 1 : 2, next_cursor: null, workspaces: [{ id: 'W1', slug: 'alpha', name: 'Alpha' }] }
+        if (slow) await new Promise<void>((r) => (release = r))
+        return json(body)
+      }
+      return json({ data: [] })
+    }))
+    const w = render({ TaskPanel: true })
+    await flushPromises()
+    // A filter change starts a list read; the person opens a line before it answers.
+    slow = true
+    await w.findAll('.chip')[4]!.trigger('click')
+    await w.find('.line__main').trigger('click')
+    expect(w.findAll('.line.is-unread')).toHaveLength(1)
+    slow = false
+    release!()
+    await flushPromises()
+    await flushPromises()
+    expect(w.findAll('.line')[0]!.classes()).not.toContain('is-unread')
   })
 
   it('marks everything read in one go', async () => {

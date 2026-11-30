@@ -117,6 +117,38 @@ describe('Project page (M1.2)', () => {
     vi.useRealTimers()
   })
 
+  it('a later change (a scroll) never postpones saving an earlier choice: one save carries both', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const w = render()
+    await flushPromises()
+    const mine = w.findAll('.vt-chip').find((c) => c.text() === 'Only mine')!
+    await mine.trigger('click')
+    vi.advanceTimersByTime(400)
+    await w.findAll('.vt-chip').find((c) => c.text() === 'Only mine')!.trigger('click')
+    await w.findAll('.vt-chip').find((c) => c.text() === 'Only mine')!.trigger('click')
+    vi.advanceTimersByTime(150)
+    await flushPromises()
+    expect(saved).toHaveLength(1)
+    expect(saved.at(-1)).toMatchObject({ filter: { mine: true } })
+    vi.useRealTimers()
+  })
+
+  it('saves a pending change when the page is left (keepalive), so a reload keeps it', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const w = render()
+    await flushPromises()
+    await w.findAll('.vt-chip').find((c) => c.text() === 'Only mine')!.trigger('click')
+    window.dispatchEvent(new Event('pagehide'))
+    await flushPromises()
+    expect(saved.at(-1)).toMatchObject({ filter: { mine: true } })
+    const put = vi.mocked(fetch).mock.calls.find(([url, init]) => String(url).endsWith('/view-preferences') && init?.method === 'PUT')
+    expect(put?.[1]?.keepalive).toBe(true)
+    vi.advanceTimersByTime(1000)
+    await flushPromises()
+    expect(saved).toHaveLength(1)
+    vi.useRealTimers()
+  })
+
   it('keeps — and saves — a choice made while the saved settings were still loading', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     savedPrefs = { sort: { field: 'due', dir: 'asc' } }
@@ -224,13 +256,22 @@ describe('Project page (M1.2)', () => {
     window.removeEventListener('popstate', inertia)
   })
 
-  it('selects with ⌘-click on a title instead of opening the panel', async () => {
+  it('leaves ⌘-click on a title to the browser (a new tab, U3) and selects with ⌘-click on the row (U1)', async () => {
     window.history.replaceState({}, '', '/w/alpha/p/P1')
     const w = render()
     await flushPromises()
-    await w.findAll('.row__text')[0]!.trigger('click', { metaKey: true })
+    const title = w.findAll('.row__text')[0]!
+    expect(title.attributes('href')).toMatch(/^\/w\/alpha\/p\/P1\?task=/)
+    await title.trigger('click', { metaKey: true })
     await nextTick()
     expect(document.querySelector('.panel')).toBeNull()
+    expect(document.querySelector('.bulk__count')).toBeNull()
+    await w.findAll('.row')[0]!.trigger('click', { metaKey: true })
+    await nextTick()
     expect(document.querySelector('.bulk__count')?.textContent).toBe('1 selected')
+    // Esc clears the selection.
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await nextTick()
+    expect(document.querySelector('.bulk__count')).toBeNull()
   })
 })

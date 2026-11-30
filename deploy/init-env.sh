@@ -3,7 +3,8 @@
 #   db.env               the owner role (new-app-db.sh)
 #   db-venttask_app.env  the app role (new-app-role.sh)
 #   secrets.env          what other Venture services issued for ventTask (ventSSO, ventSec,
-#                        ventMail, ventCookie), piped in there and never printed
+#                        ventMail, ventCookie), piped in there and never printed — and, optional,
+#                        the Wasabi key pair (FILES_S3_KEY, FILES_S3_SECRET; M6.0 B10, HUMAN-QUEUE H3)
 # and generates the app's own secrets here (APP_KEY, Reverb, Meilisearch, Redis, VENTTASK_TOKEN_KEK).
 # No value is ever echoed. An existing .env is never overwritten: add a key with set-env.sh.
 set -euo pipefail
@@ -75,7 +76,26 @@ VENTSEC_SCAN_LIVE=false
 
 VENTMAIL_LIVE=true
 VENTPAY_LIVE=false
-FILE_STORAGE_DRIVER=off
+# M6.7 E5: browser push stays on the Null driver until the VAPID key pair is in place (HUMAN-QUEUE H39).
+WEB_PUSH_LIVE=false
+EOF
+    # Files (M6.0 B10): one env family, FILES_S3_*. With the Wasabi key pair in secrets.env the s3
+    # driver is written (bucket venttask-prod, eu-central-2, path-style: the CSP allows the endpoint's
+    # origin); without it uploads stay off — the app says so plainly. Check with venttask:files:check.
+    if [ -n "$(get secrets.env FILES_S3_KEY)" ] && [ -n "$(get secrets.env FILES_S3_SECRET)" ]; then
+        cat <<EOF
+FILE_STORAGE_DRIVER=s3
+FILES_S3_ENDPOINT=https://s3.eu-central-2.wasabisys.com
+FILES_S3_PUBLIC_ENDPOINT=https://s3.eu-central-2.wasabisys.com
+FILES_S3_REGION=eu-central-2
+FILES_S3_BUCKET=venttask-prod
+FILES_S3_PATH_STYLE=true
+EOF
+        grep -E '^(FILES_S3_KEY|FILES_S3_SECRET)=' secrets.env
+    else
+        echo "FILE_STORAGE_DRIVER=off"
+    fi
+    cat <<EOF
 
 VENTTASK_INTERNAL_API_VERIFIER=jwks
 VENTTASK_TOKEN_KEK=$(head -c 32 /dev/urandom | base64)

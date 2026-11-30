@@ -1,0 +1,11 @@
+# GitGuardian: test fixtures that look like secrets but are not (reviewed 2026-11-30; the owner
+# approved excluding exactly these files):
+# - InitEnvScriptTest: made-up DB passwords written to a temp dir to test deploy/init-env.sh;
+# - PushTest / m6-push.spec: the public P-256 key and auth value of the RFC 8291 Web Push example.
+# Keep this list narrow: only these files, never a directory.
+version: 2
+secret:
+  ignored_paths:
+    - tests/Feature/Platform/InitEnvScriptTest.php
+    - tests/Feature/Notifications/PushTest.php
+    - tests/e2e/m6-push.spec.ts

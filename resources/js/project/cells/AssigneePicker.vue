@@ -1,13 +1,18 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { VtIcon } from '@venture-co-group/ui'
-import { useI18n } from '@/i18n'
+import { useI18n, PSEUDO_LOCALE } from '@/i18n'
+import { awayBadge } from '@/settings/away'
 import type { Member } from '../types'
 
-/** Figma 114:5098 "Assignee": search, people (me first), Unassigned. Invites come with M3.1. */
+/**
+ * Figma 114:5098 "Assignee": search, people (me first), Unassigned. Invites come with M3.1.
+ * M6.1: someone out of office shows "Out until …" (Figma 135:16380); the parent warns after choosing.
+ */
 const props = defineProps<{ assignee: string | null; members: Member[]; me?: string }>()
 const emit = defineEmits<{ choose: [sub: string | null] }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
+const lang = () => (locale.value === PSEUDO_LOCALE ? 'en' : locale.value)
 const query = ref('')
 const input = ref<HTMLInputElement>()
 onMounted(() => void nextTick(() => input.value?.focus()))
@@ -32,6 +37,7 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
           <span class="picker__avatar" aria-hidden="true">{{ initials(m.name) }}</span>
           <span class="picker__name">{{ m.sub === me ? t('project.panel.me', { name: m.name }) : m.name }}</span>
           <span v-if="m.role === 'guest'" class="picker__meta">{{ t('workspace.role.guest') }}</span>
+          <span v-if="m.away" class="picker__meta picker__away" data-testid="picker-away"><VtIcon name="calendar" :size="12" />{{ awayBadge(t, lang(), m.away) }}</span>
           <VtIcon v-if="m.sub === assignee" name="check" :size="14" />
         </button>
       </li>
@@ -116,6 +122,12 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.picker__away {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vt-space-1);
+  color: var(--vt-status-warning);
 }
 .picker__meta,
 .picker__empty {

@@ -152,7 +152,7 @@ final class MyDay
      * @param  array<string, WorkspaceContext>  $contexts
      * @return array<string, array{id: string, name: string, color: string|null}>
      */
-    private function projectChips(array $tasks, array $contexts): array
+    public function projectChips(array $tasks, array $contexts): array
     {
         $roots = array_values(array_unique(array_map(fn (Task $t): string => $t->root_id, $tasks)));
         if ($roots === []) {

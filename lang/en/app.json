@@ -13,7 +13,9 @@
     "import": "Import",
     "settings": "Settings",
     "workspaceCount": "{count, plural, one {# workspace} other {# workspaces}}",
-    "openTasks": "{count, plural, one {# open task} other {# open tasks}}"
+    "openTasks": "{count, plural, one {# open task} other {# open tasks}}",
+    "workload": "Workload",
+    "dashboard": "Dashboard"
   },
   "myDay": {
     "summary": "{done} of {total} tasks done today",
@@ -49,7 +51,9 @@
       "recognisedCount": "{count, plural, one {# word recognised} other {# words recognised}}"
     },
     "dateLine": "{date}",
-    "removed": "“{title}” removed from Today"
+    "removed": "“{title}” removed from Today",
+    "jumpBack": "Jump back in",
+    "jumpBackProject": "Project"
   },
   "actions": {
     "newTask": "New task",
@@ -108,7 +112,8 @@
     "recurrence_invalid": "This repeat rule is not supported.",
     "dependency_invalid": "Choose tasks you can see (at most 20), not the task itself.",
     "dependency_circle": "These tasks would wait on each other in a circle.",
-    "guest_project_admin": "A guest cannot be a project admin."
+    "guest_project_admin": "A guest cannot be a project admin.",
+    "doc_too_deep": "Pages go two levels deep: a subpage cannot have subpages."
   },
   "shell": {
     "switcher": {
@@ -122,7 +127,8 @@
     "nav": {
       "main": "Main navigation",
       "tabs": "Tabs",
-      "notYet": "Not available yet"
+      "notYet": "Not available yet",
+      "importAdminsOnly": "Only owners and admins can import"
     },
     "guest": {
       "title": "You are a guest",
@@ -133,7 +139,25 @@
     "me": "Me",
     "newTask": "New task",
     "toastMore": "{count, plural, one {+# more} other {+# more}}",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "home": "ventTask — My Day",
+    "account": "Account menu: {name}",
+    "sidebar": {
+      "collapse": "Collapse sidebar",
+      "expand": "Expand sidebar"
+    },
+    "rail": {
+      "unread": "{label} · {count, plural, one {# unread} other {# unread}}",
+      "project": "{name} · {count, plural, one {# open} other {# open}}"
+    },
+    "menu": {
+      "outOfOffice": "Set out of office",
+      "settings": "Profile and settings",
+      "language": "Language",
+      "theme": "Theme",
+      "shortcuts": "Keyboard shortcuts",
+      "ssoAccount": "Venture account (ventSSO)"
+    }
   },
   "templates": {
     "name": {
@@ -175,6 +199,78 @@
       "tick": "Tick me off — click the circle on the left",
       "drag": "Drag me to another column (or open me and choose “Move to”)",
       "add": "Press Q and add a task of your own"
+    },
+    "description": {
+      "kanban": "To do, in progress, done",
+      "weekly": "One column per weekday",
+      "client": "From brief to approval",
+      "grant": "Preparation, submission, implementation, settlement"
+    },
+    "gallery": {
+      "title": "New project",
+      "sources": "Template sources",
+      "blank": "Blank project",
+      "all": "All templates",
+      "mine": "Mine",
+      "starters": "Venture starters",
+      "search": "Search templates…",
+      "empty": "No template matches.",
+      "noTemplates": "No templates here yet. Save a project as a template from its menu.",
+      "tasks": "{count, plural, one {# task} other {# tasks}}",
+      "sections": "{count, plural, one {# section} other {# sections}}",
+      "previewSections": "Sections",
+      "previewTasks": "First tasks",
+      "startDate": "Start date",
+      "use": "Use template",
+      "created": "Project created from “{name}”",
+      "failed": "The template could not be used. Try again.",
+      "loadFailed": "The templates could not be loaded."
+    },
+    "save": {
+      "title": "Save “{name}” as a template",
+      "taskTitle": "Save “{name}” as a task template",
+      "name": "Template name",
+      "description": "Description (optional)",
+      "include": "Include",
+      "tasks": "Sections and tasks",
+      "tasksCount": "{sections} · {tasks}",
+      "subtasks": "Subtasks",
+      "dates": "Dates — relative to the project start",
+      "datesRange": "day 0 … day {last}",
+      "fields": "Custom fields, labels and task types",
+      "card": "Card appearance & default view",
+      "descriptions": "Descriptions",
+      "assignees": "Assignees",
+      "assigneesNote": "not kept — pick on use",
+      "never": "Comments, attachments, time",
+      "neverNote": "never copied",
+      "availableTo": "Available to",
+      "everyone": "Everyone in {workspace}",
+      "onlyMe": "Only me",
+      "privateNote": "Private content stays private: it can only be saved for you.",
+      "adminNote": "Owners and admins share templates with the workspace.",
+      "taskIncludes": "The task with its subtasks, description, fields and type. Dates count from the day it is used.",
+      "submit": "Save template",
+      "saved": "Template “{name}” saved",
+      "failed": "The template could not be saved. Try again.",
+      "tooLarge": "A template holds at most 500 tasks."
+    },
+    "menu": {
+      "more": "More ways to add a task",
+      "newTask": "New task",
+      "blank": "Blank task",
+      "heading": "Task templates",
+      "subtasks": "{count, plural, one {# subtask} other {# subtasks}}",
+      "empty": "No task templates yet — save one from a task’s menu",
+      "applied": "“{name}” added",
+      "failed": "The task template could not be added. Try again."
+    },
+    "projectMenu": {
+      "label": "Project menu",
+      "saveAsTemplate": "Save as template…"
+    },
+    "taskMenu": {
+      "saveAsTemplate": "Save as task template…"
     }
   },
   "project": {
@@ -192,7 +288,11 @@
       "label": "Views",
       "list": "List",
       "board": "Board",
-      "calendar": "Calendar"
+      "calendar": "Calendar",
+      "workload": "Workload",
+      "dashboard": "Dashboard",
+      "messages": "Messages",
+      "docs": "Docs"
     },
     "chips": {
       "mine": "Only mine",
@@ -383,7 +483,13 @@
     "board": {
       "position": "{name} · {n} of {total}",
       "touchHint": "Long-press a card to drag it · hold it at the edge of the screen to change column"
-    }
+    },
+    "contextMenu": {
+      "open": "Open",
+      "markComplete": "Mark complete",
+      "markIncomplete": "Mark incomplete"
+    },
+    "untitledTask": "Untitled task"
   },
   "realtime": {
     "changed": "{name} changed {field, select, title {the title} assignee {the assignee} due {the due date} start {the start date} priority {the priority} status {the status} other {the task}}",
@@ -456,12 +562,24 @@
       "code": "Code",
       "link": "Link",
       "mention": "Mention someone",
-      "linkPrompt": "Link address (https://…)"
+      "linkPrompt": "Link address (https://…)",
+      "linkPlaceholder": "https://…",
+      "linkUrl": "Link address",
+      "linkInvalid": "Use a web address (https://…) or mailto:",
+      "linkHint": "↵ apply · Esc cancel",
+      "linkRemove": "Remove link",
+      "linkApply": "Apply",
+      "heading2": "Heading",
+      "heading3": "Subheading",
+      "ordered": "Numbered list",
+      "codeBlock": "Code block",
+      "taskCard": "Embed a task as a card"
     },
     "mention": {
       "label": "People to mention",
       "people": "People in this workspace",
-      "none": "Nobody by that name"
+      "none": "Nobody by that name",
+      "guest": "Guest"
     },
     "toast": {
       "loadFailed": "Could not load the comments.",
@@ -503,7 +621,12 @@
       "repeatSet": "{name} set this task to repeat",
       "repeatRemoved": "{name} stopped the repeat",
       "waitingOn": "{count, plural, =0 {{name} cleared what this task waits on} one {{name} set this task to wait on # task} other {{name} set this task to wait on # tasks}}",
-      "imported": "{name} imported this task"
+      "imported": "{name} imported this task",
+      "pin_comment": "{name} commented on {file} #{number}",
+      "pin_resolved": "{name} resolved {file} #{number}",
+      "pin_subtask": "{name} made {file} #{number} a subtask",
+      "aiCreated": "{name} created this with ventTask AI",
+      "aiChanged": "ventTask AI changed this on behalf of {name}"
     },
     "at": "{time}"
   },
@@ -538,7 +661,22 @@
       "downloadFailed": "Could not download the file.",
       "removed": "“{name}” removed"
     },
-    "count": "{count, plural, one {# attachment} other {# attachments}}"
+    "count": "{count, plural, one {# attachment} other {# attachments}}",
+    "unavailable": {
+      "title": "Attachments are not available yet",
+      "body": "File storage is not set up on this server yet."
+    },
+    "zone": {
+      "title": "Drop files here or browse",
+      "hint": "Scanned for malware before preview"
+    },
+    "progress": "{done} of {total} · {percent}",
+    "cancel": "Cancel the upload of {name}",
+    "retry": "Retry",
+    "dismiss": "Dismiss {name}",
+    "failed": {
+      "network": "Upload failed — the connection dropped. Nothing was saved."
+    }
   },
   "inbox": {
     "header": "{scope} · {count, plural, =0 {nothing unread} one {# unread} other {# unread}}",
@@ -589,7 +727,19 @@
       "import_failed": "Your import stopped with an error",
       "file_infected": "Infected file removed: {file} on {task}",
       "export_ready": "Your workspace export is ready to download",
-      "export_failed": "Your workspace export could not be prepared"
+      "export_failed": "Your workspace export could not be prepared",
+      "approval_approved": "{name} approved {task}",
+      "approval_changes_requested": "{name} requested changes on {task}",
+      "approval_rejected": "{name} rejected {task}",
+      "reminder": "Reminder: {task}",
+      "status_update": "{name} posted a status update on {task}",
+      "status_reminder": "Time for a weekly status update: {task}",
+      "project_post": "{name} posted a message in {task}",
+      "post_reply": "{name} replied to a message in {task}",
+      "post_mentioned": "{name} mentioned you in a message in {task}",
+      "form_submitted": "New form response: {task}",
+      "pin_commented": "{name} commented on {file} #{number} in {task}",
+      "pin_mentioned": "{name} mentioned you on {file} #{number} in {task}"
     },
     "toast": {
       "loadFailed": "Could not load your Inbox.",
@@ -598,41 +748,6 @@
     }
   },
   "settings": {
-    "notifications": {
-      "title": "Notifications",
-      "subtitle": "Defaults for your account. Mute a project from its page.",
-      "loadFailed": "Could not load your settings.",
-      "event": "Event",
-      "app": "In-app",
-      "email": "Email",
-      "digest": "Daily digest",
-      "batched": "batched every 15 min",
-      "toggle": "{event}: {channel}",
-      "events": {
-        "assigned": "A task is assigned to me",
-        "mentioned": "Someone mentions me",
-        "commented": "New comment on a task I follow",
-        "followed": "Followed task completed, reopened or rescheduled",
-        "due": "My task is due tomorrow / today / overdue",
-        "invited": "I am invited to a project",
-        "import": "Import or export finished",
-        "files": "A file I uploaded was found infected"
-      },
-      "digestTitle": "Daily digest email",
-      "digestText": "Today’s and overdue tasks from all workspaces, in your language.",
-      "sendAt": "Send at",
-      "days": "Days",
-      "daysPreset": {
-        "weekdays": "Mon – Fri",
-        "everyday": "Every day"
-      },
-      "quietTitle": "Quiet hours",
-      "quietText": "{from} – {to} · in-app only, no email.",
-      "ownTitle": "Never notify me about my own actions",
-      "ownText": "Always on.",
-      "pushTitle": "Browser and mobile push",
-      "pushText": "Coming in v1.1."
-    },
     "nav": {
       "label": "Settings",
       "workspace": "Workspace",
@@ -642,7 +757,9 @@
       "labels": "Labels",
       "trash": "Trash",
       "importExport": "Import & export",
-      "myData": "My data"
+      "myData": "My data",
+      "profile": "Profile and settings",
+      "workspaceIntegrations": "Integrations"
     },
     "account": {
       "title": "My data",
@@ -657,6 +774,114 @@
         "body": "Deleting your Venture account happens in ventSSO. ventTask then removes your name and address, and everything that was only yours; what you wrote in a workspace stays there as “Deleted user”.",
         "action": "Open ventSSO privacy settings"
       }
+    },
+    "modal": {
+      "tabs": {
+        "profile": "Profile",
+        "appearance": "Appearance",
+        "notifications": "Notifications",
+        "outOfOffice": "Out of office",
+        "shortcuts": "Keyboard shortcuts",
+        "integrations": "Integrations",
+        "myData": "My data"
+      },
+      "subtitle": {
+        "profile": "Saved to your Venture account (ventSSO) — every Venture app shows the same.",
+        "appearance": "Language and time zone belong to your account; the rest is kept for you in ventTask.",
+        "notifications": "Choose where each kind of update reaches you.",
+        "outOfOffice": "Teammates see it on your avatar and when they assign or mention you.",
+        "shortcuts": "Single-key shortcuts never fire while you type in a field.",
+        "integrations": "Personal connections. Workspace-wide ones are under the workspace settings.",
+        "myData": "Your data in ventTask: take a copy any time. Your account itself lives in ventSSO."
+      },
+      "title": "Settings",
+      "close": "Close settings",
+      "back": "All settings",
+      "ssoAccount": "Venture account (ventSSO)"
+    },
+    "profile": {
+      "loadFailed": "Could not load your profile.",
+      "nameRequired": "Your full name cannot be empty.",
+      "conflict": "Your profile changed elsewhere — showing the latest version.",
+      "ssoFailed": "ventSSO did not save the change. Try again.",
+      "photo": "Photo",
+      "editInSso": "Change in ventSSO",
+      "photoHint": "Your photo is kept in your Venture account; every Venture app shows it.",
+      "fields": {
+        "name": "Full name",
+        "display_name": "Display name",
+        "job_title": "Job title",
+        "department": "Department or team",
+        "email": "E-mail",
+        "bio": "About me"
+      },
+      "readOnly": "Edit in ventSSO",
+      "displayNameHint": "Shown on tasks, comments and mentions.",
+      "emailHint": "Change it in ventSSO.",
+      "savedSso": "Saved to ventSSO",
+      "saved": "Saved",
+      "security": "Password, 2FA, sessions →"
+    },
+    "appearance": {
+      "theme": {
+        "label": "Theme",
+        "dark": "Dark",
+        "light": "Light",
+        "system": "System"
+      },
+      "density": {
+        "label": "Density",
+        "comfortable": "Comfortable",
+        "compact": "Compact",
+        "hint": "Compact shows more rows: 32 px rows, smaller gaps."
+      },
+      "language": "Language",
+      "timezone": "Time zone",
+      "dateFormat": {
+        "label": "Date format",
+        "auto": "Language default ({example})"
+      },
+      "weekStart": {
+        "label": "First day of the week",
+        "auto": "Language default",
+        "monday": "Monday",
+        "sunday": "Sunday"
+      },
+      "toast": {
+        "label": "Notification pop-ups stay for",
+        "seconds": "{count, plural, one {# second} other {# seconds}}",
+        "default": "{count, plural, one {# second (default)} other {# seconds (default)}}",
+        "hint": "Undo pop-ups always stay at least 8 seconds."
+      },
+      "motion": {
+        "label": "Reduce motion",
+        "hint": "Follows the system setting unless you turn it on here."
+      },
+      "pomodoro": {
+        "label": "Pomodoro (focus mode)",
+        "hint": "While you focus, your time goes to the task's timer and e-mail notifications wait.",
+        "focus": "Focus",
+        "short": "Short break",
+        "long": "Long break",
+        "rounds": "Long break after",
+        "minutes": "{count, plural, one {# minute} other {# minutes}}",
+        "roundsValue": "{count, plural, one {# round} other {# rounds}}"
+      }
+    },
+    "ooo": {
+      "loadFailed": "Could not load your out-of-office setting.",
+      "toggle": "I'm out of office",
+      "summary": "From {from} to {until} · back on {back}",
+      "from": "From",
+      "until": "Until",
+      "invalidDates": "The last day cannot be before the first.",
+      "message": "Message (optional)",
+      "messageHint": "Shown in the warning teammates see.",
+      "delegate": "Who covers for you (optional)",
+      "nobody": "Nobody",
+      "pauseDigest": "Pause my summary e-mail",
+      "inboxOnly": "Send new notifications to my Inbox only (no e-mail)",
+      "preview": "Preview · when someone assigns you"
     }
   },
   "mail": {
@@ -675,7 +900,13 @@
       "import_failed": "Your import stopped with an error",
       "file_infected": "Infected file removed: {file} on {task}",
       "export_ready": "Your workspace export is ready to download",
-      "export_failed": "Your workspace export could not be prepared"
+      "export_failed": "Your workspace export could not be prepared",
+      "status_update": "{name} posted a status update on {task}",
+      "status_reminder": "Time for a weekly status update: {task}",
+      "project_post": "{name} posted a message in {task}",
+      "post_reply": "{name} replied to a message in {task}",
+      "post_mentioned": "{name} mentioned you in a message in {task}",
+      "form_submitted": "New form response: {task}"
     },
     "context": "In the {workspace} workspace",
     "open": "Open in ventTask",
@@ -720,16 +951,29 @@
       "tasks": "Tasks",
       "projects": "Projects",
       "elsewhere": "In your other workspaces",
-      "commands": "Commands"
+      "commands": "Commands",
+      "recent": "Recent",
+      "actions": "Actions",
+      "docs": "Docs and messages"
     },
     "cmd": {
       "newTask": "Create task “{text}”",
       "myDay": "Go to My Day",
       "inbox": "Go to Inbox",
       "switch": "Switch workspace…",
-      "settings": "Notification settings"
+      "settings": "Notification settings",
+      "create": "Create task…",
+      "shortcuts": "Keyboard shortcuts",
+      "ask": "Ask ventTask…"
     },
-    "shortcut": "{mod}K"
+    "shortcut": "{mod}K",
+    "recent": {
+      "taskMeta": "{project} · task · {ago}",
+      "privateTaskMeta": "task · {ago}",
+      "projectMeta": "project · {ago}"
+    },
+    "docMeta": "{project} · page",
+    "postMeta": "{project} · message"
   },
   "members": {
     "title": "Members",
@@ -918,7 +1162,10 @@
       "visibility": "Visibility",
       "joinRole": "Role for people who join",
       "autosave": "Changes save automatically",
-      "saved": "Saved"
+      "saved": "Saved",
+      "icon": "Icon",
+      "statusReminders": "Weekly status reminder",
+      "statusRemindersHint": "Every Monday the project admins are asked for a status update, unless one was posted that week."
     },
     "members": {
       "loadFailed": "Could not load the project’s members.",
@@ -1560,5 +1807,714 @@
   },
   "legal": {
     "cookieSettings": "Cookie settings"
+  },
+  "shortcuts": {
+    "group": {
+      "navigation": "Navigation",
+      "tasks": "Tasks",
+      "list": "Lists and boards",
+      "editor": "Editor"
+    },
+    "or": "or",
+    "search": "Search and jump",
+    "quickAdd": "New task",
+    "undo": "Undo the last change",
+    "settings": "Profile and settings",
+    "sidebar": "Collapse or expand the sidebar",
+    "contextMenu": "Open the menu of the focused row",
+    "goMyDay": "Go to My Day",
+    "goInbox": "Go to Inbox",
+    "switchWorkspace": "Switch workspace",
+    "listMove": "Move between tasks",
+    "listOpen": "Open the task",
+    "listComplete": "Mark complete or not complete",
+    "listReorder": "Move the task up or down",
+    "listSection": "Move the task to the previous or next section",
+    "editorLink": "Add a link",
+    "editorSend": "Send the comment",
+    "help": "Show keyboard shortcuts",
+    "projectReorder": "Move a project up or down in the sidebar",
+    "sheet": {
+      "title": "Keyboard shortcuts",
+      "search": "Search shortcuts…",
+      "empty": "No shortcut matches your search.",
+      "noteMac": "Keys follow your platform: ⌘ on a Mac. Single-letter keys never fire while you type.",
+      "noteOther": "Keys follow your platform: Ctrl on Windows and Linux. Single-letter keys never fire while you type."
+    },
+    "duplicate": "Duplicate the open task",
+    "listNewTab": "Open the task in a new tab",
+    "listExtend": "Extend the selection",
+    "listClear": "Clear the selection",
+    "focusMode": "Focus mode",
+    "timer": "Start or stop the timer on the open task",
+    "assistant": "Ask ventTask (AI)"
+  },
+  "ooo": {
+    "until": "Out until {date}",
+    "warning": {
+      "covered": "{name} is out of office until {date} — {delegate} is covering.",
+      "plain": "{name} is out of office until {date}."
+    },
+    "assignDelegate": "Assign to {name} instead"
+  },
+  "sidebar": {
+    "favorites": "Favourites",
+    "dropToFavorite": "Drop a project here to add it to your favourites.",
+    "archived": "{name} archived",
+    "linkCopied": "Link copied",
+    "linkFailed": "The link could not be copied.",
+    "menu": {
+      "favorite": "Add to favourites",
+      "unfavorite": "Remove from favourites",
+      "rename": "Rename",
+      "icon": "Icon",
+      "noIcon": "No icon",
+      "moveToFolder": "Move to folder",
+      "noFolder": "No folder",
+      "newFolder": "New folder…",
+      "copyLink": "Copy link",
+      "settings": "Project settings",
+      "archive": "Archive"
+    },
+    "folder": {
+      "rename": "Rename folder",
+      "delete": "Delete folder",
+      "deleted": "Folder {name} deleted",
+      "namePlaceholder": "Folder name"
+    }
+  },
+  "tasklevel": {
+    "type": {
+      "task": "Task",
+      "milestone": "Milestone",
+      "approval": "Approval"
+    },
+    "milestone": {
+      "complete": "Complete milestone “{title}”"
+    },
+    "approval": {
+      "open": "Open the approval “{title}”",
+      "barLabel": "Your decision",
+      "askedYou": "{name} asked you to approve this",
+      "askedYouDue": "{name} asked you to approve this · due {date}",
+      "approve": "Approve",
+      "requestChanges": "Request changes",
+      "reject": "Reject",
+      "commentPlaceholder": "Add a comment (optional)",
+      "commentLabel": "Comment on your decision",
+      "post": {
+        "approved": "Approve",
+        "changes_requested": "Request changes",
+        "rejected": "Reject"
+      },
+      "note": "Your decision is posted to the activity with an optional comment and notifies {name}.",
+      "status": {
+        "waitingForYou": "Waiting for you",
+        "pending": "Waiting for approval",
+        "approved": "Approved",
+        "changes_requested": "Changes requested",
+        "rejected": "Rejected"
+      },
+      "decided": {
+        "approved": "Approved",
+        "changes_requested": "Changes requested",
+        "rejected": "Rejected"
+      }
+    },
+    "convert": {
+      "to": {
+        "task": "Convert to task",
+        "milestone": "Convert to milestone",
+        "approval": "Convert to approval",
+        "subtask": "Convert to subtask…"
+      },
+      "toTopLevel": "Make it a task of its own",
+      "done": {
+        "task": "Converted to a task",
+        "milestone": "Converted to a milestone",
+        "approval": "Converted to an approval",
+        "subtask": "Moved under the new parent"
+      },
+      "pickParent": "Choose the parent task",
+      "searchParent": "Search tasks in this project",
+      "noParent": "No task to choose."
+    },
+    "duplicate": {
+      "menu": "Duplicate…",
+      "title": "Duplicate task",
+      "subtitle": "A copy of “{title}”",
+      "subtitleIn": "“{title}” → copy in {where}",
+      "name": "Name",
+      "copyName": "{title} (copy)",
+      "include": "Include",
+      "option": {
+        "description": "Description",
+        "subtasks": "Subtasks",
+        "assignee": "Assignee",
+        "dates": "Dates (start & due)",
+        "labels": "Labels & custom fields",
+        "followers": "Followers",
+        "projects": "Projects it is in"
+      },
+      "submit": "Duplicate",
+      "done": "Task duplicated"
+    },
+    "followUp": {
+      "menu": "Create follow-up task…",
+      "title": "Create follow-up task",
+      "subtitle": "Linked to “{title}”, which stays as it is.",
+      "name": "Title",
+      "defaultTitle": "Follow up: {title}",
+      "nextMonday": "Next Monday",
+      "pickDate": "Pick a date",
+      "project": "Project",
+      "projectSection": "{project} › {section}",
+      "completeOriginal": "Mark “{title}” complete",
+      "submit": "Create follow-up",
+      "done": "Follow-up created: {title}",
+      "of": "Follow-up of: {title}",
+      "ofRestricted": "Follow-up of a restricted task"
+    },
+    "range": {
+      "label": "Start and due date",
+      "start": "Start · {date}",
+      "due": "Due · {date}",
+      "none": "none",
+      "clearStart": "Clear the start date"
+    },
+    "reminder": {
+      "title": "Remind me",
+      "add": "Remind me about “{title}”",
+      "preset": {
+        "hour": "In 1 hour",
+        "tomorrow": "Tomorrow",
+        "monday": "Next Monday"
+      },
+      "custom": "Pick date & time…",
+      "date": "Reminder date",
+      "time": "Reminder time",
+      "setButton": "Set",
+      "auto": {
+        "day_before": "1 day before due",
+        "on_due": "On the due date"
+      },
+      "autoHint": "At 09:00 your time, on tasks assigned to you.",
+      "todayAt": "Today {time}",
+      "tomorrowAt": "Tomorrow {time}",
+      "dateAt": "{date} {time}",
+      "set": "Reminder set",
+      "removed": "Reminder removed",
+      "remove": "Remove the reminder of {when}"
+    },
+    "cover": {
+      "badge": "Cover",
+      "set": "Set “{name}” as cover",
+      "remove": "Remove “{name}” as cover"
+    },
+    "activity": {
+      "converted": {
+        "task": "{name} converted this to a task",
+        "milestone": "{name} converted this to a milestone",
+        "approval": "{name} converted this to an approval"
+      },
+      "toSubtask": "{name} made this a subtask",
+      "decided": {
+        "approved": "{name} approved",
+        "changes_requested": "{name} requested changes",
+        "rejected": "{name} rejected"
+      },
+      "comment": "“{comment}”",
+      "followUpOf": "{name} created this as a follow-up",
+      "followUpCreated": "{name} created a follow-up task"
+    },
+    "errors": {
+      "parent_not_shared": "The parent must be a task of the same project.",
+      "parent_in_subtree": "A task cannot go under one of its own subtasks.",
+      "start_after_due": "The start date must be on or before the due date.",
+      "reminder_in_past": "Pick a moment in the future.",
+      "too_many_reminders": "This task already has as many reminders as it may.",
+      "not_an_approval": "Only an approval takes a decision.",
+      "cover_not_allowed": "Only a clean image of this task can be its cover."
+    }
+  },
+  "richtext": {
+    "taskRef": {
+      "restricted": "Restricted task",
+      "loading": "Loading task…",
+      "done": "Done",
+      "listLabel": "Link a task",
+      "heading": "Link a task · “{query}”",
+      "headingEmpty": "Link a task · recently opened",
+      "searching": "Searching…",
+      "none": "No task matches.",
+      "failed": "Task links could not be loaded.",
+      "mentionedIn": "{name} linked this task in “{title}”"
+    }
+  },
+  "taskMenu": {
+    "label": "Actions for {title}",
+    "openNewTab": "Open in new tab",
+    "addSubtask": "Add subtask",
+    "followUp": "Create follow-up task",
+    "convert": "Convert to",
+    "convertHeading": "Convert to",
+    "type": {
+      "task": "Task",
+      "milestone": "Milestone",
+      "approval": "Approval"
+    },
+    "subtaskOf": "Subtask of…",
+    "moveToSection": "Move to section",
+    "addToProject": "Add to project",
+    "addedToProject": "Added to {project}",
+    "assign": "Assign to",
+    "due": "Due date",
+    "priority": "Priority",
+    "remind": "Remind me",
+    "dueOption": {
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "nextWeek": "Next week",
+      "none": "No due date"
+    },
+    "bulk": {
+      "complete": "{count, plural, one {Complete # task} other {Complete # tasks}}",
+      "delete": "{count, plural, one {Delete # task} other {Delete # tasks}}"
+    },
+    "section": {
+      "label": "Actions for section {section}"
+    },
+    "moveToLane": "Move to lane"
+  },
+  "status": {
+    "value": {
+      "on_track": "On track",
+      "at_risk": "At risk",
+      "off_track": "Off track",
+      "on_hold": "On hold",
+      "complete": "Complete"
+    },
+    "dotLabel": "Status: {status}",
+    "pillLabel": "Project status: {status}. Post a status update",
+    "set": "Set status",
+    "dialog": {
+      "title": "Post a status update",
+      "history": "Status updates",
+      "edit": "Edit the status update",
+      "statusLabel": "Status",
+      "placeholder": "What got done, what is next, any risks…",
+      "textLabel": "Status update text",
+      "useTemplate": "Use the template: done, next, risks",
+      "notifies": "{count, plural, =0 {Notifies nobody yet · Inbox + e-mail} one {Notifies # follower · Inbox + e-mail} other {Notifies # followers · Inbox + e-mail}}",
+      "cancel": "Cancel",
+      "save": "Save changes",
+      "post": "Post update",
+      "historyLabel": "Earlier status updates",
+      "historyHead": "History",
+      "empty": "No status updates yet.",
+      "editOne": "Edit the update of {date}",
+      "deleteOne": "Delete the update of {date}",
+      "edited": "Edited"
+    },
+    "template": {
+      "done": "What got done",
+      "next": "What’s next",
+      "risks": "Risks"
+    },
+    "toast": {
+      "loadFailed": "Could not load the status updates.",
+      "posted": "Status update posted",
+      "editClosed": "An update can only be edited for 15 minutes.",
+      "deleted": "Status update deleted"
+    }
+  },
+  "lanes": {
+    "title": "Swimlanes",
+    "button": "Swimlanes: {by}",
+    "byField": "{field}",
+    "by": {
+      "none": "None",
+      "assignee": "Assignee",
+      "priority": "Priority",
+      "label": "Label"
+    },
+    "expand": "Expand the {lane} lane",
+    "collapse": "Collapse the {lane} lane",
+    "cell": "{lane} · {section}",
+    "noLabel": "No label",
+    "noValue": "No {field}",
+    "formerMember": "Former member",
+    "open": "{count, plural, one {# open} other {# open}}",
+    "openAtLimit": "{count, plural, one {# open · at WIP limit} other {# open · at WIP limit}}",
+    "moved": "“{title}” moved to {lane}"
+  },
+  "card": {
+    "title": "Card appearance",
+    "button": "Card",
+    "switch": {
+      "cover": "Cover image",
+      "assignee": "Assignee",
+      "due": "Due / dates",
+      "priority": "Priority",
+      "labels": "Labels",
+      "subtasks": "Subtask counter",
+      "files": "Attachment count"
+    },
+    "field": "Custom field · {field}",
+    "maxFields": "{count, plural, one {At most # custom field} other {At most # custom fields}}",
+    "fromDefault": "Project default set by admin · you can override",
+    "overridden": "Your own choice · the project default differs",
+    "reset": "Back to the project default",
+    "setDefault": "Make this the project default",
+    "defaultSaved": "Project default saved"
+  },
+  "workload": {
+    "title": "Workload",
+    "subtitle": "Who has how much on their plate, week by week.",
+    "loadFailed": "Could not load the workload.",
+    "guestName": "{name} · guest",
+    "cell": {
+      "hours": "{load} h / {capacity} h",
+      "count": "{count, plural, one {# task} other {# tasks}}",
+      "aria": "{name}, {week}: {value}, {state}",
+      "ariaAway": "{name}, {week}: out of office"
+    },
+    "level": {
+      "ok": "within capacity",
+      "warn": "near capacity",
+      "over": "over capacity"
+    },
+    "away": "Out of office",
+    "partlyAway": "Out of office part of the week",
+    "caption": "Load per person and week. Select a cell to see its tasks.",
+    "person": "Person",
+    "mode": {
+      "hours": "Hours (estimates)",
+      "count": "Task count"
+    },
+    "capacityNote": "Capacity: {hours} h / week · out-of-office removed",
+    "empty": {
+      "title": "Nobody to show yet",
+      "body": "People appear here once they have tasks with due dates in these weeks."
+    },
+    "tooltip": {
+      "head": "{name} · {week} · {load} h of {capacity} h",
+      "headCount": "{name} · {week} · {count, plural, one {# task} other {# tasks}}",
+      "none": "No tasks this week.",
+      "task": "{title} · {hours} h",
+      "more": "+ {count} more · {hours} h"
+    },
+    "side": {
+      "title": "{name} · {week}",
+      "close": "Close the list",
+      "hint": "Drag a task onto another week or person, or use its menu.",
+      "range": "{start} – {due}",
+      "estimate": "{hours} h estimated",
+      "move": "Move “{title}”",
+      "earlier": "One week earlier",
+      "later": "One week later",
+      "handTo": "Hand over to {name}"
+    },
+    "moved": {
+      "week": "“{title}” moved to another week",
+      "person": "“{title}” handed over to {name}",
+      "both": "“{title}” moved and handed over to {name}"
+    },
+    "capacity": {
+      "title": "Capacity of {name}",
+      "label": "Hours per week",
+      "hint": "Out-of-office days are taken off automatically.",
+      "invalid": "Enter a whole number of hours between 0 and 168.",
+      "saved": "Capacity of {name}: {hours} h / week"
+    },
+    "allProjects": "All projects",
+    "projectFilter": "Project"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "subtitle": "Progress of the projects you can see.",
+    "loadFailed": "Could not load the dashboard.",
+    "empty": {
+      "title": "No tasks yet",
+      "body": "The cards fill in as soon as the project has tasks."
+    },
+    "kpi": {
+      "open": "Open tasks",
+      "openChange": "{change} vs last week",
+      "doneThisWeek": "Completed this week",
+      "doneChange": "{change} vs last week",
+      "overdue": "Overdue",
+      "overdueHigh": "{count, plural, =0 {none high priority} one {# high priority} other {# high priority}}",
+      "time": "Time logged",
+      "timeNone": "–",
+      "timeNotYet": "Time tracking is not on yet",
+      "noEstimate": "no estimates yet",
+      "ofEstimate": "of {hours} h estimated"
+    },
+    "hours": "{hours} h",
+    "unassigned": "Unassigned",
+    "unknownPerson": "Someone",
+    "others": "Everyone else",
+    "openDone": "{open} open · {done} done",
+    "loggedOf": "{logged} h of {estimate} h",
+    "burnup": {
+      "title": "Burn-up · scope vs done",
+      "summary": "Last {days} days: {scope} tasks in scope, {done} done.",
+      "day": "Day",
+      "scope": "Scope",
+      "done": "Done",
+      "scopeLegend": "Scope (tasks): {count}",
+      "doneLegend": "Done: {count}"
+    },
+    "viewAsTable": "View as table",
+    "viewAsChart": "View as chart",
+    "openByAssignee": "Open by assignee",
+    "nothingOpen": "Nothing open.",
+    "milestones": "Milestones",
+    "noMilestones": "No milestones in this project.",
+    "milestoneDone": ", done",
+    "milestone": {
+      "at_risk": "At risk",
+      "overdue": "Overdue"
+    },
+    "noDate": "No date",
+    "byProject": "By project",
+    "bySection": "By section",
+    "noSection": "No section",
+    "nothingYet": "Nothing yet.",
+    "overdueByAssignee": "Overdue by assignee",
+    "nothingOverdue": "Nothing overdue.",
+    "estimateVsLogged": "Estimated vs logged",
+    "timeEmpty": "Shows here once time is logged on tasks."
+  },
+  "time": {
+    "duration": {
+      "hm": "{h} h {m} m",
+      "h": "{h} h",
+      "m": "{m} m"
+    },
+    "durationLong": {
+      "hm": "{h, plural, one {# hour} other {# hours}} {m, plural, one {# minute} other {# minutes}}",
+      "h": "{h, plural, one {# hour} other {# hours}}",
+      "m": "{m, plural, one {# minute} other {# minutes}}"
+    },
+    "timer": {
+      "running": "Running timer",
+      "stop": "Stop the timer",
+      "stopShort": "Stop",
+      "start": "Start timer",
+      "startMenu": "Start timer",
+      "stopMenu": "Stop timer",
+      "elsewhereShort": "Running in another workspace",
+      "elsewhere": "A timer is running elsewhere.",
+      "stopAndStart": "Stop it and start here",
+      "startFailed": "The timer did not start. Try again.",
+      "stopFailed": "The timer did not stop. Try again."
+    },
+    "toast": {
+      "loadFailed": "The time of this task could not be loaded.",
+      "deleted": "Time entry deleted"
+    },
+    "form": {
+      "kind": "How to enter the time",
+      "duration": "Duration",
+      "range": "From–to",
+      "durationPlaceholder": "e.g. 1h 30m",
+      "day": "Day",
+      "from": "From",
+      "to": "To",
+      "note": "Note",
+      "notePlaceholder": "What did you work on?",
+      "add": "Log time",
+      "save": "Save",
+      "addTime": "Add time",
+      "title": "Log time on {title}",
+      "invalidDuration": "Type a duration such as 1h 30m, 90m or 1,5 h.",
+      "invalidRange": "The end must be after the start.",
+      "tooLong": "One entry is at most a day.",
+      "invalidDay": "Choose a day."
+    },
+    "estimate": {
+      "label": "Estimate",
+      "none": "Add estimate",
+      "pick": "Estimate of {title}",
+      "hint": "Enter saves; empty removes the estimate."
+    },
+    "row": {
+      "label": "Time",
+      "none": "No time logged",
+      "logged": "{time} logged",
+      "loggedRunning": "{time} logged · ▶ running"
+    },
+    "section": {
+      "label": "Time tracking",
+      "title": "TIME · {logged}",
+      "titleOf": "TIME · {logged} of {estimate}",
+      "progress": "Logged time against the estimate",
+      "progressValue": "{logged} of {estimate}",
+      "empty": "No time logged yet."
+    },
+    "entry": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "since": "{day} {from} →",
+      "range": "{day} {from}–{to}",
+      "withNote": "{when} · {note}",
+      "discard": "Discard the running timer",
+      "edit": "Edit time entry",
+      "delete": "Delete time entry"
+    },
+    "export": {
+      "project": "Export the project's time (CSV)",
+      "mine": "Export my time (CSV)"
+    },
+    "activity": {
+      "estimateSet": "{name} set the estimate to {to}",
+      "estimateRemoved": "{name} removed the estimate"
+    }
+  },
+  "focus": {
+    "open": "Focus",
+    "title": "Focus · Today",
+    "notificationsPaused": "Notifications paused until {time}",
+    "exit": "Exit focus",
+    "escKey": "Esc",
+    "ringLabel": "{time} left · {phase}",
+    "phase": {
+      "focus": "Focus {round} of {rounds} · {focus} / {short} min",
+      "short": "Short break · {minutes} min",
+      "long": "Long break · {minutes} min"
+    },
+    "start": "Start",
+    "pause": "Pause",
+    "resume": "Resume",
+    "skipBreak": "Skip break",
+    "keepBreak": "Keep the break",
+    "current": "Current task",
+    "complete": "Complete",
+    "next": "Next task",
+    "empty": "Nothing left for today in this workspace.",
+    "upNext": "Up next today",
+    "noProject": "Private task",
+    "overdue": "overdue",
+    "dueToday": "due today",
+    "subtasks": "subtasks {done} / {total}",
+    "timerRunning": "timer running {time}",
+    "toast": {
+      "loadFailed": "Today's tasks could not be loaded."
+    }
+  },
+  "messages": {
+    "title": "Messages",
+    "composer": {
+      "placeholder": "Write a message to the project… @ to mention, # to link a task",
+      "label": "New message",
+      "send": "Post"
+    },
+    "post": {
+      "label": "Message from {name}",
+      "statusAt": "{time} · status update",
+      "pinned": "Pinned",
+      "actions": "Message actions",
+      "edit": "Edit",
+      "editLabel": "Edit message",
+      "pin": "Pin to the top",
+      "unpin": "Unpin",
+      "delete": "Delete"
+    },
+    "replies": {
+      "label": "{count, plural, =0 {Replies} one {# reply} other {# replies}}",
+      "placeholder": "Reply…",
+      "editLabel": "Edit reply",
+      "send": "Reply"
+    },
+    "toast": {
+      "deleted": "Message deleted",
+      "replyDeleted": "Reply deleted",
+      "loadFailed": "Could not load the messages."
+    },
+    "empty": {
+      "title": "No messages yet",
+      "body": "Share news with everyone in the project: they get it in their Inbox.",
+      "readOnly": "When someone posts in this project, it shows up here."
+    },
+    "older": "Show older messages",
+    "about": {
+      "title": "About messages",
+      "body": "Posts go to everyone in the project. Status updates appear here too, the latest pinned until the next one.",
+      "followers": "{count, plural, =0 {No followers yet · e-mail per their settings} one {Followers: # · e-mail per their settings} other {Followers: # · e-mail per their settings}}"
+    }
+  },
+  "docs": {
+    "title": "Page",
+    "untitled": "Untitled page",
+    "card": {
+      "due": "due {date}"
+    },
+    "tree": {
+      "label": "Pages",
+      "title": "Pages",
+      "add": "New page",
+      "addSub": "Add a subpage",
+      "up": "Move up",
+      "down": "Move down",
+      "indent": "Move under the page above",
+      "outdent": "Move to the top level",
+      "delete": "Delete page",
+      "actions": "Actions for {title}",
+      "empty": "No pages yet."
+    },
+    "page": {
+      "titleLabel": "Page title",
+      "edited": "Edited by {name} · {time} · v{version}",
+      "history": "History",
+      "share": "Share",
+      "placeholder": "Write the page… @ to mention, # to link a task",
+      "bodyLabel": "Page text",
+      "unsaved": "Unsaved changes",
+      "save": "Save"
+    },
+    "toast": {
+      "loadFailed": "Could not load the page.",
+      "deleted": "Page deleted",
+      "saved": "Page saved",
+      "linkCopied": "Link copied",
+      "linkFailed": "Could not copy the link.",
+      "restored": "Version {version} restored"
+    },
+    "conflict": {
+      "banner": "{name} saved a newer version while you were editing — compare and merge before saving.",
+      "compare": "Compare",
+      "title": "Compare versions",
+      "theirs": "Saved by {name} (v{version})",
+      "mine": "Your changes",
+      "keepTheirs": "Keep theirs",
+      "merge": "Merge by hand",
+      "keepMine": "Keep mine",
+      "merging": "Your text stays in the editor: bring in their changes, then save."
+    },
+    "history": {
+      "title": "Version history",
+      "version": "Version {version}",
+      "by": "{name} · {time}",
+      "restore": "Restore this version",
+      "pick": "Pick a version to preview it."
+    },
+    "empty": {
+      "title": "No pages yet",
+      "body": "Start the project’s wiki: briefs, guidelines, meeting notes.",
+      "readOnly": "When someone writes a page in this project, it shows up here."
+    }
+  },
+  "forms": {
+    "menuItem": "Forms",
+    "submission": "Sent with the form “{form}” · {reference}",
+    "from": "From {name} · {email}",
+    "fromEmail": "From {email}",
+    "erased": "The submitter's details were removed after the retention period.",
+    "fromForm": "From a form — opens once the scan says clean"
+  },
+  "proof": {
+    "open": "Comment on the image"
   }
 }

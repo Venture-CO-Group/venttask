@@ -136,3 +136,61 @@ App-szintű komponensek a `26 · ventTask` oldalon: `TaskRow` (`106:195`), `Task
 
 ---
 
+## M6 — v1.1 (13–19. sor)
+
+Fájl: `71xORCWJErMdPRuKEqCznp` · oldal: `26 · ventTask` · sorok: 13–19.
+Megnyitás: `get_design_context` / `get_screenshot` az alábbi node-okkal.
+
+- **Minden frame alatt „Dev notes” blokk van:** számozott tűk a képernyőn és a hozzájuk tartozó viselkedési
+  előírás. **Ezek kötelező elfogadási kritériumok**, ugyanúgy, mint a spec.
+- Ha a megvalósítás közben egy képernyő vagy állapot hiányzik, a csomag megáll, és HUMAN-QUEUE-tétel lesz
+  belőle („Figma hiányzik: …”). Saját UI-t nem találunk ki.
+- A világos téma a `Venture · Color` gyűjtemény új, **„Light (proposal)”** módja. **Csak javaslat:** a
+  `venture-design`-ba kizárólag a tulajdonos jóváhagyása után kerül.
+
+| Csomag | Képernyő | Node |
+|---|---|---|
+| M6.0 | Avatar-menü és nyelv (B13) | `129:12433` |
+| M6.0 | Jobb klikkes kontextusmenü (B9) | `129:12777` |
+| M6.0 | Összecsukott oldalsáv, működő nav, logó-link (B7 B11 B12) | `131:13165` |
+| M6.0 | Workspace-váltó a tartalom fölött (B8) | `131:13400` |
+| M6.0 | New task → panel (B5) | `131:13615` |
+| M6.0 | Task-panel mezőrács, redline (B6) | `132:14260` |
+| M6.0 | Szekció- és Sort-menü tipográfia (B2) | `132:14616` |
+| M6.0 | Említéslista és link-popover (B3 B4) | `134:15151` |
+| M6.0 | Melléklet-állapotok (B10) | `134:15581` |
+| M6.0 | Favicon és app-ikonok (B1) | `134:15766` |
+| M6.1 | Beállítások · Profil (ventSSO) | `135:15751` |
+| M6.1 | Beállítások · Megjelenés | `135:16061` |
+| M6.1 | Beállítások · Out of office | `135:16380` |
+| M6.1, M6.7 | Beállítások · Értesítések (push, csendes órák, összefoglaló) | `136:16693` |
+| M6.1, M6.8 | Beállítások · Integrációk (ICS, e-mailből task, Google) | `136:17085` |
+| M6.1 | Oldalsáv · kedvencek, mappák, ikonok, projektmenü | `136:17418` |
+| M6.1 | Billentyűparancs-lap (?) | `137:17730` |
+| M6.1 | ⌘K · Legutóbb megnyitott | `137:18054` |
+| M6.1 | Világos téma (javaslat) | `137:18261` |
+| M6.2 | Task-típusok és dátumtartomány a listában | `138:18615` |
+| M6.2 | Approval-döntés a panelen | `138:18792` |
+| M6.2 | Dátumtartomány- és emlékeztető-választó | `138:19620` |
+| M6.2 | Duplikálás és follow-up | `139:19635` |
+| M6.2, M6.3 | Borítókép és kártya-megjelenés | `139:19947` |
+| M6.2 | Task-hivatkozás (#) | `139:20343` |
+| M6.3 | Swimlane-ek | `140:20912` |
+| M6.3 | Projekt-státusz és státuszjelentés | `140:21393` |
+| M6.3 | Workload | `141:21436` |
+| M6.3 | Dashboard | `141:21924` |
+| M6.4 | Becslés és időmérés, futó stopper | `142:21718` |
+| M6.4 | Fókuszmód + Pomodoro | `142:22586` |
+| M6.5 | Sablon-belépési pontok (New task ▾, projektmenü) | `143:22216` |
+| M6.5 | Projekt mentése sablonként | `143:22557` |
+| M6.5 | Új projekt sablonból | `143:22798` |
+| M6.6 | Projekt-üzenetek | `144:23287` |
+| M6.6 | Projekt-doksik (wiki) | `144:23628` |
+| M6.6 | Űrlap-szerkesztő | `145:23561` |
+| M6.6 | Nyilvános űrlap-oldal | `145:24047` |
+| M6.6 | Proofing képen | `145:24140` |
+| M6.8, M6.9 | Workspace-beállítások · Integrációk (admin) | `146:24278` |
+| M6.8 | Google Drive-link a taskhoz | `146:24601` |
+| M6.7 | Böngésző-értesítés és heti összefoglaló e-mail | `146:25502` |
+| M6.9 | Claude AI · prompt → terv (létrehozás) | `148:24987` |
+| M6.9 | Claude AI · változás-előnézet + visszavonás | `148:25288` |

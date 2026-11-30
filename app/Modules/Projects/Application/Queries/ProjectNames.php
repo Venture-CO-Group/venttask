@@ -25,4 +25,17 @@ final class ProjectNames
 
         return ['projects' => $projects, 'sections' => $sections];
     }
+
+    /**
+     * M6.7 E5: the names that may stand on a lock screen — workspace-visible projects only, never a
+     * private one's (the caller passes ids the reader may see).
+     *
+     * @param  list<string>  $projectIds
+     * @return array<string, string> id → name
+     */
+    public function shareable(array $projectIds): array
+    {
+        return $projectIds === [] ? [] : $this->db->table('projects')->whereIn('id', $projectIds)->where('visibility', 'workspace')
+            ->pluck('name', 'id')->map(fn ($n): string => (string) $n)->all();
+    }
 }

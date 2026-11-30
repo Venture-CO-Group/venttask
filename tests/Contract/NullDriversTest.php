@@ -10,13 +10,16 @@ use App\Modules\Files\Domain\Contracts\MalwareScanner;
 use App\Modules\Files\Domain\ScanStatus;
 use App\Modules\Notifications\Domain\Contracts\Mailer;
 use App\Modules\Notifications\Infrastructure\NullMailer;
+use App\Modules\Tasks\Domain\Contracts\ClaudeAssistant;
+use App\Modules\Tasks\Infrastructure\Assistant\NullClaudeAssistant;
 use Illuminate\Support\Facades\Log;
 
 it('resolves every contract to its Null or Fake driver when nothing is live', function () {
     expect(app(IdentityDirectory::class))->toBeInstanceOf(FakeIdentityDirectory::class)
         ->and(app(Mailer::class))->toBeInstanceOf(NullMailer::class)
         ->and(app(Billing::class)->entitlementsFor('01JTEST')->enabled('custom_fields.enabled'))->toBeTrue()
-        ->and(app(MalwareScanner::class)->scan('any/key'))->toBe(ScanStatus::Unscanned);
+        ->and(app(MalwareScanner::class)->scan('any/key'))->toBe(ScanStatus::Unscanned)
+        ->and(app(ClaudeAssistant::class))->toBeInstanceOf(NullClaudeAssistant::class);
 });
 
 it('keeps a user in several workspaces with different roles', function () {

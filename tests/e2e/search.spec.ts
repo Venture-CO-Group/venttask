@@ -20,6 +20,8 @@ for (const locale of LOCALES) {
       const word = unique(`Zebra${info.project.name}`).replace(/[^A-Za-z0-9]/g, '')
       await newTask(page, ws.slug, { title: `Ölbaum ${word}`, project_id: project.id })
       await page.goto(`/w/${ws.slug}`)
+      // ⌘K is the palette's: wait until the shell (and with it the palette) is on the page.
+      await expect(page.locator('.vt-quick, .quick__input').first()).toBeVisible()
 
       await page.keyboard.press('ControlOrMeta+k')
       const input = page.getByRole('combobox', { name: msg(l, 'search.placeholder') })

@@ -1,0 +1,241 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Collaboration\Application\Actions;
+
+use App\Modules\Collaboration\Application\Queries\DocPages;
+use App\Modules\Collaboration\Domain\Events\ProjectDocChanged;
+use App\Modules\Platform\Domain\Contracts\AuditLog;
+use App\Modules\Platform\Domain\Contracts\Outbox;
+use App\Modules\Platform\Domain\Contracts\UndoTokens;
+use App\Modules\Platform\Domain\Forbidden;
+use App\Modules\Platform\Domain\IssuedUndo;
+use App\Modules\Platform\Domain\ResourceNotFound;
+use App\Modules\Platform\Domain\RichText;
+use App\Modules\Platform\Domain\VersionConflict;
+use App\Modules\Projects\Application\Queries\ProjectAccess;
+use App\Modules\Projects\Domain\ProjectRole;
+use App\Modules\Tenancy\Application\Queries\WorkspaceMembers;
+use App\Modules\Tenancy\Domain\WorkspaceContext;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * M6.6 E2 (spec 23.6, Figma 144:23628 + dev notes): a project's wiki. Editors and up create, save,
+ * move and delete pages; everyone who sees the project reads them (rule 2). Two levels deep. A save
+ * carries If-Match (rule 7): a stale one is 409 with the current page (the client's compare view).
+ * Every save is a version (the last 50 kept); restoring one is a new save, undoable; delete takes
+ * the subpages too, with Undo (rule 4). No realtime co-editing (CRDT is M7).
+ */
+final class ProjectDocs
+{
+    private const EMPTY = ['type' => 'doc', 'content' => [['type' => 'paragraph']]];
+
+    public function __construct(
+        private readonly ConnectionInterface $db,
+        private readonly ProjectAccess $access,
+        private readonly DocPages $pages,
+        private readonly WorkspaceMembers $members,
+        private readonly AuditLog $audit,
+        private readonly Outbox $outbox,
+        private readonly UndoTokens $undo,
+    ) {}
+
+    /** @return array<string, mixed> the new, empty page */
+    public function create(WorkspaceContext $context, string $projectId, string $title, ?string $parentId): array
+    {
+        $role = $this->writer($context, $projectId);
+
+        return $this->db->transaction(function () use ($context, $projectId, $title, $parentId, $role): array {
+            if ($parentId !== null) {
+                $this->parent($projectId, $parentId);
+            }
+            $position = (int) $this->siblings($projectId, $parentId)->max('position') + 1;
+            $id = (string) Str::ulid();
+            $this->db->table('project_docs')->insert([
+                'id' => $id, 'workspace_id' => $context->workspaceId, 'project_id' => $projectId, 'parent_id' => $parentId,
+                'title' => $title, 'body' => json_encode(self::EMPTY, JSON_THROW_ON_ERROR), 'body_text' => '', 'position' => $position,
+                'created_by' => $context->sub, 'updated_by' => $context->sub, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $this->snapshot($context, $id, 1, $title, self::EMPTY);
+            $this->audit->record('doc.created', $context->workspaceId, 'project_doc', $id, null, ['project_id' => $projectId], $context->sub);
+            $this->outbox->record(new ProjectDocChanged('created', (string) $context->workspaceId, $projectId, [$id], (string) $context->sub));
+
+            return $this->pages->page($this->db->table('project_docs')->where('id', $id)->first() ?? throw new ResourceNotFound, $role);
+        });
+    }
+
+    /**
+     * @param  array{title?: string, body?: array<mixed>}  $changes
+     * @return array<string, mixed> the saved page
+     */
+    public function save(WorkspaceContext $context, string $docId, int $version, array $changes): array
+    {
+        return $this->db->transaction(function () use ($context, $docId, $version, $changes): array {
+            [$row, $role] = $this->pages->visible($context, $docId, lock: true);
+            if (! $role->canEditTasks()) {
+                throw new Forbidden;
+            }
+            if ((int) $row->version !== $version) {
+                throw new VersionConflict($this->pages->page($row, $role), (int) $row->version);
+            }
+
+            return $this->write($context, $row, $role, $changes['title'] ?? (string) $row->title, $changes['body'] ?? (array) json_decode((string) $row->body, true), 'doc.saved');
+        });
+    }
+
+    /** @return array{page: array<string, mixed>, undo: IssuedUndo} a version's title and body as a new save */
+    public function restoreVersion(WorkspaceContext $context, string $docId, string $versionId, int $version): array
+    {
+        return $this->db->transaction(function () use ($context, $docId, $versionId, $version): array {
+            [$row, $role] = $this->pages->visible($context, $docId, lock: true);
+            $old = $this->db->table('project_doc_versions')->where('id', $versionId)->where('doc_id', $docId)->first() ?? throw new ResourceNotFound;
+            if (! $role->canEditTasks()) {
+                throw new Forbidden;
+            }
+            if ((int) $row->version !== $version) {
+                throw new VersionConflict($this->pages->page($row, $role), (int) $row->version);
+            }
+            $before = $this->db->table('project_doc_versions')->where('doc_id', $docId)->where('version', (int) $row->version)->value('id');
+            $page = $this->write($context, $row, $role, (string) $old->title, (array) json_decode((string) $old->body, true), 'doc.version_restored');
+
+            return ['page' => $page, 'undo' => $this->undo->issue(RevertProjectDoc::class, ['doc_id' => $docId, 'version_id' => (string) $before])];
+        });
+    }
+
+    /** The Undo of a restore: the content from before it, as one more save (whoever saved since). */
+    public function revert(WorkspaceContext $context, string $docId, string $versionId): void
+    {
+        $this->db->transaction(function () use ($context, $docId, $versionId): void {
+            [$row, $role] = $this->pages->visible($context, $docId, lock: true);
+            $old = $this->db->table('project_doc_versions')->where('id', $versionId)->where('doc_id', $docId)->first();
+            if ($old === null) {
+                return; // pruned meanwhile: nothing to go back to
+            }
+            if (! $role->canEditTasks()) {
+                throw new Forbidden;
+            }
+            $this->write($context, $row, $role, (string) $old->title, (array) json_decode((string) $old->body, true), 'doc.restore_undone');
+        });
+    }
+
+    /** Moves a page among its siblings or under another top page (or to the top level). */
+    public function move(WorkspaceContext $context, string $docId, ?string $parentId, int $position): void
+    {
+        $this->db->transaction(function () use ($context, $docId, $parentId, $position): void {
+            [$row, $role] = $this->pages->visible($context, $docId, lock: true);
+            if (! $role->canEditTasks()) {
+                throw new Forbidden;
+            }
+            $projectId = (string) $row->project_id;
+            if ($parentId !== null) {
+                if ($parentId === $docId || $this->db->table('project_docs')->where('parent_id', $docId)->whereNull('deleted_at')->exists()) {
+                    throw ValidationException::withMessages(['parent_id' => 'errors.doc_too_deep']);
+                }
+                $this->parent($projectId, $parentId);
+            }
+            $old = $row->parent_id === null ? null : (string) $row->parent_id;
+            $this->renumber($this->siblings($projectId, $old)->reject(fn (object $s): bool => (string) $s->id === $docId)->pluck('id')->all());
+            $ids = $this->siblings($projectId, $parentId)->reject(fn (object $s): bool => (string) $s->id === $docId)->pluck('id')->all();
+            array_splice($ids, max(0, min($position, count($ids))), 0, [$docId]);
+            $this->db->table('project_docs')->where('id', $docId)->update(['parent_id' => $parentId, 'updated_at' => now()]);
+            $this->renumber($ids);
+            $this->audit->record('doc.moved', $context->workspaceId, 'project_doc', $docId, ['parent_id' => $old], ['parent_id' => $parentId, 'position' => $position], $context->sub);
+            $this->outbox->record(new ProjectDocChanged('moved', (string) $context->workspaceId, $projectId, [$docId], (string) $context->sub));
+        });
+    }
+
+    public function delete(WorkspaceContext $context, string $docId): IssuedUndo
+    {
+        return $this->db->transaction(function () use ($context, $docId): IssuedUndo {
+            [$row, $role] = $this->pages->visible($context, $docId, lock: true);
+            if (! $role->canEditTasks()) {
+                throw new Forbidden;
+            }
+            $ids = [$docId, ...$this->db->table('project_docs')->where('parent_id', $docId)->whereNull('deleted_at')->pluck('id')->map(fn ($id): string => (string) $id)->all()];
+            $this->db->table('project_docs')->whereIn('id', $ids)->update(['deleted_at' => now(), 'deleted_by' => $context->sub]);
+            $this->audit->record('doc.deleted', $context->workspaceId, 'project_doc', $docId, null, ['pages' => $ids], $context->sub);
+            $this->outbox->record(new ProjectDocChanged('deleted', (string) $context->workspaceId, (string) $row->project_id, $ids, (string) $context->sub));
+
+            return $this->undo->issue(RestoreProjectDoc::class, ['project_id' => (string) $row->project_id, 'ids' => $ids]);
+        });
+    }
+
+    /** @param  list<string>  $ids  the Undo of a delete: the page and its subpages come back */
+    public function undelete(WorkspaceContext $context, string $projectId, array $ids): void
+    {
+        $this->db->transaction(function () use ($context, $projectId, $ids): void {
+            $this->writer($context, $projectId);
+            $this->db->table('project_docs')->whereIn('id', $ids)->where('project_id', $projectId)->update(['deleted_at' => null, 'deleted_by' => null]);
+            $this->audit->record('doc.restored', $context->workspaceId, 'project_doc', $ids[0] ?? '', null, ['pages' => $ids], $context->sub);
+            $this->outbox->record(new ProjectDocChanged('restored', (string) $context->workspaceId, $projectId, $ids, (string) $context->sub));
+        });
+    }
+
+    /**
+     * @param  array<mixed>  $body
+     * @return array<string, mixed>
+     */
+    private function write(WorkspaceContext $context, object $row, ProjectRole $role, string $title, array $body, string $event): array
+    {
+        $clean = RichText::clean($body, array_column($this->members->handle($context), 'sub'), true, $context->workspaceId, page: true);
+        $next = (int) $row->version + 1;
+        $this->db->table('project_docs')->where('id', $row->id)->update([
+            'title' => $title, 'body' => json_encode($clean->document, JSON_THROW_ON_ERROR), 'body_text' => $clean->text,
+            'version' => $next, 'updated_by' => $context->sub, 'updated_at' => now(),
+        ]);
+        $this->snapshot($context, (string) $row->id, $next, $title, $clean->document);
+        $this->audit->record($event, $context->workspaceId, 'project_doc', (string) $row->id, ['version' => (int) $row->version], ['version' => $next], $context->sub);
+        $this->outbox->record(new ProjectDocChanged('saved', (string) $context->workspaceId, (string) $row->project_id, [(string) $row->id], (string) $context->sub));
+
+        return $this->pages->page($this->db->table('project_docs')->where('id', $row->id)->first() ?? throw new ResourceNotFound, $role);
+    }
+
+    /** @param  array<mixed>  $body  one version, and only the last 50 stay */
+    private function snapshot(WorkspaceContext $context, string $docId, int $version, string $title, array $body): void
+    {
+        $this->db->table('project_doc_versions')->insert([
+            'id' => (string) Str::ulid(), 'workspace_id' => $context->workspaceId, 'doc_id' => $docId, 'version' => $version,
+            'title' => $title, 'body' => json_encode($body, JSON_THROW_ON_ERROR), 'author_sub' => $context->sub, 'created_at' => now(),
+        ]);
+        $this->db->table('project_doc_versions')->where('doc_id', $docId)->where('version', '<=', $version - DocPages::VERSIONS)->delete();
+    }
+
+    private function writer(WorkspaceContext $context, string $projectId): ProjectRole
+    {
+        $role = $this->access->roleFor($context, $projectId) ?? throw new ResourceNotFound;
+        if (! $role->canEditTasks()) {
+            throw new Forbidden;
+        }
+
+        return $role;
+    }
+
+    /** A parent is a live top page of the same project — a subpage cannot have subpages. */
+    private function parent(string $projectId, string $parentId): void
+    {
+        $parent = $this->db->table('project_docs')->where('id', $parentId)->where('project_id', $projectId)->whereNull('deleted_at')->first(['parent_id']);
+        if ($parent === null || $parent->parent_id !== null) {
+            throw ValidationException::withMessages(['parent_id' => 'errors.doc_too_deep']);
+        }
+    }
+
+    /** @return Collection<int, \stdClass> */
+    private function siblings(string $projectId, ?string $parentId): Collection
+    {
+        return $this->db->table('project_docs')->where('project_id', $projectId)->whereNull('deleted_at')
+            ->when($parentId === null, fn ($q) => $q->whereNull('parent_id'), fn ($q) => $q->where('parent_id', $parentId))
+            ->orderBy('position')->orderBy('id')->get(['id', 'position']);
+    }
+
+    /** @param  list<mixed>  $ids */
+    private function renumber(array $ids): void
+    {
+        foreach (array_values($ids) as $i => $id) {
+            $this->db->table('project_docs')->where('id', (string) $id)->update(['position' => $i]);
+        }
+    }
+}

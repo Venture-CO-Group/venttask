@@ -9,6 +9,7 @@ use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Closure;
 use Illuminate\Container\Container;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\DatabaseManager;
 
 final class PostgresWorkspaceScope implements WorkspaceScope
 {
@@ -35,6 +36,14 @@ final class PostgresWorkspaceScope implements WorkspaceScope
                 ? $container->instance(WorkspaceContext::class, $outerContext)
                 : $container->forgetInstance(WorkspaceContext::class);
         }
+    }
+
+    public function runOn(string $connection, WorkspaceContext $context, Closure $callback): mixed
+    {
+        /** @var DatabaseManager $manager */
+        $manager = Container::getInstance()->make('db');
+
+        return (new self($manager->connection($connection)))->run($context, $callback);
     }
 
     /**

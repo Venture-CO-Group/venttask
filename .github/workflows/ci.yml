@@ -129,10 +129,14 @@ jobs:
             sleep 1
           done
           curl -s -o /dev/null -w 'S3 answers %{http_code}\n' http://localhost:8333/
-      - name: Pest (architecture, unit, feature, contract, modules)
+      - name: Pest architecture suite, alone in one process (php-parser over the whole App namespace)
         env:
           FILES_S3_TEST_ENDPOINT: http://localhost:8333
-        run: vendor/bin/pest --parallel --exclude-group=performance
+        run: php -d memory_limit=1G vendor/bin/pest --testsuite=Architecture
+      - name: Pest (unit, feature, contract, permission, modules)
+        env:
+          FILES_S3_TEST_ENDPOINT: http://localhost:8333
+        run: vendor/bin/pest --parallel --testsuite=Unit,Feature,Contract,Permission,Modules --exclude-group=performance
       - name: Performance budgets (spec 19), alone — measured without the parallel suite's load
         env:
           FILES_S3_TEST_ENDPOINT: http://localhost:8333

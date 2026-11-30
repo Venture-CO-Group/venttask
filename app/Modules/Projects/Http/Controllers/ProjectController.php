@@ -6,6 +6,7 @@ namespace App\Modules\Projects\Http\Controllers;
 
 use App\Modules\Platform\Domain\IfMatchRequired;
 use App\Modules\Platform\Domain\ResourceNotFound;
+use App\Modules\Projects\Application\Actions\ArchiveProject;
 use App\Modules\Projects\Application\Actions\CreateProject;
 use App\Modules\Projects\Application\Actions\DeleteProject;
 use App\Modules\Projects\Application\Actions\RestoreProject;
@@ -63,6 +64,18 @@ final class ProjectController
         $undo = $delete->handle($context, $project);
 
         return new JsonResponse(['undo_token' => $undo->token, 'undo_expires_at' => $undo->expiresAt->format(DATE_ATOM)]);
+    }
+
+    /** M6.1: archive from the sidebar menu — undoable (dev note 4). */
+    public function archive(string $slug, string $project, WorkspaceContext $context, ArchiveProject $archive, ProjectAccess $access): JsonResponse
+    {
+        ['project' => $model, 'undo' => $undo] = $archive->handle($context, $project);
+
+        return new JsonResponse([
+            'data' => (new ProjectResource($model, $access->roleFor($context, $model->id)))->resolve(),
+            'undo_token' => $undo->token,
+            'undo_expires_at' => $undo->expiresAt->format(DATE_ATOM),
+        ]);
     }
 
     public function restore(string $slug, string $project, WorkspaceContext $context, RestoreProject $restore, ProjectAccess $access): JsonResponse

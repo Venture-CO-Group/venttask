@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Head, usePage } from '@inertiajs/vue3'
+import { timer } from '@/time/timer'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue'
+import { Head, Link, usePage } from '@inertiajs/vue3'
 import { VtButton, VtIcon, VtMenu, useToast, type VtMenuItem } from '@venture-co-group/ui'
 import { useI18n, PSEUDO_LOCALE } from '@/i18n'
 import { defaultWeekStart } from '@/i18n/format'
@@ -18,6 +19,12 @@ import { projectApi, type TaskPayload } from '@/project/api'
 import { shortDate, todayIn } from '@/project/dates'
 import type { Member } from '@/project/types'
 import type { ShellProps, WorkspaceItem } from '@/shell'
+import { isEmojiIcon, sidebarApi, type RecentItem } from '@/sidebar/api'
+import { onOpenTask } from '@/richtext/taskRefs'
+import { isTyping } from '@/composables/useHotkeys'
+import { HttpError } from '@/http'
+import BulkBar from '@/project/BulkBar.vue'
+import { longPress, useTaskMenu, type PanelIntent } from '@/project/useTaskMenu'
 
 /**
  * My Day (spec 6, UI/UX 5.1; Figma 112:736): across all my workspaces (or one), in four blocks —
@@ -25,6 +32,12 @@ import type { ShellProps, WorkspaceItem } from '@/shell'
  * today without touching its due date; Today keeps my own order (drag, or ⌘↑↓).
  */
 const props = defineProps<{ workspace: WorkspaceItem; alone?: boolean }>()
+// M6.1 U2 (dev note 137:18249): "Jump back in" — the last 5 tasks and projects I opened in this
+// workspace (the server's list: only what I may still see). Only a shortcut: it hides when empty.
+const jumpBack = ref<RecentItem[]>([])
+onMounted(() => {
+  sidebarApi(props.workspace.slug).recent(5).then(({ data }) => (jumpBack.value = data)).catch(() => (jumpBack.value = []))
+})
 // spec 12 step 4: while one is alone in the workspace, a quiet reminder to invite the team (hidden per device).
 const reminderKey = computed(() => `venttask.invite-reminder.${props.workspace.id}`)
 const reminderHidden = ref(false)
@@ -263,17 +276,171 @@ function openItem(item: DayItem) {
   open.value = item
 }
 const panelApi = computed(() => projectApi(openSlug.value))
+// ---- M6.2: real links (U3), multi-select (U1) and the task menu (Figma 129:12777) ---------------
+const dayHref = (item: { id: string; workspace: { slug: string } }) => `/w/${item.workspace.slug}?task=${item.id}`
+const shown = computed(() => blocks.value.filter((b) => !collapsed.value.includes(b.key)).flatMap((b) => b.items))
+const selected = ref<string[]>([])
+let anchor: string | null = null
+function select(id: string, mode: 'toggle' | 'range') {
+  const order = shown.value.map((x) => x.id)
+  if (mode === 'range' && anchor && order.includes(anchor)) {
+    const [a, b] = [order.indexOf(anchor), order.indexOf(id)].sort((x, y) => x - y)
+    selected.value = Array.from(new Set([...selected.value, ...order.slice(a, b + 1)]))
+    return
+  }
+  selected.value = selected.value.includes(id) ? selected.value.filter((x) => x !== id) : [...selected.value, id]
+  anchor = id
+}
+function onTitleClick(event: MouseEvent, item: DayItem) {
+  if (event.metaKey || event.ctrlKey || event.altKey || event.button !== 0) {
+    event.stopPropagation() // the browser opens the new tab; the row does not also select
+    return
+  }
+  event.preventDefault()
+  if (event.shiftKey) select(item.id, 'range')
+  else openItem(item)
+}
+function onRowClick(event: MouseEvent, item: DayItem) {
+  if ((event.target as HTMLElement).closest('button, a, input')) return
+  if (event.metaKey || event.ctrlKey) select(item.id, 'toggle')
+  else if (event.shiftKey) select(item.id, 'range')
+}
+function onEscape(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || event.defaultPrevented || selected.value.length === 0 || open.value || isTyping(event.target)) return
+  selected.value = []
+}
+onMounted(() => document.addEventListener('keydown', onEscape))
+onBeforeUnmount(() => document.removeEventListener('keydown', onEscape))
+const itemOf = (id: string) => shown.value.find((x) => x.id === id) ?? blocks.value.flatMap((b) => b.items).find((x) => x.id === id)
+const roleIn = (slug: string) => page.props.shell?.workspaces.find((w) => w.slug === slug)?.role
+/** One change on the server, then the day read again; a refusal says so (rule 6). */
+async function changeDay(item: DayItem, changes: Record<string, unknown>) {
+  const before = { ...item }
+  Object.assign(item, changes)
+  try {
+    await projectApi(item.workspace.slug).updateTask(item.id, item.version, changes)
+    void load()
+  } catch (error) {
+    Object.assign(item, before)
+    toast({ variant: error instanceof HttpError && error.status === 409 ? 'info' : 'error', title: t(error instanceof HttpError && error.status === 409 ? 'project.toast.conflict' : 'toast.saveFailed') })
+  }
+}
+/** The selection, workspace by workspace (one bulk request each, each with its own Undo). */
+async function bulkDay(action: string, ids: string[], value?: Record<string, unknown>) {
+  selected.value = []
+  const bySlug = new Map<string, string[]>()
+  for (const id of ids) {
+    const item = itemOf(id)
+    if (item) bySlug.set(item.workspace.slug, [...(bySlug.get(item.workspace.slug) ?? []), id])
+  }
+  for (const [slug, list] of bySlug) {
+    try {
+      const result = await projectApi(slug).bulk(action, list, value)
+      undo.offer({ token: result.undo_token, title: t('project.toast.bulkChanged', { count: result.data.count }), onUndone: () => void load() })
+    } catch {
+      toast({ variant: 'error', title: t('toast.saveFailed') })
+    }
+  }
+  void load()
+}
+const panelIntent = ref<{ id: string; intent: PanelIntent } | null>(null)
+const dayMenu = useTaskMenu<DayItem>(
+  () => {
+    const one = selected.value.length <= 1
+    const item = menuItem.value
+    const guest = item ? roleIn(item.workspace.slug) === 'guest' : true
+    return {
+      canEdit: !guest,
+      canComplete: () => true,
+      // People to assign are this workspace's: only for its own tasks.
+      members: item && item.workspace.slug === props.workspace.slug ? members.value : undefined,
+      today: today.value,
+      timeZone: timeZone.value,
+      selection: selected.value,
+      // M6.4 T5: my timer, on a task of this workspace (a viewer of its project is refused by the server).
+      timerTask: timer.current?.elsewhere ? null : (timer.current?.task_id ?? null),
+      can: { open: true, newTab: true, copyLink: true, complete: true, timer: one && !!item && item.workspace.slug === props.workspace.slug, subtask: one, duplicate: one, followUp: one, convert: one, assign: true, due: true, priority: true, remind: true, delete: true },
+    }
+  },
+  {
+    api: (item) => projectApi(item.workspace.slug),
+    find: (id) => itemOf(id),
+    href: dayHref,
+    open: openItem,
+    update: (item, changes) => void (changes.completed !== undefined ? complete(item) : changeDay(item, changes)),
+    bulk: (action, ids, value) => void bulkDay(action, ids, value),
+    remove: (item) => void bulkDay('delete', [item.id]),
+    intent: (item, intent) => {
+      panelIntent.value = { id: item.id, intent }
+      openItem(item)
+    },
+    reload: () => void load(),
+    clearSelection: () => (selected.value = []),
+    slug: (item) => item.workspace.slug,
+  },
+)
+const menuItem = ref<DayItem | null>(null)
+function rowHandlers(item: DayItem) {
+  const h = dayMenu.handlers(item)
+  return {
+    onContextmenu: (event: MouseEvent) => {
+      menuItem.value = item
+      h.onContextmenu(event)
+    },
+    onKeydown: (event: KeyboardEvent) => {
+      menuItem.value = item
+      h.onKeydown(event)
+    },
+  }
+}
+function openMore(item: DayItem, anchor: HTMLElement, at?: { x: number; y: number }) {
+  menuItem.value = item
+  dayMenu.openFrom(item, anchor, at)
+}
+const presses = new Map<string, ReturnType<typeof longPress>>()
+function press(item: DayItem) {
+  let p = presses.get(item.id)
+  if (!p) {
+    p = longPress((event) => openMore(item, event.target as HTMLElement, { x: event.clientX, y: event.clientY }))
+    presses.set(item.id, p)
+  }
+  return p
+}
+
+// M6.7 E5 (Figma 146:25502 dev note 2): the browser-notification card, once — its own chunk, and only
+// where it could be offered (the browser can, has not been asked, and the card was not dismissed).
+const PushOptIn = defineAsyncComponent(() => import('@/push/PushOptIn.vue'))
+const offerPush = ref(false)
+onMounted(() => {
+  if (typeof window === 'undefined' || !('PushManager' in window) || typeof Notification === 'undefined' || Notification.permission !== 'default') return
+  void import('@/push/device').then((m) => (offerPush.value = !m.optInDismissed()))
+})
+
+// M6.2 T9: a task link opens the task in this panel, whichever of my workspaces it is in.
+let releaseLinks: (() => void) | null = null
+onMounted(() => {
+  releaseLinks = onOpenTask(() => null, (id, slug) => {
+    openSlug.value = slug
+    open.value = { id } as TaskPayload
+  })
+})
+onBeforeUnmount(() => releaseLinks?.())
 </script>
 
 <template>
   <Head :title="t('nav.myDay')" />
   <AppShell :workspace="workspace" :title="t('nav.myDay')" active="myDay" :quick-add="() => quick?.focus()">
+    <!-- M6.4 U7 (dev note 1): focus mode from the My Day header (and F anywhere). -->
+    <template #actions>
+      <VtButton variant="secondary" size="sm" icon="target" :href="`/w/${workspace.slug}/focus`" data-testid="focus-open" aria-keyshortcuts="F">{{ t('focus.open') }}</VtButton>
+    </template>
     <p v-if="alone && !reminderHidden && (workspace.role === 'owner' || workspace.role === 'admin')" class="day__alone" role="note">
       <VtIcon name="users" :size="16" />
       <span>{{ t('onboarding.reminder.text') }}</span>
       <a :href="`/w/${workspace.slug}/settings/members`" class="day__alone-link">{{ t('onboarding.reminder.invite') }}</a>
       <button type="button" class="day__alone-x" :aria-label="t('onboarding.reminder.dismiss')" @click="hideReminder"><VtIcon name="x" :size="14" /></button>
     </p>
+    <PushOptIn v-if="offerPush" />
     <header class="day__head">
       <div class="day__intro">
         <p class="day__date">{{ dateLine }}<template v-if="many"> · {{ scopeName }}</template></p>
@@ -311,17 +478,26 @@ const panelApi = computed(() => projectApi(openSlug.value))
           class="row"
           tabindex="0"
           draggable="true"
-          :class="{ 'is-done': item.completed }"
+          :data-task-id="item.id"
+          :aria-selected="selected.length > 0 ? selected.includes(item.id) : undefined"
+          :class="{ 'is-done': item.completed, 'is-selected': selected.includes(item.id), 'is-context': dayMenu.isContext(item.id) }"
           @dragstart="dragging = item"
           @dragend="dragging = null"
           @dragover.prevent
           @drop.prevent.stop="block.key === 'today' ? onDrop(item) : (dragging = null)"
-          @keydown="onRowKey($event, item, block.key)"
+          @keydown="rowHandlers(item).onKeydown($event); onRowKey($event, item, block.key)"
+          @contextmenu="rowHandlers(item).onContextmenu($event)"
+          @click="onRowClick($event, item)"
+          @click.capture="press(item).onClickCapture($event)"
+          @pointerdown="press(item).onPointerdown($event)"
+          @pointermove="press(item).onPointermove($event)"
+          @pointerup="press(item).onPointerup()"
+          @pointercancel="press(item).onPointercancel()"
         >
           <button type="button" class="check" role="checkbox" :aria-checked="item.completed" :aria-label="t('project.complete', { title: item.title })" @click="complete(item)">
             <VtIcon v-if="item.completed" name="check" :size="12" />
           </button>
-          <button type="button" class="row__title" @click="openItem(item)">{{ item.title }}</button>
+          <a class="row__title" :href="dayHref(item)" data-testid="task-link" @click="onTitleClick($event, item)">{{ item.title }}</a>
           <span v-if="item.my_day?.carried && !item.completed" class="tag tag--carried">{{ t('myDay.fromYesterday') }}</span>
           <span v-if="many" class="tag">{{ item.workspace.name }}</span>
           <span class="row__project"><template v-if="item.project"><span class="dot" :style="{ background: dot(item.project.color) }" aria-hidden="true" />{{ item.project.name }}</template></span>
@@ -330,11 +506,40 @@ const panelApi = computed(() => projectApi(openSlug.value))
           <button v-if="block.key !== 'today' && !item.completed" type="button" class="icon" :title="t('myDay.doToday')" :aria-label="t('myDay.doTodayTask', { title: item.title })" @click="planToday(item)"><VtIcon name="target" :size="14" /></button>
           <button v-else-if="item.my_day && !item.completed" type="button" class="icon" :title="t('myDay.removeToday')" :aria-label="t('myDay.removeTodayTask', { title: item.title })" @click="unplan(item)"><VtIcon name="x" :size="14" /></button>
           <span v-else class="icon" aria-hidden="true" />
+          <button type="button" class="icon row__more" :aria-label="t('taskMenu.label', { title: item.title })" data-testid="task-more" @click.stop="openMore(item, $event.currentTarget as HTMLElement)"><VtIcon name="more" :size="14" /></button>
+        </li>
+      </ul>
+    </section>
+
+    <section v-if="!loading && jumpBack.length > 0" class="block" data-block="recent" data-testid="jump-back" :aria-labelledby="'jump-back-title'">
+      <header class="block__head">
+        <h3 id="jump-back-title" class="block__name block__title">{{ t('myDay.jumpBack') }}</h3>
+      </header>
+      <ul class="rows">
+        <li v-for="item in jumpBack" :key="`${item.type}:${item.id}`" class="row">
+          <VtIcon v-if="item.type === 'task'" name="check" :size="14" class="jump__icon" />
+          <span v-else-if="isEmojiIcon(item.icon)" class="jump__icon" aria-hidden="true">{{ item.icon }}</span>
+          <VtIcon v-else name="layout" :size="14" class="jump__icon" />
+          <Link :href="item.type === 'task' ? `/w/${workspace.slug}?task=${item.id}` : `/w/${workspace.slug}/p/${item.id}`" class="row__title jump__link">{{ item.title }}</Link>
+          <span class="row__project">{{ item.type === 'task' ? (item.project?.name ?? '') : t('myDay.jumpBackProject') }}</span>
         </li>
       </ul>
     </section>
 
     <p class="sr" aria-live="polite">{{ announcement }}</p>
+
+    <BulkBar
+      v-if="selected.length > 0"
+      :count="selected.length"
+      :members="[]"
+      :sections="[]"
+      :today="today"
+      :locale="locale"
+      :week-start="weekStart"
+      :only="['due', 'priority', 'complete', 'delete']"
+      @action="(action, value) => bulkDay(action, [...selected], value)"
+      @clear="selected = []"
+    />
 
     <TaskPanel
       v-if="open"
@@ -351,6 +556,8 @@ const panelApi = computed(() => projectApi(openSlug.value))
       :locale="locale"
       :week-start="weekStart"
       :time-zone="timeZone"
+      :intent="panelIntent?.id === open.id ? panelIntent.intent : null"
+      @intent-done="panelIntent = null"
       @close="open = null"
       @open="(id) => (open = { ...(open as TaskPayload), id })"
       @changed="load"
@@ -420,7 +627,8 @@ const panelApi = computed(() => projectApi(openSlug.value))
   flex: 1;
 }
 .day__ratio {
-  color: var(--vt-app-task);
+  /* H43: Figma draws app/task here; a text token keeps AA in both themes. */
+  color: var(--vt-text-secondary);
   font: var(--vt-type-mono-s);
 }
 .day__state {
@@ -444,6 +652,25 @@ const panelApi = computed(() => projectApi(openSlug.value))
   border: 1px solid var(--vt-border-subtle);
   border-radius: var(--vt-radius-lg);
   background: var(--vt-surface-1);
+}
+.block__title {
+  margin: 0;
+  color: var(--vt-text-primary);
+  font: var(--vt-type-body-s-medium);
+}
+.jump__icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--vt-space-4);
+  color: var(--vt-text-secondary);
+}
+.jump__link {
+  color: var(--vt-text-primary);
+  text-decoration: none;
+}
+.jump__link:hover {
+  text-decoration: underline;
 }
 .block__head {
   display: flex;
@@ -491,6 +718,25 @@ const panelApi = computed(() => projectApi(openSlug.value))
 }
 .row:hover {
   background: var(--vt-surface-hover);
+}
+/* M6.2: selected rows (U1) and the row whose menu is open (dev note 2). */
+.row.is-selected,
+.row.is-context {
+  background: var(--vt-accent-soft);
+  box-shadow: inset 2px 0 0 var(--vt-accent);
+}
+.row__more {
+  opacity: 0;
+}
+.row:hover .row__more,
+.row:focus-within .row__more,
+.row.is-context .row__more {
+  opacity: 1;
+}
+@media (pointer: coarse) {
+  .row__more {
+    opacity: 1;
+  }
 }
 .row.is-done .row__title {
   color: var(--vt-text-secondary);
@@ -617,5 +863,10 @@ const panelApi = computed(() => projectApi(openSlug.value))
   .tag:not(.tag--carried) {
     display: none;
   }
+}
+/* M6.1 (U4): compact density — 32 px rows, Body/S. */
+:root[data-density='compact'] .row {
+  min-height: var(--vt-space-8);
+  font: var(--vt-type-body-s);
 }
 </style>

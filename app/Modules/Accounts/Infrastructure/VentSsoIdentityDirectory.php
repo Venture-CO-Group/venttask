@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Modules\Accounts\Infrastructure;
 
 use App\Modules\Accounts\Domain\Contracts\IdentityDirectory;
+use App\Modules\Accounts\Domain\IdentityUnavailable;
+use App\Modules\Accounts\Domain\ProfileFieldReadOnly;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Http\Client\Factory as Http;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use RuntimeException;
+use Throwable;
 
 /**
  * ventSSO organisations (spec 3.2, 5.4–5.5), against ventSSO v1.11 (docs/integration/organizations.md,
@@ -108,6 +111,32 @@ final class VentSsoIdentityDirectory implements IdentityDirectory
         }
     }
 
+    /**
+     * ventSSO v1.11's Admin API writes a user's `name` and `locale` only (PATCH /users/{id}, scope
+     * admin:users:write — not on ventTask's key yet, HUMAN-QUEUE H42). Display name, photo, time
+     * zone, job title and department have no write path there: read-only here, edited in ventSSO.
+     */
+    private const SSO_WRITABLE = ['name', 'locale'];
+
+    public function writableProfileFields(): array
+    {
+        return config('venttask.live_flags.ventsso_profile') ? self::SSO_WRITABLE : [];
+    }
+
+    public function updateProfile(string $sub, array $fields, string $idempotencyKey): void
+    {
+        $refused = array_values(array_diff(array_keys($fields), $this->writableProfileFields()));
+        if ($refused !== []) {
+            throw new ProfileFieldReadOnly($refused);
+        }
+        try {
+            $this->admin('admin:users:write')->withHeaders(['Idempotency-Key' => $idempotencyKey])
+                ->patch('/users/'.self::userId($sub), [...$fields, 'reason' => 'ventTask: the person edited their own profile'])->throw();
+        } catch (Throwable $e) {
+            throw new IdentityUnavailable($e);
+        }
+    }
+
     private function name(string $orgId): string
     {
         return (string) $this->admin()->get('/organizations/'.rawurlencode($orgId))->throw()->json('data.name', '');
@@ -123,17 +152,17 @@ final class VentSsoIdentityDirectory implements IdentityDirectory
         return (int) $sub;
     }
 
-    private function admin(): PendingRequest
+    private function admin(string $scope = 'admin:orgs:read admin:orgs:write'): PendingRequest
     {
         if (! config('venttask.live_flags.ventsso')) {
             throw new RuntimeException('ventSSO org API called while VENTSSO_ORG_API_LIVE=false.');
         }
         $base = rtrim((string) config('venttask.ventsso.base_url'), '/');
-        $token = $this->cache->remember('ventsso-admin-token', 600, fn (): string => (string) $this->http->asForm()->timeout(5)->post($base.'/oauth/token', [
+        $token = $this->cache->remember($scope === 'admin:orgs:read admin:orgs:write' ? 'ventsso-admin-token' : 'ventsso-admin-token:'.$scope, 600, fn (): string => (string) $this->http->asForm()->timeout(5)->post($base.'/oauth/token', [
             'grant_type' => 'client_credentials',
             'client_id' => config('venttask.ventsso.admin_client_id'),
             'client_secret' => config('venttask.ventsso.admin_client_secret'),
-            'scope' => 'admin:orgs:read admin:orgs:write',
+            'scope' => $scope,
             'resource' => $base.'/api/admin/v1',
         ])->throw()->json('access_token'));
 

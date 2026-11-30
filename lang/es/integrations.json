@@ -1,0 +1,133 @@
+{
+  "loadFailed": "No se pudieron cargar tus integraciones.",
+  "copy": "Copiar",
+  "copied": "Copiado al portapapeles",
+  "copyFailed": "No se pudo copiar: selecciona el texto y cópialo tú.",
+  "regenerate": "Regenerar",
+  "turnOff": "Desactivar",
+  "calendar": {
+    "title": "Feed de calendario (ICS)",
+    "body": "Tus tareas con fecha límite en Google Calendar, Apple Calendar u Outlook. Solo lectura, se actualiza cada ~15 min.",
+    "create": "Crear enlace del feed",
+    "empty": "Aún no hay enlace del feed. Créalo y suscríbete desde tu app de calendario.",
+    "urlLabel": "URL del feed de calendario (secreta)",
+    "include": "Incluir:",
+    "assigned": "Asignadas a mí",
+    "descriptions": "Descripciones",
+    "addProject": "Añadir un proyecto",
+    "removeProject": "Quitar {project}",
+    "projectIn": "{project} · {workspace}",
+    "regenerated": "Nuevo enlace del feed: el anterior dejó de funcionar",
+    "turnedOff": "Feed de calendario desactivado"
+  },
+  "email": {
+    "title": "Correo a tarea",
+    "body": "Reenvía o escribe un correo a esta dirección: asunto → título, cuerpo → descripción, adjuntos → archivos (analizados).",
+    "create": "Crear mi dirección",
+    "empty": "Aún no tienes dirección. Solo los correos desde la dirección de tu cuenta Venture se convierten en tareas.",
+    "addressLabel": "Tu dirección de correo a tarea",
+    "landIn": "Las tareas nuevas van a:",
+    "private": "Mis tareas (privadas)",
+    "privateIn": "Mis tareas (privadas) · {workspace}",
+    "projectIn": "{project} · {workspace}",
+    "waiting": "Esperando la entrada de ventMail",
+    "regenerated": "Nueva dirección: la anterior ya no recibe correos",
+    "turnedOff": "Correo a tarea desactivado"
+  },
+  "google": {
+    "title": "Cuenta de Google",
+    "body": "Solo la usa el selector de Google Drive cuando enlazas archivos a tareas (drive.file: ventTask solo ve lo que eliges).",
+    "connected": "Conectada · {email}",
+    "connectedPlain": "Conectada",
+    "notConnected": "Sin conectar: te conectas la primera vez que enlazas desde Google Drive.",
+    "waiting": "Esperando las credenciales de Google",
+    "disconnect": "Desconectar",
+    "disconnected": "Cuenta de Google desconectada: los elementos enlazados siguen como enlaces",
+    "connectedToast": "Cuenta de Google conectada",
+    "cancelled": "Inicio de sesión de Google cancelado"
+  },
+  "drive": {
+    "folder": "Carpeta de Google Drive · enlazada por {name}",
+    "file": "{type} · enlazado por {name}",
+    "plain": "Enlace · enlazado por {name}",
+    "type": {
+      "document": "Documentos de Google",
+      "spreadsheet": "Hojas de cálculo de Google",
+      "presentation": "Presentaciones de Google",
+      "form": "Formularios de Google",
+      "drawing": "Dibujos de Google",
+      "pdf": "PDF en Google Drive",
+      "image": "Imagen en Google Drive",
+      "other": "Archivo de Google Drive"
+    },
+    "open": "Abrir {name} en Google Drive (pestaña nueva)",
+    "actions": "Acciones de {name}",
+    "remove": "Quitar enlace",
+    "removed": "Enlace quitado: {name}",
+    "linked": "{count, plural, one {# elemento enlazado desde Google Drive} other {# elementos enlazados desde Google Drive}}",
+    "listLabel": "Enlazado desde Google Drive",
+    "error": {
+      "drive_unavailable": "Google Drive aún no está configurado en este servidor.",
+      "drive_disabled": "Google Drive está desactivado en este espacio de trabajo.",
+      "drive_domain_not_allowed": "Esta cuenta de Google no está permitida en este espacio de trabajo.",
+      "drive_scope_refused": "Google concedió más acceso del que pide ventTask, así que se rechazó. Inténtalo de nuevo y permite solo los archivos elegidos.",
+      "drive_handshake_failed": "No se pudo completar el inicio de sesión de Google. Inténtalo de nuevo.",
+      "drive_item_refused": "Uno de los elementos elegidos no se puede enlazar.",
+      "drive_not_connected": "Primero conecta tu cuenta de Google.",
+      "pickerFailed": "No se pudo abrir el selector de Google Drive.",
+      "linkFailed": "No se pudieron enlazar los elementos."
+    },
+    "menu": {
+      "label": "Opciones para adjuntar",
+      "upload": "Subir desde el ordenador",
+      "drive": "Enlazar desde Google Drive"
+    }
+  },
+  "admin": {
+    "title": "Integraciones",
+    "subtitle": "Conexiones de todo el espacio de trabajo. Solo propietarios y administradores pueden cambiarlas.",
+    "readOnly": "Solo propietarios y administradores pueden cambiarlas.",
+    "loadFailed": "No se pudieron cargar las integraciones de este espacio de trabajo.",
+    "ready": "Listo",
+    "drive": {
+      "title": "Google Drive",
+      "body": "Los miembros pueden enlazar archivos y carpetas de Drive a tareas con Google Picker. ventTask solo guarda el enlace (nombre, tipo, icono), nunca el contenido.",
+      "toggle": "Google Drive en este espacio de trabajo",
+      "waiting": "Esperando las credenciales de Google"
+    },
+    "domains": {
+      "title": "Cuentas de Google permitidas",
+      "hint": "Vacío = cualquier cuenta de Google. Si lo desactivas, los elementos enlazados siguen como enlaces normales.",
+      "add": "Añadir dominio",
+      "save": "Añadir",
+      "cancel": "Cancelar",
+      "label": "Dominio de Google Workspace",
+      "placeholder": "ejemplo.es",
+      "remove": "Quitar {domain}",
+      "invalid": "Escribe un dominio como ejemplo.es.",
+      "none": "Cualquier cuenta de Google"
+    },
+    "email": {
+      "title": "Correo a tarea",
+      "body": "Direcciones de entrada personales (…@in.task.ventureco.app).",
+      "waiting": "Esperando la entrada de ventMail"
+    },
+    "calendar": {
+      "title": "Feeds de calendario (ICS)",
+      "body": "Los miembros pueden crear feeds personales de solo lectura."
+    },
+    "asana": {
+      "title": "Importación de Asana",
+      "ready": "La importación con token está configurada (VENTTASK_TOKEN_KEK).",
+      "notReady": "La importación con token necesita VENTTASK_TOKEN_KEK; la importación CSV funciona.",
+      "waiting": "Esperando la clave"
+    },
+    "ai": {
+      "title": "Asistente de IA Claude",
+      "body": "Crea y cambia tareas y proyectos con una petición (⌘J). Funciona con Anthropic Claude; las peticiones no se usan para entrenar. No se guarda nada hasta que alguien aplica un plan.",
+      "toggle": "Asistente de IA Claude para este espacio de trabajo",
+      "usage": "{used, number} / {quota, number} peticiones este mes",
+      "waiting": "Esperando la clave de la API de Claude"
+    }
+  }
+}

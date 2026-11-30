@@ -1,0 +1,52 @@
+import { idempotencyKey, requestJson } from '@/http'
+import type { RichDoc } from '@/richtext/types'
+
+/** M6.6 E2 (spec 23.6, Figma 144:23628): a project's wiki — the page tree, pages, versions. */
+export interface DocNode {
+  id: string
+  parent_id: string | null
+  title: string
+  position: number
+  updated_at: string
+}
+
+export interface DocPage extends DocNode {
+  project_id: string
+  body: RichDoc | null
+  version: number
+  updated_by: { sub: string; name: string }
+  can_edit: boolean
+}
+
+export interface DocVersion {
+  id: string
+  version: number
+  title: string
+  author: { sub: string; name: string }
+  created_at: string
+  body?: RichDoc | null
+}
+
+export interface DocTree {
+  data: DocNode[]
+  meta: { can_edit: boolean }
+}
+
+export function docsApi(slug: string) {
+  const base = `/api/v1/w/${encodeURIComponent(slug)}`
+  return {
+    tree: (projectId: string) => requestJson<DocTree>('GET', `${base}/projects/${projectId}/docs`),
+    create: (projectId: string, title: string, parentId: string | null) =>
+      requestJson<{ data: DocPage }>('POST', `${base}/projects/${projectId}/docs`, { title, parent_id: parentId }, idempotencyKey()),
+    page: (id: string) => requestJson<{ data: DocPage }>('GET', `${base}/docs/${id}`),
+    save: (id: string, version: number, changes: { title?: string; body?: RichDoc }) =>
+      requestJson<{ data: DocPage }>('PATCH', `${base}/docs/${id}`, changes, { 'If-Match': `"${version}"` }),
+    move: (id: string, parentId: string | null, position: number) => requestJson('POST', `${base}/docs/${id}/move`, { parent_id: parentId, position }),
+    remove: (id: string) => requestJson<{ undo_token: string }>('DELETE', `${base}/docs/${id}`),
+    versions: (id: string) => requestJson<{ data: DocVersion[] }>('GET', `${base}/docs/${id}/versions`),
+    version: (id: string, versionId: string) => requestJson<{ data: DocVersion }>('GET', `${base}/docs/${id}/versions/${versionId}`),
+    restore: (id: string, versionId: string, version: number) =>
+      requestJson<{ data: DocPage; undo_token: string }>('POST', `${base}/docs/${id}/versions/${versionId}/restore`, {}, { 'If-Match': `"${version}"` }),
+  }
+}
+export type DocsApi = ReturnType<typeof docsApi>

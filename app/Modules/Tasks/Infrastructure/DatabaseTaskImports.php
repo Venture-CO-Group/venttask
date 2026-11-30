@@ -43,7 +43,17 @@ final class DatabaseTaskImports implements TaskImports
             'due_at' => $dueAt,
             'completed_at' => $task['completed_at'],
             'completed_by' => $task['completed_at'] === null ? null : $context->sub,
+            'type' => $type = in_array($task['type'] ?? 'task', ['task', 'milestone', 'approval'], true) ? (string) ($task['type'] ?? 'task') : 'task',
+            'approval_status' => $type === 'approval' ? ($task['approval_status'] ?? 'pending') : null,
         ];
+        // M6.4 T5: the source's estimate, when it has one (an estimate typed here is not cleared by a re-run without).
+        if (isset($task['estimate_minutes'])) {
+            $values['estimate_minutes'] = max(0, min(100000, (int) $task['estimate_minutes']));
+        }
+        // T4: a backwards range from a source (a CSV) keeps the due date and drops the start.
+        if ($values['start_on'] !== null && $values['due_on'] !== null && $values['start_on'] > $values['due_on']) {
+            $values['start_on'] = null;
+        }
 
         if ($task['id'] !== null) {
             $current = $this->db->table('tasks')->where('id', $task['id'])->first();
@@ -85,6 +95,22 @@ final class DatabaseTaskImports implements TaskImports
         $this->activities->record($context, $id, 'imported', null, null); // the one row an imported task gets (spec 11.4)
 
         return ['id' => $id, 'changed' => true, 'version' => 1];
+    }
+
+    public function logTime(WorkspaceContext $context, string $taskId, string $sub, int $minutes, string $spentOn): string
+    {
+        $id = (string) Str::ulid();
+        $this->db->table('time_entries')->insert([
+            'id' => $id, 'workspace_id' => $context->workspaceId, 'task_id' => $taskId, 'sub' => $sub, 'source' => 'import',
+            'spent_on' => $spentOn, 'minutes' => max(0, min(100000, $minutes)), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        return $id;
+    }
+
+    public function forgetTime(WorkspaceContext $context, array $entryIds): int
+    {
+        return $entryIds === [] ? 0 : $this->db->table('time_entries')->whereIn('id', $entryIds)->where('source', 'import')->delete();
     }
 
     public function addToProject(WorkspaceContext $context, string $taskId, string $projectId, ?string $sectionId): ?string

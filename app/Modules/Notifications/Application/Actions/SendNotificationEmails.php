@@ -5,11 +5,16 @@ declare(strict_types=1);
 namespace App\Modules\Notifications\Application\Actions;
 
 use App\Modules\Accounts\Application\Queries\AccountSettings;
+use App\Modules\Accounts\Application\Queries\FocusSession;
+use App\Modules\Accounts\Application\Queries\OutOfOffice;
 use App\Modules\Accounts\Application\Queries\ProfileNames;
 use App\Modules\Localization\Application\Queries\Messages;
 use App\Modules\Notifications\Application\Queries\NotificationSettings;
 use App\Modules\Notifications\Domain\Contracts\Mailer;
+use App\Modules\Notifications\Domain\DeliveryWindow;
 use App\Modules\Notifications\Domain\MailRejected;
+use App\Modules\Notifications\Domain\ProjectLine;
+use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Tasks\Application\Queries\TaskAccess;
 use App\Modules\Tenancy\Application\Queries\AsMember;
 use App\Modules\Tenancy\Application\Queries\MyWorkspaces;
@@ -22,7 +27,7 @@ use Throwable;
 
 /**
  * Sends the e-mails that are due (spec 10) through ventMail only (Mailer): in the recipient's
- * language, never in their quiet hours (it waits until they end), comments on one task together,
+ * language, never in their quiet hours or off their work days (it waits until then), comments on one task together,
  * each once (the Idempotency-Key is the delivery). The text is ours (the message catalogue); the
  * layout is ventMail's stored template `venttask_notification`.
  */
@@ -37,6 +42,9 @@ final class SendNotificationEmails
         private readonly Messages $messages,
         private readonly AsMember $member,
         private readonly TaskAccess $tasks,
+        private readonly OutOfOffice $away,
+        private readonly ProjectAccess $projects,
+        private readonly FocusSession $focus,
     ) {}
 
     /** @param  ConnectionInterface  $db  the owner connection (every workspace), or a scoped one */
@@ -56,12 +64,15 @@ final class SendNotificationEmails
             $settings = $this->settings->of($sub);
             $wants = $settings['events'][NotificationSettings::KIND_GROUP[$first->kind] ?? 'followed']['email'] ?? false;
             $email = $this->accounts->email($sub);
-            if (! $wants || $email === null || ! $this->stillSees($sub, (string) $first->workspace_id, $first->task_id === null ? null : (string) $first->task_id)) {
+            // M6.1: away with "Inbox only" — the Inbox has it; no e-mail now or later.
+            $inboxOnly = ($this->away->routing($sub, $now)['inbox_only'] ?? false) === true;
+            if (! $wants || $inboxOnly || $email === null || ! $this->stillSees($sub, (string) $first->workspace_id, $first->task_id === null ? null : (string) $first->task_id, self::projectOf($first))) {
                 $db->table('notification_deliveries')->whereIn('id', $ids)->update(['status' => 'skipped']);
 
                 continue;
             }
-            $quietUntil = $this->quietUntil($settings['quiet'], $this->zone($sub), $now);
+            // Quiet hours, work days (M6.7) and a running focus phase (M6.4 U7): the e-mail waits.
+            $quietUntil = DeliveryWindow::holdUntil($settings['quiet'], $settings['workdays'], $this->zone($sub), $now, $this->focus->holdUntil($sub, $now));
             if ($quietUntil !== null) {
                 $db->table('notification_deliveries')->whereIn('id', $ids)->update(['available_at' => $quietUntil->format(DATE_ATOM)]);
 
@@ -107,6 +118,7 @@ final class SendNotificationEmails
             'cta_label' => $this->messages->format($locale, 'mail.open'),
             'cta_url' => match (true) {
                 $row->task_id !== null => "{$base}/w/{$slug}?task={$row->task_id}",
+                self::projectOf($row) !== null => $base.ProjectLine::path((string) $row->kind, $slug, (string) self::projectOf($row), $data),
                 str_starts_with((string) $row->kind, 'export_') => "{$base}/w/{$slug}/settings/import-export",
                 default => "{$base}/w/{$slug}/inbox",
             },
@@ -117,10 +129,22 @@ final class SendNotificationEmails
         ];
     }
 
-    /** Still a member, and (for a task) still allowed to see it — it may have turned private since. */
-    private function stillSees(string $sub, string $workspaceId, ?string $taskId): bool
+    /** Still a member, and (for a task or project) still allowed to see it — it may have turned private since. */
+    private function stillSees(string $sub, string $workspaceId, ?string $taskId, ?string $projectId = null): bool
     {
-        return $this->member->run($sub, $workspaceId, fn (WorkspaceContext $ctx): bool => $taskId === null || $this->tasks->roleForId($ctx, $taskId) !== null) === true;
+        return $this->member->run($sub, $workspaceId, fn (WorkspaceContext $ctx): bool => ($taskId === null || $this->tasks->roleForId($ctx, $taskId) !== null)
+            && ($projectId === null || $this->projects->roleFor($ctx, $projectId) !== null)) === true;
+    }
+
+    /** M6.3 N6, M6.6 E1: the project a status or message line is about. */
+    private static function projectOf(object $row): ?string
+    {
+        if (! ProjectLine::is((string) $row->kind)) {
+            return null;
+        }
+        $id = (json_decode((string) $row->data, true) ?: [])['project_id'] ?? null;
+
+        return is_string($id) ? $id : null;
     }
 
     private function zone(string $sub): DateTimeZone
@@ -130,32 +154,5 @@ final class SendNotificationEmails
         } catch (Throwable) {
             return new DateTimeZone('UTC');
         }
-    }
-
-    /**
-     * When the person's quiet hours end, if they are in them now (e-mail waits; the Inbox does not).
-     *
-     * @param  array{enabled: bool, from: string, to: string}  $quiet
-     */
-    private function quietUntil(array $quiet, DateTimeZone $zone, DateTimeImmutable $now): ?DateTimeImmutable
-    {
-        if (! $quiet['enabled']) {
-            return null;
-        }
-        $local = $now->setTimezone($zone);
-        $time = $local->format('H:i');
-        $from = $quiet['from'];
-        $to = $quiet['to'];
-        $inside = $from <= $to ? ($time >= $from && $time < $to) : ($time >= $from || $time < $to);
-        if (! $inside) {
-            return null;
-        }
-        [$h, $m] = array_map('intval', explode(':', $to));
-        $end = $local->setTime($h, $m);
-        if ($end <= $local) {
-            $end = $end->modify('+1 day');
-        }
-
-        return $end->setTimezone(new DateTimeZone('UTC'));
     }
 }

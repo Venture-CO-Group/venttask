@@ -132,17 +132,18 @@ describe('who hears about what — M2.3', function () {
         deliver();
         expect(inbox($this, $this->t['member'])['items'])->toBe([]);
 
-        // E-mail only: no Inbox line, an e-mail waiting for ventMail (M2.4).
-        $this->putJson('/api/v1/me/notification-settings', ['events' => ['assigned' => ['app' => false, 'email' => true]]])->assertOk();
+        // M6.7 (Figma 136:16693 dev note 2): the Inbox cannot be switched off for assignments — the
+        // e-mail can. Other kinds may still be e-mail only (no Inbox line).
         $this->actingAs(Api::user($this->t['member']));
-        $this->putJson('/api/v1/me/notification-settings', ['events' => ['assigned' => ['app' => false, 'email' => true]]])->assertOk()
-            ->assertJsonPath('data.events.assigned', ['app' => false, 'email' => true, 'digest' => false]);
+        $this->putJson('/api/v1/me/notification-settings', ['events' => ['assigned' => ['app' => false, 'email' => true], 'followed' => ['app' => false, 'email' => true]]])->assertOk()
+            ->assertJsonPath('data.events.assigned', ['app' => true, 'email' => true, 'digest' => false, 'push' => true])
+            ->assertJsonPath('data.events.followed.app', false);
         $this->deleteJson(Api::url($this->ws, "projects/{$this->project['id']}/mute"))->assertOk();
         $this->actingAs(Api::user($this->t['owner']));
         patchTask($this, ['assignee_sub' => $this->t['member2']]);
         patchTask($this, ['assignee_sub' => $this->t['member']]);
         deliver();
-        expect(inbox($this, $this->t['member'])['items'])->toBe([])
+        expect(collect(inbox($this, $this->t['member'])['items'])->pluck('kind')->all())->toBe(['assigned'])
             ->and(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('notification_deliveries')->where('sub', $this->t['member'])->count()))->toBe(1);
     });
 

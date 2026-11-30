@@ -64,19 +64,47 @@ it('erases an account: name and address go, its own rows go, what it wrote stays
     Api::addToProject($ws, $t['owner'], $project, $gone, 'editor');
     $task = $this->postJson(Api::url($ws, 'tasks'), ['title' => 'Stays', 'project_id' => $project, 'assignee_sub' => $gone], Api::key())->assertCreated()->json('data.id');
     // Someone else's saved filter names the person.
-    $this->putJson(Api::url($ws, "projects/{$project}/view-preferences"), ['filter' => ['assignees' => [$gone, $t['owner']]]])->assertSuccessful();
+    $this->putJson(Api::url($ws, "projects/{$project}/view-preferences"), ['filter' => ['assignees' => [$gone, $t['owner']]], 'lanes' => ['by' => 'assignee', 'collapsed' => [$gone, 'none']]])->assertSuccessful();
 
     $this->actingAs(Api::user($gone));
     // The person's own saved view names themselves (M5 review: this once locked the erasure).
     $this->putJson(Api::url($ws, "projects/{$project}/view-preferences"), ['filter' => ['assignees' => [$gone]]])->assertSuccessful();
     $this->postJson(Api::url($ws, "tasks/{$task}/comments"), ['body' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'My words stay']]]]]], Api::key())->assertCreated();
     $this->putJson(Api::url($ws, "tasks/{$task}/my-day"), ['date' => now()->toDateString()])->assertSuccessful();
+    // M6.1: their favourites, sidebar order and recently opened items.
+    $this->putJson(Api::url($ws, "favorites/{$project}"))->assertNoContent();
+    $this->putJson(Api::url($ws, 'sidebar/preferences'), ['project_order' => [$project]])->assertOk();
+    $this->putJson(Api::url($ws, "recent/tasks/{$task}"))->assertNoContent();
+    // M6.3 N8: their capacity.
+    $this->putJson(Api::url($ws, "capacity/{$gone}"), ['hours_per_week' => 30])->assertOk();
+    // M6.4 T5: their time — a noted entry (the minutes stay, the note goes) and a running timer (goes).
+    $this->postJson(Api::url($ws, "tasks/{$task}/time-entries"), ['minutes' => 30, 'note' => 'Called the client'], Api::key())->assertCreated();
+    $this->postJson(Api::url($ws, "tasks/{$task}/timer"), [], Api::key())->assertCreated();
+    // M6.7 E5: a browser that takes their pushes.
+    $this->putJson('/api/v1/me/push/subscription', ['endpoint' => 'https://fcm.googleapis.com/fcm/send/erased-device', 'keys' => ['p256dh' => str_repeat('B', 87), 'auth' => str_repeat('a', 22)]])->assertOk();
+    // M6.8 I1 / I2: their calendar feed and e-mail-to-task address.
+    $feed = (string) $this->postJson(Api::url($ws, 'me/integrations/calendar'), [], Api::key())->assertCreated()->json('data.calendar.url');
+    $this->postJson(Api::url($ws, 'me/integrations/email'), [], Api::key())->assertCreated();
     // Someone else mentions them by name.
     $this->actingAs(Api::user($t['owner']));
     $name = (string) DB::table('user_profiles')->where('sub', $gone)->value('name');
     $this->postJson(Api::url($ws, "tasks/{$task}/comments"), ['body' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'mention', 'attrs' => ['id' => $gone, 'label' => $name]], ['type' => 'text', 'text' => ' please check']]]]]], Api::key())->assertCreated();
+    // M6.6 E1, E2: a post and a page mention them too; they wrote a post and saved a page.
+    $mention = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'mention', 'attrs' => ['id' => $gone, 'label' => $name]], ['type' => 'text', 'text' => ' owns this']]]]];
+    $this->postJson(Api::url($ws, "projects/{$project}/posts"), ['body' => $mention], Api::key())->assertCreated();
+    $page = $this->postJson(Api::url($ws, "projects/{$project}/docs"), ['title' => 'Plan'], Api::key())->assertCreated()->json('data.id');
+    $this->patchJson(Api::url($ws, "docs/{$page}"), ['body' => ['type' => 'doc', 'content' => [['type' => 'heading', 'attrs' => ['level' => 2], 'content' => [['type' => 'text', 'text' => 'Who']]], ...$mention['content']]]], Api::ifMatch(1))->assertOk();
+    // A project status update names them as well (final M6 review, S2).
+    $status = $this->postJson(Api::url($ws, "projects/{$project}/status-updates"), ['status' => 'at_risk', 'body' => $mention], Api::key())->assertCreated()->json('data.id');
+    $this->actingAs(Api::user($gone));
+    $this->postJson(Api::url($ws, "projects/{$project}/posts"), ['body' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'My post stays']]]]]], Api::key())->assertCreated();
+    $this->patchJson(Api::url($ws, "docs/{$page}"), ['title' => 'Plan v2'], Api::ifMatch(2))->assertOk();
+    $this->actingAs(Api::user($t['owner']));
 
     $owner = DB::connection('pgsql_owner');
+    // M6.9: a request they made to the AI assistant (no content, but their sub).
+    $aiRequest = (string) Str::ulid();
+    $owner->table('ai_requests')->insert(['id' => $aiRequest, 'workspace_id' => $ws['id'], 'sub' => $gone, 'status' => 'planned', 'tool_names' => '[]', 'created_at' => now(), 'updated_at' => now()]);
     try {
         expect(hook($this, 'user.deleted', ['user' => $gone])->status())->toBe(204);
         // The web request only queued it; the owner-role scheduler command carries it out.
@@ -90,21 +118,53 @@ it('erases an account: name and address go, its own rows go, what it wrote stays
             ->and($owner->table('project_members')->where('sub', $gone)->count())->toBe(0)
             ->and($owner->table('my_day_entries')->where('sub', $gone)->count())->toBe(0)
             ->and($owner->table('notification_preferences')->where('sub', $gone)->count())->toBe(0)
+            ->and($owner->table('push_subscriptions')->where('sub', $gone)->count())->toBe(0)
+            ->and($owner->table('calendar_feeds')->where('sub', $gone)->count())->toBe(0)
+            ->and($owner->table('inbound_addresses')->where('sub', $gone)->count())->toBe(0)
+            ->and($this->get((string) parse_url($feed, PHP_URL_PATH))->getStatusCode())->toBe(404)
             ->and($owner->table('idempotency_keys')->where('sub', $gone)->count())->toBe(0)
+            ->and($owner->table('favorites')->where('sub', $gone)->count())->toBe(0)
+            ->and($owner->table('sidebar_preferences')->where('sub', $gone)->count())->toBe(0)
+            ->and($owner->table('recent_items')->where('sub', $gone)->count())->toBe(0)
+            ->and($owner->table('member_capacity')->where('sub', $gone)->count())->toBe(0)
+            ->and($owner->table('time_entries')->where('sub', $gone)->count())->toBe(1)
+            ->and($owner->table('time_entries')->where('sub', $gone)->value('note'))->toBeNull()
+            ->and((int) $owner->table('time_entries')->where('sub', $gone)->value('minutes'))->toBe(30)
             // the workspace keeps what they wrote and the task they had
             ->and($owner->table('comments')->where('author_sub', $gone)->count())->toBe(1)
             ->and((string) $owner->table('comments')->where('author_sub', $t['owner'])->value('body_text'))->toBe('@Deleted user please check')
+            // M6.6: their post and their save stay as "Deleted user"; mentions of them are relabelled.
+            ->and($owner->table('project_posts')->where('author_sub', $gone)->count())->toBe(1)
+            ->and((string) $owner->table('project_posts')->where('author_sub', $t['owner'])->value('body_text'))->toBe('@Deleted user owns this')
+            ->and((string) $owner->table('project_docs')->where('id', $page)->value('updated_by'))->toBe($gone)
+            ->and((string) $owner->table('project_docs')->where('id', $page)->value('body_text'))->toBe("Who\n@Deleted user owns this")
+            ->and($owner->table('project_doc_versions')->where('doc_id', $page)->whereRaw('body::text like ?', ['%'.$name.'%'])->count())->toBe(0)
+            ->and((string) $owner->table('project_status_updates')->where('id', $status)->value('body'))->not->toContain($name)->toContain('Deleted user')
+            ->and($owner->table('ai_requests')->where('id', $aiRequest)->value('sub'))->toBeNull()
+            ->and($owner->table('ai_requests')->where('id', $aiRequest)->exists())->toBeTrue()
             ->and($owner->table('account_erasures')->where('sub', $gone)->value('email'))->toBeNull()
             ->and(trim((string) $owner->table('tasks')->where('id', $task)->value('title')))->toBe('Stays');
         $filters = $owner->table('view_preferences')->where('project_id', $project)->pluck('preferences')->map(fn ($p) => json_decode((string) $p, true)['filter']['assignees'] ?? [])->flatten()->all();
         expect($filters)->not->toContain($gone)->toContain($t['owner']);
+        // M6.3 N1: a collapsed swimlane named them too.
+        $lanes = json_decode((string) $owner->table('view_preferences')->where('project_id', $project)->where('sub', $t['owner'])->value('board'), true);
+        expect($lanes['lanes']['collapsed'])->toBe(['none']);
 
         // A session still open for the erased account ends at the next request.
         $this->actingAs(UserProfile::query()->findOrFail($gone))->get('/me/workspaces')->assertRedirect(route('login'));
     } finally {
         $owner->table('comments')->where('workspace_id', $ws['id'])->delete();
+        $owner->table('project_posts')->where('workspace_id', $ws['id'])->delete();
+        $owner->table('project_docs')->where('workspace_id', $ws['id'])->delete();
+        $owner->table('project_status_updates')->where('workspace_id', $ws['id'])->delete();
+        $owner->table('ai_requests')->where('workspace_id', $ws['id'])->delete();
         $owner->table('activities')->where('workspace_id', $ws['id'])->delete();
         $owner->table('view_preferences')->where('workspace_id', $ws['id'])->delete();
+        foreach (['favorites', 'sidebar_preferences', 'recent_items', 'member_capacity', 'time_entries'] as $table) {
+            $owner->table($table)->where('workspace_id', $ws['id'])->delete();
+        }
+        $owner->table('calendar_feeds')->where('sub', $gone)->delete();
+        $owner->table('inbound_addresses')->where('sub', $gone)->delete();
     }
 });
 

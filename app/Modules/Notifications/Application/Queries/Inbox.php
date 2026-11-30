@@ -5,9 +5,14 @@ declare(strict_types=1);
 namespace App\Modules\Notifications\Application\Queries;
 
 use App\Modules\Accounts\Application\Queries\ProfileNames;
+use App\Modules\Notifications\Domain\ProjectLine;
+use App\Modules\Projects\Application\Queries\ProjectAccess;
+use App\Modules\Projects\Application\Queries\ProjectNames;
 use App\Modules\Tasks\Application\Queries\MyDay;
 use App\Modules\Tasks\Application\Queries\TaskFacts;
 use App\Modules\Tenancy\Application\Queries\MyWorkspaces;
+use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
+use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Database\ConnectionInterface;
 
 /**
@@ -19,8 +24,9 @@ final class Inbox
     public const FILTERS = ['all', 'mentions', 'assigned', 'comments', 'due', 'archived'];
 
     private const KINDS = [
-        'mentions' => ['mentioned'], 'assigned' => ['assigned'], 'comments' => ['commented', 'mentioned'],
-        'due' => ['due_today', 'due_tomorrow', 'overdue', 'due_changed'],
+        'mentions' => ['mentioned', 'post_mentioned'], 'comments' => ['commented', 'mentioned', 'post_reply', 'post_mentioned'],
+        'due' => ['due_today', 'due_tomorrow', 'overdue', 'due_changed', 'reminder'],
+        'assigned' => ['assigned', 'approval_approved', 'approval_changes_requested', 'approval_rejected'],
     ];
 
     public function __construct(
@@ -29,6 +35,9 @@ final class Inbox
         private readonly TaskFacts $facts,
         private readonly ProfileNames $names,
         private readonly MyWorkspaces $workspaces,
+        private readonly ProjectAccess $access,
+        private readonly ProjectNames $projectNames,
+        private readonly WorkspaceScope $scope,
     ) {}
 
     /**
@@ -54,6 +63,7 @@ final class Inbox
         $titles = $this->facts->titles(array_keys($visible));
         $people = $this->names->of($rows->pluck('actor_sub')->filter(fn ($s) => is_string($s) && ! str_starts_with($s, 'system:'))->map(fn ($s): string => (string) $s)->unique()->values()->all());
         $byId = array_column($memberships, null, 'id');
+        $projects = $this->projectsOf($sub, $rows->all(), $byId);
 
         $items = [];
         foreach ($rows as $n) {
@@ -61,6 +71,11 @@ final class Inbox
                 continue;
             }
             $data = json_decode((string) $n->data, true) ?: [];
+            // M6.3 N6, M6.6 E1: a line about a project — only while I may still see it (rule 2).
+            $project = is_string($data['project_id'] ?? null) ? ($projects[$data['project_id']] ?? null) : null;
+            if (ProjectLine::is((string) $n->kind) && $project === null) {
+                continue;
+            }
             $ws = $byId[(string) $n->workspace_id] ?? null;
             $items[] = [
                 'id' => (string) $n->id,
@@ -72,9 +87,13 @@ final class Inbox
                 'link' => $ws === null ? null : match ((string) $n->kind) {
                     'import_finished', 'import_failed' => is_string($data['run_id'] ?? null) ? "/w/{$ws['slug']}/import/{$data['run_id']}" : null,
                     'export_ready', 'export_failed' => "/w/{$ws['slug']}/settings/import-export",
-                    default => null,
+                    default => ProjectLine::is((string) $n->kind) && $project !== null ? ProjectLine::path((string) $n->kind, $ws['slug'], $project['id'], $data) : null,
                 },
+                'project' => $project,
+                'status' => is_string($data['status'] ?? null) ? $data['status'] : null,
                 'excerpt' => $data['excerpt'] ?? null,
+                // M6.6 E4: a comment on a proofing pin (the image's name and the pin's number).
+                'pin' => is_array($data['pin'] ?? null) ? ['file' => (string) ($data['pin']['file'] ?? ''), 'number' => (int) ($data['pin']['number'] ?? 0)] : null,
                 'due_on' => $data['due_on'] ?? null,
                 'due_at' => $data['due_at'] ?? null,
                 'read' => $n->read_at !== null,
@@ -88,6 +107,36 @@ final class Inbox
             'unread' => $this->unread($sub),
             'next_cursor' => $next ? base64_encode($next->created_at.'|'.$next->id) : null,
         ];
+    }
+
+    /**
+     * The projects status lines are about, that I may see now: id → {id, name}.
+     *
+     * @param  list<object>  $rows
+     * @param  array<string, array{id: string, slug: string, name: string, role: string}>  $byId
+     * @return array<string, array{id: string, name: string}>
+     */
+    private function projectsOf(string $sub, array $rows, array $byId): array
+    {
+        $wanted = [];
+        foreach ($rows as $n) {
+            $data = json_decode((string) $n->data, true) ?: [];
+            if (ProjectLine::is((string) $n->kind) && is_string($data['project_id'] ?? null) && isset($byId[(string) $n->workspace_id])) {
+                $wanted[(string) $n->workspace_id][] = $data['project_id'];
+            }
+        }
+        $out = [];
+        foreach ($wanted as $workspaceId => $ids) {
+            $role = $byId[$workspaceId]['role'];
+            $this->scope->run(WorkspaceContext::scoped($sub, $workspaceId, $role), function () use ($ids, &$out): void {
+                $visible = $this->access->rolesFor(app(WorkspaceContext::class), array_values(array_unique($ids)));
+                foreach ($this->projectNames->of(array_keys($visible), [])['projects'] as $id => $p) {
+                    $out[$id] = ['id' => $id, 'name' => $p['name']];
+                }
+            });
+        }
+
+        return $out;
     }
 
     /** @return array<string, int> workspace id → unread (the workspace switcher's dots) */
@@ -117,10 +166,20 @@ final class Inbox
     {
         $rows = $this->db->table('notifications')->where('sub', $sub)->whereNull('read_at')->whereNull('archived_at')
             ->where(fn ($s) => $s->whereNull('snoozed_until')->orWhere('snoozed_until', '<=', now()))
-            ->orderByDesc('created_at')->limit(1000)->get(['id', 'workspace_id', 'task_id']);
+            ->orderByDesc('created_at')->limit(1000)->get(['id', 'workspace_id', 'task_id', 'kind', 'data']);
         $taskIds = $rows->pluck('task_id')->filter()->map(fn ($id): string => (string) $id)->unique()->values()->all();
-        $visible = $taskIds === [] ? [] : $this->tasks->visibleWorkspaces($sub, $this->workspaces->handle($sub), $taskIds);
+        $memberships = $this->workspaces->handle($sub);
+        $visible = $taskIds === [] ? [] : $this->tasks->visibleWorkspaces($sub, $memberships, $taskIds);
+        $projects = $this->projectsOf($sub, $rows->all(), array_column($memberships, null, 'id'));
 
-        return $rows->filter(fn (object $r): bool => $r->task_id === null || isset($visible[(string) $r->task_id]))->values()->all();
+        return $rows->filter(function (object $r) use ($visible, $projects): bool {
+            if (ProjectLine::is((string) $r->kind)) {
+                $projectId = (json_decode((string) $r->data, true) ?: [])['project_id'] ?? null;
+
+                return is_string($projectId) && isset($projects[$projectId]);
+            }
+
+            return $r->task_id === null || isset($visible[(string) $r->task_id]);
+        })->values()->all();
     }
 }

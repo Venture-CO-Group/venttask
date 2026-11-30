@@ -2,6 +2,8 @@
 import { h, type VNode } from 'vue'
 import type { RichNode } from './types'
 import { safeHref } from './types'
+import TaskRefChip from './TaskRefChip.vue'
+import TaskCard from './TaskCard.vue'
 
 /**
  * Draws allowlisted Tiptap JSON node by node as Vue elements — never as HTML (CLAUDE.md: raw HTML
@@ -52,6 +54,14 @@ function draw(node: RichNode, key: number): VNode | string | null {
       return h('blockquote', { key, class: 'rt__quote' }, kids())
     case 'mention':
       return h('span', { key, class: 'rt__mention', 'data-sub': node.attrs?.id }, `@${node.attrs?.label ?? ''}`)
+    // M6.6 E2 (project docs): headings 2–3 and a task embedded as a live card.
+    case 'heading':
+      return h(node.attrs?.level === 3 ? 'h4' : 'h3', { key, class: `rt__h rt__h--${node.attrs?.level === 3 ? 3 : 2}` }, kids())
+    case 'taskCard':
+      return typeof node.attrs?.id === 'string' && typeof node.attrs?.workspace === 'string' ? h(TaskCard, { key, id: node.attrs.id, workspace: node.attrs.workspace }) : null
+    case 'taskRef':
+      // M6.2 T9: a live chip, resolved for this viewer (restricted when they may not see it).
+      return typeof node.attrs?.id === 'string' && typeof node.attrs?.workspace === 'string' ? h(TaskRefChip, { key, id: node.attrs.id, workspace: node.attrs.workspace }) : null
     default:
       return null
   }
@@ -117,6 +127,20 @@ const render = () => h('div', { class: 'rt' }, props.doc?.type === 'doc' ? (prop
 .rt :deep(.rt__link) {
   color: var(--vt-accent);
   text-decoration: underline;
+}
+.rt :deep(.rt__h) {
+  margin: var(--vt-space-3) 0 var(--vt-space-2);
+  color: var(--vt-text-primary);
+  font-family: var(--vt-font-display);
+  font-weight: var(--vt-weight-medium);
+}
+.rt :deep(.rt__h--2) {
+  font-size: var(--vt-type-heading-h2-size);
+  line-height: var(--vt-type-heading-h2-line-height);
+}
+.rt :deep(.rt__h--3) {
+  font-size: var(--vt-type-heading-h3-size);
+  line-height: var(--vt-type-heading-h3-line-height);
 }
 .rt :deep(.rt__mention) {
   color: var(--vt-accent);

@@ -8,6 +8,8 @@ export interface FormatOptions {
   timeZone?: string
   /** The account's override; null/undefined = the language default. */
   weekStart?: WeekStart | null
+  /** M6.1 Appearance: the language's numeric date (auto), "Nov 29, 2026" (medium) or 2026-11-29 (iso). */
+  dateFormat?: 'auto' | 'medium' | 'iso'
 }
 
 export interface Formatter {
@@ -32,7 +34,12 @@ function intlLocale(locale: string): string {
 export function createFormatter(locale: string, options: FormatOptions = {}): Formatter {
   const tag = intlLocale(locale)
   const timeZone = options.timeZone
-  const dateFormatFourDigitYear = new Intl.DateTimeFormat(tag, { year: 'numeric', month: '2-digit', day: '2-digit', timeZone })
+  const dateFormatFourDigitYear =
+    options.dateFormat === 'medium'
+      ? new Intl.DateTimeFormat(tag, { dateStyle: 'medium', timeZone })
+      : options.dateFormat === 'iso'
+        ? new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone })
+        : new Intl.DateTimeFormat(tag, { year: 'numeric', month: '2-digit', day: '2-digit', timeZone })
   const timeFormat = new Intl.DateTimeFormat(tag, { hour: 'numeric', minute: '2-digit', hour12: locale === 'en', timeZone })
   const numberFormat = new Intl.NumberFormat(tag)
   const relativeFormat = new Intl.RelativeTimeFormat(tag, { numeric: 'auto' })

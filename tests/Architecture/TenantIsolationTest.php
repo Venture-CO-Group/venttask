@@ -4,13 +4,23 @@ declare(strict_types=1);
 
 use App\Modules\Accounts\Domain\Models\UserProfile;
 use App\Modules\Collaboration\Application\Actions\Comments;
+use App\Modules\Collaboration\Application\Actions\ProjectDocs;
+use App\Modules\Collaboration\Application\Actions\ProjectPosts;
 use App\Modules\Files\Application\Actions\Attachments;
 use App\Modules\Notifications\Application\Actions\InboxMarks;
 use App\Modules\Platform\Domain\Contracts\Undoable;
 use App\Modules\Platform\Domain\Contracts\UndoTokens;
 use App\Modules\Projects\Application\Actions\CreateProject;
+use App\Modules\Projects\Application\Actions\ManageFolders;
+use App\Modules\Projects\Application\Actions\SaveSidebar;
+use App\Modules\Projects\Application\Actions\SaveTemplate;
 use App\Modules\Projects\Application\Actions\SaveViewPreferences;
+use App\Modules\Projects\Application\Actions\StatusUpdates;
+use App\Modules\Search\Application\Actions\RecordRecentItem;
+use App\Modules\Tasks\Application\Actions\ManageForms;
 use App\Modules\Tasks\Application\Actions\PlanMyDay;
+use App\Modules\Tasks\Application\Actions\SetMemberCapacity;
+use App\Modules\Tasks\Application\Actions\TrackTime;
 use App\Modules\Tasks\Application\Actions\UpdateTask;
 use App\Modules\Tenancy\Application\Queries\WorkspaceContextResolver;
 use App\Modules\Tenancy\Domain\BelongsToWorkspace;
@@ -47,6 +57,18 @@ const PLATFORM_TABLES = [
     'account_erasures',
     // ventSSO v1.11: which organisation members are ventTask guests (keyed by org and sub, no workspace data).
     'account_org_guests',
+    // M6.1: an account's own out-of-office (keyed by sub, the same in every workspace).
+    'user_out_of_office',
+    // M6.7 E5: an account's own browser push subscriptions (keyed by sub, one per device, every workspace).
+    'push_subscriptions',
+    // M6.8 I1 / I2: an account's own calendar feed and e-mail-to-task address (keyed by sub, every
+    // workspace; the secret only as a hash + sealed copy). The address's target workspace is a checked
+    // preference (target_workspace_id), never a scope: each e-mail re-resolves the membership.
+    'calendar_feeds', 'inbound_addresses',
+    // M6.8 G1: a person's own Google grant (sub + provider; the refresh token only sealed). It is used
+    // in every workspace they belong to and checked against each one's switch and allowed domains on
+    // every use — the person's, not a workspace's (its drive_links are tenant data, with RLS).
+    'oauth_connections',
 ];
 
 /** @return list<string> every public table that carries a workspace_id column, plus workspaces itself */
@@ -128,7 +150,42 @@ beforeEach(function () {
         DB::table('import_pending_assignees')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'run_id' => $run, 'email' => 'probe@example.test', 'task_id' => $task, 'created_at' => now()]);
         DB::table('import_items')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'run_id' => $run, 'entity_type' => 'task', 'entity_id' => $task, 'action' => 'created', 'created_at' => now()]);
         DB::table('invite_links')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'token_hash' => hash('sha256', 'probe'.Str::random(8)), 'token_encrypted' => 'x', 'created_by' => $this->other, 'created_at' => now()]);
+        // M6.1: folders, favourites, a person's sidebar order, recently opened.
+        $folder = app(ManageFolders::class)->create(app(WorkspaceContext::class), 'Probe folder');
+        DB::table('projects')->where('id', $project->id)->update(['folder_id' => $folder->id]);
+        app(SaveSidebar::class)->favorite(app(WorkspaceContext::class), $project->id);
+        app(SaveSidebar::class)->preferences(app(WorkspaceContext::class), ['collapsed' => [$folder->id]]);
+        app(RecordRecentItem::class)->handle(app(WorkspaceContext::class), 'project', $project->id);
+        // M6.2: a personal reminder.
+        DB::table('task_reminders')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'task_id' => $task, 'sub' => $this->other, 'remind_at' => now()->addDay(), 'state' => 'pending', 'auto' => false, 'created_at' => now(), 'updated_at' => now()]);
+        // M6.3: a status update.
+        app(StatusUpdates::class)->post(app(WorkspaceContext::class), $project->id, 'on_track', ['type' => 'doc', 'content' => [['type' => 'paragraph']]]);
+        // M6.3 N8: a person's capacity.
+        app(SetMemberCapacity::class)->handle(app(WorkspaceContext::class), $this->other, 30);
+        // M6.4 T5: a manual time entry and a running timer.
+        app(TrackTime::class)->log(app(WorkspaceContext::class), (string) $task, ['minutes' => 30, 'note' => 'Probe']);
+        app(TrackTime::class)->start(app(WorkspaceContext::class), (string) $task);
         app(UpdateTask::class)->handle(app(WorkspaceContext::class), (string) $task, (int) DB::table('tasks')->where('id', $task)->value('version'), ['title' => 'Renamed']);
+        // M6.5 T6: a workspace template and a personal one.
+        app(SaveTemplate::class)->project(app(WorkspaceContext::class), $project->id, ['name' => 'Bravo template', 'scope' => 'workspace']);
+        app(SaveTemplate::class)->task(app(WorkspaceContext::class), (string) $task, ['name' => 'Bravo task', 'scope' => 'personal']);
+        // M6.6 E1: a post with a reaction and a reply; E2: a page (its first version comes with it).
+        $words = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Probe']]]]];
+        $post = app(ProjectPosts::class)->post(app(WorkspaceContext::class), $project->id, $words);
+        app(ProjectPosts::class)->react(app(WorkspaceContext::class), $post, '👍', true);
+        app(ProjectPosts::class)->reply(app(WorkspaceContext::class), $post, $words);
+        app(ProjectDocs::class)->create(app(WorkspaceContext::class), $project->id, 'Probe page', null);
+        // M6.6 E3: a form and a response; E4: a pin on a (probe) file with its first comment.
+        $form = app(ManageForms::class)->create(app(WorkspaceContext::class), $project->id, 'Probe form', 'en');
+        DB::table('form_submissions')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'form_id' => $form['id'], 'task_id' => $task, 'client_key' => 'probe-'.Str::random(12), 'reference' => 'F-PROBE001', 'submitter_email' => 'probe@example.test', 'created_at' => now()]);
+        $file = (string) DB::table('files')->where('workspace_id', $this->b['id'])->value('id');
+        $pin = (string) Str::ulid();
+        DB::table('file_pins')->insert(['id' => $pin, 'workspace_id' => $this->b['id'], 'file_id' => $file, 'number' => 1, 'x' => 0.5, 'y' => 0.5, 'created_by' => $this->other, 'created_at' => now(), 'updated_at' => now()]);
+        // M6.8 G1: the workspace's Drive switch and a Drive link on a task.
+        DB::table('workspace_integrations')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'kind' => 'google_drive', 'enabled' => true, 'allowed_domains' => '["bravo.example"]', 'created_at' => now(), 'updated_at' => now()]);
+        // M6.9: an AI request (no content) and the workspace's AI switch.
+        DB::table('ai_requests')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'sub' => $this->other, 'status' => 'planned', 'model' => 'fake', 'tool_names' => '["create_task"]', 'change_count' => 1, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('drive_links')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'task_id' => $task, 'provider' => 'google', 'drive_id' => '1BravoBravoBravo0', 'kind' => 'file', 'name' => 'Bravo doc', 'mime' => 'application/vnd.google-apps.document', 'web_view_link' => 'https://docs.google.com/document/d/1BravoBravoBravo0/edit', 'linked_by' => $this->other, 'created_at' => now(), 'updated_at' => now()]);
     });
 });
 
@@ -308,6 +365,20 @@ describe('tenant isolation (ADR-0002) — M0.3', function () {
                 $this->json($method, '/'.str_replace($this->b['slug'], 'no-such-workspace', $uri))->assertNotFound();
             }
         }
+    });
+
+    it('keeps the one-running-timer index per person: B\'s timer neither blocks nor shows in A (M6.4)', function () {
+        $context = app(WorkspaceContextResolver::class)->forWorkspace($this->u, $this->a['slug']);
+        $mine = app(WorkspaceScope::class)->run($context, function () use ($context): array {
+            app(CreateProject::class)->handle($context, ['name' => 'Alpha board', 'template' => 'kanban'], 'en');
+            $taskId = (string) DB::table('tasks')->where('workspace_id', $this->a['id'])->value('id');
+
+            return [app(TrackTime::class)->start($context, $taskId), DB::table('time_entries')->whereNull('ended_at')->pluck('sub')->all()];
+        });
+        expect($mine[0]['running'])->toBeTrue()->and($mine[1])->toBe([$this->u]);
+        // The owner-role lookup answers only about the sub it is given.
+        expect(DB::selectOne('select count(*) as c from venttask_running_timer(?)', [$this->u])->c)->toBe(1)
+            ->and(trim((string) DB::selectOne('select workspace_id from venttask_running_timer(?)', [$this->u])->workspace_id))->toBe($this->a['id']);
     });
 
     it('has no users table and no password column', function () {

@@ -107,13 +107,72 @@ describe('the run — M4.2', function () {
             ->and($task('t1')->description_text)->toBe("Write it.\nTwice.");
         expect(inWs($this, fn () => DB::table('task_followers')->where('task_id', $ids['t1'])->pluck('sub')->all()))->toContain($this->t['member'])
             ->and(inWs($this, fn () => DB::table('task_dependencies')->where('task_id', $ids['t4'])->pluck('blocker_id')->map(fn ($b) => trim((string) $b))->all()))->toBe([$ids['t1']])
-            ->and(inWs($this, fn () => DB::table('task_labels')->join('labels', 'labels.id', '=', 'task_labels.label_id')->where('task_id', $ids['t4'])->pluck('labels.name')->all()))->toBe(['Milestone'])
+            // M6.2: a milestone is a milestone now, no longer a "Milestone" label.
+            ->and(inWs($this, fn () => DB::table('task_labels')->where('task_id', $ids['t4'])->count()))->toBe(0)
+            ->and($task('t4')->type)->toBe('milestone')
             ->and(inWs($this, fn () => DB::table('task_labels')->join('labels', 'labels.id', '=', 'task_labels.label_id')->where('task_id', $ids['t1'])->pluck('labels.name')->sort()->values()->all()))->toBe(['copy', 'urgent']);
 
         $fields = inWs($this, fn () => DB::table('custom_fields')->where('project_id', $file['project_id'])->pluck('type', 'name')->all());
         expect($fields)->toBe(['Priority' => 'select', 'Estimate' => 'number', 'Channels' => 'multi_select', 'Launch day' => 'date', 'Reviewer' => 'person', 'Brief' => 'text']);
         $extras = $this->getJson(Api::url($this->ws, "tasks/{$ids['t1']}/extras"))->assertOk()->json('data.values');
         expect(count(array_filter($extras, fn ($v) => $v !== null && $v !== [])))->toBe(6);
+    });
+
+    it('maps Asana milestones and approvals with their status; a re-run updates the status, nothing twice (M6.2)', function () {
+        $file = startRun($this, runWith($this, 'tests/Fixtures/import/asana-types.json'))['report']['files'][0];
+        $ids = inWs($this, fn () => DB::table('external_refs')->where('entity_type', 'task')->pluck('entity_id', 'external_id')->map(fn ($id) => trim((string) $id))->all());
+        $row = fn (string $ext) => inWs($this, fn () => DB::table('tasks')->where('id', $ids[$ext])->first(['type', 'approval_status', 'completed_at']));
+        expect([$file['created'], $row('m1')->type, $row('a1')->type, $row('a1')->approval_status, $row('a2')->approval_status, $row('d1')->type])
+            ->toBe([4, 'milestone', 'approval', 'pending', 'approved', 'task'])
+            ->and($row('a2')->completed_at)->not->toBeNull();
+
+        $again = startRun($this, runWith($this, 'tests/Fixtures/import/asana-types-changed.json'))['report']['files'][0];
+        expect([$again['created'], $again['updated'], $again['unchanged']])->toBe([0, 1, 3])
+            ->and($row('a1')->approval_status)->toBe('changes_requested');
+
+        // Milestones not kept: a plain task.
+        $plain = startRun($this, runWith($this, 'tests/Fixtures/import/asana-types.json'), options: ['milestones' => false, 'targets' => []]);
+        expect($row('m1')->type)->toBe('task');
+    });
+
+    it('maps Asana\'s estimated time and time tracking entries; a re-run logs nothing twice; the undo takes them away (M6.4)', function () {
+        $member = $this->t['member'].'@example.test';
+        DB::table('user_profiles')->where('sub', $this->t['member'])->update(['email' => $member]);
+        $task = fn (string $gid, string $name, array $more) => [...['gid' => $gid, 'name' => $name, 'resource_type' => 'task', 'completed' => false, 'assignee' => null, 'followers' => [], 'tags' => [], 'notes' => '',
+            'projects' => [['gid' => 'p7', 'name' => 'Timed']], 'memberships' => [['project' => ['gid' => 'p7', 'name' => 'Timed'], 'section' => ['gid' => 's7', 'name' => 'Doing']]], 'custom_fields' => [], 'subtasks' => [], 'dependencies' => []], ...$more];
+        $estimate = fn (int $minutes) => ['gid' => 'cf-est', 'name' => 'Estimated time', 'resource_subtype' => 'number', 'type' => 'number', 'representation_type' => 'duration', 'number_value' => $minutes];
+        $json = ['data' => [
+            $task('h1', 'Hero copy', ['custom_fields' => [$estimate(360)], 'time_tracking_entries' => [
+                ['gid' => 'te1', 'duration_minutes' => 100, 'entered_on' => '2026-11-25', 'created_by' => ['gid' => 'u1', 'name' => 'Member', 'email' => $member]],
+                ['gid' => 'te2', 'duration_minutes' => 30, 'entered_on' => '2026-11-26', 'created_by' => ['gid' => 'u9', 'name' => 'Outsider', 'email' => 'outsider@agency.test']],
+            ]]),
+            $task('h2', 'Pricing', []),
+        ]];
+        $path = 'storage/framework/testing/asana-time-'.uniqid().'.json';
+        @mkdir(base_path('storage/framework/testing'), 0775, true);
+        file_put_contents(base_path($path), json_encode($json, JSON_THROW_ON_ERROR));
+        try {
+            $people = ['asana:u1' => ['action' => 'member', 'sub' => $this->t['member']]];
+            $result = startRun($this, runWith($this, $path), people: $people);
+            $id = fn (string $ext) => inWs($this, fn () => trim((string) DB::table('external_refs')->where('entity_type', 'task')->where('external_id', $ext)->value('entity_id')));
+            $entries = fn () => inWs($this, fn () => DB::table('time_entries')->get(['sub', 'minutes', 'spent_on', 'source', 'task_id'])->all());
+            expect(inWs($this, fn () => DB::table('tasks')->where('id', $id('h1'))->value('estimate_minutes')))->toBe(360)
+                ->and(inWs($this, fn () => DB::table('tasks')->where('id', $id('h2'))->value('estimate_minutes')))->toBeNull()
+                // The duration field is the estimate, not a custom field.
+                ->and(inWs($this, fn () => DB::table('custom_fields')->where('name', 'Estimated time')->count()))->toBe(0)
+                ->and($entries())->toHaveCount(1)
+                ->and($entries()[0]->sub)->toBe($this->t['member'])->and((int) $entries()[0]->minutes)->toBe(100)
+                ->and(substr((string) $entries()[0]->spent_on, 0, 10))->toBe('2026-11-25')->and($entries()[0]->source)->toBe('import');
+
+            // A re-run logs nothing twice.
+            startRun($this, runWith($this, $path), people: $people);
+            expect($entries())->toHaveCount(1);
+
+            $this->postJson(Api::url($this->ws, "imports/{$result['id']}/undo"))->assertOk();
+            expect($entries())->toHaveCount(0);
+        } finally {
+            @unlink(base_path($path));
+        }
     });
 
     it('leaves completed tasks out when asked — a subtask goes with its parent', function () {

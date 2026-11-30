@@ -23,6 +23,8 @@ export interface QuickToken {
   end: number
   text: string
   value: string
+  /** M6.2 T4: the first day of a typed range; `value` is its due day. */
+  range_start?: string
 }
 
 export const myDayApi = {

@@ -1,0 +1,78 @@
+{
+  "claude": "Claude",
+  "planning": "Claude tervet készít…",
+  "prompt": {
+    "label": "Mit tegyen a ventTask?",
+    "placeholder": "Például: hozz létre projektet a december 11-i rendezvényhez helyszínnel, meghívókkal és sajtóval — a helyszín Annáé, egy héttel előtte.",
+    "hint": "{mod}J: megnyitás · {mod}↵: küldés · Esc: bezárás",
+    "send": "Küldés"
+  },
+  "overline": "{count, plural, one {Terv · # változás · még semmi nincs mentve} other {Terv · # változás · még semmi nincs mentve}}",
+  "selectAll": "Mind kijelölése",
+  "selectNone": "Kijelölés törlése",
+  "createdList": "Amit a terv létrehoz",
+  "changesTable": "Amit a terv módosít",
+  "line": {
+    "project": "„{name}” projekt létrehozása",
+    "section": "„{name}” szekció",
+    "template": "„{name}” sablon hozzáadása"
+  },
+  "meta": {
+    "fromTemplate": "{name} sablonból",
+    "start": "kezdés: {date}",
+    "under": "a(z) „{title}” alatt"
+  },
+  "problem": {
+    "person": "Nincs {name} nevű tag — válassz valakit",
+    "project": "Nincs {name} nevű projekt — nem jön létre",
+    "forbidden": "Ebbe a projektbe nem vehetsz fel",
+    "depends": "Olyan soron múlik, ami nem alkalmazható"
+  },
+  "pickFor": "Felelős ehhez: „{title}”",
+  "someone": "Valaki",
+  "col": {
+    "task": "Task",
+    "field": "Mező",
+    "before": "Előtte",
+    "after": "Utána"
+  },
+  "field": {
+    "title": "Cím",
+    "priority": "Prioritás",
+    "completed": "Állapot",
+    "assignee_sub": "Felelős",
+    "start_on": "Kezdés",
+    "due_on": "Határidő",
+    "section": "Szekció"
+  },
+  "value": {
+    "none": "—",
+    "done": "Kész",
+    "open": "Nyitott",
+    "pick": "Válassz tagot"
+  },
+  "skipped": {
+    "forbidden": "{count, plural, one {Egy taskot, amit nem szerkeszthetsz, kihagytunk.} other {# taskot, amit nem szerkeszthetsz, kihagytunk.}}",
+    "unusable": "{count, plural, one {Egy javaslatot nem lehetett felhasználni.} other {# javaslatot nem lehetett felhasználni.}}"
+  },
+  "warning": "Claude tévedhet — ellenőrizd a neveket és a dátumokat. Az alkalmazás egyszerre végzi el a kijelölt változásokat; 60 másodpercig visszavonhatod.",
+  "nothing": "Claude nem talált mit módosítani. Próbáld másképp megfogalmazni.",
+  "refine": "Prompt pontosítása",
+  "apply": "Alkalmaz",
+  "applyCount": "{count, plural, =0 {Alkalmaz} one {# változás alkalmazása} other {# változás alkalmazása}}",
+  "applied": "{count, plural, one {A ventTask AI # változást végzett el} other {A ventTask AI # változást végzett el}}",
+  "error": {
+    "ai_disabled": "Ebben a workspace-ben ki van kapcsolva az AI-asszisztens.",
+    "ai_unavailable": "Az AI-asszisztens ezen a szerveren még nincs beállítva.",
+    "ai_quota_exceeded": "Ez a workspace elhasználta az e havi AI-kéréseit.",
+    "ai_rate_limited": "Túl sok kérés — próbáld újra egy perc múlva.",
+    "ai_busy": "A ventTask AI most foglalt — próbáld újra pár másodperc múlva.",
+    "ai_plan_too_large": "Ez több mint 50 változás lenne. Kérj egyszerre kevesebbet.",
+    "ai_plan_invalid": "Ez a terv már nem alkalmazható. Küldd el újra a promptot.",
+    "ai_failed": "Claude nem tudott tervet készíteni. Próbáld újra.",
+    "conflict": "Egy task megváltozott az előnézet óta — semmi nem módosult. Küldd el újra a promptot.",
+    "generic": "Valami hiba történt — semmi nem változott."
+  },
+  "changeOf": "„{title}”: {field}",
+  "title": "Kérdezd a ventTaskot"
+}

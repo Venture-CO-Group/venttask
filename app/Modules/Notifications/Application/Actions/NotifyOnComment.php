@@ -37,6 +37,11 @@ final class NotifyOnComment
                     return;
                 }
                 $data = ['title' => $task['title'], 'excerpt' => mb_strimwidth($text, 0, 160, '…'), 'comment_id' => $event->commentId];
+                // M6.6 E4: a comment on a proofing pin says where ("hero-v3.png #2").
+                $pin = $this->comments->pinOf($event->commentId);
+                if ($pin !== null) {
+                    $data['pin'] = $pin;
+                }
                 $mentioned = $this->notify->people($event->eventId, $event->workspaceId, 'mentioned', $event->taskId, $event->actorSub, $event->mentions, $task['project_ids'], $data);
                 if ($event->kind === 'posted') {
                     // Everyone else who follows it — the mentioned already heard, once is enough.

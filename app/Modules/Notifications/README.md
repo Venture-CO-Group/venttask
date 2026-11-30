@@ -1,9 +1,12 @@
 # Notifications
 
-In-app értesítések, Inbox, beállítások, outbox-kézbesítés, napi összefoglaló; a Mailer kontraktus (ventMail / Null).
+In-app értesítések, Inbox, beállítások, outbox-kézbesítés, napi / heti összefoglaló; a Mailer kontraktus
+(ventMail / Null); böngésző-push (M6.7): a PushSender kontraktus (VAPID / Null, `WEB_PUSH_LIVE`), payload
+nélküli ébresztés, a service worker a `PushLines` soraiért jön vissza.
 
-**Táblák:** notifications, notification_preferences, notification_outbox, digest_runs
-**Fázis:** M2.3, M2.4
+**Táblák:** notifications, notification_deliveries (`email` / `push`), notification_preferences, notification_mutes,
+digest_runs, push_subscriptions (platform-szintű, sub-ra kulcsolva)
+**Fázis:** M2.3, M2.4, M6.7
 
 ## Határok
 

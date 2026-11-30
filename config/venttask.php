@@ -6,6 +6,7 @@ use App\Modules\Billing\Providers\BillingServiceProvider;
 use App\Modules\Collaboration\Providers\CollaborationServiceProvider;
 use App\Modules\Export\Providers\ExportServiceProvider;
 use App\Modules\Fields\Providers\FieldsServiceProvider;
+use App\Modules\Files\Infrastructure\S3Settings;
 use App\Modules\Files\Providers\FilesServiceProvider;
 use App\Modules\Import\Providers\ImportServiceProvider;
 use App\Modules\Localization\Providers\LocalizationServiceProvider;
@@ -50,6 +51,14 @@ return [
         'mailer' => env('VENTMAIL_LIVE', false) ? 'ventmail' : 'null',
         'billing' => env('VENTPAY_LIVE', false) ? 'ventpay' : 'null',
         'malware_scanner' => env('VENTSEC_SCAN_LIVE', false) ? 'ventsec' : 'null',
+        // M6.7 E5: browser push through the push services with VAPID (HUMAN-QUEUE H39); Null until then.
+        'push' => env('WEB_PUSH_LIVE', false) ? 'vapid' : 'null',
+        // M6.8 I2: e-mail to task through ventMail's inbound routing (HUMAN-QUEUE H40); Null until then.
+        'inbound_mail' => env('VENTMAIL_INBOUND_LIVE', false) ? 'ventmail' : 'null',
+        // M6.8 G1: Google Drive links through the member's own Google account (HUMAN-QUEUE H38); Null until then.
+        'cloud_drive' => env('GOOGLE_DRIVE_LIVE', false) ? 'google' : 'null',
+        // M6.9: the Claude AI assistant through the Messages API (HUMAN-QUEUE H44); Null until then.
+        'assistant' => env('CLAUDE_LIVE', false) ? 'claude' : 'null',
         'file_storage' => env('FILE_STORAGE_DRIVER', 'fake'),
     ],
 
@@ -57,11 +66,28 @@ return [
      * The *_LIVE flags themselves, as switched by a human (HUMAN-QUEUE). null = the
      * integration has no flag (its driver is chosen directly).
      */
+    // M6.1: product switches that wait for an owner decision.
+    'features' => [
+        // U5: the light theme (venture-design 2.5.0's light tokens, approved — HUMAN-QUEUE H43). On by
+        // default; the flag stays as a kill switch (false: everyone sees dark, their choice is kept).
+        'light_theme' => (bool) env('VENTTASK_LIGHT_THEME', true),
+    ],
+
+    // Local e2e only: multiplies the literal `throttle:N,M` limits when APP_ENV=local (the Playwright
+    // suite reuses one account). Ignored in every other environment — production keeps the literal limits.
+    'throttle_multiplier' => max(1, (int) env('VENTTASK_THROTTLE_MULTIPLIER', 1)),
+
     'live_flags' => [
         'ventsso' => (bool) env('VENTSSO_ORG_API_LIVE', false),
+        // M6.1: profile writes through the Admin API (needs admin:users:write on the key, H42).
+        'ventsso_profile' => (bool) env('VENTSSO_PROFILE_API_LIVE', false),
         'ventmail' => (bool) env('VENTMAIL_LIVE', false),
         'ventpay' => (bool) env('VENTPAY_LIVE', false),
         'ventsec' => (bool) env('VENTSEC_SCAN_LIVE', false),
+        'web_push' => (bool) env('WEB_PUSH_LIVE', false),
+        'ventmail_inbound' => (bool) env('VENTMAIL_INBOUND_LIVE', false),
+        'google_drive' => (bool) env('GOOGLE_DRIVE_LIVE', false),
+        'claude' => (bool) env('CLAUDE_LIVE', false),
         'wasabi' => null,
     ],
 
@@ -107,6 +133,31 @@ return [
         'base_url' => env('VENTMAIL_BASE_URL', 'https://api.ventmail.app'),
         'api_key' => env('VENTMAIL_API_KEY'),
         'from' => env('VENTMAIL_FROM', 'ventTask <notify@task.ventureco.app>'),
+        // M6.8 I2 (H40): the inbound webhook's signing secret (HMAC-SHA256 over "<t>.<raw body>"); empty = no endpoint.
+        'inbound_secret' => env('VENTMAIL_INBOUND_SECRET', ''),
+        // The domain ventMail routes to us: <token>@in.task.ventureco.app.
+        'inbound_domain' => env('VENTMAIL_INBOUND_DOMAIN', 'in.task.ventureco.app'),
+    ],
+
+    /*
+     * M6.7 E5: Web Push (VAPID, RFC 8292). The public key (base64url, uncompressed P-256 point) is what
+     * browsers subscribe with; the private key is a PEM (base64 of the whole PEM, one env line) and only
+     * the live sender reads it. Generated on the server (HUMAN-QUEUE H39), never in the repo.
+     */
+    'web_push' => [
+        'public_key' => env('VAPID_PUBLIC_KEY', ''),
+        'private_key' => env('VAPID_PRIVATE_KEY', ''),
+        'subject' => env('VAPID_SUBJECT', 'mailto:notify@task.ventureco.app'),
+        // The only hosts the server ever POSTs a push to (a subscription's endpoint is client input: SSRF guard).
+        'hosts' => ['fcm.googleapis.com', 'updates.push.services.mozilla.com', 'web.push.apple.com', '*.push.apple.com', '*.notify.windows.com'],
+        // Devices per account (a browser per device; old ones are replaced, the oldest first).
+        'max_devices' => 10,
+    ],
+
+    // M6.7 I4: ventMail's template for the weekly summary. The same `venttask_digest` until the owner
+    // creates `venttask_digest_weekly` in ventMail (HUMAN-QUEUE H41) — the request stays compatible.
+    'digest' => [
+        'weekly_template' => env('VENTTASK_DIGEST_WEEKLY_TEMPLATE', 'venttask_digest'),
     ],
 
     'ventpay' => [
@@ -134,17 +185,6 @@ return [
         'keys_cache_ttl' => 300,
     ],
 
-    'wasabi' => [
-        'endpoint' => env('WASABI_ENDPOINT'),
-        'public_endpoint' => env('WASABI_PUBLIC_ENDPOINT'),
-        'region' => env('WASABI_REGION', 'eu-central-2'),
-        'bucket' => env('WASABI_BUCKET', 'venttask-dev'),
-        'key' => env('WASABI_KEY'),
-        'secret' => env('WASABI_SECRET'),
-        'use_path_style' => (bool) env('WASABI_USE_PATH_STYLE', false),
-        'download_ttl_seconds' => 300,
-    ],
-
     // M5.7: ventCookie's consent loader on the public pages only (token + SRI from ventCookie admin →
     // site → snippet; both empty = no loader). Signed-in pages carry no tracking.
     'ventcookie' => [
@@ -153,6 +193,7 @@ return [
         'site_verification' => env('VENTCOOKIE_SITE_VERIFICATION', ''),
         'loader_src' => env('VENTCOOKIE_LOADER_SRC', 'https://cookie.ventureco.app/cdn/v1/loader.js'),
         'loader_sri' => env('VENTCOOKIE_LOADER_SRI', ''),
+        // Not the public form pages (/f/*): their URL is the secret and they use no cookies (final M6 review, S4).
         'public_routes' => ['signed-out', 'landing', 'landing.locale', 'legal'],
     ],
 
@@ -171,6 +212,66 @@ return [
         'library' => env('CRYPTO_CORE_LIBRARY'),
         // Base64 32-byte key-encryption key for sealed tokens (ADR-0010). Never in the repo.
         'token_kek' => env('VENTTASK_TOKEN_KEK'),
+    ],
+
+    /*
+     * M6.8 G1 (spec 23.8): Google Drive links on tasks. The member's own Google account, OAuth 2.0 with
+     * PKCE and ONLY the drive.file scope (plus openid + email for the account's address and its Google
+     * Workspace domain, hd). Nothing is downloaded or proxied: ventTask stores the link. The owner
+     * creates the Google Cloud project, the web OAuth client and the Picker API key (HUMAN-QUEUE H38).
+     */
+    'google_drive' => [
+        'client_id' => env('GOOGLE_DRIVE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_DRIVE_CLIENT_SECRET'),
+        // The browser key the Picker needs (restricted to the Picker API and to task.ventureco.app).
+        'api_key' => env('GOOGLE_DRIVE_PICKER_API_KEY'),
+        // The Cloud project number: with drive.file the Picker grants the app access to what was picked.
+        'app_id' => env('GOOGLE_DRIVE_APP_ID'),
+        // Registered at Google exactly as written here (no wildcard, no trailing slash).
+        'redirect_uri' => env('GOOGLE_DRIVE_REDIRECT_URI', rtrim((string) env('APP_URL', 'http://localhost'), '/').'/integrations/google/callback'),
+        'auth_url' => 'https://accounts.google.com/o/oauth2/v2/auth',
+        'token_url' => 'https://oauth2.googleapis.com/token',
+        'revoke_url' => 'https://oauth2.googleapis.com/revoke',
+        'api_base_url' => 'https://www.googleapis.com/drive/v3',
+        'issuers' => ['https://accounts.google.com', 'accounts.google.com'],
+        // At most this many items per pick; the Picker is told the same.
+        'max_items' => 20,
+    ],
+
+    /*
+     * M6.9 (ADR-0016): the "Ask ventTask" assistant. Server-side only; the key never reaches the
+     * browser or a log. The owner sets the key, the model and the monthly budget (HUMAN-QUEUE H44);
+     * each workspace's owner or admin turns it on (off by default). A plan holds at most max_changes
+     * changes; the quota counts requests per workspace per calendar month (UTC).
+     */
+    'ai' => [
+        'api_key' => env('CLAUDE_API_KEY'),
+        'model' => env('CLAUDE_MODEL', 'claude-sonnet-5-5'),
+        'effort' => env('CLAUDE_EFFORT', 'low'),
+        'base_url' => env('CLAUDE_BASE_URL', 'https://api.anthropic.com'),
+        'timeout' => (int) env('CLAUDE_TIMEOUT', 60),
+        // One planning call — every turn and retry together — never takes longer than this.
+        'deadline_seconds' => (int) env('CLAUDE_DEADLINE_SECONDS', 90),
+        'monthly_requests' => (int) env('VENTTASK_AI_MONTHLY_REQUESTS', 500),
+        'per_user_per_minute' => (int) env('VENTTASK_AI_PER_USER_PER_MINUTE', 6),
+        'per_workspace_per_minute' => (int) env('VENTTASK_AI_PER_WORKSPACE_PER_MINUTE', 30),
+        'max_changes' => 50,
+        'max_prompt' => 2000,
+        // How long a shown plan can still be applied.
+        'plan_ttl_minutes' => 30,
+        // Tasks of a project named in the prompt that go to the model (title and fields, never descriptions).
+        'max_context_tasks' => 200,
+        // ai_requests rows (no content) are deleted after this (assistant:prune).
+        'retention_months' => 13,
+        // Re-review S-1: the quota is reserved and the result recorded in short transactions of their
+        // own on this connection (the app role, RLS), committed apart from the request's; the model
+        // call holds no lock and no transaction. Tests set it to the default connection.
+        'ledger_connection' => env('VENTTASK_AI_LEDGER_CONNECTION', 'pgsql_ai'),
+        // A reservation still `pending` after this was left by a request that died: closed as failed.
+        'pending_timeout_seconds' => 180,
+        // Live model calls at once on this server (every workspace together); more → 429 ai_busy.
+        'concurrency' => (int) env('VENTTASK_AI_CONCURRENCY', 2),
+        'busy_retry_after' => 5,
     ],
 
     'asana' => [
@@ -207,15 +308,9 @@ return [
 
     // Files (spec 9, ADR-0006): Wasabi EU in production; locally an S3 stand-in behind Caddy.
     'files' => [
-        's3' => [
-            'endpoint' => env('FILES_S3_ENDPOINT'),               // the app's own calls (inside the network)
-            'public_endpoint' => env('FILES_S3_PUBLIC_ENDPOINT'), // what presigned URLs point browsers at
-            'region' => env('FILES_S3_REGION', 'eu-central-2'),
-            'bucket' => env('FILES_S3_BUCKET', 'venttask-dev'),
-            'key' => env('FILES_S3_KEY'),
-            'secret' => env('FILES_S3_SECRET'),
-            'path_style' => (bool) env('FILES_S3_PATH_STYLE', true),
-        ],
+        // M6.0 B10: one env family, FILES_S3_*; the old WASABI_* names are deprecated aliases (a warning
+        // is logged while one is set). `deprecated` lists the alias names in use.
+        's3' => S3Settings::fromEnv(fn (string $name): mixed => env($name)),
         // Presigned URLs live this long (spec 9: five minutes) and name one object.
         'presign_seconds' => 300,
         // Never stored (data, not code: spec 9).
@@ -225,6 +320,61 @@ return [
         'thumbnail_max_bytes' => 20 * 1024 * 1024,
         // M5.6 security S8: a small file can declare a huge picture; decoding it would exhaust the worker.
         'thumbnail_max_pixels' => 40_000_000,
+    ],
+
+    // M6.6 E3: public forms (security review: limits, honeypot, files, retention — PHASE.md M6.6 B).
+    'forms' => [
+        // Responses per hour from one address (Figma 145:23561: "10 / hour / IP") and to one form.
+        'per_ip_hour' => 10,
+        'per_form_hour' => 120,
+        // Page loads per minute from one address (every token tried counts — no enumeration).
+        'page_per_minute' => 60,
+        // Files with one response: how many and how large (also never above the plan's file.max_mb).
+        'max_files' => 5,
+        'file_max_mb' => 20,
+        // What one form may announce in uploads per day, all responses together (final M6 review, S1).
+        'daily_upload_mb' => 1024,
+        'file_types' => [
+            'image/png', 'image/jpeg', 'image/gif', 'image/webp', 'application/pdf', 'text/plain', 'text/csv',
+            'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+            'application/zip',
+        ],
+        // A response faster than this after the page was served is a bot's (answered as if accepted).
+        'min_seconds' => 2,
+        // A response without a valid stamp is a bot's (answered as if accepted) — until this moment (ISO
+        // 8601; set it to the deploy time + 1 day once, for pages served before the stamp was required).
+        // Not a date → no grace (logged, never an error).
+        'stamp_grace_until' => env('VENTTASK_FORM_STAMP_GRACE_UNTIL'),
+        // The stamp is bound to its form and is no longer valid after this (re-review N-2).
+        'stamp_max_age_hours' => 24,
+        // The submitter's name and e-mail are cleared from responses older than this (forms:prune;
+        // 12 months, final M6 review / H58 — the privacy notice must say so).
+        'retention_days' => 365,
+        // The confirmation e-mail waits for ventMail's venttask_form_receipt template (HUMAN-QUEUE H58).
+        'receipt_enabled' => (bool) env('VENTTASK_FORM_RECEIPT', false),
+        // At most this many confirmation e-mails a day to one address (nobody's inbox is flooded through us).
+        'receipts_per_address_day' => 3,
+    ],
+
+    /*
+     * M6.8 I1 / I2 (spec 23.8): the personal calendar feed and e-mail to task. Both endpoints are public
+     * (no session); the literal throttle:N,M on the routes counts per address, these per feed / address.
+     */
+    'integrations' => [
+        // Calendar clients poll every 15–60 minutes; more than this from one feed in an hour is a 429.
+        'ics_per_feed_hour' => 120,
+        // At most this many tasks in one feed (the nearest due dates first).
+        'ics_max_events' => 1000,
+        // E-mails that become tasks from one address in an hour (beyond it: dropped, logged by id).
+        'inbound_per_address_hour' => 30,
+        // The webhook body, attachments included (base64), and the attachments themselves.
+        'inbound_max_body_mb' => 30,
+        'inbound_max_attachments' => 10,
+        'inbound_attachment_max_mb' => 20,
+        // The plain-text body kept as the description (characters).
+        'inbound_max_text' => 20000,
     ],
 
     // Until billing exists (M5.1, M5.2 in the backlog) every workspace gets every feature for free.

@@ -1,0 +1,43 @@
+{
+  "push": {
+    "hint": "Откройте, чтобы прочитать — содержимое остаётся в ventTask",
+    "test": "Тестовое уведомление: уведомления браузера работают на этом устройстве",
+    "more": "{count, plural, one {# новое уведомление в ventTask} few {# новых уведомления в ventTask} many {# новых уведомлений в ventTask} other {# нового уведомления в ventTask}}",
+    "line": {
+      "assigned": "{named, select, yes {Новое назначение в проекте «{project}»} other {Новое назначение}}",
+      "mentioned": "{named, select, yes {Новое упоминание в проекте «{project}»} other {Новое упоминание}}",
+      "commented": "{named, select, yes {Новый комментарий в проекте «{project}»} other {Новый комментарий}}",
+      "followed": "{named, select, yes {Изменена отслеживаемая задача в проекте «{project}»} other {Изменена отслеживаемая задача}}",
+      "due": "{named, select, yes {Приближается срок в проекте «{project}»} other {Приближается срок}}",
+      "invited": "{named, select, yes {Новое приглашение в проект «{project}»} other {Новое приглашение}}",
+      "files": "{named, select, yes {Файл требует внимания в проекте «{project}»} other {Файл требует внимания}}",
+      "import": "{named, select, yes {Новости импорта в проекте «{project}»} other {Новости импорта}}",
+      "approvals": "{named, select, yes {Новости согласования в проекте «{project}»} other {Новости согласования}}",
+      "reminders": "{named, select, yes {Напоминание в проекте «{project}»} other {Напоминание}}",
+      "status": "{named, select, yes {Новый отчёт о статусе в проекте «{project}»} other {Новый отчёт о статусе}}",
+      "messages": "{named, select, yes {Новое сообщение в проекте «{project}»} other {Новое сообщение}}"
+    }
+  },
+  "digest": {
+    "subject_daily": "{count, plural, one {Ваш день: # пункт} few {Ваш день: # пункта} many {Ваш день: # пунктов} other {Ваш день: # пункта}}",
+    "subject_weekly": "Ваша неделя · {start, date, ::MMMd} – {end, date, ::MMMd}",
+    "heading_weekly": "Ваша неделя · {start, date, ::MMMd} – {end, date, ::MMMd}",
+    "greeting_daily": "Доброе утро, {name}! Вот что ждёт вас сегодня в {workspaces, plural, one {# рабочем пространстве} other {# рабочих пространствах}}.",
+    "greeting_weekly": "Доброе утро, {name}! Вот что ждёт вас на этой неделе в {workspaces, plural, one {# рабочем пространстве} other {# рабочих пространствах}}.",
+    "task_dated": "{task} · {date, date, ::MMMd}",
+    "task_day": "{task} · {date, date, ::EEE}",
+    "status_line": "{project} — {status, select, on_track {По плану} at_risk {Под угрозой} off_track {Отстаёт} on_hold {Приостановлен} complete {Завершён} other {Обновлён}} ({name}, {date, date, ::MMMd})",
+    "section": {
+      "overdue": "Просрочено · {count}",
+      "due": "{weekly, select, yes {Срок на этой неделе · {count}} other {Срок сегодня · {count}}}",
+      "assigned": "Назначено вам · {count}",
+      "mentions": "Упоминания · {count}",
+      "status": "Отчёты о статусе · {count}"
+    },
+    "schedule_daily": "Ежедневно · {time} · изменить: Настройки → Уведомления",
+    "schedule_weekly": "Еженедельно · {day, date, ::EEEE} {time} · изменить: Настройки → Уведомления"
+  },
+  "inbound": {
+    "no_subject": "(без темы)"
+  }
+}

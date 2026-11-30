@@ -14,6 +14,7 @@ use App\Modules\Import\Domain\Contracts\TokenSealer;
 use App\Modules\Import\Infrastructure\CryptoCoreTokenSealer;
 use App\Modules\Import\Infrastructure\HttpAsanaApi;
 use App\Modules\Import\Infrastructure\NullTokenSealer;
+use App\Modules\Platform\Domain\Contracts\SecretSealer;
 use App\Modules\Tenancy\Domain\Events\MemberJoined;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Event;
@@ -34,7 +35,7 @@ class ImportServiceProvider extends ServiceProvider
         ));
         // ADR-0010: the token is sealed with @venture/crypto-core; without the library or a KEK the
         // sealer says it is not available and the API import is not offered (never own crypto).
-        $this->app->singleton(TokenSealer::class, fn (): TokenSealer => class_exists(VentureCrypto::class) ? CryptoCoreTokenSealer::fromConfig() : new NullTokenSealer);
+        $this->app->singleton(TokenSealer::class, fn ($app): TokenSealer => class_exists(VentureCrypto::class) ? new CryptoCoreTokenSealer($app->make(SecretSealer::class)) : new NullTokenSealer);
     }
 
     public function boot(): void

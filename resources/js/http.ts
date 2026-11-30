@@ -31,11 +31,16 @@ export function useSocketId(get: () => string | undefined): void {
   currentSocketId = get
 }
 
+/** Extra fetch options: `keepalive` lets a small write outlive the page (sent while leaving it). */
+export interface RequestOptions {
+  keepalive?: boolean
+}
+
 /**
  * A same-origin JSON request with the session and CSRF token; throws HttpError on non-2xx.
  * Same-origin paths only: the CSRF token must never travel to another origin.
  */
-export async function requestJson<T = unknown>(method: Method, url: string, body?: unknown, headers: Record<string, string> = {}, queue?: QueueOptions): Promise<T> {
+export async function requestJson<T = unknown>(method: Method, url: string, body?: unknown, headers: Record<string, string> = {}, queue?: QueueOptions, options?: RequestOptions): Promise<T> {
   if (!url.startsWith('/') || url.startsWith('//')) throw new Error(`requestJson: not a same-origin path: ${url}`)
   const toQueue = () => {
     const write = enqueue({ method: method as Exclude<Method, 'GET'>, url, body: body as Record<string, unknown> | undefined, headers, label: queue!.label, base: queue!.base })
@@ -56,6 +61,7 @@ export async function requestJson<T = unknown>(method: Method, url: string, body
       ...headers,
     },
     body: body === undefined ? undefined : JSON.stringify(body),
+    ...(options?.keepalive ? { keepalive: true } : {}),
     })
   } catch (error) {
     // No answer at all: the network is gone (fetch only rejects then).

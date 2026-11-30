@@ -29,12 +29,19 @@ export interface BoardTask {
   files?: number
   recurrence?: string | null
   blocked?: boolean
+  /** M6.2 T2, T3: task | milestone | approval, and an approval's decision. */
+  type?: 'task' | 'milestone' | 'approval'
+  approval_status?: 'pending' | 'approved' | 'changes_requested' | 'rejected' | null
+  /** M6.2 T7: a clean image's thumbnail (short-lived URL), or null. */
+  cover?: { file_id: string; name: string; url: string } | null
 }
 
 export interface Member {
   sub: string
   name: string
   role: string
+  /** M6.1: out of office today — until when, who covers (the pickers warn, never block). */
+  away?: { until: string; message: string | null; delegate: { sub: string; name: string } | null } | null
 }
 
 export interface ProjectSummary {
@@ -49,6 +56,37 @@ export interface ProjectSummary {
   archived: boolean
   role: ProjectRole | null
   version: number
+  /** M6.3 N6: the latest status update's status (null: none yet), and the weekly reminder. */
+  status?: ProjectStatus | null
+  status_reminders?: boolean
+  /** M6.3 N2: the project admin's card appearance (null: the built-in default). */
+  card_defaults?: CardAppearance | null
+}
+
+/** M6.3 N6 (Figma 140:21393). */
+export type ProjectStatus = 'on_track' | 'at_risk' | 'off_track' | 'on_hold' | 'complete'
+export const PROJECT_STATUSES: ProjectStatus[] = ['on_track', 'at_risk', 'off_track', 'on_hold', 'complete']
+
+/** M6.3 N2 (Figma 139:19947): what board cards show; `fields`: at most four custom field ids. */
+export interface CardAppearance {
+  cover?: boolean
+  assignee?: boolean
+  due?: boolean
+  priority?: boolean
+  labels?: boolean
+  subtasks?: boolean
+  files?: boolean
+  fields?: string[]
+}
+export const CARD_SWITCHES = ['cover', 'assignee', 'due', 'priority', 'labels', 'subtasks', 'files'] as const
+export type CardSwitch = (typeof CARD_SWITCHES)[number]
+
+/** M6.3 N1 (Figma 140:20912): board swimlanes; `field`: a single-select custom field's id. */
+export type LaneBy = 'none' | 'assignee' | 'priority' | 'label' | 'field'
+export interface LanePreference {
+  by: LaneBy
+  field?: string | null
+  collapsed?: string[]
 }
 
 export interface ViewPreferences {
@@ -59,6 +97,10 @@ export interface ViewPreferences {
   group?: 'section' | 'assignee' | 'priority' | 'due'
   collapsed?: string[]
   board_scroll?: number
+  /** M6.3 N2: my card appearance over the project's default (M6.2 T7 stored `cover` here first); null: back to the default. */
+  card?: CardAppearance | null
+  /** M6.3 N1: board swimlanes. */
+  lanes?: LanePreference
 }
 
 export const canEdit = (role: ProjectRole | null | undefined): boolean => role === 'admin' || role === 'editor'

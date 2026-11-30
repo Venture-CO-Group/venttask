@@ -73,4 +73,35 @@ describe('RichText (Tiptap JSON allowlist)', function () {
 
         expect($out->document)->toBe(doc(para(text('@Eve'))))->and($out->mentions)->toBe([]);
     });
+    // M6.2 T9 (Figma 139:20343): a task link keeps only its id and workspace — never a title, which
+    // would leak to a reader who may not see the task (rules 1, 2). The chip is resolved per viewer.
+    it('keeps a taskRef with only id and workspace, and lists the linked tasks', function () {
+        $id = '01JTASKAAAAAAAAAAAAAAAAAAA';
+        $ws = '01JWSAAAAAAAAAAAAAAAAAAAAA';
+        $out = RichText::clean(doc(para(text('Depends on '), ['type' => 'taskRef', 'attrs' => ['id' => $id, 'workspace' => $ws, 'title' => 'Secret plan', 'label' => 'x']])), null, false, $ws);
+
+        expect($out->document)->toBe(doc(para(text('Depends on '), ['type' => 'taskRef', 'attrs' => ['id' => $id, 'workspace' => $ws]])))
+            ->and($out->text)->toBe('Depends on')
+            ->and($out->taskRefs)->toBe([$id]);
+    });
+
+    it('lets a document of only a task link through, and drops links to another workspace or malformed ones', function () {
+        $ws = '01JWSAAAAAAAAAAAAAAAAAAAAA';
+        $only = RichText::clean(doc(para(['type' => 'taskRef', 'attrs' => ['id' => '01JTASKAAAAAAAAAAAAAAAAAAA', 'workspace' => $ws]])), null, false, $ws);
+        expect($only->taskRefs)->toBe(['01JTASKAAAAAAAAAAAAAAAAAAA']);
+
+        $out = RichText::clean(doc(para(
+            text('a'),
+            ['type' => 'taskRef', 'attrs' => ['id' => '01JTASKBBBBBBBBBBBBBBBBBBB', 'workspace' => '01JWSXTHERAAAAAAAAAAAAAAAA']],
+            ['type' => 'taskRef', 'attrs' => ['id' => '<script>', 'workspace' => $ws]],
+            ['type' => 'taskRef', 'attrs' => ['workspace' => $ws]],
+            ['type' => 'taskRef', 'attrs' => ['id' => '01JTASKCCCCCCCCCCCCCCCCCCC', 'workspace' => $ws], 'content' => [text('x')]],
+        )), null, false, $ws);
+        expect($out->document)->toBe(doc(para(text('a'))))->and($out->taskRefs)->toBe([]);
+    });
+
+    it('keeps a well-formed taskRef as it is when no workspace is given (re-cleaning a stored document)', function () {
+        $node = ['type' => 'taskRef', 'attrs' => ['id' => '01JTASKAAAAAAAAAAAAAAAAAAA', 'workspace' => '01JWSAAAAAAAAAAAAAAAAAAAAA']];
+        expect(RichText::clean(doc(para(text('x'), $node)))->document)->toBe(doc(para(text('x'), $node)));
+    });
 });

@@ -37,7 +37,7 @@ for (const locale of LOCALES) {
       await composer.click()
       await page.keyboard.type('Looks good ')
       await page.keyboard.type(`@${me.name.split(' ')[0]!.slice(0, 3)}`)
-      await expect(page.locator('.mentions__item').first()).toBeVisible()
+      await expect(page.locator('.mentions [role="option"]').first()).toBeVisible()
       await page.keyboard.press('Enter')
       await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Enter' : 'Control+Enter')
       const comment = panel(page).locator('.tl__list .comment').filter({ hasText: 'Looks good' })

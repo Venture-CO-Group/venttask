@@ -1,0 +1,68 @@
+{
+  "meta": {
+    "title": "Form"
+  },
+  "skip": "Skip to the form",
+  "header": "{workspace} · {project}",
+  "language": "Language",
+  "required": "required",
+  "honeypot": "Leave this field empty",
+  "missing": {
+    "title": "This link does not work",
+    "body": "The form may have been removed or its link replaced. Ask whoever sent it to you for a new link."
+  },
+  "paused": "This form is not accepting responses right now.",
+  "limited": "Too many responses were sent from your network. Please try again in an hour.",
+  "done": {
+    "title": "Thanks — we got it",
+    "body": "Your reference number is {reference}. Mention it if you write to us about this request.",
+    "filesFailed": "Some files could not be uploaded. Your request arrived without them."
+  },
+  "errors": {
+    "summary": "Please check the following:",
+    "form_answer_required": "This is required.",
+    "form_answer_too_long": "This answer is too long.",
+    "form_answer_email": "Enter a valid e-mail address.",
+    "form_answer_date": "Enter a valid date.",
+    "form_answer_option": "Choose one of the options.",
+    "form_page_expired": "This page is out of date. Reload it and try again.",
+    "form_files_not_allowed": "This form does not take files.",
+    "form_too_many_files": "Too many files.",
+    "form_file_invalid": "A file could not be read.",
+    "form_file_type": "Files of this type cannot be sent.",
+    "form_file_too_large": "A file is too large.",
+    "form_files_unavailable": "Files cannot be sent right now. Send the form without them.",
+    "form_rate_limited": "Too many responses were sent from your network. Please try again in an hour.",
+    "form_paused": "This form is not accepting responses right now.",
+    "form_not_found": "This link does not work any more.",
+    "network": "Something went wrong. Check your connection and try again."
+  },
+  "files": {
+    "label": "Files",
+    "hint": "Drop files or browse · max {count} × {size} MB",
+    "noScript": "Sending files needs JavaScript. Your answers can be sent without it.",
+    "uploading": "Uploading {name}…",
+    "remove": "Remove",
+    "failed": "Upload failed"
+  },
+  "privacy": {
+    "stored": "We keep your name and e-mail with the request for 12 months.",
+    "link": "Privacy notice",
+    "footer": "Privacy"
+  },
+  "submit": "Send request",
+  "sending": "Sending…",
+  "powered": "Powered by ventTask",
+  "mail": {
+    "subject": "We received your request: {title}",
+    "heading": "We received your request: {title}",
+    "summary": "Your reference number is {reference}. We will reply to this address.",
+    "footer": "You get this e-mail because this address was entered in a form on ventTask."
+  },
+  "defaults": {
+    "name": "Your name",
+    "email": "Your e-mail",
+    "title": "What do you need?",
+    "details": "Details"
+  }
+}

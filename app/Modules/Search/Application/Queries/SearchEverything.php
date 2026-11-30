@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Search\Application\Queries;
 
+use App\Modules\Collaboration\Application\Queries\PageSearchDocuments;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Search\Domain\Contracts\SearchIndex;
 use App\Modules\Search\Domain\Fold;
@@ -27,29 +28,33 @@ final class SearchEverything
 
     private const PEOPLE = 5;
 
+    private const DOCS = 5;
+
     public function __construct(
         private readonly SearchIndex $index,
         private readonly AsMember $member,
         private readonly TaskAccess $tasks,
         private readonly ProjectAccess $projects,
         private readonly WorkspaceMembers $members,
+        private readonly PageSearchDocuments $pages,
     ) {}
 
     /**
      * @param  list<array{id: string, slug: string, name: string, role: string}>  $memberships  where to look
-     * @return array{tasks: list<array<string, mixed>>, projects: list<array<string, mixed>>, people: list<array<string, mixed>>}
+     * @return array{tasks: list<array<string, mixed>>, projects: list<array<string, mixed>>, people: list<array<string, mixed>>, docs: list<array<string, mixed>>}
      */
     public function handle(string $sub, array $memberships, string $query): array
     {
         $query = trim(mb_substr($query, 0, 200));
         if ($query === '' || $memberships === []) {
-            return ['tasks' => [], 'projects' => [], 'people' => []];
+            return ['tasks' => [], 'projects' => [], 'people' => [], 'docs' => []];
         }
         $byId = array_column($memberships, null, 'id');
         $hits = $this->index->search($sub, array_column($memberships, 'role', 'id'), $query, self::ENGINE_LIMIT);
 
         // The server's word is final: what I may see right now, per workspace.
-        $visible = ['tasks' => [], 'projects' => []];
+        $visible = ['tasks' => [], 'projects' => [], 'docs' => []];
+        $hits['docs'] ??= [];
         $people = [];
         $needle = Fold::text($query);
         foreach ($byId as $workspaceId => $workspace) {
@@ -62,9 +67,20 @@ final class SearchEverything
                 }
             }
             $projectIds = array_values(array_unique($projectIds));
-            $this->member->run($sub, $workspaceId, function (WorkspaceContext $ctx) use ($taskIds, $projectIds, &$visible, &$people, $needle, $workspace): void {
+            // M6.6: a doc or post is shown while it lives and its project is visible to me (rule 2).
+            $docHits = array_values(array_filter($hits['docs'], fn (array $h): bool => (string) $h['workspace_id'] === $workspaceId));
+            $this->member->run($sub, $workspaceId, function (WorkspaceContext $ctx) use ($taskIds, $projectIds, $docHits, &$visible, &$people, $needle, $workspace): void {
                 $visible['tasks'] = [...$visible['tasks'], ...$this->tasks->visibleIds($ctx, $taskIds)];
                 $visible['projects'] = [...$visible['projects'], ...$this->projects->visibleIds($ctx, $projectIds)];
+                if ($docHits !== []) {
+                    $seen = $this->projects->visibleIds($ctx, array_values(array_unique(array_map(fn (array $h): string => (string) $h['project_id'], $docHits))));
+                    $live = $this->pages->live(array_map(fn (array $h): string => (string) $h['id'], $docHits));
+                    foreach ($docHits as $h) {
+                        if (in_array((string) $h['project_id'], $seen, true) && in_array((string) $h['id'], $live, true)) {
+                            $visible['docs'][] = (string) $h['id'];
+                        }
+                    }
+                }
                 foreach ($this->members->handle($ctx) as $person) {
                     if (count($people) < self::PEOPLE && $person['name'] !== '' && str_contains(Fold::text($person['name']), $needle)) {
                         $people[] = ['sub' => $person['sub'], 'name' => $person['name'], 'workspace' => self::label($workspace)];
@@ -84,6 +100,10 @@ final class SearchEverything
                 'id' => (string) $h['id'], 'name' => (string) $h['title'], 'color' => $h['color'] ?? null, 'tasks' => (int) ($h['tasks'] ?? 0), 'workspace' => $label($h),
             ], array_filter($hits['projects'], fn (array $h): bool => in_array((string) $h['id'], $visible['projects'], true) && isset($byId[(string) $h['workspace_id']])))), 0, self::PROJECTS),
             'people' => $people,
+            'docs' => array_slice(array_values(array_map(fn (array $h): array => [
+                'id' => (string) $h['ref_id'], 'kind' => (string) $h['kind'], 'title' => (string) $h['title'], 'workspace' => $label($h),
+                'project' => ['id' => (string) $h['project_id'], 'name' => (string) ($h['project_name'] ?? '')],
+            ], array_filter($hits['docs'], fn (array $h): bool => in_array((string) $h['id'], $visible['docs'], true) && isset($byId[(string) $h['workspace_id']])))), 0, self::DOCS),
         ];
     }
 

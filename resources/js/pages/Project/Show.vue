@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { timer } from '@/time/timer'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import { VtAvatar, VtButton, VtChip, VtIcon, VtInput, VtMenu, VtModal, VtPopover, VtSelect, useToast, type VtMenuItem } from '@venture-co-group/ui'
 import { useI18n, PSEUDO_LOCALE } from '@/i18n'
@@ -7,37 +8,63 @@ import { defaultWeekStart } from '@/i18n/format'
 import { HttpError } from '@/http'
 import { useUndo } from '@/composables/useUndo'
 import { onOwnHistory } from '@/historyGate'
+import { onOpenTask } from '@/richtext/taskRefs'
+import { isTyping } from '@/composables/useHotkeys'
+import { useContextMenu, type ContextMenuItem } from '@/composables/useContextMenu'
+import { templatesApi, type TemplateCard } from '@/templates/api'
+import { openSaveTemplate, TEMPLATES_CHANGED } from '@/templates/dialogs'
+import { useMediaQuery } from '@/composables/useMediaQuery'
 import { onChanges, usePresence } from '@/realtime/channels'
 import { inboxApi } from '@/inbox/api'
 import ListSkeleton from '@/components/ListSkeleton.vue'
 import AppShell from '@/layouts/AppShell.vue'
 import TaskList from '@/project/TaskList.vue'
 import TaskBoard from '@/project/TaskBoard.vue'
-import TaskCalendar from '@/project/TaskCalendar.vue'
-import BulkBar from '@/project/BulkBar.vue'
 import TaskPanel from '@/project/TaskPanel.vue'
+import BulkBar from '@/project/BulkBar.vue'
+import CardAppearance from '@/project/CardAppearance.vue'
+import StatusPill from '@/status/StatusPill.vue'
+import { buildLanes, laneFields, laneKeyOf, laneWrite, NO_LANE, resolveCard, cardOf, type Lane, type ResolvedCard } from '@/project/lanes'
+import type { BoardLane } from '@/project/TaskBoard.vue'
 import { projectSettingsApi } from '@/project/settingsApi'
 import { displayValue, fieldsApi, hueVar, listOf, projectExtrasOf, type CustomField, type Label, type ProjectExtras } from '@/fields/api'
 import { filterByExtras, sortByField } from '@/fields/view'
-import { projectApi } from '@/project/api'
+import { projectApi, type TaskPayload } from '@/project/api'
+import { isEmojiIcon, markOpened, sidebarApi, sidebarChanged } from '@/sidebar/api'
 import { todayIn } from '@/project/dates'
 import { useProjectBoard } from '@/project/useProjectBoard'
-import { filterTasks, groupTasks, sortTasks, type TaskGroup } from '@/project/view'
-import { canEdit as roleCanEdit, type Member, type ProjectSummary, type ViewPreferences } from '@/project/types'
+import { useTaskMenu, type PanelIntent } from '@/project/useTaskMenu'
+import { filterTasks, groupTasks, newTaskTarget, sortTasks, type TaskGroup } from '@/project/view'
+import { canEdit as roleCanEdit, type BoardTask, type LaneBy, type Member, type ProjectStatus, type ProjectSummary, type ViewPreferences } from '@/project/types'
 import type { ShellProps, WorkspaceItem } from '@/shell'
+
+// The calendar only on its view: its own chunk (spec 19 first-visit budget).
+const TaskCalendar = defineAsyncComponent(() => import('@/project/TaskCalendar.vue'))
+// M6.3 N6: the status dialog carries the rich-text editor — loaded when it first opens.
+const StatusDialog = defineAsyncComponent(() => import('@/status/StatusDialog.vue'))
+// M6.3 N8, N9: the Workload and the Dashboard — their own chunks, loaded with their tab.
+const WorkloadGrid = defineAsyncComponent(() => import('@/workload/WorkloadGrid.vue'))
+const DashboardView = defineAsyncComponent(() => import('@/dashboard/DashboardView.vue'))
+// M6.6 E1, E2: Messages and Docs — their own chunks, loaded with their tab.
+const MessagesView = defineAsyncComponent(() => import('@/messages/MessagesView.vue'))
+const DocsView = defineAsyncComponent(() => import('@/docs/DocsView.vue'))
+// M6.6 E3: the project's public forms (project ··· menu) — its own chunk.
+const FormsView = defineAsyncComponent(() => import('@/forms/FormsView.vue'))
 
 /**
  * A project's List and Board (M1.2; Figma 113:1488, 113:2009, 113:2662, 113:3350). The data comes
  * from /api/v1; every change is optimistic (useProjectBoard). Filter / sort / group / collapsed
  * sections / board scroll are saved per person and per project.
  */
-const props = defineProps<{ workspace: WorkspaceItem; project: ProjectSummary; view: 'list' | 'board' | 'calendar'; projectAdmin?: boolean; calendarEnabled?: boolean }>()
+const props = defineProps<{ workspace: WorkspaceItem; project: ProjectSummary; view: 'list' | 'board' | 'calendar' | 'messages' | 'docs' | 'workload' | 'dashboard' | 'forms'; projectAdmin?: boolean; calendarEnabled?: boolean }>()
 const { t, locale: displayLocale } = useI18n()
 const { toast } = useToast()
 const undo = useUndo()
 const page = usePage<{ shell: ShellProps | null; preferences: { weekStart: 0 | 1 | null; timezone: string } | null }>()
 
 const locale = computed(() => (displayLocale.value === PSEUDO_LOCALE ? 'en' : displayLocale.value))
+/** Tabs that are not a view of the task list (no filters, no grouping): Messages, Docs, Workload, Dashboard. */
+const pageView = computed(() => ['messages', 'docs', 'workload', 'dashboard', 'forms'].includes(props.view))
 const me = computed(() => page.props.shell?.user.sub ?? '')
 const timeZone = computed(() => page.props.preferences?.timezone)
 const today = computed(() => todayIn(timeZone.value))
@@ -45,11 +72,30 @@ const weekStart = computed(() => page.props.preferences?.weekStart ?? defaultWee
 
 const api = projectApi(props.workspace.slug)
 const board = useProjectBoard(props.project.id, api)
+// M6.3: what this page changes on the project itself (status, card default, version) without a reload.
+const projectState = ref({ status: props.project.status ?? null, card_defaults: props.project.card_defaults ?? null, version: props.project.version })
 const members = ref<Member[]>([])
 
 // Mute this project (spec 10): nothing from it reaches my Inbox. Shown at once, back on a refusal.
 const muted = ref(false)
 onMounted(() => inboxApi.muted(props.workspace.slug, props.project.id).then(({ data }) => (muted.value = data.muted)).catch(() => {}))
+// M6.1 U2: "recently opened" (⌘K, My Day) — a background trace.
+onMounted(() => markOpened(props.workspace.slug, 'projects', props.project.id))
+// M6.1 N3 (dev note 1): the star in the header — my favourite, shown in the sidebar's block.
+const starred = ref((page.props.shell?.sidebar?.favorites ?? []).includes(props.project.id))
+watch(() => page.props.shell?.sidebar?.favorites, (favorites) => (starred.value = (favorites ?? []).includes(props.project.id)))
+async function toggleStar() {
+  const before = starred.value
+  starred.value = !before
+  try {
+    const sidebar = sidebarApi(props.workspace.slug)
+    await (before ? sidebar.unfavorite(props.project.id) : sidebar.favorite(props.project.id))
+    sidebarChanged()
+  } catch {
+    starred.value = before
+    toast({ variant: 'error', title: t('toast.saveFailed') })
+  }
+}
 // An archived project is read-only (spec 4); its admin restores it from the banner.
 async function unarchive() {
   try {
@@ -92,7 +138,9 @@ onMounted(() => window.addEventListener('vt:synced', onSynced))
 onBeforeUnmount(() => window.removeEventListener('vt:synced', onSynced))
 const presence = usePresence(channel, page.props.shell?.user.sub ?? '')
 const viewers = computed(() => presence.others.value.filter((m) => presence.viewing.value[m.sub] === openTask.value))
-const editable = computed(() => roleCanEdit(board.role.value))
+// Until the board has loaded, the page's own prop knows the role: the header's New task button is
+// there from the first paint, so nothing beside it (settings link, mute) shifts under a tap.
+const editable = computed(() => roleCanEdit(board.loading.value && props.project.role ? props.project.role : board.role.value))
 const manageable = computed(() => board.role.value === 'admin')
 
 // ---- preferences ---------------------------------------------------------------------------
@@ -101,18 +149,34 @@ let saveTimer: ReturnType<typeof setTimeout> | undefined
 // Only a person's own change is saved: never before the saved settings arrived (a failed load
 // must not overwrite them with defaults), and never the defaults themselves.
 let lastSaved: string | null = null
-watch(prefs, (value) => {
-  if (lastSaved === null || JSON.stringify(value) === lastSaved) return
+async function savePrefs(keepalive = false) {
   clearTimeout(saveTimer)
-  saveTimer = setTimeout(async () => {
-    try {
-      await api.savePreferences(props.project.id, value)
-      lastSaved = JSON.stringify(value)
-    } catch {
-      toast({ variant: 'error', title: t('project.toast.prefsFailed') })
-    }
-  }, 500)
+  saveTimer = undefined
+  const value = prefs.value
+  const json = JSON.stringify(value)
+  if (lastSaved === null || json === lastSaved) return
+  try {
+    await api.savePreferences(props.project.id, value, keepalive)
+    lastSaved = json
+  } catch {
+    toast({ variant: 'error', title: t('project.toast.prefsFailed') })
+  }
+}
+// A change is saved after a short pause. A later change (a scroll, another click) rides along with
+// the save already waiting instead of postponing it — a choice is never held back by scrolling.
+watch(prefs, (value) => {
+  if (lastSaved === null || JSON.stringify(value) === lastSaved || saveTimer !== undefined) return
+  saveTimer = setTimeout(() => void savePrefs(), 500)
 }, { deep: true })
+// Leaving the page (reload, close, another page) sends a waiting change at once, so it is kept.
+function flushPrefs() {
+  if (saveTimer !== undefined) void savePrefs(true)
+}
+window.addEventListener('pagehide', flushPrefs)
+onBeforeUnmount(() => {
+  window.removeEventListener('pagehide', flushPrefs)
+  flushPrefs()
+})
 
 onMounted(async () => {
   const [, , loaded] = await Promise.all([
@@ -176,6 +240,62 @@ const chips = computed(() => {
   }
   return out
 })
+// ---- M6.3 N6: the status pill and "Post a status update" (Figma 140:21393); ?status=1 opens it ----
+const isPhone = useMediaQuery('(max-width: 767.98px)')
+const statusOpen = ref(typeof window !== 'undefined' && new URL(window.location.href).searchParams.get('status') === '1')
+const mentionPeople = computed(() => members.value.map((m) => ({ id: m.sub, label: m.name })))
+function onStatus(status: ProjectStatus | null, confirmed = false) {
+  projectState.value.status = status
+  // The sidebar's dot reads the server: once it has the change.
+  if (confirmed) sidebarChanged()
+}
+
+// ---- M6.3 N2: card appearance (Figma 139:19947) — mine over the project's default -----------------
+const projectCard = computed<ResolvedCard>(() => resolveCard(null, projectState.value.card_defaults, extras.value?.fields ?? []))
+const card = computed<ResolvedCard>(() => resolveCard(prefs.value.card, projectState.value.card_defaults, extras.value?.fields ?? []))
+const boardChips = computed(() => {
+  const out: Record<string, { text: string; color: string | null }[]> = {}
+  const data = extras.value
+  if (!data) return out
+  const byId = new Map(labelList.value.map((l) => [l.id, l]))
+  const shown = card.value.fields.map((id) => data.fields.find((f) => f.id === id)).filter((f): f is CustomField => f !== undefined)
+  for (const task of board.tasks.value) {
+    const list: { text: string; color: string | null }[] = []
+    if (card.value.labels) {
+      for (const id of data.labels[task.id] ?? []) {
+        const label = byId.get(id)
+        if (label) list.push({ text: label.name, color: hueVar(label.color) })
+      }
+    }
+    for (const field of shown) {
+      const text = displayValue(field, data.values[task.id]?.[field.id], locale.value, peopleNames.value)
+      if (text !== '') list.push({ text: field.type === 'checkbox' ? field.name : text, color: null })
+    }
+    if (list.length > 0) out[task.id] = list
+  }
+  return out
+})
+function setCard(next: ResolvedCard) {
+  prefs.value = { ...prefs.value, card: cardOf(next) }
+}
+function resetCard() {
+  const { card: _mine, ...rest } = prefs.value
+  prefs.value = { ...rest, card: null }
+}
+async function setCardDefault(next: ResolvedCard) {
+  const before = projectState.value.card_defaults
+  projectState.value.card_defaults = cardOf(next)
+  try {
+    const { data } = await projectSettingsApi(props.workspace.slug, props.project.id).update(projectState.value.version, { card_defaults: cardOf(next) })
+    projectState.value.version = data.version
+    resetCard()
+    toast({ variant: 'success', title: t('card.defaultSaved') })
+  } catch {
+    projectState.value.card_defaults = before
+    toast({ variant: 'error', title: t('toast.saveFailed') })
+  }
+}
+
 const usedLabels = computed(() => {
   const used = new Set(Object.values(extras.value?.labels ?? {}).flat())
   return labelList.value.filter((l) => used.has(l.id) || (filter.value.labels ?? []).includes(l.id))
@@ -218,6 +338,99 @@ const groupLabel = (group: TaskGroup): string => {
   if (by === 'assignee') return members.value.find((m) => m.sub === group.key)?.name ?? group.key
   if (by === 'priority') return t(`project.priority.${group.key}`)
   return t(`project.dueBucket.${group.key}`)
+}
+
+// ---- M6.3 N1: swimlanes (Figma 140:20912) ----------------------------------------------------------
+const laneBy = computed<LaneBy>(() => prefs.value.lanes?.by ?? 'none')
+const laneField = computed(() => (laneBy.value === 'field' ? laneFields(extras.value?.fields).find((f) => f.id === prefs.value.lanes?.field) : undefined))
+const sortedLabels = computed(() => [...labelList.value].sort((a, b) => a.name.localeCompare(b.name, locale.value)))
+function laneLabel(key: string): string {
+  const by = laneBy.value
+  if (key === NO_LANE) return by === 'assignee' ? t('project.assignee.none') : by === 'priority' ? t('project.priority.none') : by === 'label' ? t('lanes.noLabel') : t('lanes.noValue', { field: laneField.value?.name ?? '' })
+  if (by === 'assignee') return members.value.find((m) => m.sub === key)?.name ?? t('lanes.formerMember')
+  if (by === 'priority') return t(`project.priority.${key}`)
+  if (by === 'label') return labelList.value.find((l) => l.id === key)?.name ?? key
+  return laneField.value?.options.find((o) => o.id === key)?.name ?? key
+}
+const lanes = computed<Lane[]>(() => {
+  if (props.view !== 'board' || laneBy.value === 'none' || (laneBy.value === 'field' && !laneField.value)) return []
+  return buildLanes(visibleTasks.value, board.sections.value, laneBy.value, { extras: extras.value, labels: sortedLabels.value, field: laneField.value, members: members.value, locale: locale.value })
+})
+const boardLanes = computed<BoardLane[] | null>(() =>
+  lanes.value.length === 0 ? null : lanes.value.map((lane) => ({
+    key: lane.key,
+    label: laneLabel(lane.key),
+    person: laneBy.value === 'assignee' && lane.key !== NO_LANE,
+    note: lane.atLimit ? t('lanes.openAtLimit', { count: lane.open }) : t('lanes.open', { count: lane.open }),
+    warn: lane.atLimit,
+    columns: lane.columns,
+  })),
+)
+const laneItems = computed<VtMenuItem[]>(() => [
+  ...(['none', 'assignee', 'priority', 'label'] as const).map((by) => ({ key: by, label: t(`lanes.by.${by}`) })),
+  ...laneFields(extras.value?.fields).map((f) => ({ key: `field:${f.id}`, label: t('lanes.byField', { field: f.name }) })),
+])
+const laneButton = computed(() => (laneBy.value === 'field' ? t('lanes.button', { by: laneField.value?.name ?? '' }) : t('lanes.button', { by: t(`lanes.by.${laneBy.value}`) })))
+function chooseLanes(key: string) {
+  const [by, field] = key.startsWith('field:') ? ['field' as const, key.slice(6)] : [key as LaneBy, undefined]
+  prefs.value = { ...prefs.value, lanes: { by, ...(field ? { field } : {}), collapsed: [] } }
+}
+function toggleLane(key: string) {
+  const current = prefs.value.lanes
+  if (!current) return
+  const collapsed = current.collapsed ?? []
+  // The saved view keeps at most 20 collapsed lanes (the server's limit): the newest win.
+  prefs.value = { ...prefs.value, lanes: { ...current, collapsed: collapsed.includes(key) ? collapsed.filter((k) => k !== key) : [...collapsed, key].slice(-20) } }
+}
+
+/** Writes a lane change (dev note 2: If-Match, optimistic, an Undo toast); false when refused. */
+async function moveToLane(task: BoardTask, to: string, offerUndo = true): Promise<boolean> {
+  const by = laneBy.value
+  const from = laneKeyOf(task, by, extras.value, sortedLabels.value.map((l) => l.id), laneField.value?.id)
+  const write = laneWrite(by, task, from, to, extras.value, laneField.value?.id)
+  if (!write) return true
+  const fields = fieldsApi(props.workspace.slug)
+  const data = extras.value
+  let ok = true
+  if (write.kind === 'task') {
+    const version = task.version
+    await board.update(task.id, write.changes)
+    ok = board.task(task.id)?.version !== version
+  } else if (data) {
+    const before = { labels: [...(data.labels[task.id] ?? [])], values: { ...(data.values[task.id] ?? {}) } }
+    if (write.kind === 'labels') data.labels = { ...data.labels, [task.id]: write.ids }
+    else data.values = { ...data.values, [task.id]: { ...(data.values[task.id] ?? {}), [write.fieldId]: write.value } }
+    try {
+      // Rule 7: the write bumps the task's version — the board keeps the new one for its next write.
+      const version = write.kind === 'labels'
+        ? (await fields.setLabels(task.id, write.ids, task.version)).meta?.version
+        : (await fields.setValue(task.id, write.fieldId, write.value, task.version)).data?.version
+      const now = board.task(task.id)
+      if (now && typeof version === 'number' && version > now.version) board.applyServer({ ...now, version } as unknown as TaskPayload)
+    } catch (error) {
+      ok = false
+      data.labels = { ...data.labels, [task.id]: before.labels }
+      data.values = { ...data.values, [task.id]: before.values }
+      const conflict = error instanceof HttpError && error.status === 409
+      toast({ variant: conflict ? 'info' : 'error', title: conflict ? t('project.toast.conflict') : t('toast.saveFailed') })
+      if (conflict) void board.load(true).then(loadExtras)
+    }
+  }
+  if (ok) {
+    await announce(t('lanes.moved', { title: task.title, lane: laneLabel(to) }))
+    if (offerUndo) toast({ variant: 'undo', duration: 8000, title: t('lanes.moved', { title: task.title, lane: laneLabel(to) }), action: { label: t('actions.undo'), onAction: () => void undoLane(task.id, from) } })
+  }
+  return ok
+}
+async function undoLane(id: string, lane: string) {
+  const task = board.task(id)
+  if (task) await moveToLane(task, lane, false)
+}
+async function onDrop(id: string, sectionId: string, at: { afterId?: string | null; beforeId?: string | null }, lane?: string) {
+  const task = board.task(id)
+  if (!task) return
+  await moveTo(id, sectionId, at)
+  if (lane !== undefined) await moveToLane(board.task(id) ?? task, lane)
 }
 
 const sortItems = computed<VtMenuItem[]>(() => [
@@ -281,11 +494,17 @@ function onPopState(event: PopStateEvent): boolean {
   return true
 }
 let releaseHistory: (() => void) | null = null
+let releaseLinks: (() => void) | null = null
 onMounted(() => {
   readTaskFromUrl()
   releaseHistory = onOwnHistory(onPopState)
+  // M6.2 T9: a task link in a description or comment opens that task here, in the panel.
+  releaseLinks = onOpenTask(() => props.workspace.slug, (id) => showTask(id))
 })
-onBeforeUnmount(() => releaseHistory?.())
+onBeforeUnmount(() => {
+  releaseHistory?.()
+  releaseLinks?.()
+})
 const sidebarProjects = computed(() => (page.props.shell?.projects ?? []).map((p) => ({ id: p.id, name: p.name })))
 
 // ---- selection ------------------------------------------------------------------------------
@@ -309,6 +528,53 @@ function select(id: string, mode: 'toggle' | 'range' | 'only') {
     anchor = id
   }
 }
+// ---- M6.2: the task context menu (Figma 129:12777) and real task links (U3) -------------------
+const panelIntent = ref<{ id: string; intent: PanelIntent } | null>(null)
+const taskHref = (id: string) => `/w/${props.workspace.slug}/p/${props.project.id}${props.view === 'list' ? '' : `/${props.view}`}?task=${id}`
+const taskMenu = useTaskMenu<BoardTask>(
+  () => ({
+    canEdit: editable.value,
+    canComplete: () => editable.value,
+    members: members.value,
+    sections: board.sections.value,
+    projects: sidebarProjects.value.filter((p) => p.id !== props.project.id),
+    today: today.value,
+    timeZone: timeZone.value,
+    selection: selected.value,
+    // M6.3 N1: with swimlanes on the board, "Move to lane" too (the keyboard's way across lanes).
+    lanes: boardLanes.value ? { items: boardLanes.value.map((l) => ({ key: l.key, label: l.label })), of: (task) => laneKeyOf(board.task(task.id) ?? (task as BoardTask), laneBy.value, extras.value, sortedLabels.value.map((l) => l.id), laneField.value?.id) } : undefined,
+    // M6.4 T5: commenters and up log time (a viewer does not).
+    timerTask: timer.current?.elsewhere ? null : (timer.current?.task_id ?? null),
+    can: { open: true, newTab: true, copyLink: true, complete: true, timer: board.role.value !== 'viewer', subtask: true, duplicate: true, template: props.workspace.role !== 'guest', followUp: true, convert: true, section: true, lane: true, project: true, assign: true, due: true, priority: true, remind: true, delete: true },
+  }),
+  {
+    api: () => api,
+    find: (id) => board.task(id),
+    href: (task) => taskHref(task.id),
+    open: (task) => showTask(task.id),
+    update: (task, changes) => void board.update(task.id, changes),
+    bulk: (action, ids, value) => void board.bulk(action, ids, action === 'move' ? { project_id: props.project.id, ...value } : value),
+    remove: (task) => void board.remove(task.id),
+    moveToSection: (task, sectionId) => void moveTo(task.id, sectionId, {}),
+    moveToLane: (task, lane) => void moveToLane(board.task(task.id) ?? task, lane),
+    intent: (task, intent) => {
+      panelIntent.value = { id: task.id, intent }
+      showTask(task.id)
+    },
+    reload: () => void board.load(true),
+    clearSelection: () => (selected.value = []),
+    slug: () => props.workspace.slug,
+  },
+)
+
+// U1 dev note 2: Esc clears the selection (when nothing else — the panel, a menu, a field — takes it).
+function onEscape(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || event.defaultPrevented || selected.value.length === 0 || openTask.value || isTyping(event.target)) return
+  selected.value = []
+}
+onMounted(() => document.addEventListener('keydown', onEscape))
+onBeforeUnmount(() => document.removeEventListener('keydown', onEscape))
+
 async function runBulk(action: string, value?: Record<string, unknown>) {
   const ids = [...selected.value]
   selected.value = []
@@ -422,9 +688,103 @@ function toggleGroup(key: string) {
 function createIn(groupKey: string, title: string) {
   void board.create(board.sections.value.some((s) => s.id === groupKey) ? groupKey : (board.sections.value[0]?.id ?? null), title)
 }
-function newTask() {
-  const first = board.sections.value[0]
-  if (first) void board.create(first.id, t('project.untitled'))
+// B5 (Figma 131:13615): “New task” always creates — at the top of the first visible group (“No
+// section” in a project without sections; today in the calendar) — and opens it in the panel with the
+// title selected. Optimistic: the row shows at once (accent outline for 1.2 s); a failure removes it
+// with an error toast (board.create).
+const freshTask = ref<string | null>(null)
+const focusTitleOf = ref<string | null>(null)
+let freshTimer: ReturnType<typeof setTimeout> | undefined
+async function newTask() {
+  const { section_id, ...extra } = newTaskTarget(pageView.value ? 'list' : (props.view as 'list' | 'board' | 'calendar'), groups.value, prefs.value.group, today.value)
+  const id = await board.create(section_id, t('project.untitledTask'), extra)
+  if (!id) return
+  freshTask.value = id
+  clearTimeout(freshTimer)
+  freshTimer = setTimeout(() => (freshTask.value = null), 1200)
+  focusTitleOf.value = id
+  showTask(id)
+}
+
+// M6.5 T6 (Figma 143:22216 + dev notes): "New task ▾" — the main part makes a blank task (B5), the
+// chevron lists the task templates (the workspace's and mine); one goes in at the top of the same
+// group as a blank one, its row at once, with an Undo. The project header's ▾ menu saves the
+// project as a template (anyone but a guest; the dialog decides who may share it).
+const contextMenu = useContextMenu()
+const taskTemplates = ref<TemplateCard[] | null>(null)
+const canUseTemplates = computed(() => props.workspace.role !== 'guest')
+async function loadTaskTemplates(): Promise<TemplateCard[]> {
+  if (taskTemplates.value === null) taskTemplates.value = (await templatesApi(props.workspace.slug).list('task')).data
+  return taskTemplates.value
+}
+const forgetTaskTemplates = () => (taskTemplates.value = null)
+onMounted(() => window.addEventListener(TEMPLATES_CHANGED, forgetTaskTemplates))
+onBeforeUnmount(() => window.removeEventListener(TEMPLATES_CHANGED, forgetTaskTemplates))
+async function openNewTaskMenu(event: MouseEvent) {
+  const button = event.currentTarget as HTMLElement
+  let list: TemplateCard[] = []
+  try {
+    list = await loadTaskTemplates()
+  } catch {
+    toast({ variant: 'error', title: t('templates.gallery.loadFailed') })
+  }
+  const items: ContextMenuItem[] = [
+    { key: 'blank', label: t('templates.menu.blank'), icon: 'plus', section: t('templates.menu.newTask'), testid: 'new-task-blank' },
+    ...(list.length
+      ? list.map((tpl, i): ContextMenuItem => ({
+          key: `template:${tpl.id}`,
+          label: tpl.name,
+          icon: 'clipboard',
+          meta: tpl.type && tpl.type !== 'task' ? t(`taskMenu.type.${tpl.type}`) : tpl.subtasks > 0 ? t('templates.menu.subtasks', { count: tpl.subtasks }) : undefined,
+          divider: i === 0,
+          section: i === 0 ? t('templates.menu.heading') : undefined,
+          testid: `new-task-template-${tpl.id}`,
+        }))
+      : [{ key: 'none', label: t('templates.menu.empty'), disabled: true, divider: true, section: t('templates.menu.heading') }]),
+  ]
+  const box = button.getBoundingClientRect()
+  contextMenu.openAt(box.right, box.bottom + 4, items, (item) => {
+    if (item.key === 'blank') return void newTask()
+    const tpl = list.find((x) => `template:${x.id}` === item.key)
+    if (tpl) void applyTaskTemplate(tpl)
+  }, button, { align: 'end', label: t('templates.menu.more') })
+}
+async function applyTaskTemplate(tpl: TemplateCard) {
+  const { section_id } = newTaskTarget(pageView.value ? 'list' : (props.view as 'list' | 'board' | 'calendar'), groups.value, prefs.value.group, today.value)
+  const sectionId = section_id ?? null
+  const id = await board.fromTemplate(sectionId, { title: tpl.title ?? tpl.name, type: tpl.type ?? 'task', subtasks: tpl.subtasks }, async () => {
+    const res = await templatesApi(props.workspace.slug).applyToProject(props.project.id, tpl.id, sectionId)
+    undo.offer({ token: res.undo_token, title: t('templates.menu.applied', { name: tpl.name }), onUndone: () => void board.load(true) })
+    return res.data.task_id
+  }, t('templates.menu.failed'))
+  if (!id) return
+  freshTask.value = id
+  clearTimeout(freshTimer)
+  freshTimer = setTimeout(() => (freshTask.value = null), 1200)
+  showTask(id)
+}
+function openProjectMenu(event: MouseEvent) {
+  const button = event.currentTarget as HTMLElement
+  const items: ContextMenuItem[] = [
+    { key: 'favorite', label: starred.value ? t('sidebar.menu.unfavorite') : t('sidebar.menu.favorite'), icon: 'star', testid: 'header-menu-favorite' },
+    ...(canUseTemplates.value ? [{ key: 'template', label: t('templates.projectMenu.saveAsTemplate'), icon: 'layers' as const, testid: 'header-menu-template' }] : []),
+    { key: 'copy', label: t('sidebar.menu.copyLink'), icon: 'link', testid: 'header-menu-copy' },
+    ...(props.projectAdmin ? [{ key: 'forms', label: t('forms.menuItem'), icon: 'list' as const, testid: 'header-menu-forms' }] : []),
+    ...(props.projectAdmin ? [{ key: 'settings', label: t('sidebar.menu.settings'), icon: 'sliders' as const, testid: 'header-menu-settings' }] : []),
+  ]
+  const box = button.getBoundingClientRect()
+  contextMenu.openAt(box.left, box.bottom + 4, items, async (item) => {
+    if (item.key === 'favorite') return void toggleStar()
+    if (item.key === 'template') return openSaveTemplate('project', props.project.id, props.project.name)
+    if (item.key === 'settings') return void router.visit(`/w/${props.workspace.slug}/p/${props.project.id}/settings`)
+    if (item.key === 'forms') return void router.visit(`/w/${props.workspace.slug}/p/${props.project.id}/forms`)
+    try {
+      await navigator.clipboard.writeText(new URL(`/w/${props.workspace.slug}/p/${props.project.id}`, window.location.origin).toString())
+      toast({ variant: 'success', title: t('project.panel.linkCopied') })
+    } catch {
+      toast({ variant: 'error', title: t('project.panel.linkNotCopied') })
+    }
+  }, button, { label: t('templates.projectMenu.label') })
 }
 </script>
 
@@ -437,9 +797,27 @@ function newTask() {
       <VtButton v-if="projectAdmin" variant="primary" size="sm" icon="refresh" @click="unarchive">{{ t('project.archived.restore') }}</VtButton>
     </div>
     <header class="head">
-      <span class="head__icon" aria-hidden="true"><VtIcon name="layout" :size="20" /></span>
+      <span class="head__icon" aria-hidden="true"><span v-if="isEmojiIcon(project.icon)" class="head__emoji">{{ project.icon }}</span><VtIcon v-else name="layout" :size="20" /></span>
       <div class="head__text">
-        <h2 class="head__name">{{ project.name }}</h2>
+        <div class="head__title">
+          <h2 class="head__name">{{ project.name }}</h2>
+          <button
+            type="button"
+            class="head__star"
+            :class="{ 'is-on': starred }"
+            :aria-pressed="starred"
+            :aria-label="starred ? t('sidebar.menu.unfavorite') : t('sidebar.menu.favorite')"
+            :title="starred ? t('sidebar.menu.unfavorite') : t('sidebar.menu.favorite')"
+            data-testid="project-star"
+            @click="toggleStar"
+          >
+            <VtIcon name="star" :size="18" />
+          </button>
+          <button type="button" class="head__star" aria-haspopup="menu" :aria-label="t('templates.projectMenu.label')" :title="t('templates.projectMenu.label')" data-testid="project-header-menu" @click="openProjectMenu">
+            <VtIcon name="chevron-down" :size="18" />
+          </button>
+          <StatusPill v-if="!isPhone && (projectState.status || editable)" :status="projectState.status" @open="statusOpen = true" />
+        </div>
         <p class="head__meta"><template v-if="project.description">{{ project.description }} · </template>{{ t('project.progress', { done: doneCount, total: board.tasks.value.length }) }}</p>
       </div>
       <span v-if="presence.others.value.length" class="head__presence" role="group" :aria-label="t('realtime.alsoHere')">
@@ -447,8 +825,14 @@ function newTask() {
       </span>
       <button type="button" class="head__mute" :aria-pressed="muted" :aria-label="t(muted ? 'inbox.unmute' : 'inbox.mute')" :title="t(muted ? 'inbox.unmute' : 'inbox.mute')" @click="toggleMute"><VtIcon :name="muted ? 'bell' : 'bell'" :size="16" /><span class="sr">{{ t(muted ? 'inbox.unmute' : 'inbox.mute') }}</span><span v-if="muted" class="head__muted">{{ t('inbox.muted') }}</span></button>
       <Link v-if="projectAdmin" :href="`/w/${workspace.slug}/p/${project.id}/settings`" class="head__mute" :aria-label="t('project.settings')" :title="t('project.settings')"><VtIcon name="sliders" :size="16" /></Link>
-      <VtButton v-if="editable" icon="plus" @click="newTask">{{ t('project.newTask') }}</VtButton>
+      <span v-if="editable" class="split">
+        <VtButton icon="plus" data-testid="project-new-task" @click="newTask">{{ t('project.newTask') }}</VtButton>
+        <VtButton v-if="canUseTemplates" class="split__more" icon="chevron-down" aria-haspopup="menu" :aria-label="t('templates.menu.more')" :title="t('templates.menu.more')" data-testid="project-new-task-more" @click="openNewTaskMenu" />
+      </span>
     </header>
+
+    <!-- Phone: the title row has no room — the status pill gets its own line under it. -->
+    <div v-if="isPhone && (projectState.status || editable)" class="head__statusline"><StatusPill :status="projectState.status" @open="statusOpen = true" /></div>
 
     <div class="bar">
       <nav class="tabs" :aria-label="t('project.views.label')">
@@ -456,8 +840,12 @@ function newTask() {
         <Link :href="`/w/${workspace.slug}/p/${project.id}/board`" class="tab" :aria-current="view === 'board' ? 'page' : undefined">{{ t('project.views.board') }}</Link>
         <Link v-if="calendarEnabled !== false" :href="`/w/${workspace.slug}/p/${project.id}/calendar`" class="tab" :aria-current="view === 'calendar' ? 'page' : undefined">{{ t('project.views.calendar') }}</Link>
         <span v-else class="tab is-unavailable" aria-disabled="true" :title="t('calendar.notInPlan')">{{ t('project.views.calendar') }}</span>
+        <Link :href="`/w/${workspace.slug}/p/${project.id}/messages`" class="tab" :aria-current="view === 'messages' ? 'page' : undefined" data-testid="tab-messages">{{ t('project.views.messages') }}</Link>
+        <Link :href="`/w/${workspace.slug}/p/${project.id}/docs`" class="tab" :aria-current="view === 'docs' ? 'page' : undefined" data-testid="tab-docs">{{ t('project.views.docs') }}</Link>
+        <Link :href="`/w/${workspace.slug}/p/${project.id}/workload`" class="tab" :aria-current="view === 'workload' ? 'page' : undefined" data-testid="tab-workload">{{ t('project.views.workload') }}</Link>
+        <Link :href="`/w/${workspace.slug}/p/${project.id}/dashboard`" class="tab" :aria-current="view === 'dashboard' ? 'page' : undefined" data-testid="tab-dashboard">{{ t('project.views.dashboard') }}</Link>
       </nav>
-      <div class="tools">
+      <div v-if="!pageView" class="tools">
         <VtChip :selected="!!filter.mine" @update:selected="(v) => setFilter({ mine: v })">{{ t('project.chips.mine') }}</VtChip>
         <VtChip :selected="!!filter.week" @update:selected="(v) => setFilter({ week: v })">{{ t('project.chips.week') }}</VtChip>
         <VtChip :selected="!!filter.overdue" @update:selected="(v) => setFilter({ overdue: v })">{{ t('project.chips.overdue') }}</VtChip>
@@ -501,13 +889,31 @@ function newTask() {
         <VtMenu :items="sortItems" :label="t('project.sort.title')" align="end" @select="(item) => { const at = item.key.lastIndexOf(':'); prefs = { ...prefs, sort: { field: item.key.slice(0, at) as 'due', dir: item.key.slice(at + 1) as 'asc' } } }">
           <template #trigger="slot"><button type="button" class="tool" v-bind="slot"><VtIcon name="sliders" :size="16" />{{ t('project.sort.title') }}</button></template>
         </VtMenu>
+        <VtMenu v-if="view === 'board'" :items="laneItems" :label="t('lanes.title')" align="end" @select="(item) => chooseLanes(item.key)">
+          <template #trigger="slot"><button type="button" class="tool" :class="{ 'is-on': laneBy !== 'none' }" v-bind="slot" data-testid="swimlanes"><VtIcon name="layers" :size="16" />{{ laneButton }}</button></template>
+        </VtMenu>
+        <CardAppearance
+          v-if="view === 'board'"
+          :card="card"
+          :project-default="projectCard"
+          :fields="extras?.fields ?? []"
+          :can-set-default="manageable"
+          @change="setCard"
+          @reset="resetCard"
+          @set-default="setCardDefault"
+        />
         <VtMenu v-if="view === 'list'" :items="groupItems" :label="t('project.group.title')" align="end" @select="(item) => (prefs = { ...prefs, group: item.key as 'section' })">
           <template #trigger="slot"><button type="button" class="tool" v-bind="slot"><VtIcon name="layers" :size="16" />{{ t('project.group.title') }}</button></template>
         </VtMenu>
       </div>
     </div>
 
-    <ListSkeleton v-if="board.loading.value" />
+    <MessagesView v-if="view === 'messages'" :slug="workspace.slug" :project-id="project.id" :me="me" :people="mentionPeople" :locale="locale" :time-zone="timeZone" />
+    <FormsView v-else-if="view === 'forms'" :slug="workspace.slug" :project-id="project.id" :members="members.map((m) => ({ sub: m.sub, name: m.name }))" />
+    <DocsView v-else-if="view === 'docs'" :slug="workspace.slug" :project-id="project.id" :people="mentionPeople" :locale="locale" :time-zone="timeZone" />
+    <WorkloadGrid v-else-if="view === 'workload'" :slug="workspace.slug" :project-id="project.id" :me="me" :locale="locale" :time-zone="timeZone ?? 'UTC'" />
+    <DashboardView v-else-if="view === 'dashboard'" :slug="workspace.slug" :project-id="project.id" :locale="locale" />
+    <ListSkeleton v-else-if="board.loading.value" />
     <TaskList
       v-else-if="view === 'list'"
       ref="listRef"
@@ -522,6 +928,12 @@ function newTask() {
       :group-label="groupLabel"
       :chips="chips"
       :time-zone="timeZone"
+      :fresh="freshTask"
+      :me="me"
+      :menu="taskMenu"
+      :href-of="taskHref"
+      :can-manage="manageable && (prefs.group ?? 'section') === 'section'"
+      @column="columnAction"
       @toggle-group="toggleGroup"
       @select="select"
       @update="(id, changes) => board.update(id, changes)"
@@ -537,6 +949,8 @@ function newTask() {
       :week-start="weekStart"
       :time-zone="timeZone"
       :can-edit="editable"
+      :menu="taskMenu"
+      :href-of="taskHref"
       @open="showTask"
       @update="(id, changes) => board.update(id, changes)"
       @create="(day, title) => board.create(board.sections.value[0]?.id ?? null, title, { due_on: day })"
@@ -552,9 +966,19 @@ function newTask() {
       :locale="locale"
       :week-start="weekStart"
       :over-limit="board.overLimit"
-      :chips="chips"
+      :chips="boardChips"
       :time-zone="timeZone"
-      @drop="moveTo"
+      :fresh="freshTask"
+      :me="me"
+      :card="card"
+      :lanes="boardLanes"
+      :collapsed-lanes="prefs.lanes?.collapsed ?? []"
+      :menu="taskMenu"
+      :href-of="taskHref"
+      :selected="selected"
+      @select="select"
+      @drop="onDrop"
+      @toggle-lane="toggleLane"
       @scroll-x="onBoardScroll"
       @update="(id, changes) => board.update(id, changes)"
       @create="(sectionId, title) => board.create(sectionId, title)"
@@ -581,15 +1005,22 @@ function newTask() {
       :locale="locale"
       :week-start="weekStart"
       :time-zone="timeZone"
+      :focus-title="focusTitleOf === openTask"
+      :intent="panelIntent?.id === openTask ? panelIntent.intent : null"
+      @intent-done="panelIntent = null"
       @close="closeTask"
       @open="showTask"
       @changed="board.applyServer"
       :on-extras-saved="loadExtras"
       :on-dependencies-saved="board.load"
+      :on-tasks-changed="board.load"
+      :on-open-task="showTask"
       @reload="board.load"
     />
 
     <p class="sr" aria-live="polite">{{ announcement }}</p>
+
+    <StatusDialog v-if="statusOpen" v-model:open="statusOpen" :slug="workspace.slug" :project-id="project.id" :status="projectState.status" :people="mentionPeople" @status="onStatus" />
 
     <BulkBar
       v-if="selected.length > 0"
@@ -657,6 +1088,14 @@ function newTask() {
 .head__muted {
   font-size: var(--vt-type-caption-size);
 }
+.split {
+  display: inline-flex;
+  flex: none;
+  gap: calc(var(--vt-space-1) / 4);
+}
+.split :deep(.split__more) {
+  padding-inline: var(--vt-space-2);
+}
 .head__presence {
   display: inline-flex;
   gap: var(--vt-space-1);
@@ -679,7 +1118,47 @@ function newTask() {
   flex: 1;
   min-width: 0;
 }
+.head__title {
+  display: flex;
+  align-items: center;
+  gap: var(--vt-space-2);
+  min-width: 0;
+}
+.head__star {
+  all: unset;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--vt-space-8);
+  height: var(--vt-space-8);
+  border-radius: var(--vt-radius-md);
+  color: var(--vt-text-tertiary);
+  cursor: pointer;
+}
+.head__star:hover {
+  background: var(--vt-surface-hover);
+  color: var(--vt-text-primary);
+}
+.head__star.is-on {
+  color: var(--vt-status-warning);
+}
+.head__star.is-on :deep(svg) {
+  fill: currentColor;
+}
+.head__star:focus-visible {
+  outline: 2px solid var(--vt-accent);
+  outline-offset: 2px;
+}
+.head__emoji {
+  font: var(--vt-type-heading-h3);
+  line-height: 1;
+}
+.head__statusline {
+  display: flex;
+  margin-top: calc(var(--vt-space-2) * -1);
+}
 .head__name {
+  min-width: 0;
   margin: 0;
   overflow: hidden;
   font: var(--vt-type-heading-h1);
@@ -702,10 +1181,17 @@ function newTask() {
 .tabs {
   display: flex;
   gap: var(--vt-space-4);
+  min-width: 0;
+  max-width: 100%;
   margin-right: auto;
+  /* M6.6: seven tabs — on a phone they scroll sideways instead of widening the page. */
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 .tab {
+  flex: none;
   padding: calc(var(--vt-space-2) + var(--vt-space-1) / 2) calc(var(--vt-space-1) / 2);
+  white-space: nowrap;
   border-bottom: 2px solid transparent;
   color: var(--vt-text-secondary);
   font: var(--vt-type-body-s-medium);
@@ -742,6 +1228,11 @@ function newTask() {
   color: var(--vt-text-secondary);
   font: var(--vt-type-body-s-medium);
   cursor: pointer;
+}
+.tool.is-on {
+  color: var(--vt-text-primary);
+  background: var(--vt-surface-2);
+  box-shadow: inset 0 0 0 1px var(--vt-border-strong);
 }
 .tool:hover {
   background: var(--vt-surface-hover);

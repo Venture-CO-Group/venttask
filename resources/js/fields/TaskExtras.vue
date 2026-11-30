@@ -20,6 +20,11 @@ const props = defineProps<{
    * closed, and an unmounted component's events go nowhere while the list still has to catch up.
    */
   onSaved?: () => void
+  /**
+   * Rule 7 (M6.3): runs a write with the task's current version and adopts the new one (the
+   * panel's useTaskDetail.versioned). A 409 is handled there; here the change jumps back.
+   */
+  versioned: <T>(write: (version: number) => Promise<{ result: T; version: number }>) => Promise<T>
 }>()
 const emit = defineEmits<{ changed: [] }>()
 const { t } = useI18n()
@@ -59,11 +64,16 @@ async function toggleLabel(id: string, on: boolean) {
   const before = extras.value.labels
   extras.value.labels = on ? [...before, id] : before.filter((x) => x !== id)
   try {
-    await api.value.setLabels(props.taskId, extras.value.labels)
+    const ids = extras.value.labels
+    await props.versioned(async (version) => {
+      const answer = await api.value.setLabels(props.taskId, ids, version)
+      return { result: answer, version: answer.meta?.version ?? version }
+    })
     saved()
-  } catch {
-    extras.value.labels = before
-    toast({ variant: 'error', title: t('toast.saveFailed') })
+  } catch (error) {
+    if (extras.value) extras.value.labels = before
+    // 409: the panel took the task as it is now and said so.
+    if (!(error instanceof HttpError && error.status === 409)) toast({ variant: 'error', title: t('toast.saveFailed') })
   }
 }
 async function setValue(field: CustomField, value: FieldValue) {
@@ -71,10 +81,14 @@ async function setValue(field: CustomField, value: FieldValue) {
   const before = extras.value.values[field.id]
   extras.value.values = { ...extras.value.values, [field.id]: value }
   try {
-    await api.value.setValue(props.taskId, field.id, value)
+    await props.versioned(async (version) => {
+      const answer = await api.value.setValue(props.taskId, field.id, value, version)
+      return { result: answer, version: answer.data?.version ?? version }
+    })
     saved()
   } catch (error) {
-    extras.value.values = { ...extras.value.values, [field.id]: before ?? null }
+    if (extras.value) extras.value.values = { ...extras.value.values, [field.id]: before ?? null }
+    if (error instanceof HttpError && error.status === 409) return
     toast({ variant: 'error', title: error instanceof HttpError && error.code === 'custom_fields_not_in_plan' ? t('fields.notInPlan') : t('fields.valueRefused', { field: field.name }) })
   }
 }
@@ -88,7 +102,7 @@ const shown = (field: CustomField) => displayValue(field, extras.value?.values[f
 </script>
 
 <template>
-  <dt><VtIcon name="tag" :size="14" />{{ t('project.panel.labels') }}</dt>
+  <dt><VtIcon name="tag" :size="14" /><span class="fields__label">{{ t('project.panel.labels') }}</span></dt>
   <dd class="tx__labels" :aria-busy="extras === null && !failed ? 'true' : undefined">
     <span v-for="label in mine" :key="label.id" class="tx__tag" :style="{ '--tag': hueVar(label.color) }">{{ label.name }}</span>
     <VtPopover v-if="canEdit && extras" v-model:open="labelsOpen" :label="t('fields.pickLabels')">
@@ -105,7 +119,7 @@ const shown = (field: CustomField) => displayValue(field, extras.value?.values[f
   </dd>
 
   <template v-for="field in extras?.fields ?? []" :key="field.id">
-    <dt><VtIcon name="sliders" :size="14" />{{ field.name }}</dt>
+    <dt><VtIcon name="sliders" :size="14" /><span class="fields__label">{{ field.name }}</span></dt>
     <dd>
       <span v-if="!writable" class="tx__value" :class="{ 'is-empty': shown(field) === '' }">{{ shown(field) || t('fields.empty') }}</span>
       <VtInput v-else-if="field.type === 'text'" :model-value="String(extras?.values[field.id] ?? '')" size="sm" :aria-label="field.name" @change="(e: Event) => setValue(field, (e.target as HTMLInputElement).value.trim() || null)" />
@@ -137,8 +151,9 @@ const shown = (field: CustomField) => displayValue(field, extras.value?.values[f
 .tx__tag {
   padding: 0 var(--vt-space-2);
   border-radius: var(--vt-radius-full);
-  background: color-mix(in srgb, var(--tag) 16%, transparent);
-  color: var(--tag);
+  /* H43: app/* hues are for AppIcon / GlowLine only — text takes a text token (AA in both themes); the hue tints the chip. */
+  background: color-mix(in srgb, var(--tag) 22%, transparent);
+  color: var(--vt-text-primary);
   font: var(--vt-type-caption);
 }
 .tx__value {

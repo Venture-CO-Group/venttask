@@ -26,9 +26,9 @@ egy mondattal átírható, a szerkezetet nem borítja:
 |---|---|---|
 | F1 | Név | **ventTask** (két t-vel, a `vent*` családminta szerint); kódnév / slug: `venttask` |
 | F2 | Asana import | **fájl (CSV + JSON) és API-migrátor is** — a fájl-export nem tartalmaz kommentet és csatolmányt, a fiókok kiváltásához viszont ezek kellenek |
-| F3 | Nézetek v1 | **Saját napom, Lista, Board, Naptár**. Timeline (Gantt) és Táblázat: v1.1 |
-| F4 | v1 extrák | **egyedi mezők, ismétlődő taskok, vendég-hozzáférés**. Automatizációk: v1.1 |
-| F5 | AI | v1-ben **nincs** AI (a ventSec ADR-0009 mintája); v1.1-ben a közös Claude-rétegen |
+| F3 | Nézetek v1 | **Saját napom, Lista, Board, Naptár**. Timeline (Gantt) és Táblázat: M7 (backlog); az M6 swimlane-t, Workloadot és Dashboardot ad (23.3) |
+| F4 | v1 extrák | **egyedi mezők, ismétlődő taskok, vendég-hozzáférés**. Automatizációk: M7 (backlog) |
+| F5 | AI | v1-ben **nincs** AI (a ventSec ADR-0009 mintája); **Tamás döntése (2026-11-29): az M6.9 Claude-asszisztens a közös Venture AI-rétegen, csak tervet ad, ember hagyja jóvá (23.9, ADR-0016)** |
 | F6 | Fájltárolás | **Wasabi EU S3** egy `FileStorage` interfész mögött; ventVault-driver később (időben korlátos kivétel, ADR-0006) |
 | F7 | Nyelvek | **Tamás döntése (2026-11-25): HU, EN, DE, RU, ES — mind az öt a v1-ben**, nem fokozatosan (13.6) |
 | F8 | Több workspace | **Tamás döntése (2026-11-25): első osztályú.** Egy fiók több workspace tagja lehet, eltérő szereppel; váltó, workspace-eken átívelő Saját napom és Inbox (5.5) |
@@ -638,7 +638,8 @@ privát, szerveroldali jogosultság-ellenőrzéssel.
 | Export | `export_runs` |
 | Billing | `subscriptions_mirror`, `entitlements`, `usage_counters` |
 | Search | (Meilisearch indexek: `tasks`, `projects`, `comments`) |
-| Api | `api_tokens` (v1.1), `webhook_endpoints`, `webhook_deliveries` |
+| Api | `api_tokens` (M7), `webhook_endpoints`, `webhook_deliveries` |
+| **M6 (tervezett, nem épült)** | Accounts: `user_out_of_office`, `oauth_connections`, `push_subscriptions`, `calendar_feeds`, `inbound_addresses` (platform-szintű, `sub`-ra kulcsolva). Projects: `project_folders`, `sidebar_preferences`, `project_status_updates`. Tasks: `task_reminders`, `time_entries`, `recent_items`, `member_capacity`. Collaboration: `project_posts`, `project_docs`, `project_doc_versions`, `file_pins`. Projects / Collaboration: `forms`, `form_submissions`. Files: `drive_links`. Tenancy: `workspace_integrations`. Platform: `ai_requests`. Oszlopok: `tasks.type`, `approval_status`, `follow_up_of`, `cover_file_id`, `estimate_minutes`; `projects.folder_id`, `status`, `card_defaults`; `user_profiles` profilmezők + `profile_version`. A pontos séma a `PHASE.md` Fázis-PLAN-jében; a `favorites` és a `project_templates` itt már szerepelt, M6.1 / M6.5 építi |
 
 ### 15.2 Kulcsdöntések
 
@@ -848,7 +849,7 @@ sorkésés-riasztás, dead-man switch a napi összefoglalóra és az ismétlőd�
 | D3 | A vendég számítson-e ülésnek a keret fölött | igen, fél áron — vagy keret fölött tiltás; a ventPay-jel együtt döntendő |
 | D4 | A ventOS és a ventSupport „Projects" áttérése a ventTask API-ra | igen, a v1.1-ben; addig nem építünk bennük új taskfunkciót |
 | D5 | Szerződő / adatfeldolgozó entitás | a ventPay-jel azonos |
-| D6 | Nyilvános, csak olvasható board-megosztás linkkel | v1.1 |
+| D6 | Nyilvános, csak olvasható board-megosztás linkkel | M7 (backlog) |
 
 ### 20.2 Ellenőrizendő tények (M0.1)
 
@@ -865,6 +866,11 @@ sorkésés-riasztás, dead-man switch a napi összefoglalóra és az ismétlőd�
 ---
 
 ## 21. Nem-célok (v1)
+
+> **M6 (2026-11-29, 23. fejezet) behúzza** az alábbiak közül: űrlapok, dashboardok, időnyilvántartás,
+> munkaterhelés-nézet, dokumentumok / wiki, AI-funkciók (csak az M6.9 asszisztens), e-mailből task. A többi
+> (Timeline, Táblázat, automatizáció, valós idejű szövegszerkesztés, nyilvános API / webhook, Trello- és
+> monday-import) M7 backlog; a v2 Vászon csak gyűjtés.
 
 Timeline/Gantt, Táblázat nézet, automatizációs szabályok, űrlapok, dashboardok és riportok,
 időnyilvántartás, munkaterhelés-nézet, portfóliók és célok, dokumentumok/wiki, chat, valós idejű
@@ -889,6 +895,240 @@ felhasználók tevékenységének rejtett megfigyelése (képernyőidő, „akti
 | Megbízhatóság | 0 bérlők közti adatszivárgás; 0 elveszett módosítás az ütközés-teszteken |
 | Sebesség | a 19. fejezet budgetjei teljesülnek |
 | Konverzió | próbaidő → fizető ≥ 10% a külső csapatoknál |
+
+---
+
+## 23. v1.1 (M6) — élesüzemi javítások és munkaeszközök
+
+> **A tulajdonos döntése (2026-11-29).** A fázis scope-ját a `docs/prompts/M6-v1.1.md` rögzíti; a régi
+> M6-backlog **M7** néven marad, kivéve a webes pusht (M6.7) és a Claude AI-asszisztenst (M6.9).
+> Ez a fejezet **felülírja** az F3 / F4 / F5 feltevést és a 21. fejezet nem-céljainak azt a részét,
+> amit az M6 behúz (jelölve lent). **Állapot: egyik csomag sem épült meg még** (a táblák és végpontok
+> a 15., 17. fejezetben a megvalósításig „M6, nem épült” jelzést kapnak).
+> A tíz nem felülírható szabály ebben a fázisban is érvényes; egyetlen kivétel a scope-bővítés.
+> A Figma frame-ek „Dev notes” blokkjai kötelező elfogadási kritériumok (UI/UX terv 11. fejezet).
+
+### 23.0 M6.0 — Hibajavítások (B1–B13)
+
+A tulajdonos 2026-11-29-i élesbeli hibái. Mindegyikhez előbb piros teszt (Vitest vagy Playwright).
+
+| # | Elvárt viselkedés (a hiba oka a fejlesztési terv 12.0-ban) |
+|---|---|
+| B1 | Favicon (`favicon.ico` 16/32/48, `favicon.svg`, `icon-32.png`) minden nyilvános és app-oldalon, 200-as válasszal |
+| B2 | A teleportált felületek (`VtMenu`, `VtPopover`) betűtípusa, színe, háttere a body-tokené |
+| B3 | Az @említés-lista ugyanazt a menüstílust és pozicionálást kapja, mint a `VtMenu` |
+| B4 | Link a kommentben: inline popover a kijelölés fölött; csak `http(s)` és `mailto`; ⌘K a szerkesztőben. Natív `prompt` / `alert` / `confirm` a teljes kódbázisban tilos |
+| B5 | „New task” a projektben az aktuális nézet első csoportjába (szekció nélkül: „No section”) vesz fel, a panel megnyílik, a cím fókuszban és kijelölve; Lista, Board, Naptár |
+| B6 | A task-panel mezői közös kétoszlopos rácsban (fix ikon + címke oszlop, egyforma értékoszlop-kezdet); a hosszú DE / RU címke tör, nem tolja el az értéket |
+| B7 | A workspace-menü (Members, Import, Settings) valódi link `aria-current`-tel; az Import „nem elérhető” állapota marad |
+| B8 | A workspace-váltó lenyílója teleportál, `--vt-z-overlay`; minden eleme kattintható |
+| B9 | Jobb klikk: közös `ContextMenu` felület (a `VtMenu` stílusa, almenük), Shift+F10 / menü billentyű; szövegmezőben és szerkesztőben a natív menü marad. A tartalom: 23.2 |
+| B10 | Melléklet: egy env-család (`FILES_S3_*`), a régi `WASABI_*` elavult alias figyelmeztető loggal; kikapcsolt / hiányos konfigurációnál érthető állapot öt nyelven, feltöltési hibánál hibatoast; `php artisan venttask:files:check` (bucket, presign, CORS-preflight az `APP_URL` originről, CSP `connect-src`). A driver-váltás élesben emberi lépés |
+| B11 | A logó és a név együtt link a Saját napomra (`/w/{slug}`) |
+| B12 | Kézi oldalsáv-összecsukás (gomb + `[`), a 64 px-es rail-mód 24 px ikonokkal és tooltippel; felhasználónként és eszközönként megmarad; a workspace-váltó és a projektlista rail-módban is használható |
+| B13 | Avatar-gomb a topbar keresőmezője mellett (a menü: 23.1) |
+
+### 23.1 M6.1 — Shell, fiók és személyes beállítások
+
+**Avatar-menü:** név + e-mail + „Out of office” jelzés; Set out of office; Profil és beállítások
+(modál); Nyelv (öt nyelv, váltás újratöltés nélkül); Téma (sötét / világos / rendszer);
+Billentyűparancsok (`?`); „Fiók a ventSSO-ban” (külső link); Kijelentkezés. A bal alsó felhasználói sáv
+ugyanezt nyitja.
+
+**Beállítás-modál** (bal oldali fülek; mobilon teljes képernyős lap): Profil · Megjelenés ·
+Értesítések · Out of office · Billentyűparancsok · Integrációk · Adataim. A „My account” és a régi URL-ek
+a modálra irányítanak.
+
+| Fül | Tartalom |
+|---|---|
+| Profil | fotó, teljes név, megjelenített név, beosztás, részleg, rövid bemutatkozás |
+| Megjelenés | nyelv, időzóna, dátumformátum, a hét első napja, téma, sűrűség (kényelmes / tömör), toast-időtartam (a visszavonható toast legalább 8 s), mozgás csökkentése |
+| Értesítések | a meglévő beállítás + böngésző-értesítés, „ne zavarj” idősáv, összefoglaló gyakorisága (23.7) |
+| Out of office | kezdet, vége, üzenet, opcionális helyettes |
+| Integrációk | saját naptár-feed, saját e-mail-cím a taskhoz, saját Google-fiók (23.8) |
+| Adataim | a meglévő „My data” |
+
+**Out of office:** az avatar jelzést kap; felelős-választáskor és @említéskor figyelmeztetés („X
+szabadságon van …-ig, helyettes: Y”); a hozzá érkező értesítések az Inboxba mennek, a napi összefoglaló
+kihagyja.
+
+**Profil: forrás a ventSSO (1 képesség — 1 gazda).**
+- ventSSO-ba író mezők: név, megjelenített név, fotó, nyelv, időzóna, beosztás, részleg. A ventTask a
+  `user_profiles` tükröt tárolja, nem igazságot.
+- Új kontraktus-metódus: `IdentityDirectory::updateProfile(string $sub, array $fields, string $idempotencyKey)`
+  (Fake + Null a teszthez; az élő driver a ventSSO Admin / Account API-ját hívja).
+- Optimista felület: siker után frissül a tükör; hibánál visszaugrik, hibatoast; If-Match a profil
+  verzióján. Más felhasználó profilja nem írható.
+- Fotó: ha a ventSSO fogad képfeltöltést, oda megy; ha nem, a mező a ventSSO-oldalra linkel
+  (HUMAN-QUEUE).
+- E-mail, jelszó, 2FA, munkamenetek, fióktörlés: soha nem a ventTaskban; link a ventSSO fiókoldalára.
+- **Ha a ventSSO egy mezőt nem tud írni:** a mező csak olvasható + link; a hiány HUMAN-QUEUE-tétel és
+  `ventsso` repó-issue tervezet; a csomag megáll és kérdez.
+- Csak ventTask-beli (helyi, felhasználónkénti): téma, sűrűség, dátumformátum, a hét első napja,
+  toast-idő, out of office, rövidítések, oldalsáv-állapot.
+
+**Világos téma:** a tokenek a `venture-design` repóban kapnak `data-theme="light"` értékkészletet (PR
+ott; WCAG AA mindkét témán); a ventTask téma-váltót kap, a `theme-color` meta követi. **Csak javaslat**,
+amíg a tulajdonos nem hagyja jóvá: a család többi appjára is hat (állj meg).
+
+**Oldalsáv és navigáció:**
+
+| Kód | Szabály |
+|---|---|
+| N3 | kedvenc projektek (csillag, külön „Kedvencek” blokk), húzással rendezhető projektlista, felhasználónként |
+| N4 | mappák a projektek fölött; workspace-szintűek, owner / admin kezeli; egy projekt egy mappában; összecsukható, felhasználónként megmarad; a privát projekt a mappában is csak a jogosultnak látszik |
+| U6 | projekt-ikon vagy -emoji a színpötty helyett / mellett (beállítások, létrehozás) |
+| U2 | „Legutóbb megnyitott” (task és projekt, 10 db, felhasználónként, workspace-en belül) a ⌘K üres állapotában és a Saját napom oldalsávjában; törölt vagy elérhetetlen elem nem jelenik meg (404-szabály) |
+| U1 | billentyűparancs-lap `?`-re, öt nyelven; a rövidítések egy helyen (`useHotkeys`), a lap ebből generálódik |
+
+### 23.2 M6.2 — Task-szint
+
+- **Típusok (T2, T3):** `type` = `task` | `milestone` | `approval`; approval-nál `approval_status` =
+  `pending` | `approved` | `changes_requested` | `rejected`. Milestone: rombusz ikon (lista, board,
+  naptár), kipipálható, a Dashboardon / Workloadon külön. Approval: a felelősnél „Jóváhagyás / Változtatás
+  kell / Elutasítás” gombsor; a döntés aktivitás-sor és Inbox-értesítés a kérőnek; elutasítás és
+  változtatás után a task nyitott marad. „Convert to”: task ↔ milestone ↔ approval ↔ subtask
+  (szülő-jelölttel); visszavonható. Az importer az Asana milestone- és approval-típusát megfelelteti
+  (idempotens újrafuttatás frissít).
+- **Dátumok (T4):** `start_on` (DATE, opcionális) a `due_on` mellé, `start_on ≤ due_on`. A naptárban sáv.
+  A gyors felvétel az öt nyelvű tartományt értelmezi („márc 3–7”, „Mar 3-7”, „3.–7. März”).
+- **Duplikálás (T1):** opciók: altaskok, leírás, felelős, dátumok, címkék, mezők, mellékletek-
+  hivatkozás, követők; a létrehozó a szerző; a melléklet nem másolódik bájtra. **Follow-up:** új task
+  ugyanabban a projektben, „Follow-up of: …” hivatkozással; felelőst és dátumot a felhasználó választ.
+- **Emlékeztető (T8):** felhasználónként, UTC-ben tárolva, a felhasználó időzónájában megjelenítve,
+  állapot: pending / kész / elvetett; ütemezett job → Inbox + böngésző-értesítés (23.7) + opcionálisan
+  ventMail; a határidő előtti automatikus emlékeztető beállítás, nem kötelező.
+- **Borítókép (T7):** kép-mellékletből a boardon; csak `clean` állapotú képből és csak a bélyegkép-
+  variánsból (9. szabály); a „Kártya megjelenése” (23.3) kapcsolja.
+- **Task-hivatkozás (T9):** a Tiptap allowlist új `taskRef` node-ot kap (id + workspace); `#` vagy `[[`
+  után workspace-en belüli taskkereső (Meilisearch); élő chip címmel, állapottal, típus-ikonnal. Ha a
+  néző nem láthatja: „Korlátozott task”, cím és létezés-szivárgás nélkül (1., 2. szabály). A szerveroldali
+  allowlist (`RichText`) és a sanitizer is bővül.
+- **Kontextusmenü (B9 vége):** *task-sor / kártya* (lista, board, naptár, Saját napom, találat):
+  Megnyitás, Megnyitás új lapon, Link másolása; Kész / Nem kész, Altask hozzáadása; Duplikálás, Follow-up;
+  Konvertálás →; Áthelyezés szekcióba →, Hozzáadás projekthez →; Felelős →, Határidő →, Prioritás →;
+  Emlékeztető →; Törlés (UndoToken). *Szekció:* a „…” menü tartalma. *Projekt az oldalsávon:* Kedvenc,
+  Átnevezés, Ikon / szín, Mappába helyezés, Beállítások, Archiválás, Link másolása. Több kijelölt tasknál
+  a menü tömeges műveletként fut. Telefonon nincs jobb klikk: „…” menü és hosszú nyomás (ha nem húzás).
+- **Navigáció (U3, U1):** minden task- és projektsor valódi `<a href>`; ⌘ / Ctrl + klikk és középső
+  klikk új lapon, a sima klikk a panel. Shift + klikk tartományt, ⌘ / Ctrl + klikk egyenként jelöl; a
+  tömeges sáv megjelenik.
+
+### 23.3 M6.3 — Nézetek és projekt-szint
+
+| Kód | Szabály |
+|---|---|
+| N1 | Board-swimlane: csoportosítás felelős, prioritás, egyszeres választású egyedi mező vagy címke szerint; a húzás sávok között az adott mezőt állítja (If-Match); összecsukható sávok; nézet-preferencia felhasználónként |
+| N2 | Kártya megjelenése: felelős, határidő, prioritás, címkék, altask-számláló, melléklet-szám, borító, egyedi mezők (max. 4); projektenként admin-alapértelmezés, a felhasználó felülírhatja |
+| N6 | Projekt-státusz: On track / At risk / Off track / On hold / Complete; státuszjelentés Tiptap-szöveggel (opcionális sablon: „Mi készült el / Mi következik / Kockázatok”); előzmények, értesítés a követőknek; státusz-pötty az oldalsávon és a projektlistán; heti emlékeztető a projekt-adminnak (kikapcsolható) |
+| N8 | Workload: workspace- és projektszinten emberek × hetek rács; terhelés becsült idő (23.4) vagy taskszám szerint, átkapcsolható; kapacitás felhasználónként (óra / hét), az OOO levonva; túlterhelés-kiemelés, húzással átütemezés és átadás; csak a látható taskokból számol (2. szabály) |
+| N9 | Dashboard fül projektenként és workspace-szinten (projekt-szűrővel): nyitott / kész / lejárt, állapot szerint, felelős szerint, elkészült az idő függvényében (burn-up), lejárt felelősönként, becsült vs. rögzített idő, milestone-ok; a grafikonok design-tokenekből színeződnek, mindkét témán AA; saját chunk, a csomagméret-őr alatt |
+
+### 23.4 M6.4 — Idő
+
+- **T5:** `estimate_minutes` a taskon; időbejegyzés (felhasználó, task, kezdet, vég, perc, megjegyzés).
+  Stopper: felhasználónként egyszerre egy fut, a topbaron látszik, oldalváltáskor is megy; kézi
+  rögzítés; összesítés a taskon és az altaskokon; CSV-export formula-védelemmel (mint az M5.6 S7); a
+  saját bejegyzést a szerző szerkeszti és törli (UndoToken), a projekt-admin olvassa; az importer az
+  Asana idő-mezőit (ha vannak) megfelelteti. Ez **felülírja** a 21. fejezet „időnyilvántartás” nem-célját
+  (a rejtett megfigyelés — képernyőidő, aktivitás-pontszám — továbbra is **soha**).
+- **U7 Fókuszmód:** csak a mai taskjaim, egy oszlopban, minden más elrejtve; Pomodoro (25/5, állítható),
+  ami a futó stopperhez köti az időt; `prefers-reduced-motion` mellett mozgás nélkül; billentyű: `F`.
+
+### 23.5 M6.5 — Sablonok (T6)
+
+- **Projekt mentése sablonként.** Bekerül: szekciók, taskok (relatív dátumokkal a projekt kezdetéhez),
+  altaskok, mezők, címkék, típusok, kártya-beállítás, opcionálisan a leírások. Nem kerül be: felelős,
+  komment, melléklet, idő.
+- **Task-sablon:** egy task az altaskjaival, a projekt „New task ▾” menüjéből.
+- **Láthatóság:** workspace-szintű (owner / admin kezeli) és saját sablonok.
+- **Alkalmazás:** egyetlen tranzakciós Action, idempotencia-kulccsal, visszavonható; az onboarding
+  sablonja is ezen az úton jön. Workspace-ek között nem visz át adatot (a másolás M7).
+
+### 23.6 M6.6 — Együttműködés
+
+| Kód | Szabály |
+|---|---|
+| E1 | Projekt-üzenetek fül: bejegyzések Tiptap-pal, kommentekkel, reakciókkal, @említéssel, task-hivatkozással; értesítés a tagoknak / követőknek; kitűzés; szerkesztés és törlés a szerzőnek (UndoToken) |
+| E2 | Projekt-doksik (wiki): oldalfa projektenként, két szint mély; Tiptap, task-beágyazással (élő chip vagy kártya); utolsó szerkesztő és időpont; verzióelőzmények (utolsó 50) visszaállítással; mentés If-Match-csel, ütközésnél 409 + összevetés-nézet (a valós idejű CRDT M7); a keresésben is megjelenik; a privát projekttel együtt privát |
+| E3 | Űrlap → task: projektenként több nyilvános űrlap; mezők: cím, leírás, e-mail, egyedi mezők megfeleltetése, opcionális fájl (Files út, presigned, scan); a beküldés a választott szekcióba task, a beküldő e-mailje a taskon; nem kitalálható token, kikapcsolható, újragenerálható; rate limit + honeypot, harmadik féltől jövő captcha **nincs**; ventCookie az oldalon; öt nyelven, a böngésző nyelve szerint; a beküldőnek nincs hozzáférése a workspace-hez |
+| E4 | Proofing: `clean` kép-mellékleten gombostű egy pontra → komment-szál; a pin opcionálisan altaskká alakítható; a pinek az aktivitásban és az Inboxban is megjelennek; PDF első oldal csak, ha a meglévő előnézet-lánc már adja |
+
+Ez **felülírja** a 21. fejezet „űrlapok” és „dokumentumok / wiki” nem-célját. Nyers HTML sehol nem tárolódik
+(Tiptap JSON allowlist).
+
+### 23.7 M6.7 — Értesítések
+
+- **E5 Web Push:** VAPID-kulcsok env-ben; feliratkozás eszközönként, a meglévő service worker
+  kiegészítésével (adatos választ továbbra se cache-eljen); a push szövege **nem tartalmaz task-
+  tartalmat**, csak „Új említés a(z) X projektben” típusú, nyelvesített sort és linket; „ne zavarj” idősáv
+  és munkanapok; kijelentkezéskor leiratkozás. A mobil natív push M7.
+- **I4 ventMail összefoglaló:** a `SendDigests` / `venttask_digest` bővül: napi vagy heti, a felhasználó
+  választ; tartalom: ma esedékes, lejárt, nekem kiosztott, említések, a követett projektek
+  státuszjelentései; OOO alatt kimarad; a sablon-változás HUMAN-QUEUE (H4 mintára). Slack nincs.
+
+### 23.8 M6.8 — Integrációk
+
+- **I1 Naptár-feed (ICS):** személyes, titkos tokenes URL (újragenerálható, visszavonható); csak a nekem
+  kiosztott, általam látható taskok; opcionálisan kiválasztott projektek; alapból csak cím, dátum,
+  projektnév és link, a leírás kikapcsolt opció; a token hash-elve tárolva.
+- **I2 E-mailből task:** személyes címzés (`<token>@in.task.ventureco.app` vagy a ventMail inbound
+  route-ja szerint); tárgy → cím, törzs → leírás (plain text → Tiptap), mellékletek → Files (scan);
+  cc-ben szereplő tag → követő; csak a fiókhoz tartozó, ventSSO-ban ellenőrzött feladócímről. A ventMail
+  inbound még nem él: `InboundMail` kontraktus + Null driver + aláírás-ellenőrzött webhook-végpont;
+  HUMAN-QUEUE. Ez **felülírja** a 21. fejezet „e-mailből task” nem-célját.
+- **G1 Google Drive** (workspace-szinten owner / admin kapcsolja): opcionális szűkítés engedélyezett
+  Google Workspace domain(ek)re; kikapcsoláskor a hivatkozások sima linkként maradnak. Felhasználó-
+  szinten a Google Picker a tag saját fiókjával nyílik, **csak `drive.file`** scope-pal; a jogosultság a
+  Google-é. Csatolás: fájl vagy mappa **hivatkozásként** (drive id, típus, név, mimeType, ikon,
+  webViewLink, ki csatolta); tartalmat nem másolunk és nem proxyzunk. A refresh token envelope-
+  titkosítva (`VENTTASK_TOKEN_KEK`, az Asana-token mintájára), felhasználónként visszavonható, fióktörlésnél
+  és ventSSO-tagság-megszűnésnél törlődik. `CloudDriveLinker` kontraktus (Null + Google driver,
+  `GOOGLE_DRIVE_LIVE` flag). Ha `drive` / `drive.readonly` scope kellene: a csomag megáll.
+
+### 23.9 M6.9 — Claude AI-asszisztens
+
+Döntés: ADR-0016. Összefoglaló:
+- Belépés: ⌘J, a topbar ✨ gombja, a ⌘K „Ask ventTask…” sora. Workspace-szinten owner / admin kapcsolja
+  (alapból ki), havi kérés-kerettel.
+- A `ClaudeAssistant` kontraktus + Null driver, `CLAUDE_LIVE` flag; szerveroldali hívás a közös Venture
+  AI-rétegen át. A modell **csak strukturált tervet** ad tool use-zal: `create_project`,
+  `create_section`, `create_task`, `update_task`, `move_task`, `assign`, `set_dates`, `add_subtasks`,
+  `apply_template`; a szerver minden argumentumot sémára validál; szabad szöveges írás nincs.
+- Kontextus: a felhasználó által látható projektek, szekciók és tagok neve és azonosítója; a mai dátum,
+  időzóna, nyelv; konkrét task tartalma, ha a prompt hivatkozik rá és a felhasználó látja. **Soha**: más
+  workspace adata, nem látható privát task, titok, e-mail-cím.
+- Előnézet → alkalmazás: a terv checklist (létrehozás) vagy előtte → utána tábla (módosítás); semmi nem
+  mentődik az „Alkalmaz”-ig; az alkalmazás egyetlen tranzakció a meglévő Actionökön át (policy, RLS,
+  If-Match, audit); egy UndoToken a teljes tervre (60 s); taskonként egy aktivitás-sor „ventTask AI, X
+  nevében”.
+- Hibakezelés: ismeretlen ember / projekt: a sor jelöli, nem talál ki; legfeljebb 50 változás
+  tervenként; bármely hibánál az egész terv visszagördül, hibatoasttal.
+- Nyelv: a prompt az öt nyelv bármelyikén jöhet, a létrehozott szöveg a prompt nyelvén születik.
+- Biztonság: prompt-injection védelem (a workspace tartalma adat, nem utasítás), rate limit
+  felhasználónként és workspace-enként, log tartalom nélkül (azonosítók, tokenszám, tool-nevek). Az
+  ÁSZF / DPA AI-kiegészítése HUMAN-QUEUE. Ez **felülírja** az F5 feltevést és a 21. fejezet „AI-funkciók”
+  nem-célját — kizárólag ebben az asszisztensben, máshol AI-hívás nincs.
+
+### 23.10 Közös szabályok (minden csomagra)
+
+- Pozitív és negatív út, több workspace; a 404-szabály minden új route-on (bejáró-teszt bővítése);
+  vendég, privát projekt, privát task.
+- `RoleMatrixTest` bővül: mappa, sablon, űrlap, státusz, integrációk, approval-döntés, időbejegyzés.
+- Öt nyelv: kulcsok, ICU-többesszám (RU), DE / RU képek csonkolás nélkül; időzóna-váltás
+  (Europe/Budapest, UTC, America/Mexico_City) a dátum-, emlékeztető-, ICS- és digest-teszteken.
+- Task-módosítás If-Match-csel (409 az aktuális állapottal); destruktív művelet UndoToken; optimista
+  felület hibatoasttal.
+- Új bérlői tábla `workspace_id` + RLS (`Schema::workspaceTable()`); `TenantIsolationTest` valódi
+  PostgreSQL-en. Nyilvános végpontok (űrlap, ICS, e-mail-webhook): rate limit, tokenszivárgás-,
+  enumeráció-teszt.
+- a11y: a WCAG-audit minden új képernyőn, mindkét témán; a p95-budgetek (19. fejezet) nem romlanak, új
+  oldal saját chunk.
+- **Tilos:** natív `prompt` / `alert` / `confirm` és böngésző-kontextusmenü az app-felületen (szövegmező
+  kivétel); profiladat igazságként a ventTaskban; jelszó / e-mail / 2FA kezelése; `@venture/*` szerkesztése;
+  `*_LIVE` flag átbillentése; Google `drive` / `drive.readonly`; Drive-tartalom letöltése vagy proxyzása;
+  nyers HTML doksikban, üzenetekben, űrlapokban; AI-hívás az M6.9-en kívül; a modell eredményének mentése
+  előnézet és jóváhagyás nélkül; a v2 Vászon bármely részének megkezdése.
 
 ---
 

@@ -19,6 +19,8 @@ final class IntegrationStatusQuery
         'ventpay' => ['module' => 'Billing', 'driver_key' => 'billing'],
         'ventsec' => ['module' => 'Files', 'driver_key' => 'malware_scanner'],
         'wasabi' => ['module' => 'Files', 'driver_key' => 'file_storage'],
+        // M6.8 G1: Google Drive links (HUMAN-QUEUE H38).
+        'google_drive' => ['module' => 'Files', 'driver_key' => 'cloud_drive'],
     ];
 
     private const NULL_DRIVERS = ['null', 'fake'];

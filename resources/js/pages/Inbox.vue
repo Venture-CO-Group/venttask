@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { openSettings } from '@/settings/modal'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Head, Link, router, usePage } from '@inertiajs/vue3'
+import { Head, router, usePage } from '@inertiajs/vue3'
 import { VtAvatar, VtButton, VtIcon, VtMenu, useToast, type VtMenuItem } from '@venture-co-group/ui'
 import { useI18n, PSEUDO_LOCALE } from '@/i18n'
 import ListSkeleton from '@/components/ListSkeleton.vue'
@@ -32,9 +33,22 @@ const scope = ref<string>('all')
 const data = ref<InboxPage | null>(null)
 const loading = ref(true)
 
+// A list read that was asked for before a mark (read, done, later…) answered would put the old
+// state back over the optimistic one: such a read is dropped, and the list is read again once every
+// mark in flight has answered.
+let marks = 0
+let marking = 0
+let reloadAfterMarks = false
 async function load(): Promise<void> {
+  const startedAt = marks
   try {
-    data.value = await inboxApi.page(scope.value, filter.value)
+    const fresh = await inboxApi.page(scope.value, filter.value)
+    if (startedAt !== marks || marking > 0) {
+      if (marking > 0) reloadAfterMarks = true
+      else void load()
+      return
+    }
+    data.value = fresh
   } catch {
     toast({ variant: 'error', title: t('inbox.toast.loadFailed') })
   } finally {
@@ -84,7 +98,10 @@ const groups = computed(() => {
   }
   return out
 })
-const sentence = (item: InboxItem) => t(`inbox.kind.${item.kind}`, { name: item.actor?.name || t('realtime.someone'), task: item.task?.title ?? '' })
+const sentence = (item: InboxItem) => item.pin && (item.kind === 'commented' || item.kind === 'mentioned')
+  // M6.6 E4: a comment on a proofing pin names the image and the pin.
+  ? t(`inbox.kind.pin_${item.kind}`, { name: item.actor?.name || t('realtime.someone'), task: item.task?.title ?? '', file: item.pin.file, number: item.pin.number })
+  : t(`inbox.kind.${item.kind}`, { name: item.actor?.name || t('realtime.someone'), task: item.task?.title ?? item.project?.name ?? '' })
 const when = (iso: string) => t('collab.at', { time: new Intl.DateTimeFormat(locale.value, { hour: '2-digit', minute: '2-digit', timeZone: timeZone.value }).format(new Date(iso)) })
 const header = computed(() => t('inbox.header', { scope: scope.value === 'all' ? t('myDay.allWorkspaces') : (data.value?.workspaces.find((w) => w.id === scope.value)?.name ?? ''), count: data.value?.unread ?? 0 }))
 const scopeItems = computed<VtMenuItem[]>(() => [{ key: 'all', label: t('myDay.allWorkspaces') }, ...(data.value?.workspaces ?? []).map((w) => ({ key: w.id, label: w.name }))])
@@ -100,6 +117,8 @@ async function mark(item: InboxItem, what: 'read' | 'done' | 'later' | 'undone')
     data.value.items = data.value.items.filter((x) => x.id !== item.id)
     if (!item.read) data.value.unread--
   }
+  marks++
+  marking++
   try {
     await inboxApi.mark(item.id, what)
     if (what === 'done') toast({ variant: 'success', title: t('inbox.toast.done'), action: { label: t('actions.undo'), onAction: () => void inboxApi.mark(item.id, 'undone').then(load).catch(() => toast({ variant: 'error', title: t('toast.saveFailed') })) } })
@@ -108,6 +127,12 @@ async function mark(item: InboxItem, what: 'read' | 'done' | 'later' | 'undone')
     data.value.items = before.items
     data.value.unread = before.unread
     toast({ variant: 'error', title: t('toast.saveFailed') })
+  } finally {
+    marking--
+    if (marking === 0 && reloadAfterMarks) {
+      reloadAfterMarks = false
+      void load()
+    }
   }
 }
 async function readAll(): Promise<void> {
@@ -159,7 +184,7 @@ const today = computed(() => todayIn(timeZone.value))
           <template #trigger="slot"><button type="button" class="tool" v-bind="slot"><VtIcon name="filter" :size="16" />{{ scope === 'all' ? t('myDay.allWorkspaces') : data?.workspaces.find((w) => w.id === scope)?.name }}</button></template>
         </VtMenu>
         <VtButton variant="secondary" icon="check" :disabled="!data?.unread" @click="readAll">{{ t('inbox.readAll') }}</VtButton>
-        <Link :href="`/w/${workspace.slug}/settings/notifications`" class="tool tool--icon" :aria-label="t('inbox.settings')" :title="t('inbox.settings')"><VtIcon name="sliders" :size="16" /></Link>
+        <a :href="`/w/${workspace.slug}/settings/notifications`" class="tool tool--icon" :aria-label="t('inbox.settings')" :title="t('inbox.settings')" @click.prevent="openSettings(workspace.slug, 'notifications')"><VtIcon name="sliders" :size="16" /></a>
       </div>
     </header>
 
@@ -186,8 +211,8 @@ const today = computed(() => todayIn(timeZone.value))
             </span>
           </button>
           <span v-if="!item.archived" class="line__actions">
-            <button type="button" class="icon" :aria-label="t('inbox.done', { task: item.task?.title ?? '' })" :title="t('inbox.doneShort')" @click="mark(item, 'done')"><VtIcon name="check" :size="16" /></button>
-            <button type="button" class="icon" :aria-label="t('inbox.later', { task: item.task?.title ?? '' })" :title="t('inbox.laterShort')" @click="mark(item, 'later')"><VtIcon name="clock" :size="16" /></button>
+            <button type="button" class="icon" :aria-label="t('inbox.done', { task: item.task?.title ?? item.project?.name ?? '' })" :title="t('inbox.doneShort')" @click="mark(item, 'done')"><VtIcon name="check" :size="16" /></button>
+            <button type="button" class="icon" :aria-label="t('inbox.later', { task: item.task?.title ?? item.project?.name ?? '' })" :title="t('inbox.laterShort')" @click="mark(item, 'later')"><VtIcon name="clock" :size="16" /></button>
           </span>
           <button v-else type="button" class="icon" :aria-label="t('inbox.restore')" :title="t('inbox.restore')" @click="mark(item, 'undone')"><VtIcon name="refresh" :size="16" /></button>
         </li>
@@ -392,5 +417,11 @@ const today = computed(() => todayIn(timeZone.value))
 .icon:focus-visible {
   background: var(--vt-surface-hover);
   color: var(--vt-text-primary);
+}
+/* M6.1 (U4): compact density — tighter lines, Body/S. */
+:root[data-density='compact'] .line {
+  padding-top: var(--vt-space-1);
+  padding-bottom: var(--vt-space-1);
+  font: var(--vt-type-body-s);
 }
 </style>

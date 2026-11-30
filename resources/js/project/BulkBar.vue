@@ -9,7 +9,17 @@ import type { Member, Priority, Section } from './types'
  * action is one request, one toast, one Undo; delete needs no confirmation (rule 4: Undo instead).
  * Labels come with M3.4.
  */
-const props = defineProps<{ count: number; members: Member[]; sections: Section[]; today: string; locale: string; weekStart: number }>()
+const props = defineProps<{
+  count: number
+  members: Member[]
+  sections: Section[]
+  today: string
+  locale: string
+  weekStart: number
+  /** M6.2: the actions this place can run (My Day: no assign or move across workspaces). All when absent. */
+  only?: ('assign' | 'due' | 'move' | 'priority' | 'complete' | 'delete')[]
+}>()
+const has = (action: 'assign' | 'due' | 'move' | 'priority' | 'complete' | 'delete') => !props.only || props.only.includes(action)
 const emit = defineEmits<{ action: [action: string, value?: Record<string, unknown>]; clear: [] }>()
 const { t } = useI18n()
 const dueOpen = ref(false)
@@ -30,22 +40,22 @@ function due(iso: string | null) {
 <template>
   <div class="bulk" role="toolbar" :aria-label="t('project.bulk.label')">
     <span class="bulk__count">{{ t('project.bulk.selected', { count }) }}</span>
-    <VtMenu :items="assignItems" :label="t('project.bulk.assign')" @select="(item) => emit('action', 'assign', { assignee_sub: item.key || null })">
+    <VtMenu v-if="has('assign')" :items="assignItems" :label="t('project.bulk.assign')" @select="(item) => emit('action', 'assign', { assignee_sub: item.key || null })">
       <template #trigger="slot"><button type="button" class="bulk__btn" v-bind="slot"><VtIcon name="user" :size="16" />{{ t('project.bulk.assign') }}</button></template>
     </VtMenu>
-    <VtPopover v-model:open="dueOpen" :label="t('project.bulk.due')" placement="top-start">
+    <VtPopover v-if="has('due')" v-model:open="dueOpen" :label="t('project.bulk.due')" placement="top-start">
       <template #trigger><span class="bulk__btn"><VtIcon name="calendar" :size="16" />{{ t('project.bulk.due') }}</span></template>
       <VtDatePicker :model-value="null" :today="today" :locale="locale" :first-day-of-week="weekStart" @update:model-value="due" />
       <button type="button" class="bulk__btn" @click="due(null)">{{ t('project.due.clear') }}</button>
     </VtPopover>
-    <VtMenu :items="moveItems" :label="t('project.bulk.move')" @select="(item) => emit('action', 'move', { section_id: item.key })">
+    <VtMenu v-if="has('move')" :items="moveItems" :label="t('project.bulk.move')" @select="(item) => emit('action', 'move', { section_id: item.key })">
       <template #trigger="slot"><button type="button" class="bulk__btn" v-bind="slot"><VtIcon name="columns" :size="16" />{{ t('project.bulk.move') }}</button></template>
     </VtMenu>
-    <VtMenu :items="priorityItems" :label="t('project.bulk.priority')" @select="(item) => emit('action', 'priority', { priority: item.key })">
+    <VtMenu v-if="has('priority')" :items="priorityItems" :label="t('project.bulk.priority')" @select="(item) => emit('action', 'priority', { priority: item.key })">
       <template #trigger="slot"><button type="button" class="bulk__btn" v-bind="slot"><VtIcon name="flag" :size="16" />{{ t('project.bulk.priority') }}</button></template>
     </VtMenu>
-    <button type="button" class="bulk__btn" @click="emit('action', 'complete', { completed: true })"><VtIcon name="check" :size="16" />{{ t('project.bulk.complete') }}</button>
-    <button type="button" class="bulk__btn bulk__btn--danger" @click="emit('action', 'delete')"><VtIcon name="trash" :size="16" />{{ t('project.bulk.delete') }}</button>
+    <button v-if="has('complete')" type="button" class="bulk__btn" @click="emit('action', 'complete', { completed: true })"><VtIcon name="check" :size="16" />{{ t('project.bulk.complete') }}</button>
+    <button v-if="has('delete')" type="button" class="bulk__btn bulk__btn--danger" @click="emit('action', 'delete')"><VtIcon name="trash" :size="16" />{{ t('project.bulk.delete') }}</button>
     <button type="button" class="bulk__btn" :aria-label="t('project.bulk.clear')" @click="emit('clear')"><VtIcon name="x" :size="16" /></button>
   </div>
 </template>

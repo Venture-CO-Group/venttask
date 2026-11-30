@@ -9,6 +9,7 @@ use App\Modules\Accounts\Application\Queries\ProfileData;
 use App\Modules\Accounts\Console\ErasePendingAccountsCommand;
 use App\Modules\Accounts\Domain\Contracts\IdentityDirectory;
 use App\Modules\Accounts\Infrastructure\FakeIdentityDirectory;
+use App\Modules\Accounts\Infrastructure\NullIdentityDirectory;
 use App\Modules\Accounts\Infrastructure\VentSsoIdentityDirectory;
 use App\Modules\Tenancy\Domain\Events\WorkspaceOpened;
 use Illuminate\Support\Facades\Event;
@@ -32,6 +33,8 @@ class AccountsServiceProvider extends ServiceProvider
                     : new FakeIdentityDirectory($app['cache']->store()),
                 // Only reachable with VENTSSO_ORG_API_LIVE=true, a human decision (HUMAN-QUEUE H2).
                 'ventsso' => $app->make(VentSsoIdentityDirectory::class),
+                // No ventSSO at all: nothing is written, every profile field is read-only.
+                'null' => new NullIdentityDirectory,
                 default => throw new RuntimeException('Unknown identity driver: '.config('venttask.drivers.identity')),
             };
         });

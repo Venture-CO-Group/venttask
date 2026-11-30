@@ -3,8 +3,9 @@ import { computed, nextTick, ref } from 'vue'
 import { VtButton, VtIcon, VtSegmented } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 import { addDaysIso } from './dates'
-import { byDay, daysOf, dueDay, moveTo, shift } from './calendar'
+import { barPart, byDay, daysOf, dueDay, moveTo, shift } from './calendar'
 import type { BoardTask } from './types'
+import { longPress, type TaskMenuBinding } from './useTaskMenu'
 
 /**
  * Calendar view (spec 7.4, Figma 113:4120 / 113:4567): a month or a week by due date; a task with
@@ -19,9 +20,30 @@ const props = defineProps<{
   weekStart: number
   timeZone?: string
   canEdit: boolean
+  /** M6.2: the page's task menu (right-click, long press). */
+  menu?: TaskMenuBinding<BoardTask>
+  /** M6.2 U3: a task's real link. */
+  hrefOf?: (id: string) => string
 }>()
 const emit = defineEmits<{ open: [id: string]; update: [id: string, changes: Record<string, unknown>]; create: [day: string, title: string] }>()
 const { t } = useI18n()
+const noMenu = { onContextmenu: () => undefined, onKeydown: () => undefined }
+const pillMenu = (task: BoardTask) => props.menu?.handlers(task) ?? noMenu
+const presses = new Map<string, ReturnType<typeof longPress>>()
+function press(task: BoardTask) {
+  let p = presses.get(task.id)
+  if (!p) {
+    p = longPress((event) => props.menu?.openFrom(task, event.target as HTMLElement, { x: event.clientX, y: event.clientY }))
+    presses.set(task.id, p)
+  }
+  return p
+}
+/** U3: a plain click opens the panel; ⌘/Ctrl-, Shift- and middle-click are the browser's (a new tab). */
+function onPillClick(event: MouseEvent, task: BoardTask) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
+  event.preventDefault()
+  emit('open', task.id)
+}
 /** Focus the day's inline field as it appears. */
 const vFocus = { mounted: (el: HTMLElement) => el.focus() }
 
@@ -35,6 +57,16 @@ const over = ref<string | null>(null)
 const live = ref('')
 
 const days = computed(() => daysOf(mode.value, cursor.value, props.weekStart))
+// M6.2 T4: a range is one bar over its days — rounded where it starts and ends, the title where it
+// starts and again at the start of each week row it continues into.
+function barClass(task: BoardTask, day: string): string | undefined {
+  const part = barPart(task, day, props.weekStart, props.timeZone)
+  return part ? `is-bar is-bar-${part}` : undefined
+}
+const barHidesTitle = (task: BoardTask, day: string) => {
+  const part = barPart(task, day, props.weekStart, props.timeZone)
+  return part === 'middle' || part === 'end'
+}
 const map = computed(() => byDay(props.tasks, days.value, props.timeZone))
 const unscheduled = computed(() => props.tasks.filter((task) => dueDay(task, props.timeZone) === null && !task.completed))
 const modes = computed(() => [{ value: 'month', label: t('calendar.month') }, { value: 'week', label: t('calendar.week') }])
@@ -74,7 +106,7 @@ function onDrop(day: string) {
 }
 // ---- the same with the keyboard (⌘ / Ctrl + arrows: a day or a week) ---------------------------
 async function onKey(event: KeyboardEvent, task: BoardTask) {
-  if (event.key === 'Enter') return emit('open', task.id)
+  // Enter on the link is its click (onPillClick) — opened once.
   const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[event.key]
   const from = dueDay(task, props.timeZone)
   if (!step || !(event.metaKey || event.ctrlKey) || !from) return
@@ -130,20 +162,27 @@ function commit() {
             @click.self="startAdding(day)"
           >
             <span v-if="mode === 'month'" class="cal__num" :aria-current="day === today ? 'date' : undefined" @click="startAdding(day)">{{ dayNumber(day) }}</span>
-            <button
+            <a
               v-for="task in shown(day)"
               :key="task.id"
-              type="button"
+              :href="hrefOf ? hrefOf(task.id) : '#'"
               class="cal__task"
-              :class="{ 'is-done': task.completed, 'is-bar': !!task.start_on, 'is-dragging': dragging === task.id }"
-              :draggable="canEdit"
+              :class="[{ 'is-done': task.completed, 'is-dragging': dragging === task.id, 'is-milestone': task.type === 'milestone', 'is-context': menu?.isContext(task.id) }, barClass(task, day)]"
+              :draggable="canEdit ? 'true' : 'false'"
               :data-cal-task="task.id"
+              data-testid="task-link"
               :aria-keyshortcuts="canEdit ? 'Meta+ArrowLeft Meta+ArrowRight Control+ArrowLeft Control+ArrowRight' : undefined"
               @dragstart="onDragStart($event, task)"
               @dragend="dragging = null; over = null"
-              @click="emit('open', task.id)"
-              @keydown="onKey($event, task)"
-            >{{ task.title }}</button>
+              @click="onPillClick($event, task)"
+              @click.capture="press(task).onClickCapture($event)"
+              @keydown="pillMenu(task).onKeydown($event); onKey($event, task)"
+              @contextmenu="pillMenu(task).onContextmenu($event)"
+              @pointerdown="press(task).onPointerdown($event)"
+              @pointermove="press(task).onPointermove($event)"
+              @pointerup="press(task).onPointerup()"
+              @pointercancel="press(task).onPointercancel()"
+            ><span v-if="task.type === 'milestone'" class="cal__diamond" aria-hidden="true" /><span :class="{ 'cal__cont': barHidesTitle(task, day) }">{{ task.title }}</span></a>
             <button v-if="hidden(day) > 0" type="button" class="cal__more" @click="mode = 'week'; cursor = day">{{ t('calendar.more', { count: hidden(day) }) }}</button>
             <input
               v-if="adding === day"
@@ -167,16 +206,19 @@ function commit() {
           <button type="button" class="cal__nav" :aria-label="t('shell.dismiss')" @click="drawer = false"><VtIcon name="x" :size="14" /></button>
         </header>
         <p class="cal__hint">{{ t('calendar.unscheduledHint') }}</p>
-        <button
+        <a
           v-for="task in unscheduled"
           :key="task.id"
-          type="button"
+          :href="hrefOf ? hrefOf(task.id) : '#'"
           class="cal__task cal__task--loose"
-          :draggable="canEdit"
+          :draggable="canEdit ? 'true' : 'false'"
+          data-testid="task-link"
           @dragstart="onDragStart($event, task)"
           @dragend="dragging = null; over = null"
-          @click="emit('open', task.id)"
-        >{{ task.title }}</button>
+          @click="onPillClick($event, task)"
+          @keydown="pillMenu(task).onKeydown($event)"
+          @contextmenu="pillMenu(task).onContextmenu($event)"
+        >{{ task.title }}</a>
         <p v-if="unscheduled.length === 0" class="cal__hint">{{ t('calendar.unscheduledNone') }}</p>
       </aside>
     </div>
@@ -282,7 +324,9 @@ function commit() {
   color: var(--vt-text-on-accent);
 }
 .cal__task {
+  display: block;
   overflow: hidden;
+  text-decoration: none;
   padding: var(--vt-space-1) var(--vt-space-2);
   border: 0;
   border-radius: var(--vt-radius-sm);
@@ -294,13 +338,47 @@ function commit() {
   white-space: nowrap;
   cursor: pointer;
 }
+.cal__task.is-context {
+  outline: 2px solid var(--vt-accent);
+  outline-offset: -2px;
+}
 .cal__grid--week .cal__task,
 .cal__task--loose {
   padding: var(--vt-space-2);
   white-space: normal;
 }
 .cal__task.is-bar {
-  border-left: 2px solid var(--vt-accent);
+  background: var(--vt-accent-soft);
+}
+.cal__task.is-bar-start {
+  border-radius: var(--vt-radius-sm) 0 0 var(--vt-radius-sm);
+  box-shadow: inset 2px 0 0 var(--vt-accent);
+}
+.cal__task.is-bar-middle {
+  border-radius: 0;
+}
+.cal__task.is-bar-end {
+  border-radius: 0 var(--vt-radius-sm) var(--vt-radius-sm) 0;
+}
+/* A continuation keeps its height (and its accessible name) but shows no repeated title. */
+.cal__cont {
+  opacity: 0;
+}
+.cal__diamond {
+  display: inline-block;
+  width: calc(var(--vt-space-2) + var(--vt-space-1) / 2);
+  height: calc(var(--vt-space-2) + var(--vt-space-1) / 2);
+  margin-right: var(--vt-space-1);
+  box-sizing: border-box;
+  border: 1.5px solid var(--vt-status-warning);
+  border-radius: 1px;
+  transform: rotate(45deg);
+}
+.cal__task.is-done .cal__diamond {
+  background: var(--vt-status-warning);
+}
+.cal__task.is-milestone {
+  font-weight: var(--vt-weight-medium);
 }
 .cal__task.is-done {
   color: var(--vt-text-secondary);

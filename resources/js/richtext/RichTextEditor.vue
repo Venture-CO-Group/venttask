@@ -1,14 +1,24 @@
 <script setup lang="ts">
-import { onBeforeUnmount, watch } from 'vue'
+import { onBeforeUnmount, ref, watch, type Component } from 'vue'
+import type { SuggestionProps } from '@tiptap/suggestion'
 import { Editor, EditorContent, Extension, VueRenderer } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
 import Mention from '@tiptap/extension-mention'
 import { TaskItem, TaskList } from '@tiptap/extension-list'
 import { Placeholder } from '@tiptap/extensions'
-import { VtIcon } from '@venture-co-group/ui'
+import { VtIcon, useToast } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 import MentionList, { type MentionCandidate } from './MentionList.vue'
-import { safeHref, type RichDoc } from './types'
+import TaskRefList from './TaskRefList.vue'
+import { TaskRef } from './taskRefExtension'
+import { TaskCardBlock } from './taskCardExtension'
+import { fetchCards, rememberCards, workspaceIdOf, type TaskRefCard } from './taskRefs'
+import { searchApi } from '@/search/api'
+import { sidebarApi } from '@/sidebar/api'
+import LinkPopover from './LinkPopover.vue'
+import type { Box } from './floating'
+import { placeNear } from './floating'
+import { filterPeople, safeHref, type RichDoc } from './types'
 
 /**
  * Formatted text (spec 8.1, 8.2): bold, italic, strike, lists, checklist, link, code, quote and
@@ -22,17 +32,97 @@ const props = defineProps<{
   label: string
   autofocus?: boolean
   compact?: boolean
+  /** M6.2 T9: the workspace (slug) this text lives in — `#` / `[[` link its tasks. Without it, no task links. */
+  workspace?: string
+  /** M6.6 E2: a project doc — headings, numbered lists, code blocks, quotes and embedded task cards too; no height cap. */
+  page?: boolean
 }>()
 const emit = defineEmits<{ 'update:modelValue': [doc: RichDoc]; submit: [doc: RichDoc]; blur: [] }>()
 const { t } = useI18n()
+const { toast } = useToast()
 
 const empty = (): RichDoc => ({ type: 'doc', content: [{ type: 'paragraph' }] })
+
+/**
+ * One floating list under / above the caret for a suggestion (the @ list, "Link a task"): fixed,
+ * in body, never clipped (B3); the list component answers ↑ ↓ Enter through `onKeyDown`.
+ */
+function floatingList<I>(component: Component, extra: () => Record<string, unknown> = () => ({})) {
+  return () => {
+    let list: VueRenderer | null = null
+    const place = (rect: (() => DOMRect | null) | null | undefined) => {
+      const box = rect?.()
+      const el = list?.element as HTMLElement | undefined
+      if (!box || !el) return
+      const size = el.getBoundingClientRect()
+      const at = placeNear(box, { width: size.width, height: size.height }, { width: window.innerWidth, height: window.innerHeight }, { prefer: 'top' })
+      Object.assign(el.style, { position: 'fixed', left: `${at.left}px`, top: `${at.top}px`, zIndex: 'calc(var(--vt-z-modal) + 1)' })
+    }
+    return {
+      onStart: (props: SuggestionProps<I>) => {
+        list = new VueRenderer(component, { props: { ...props, ...extra() }, editor: props.editor })
+        if (list.element) document.body.appendChild(list.element)
+        place(props.clientRect)
+      },
+      onUpdate: (props: SuggestionProps<I>) => {
+        list?.updateProps({ ...props, ...extra() })
+        place(props.clientRect)
+      },
+      onKeyDown: ({ event }: { event: KeyboardEvent }) => {
+        if (event.key === 'Escape') {
+          list?.element?.remove()
+          return true
+        }
+        return (list?.ref as { onKeyDown?: (e: KeyboardEvent) => boolean } | undefined)?.onKeyDown?.(event) ?? false
+      },
+      onExit: () => {
+        list?.element?.remove()
+        list?.destroy()
+        list = null
+      },
+    }
+  }
+}
+
+// M6.2 T9: tasks of this workspace for "Link a task" — the search index, then their chips' facts
+// (type, section) for this viewer. Empty: the tasks I opened lately. A failure says so in the list.
+const linking_ = { loading: false }
+async function taskItems(query: string): Promise<TaskRefCard[]> {
+  const slug = props.workspace
+  const workspaceId = slug ? workspaceIdOf(slug) : null
+  if (!slug || !workspaceId) return []
+  linking_.loading = true
+  try {
+    const ids = query.trim() === ''
+      ? (await sidebarApi(slug).recent(10)).data.filter((r) => r.type === 'task').map((r) => r.id)
+      : (await searchApi.search(query.trim(), workspaceId)).data.tasks.filter((x) => x.workspace.id === workspaceId).map((x) => x.id)
+    if (ids.length === 0) return []
+    const { data } = await fetchCards(slug, ids.slice(0, 8))
+    rememberCards(workspaceId, data)
+    return data.filter((c) => !c.restricted)
+  } catch {
+    toast({ variant: 'error', title: t('richtext.taskRef.failed') })
+    return []
+  } finally {
+    linking_.loading = false
+  }
+}
 
 const editor = new Editor({
   content: props.modelValue ?? empty(),
   autofocus: props.autofocus ? 'end' : false,
   editorProps: {
     attributes: { class: 'rte__area', role: 'textbox', 'aria-multiline': 'true', 'aria-label': props.label },
+    // B4: ⌘/Ctrl+K in the editor is "link" — and the command palette must not see the key.
+    handleKeyDown: (_view, event) => {
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        event.stopPropagation()
+        link()
+        return true
+      }
+      return false
+    },
   },
   extensions: [
     // ⌘/Ctrl+Enter sends — before anything else, the @ list included (it would take it for "pick").
@@ -48,7 +138,7 @@ const editor = new Editor({
       }),
     }),
     StarterKit.configure({
-      heading: false,
+      heading: props.page ? { levels: [2, 3] } : false,
       horizontalRule: false,
       underline: false,
       link: { openOnClick: false, autolink: true, isAllowedUri: (url) => safeHref(url) !== null, HTMLAttributes: { rel: 'noopener noreferrer nofollow ugc', target: '_blank' } },
@@ -60,44 +150,18 @@ const editor = new Editor({
       HTMLAttributes: { class: 'rte__mention' },
       renderText: ({ node }) => `@${node.attrs.label ?? ''}`,
       suggestion: {
-        items: ({ query }) => {
-          const q = query.toLocaleLowerCase()
-          return props.people.filter((p) => p.label.toLocaleLowerCase().includes(q)).slice(0, 8)
-        },
-        render: () => {
-          let list: VueRenderer | null = null
-          const place = (rect: (() => DOMRect | null) | null | undefined) => {
-            const box = rect?.()
-            const el = list?.element as HTMLElement | undefined
-            if (!box || !el) return
-            Object.assign(el.style, { position: 'fixed', left: `${box.left}px`, top: `${box.bottom + 4}px`, zIndex: 'calc(var(--vt-z-modal) + 1)' })
-          }
-          return {
-            onStart: (props) => {
-              list = new VueRenderer(MentionList, { props, editor: props.editor })
-              if (list.element) document.body.appendChild(list.element)
-              place(props.clientRect)
-            },
-            onUpdate: (props) => {
-              list?.updateProps(props)
-              place(props.clientRect)
-            },
-            onKeyDown: ({ event }) => {
-              if (event.key === 'Escape') {
-                list?.element?.remove()
-                return true
-              }
-              return (list?.ref as { onKeyDown?: (e: KeyboardEvent) => boolean } | undefined)?.onKeyDown?.(event) ?? false
-            },
-            onExit: () => {
-              list?.element?.remove()
-              list?.destroy()
-              list = null
-            },
-          }
-        },
+        items: ({ query }) => filterPeople(props.people, query),
+        render: floatingList<MentionCandidate>(MentionList),
       },
     }),
+    TaskRef.configure({
+      workspace: () => (props.workspace ? workspaceIdOf(props.workspace) : null),
+      items: taskItems,
+      render: floatingList<TaskRefCard>(TaskRefList, () => ({ loading: linking_.loading })),
+      asCard: () => embedding,
+      cardDone: () => (embedding = false),
+    }),
+    ...(props.page ? [TaskCardBlock] : []),
   ],
   onUpdate: ({ editor: e }) => emit('update:modelValue', e.getJSON() as RichDoc),
   onBlur: () => emit('blur'),
@@ -109,14 +173,56 @@ watch(() => props.modelValue, (doc) => {
 })
 onBeforeUnmount(() => editor.destroy())
 
-function link() {
-  const current = editor.getAttributes('link').href as string | undefined
-  const href = window.prompt(t('collab.editor.linkPrompt'), current ?? 'https://')
-  if (href === null) return
-  if (href === '' || !safeHref(href)) editor.chain().focus().extendMarkRange('link').unsetLink().run()
-  else editor.chain().focus().extendMarkRange('link').setLink({ href }).run()
+// B4 (Figma 134:15151): the inline link popover above the selection — never window.prompt.
+const linking = ref<{ href: string; anchor: Box } | null>(null)
+function selectionBox(): Box {
+  try {
+    const { from, to } = editor.state.selection
+    const start = editor.view.coordsAtPos(from)
+    const end = editor.view.coordsAtPos(to)
+    return { top: Math.min(start.top, end.top), bottom: Math.max(start.bottom, end.bottom), left: start.left }
+  } catch {
+    const box = editor.view.dom.getBoundingClientRect() // no layout (tests): the editor itself
+    return { top: box.top, bottom: box.bottom, left: box.left }
+  }
 }
-const tools = [
+function link() {
+  if (editor.isActive('link')) editor.chain().focus().extendMarkRange('link').run()
+  const href = (editor.getAttributes('link').href as string | undefined) ?? ''
+  linking.value = { href: safeHref(href) ?? '', anchor: selectionBox() }
+}
+function applyLink(href: string) {
+  linking.value = null
+  if (!safeHref(href)) return
+  if (editor.state.selection.empty && !editor.isActive('link')) {
+    // Nothing selected: the address itself becomes the linked text.
+    editor.chain().focus().insertContent({ type: 'text', text: href, marks: [{ type: 'link', attrs: { href } }] }).run()
+  } else {
+    editor.chain().focus().extendMarkRange('link').setLink({ href }).run()
+  }
+}
+function removeLink() {
+  linking.value = null
+  editor.chain().focus().extendMarkRange('link').unsetLink().run()
+}
+function closeLink() {
+  linking.value = null
+  editor.commands.focus()
+}
+// M6.6 E2: "Embed a task" opens the same # list; the task picked goes in as a card.
+let embedding = false
+function embedTask() {
+  embedding = true
+  editor.chain().focus().insertContent('#').run()
+}
+const pageTools = [
+  { key: 'heading2', icon: 'type', run: () => editor.chain().focus().toggleHeading({ level: 2 }).run() },
+  { key: 'heading3', icon: 'type', run: () => editor.chain().focus().toggleHeading({ level: 3 }).run() },
+  { key: 'ordered', icon: 'list', run: () => editor.chain().focus().toggleOrderedList().run() },
+  { key: 'codeBlock', icon: 'code', run: () => editor.chain().focus().toggleCodeBlock().run() },
+  { key: 'taskCard', icon: 'layout', run: embedTask },
+] as const
+const baseTools = [
   { key: 'bold', icon: 'type', run: () => editor.chain().focus().toggleBold().run() },
   { key: 'list', icon: 'list', run: () => editor.chain().focus().toggleBulletList().run() },
   { key: 'checklist', icon: 'check', run: () => editor.chain().focus().toggleTaskList().run() },
@@ -124,12 +230,13 @@ const tools = [
   { key: 'link', icon: 'link', run: link },
   { key: 'mention', icon: 'user', run: () => editor.chain().focus().insertContent('@').run() },
 ] as const
+const tools = props.page ? [...baseTools, ...pageTools] : baseTools
 
-defineExpose({ focus: () => editor.commands.focus('end'), clear: () => editor.commands.setContent(empty(), { emitUpdate: true }) })
+defineExpose({ focus: () => editor.commands.focus('end'), clear: () => editor.commands.setContent(empty(), { emitUpdate: true }), json: () => editor.getJSON() as RichDoc })
 </script>
 
 <template>
-  <div class="rte" :class="{ 'rte--compact': compact }">
+  <div class="rte" :class="{ 'rte--compact': compact, 'rte--page': page }">
     <EditorContent :editor="editor" />
     <div class="rte__bar">
       <div class="rte__tools" role="toolbar" :aria-label="t('collab.editor.tools')">
@@ -139,6 +246,7 @@ defineExpose({ focus: () => editor.commands.focus('end'), clear: () => editor.co
       </div>
       <slot name="actions" />
     </div>
+    <LinkPopover v-if="linking" :href="linking.href" :anchor="linking.anchor" @apply="applyLink" @remove="removeLink" @close="closeLink" />
   </div>
 </template>
 
@@ -161,6 +269,30 @@ defineExpose({ focus: () => editor.commands.focus('end'), clear: () => editor.co
   color: var(--vt-text-primary);
   font: var(--vt-type-body-m-size) / var(--vt-type-body-m-line-height) var(--vt-font-body);
   outline: none;
+}
+.rte--page :deep(.rte__area) {
+  min-height: calc(var(--vt-space-14) * 3);
+  max-height: none;
+}
+.rte--page :deep(.rte__area h2),
+.rte--page :deep(.rte__area h3) {
+  margin: var(--vt-space-3) 0 var(--vt-space-2);
+  font-family: var(--vt-font-display);
+  font-weight: var(--vt-weight-medium);
+}
+.rte--page :deep(.rte__area h2) {
+  font-size: var(--vt-type-heading-h2-size);
+  line-height: var(--vt-type-heading-h2-line-height);
+}
+.rte--page :deep(.rte__area h3) {
+  font-size: var(--vt-type-heading-h3-size);
+  line-height: var(--vt-type-heading-h3-line-height);
+}
+.rte--page :deep(.rte__area pre) {
+  padding: var(--vt-space-2) var(--vt-space-3);
+  border-radius: var(--vt-radius-sm);
+  background: var(--vt-surface-2);
+  font-family: var(--vt-font-mono);
 }
 .rte--compact :deep(.rte__area) {
   min-height: var(--vt-space-6);
@@ -189,12 +321,14 @@ defineExpose({ focus: () => editor.commands.focus('end'), clear: () => editor.co
 }
 .rte__bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--vt-space-2);
 }
 .rte__tools {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--vt-space-1);
 }
 .rte__tool {

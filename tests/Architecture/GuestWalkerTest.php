@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Files\Domain\Contracts\FileStorage;
 use App\Modules\Files\Infrastructure\FakeFileStorage;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Tests\Support\Api;
@@ -29,7 +30,9 @@ it('answers 404 to a guest on every route for a workspace project not shared wit
     $task = $board['data'][0]['id'];
     $comment = $this->postJson(Api::url($ws, "tasks/{$task}/comments"), ['body' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Inside']]]]]], Api::key())->json('data.id');
     $file = $this->postJson(Api::url($ws, "tasks/{$task}/files"), ['name' => 'a.txt', 'mime' => 'text/plain', 'bytes' => 3], Api::key())->json('data.id');
-    $ids = ['project' => $project['id'], 'section' => $board['sections'][0]['id'], 'task' => $task, 'comment' => $comment, 'file' => $file];
+    // M6.4 T5: a time entry on the task.
+    $entry = $this->postJson(Api::url($ws, "tasks/{$task}/time-entries"), ['minutes' => 30], Api::key())->assertCreated()->json('data.id');
+    $ids = ['project' => $project['id'], 'section' => $board['sections'][0]['id'], 'task' => $task, 'comment' => $comment, 'file' => $file, 'entry' => $entry];
 
     $routes = collect(Route::getRoutes()->getRoutes())
         ->filter(fn ($route) => str_starts_with($route->uri(), 'api/v1/w/{slug}') || str_starts_with($route->uri(), 'w/{slug}/'))
@@ -39,7 +42,7 @@ it('answers 404 to a guest on every route for a workspace project not shared wit
     $this->actingAs(Api::user($t['guest']));
     $body = ['title' => 'x', 'name' => 'x', 'project_id' => $ids['project'], 'section_id' => $ids['section'], 'parent_id' => $ids['task'], 'emoji' => '👍'];
     foreach ($routes as $route) {
-        $uri = preg_replace_callback('/\{(slug|project|task|section|comment|file|emoji)\}/', fn ($m) => match ($m[1]) {
+        $uri = preg_replace_callback('/\{(slug|project|task|section|comment|file|emoji|entry)\}/', fn ($m) => match ($m[1]) {
             'slug' => $ws['slug'], 'emoji' => '👍', default => $ids[$m[1]],
         }, $route->uri());
         foreach (array_diff($route->methods(), ['HEAD']) as $method) {
@@ -76,11 +79,28 @@ it('answers 404 on every field, label, invitation, member and import route for a
         'run' => $run = $this->postJson(Api::url($ws, 'imports'), [], Api::key())->assertCreated()->json('data.id'),
         'file' => $this->postJson(Api::url($ws, "imports/{$run}/files"), ['name' => 'a.csv', 'bytes' => 10], Api::key())->assertCreated()->json('data.id'),
         'export' => $this->postJson(Api::url($ws, 'exports'), [], Api::key())->assertStatus(202)->json('data.id'),
+        // M6.3 N6: a status update.
+        'update' => $this->postJson(Api::url($ws, "projects/{$project['id']}/status-updates"), ['status' => 'on_track', 'body' => ['type' => 'doc', 'content' => [['type' => 'paragraph']]]], Api::key())->assertCreated()->json('data.id'),
     ];
 
+    // M6.4 T5: a time entry (on its task: the walker fills both).
+    $ids['entry'] = $this->postJson(Api::url($ws, "tasks/{$ids['task']}/time-entries"), ['minutes' => 5], Api::key())->assertCreated()->json('data.id');
+    // M6.6 E1, E2: a post, its reply, a page and one of its versions.
+    $words = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Inside']]]]];
+    $ids['post'] = $this->postJson(Api::url($ws, "projects/{$project['id']}/posts"), ['body' => $words], Api::key())->assertCreated()->json('data.id');
+    $ids['reply'] = $this->postJson(Api::url($ws, "posts/{$ids['post']}/replies"), ['body' => $words], Api::key())->assertCreated()->json('data.id');
+    $ids['doc'] = $this->postJson(Api::url($ws, "projects/{$project['id']}/docs"), ['title' => 'Page'], Api::key())->assertCreated()->json('data.id');
+    $ids['version'] = $this->getJson(Api::url($ws, "docs/{$ids['doc']}/versions"))->assertOk()->json('data.0.id');
+    // M6.6 E3, E4: a form, and a pin on a task file (its id is the file walked here too).
+    $ids['form'] = $this->postJson(Api::url($ws, "projects/{$project['id']}/forms"), ['name' => 'Intake'], Api::key())->assertCreated()->json('data.id');
+    app()->instance(FileStorage::class, new FakeFileStorage);
+    $image = $this->postJson(Api::url($ws, "tasks/{$ids['task']}/files"), ['name' => 'hero.png', 'mime' => 'image/png', 'bytes' => 10], Api::key())->assertCreated()->json('data.id');
+    $ids['pin'] = (string) Str::ulid();
+    Api::inScope($ws, $t['owner'], fn () => DB::table('file_pins')->insert(['id' => $ids['pin'], 'workspace_id' => $ws['id'], 'file_id' => $image, 'number' => 1, 'x' => 0.5, 'y' => 0.5, 'created_by' => $t['owner'], 'created_at' => now(), 'updated_at' => now()]));
+
     $routes = collect(Route::getRoutes()->getRoutes())
-        ->filter(fn ($route) => str_starts_with($route->uri(), 'api/v1/w/{slug}') && preg_match('/\{(field|label|invitation|sub|run|export)\}/', $route->uri()) === 1);
-    expect($routes->count())->toBeGreaterThanOrEqual(13);
+        ->filter(fn ($route) => str_starts_with($route->uri(), 'api/v1/w/{slug}') && preg_match('/\{(field|label|invitation|sub|run|export|update|entry|post|reply|doc|version|form|pin)\}/', $route->uri()) === 1);
+    expect($routes->count())->toBeGreaterThanOrEqual(40);
 
     $other = Api::team('Beta');
     $this->actingAs(Api::user($other['owner']));

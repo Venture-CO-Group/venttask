@@ -88,6 +88,27 @@ describe('notification e-mails — M2.4', function () {
             ->and(sendMail($this, '2026-11-27 07:00:00 UTC'))->toBe(1); // 08:00 there
     });
 
+    it('holds the e-mail while the person focuses (M6.4 U7) — the Inbox still has it', function () {
+        $this->actingAs(Api::user($this->t['member']));
+        // A 25-minute focus phase starts at 10:00 (the server stamps the moment).
+        $this->putJson('/api/v1/me/focus', ['phase' => 'focus', 'round' => 1, 'running' => true, 'left_seconds' => 1500])->assertOk()
+            ->assertJsonPath('data.at', '2026-11-26T10:00:00Z');
+        assignTo($this, $this->t['member']);
+
+        expect(sendMail($this, '2026-11-26 10:10:00 UTC'))->toBe(0)
+            ->and(sendMail($this, '2026-11-26 10:24:00 UTC'))->toBe(0)
+            ->and(sendMail($this, '2026-11-26 10:25:00 UTC'))->toBe(1);
+        // The Inbox line was there all along (only the e-mail waited).
+        expect(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('notifications')->where('sub', $this->t['member'])->where('kind', 'assigned')->count()))->toBe(1);
+    });
+
+    it('does not hold the e-mail during a break or a paused focus (M6.4 U7)', function () {
+        $this->actingAs(Api::user($this->t['member']));
+        $this->putJson('/api/v1/me/focus', ['phase' => 'focus', 'round' => 1, 'running' => false, 'left_seconds' => 1500])->assertOk();
+        assignTo($this, $this->t['member']);
+        expect(sendMail($this, '2026-11-26 10:01:00 UTC'))->toBe(1);
+    });
+
     it('waits 15 minutes with comments and sends them in one e-mail', function () {
         assignTo($this, $this->t['member']);
         sendMail($this);
@@ -199,8 +220,8 @@ describe('the daily digest — M2.4', function () {
         $digest($this, '2026-11-26 08:00:00 UTC');
         $mine = collect($this->mail->sent)->where('template', 'venttask_digest')->where('to', $this->t['member'].'@example.test')->values();
         expect($mine)->toHaveCount(1)
-            ->and($mine[0]['variables']['subject'])->toBe('Your day: 1 task')
-            ->and($mine[0]['variables']['tasks'])->toBe('Hero copy — Alpha')
+            ->and($mine[0]['variables']['subject'])->toBe('Your day: 1 item')
+            ->and($mine[0]['variables']['tasks'])->toBe("Due today · 1\nHero copy") // M6.7: every section as plain lines
             ->and($mine[0]['key'])->toBe("digest:{$this->t['member']}:2026-11-26");
         expect($digest($this, '2026-11-28 08:00:00 UTC'))->toBe(0); // Saturday
     });
@@ -212,5 +233,39 @@ describe('the daily digest — M2.4', function () {
         $digest($this, '2026-11-26 08:00:00 UTC');
 
         expect(collect($this->mail->sent)->where('template', 'venttask_digest')->whereIn('to', [$this->t['member'].'@example.test', $this->t['owner'].'@example.test'])->all())->toBe([]); // off; the owner has nothing due
+    });
+});
+
+describe('out of office — M6.1', function () {
+    $away = function (object $test, bool $inboxOnly = true, bool $pauseDigest = true): void {
+        DB::table('user_out_of_office')->insert(['sub' => $test->t['member'], 'starts_on' => '2026-11-25', 'ends_on' => '2026-11-27', 'inbox_only' => $inboxOnly, 'pause_digest' => $pauseDigest, 'created_at' => now(), 'updated_at' => now()]);
+    };
+
+    it('sends nothing by e-mail while away with "Inbox only" — the Inbox still has it', function () use ($away) {
+        $away($this);
+        assignTo($this, $this->t['member']);
+
+        expect(sendMail($this))->toBe(0)
+            ->and($this->mail->sent)->toBe([])
+            ->and(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('notifications')->where('sub', $this->t['member'])->where('kind', 'assigned')->exists()))->toBeTrue();
+    });
+
+    it('still e-mails when the person chose to keep e-mail while away', function () use ($away) {
+        $away($this, inboxOnly: false);
+        assignTo($this, $this->t['member']);
+
+        expect(sendMail($this))->toBe(1);
+    });
+
+    it('skips the digest while away', function () use ($away) {
+        assignTo($this, $this->t['member']);
+        $this->actingAs(Api::user($this->t['owner']));
+        $version = Api::inScope($this->ws, $this->t['owner'], fn () => (int) DB::table('tasks')->where('id', $this->task['id'])->value('version'));
+        $this->patchJson(Api::url($this->ws, "tasks/{$this->task['id']}"), ['due_on' => '2026-11-26'], Api::ifMatch($version))->assertOk();
+        $away($this);
+        $this->mail->sent = [];
+
+        Api::inScope($this->ws, $this->t['owner'], fn () => app(SendDigests::class)->run(DB::connection(), new DateTimeImmutable('2026-11-26 08:00:00 UTC')));
+        expect(collect($this->mail->sent)->where('template', 'venttask_digest')->where('to', $this->t['member'].'@example.test')->all())->toBe([]);
     });
 });

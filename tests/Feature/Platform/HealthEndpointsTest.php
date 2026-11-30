@@ -127,7 +127,7 @@ it('reports every integration as null-driven and unknown, not as an error', func
     $response->assertOk()->assertHeader('Cache-Control', 'no-store, private');
 
     $integrations = $response->json('integrations');
-    expect(array_keys($integrations))->toEqualCanonicalizing(['ventsso', 'ventmail', 'ventpay', 'ventsec', 'wasabi']);
+    expect(array_keys($integrations))->toEqualCanonicalizing(['ventsso', 'ventmail', 'ventpay', 'ventsec', 'wasabi', 'google_drive']);
 
     foreach ($integrations as $name => $integration) {
         expect($integration)
@@ -140,7 +140,8 @@ it('reports every integration as null-driven and unknown, not as an error', func
         ->and($integrations['ventmail'])->toMatchArray(['module' => 'Notifications', 'driver' => 'null'])
         ->and($integrations['ventpay'])->toMatchArray(['module' => 'Billing', 'driver' => 'null'])
         ->and($integrations['ventsec'])->toMatchArray(['module' => 'Files', 'driver' => 'null'])
-        ->and($integrations['wasabi'])->toMatchArray(['module' => 'Files', 'driver' => 'fake', 'live_flag' => null]);
+        ->and($integrations['wasabi'])->toMatchArray(['module' => 'Files', 'driver' => 'fake', 'live_flag' => null])
+        ->and($integrations['google_drive'])->toMatchArray(['module' => 'Files', 'driver' => 'null', 'live_flag' => false, 'mode' => 'null']);
 });
 
 it('reports a module as live when its driver is live', function () {

@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\Fields\Providers;
 
 use App\Modules\Fields\Domain\Contracts\FieldImports;
+use App\Modules\Fields\Domain\Contracts\TaskCopies;
+use App\Modules\Fields\Domain\Contracts\TemplateFields;
 use App\Modules\Fields\Infrastructure\DatabaseFieldImports;
+use App\Modules\Fields\Infrastructure\DatabaseTaskCopies;
+use App\Modules\Fields\Infrastructure\DatabaseTemplateFields;
 use Illuminate\Support\ServiceProvider;
 
 class FieldsServiceProvider extends ServiceProvider
@@ -13,6 +17,8 @@ class FieldsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(FieldImports::class, DatabaseFieldImports::class);
+        $this->app->bind(TaskCopies::class, DatabaseTaskCopies::class);
+        $this->app->bind(TemplateFields::class, DatabaseTemplateFields::class);
     }
 
     public function boot(): void

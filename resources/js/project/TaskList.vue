@@ -3,9 +3,16 @@ import { computed, nextTick, onMounted, onBeforeUnmount, ref } from 'vue'
 import { VtIcon } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 import { useVirtualRows } from '@/composables/useVirtualRows'
+import { appearance } from '@/settings/appearance'
+import { longPress, type TaskMenuBinding } from './useTaskMenu'
+import { sectionMenuItems } from './taskMenu'
+import { useContextMenu } from '@/composables/useContextMenu'
+import { isTyping } from '@/composables/useHotkeys'
 import AssigneeCell from './cells/AssigneeCell.vue'
 import DueCell from './cells/DueCell.vue'
 import PriorityCell from './cells/PriorityCell.vue'
+import TaskLead from '@/tasklevel/TaskLead.vue'
+import ApprovalBadge from '@/tasklevel/ApprovalBadge.vue'
 import type { TaskGroup } from './view'
 import type { BoardTask, Member, Priority } from './types'
 
@@ -27,6 +34,16 @@ const props = defineProps<{
   timeZone?: string
   /** Labels and "show on cards" field values per task (M3.4); a colour is a design token reference. */
   chips?: Record<string, { text: string; color: string | null }[]>
+  /** Just created with “New task” (B5): an accent outline for 1.2 s. */
+  fresh?: string | null
+  /** The signed-in account (M6.2: an approval waiting for me says so). */
+  me?: string
+  /** M6.2: the page's task menu (right-click, ···, long press). */
+  menu?: TaskMenuBinding<BoardTask>
+  /** M6.2 U3: a task's real link — ⌘/Ctrl- and middle-click open it in a new tab. */
+  hrefOf?: (id: string) => string
+  /** M6.2 (dev note 4): sections are managed here — a right-click on a section's header opens its menu. */
+  canManage?: boolean
 }>()
 const emit = defineEmits<{
   toggleGroup: [key: string]
@@ -35,9 +52,33 @@ const emit = defineEmits<{
   create: [groupKey: string, title: string]
   moveKey: [id: string, direction: 'up' | 'down' | 'prev' | 'next']
   open: [id: string]
+  column: [action: string, sectionId: string]
 }>()
 const { t } = useI18n()
 const hintId = `list-hint-${Math.random().toString(36).slice(2)}`
+
+// M6.2 (Figma 129:12777): right-click / Shift+F10 on a row, the row's ··· and a long press (phone)
+// open the page's task menu; the row keeps the selected highlight while it is open.
+const isContext = (id: string) => props.menu?.isContext(id) ?? false
+const contextMenu = useContextMenu()
+function onGroupContext(event: MouseEvent, group: TaskGroup) {
+  if (!props.canManage || !group.section || isTyping(event.target)) return
+  event.preventDefault()
+  const sections = props.groups.filter((g) => g.section).map((g) => g.key)
+  const items = sectionMenuItems(group.section, sections, group.tasks.filter((x) => !x.completed).length, t as never)
+  contextMenu.openAt(event.clientX, event.clientY, items, (item) => emit('column', item.key, group.section!.id), event.currentTarget as HTMLElement, { label: t('project.columnMenu.label', { section: group.section.name }) })
+}
+const noMenu = { onContextmenu: () => undefined, onKeydown: () => undefined }
+const rowMenu = (task: BoardTask) => props.menu?.handlers(task) ?? noMenu
+const presses = new Map<string, ReturnType<typeof longPress>>()
+function press(task: BoardTask) {
+  let p = presses.get(task.id)
+  if (!p) {
+    p = longPress((event) => props.menu?.openFrom(task, event.target as HTMLElement, { x: event.clientX, y: event.clientY }))
+    presses.set(task.id, p)
+  }
+  return p
+}
 
 type Row = { kind: 'group'; group: TaskGroup } | { kind: 'task'; task: BoardTask; group: TaskGroup } | { kind: 'add'; group: TaskGroup }
 const rows = computed<Row[]>(() =>
@@ -50,7 +91,8 @@ const rows = computed<Row[]>(() =>
     ]
   }),
 )
-const heightOf = (row: Row) => (row.kind === 'task' ? 44 : 40)
+// M6.1 (U4): compact density — 32 px task rows (the CSS below says the same).
+const heightOf = (row: Row) => (row.kind === 'task' ? (appearance.density === 'compact' ? 32 : 44) : 40)
 
 const scroller = ref<HTMLElement>()
 const viewport = ref(600)
@@ -109,10 +151,22 @@ function commitAdd(key: string, keepOpen: boolean) {
   if (!keepOpen) adding.value = null
 }
 
-/** The title opens the panel; with ⌘/Ctrl or Shift it selects, like the rest of the row. Enter edits inline. */
+/**
+ * U3: the title is a real link. A plain click opens the panel; ⌘/Ctrl- (and middle-) click is the
+ * browser's — a new tab. Shift-click selects a range like the rest of the row (U1); ⌘/Ctrl-click on
+ * the row outside the title toggles it. Enter edits inline.
+ */
 function onTitleClick(event: MouseEvent, task: BoardTask) {
-  if (event.metaKey || event.ctrlKey) emit('select', task.id, 'toggle')
-  else if (event.shiftKey) emit('select', task.id, 'range')
+  if (event.metaKey || event.ctrlKey || event.altKey || event.button !== 0) {
+    event.stopPropagation() // the row must not also toggle the selection
+    if (!props.hrefOf) {
+      event.preventDefault()
+      emit('select', task.id, 'toggle')
+    }
+    return
+  }
+  event.preventDefault()
+  if (event.shiftKey) emit('select', task.id, 'range')
   else emit('open', task.id)
 }
 
@@ -133,7 +187,16 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
     event.preventDefault()
     const ids = rows.value.filter((r): r is Extract<Row, { kind: 'task' }> => r.kind === 'task').map((r) => r.task.id)
     const next = ids[ids.indexOf(task.id) + (event.key === 'ArrowDown' ? 1 : -1)]
+    // U1: Shift+↑/↓ extends the selection from this row.
+    if (event.shiftKey && next) {
+      if (!props.selected.includes(task.id)) emit('select', task.id, 'toggle')
+      emit('select', next, 'range')
+    }
     if (next) void focusTask(next)
+  } else if (event.key === 'Enter' && mod && props.hrefOf) {
+    // U3: ⌘/Ctrl+Enter opens the task in a new tab (the menu's "Open in new tab").
+    event.preventDefault()
+    window.open(props.hrefOf(task.id), '_blank', 'noopener')
   } else if (event.key === 'Enter') {
     event.preventDefault()
     startEdit(task)
@@ -163,6 +226,7 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
             role="row"
             :aria-rowindex="index + 2"
             :style="{ transform: `translateY(${top}px)` }"
+            @contextmenu="onGroupContext($event, row.group)"
           >
             <span role="gridcell" class="group__cell">
             <button type="button" class="group__toggle" :aria-expanded="!collapsed.includes(row.group.key)" @click="emit('toggleGroup', row.group.key)">
@@ -182,10 +246,16 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
             :data-task-id="row.task.id"
             :aria-rowindex="index + 2"
             :aria-selected="selected.includes(row.task.id)"
-            :class="{ 'is-selected': selected.includes(row.task.id), 'is-done': row.task.completed }"
+            :class="{ 'is-selected': selected.includes(row.task.id), 'is-done': row.task.completed, 'is-context': isContext(row.task.id), 'is-fresh': fresh === row.task.id }"
             :style="{ transform: `translateY(${top}px)` }"
             @click="onRowClick($event, row.task)"
-            @keydown="onRowKey($event, row.task)"
+            @keydown="rowMenu(row.task).onKeydown($event); onRowKey($event, row.task)"
+            @contextmenu="rowMenu(row.task).onContextmenu($event)"
+            @pointerdown="press(row.task).onPointerdown($event)"
+            @pointermove="press(row.task).onPointermove($event)"
+            @pointerup="press(row.task).onPointerup()"
+            @pointercancel="press(row.task).onPointercancel()"
+            @click.capture="press(row.task).onClickCapture($event)"
           >
             <span role="gridcell" class="row__lead">
             <button
@@ -199,18 +269,14 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
             >
               <VtIcon v-if="selected.includes(row.task.id)" name="check" :size="12" />
             </button>
-            <button
+            <TaskLead
               v-else
-              type="button"
-              class="row__check"
-              role="checkbox"
-              :aria-checked="row.task.completed"
-              :aria-label="t('project.complete', { title: row.task.title })"
+              class="row__mark"
+              :task="row.task"
               :disabled="!canEdit"
-              @click="emit('update', row.task.id, { completed: !row.task.completed })"
-            >
-              <VtIcon v-if="row.task.completed" name="check" :size="12" />
-            </button>
+              @toggle="emit('update', row.task.id, { completed: !row.task.completed })"
+              @decide="emit('open', row.task.id)"
+            />
             </span>
             <span class="list__title row__title" role="gridcell">
               <input
@@ -223,7 +289,8 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
                 @keydown.esc.prevent="editing = null; focusTask(row.task.id)"
                 @blur="commitEdit(row.task)"
                />
-              <button v-else type="button" class="row__text" @click="onTitleClick($event, row.task)">{{ row.task.title }}</button>
+              <a v-else class="row__text" :class="{ 'is-milestone': row.task.type === 'milestone' }" :href="hrefOf ? hrefOf(row.task.id) : '#'" data-testid="task-link" @click.stop="onTitleClick($event, row.task)">{{ row.task.title }}</a>
+              <ApprovalBadge v-if="row.task.type === 'approval' && me" :task="row.task" :me="me" />
               <span v-if="row.task.blocked" class="row__sub row__sub--blocked" :title="t('project.waiting.blocked')"><VtIcon name="clock" :size="12" /><span class="sr">{{ t('project.waiting.blocked') }}</span></span>
               <span v-if="row.task.recurrence" class="row__sub" :title="t('project.repeat.repeats')"><VtIcon name="repeat" :size="12" /><span class="sr">{{ t('project.repeat.repeats') }}</span></span>
               <span v-for="chip in chips?.[row.task.id] ?? []" :key="chip.text" class="row__chip" :class="{ 'is-plain': !chip.color }" :style="chip.color ? { '--chip': chip.color } : undefined">{{ chip.text }}</span>
@@ -235,6 +302,7 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
                 <VtIcon name="message" :size="12" /><span aria-hidden="true">{{ row.task.comments }}</span>
                 <span class="sr">{{ t('project.commentCount', { count: row.task.comments ?? 0 }) }}</span>
               </span>
+              <button v-if="menu" type="button" class="row__more" :aria-label="t('taskMenu.label', { title: row.task.title })" data-testid="task-more" @click.stop="menu.openFrom(row.task, $event.currentTarget as HTMLElement)"><VtIcon name="more" :size="14" /></button>
             </span>
             <span class="list__due" role="gridcell">
               <DueCell :task="row.task" :today="today" :locale="locale" :week-start="weekStart" :time-zone="timeZone" :disabled="!canEdit" @change="(iso) => emit('update', row.task.id, { due_on: iso })" />
@@ -280,8 +348,9 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
   padding: 0 var(--vt-space-2);
   overflow: hidden;
   border-radius: var(--vt-radius-full);
-  background: color-mix(in srgb, var(--chip) 16%, transparent);
-  color: var(--chip);
+  /* H43: app/* hues are for AppIcon / GlowLine only — text takes a text token (AA in both themes); the hue tints the chip. */
+  background: color-mix(in srgb, var(--chip) 22%, transparent);
+  color: var(--vt-text-primary);
   font: var(--vt-type-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -350,7 +419,8 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
   min-width: 0;
 }
 .list__due {
-  width: calc(var(--vt-space-10) * 2 + var(--vt-space-2));
+  /* M6.2 T4: room for a range ("Dec 1 → Dec 5"). */
+  width: calc(var(--vt-space-10) * 3);
   flex: none;
 }
 .list__prio {
@@ -364,6 +434,34 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
   width: var(--vt-space-6);
   flex: none;
   justify-content: center;
+}
+/* M6.2: the row's ··· — at the end of the title cell on hover / focus, always there on touch screens. */
+.row__more {
+  all: unset;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--vt-space-6);
+  height: var(--vt-space-6);
+  margin-inline-start: auto;
+  border-radius: var(--vt-radius-sm);
+  color: var(--vt-text-secondary);
+  cursor: pointer;
+  opacity: 0;
+}
+.row:hover .row__more,
+.row:focus-within .row__more,
+.row.is-context .row__more {
+  opacity: 1;
+}
+.row__more:hover {
+  background: var(--vt-surface-hover);
+  color: var(--vt-text-primary);
+}
+@media (pointer: coarse) {
+  .row__more {
+    opacity: 1;
+  }
 }
 .group,
 .row,
@@ -393,6 +491,8 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
 .row:focus-visible,
 .row__check:focus-visible,
 .row__select:focus-visible,
+.row__text:focus-visible,
+.row__more:focus-visible,
 .add__button:focus-visible {
   outline: 2px solid var(--vt-accent);
   outline-offset: 2px;
@@ -419,7 +519,12 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
 .row:hover {
   background: var(--vt-surface-hover);
 }
-.row.is-selected {
+.row.is-fresh {
+  outline: 2px solid var(--vt-accent-line);
+  outline-offset: -2px;
+}
+.row.is-selected,
+.row.is-context {
   background: var(--vt-accent-soft);
   box-shadow: inset 2px 0 0 var(--vt-accent-line);
 }
@@ -457,6 +562,9 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
   font: var(--vt-type-body-m);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.row__text.is-milestone {
+  font: var(--vt-type-body-m-medium);
 }
 .row.is-done .row__text {
   color: var(--vt-text-secondary);
@@ -498,5 +606,10 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+/* M6.1 (U4): compact density — 32 px rows, Body/S. */
+:root[data-density='compact'] .row {
+  height: var(--vt-space-8);
+  font: var(--vt-type-body-s);
 }
 </style>

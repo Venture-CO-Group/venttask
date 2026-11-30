@@ -95,7 +95,7 @@ const remove = (id: string) => save(blockers.value.filter((b) => b.id !== id).ma
 
 <template>
   <template v-if="!isSubtask">
-    <dt><VtIcon name="repeat" :size="14" />{{ t('project.repeat.label') }}</dt>
+    <dt><VtIcon name="repeat" :size="14" /><span class="fields__label">{{ t('project.repeat.label') }}</span></dt>
     <dd>
       <VtMenu v-if="canEdit" :items="repeatItems" :label="t('project.repeat.pick', { value: repeatLabel })" @select="(item) => emit('repeat', item.key === '' ? null : item.key)">
         <template #trigger="slot"><button type="button" class="ts__value" :class="{ 'is-empty': !recurrence }" v-bind="slot">{{ repeatLabel }}</button></template>
@@ -105,7 +105,7 @@ const remove = (id: string) => save(blockers.value.filter((b) => b.id !== id).ma
     </dd>
   </template>
 
-  <dt><VtIcon name="clock" :size="14" />{{ t('project.waiting.label') }}</dt>
+  <dt><VtIcon name="clock" :size="14" /><span class="fields__label">{{ t('project.waiting.label') }}</span></dt>
   <dd class="ts__waiting">
     <span v-for="b in blockers" :key="b.id" class="ts__chip" :class="{ 'is-done': b.completed }">
       {{ b.title }}<template v-if="b.due_on && !b.completed"> · {{ shortDate(b.due_on, locale) }}</template>

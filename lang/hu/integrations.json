@@ -1,0 +1,133 @@
+{
+  "loadFailed": "Nem sikerült betölteni az integrációkat.",
+  "copy": "Másolás",
+  "copied": "A vágólapra másolva",
+  "copyFailed": "Nem sikerült másolni — jelöld ki a szöveget, és másold ki magad.",
+  "regenerate": "Újragenerálás",
+  "turnOff": "Kikapcsolás",
+  "calendar": {
+    "title": "Naptár-feed (ICS)",
+    "body": "A határidős taskjaid a Google Naptárban, az Apple Naptárban vagy az Outlookban. Csak olvasható, kb. 15 percenként frissül.",
+    "create": "Feed-link létrehozása",
+    "empty": "Még nincs feed-linked. Hozz létre egyet, és iratkozz fel rá a naptáradban.",
+    "urlLabel": "Naptár-feed URL (titkos)",
+    "include": "Tartalom:",
+    "assigned": "Rám osztva",
+    "descriptions": "Leírások",
+    "addProject": "Projekt hozzáadása",
+    "removeProject": "{project} eltávolítása",
+    "projectIn": "{project} · {workspace}",
+    "regenerated": "Új feed-link — a régi már nem működik",
+    "turnedOff": "A naptár-feed kikapcsolva"
+  },
+  "email": {
+    "title": "E-mailből task",
+    "body": "Továbbíts vagy írj e-mailt erre a címre: tárgy → cím, törzs → leírás, mellékletek → fájlok (víruskeresés után).",
+    "create": "Saját cím létrehozása",
+    "empty": "Még nincs címed. Csak a Venture-fiókod címéről érkező e-mailből lesz task.",
+    "addressLabel": "Az e-mailből task címed",
+    "landIn": "Az új taskok helye:",
+    "private": "Saját taskjaim (privát)",
+    "privateIn": "Saját taskjaim (privát) · {workspace}",
+    "projectIn": "{project} · {workspace}",
+    "waiting": "A ventMail bejövő levelezésére vár",
+    "regenerated": "Új cím — a régi már nem fogad e-mailt",
+    "turnedOff": "Az e-mailből task kikapcsolva"
+  },
+  "google": {
+    "title": "Google-fiók",
+    "body": "Csak a Google Drive-választó használja, amikor fájlt csatolsz egy taskhoz (drive.file — a ventTask csak azt látja, amit kiválasztasz).",
+    "connected": "Kapcsolódva · {email}",
+    "connectedPlain": "Kapcsolódva",
+    "notConnected": "Nincs kapcsolódva — az első Drive-hivatkozásnál kapcsolódsz.",
+    "waiting": "A Google-hozzáférésre vár",
+    "disconnect": "Leválasztás",
+    "disconnected": "Google-fiók leválasztva — a hivatkozások megmaradnak",
+    "connectedToast": "Google-fiók kapcsolva",
+    "cancelled": "A Google-bejelentkezés megszakadt"
+  },
+  "drive": {
+    "folder": "Google Drive-mappa · csatolta: {name}",
+    "file": "{type} · csatolta: {name}",
+    "plain": "Hivatkozás · csatolta: {name}",
+    "type": {
+      "document": "Google Dokumentumok",
+      "spreadsheet": "Google Táblázatok",
+      "presentation": "Google Diák",
+      "form": "Google Űrlapok",
+      "drawing": "Google Rajzok",
+      "pdf": "PDF a Google Drive-on",
+      "image": "Kép a Google Drive-on",
+      "other": "Google Drive-fájl"
+    },
+    "open": "{name} megnyitása a Google Drive-on (új lapon)",
+    "actions": "{name} – műveletek",
+    "remove": "Hivatkozás eltávolítása",
+    "removed": "Hivatkozás eltávolítva: {name}",
+    "linked": "{count, plural, one {# elem csatolva a Google Drive-ról} other {# elem csatolva a Google Drive-ról}}",
+    "listLabel": "Google Drive-hivatkozások",
+    "error": {
+      "drive_unavailable": "A Google Drive még nincs beállítva ezen a szerveren.",
+      "drive_disabled": "A Google Drive ki van kapcsolva ebben a workspace-ben.",
+      "drive_domain_not_allowed": "Ez a Google-fiók nem engedélyezett ebben a workspace-ben.",
+      "drive_scope_refused": "A Google több hozzáférést adott, mint amit a ventTask kér, ezért elutasítottuk. Próbáld újra, és csak a kiválasztott fájlokat engedélyezd.",
+      "drive_handshake_failed": "A Google-bejelentkezés nem fejeződött be. Próbáld újra.",
+      "drive_item_refused": "Az egyik kiválasztott elem nem csatolható.",
+      "drive_not_connected": "Előbb kapcsold össze a Google-fiókodat.",
+      "pickerFailed": "A Google Drive-választó nem nyílt meg.",
+      "linkFailed": "Az elemeket nem sikerült csatolni."
+    },
+    "menu": {
+      "label": "Csatolási lehetőségek",
+      "upload": "Feltöltés a gépről",
+      "drive": "Hivatkozás a Google Drive-ról"
+    }
+  },
+  "admin": {
+    "title": "Integrációk",
+    "subtitle": "A workspace egészére vonatkozó kapcsolatok. Csak tulajdonos és admin módosíthatja.",
+    "readOnly": "Csak tulajdonos és admin módosíthatja.",
+    "loadFailed": "Nem sikerült betölteni a workspace integrációit.",
+    "ready": "Kész",
+    "drive": {
+      "title": "Google Drive",
+      "body": "A tagok a Google Pickerrel Drive-fájlokat és -mappákat csatolhatnak a taskokhoz. A ventTask csak a hivatkozást tárolja (név, típus, ikon) — a fájl tartalmát soha.",
+      "toggle": "Google Drive ebben a workspace-ben",
+      "waiting": "A Google-hozzáférésre vár"
+    },
+    "domains": {
+      "title": "Engedélyezett Google-fiókok",
+      "hint": "Üres = bármely Google-fiók. Kikapcsoláskor a csatolt elemek sima hivatkozásként maradnak.",
+      "add": "Domain hozzáadása",
+      "save": "Hozzáadás",
+      "cancel": "Mégse",
+      "label": "Google Workspace-domain",
+      "placeholder": "pelda.hu",
+      "remove": "{domain} eltávolítása",
+      "invalid": "Adj meg egy domaint, például pelda.hu.",
+      "none": "Bármely Google-fiók"
+    },
+    "email": {
+      "title": "E-mailből task",
+      "body": "Személyes bejövő címek (…@in.task.ventureco.app).",
+      "waiting": "A ventMail bejövő levelezésére vár"
+    },
+    "calendar": {
+      "title": "Naptár-feedek (ICS)",
+      "body": "A tagok személyes, csak olvasható feedet hozhatnak létre."
+    },
+    "asana": {
+      "title": "Asana-import",
+      "ready": "A tokenes import be van állítva (VENTTASK_TOKEN_KEK).",
+      "notReady": "A tokenes importhoz VENTTASK_TOKEN_KEK kell; a CSV-import működik.",
+      "waiting": "A kulcsra vár"
+    },
+    "ai": {
+      "title": "Claude AI-asszisztens",
+      "body": "Taskok és projektek létrehozása és módosítása promptból (⌘J). Az Anthropic Claude-ján fut; a promptokat nem használják tanításra. Semmi nem mentődik, amíg valaki nem alkalmaz egy tervet.",
+      "toggle": "Claude AI-asszisztens ebben a workspace-ben",
+      "usage": "{used, number} / {quota, number} kérés ebben a hónapban",
+      "waiting": "A Claude API-kulcsra vár"
+    }
+  }
+}

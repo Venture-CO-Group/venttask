@@ -42,11 +42,11 @@ for (const locale of LOCALES) {
       const field = cell(today).getByRole('textbox')
       await field.fill(added)
       await field.press('Enter')
-      await expect(cell(today).getByRole('button', { name: added })).toBeVisible()
+      await expect(cell(today).getByRole('link', { name: added })).toBeVisible() // U3: a real link
 
       // unscheduled drawer lists the undated task
       await page.getByRole('button', { name: msg(l, 'calendar.unscheduled', { count: 1 }) }).click()
-      await expect(page.getByRole('complementary', { name: msg(l, 'calendar.unscheduledTitle') }).getByRole('button', { name: loose.title })).toBeVisible()
+      await expect(page.getByRole('complementary', { name: msg(l, 'calendar.unscheduledTitle') }).getByRole('link', { name: loose.title })).toBeVisible()
 
       // week view shows the moved task too
       await page.getByRole('radio', { name: msg(l, 'calendar.week') }).click()

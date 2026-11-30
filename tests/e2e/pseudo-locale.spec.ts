@@ -52,6 +52,9 @@ test('every visible string on every page is pseudo-localised (?locale=xx)', asyn
     ...projects.json.data.map((p) => p.name),
     ...Object.values(day.json.blocks).flat().map((x) => x.title),
     title, 'Sektion', 'ventTask',
+    // Dates are data formatted by Intl (the pseudo locale falls back to its English patterns), not
+    // message strings: an overdue task left in the e2e account's workspace shows e.g. "Nov 29".
+    ...Array.from({ length: 801 }, (_, i) => new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' }).format(new Date(Date.now() + (i - 400) * 86_400_000))),
   ]
   const initials = [...names, ...workspaces.json.workspaces.map((w) => w.name), ...projects.json.data.map((p) => p.name)].flatMap((n) => {
     const words = n.split(/\s+/).filter(Boolean)

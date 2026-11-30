@@ -163,6 +163,22 @@ describe('useProjectBoard — optimistic changes (rule 6)', () => {
     expect(board.task('NEW')?.title).toBe('Fresh')
     expect(board.tasks.value.some((x) => x.id.startsWith('tmp-'))).toBe(false)
   })
+
+  it('B5: “New task” right after opening — a board read already on its way does not make it vanish, once', async () => {
+    const created = task('NEW', { title: 'Untitled task', position: '0' })
+    let answer!: (v: unknown) => void
+    const api = fakeApi({ createTask: vi.fn().mockResolvedValue(payload(created, { projects: [{ project_id: 'P1', section_id: 'S1', position: '0' }] })) })
+    const board = await setup(api)
+    ;(api.board as ReturnType<typeof vi.fn>).mockImplementationOnce(() => new Promise((r) => (answer = r)))
+    const reading = board.load(true)
+    await board.create('S1', 'Untitled task', { before_id: 'A' })
+    answer({ role: 'editor', sections, tasks: [task('A'), task('B'), task('C')] }) // read before the create
+    await reading
+    expect(board.task('NEW')?.title).toBe('Untitled task')
+    expect(board.ordered('S1').map((x) => x.id)).toEqual(['NEW', 'A', 'B', 'C'])
+    await board.load(true) // the next read is the truth
+    expect(board.task('NEW')).toBeUndefined()
+  })
 })
 
 describe('useProjectBoard — someone else’s change (M1.5, ADR-0012)', () => {

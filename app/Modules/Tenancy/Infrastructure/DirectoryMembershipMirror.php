@@ -9,6 +9,7 @@ use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Projects\Domain\Contracts\ProjectMemberships;
 use App\Modules\Tenancy\Domain\Contracts\MembershipMirror;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
+use App\Modules\Tenancy\Domain\Events\MemberLeft;
 use App\Modules\Tenancy\Domain\Membership;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Contracts\Cache\Repository;
@@ -111,6 +112,9 @@ final class DirectoryMembershipMirror implements MembershipMirror
         }
 
         $this->cache->forever(MembershipMirror::SYNCED_AT_KEY.$sub, now()->getTimestamp());
+        foreach ($lost as $workspaceId) {
+            event(new MemberLeft($workspaceId, $sub, count($memberships)));
+        }
 
         return $memberships;
     }

@@ -47,7 +47,7 @@ final class QuickAddParser
         if (count($dates) === 1 && $dates[0]['value'] !== null) {
             $date = $dates[0];
             [$date['start'], $date['text']] = $this->withPrefix($text, $date['start'], $date['text'], $vocabulary['prefixes']);
-            $tokens[] = ['type' => 'due', 'start' => $date['start'], 'end' => $date['end'], 'text' => $date['text'], 'value' => $date['value']];
+            $tokens[] = ['type' => 'due', 'start' => $date['start'], 'end' => $date['end'], 'text' => $date['text'], 'value' => $date['value'], ...(isset($date['from']) ? ['range_start' => $date['from']] : [])];
             $taken[] = [$date['start'], $date['end']];
         }
 
@@ -115,7 +115,7 @@ final class QuickAddParser
 
     /**
      * @param  array<string, mixed>  $v
-     * @return list<array{start: int, end: int, text: string, value: string|null}>
+     * @return list<array{start: int, end: int, text: string, value: string|null, from?: string}>
      */
     private function dateCandidates(string $text, array $v, DateTimeImmutable $today, int $weekStart): array
     {
@@ -173,6 +173,29 @@ final class QuickAddParser
                 $start = mb_strlen(substr($text, 0, $m[0][1]));
                 $whole = $m[0][0];
                 $out[] = ['start' => $start, 'end' => $start + mb_strlen($whole), 'text' => $whole, 'value' => $month === null ? null : self::nextDate($today, $month, $day)];
+            }
+        }
+
+        // M6.2 T4 ranges inside one month: "Mar 3-7", "márc. 3–7.", "3.–7. März", "3–7 марта", "3-7 de marzo".
+        $dash = '\s*[-–—]\s*';
+        $ranges = [
+            'month_range' => '/(?<![\p{L}\p{N}])('.$monthAlt.')\.?\s*(\d{1,2})\.?'.$dash.'(\d{1,2})\.?'.$suffix.'(?![\p{L}\p{N}])/iu',
+            'range_month' => '/(?<![\p{L}\p{N}])(\d{1,2})\.?'.$dash.'(\d{1,2})\.?'.$suffix.$connector.'\s*('.$monthAlt.')\.?(?![\p{L}\p{N}])/iu',
+        ];
+        foreach ($ranges as $order => $pattern) {
+            if (preg_match_all($pattern, $text, $found, PREG_SET_ORDER | PREG_OFFSET_CAPTURE) === false) {
+                continue;
+            }
+            foreach ($found as $m) {
+                [$monthWord, $from, $to] = $order === 'month_range' ? [$m[1][0], (int) $m[2][0], (int) $m[3][0]] : [$m[3][0], (int) $m[1][0], (int) $m[2][0]];
+                $month = $months[mb_strtolower($monthWord)] ?? null;
+                $first = $month === null || $from >= $to ? null : self::nextDate($today, $month, $from);
+                $year = $first === null ? null : (int) substr($first, 0, 4);
+                $last = $year !== null && $month !== null && checkdate($month, $to, $year) ? sprintf('%04d-%02d-%02d', $year, $month, $to) : null;
+                $start = mb_strlen(substr($text, 0, $m[0][1]));
+                $whole = $m[0][0];
+                // An impossible range is still a date-like phrase: it blocks the single dates inside it.
+                $out[] = ['start' => $start, 'end' => $start + mb_strlen($whole), 'text' => $whole, 'value' => $last, ...($last !== null ? ['from' => $first] : [])];
             }
         }
 

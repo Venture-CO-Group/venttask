@@ -11,7 +11,7 @@
 > soha nem billent át magától.
 >
 > **v1 = M0–M5** (≈ 19–23 hét, egy fejlesztő Claude Code-dal és a `venture-kit` agent-hálózattal,
-> Mac mini host). **v1.1 = M6** (backlog).
+> Mac mini host). **v1.1 = M6** (aktív, 12. fejezet; a régi M6-backlog M7).
 
 ---
 
@@ -57,7 +57,8 @@ DB-szereppel. Dev: `dev.task.ventureco.app` (`noindex` + Basic Auth).
 | 0008 | **i18n:** ICU MessageFormat, forrás `lang/{en,hu,de,ru,es}`; mind az öt nyelv a v1-ben; `check:i18n` blokkoló CI-lépés; a gyors felvétel értelmezője nyelvenkénti adattáblából dolgozik |
 | 0009 | Importer-interfész (`detect`, `preview`, `plan`, `run`); `external_refs` az idempotens újraimporthoz; futásonkénti visszavonás |
 | 0010 | Az Asana-token csak a futás idejére, envelope-titkosítva; logban soha |
-| 0011 | Nincs AI a v1-ben |
+| 0011 | Nincs AI a v1-ben (az ADR-0016 váltja fel az M6.9 asszisztensre) |
+| 0016 | AI-asszisztens: csak tervet ad, ember hagyja jóvá (M6.9) |
 | 0012 | Valós idő: Reverb, mezőszintű utolsó-írás-nyer verziószámmal; a leírás zárolás-jelzéses, CRDT nélkül |
 | 0013 | Entitlement „fails open": 72 órás türelmi idő; túllépésnél csak olvashatóvá válás, törlés soha |
 
@@ -114,7 +115,7 @@ Modul csak Domain\Contracts-on, domain eventen vagy Application\Queries-en át h
 - üzleti logikát kontrollerbe (Action osztály az egyetlen hely)
 - megosztott csomagot (@venture/*) ebből a repóból szerkeszteni
 - *_LIVE flaget átbillenteni; Null-drivert élesre cserélni emberi jóváhagyás nélkül
-- AI-hívást bekötni (v1-ben nincs)
+- AI-hívást bekötni az M6.9 asszisztensen kívül (ADR-0016); ott is csak a `ClaudeAssistant` kontraktuson át
 - scope-ot bővíteni magadtól — ha nincs a specben, kérdezz
 
 ## Munkamódszer
@@ -188,7 +189,8 @@ git switch -c feat/mN-<nev>
 | **M3** | Csapat és szerkezet: tagok, meghívók, szerepek, vendég, projektbeállítások, egyedi mezők, címkék, ismétlődés, Naptár, lomtár | 4 hét |
 | **M4** | Asana-import (fájl + API) és export | 3 hét |
 | **M5** | SaaS-élesítés: ventPay, onboarding, limitek, mobil, a11y, teljesítmény, **a Venture Asana-fiókjainak kiváltása** | 3–4 hét |
-| **M6** | v1.1 backlog | — |
+| **M6** | v1.1: hibajavítások, shell és fiók, task-szint, nézetek, idő, sablonok, együttműködés, push, integrációk, AI-asszisztens (12. fejezet) | — |
+| **M7** | a régi M6-backlog (12.10) | — |
 
 **Review gate-ek:** `venture-reviewer` (más kontextus) minden PR-en · `venture-security` 2. reviewer: RLS-policy, szerep-mátrix, Asana-token ·
 Playwright: fő folyamatok, nyelvenként · Figma-egyezés (`/mockup-verify` a node-térkép szerint)
@@ -519,13 +521,166 @@ Asana-fiókjai kiváltva · `HUMAN-QUEUE.md` üres vagy dátumozott.
 
 ---
 
-## 12. M6 — v1.1 backlog
+## 12. M6 — v1.1
+
+**Cél:** a ventTask élesben, napi használatban is simán működik; a hibák eltűnnek, és a csapat megkapja
+a munkaeszközöket, amelyek miatt az Asana / ClickUp / monday / Trello / Notion nem hiányzik. A scope-ot
+a tulajdonos 2026-11-29-én bővítette (a webes push és a Claude-asszisztens behúzva); a teljes brief:
+`docs/prompts/M6-v1.1.md`, a PLAN és az állapot: `PHASE.md`. A régi M6-backlog **M7** (12.10).
+
+**Munkamódszer (tulajdonosi felülírás, 2026-11-29):** egy ág (`feat/m6-v1.1`), egy nagy csomag, nincs
+csomagonkénti PR; a sorrend M6.0 → M6.9; csomagonként „teszt előbb” → kis lépések → `make check`; a
+fázis végén egy `venture-reviewer` a teljes ágra és `venture-security` ahol előírt; utána push + deploy.
+Az eredeti brief csomagonkénti PR-t, `feat/m6-<n>-<név>` ágat és `m6.0` taget írt — ezek a
+felülírás miatt elmaradnak. A prompt „Állj meg és kérdezz” pontjai érvényesek (lásd a fejezet vége).
+
+**Minden csomagra** (a brief „TESZT ELŐBB” blokkja): pozitív és negatív út, több workspace (a 404-szabály
+minden új route-on, bejáró-teszt bővítése) · vendég, privát projekt, privát task · `RoleMatrixTest`
+bővítése (mappa, sablon, űrlap, státusz, integrációk, approval-döntés, időbejegyzés) · öt nyelv: kulcsok,
+ICU-többesszám (RU), DE / RU képek csonkolás nélkül · időzóna-váltás (Europe/Budapest, UTC,
+America/Mexico_City) a dátum-, emlékeztető-, ICS- és digest-teszteken · If-Match ütközés minden új
+task-módosításon · UndoToken minden új destruktív műveleten · új tábla: `workspace_id` + RLS a
+`Schema::workspaceTable()`-lel, `TenantIsolationTest` valódi PostgreSQL-en · nyilvános végpontok (űrlap,
+ICS, e-mail-webhook): rate limit, tokenszivárgás-, enumeráció-teszt · a11y: a WCAG-audit minden új
+képernyőn, mindkét témán · teljesítmény: a p95-budgetek nem romlanak, új oldal saját chunk, a
+csomagméret-őr zöld.
+
+**TILOS (a fázisban):** natív `prompt` / `alert` / `confirm` / böngésző-kontextusmenü az app-felületen
+(szövegmező kivétel) · profiladat igazságként a ventTaskban, jelszó / e-mail / 2FA kezelése · `@venture/*`
+szerkesztése ebből a repóból · `*_LIVE` flag átbillentése · Google `drive` / `drive.readonly` scope ·
+Drive-tartalom letöltése vagy proxyzása · nyers HTML a doksikban, üzenetekben, űrlapokban · AI-hívás az
+M6.9-en kívül; a modell eredményének mentése előnézet és jóváhagyás nélkül · a v2 Vászon bármely részének
+megkezdése.
+
+**Review-gate:** `venture-security` kell: RLS, szerep, token, nyilvános végpont, külső OAuth, fájl,
+bejövő e-mail (a csomagonkénti hozzárendelés: `PHASE.md` táblája).
+
+### M6.0 — Hibajavítások · Figma `129:12433` … `134:15766` (UI/UX 11.0)
+
+**Elsőként.** Mindegyikhez előbb piros teszt (Vitest vagy Playwright), csak utána javítás.
+
+| # | Gyökérok / teendő |
+|---|---|
+| B1 | `public/favicon.ico` 0 bájt, nincs `<link rel="icon">`. A `scripts/pwa-icons.mjs` generálja: `favicon.ico` (16/32/48), `favicon.svg`, `icon-32.png`; link az `app.blade.php`-ba, a landingra, a jogi, a hiba-, a `/signed-out` és az `/offline` oldalra. Playwright: minden nyilvános és app-oldalon 200-as ikon |
+| B2 | A `VtMenu` és a `VtPopover` a `body`-ba teleportál, a `body` nem kap betűtípust. A `resources/css/app.css` a `body`-ra `font-family: var(--vt-font-body)`, szín- és háttér-tokenek. Megvizsgálandó, hogy a `venture-ui` portál-gyökere tokenezett-e; ha nem: PR a `venture-ui`-ban. Regressziós teszt: minden teleportált felület számított `font-family`-je a body-tokené |
+| B3 | A `MentionList` a `VtMenu` menüstílusát és pozicionálását kapja (felület, árnyék, sor, kijelölés, billentyűzet; floating, ütközés-kerülés) |
+| B4 | `RichTextEditor.vue:114` böngésző-`prompt` → inline link-popover a kijelölés fölött (URL, „Alkalmaz”, „Link eltávolítása”, Esc); `http(s)` és `mailto` allowlist; ⌘K a szerkesztőben. A natív `window.prompt` / `alert` / `confirm` tilos a teljes kódbázisban: ESLint-szabály vagy Vitest-őr |
+| B5 | A `Show.vue` `newTask()`-ja szekció nélkül semmit nem csinál, szekcióval csendben „Untitled” taskot vesz fel. Javítás: az aktuális nézet első csoportjába (szekció nélkül „No section”), a panel azonnal nyílik, a cím fókuszban és kijelölve; Lista, Board, Naptár |
+| B6 | Közös kétoszlopos rács (fix ikon + címke oszlop, rés `--vt-space-2`, egyforma értékoszlop-kezdet); hosszú DE / RU címke tör. Playwright-kép öt nyelven |
+| B7 | Az `AppShell.vue` a `workspaceNav` elemeit beégetett, letiltott `<span>`-ként rajzolja → valódi `Link`, `aria-current`; az Import tagnak a „nem elérhető” állapot marad. Bejáró teszt: mindhárom a jó oldalra visz, minden szerepben |
+| B8 | A popover a sticky oldalsávon belül nyílik → a `VtPopover` teleportáljon, `z-index` a `--vt-z-overlay` tokennel. Playwright: minden elem kattintható, semmi nem takarja |
+| B9 | A váz: `useContextMenu` composable, közös `ContextMenu` felület (a `VtMenu` stílusa, almenük), Shift+F10 és menü billentyű; szövegmezőben és szerkesztőben a natív menü marad. A tartalom az M6.2-ben |
+| B10 | (1) A `deploy/init-env.sh` élesben `FILE_STORAGE_DRIVER=off`-ot ír → minden feltöltés elutasított. (2) Két env-család (`WASABI_*`, `FILES_S3_*`), a driver csak a `FILES_S3_*`-ot olvassa: egy család maradjon, a régi név elavult alias figyelmeztető loggal; `.env.example`, `deploy/README.md`, `init-env.sh` frissítve. (3) Kikapcsolt / hiányos konfigurációnál az „Attach files” érthető állapotot mutat öt nyelven, a feltöltési hiba hibatoast. (4) `php artisan venttask:files:check`: bucket elérés, presign, CORS-preflight az `APP_URL` originről, CSP `connect-src`; az eredmény és a teendő a HUMAN-QUEUE H3-ba. A `*_LIVE` / driver-váltás élesben emberi lépés |
+| B11 | Logó és név együtt `Link` a Saját napomra (`/w/{slug}`) |
+| B12 | Kézi kapcsoló (oldalsáv-fejléc gomb + `[`): a meglévő 64 px-es rail-mód, 24 px ikonokkal, tooltip-címkével; felhasználónként és eszközönként megmarad (localStorage, try/catch); tableten az alapértelmezés marad; rail-módban a workspace-váltó és a projektlista használható |
+| B13 | Csak a hely: avatar-gomb a topbar keresőmezője mellett (a menü az M6.1-ben) |
+
+**DoD M6.0:** B1–B12 zöld teszttel · Playwright öt nyelven, asztalin és mobilon · `make check` zöld.
+
+### M6.1 — Shell, fiók és személyes beállítások · Gate: venture-reviewer + venture-security · Figma `135:15751` … `137:18261` (UI/UX 11.1, spec 23.1)
+
+- **Cél:** avatar-menü, beállítás-modál (hét fül), ventSSO-ba író profil, out of office, téma, kedvencek,
+  mappák, ikonok, legutóbb megnyitott, `?` lap.
+- **TESZT ELŐBB:** a ventSSO-írás Fake-kel és hibaággal · a profil más felhasználó által nem írható ·
+  az OOO-figyelmeztetés felelősválasztáskor · mappa + privát projekt láthatóság · téma-perzisztencia · a
+  nyelvváltás menüből, újratöltés nélkül · `?` lap és `useHotkeys` regiszter egyezése.
+- **IMPLEMENTÁCIÓ:** `IdentityDirectory::updateProfile(string $sub, array $fields, string $idempotencyKey)`
+  (Fake + Null + élő driver a ventSSO Admin / Account API-ján); a `user_profiles` tükör; helyi
+  beállítások a `ui_prefs`-ben; a régi settings-URL-ek a modálra irányítanak.
+- **Állj meg:** ha a ventSSO egy mezőt nem tud írni (csak olvasható + link, HUMAN-QUEUE, `ventsso` issue-
+  tervezet); ha a világos téma a `venture-design`-ban a család többi appjára is hatna (tulajdonosi döntés;
+  PR ott, a WCAG AA-t a `tests/e2e/support/a11y.ts` mindkét témán ellenőrzi).
+
+### M6.2 — Task-szint · Figma `138:18615` … `139:20343` (UI/UX 11.2, spec 23.2)
+
+- **Cél:** típusok (milestone, approval), dátumtartomány, duplikálás, follow-up, emlékeztető,
+  borítókép, `taskRef`, kontextusmenü, valódi linkek és tartomány-jelölés.
+- **TESZT ELŐBB:** approval-döntés (jogosultság: csak a felelős; aktivitás-sor, Inbox-értesítés) ·
+  „Convert to” + visszavonás · `start_on ≤ due_on` · `QuickAddParser` öt nyelvű tartomány-esetei ·
+  duplikálás-opciók (melléklet nem másolódik bájtra) · emlékeztető-job időzónánként · borító csak
+  `clean` képből · `taskRef`: korlátozott task nem szivárogtat címet / létezést, a szerveroldali
+  `RichText` allowlist és a sanitizer · kontextusmenü tömeges kijelöléssel · Asana milestone / approval
+  import, idempotens újrafutás.
+
+### M6.3 — Nézetek és projekt-szint · Figma `139:19947`, `140:20912` … `141:21924` (UI/UX 11.3, spec 23.3)
+
+- **Cél:** swimlane (N1), kártya-megjelenés (N2), projekt-státusz (N6), Workload (N8), Dashboard (N9).
+- **TESZT ELŐBB:** sávok közötti húzás If-Match-csel · státuszjelentés + értesítés a követőknek ·
+  Workload csak a látható taskokból, OOO-levonással · Dashboard-számok egyezése a listával · a Dashboard
+  saját chunk, a `scripts/check-bundle.mjs` zöld · a11y mindkét témán.
+- **Döntés (PLAN):** a grafikonok saját SVG-vel, a design-tokenekből; új, nem Venture-függőség
+  tulajdonosi jóváhagyás nélkül nem jöhet.
+
+### M6.4 — Idő · Figma `142:21718`, `142:22586` (UI/UX 11.4, spec 23.4)
+
+- **Cél:** becslés, időbejegyzés, stopper, összesítés, CSV, fókuszmód + Pomodoro.
+- **TESZT ELŐBB:** felhasználónként egyszerre egy futó stopper (a konfliktus nem árul el más
+  workspace-beli taskot) · szerző szerkeszt / töröl (UndoToken), projekt-admin olvas · altask-összesítés ·
+  CSV formula-védelem (mint az M5.6 S7) · `RoleMatrixTest` időbejegyzéssel · `F` billentyű,
+  `prefers-reduced-motion` · importer Asana idő-mezők.
+
+### M6.5 — Sablonok · Figma `143:22216`, `143:22557`, `143:22798` (UI/UX 11.5, spec 23.5)
+
+- **Cél:** projekt mentése sablonként, task-sablon, workspace-szintű és saját sablonok.
+- **TESZT ELŐBB:** a sablonba nem kerül felelős / komment / melléklet / idő · relatív dátumok · egyetlen
+  tranzakciós Action, idempotencia-kulccsal, visszavonható · az onboarding-sablon ugyanezen az úton ·
+  workspace-ek között nem visz át adatot · `RoleMatrixTest` (workspace-sablon: owner / admin).
+
+### M6.6 — Együttműködés · Gate: venture-reviewer + venture-security · Figma `144:23287` … `145:24140` (UI/UX 11.6, spec 23.6)
+
+- **Cél:** projekt-üzenetek (E1), doksik (E2), nyilvános űrlap (E3), proofing (E4).
+- **TESZT ELŐBB:** privát projekt doksija / üzenete csak a jogosultnak · doksi-mentés If-Match + 409 +
+  összevetés, verzió-előzmények (50) · űrlap: rate limit, honeypot, nem kitalálható és újragenerálható
+  token, enumeráció- és tokenszivárgás-teszt, a beküldőnek nincs workspace-hozzáférése, a fájl a Files
+  úton (presigned, scan) · pin csak `clean` képen, altaskká alakítás · nyers HTML sehol.
+- **venture-security kötelező** (E3). Döntendő a PLAN-ben: a nyilvános token → workspace feloldása RLS alatt.
+
+### M6.7 — Értesítések · Gate: venture-reviewer + venture-security · Figma `136:16693`, `146:25502` (UI/UX 11.7, spec 23.7)
+
+- **Cél:** Web Push (E5), ventMail összefoglaló (I4).
+- **TESZT ELŐBB:** a push payload nem tartalmaz task-tartalmat · feliratkozás eszközönként, kijelentkezéskor
+  leiratkozás · a service worker adatos választ nem cache-el · „ne zavarj” + munkanapok időzónánként ·
+  összefoglaló napi / heti, OOO alatt kimarad · `NullPush` driver, VAPID env-ben (HUMAN-QUEUE).
+
+### M6.8 — Integrációk · Gate: venture-reviewer + venture-security · Figma `136:17085`, `146:24278`, `146:24601` (UI/UX 11.7, spec 23.8)
+
+- **Cél:** ICS-feed (I1), e-mailből task (I2), Google Drive-link (G1).
+- **TESZT ELŐBB:** ICS: csak a nekem kiosztott, általam látható taskok, token hash-elve, visszavonás /
+  újragenerálás, enumeráció · I2: aláírás-ellenőrzött webhook, csak ellenőrzött feladócím, cc → követő,
+  melléklet scan · G1: csak `drive.file`, token envelope-titkosítva és törlődik fióktörléskor, kikapcsolt
+  workspace-ben sima link, tartalom nem töltődik le.
+- **IMPLEMENTÁCIÓ:** `InboundMail` kontraktus + Null driver; `CloudDriveLinker` kontraktus (Null + Google,
+  `GOOGLE_DRIVE_LIVE`).
+- **Állj meg:** ha `drive` vagy `drive.readonly` scope kellene.
+
+### M6.9 — Claude AI-asszisztens · Gate: venture-reviewer + venture-security · Figma `148:24987`, `148:25288`, `146:24278` (UI/UX 11.8, spec 23.9, ADR-0016)
+
+- **Cél:** prompt → strukturált terv → előnézet → egy tranzakcióban alkalmazva, egy visszavonással.
+- **TESZT ELŐBB:** Fake asszisztens rögzített tervekkel · jogosultság: nem szerkeszthető task kimarad, nem
+  látható task neve nem szivárog · visszavonás (60 s) · keret-túllépés · kikapcsolt workspace · öt nyelv ·
+  max. 50 változás · bármely hibánál teljes visszagörgetés · prompt-injection (a workspace tartalma adat)
+  · tool-allowlist és argumentum-séma · a log tartalom nélkül.
+- **Állj meg:** ha a közös Venture AI-réteg (Claude API-kulcs, modell, költségkeret) nem érhető el —
+  Null driverrel kész, HUMAN-QUEUE.
+
+### 12.9 M6 DoD
+
+- [ ] M6.0–M6.9 kész; fázisvégi `venture-reviewer` a teljes ágra (+ `venture-security` ahol előírt)
+- [ ] spec + UI/UX terv + fejlesztési terv + Figma-node-térkép frissítve (`/spec-sync`)
+- [ ] Playwright öt nyelven, asztalin és mobilon, sötét és világos témán
+- [ ] `TenantIsolation`, `ModuleBoundaries`, `RoleMatrix`, `I18nCoverage` zöld
+- [ ] `HUMAN-QUEUE.md` új tételei dátummal (Google Cloud, VAPID, ventMail inbound + digest-sablon, ventSSO
+      profil-API, venture-design világos téma, Claude API-kulcs és keret, ÁSZF/DPA AI-kiegészítés)
+- [ ] `make check` zöld, tag `m6`; push + deploy
+
+### 12.10 M7 — backlog (a régi M6)
 
 Timeline (Gantt) · Táblázat nézet · automatizációs szabályok · mentett, megosztott nézetek ·
-nyilvános API-tokenek és kimenő webhookok · Trello- és monday-import · e-mailből task (ventMail
-inbound) · böngésző- és mobil push · csak olvasható nyilvános board-link · valós idejű közös
-leírás-szerkesztés · AI (altask-bontás, összefoglaló a közös Claude-rétegen) · ventVault-driver ·
-ventSupport / ventOS / ventPost task-integráció · task másolása workspace-ek között.
+nyilvános API-tokenek és kimenő webhookok · Trello- és monday-import · csak olvasható nyilvános
+board-link · valós idejű közös leírás-szerkesztés (CRDT) · egyéb AI (altask-bontás, összefoglaló) ·
+mobil natív push · ventVault-driver · ventSupport / ventOS / ventPost task-integráció · task másolása
+workspace-ek között. (A webes push, az e-mailből task és a Claude-asszisztens az M6-ba került.)
+A v2 Vászon (Miro-szerű) csak gyűjtés: `BACKLOG.md`.
 
 ---
 

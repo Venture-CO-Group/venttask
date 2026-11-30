@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Import\Domain\ImportRefused;
 use App\Modules\Import\Domain\SecretToken;
 use App\Modules\Import\Infrastructure\CryptoCoreTokenSealer;
+use App\Modules\Platform\Infrastructure\CryptoCoreSecretSealer;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -18,7 +19,7 @@ function sealer(?string $kek = null): CryptoCoreTokenSealer
 {
     config(['venttask.crypto.library' => (string) getenv('CRYPTO_CORE_LIBRARY'), 'venttask.crypto.token_kek' => $kek ?? base64_encode(str_repeat("\x07", 32))]);
 
-    return CryptoCoreTokenSealer::fromConfig();
+    return new CryptoCoreTokenSealer(CryptoCoreSecretSealer::fromConfig());
 }
 
 it('seals and opens a token for its own run only', function () {

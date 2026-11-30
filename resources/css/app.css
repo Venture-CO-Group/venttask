@@ -8,6 +8,17 @@ body {
   min-height: 100%;
 }
 
+/*
+ * M6.0 B2: menus, popovers and the @ list are teleported to <body> (outside the shell), so <body> is
+ * the portal root and carries the body type, text colour and background tokens — never the browser serif.
+ */
+body {
+  font: var(--vt-type-body-m);
+  font-family: var(--vt-font-body);
+  color: var(--vt-text-primary);
+  background: var(--vt-bg-base);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -16,4 +27,85 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* M6.1 Appearance: "Reduce motion" on in ventTask, whatever the device says. */
+:root[data-motion='reduce'] *,
+:root[data-motion='reduce'] *::before,
+:root[data-motion='reduce'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+/*
+ * M6.0 (B2, B3, B9 — Figma 132:14616): the one menu surface for menus the app draws itself (the @ list,
+ * the context menu): 8 px padding, 2 px gap, 36 px rows with 10 px inner padding, 12 px radius, 16 px
+ * icons, Elevation/Popover, surface/1, border/subtle. Teleported, so global (not scoped) and body-typed.
+ */
+.menu-surface {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--vt-space-1) / 2);
+  box-sizing: border-box;
+  padding: var(--vt-space-2);
+  border: 1px solid var(--vt-border-subtle);
+  border-radius: var(--vt-radius-lg);
+  background: var(--vt-surface-1);
+  box-shadow: var(--vt-elevation-popover);
+  color: var(--vt-text-primary);
+  font: var(--vt-type-body-m);
+  font-family: var(--vt-font-body);
+}
+.menu-surface__heading {
+  margin: 0;
+  padding: var(--vt-space-2) var(--vt-space-3) var(--vt-space-1);
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-overline);
+  text-transform: uppercase;
+}
+.menu-surface__item {
+  all: unset;
+  display: flex;
+  align-items: center;
+  gap: var(--vt-space-3);
+  box-sizing: border-box;
+  min-height: calc(var(--vt-space-8) + var(--vt-space-1));
+  padding: 0 calc(var(--vt-space-2) + var(--vt-space-1) / 2);
+  border-radius: var(--vt-radius-md);
+  color: var(--vt-text-primary);
+  font: var(--vt-type-body-s-medium);
+  cursor: pointer;
+}
+.menu-surface__item[aria-selected='true'],
+.menu-surface__item:hover,
+.menu-surface__item:focus-visible,
+.menu-surface__item[aria-expanded='true'] {
+  background: var(--vt-surface-hover);
+  outline: none;
+}
+.menu-surface__item.is-danger {
+  color: var(--vt-status-danger);
+}
+.menu-surface__item.is-disabled {
+  color: var(--vt-text-secondary);
+  cursor: default;
+}
+.menu-surface__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.menu-surface__meta {
+  flex: none;
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-caption);
+}
+.menu-surface__divider {
+  height: 1px;
+  margin: var(--vt-space-1) 0;
+  border: 0;
+  background: var(--vt-border-subtle);
 }

@@ -19,7 +19,10 @@ Schedule::command('platform:prune')->dailyAt('03:30')->onOneServer();
 // The trash keeps deleted tasks and projects 30 days (spec 8.5).
 // The bytes of files gone for good go first, before their tasks are purged (spec 9, 15.2).
 Schedule::command('files:purge')->dailyAt('03:40')->onOneServer();
+Schedule::command('files:purge --form-uploads')->everyFiveMinutes()->withoutOverlapping()->onOneServer(); // final M6 review S1
 Schedule::command('tasks:purge-trash')->dailyAt('03:45')->onOneServer();
+Schedule::command('forms:prune')->dailyAt('03:47')->onOneServer(); // M6.6 E3: submitter data after 12 months
+Schedule::command('assistant:prune')->dailyAt('03:48')->onOneServer(); // M6.9: AI request rows after 13 months
 Schedule::command('exports:expire')->dailyAt('03:50')->onOneServer();
 Schedule::command('imports:prune')->dailyAt('03:55')->onOneServer(); // GDPR: sources, logs, idle drafts
 Schedule::command('imports:forget-tokens')->hourly()->onOneServer(); // ADR-0010: no token waits more than a day
@@ -28,6 +31,12 @@ Schedule::command('notifications:send')->everyMinute()->withoutOverlapping()->on
 Schedule::command('notifications:send --digests')->hourly()->withoutOverlapping()->onOneServer();
 // spec 10: due tomorrow / today / overdue, for assignees.
 Schedule::command('notifications:due')->hourly()->withoutOverlapping()->onOneServer(); // each assignee's own morning
+// spec 23.2 T8: task reminders (and the automatic ones before the due date) every minute.
+Schedule::command('notifications:reminders')->everyMinute()->withoutOverlapping()->onOneServer();
+// M6.7 E5: browser pushes every minute (the Null driver until WEB_PUSH_LIVE, HUMAN-QUEUE H39).
+Schedule::command('notifications:push')->everyMinute()->withoutOverlapping()->onOneServer();
+// M6.3 N6: Monday morning, the project admins without a status update this week.
+Schedule::command('notifications:status-reminders')->weeklyOn(1, '07:00')->withoutOverlapping()->onOneServer();
 // Files that could not be scanned (ventSec unreachable) are tried again (spec 9).
 Schedule::command('files:rescan')->hourly()->onOneServer();
 // A deleted comment keeps its place, not its words: 30 days (spec 15.2).

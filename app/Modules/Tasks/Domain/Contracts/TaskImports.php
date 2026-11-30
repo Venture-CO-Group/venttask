@@ -19,10 +19,23 @@ interface TaskImports
      *
      * @param  array{id: string|null, project_id: string, section_id: string|null, parent_id: string|null, title: string,
      *     notes: string, assignee_sub: string|null, start_on: string|null, due_on: string|null, due_at: string|null,
-     *     completed_at: string|null, created_at: string|null, source: string}  $task
+     *     completed_at: string|null, created_at: string|null, source: string, type?: string, approval_status?: string|null, estimate_minutes?: int}  $task
      * @return array{id: string, changed: bool, version: int}
      */
     public function write(WorkspaceContext $context, array $task): array;
+
+    /**
+     * M6.4 T5: a time entry the source logged on the task (Asana's time tracking), source `import`,
+     * whole minutes on its day; the new entry's id (the run's Undo takes it away again).
+     */
+    public function logTime(WorkspaceContext $context, string $taskId, string $sub, int $minutes, string $spentOn): string;
+
+    /**
+     * Undo of a run: the time entries it logged.
+     *
+     * @param  list<string>  $entryIds
+     */
+    public function forgetTime(WorkspaceContext $context, array $entryIds): int;
 
     /** The task also lives in this project (Asana multi-homing); the new membership row, or null if it already did. */
     public function addToProject(WorkspaceContext $context, string $taskId, string $projectId, ?string $sectionId): ?string;

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { createI18n, I18N_KEY } from '@/i18n'
+import { setWorkspaces } from './taskRefs'
 import RichTextView from './RichTextView.vue'
 import type { RichNode } from './types'
 
@@ -39,5 +41,15 @@ describe('RichTextView (allowlisted Tiptap JSON, never HTML)', () => {
   it('leaves out a node it does not know', () => {
     const w = mount(RichTextView, { props: { doc: doc({ type: 'html' as never, text: '<b>x</b>' }, { type: 'paragraph', content: [{ type: 'text', text: 'kept' }] }) } })
     expect(w.text()).toBe('kept')
+  })
+
+  it('draws a doc heading and an embedded task card (M6.6 E2); a card into another workspace is restricted', () => {
+    setWorkspaces([{ id: 'W1', slug: 'alpha' }])
+    const w = mount(RichTextView, {
+      props: { doc: doc({ type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Headlines' }] }, { type: 'taskCard', attrs: { id: 'T1', workspace: 'W9' } }) },
+      global: { provide: { [I18N_KEY as symbol]: createI18n('en') } },
+    })
+    expect(w.find('h3.rt__h--2').text()).toBe('Headlines')
+    expect(w.find('[data-testid="task-card"]').attributes('data-state')).toBe('restricted')
   })
 })

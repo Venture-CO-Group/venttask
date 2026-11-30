@@ -33,4 +33,27 @@ final class PurgeFiles
 
         return $rows->count();
     }
+
+    /**
+     * Final M6 review (S1): a public form's upload that never completed, gone a few minutes after
+     * its presigned URL expired (venttask.files.presign_seconds + 5 min) instead of waiting a day.
+     *
+     * @param  ConnectionInterface  $db  the owner connection (every workspace), or a scoped one
+     */
+    public function abandonedFormUploads(ConnectionInterface $db, DateTimeInterface $before): int
+    {
+        $rows = $db->table('files')->where('origin', 'form')->where('upload_status', 'pending')->where('created_at', '<', $before)
+            ->orderBy('id')->limit(5000)->get(['id', 'storage_key']);
+        $purged = 0;
+        foreach ($rows as $row) {
+            // Re-review N-1: an upload completed since the read keeps its row and its bytes — the row
+            // goes only while still pending, and the bytes only once the row is really gone.
+            if ($db->table('files')->where('id', $row->id)->where('upload_status', 'pending')->delete() === 1) {
+                $this->storage->delete((string) $row->storage_key);
+                $purged++;
+            }
+        }
+
+        return $purged;
+    }
 }

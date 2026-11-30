@@ -27,7 +27,11 @@ final class EraseAccount
             DB::table('user_profiles')->where('sub', $sub)->update([
                 'name' => null, 'email' => null, 'ui_prefs' => '{}', 'last_workspace_id' => null,
                 'timezone' => 'UTC', 'week_start' => null, 'erased_at' => now(), 'updated_at' => now(),
+                'display_name' => null, 'job_title' => null, 'department' => null, 'photo_url' => null, 'bio' => null,
             ]);
+            // M6.1: the out-of-office message is personal; nobody is "covered by" an erased account.
+            DB::table('user_out_of_office')->where('sub', $sub)->delete();
+            DB::table('user_out_of_office')->where('delegate_sub', $sub)->update(['delegate_sub' => null]);
             $this->audit->record('account.erased', null, 'account', $sub, null, null, 'system:ventsso');
         });
     }

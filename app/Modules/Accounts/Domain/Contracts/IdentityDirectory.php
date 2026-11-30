@@ -4,8 +4,14 @@ declare(strict_types=1);
 
 namespace App\Modules\Accounts\Domain\Contracts;
 
+use App\Modules\Accounts\Domain\IdentityUnavailable;
+use App\Modules\Accounts\Domain\ProfileFieldReadOnly;
+
 interface IdentityDirectory
 {
+    /** The profile fields ventSSO owns (spec 23, M6.1). */
+    public const PROFILE_FIELDS = ['name', 'display_name', 'photo', 'locale', 'timezone', 'job_title', 'department'];
+
     /**
      * @return list<array{org_id: string, name: string, role: string}>
      */
@@ -30,4 +36,24 @@ interface IdentityDirectory
     public function changeRole(string $orgId, string $sub, string $role): void;
 
     public function removeMember(string $orgId, string $sub): void;
+
+    /**
+     * The profile fields this directory can write (M6.1). The rest are shown read-only in ventTask,
+     * with a link to the ventSSO account page (HUMAN-QUEUE H42).
+     *
+     * @return list<string> a subset of PROFILE_FIELDS
+     */
+    public function writableProfileFields(): array;
+
+    /**
+     * Writes profile fields to ventSSO, the owner of the profile (rule 3). Only fields of
+     * writableProfileFields(); the caller mirrors them into user_profiles after success.
+     *
+     * @param  array<string, string|null>  $fields
+     * @param  string  $idempotencyKey  the same key never writes twice (a retry after a timeout)
+     *
+     * @throws IdentityUnavailable when ventSSO does not take it
+     * @throws ProfileFieldReadOnly for a field it cannot write
+     */
+    public function updateProfile(string $sub, array $fields, string $idempotencyKey): void;
 }

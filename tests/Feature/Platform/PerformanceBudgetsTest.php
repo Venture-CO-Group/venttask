@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Platform\Application\Actions\DrainOutbox;
 use App\Modules\Platform\Domain\FractionalIndex;
 use App\Modules\Search\Domain\Contracts\SearchIndex;
+use App\Modules\Tasks\Application\Queries\Dashboard;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -95,7 +96,7 @@ it('answers a search in p95 ≤ 100 ms', function () {
         expect(p95Of(fn () => $this->getJson($url)->assertOk()))->toBeLessThanOrEqual(100.0);
     } finally {
         $client = new Client((string) config('scout.meilisearch.host'), (string) config('scout.meilisearch.key'));
-        foreach ([SearchIndex::TASKS, SearchIndex::PROJECTS] as $index) {
+        foreach ([SearchIndex::TASKS, SearchIndex::PROJECTS, SearchIndex::DOCS] as $index) {
             $client->deleteIndex($prefix.$index);
         }
     }
@@ -105,4 +106,60 @@ it('lists the Inbox in p95 ≤ 300 ms', function () {
     $this->getJson('/api/v1/me/inbox')->assertOk();
 
     expect(p95Of(fn () => $this->getJson('/api/v1/me/inbox')->assertOk()))->toBeLessThanOrEqual(300.0);
+})->group('performance');
+
+it('draws the Workload of 500 tasks in p95 ≤ 400 ms', function () {
+    seedMyTasks($this->ws, $this->t['member'], $this->project['id'], 500);
+    $url = Api::url($this->ws, 'workload?weeks=12');
+    expect(collect($this->getJson($url)->assertOk()->json('data.tasks'))->count())->toBeGreaterThan(100);
+
+    expect(p95Of(fn () => $this->getJson($url)->assertOk()))->toBeLessThanOrEqual(400.0);
+    expect(p95Of(fn () => $this->getJson($url.'&project='.$this->project['id'])->assertOk()))->toBeLessThanOrEqual(400.0);
+})->group('performance');
+
+it('computes the Dashboard of 500 tasks in p95 ≤ 400 ms, uncached', function () {
+    seedMyTasks($this->ws, $this->t['member'], $this->project['id'], 500);
+    $dashboard = app(Dashboard::class);
+    $url = Api::url($this->ws, 'dashboard?project='.$this->project['id']);
+    expect($this->getJson($url)->assertOk()->json('data.kpi.total'))->toBeGreaterThanOrEqual(500);
+
+    // A new generation each time: every call computes, none is served from the cache.
+    expect(p95Of(function () use ($dashboard, $url) {
+        $dashboard->invalidate($this->ws['id']);
+        $this->getJson($url)->assertOk();
+    }))->toBeLessThanOrEqual(400.0);
+    expect(p95Of(function () use ($dashboard) {
+        $dashboard->invalidate($this->ws['id']);
+        $this->getJson(Api::url($this->ws, 'dashboard'))->assertOk();
+    }))->toBeLessThanOrEqual(400.0);
+})->group('performance');
+
+it('applies a 200-task project template (sections, subtasks, dates, labels, fields, descriptions) in p95 ≤ 400 ms (M6.5)', function () {
+    $node = fn (int $i, array $subtasks = []): array => [
+        'title' => "Task {$i}", 'type' => $i % 10 === 0 ? 'milestone' : 'task', 'priority' => 'medium', 'start' => $i % 30, 'due' => $i % 30 + 2,
+        'description' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => "Step {$i}: check the brief and the budget."]]]]],
+        'labels' => ['Copy', 'Design'], 'values' => [['field' => 'f1', 'options' => ['Web']], ['field' => 'f2', 'number' => $i]], 'subtasks' => $subtasks,
+    ];
+    $sections = [];
+    for ($s = 0; $s < 4; $s++) {
+        $tasks = [];
+        for ($r = 0; $r < 10; $r++) {
+            $base = ($s * 10 + $r) * 5;
+            $tasks[] = $node($base, array_map(fn (int $k): array => $node($base + $k), [1, 2, 3, 4]));
+        }
+        $sections[] = ['name' => "Phase {$s}", 'tasks' => $tasks];
+    }
+    $payload = ['v' => 1, 'labels' => [['name' => 'Copy', 'color' => 'sign'], ['name' => 'Design', 'color' => 'mail']],
+        'fields' => [['ref' => 'f1', 'name' => 'Channel', 'type' => 'select', 'options' => [['name' => 'Web', 'color' => 'mail']]], ['ref' => 'f2', 'name' => 'Points', 'type' => 'number']],
+        'sections' => $sections, 'loose' => []];
+    $id = (string) Str::ulid();
+    Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('project_templates')->insert([
+        'id' => $id, 'workspace_id' => $this->ws['id'], 'kind' => 'project', 'scope' => 'workspace', 'owner_sub' => $this->t['owner'], 'name' => 'Big', 'version' => 1,
+        'payload' => json_encode($payload), 'preview' => '{"sections":[],"tasks":[]}', 'task_count' => 40, 'subtask_count' => 160, 'created_at' => now(), 'updated_at' => now(),
+    ]));
+    $url = Api::url($this->ws, 'projects/from-template');
+    $created = $this->postJson($url, ['template' => $id], Api::key())->assertCreated()->json('data.id');
+    expect(Api::inScope($this->ws, $this->t['member'], fn () => DB::table('tasks')->where('root_id', '!=', '')->whereIn('root_id', DB::table('project_tasks')->where('project_id', $created)->select('task_id'))->count()))->toBe(200);
+
+    expect(p95Of(fn () => $this->postJson($url, ['template' => $id], Api::key())->assertCreated(), 10))->toBeLessThanOrEqual(400.0);
 })->group('performance');

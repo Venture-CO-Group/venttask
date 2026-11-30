@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Accounts\Infrastructure;
 
 use App\Modules\Accounts\Domain\Contracts\IdentityDirectory;
+use App\Modules\Accounts\Domain\IdentityUnavailable;
+use App\Modules\Accounts\Domain\ProfileFieldReadOnly;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -33,6 +35,14 @@ class FakeIdentityDirectory implements IdentityDirectory
 
     /** @var array<string, string> idempotency key => org id */
     private array $createdByKey = [];
+
+    /** @var list<string> what this stand-in writes: everything but the photo (ventSSO takes no upload) */
+    private array $writable = ['name', 'display_name', 'locale', 'timezone', 'job_title', 'department'];
+
+    /** @var array<string, array{sub: string, fields: array<string, string|null>}> idempotency key => write */
+    public array $profileWrites = [];
+
+    private bool $failProfileWrites = false;
 
     public function __construct(private readonly ?Repository $store = null)
     {
@@ -130,5 +140,38 @@ class FakeIdentityDirectory implements IdentityDirectory
         if (! isset($this->organizations[$orgId])) {
             throw new InvalidArgumentException('Unknown organization.');
         }
+    }
+
+    public function writableProfileFields(): array
+    {
+        return $this->writable;
+    }
+
+    /**
+     * Tests: pretend ventSSO writes only these (e.g. the live API's name + locale).
+     *
+     * @param  list<string>  $fields
+     */
+    public function writeOnly(array $fields): void
+    {
+        $this->writable = array_values(array_intersect($fields, self::PROFILE_FIELDS));
+    }
+
+    /** Tests: ventSSO refuses (down, 5xx) until told otherwise. */
+    public function failProfileWrites(bool $fail = true): void
+    {
+        $this->failProfileWrites = $fail;
+    }
+
+    public function updateProfile(string $sub, array $fields, string $idempotencyKey): void
+    {
+        $refused = array_values(array_diff(array_keys($fields), $this->writable));
+        if ($refused !== []) {
+            throw new ProfileFieldReadOnly($refused);
+        }
+        if ($this->failProfileWrites) {
+            throw new IdentityUnavailable;
+        }
+        $this->profileWrites[$idempotencyKey] ??= ['sub' => $sub, 'fields' => $fields];
     }
 }

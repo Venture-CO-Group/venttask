@@ -2,8 +2,19 @@
 
 declare(strict_types=1);
 
+use App\Modules\Files\Application\Actions\CloudDriveConnections;
+use App\Modules\Files\Domain\Contracts\CloudDriveLinker;
+use App\Modules\Platform\Domain\Contracts\SecretSealer;
+use App\Modules\Platform\Domain\Secret;
+use App\Modules\Tasks\Domain\Contracts\ClaudeAssistant;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Tests\Support\Api;
+use Tests\Support\FakeClaudeAssistant;
+use Tests\Support\FakeCloudDriveLinker;
+use Tests\Support\FakeSecretSealer;
 
 uses(DatabaseTransactions::class);
 
@@ -36,6 +47,37 @@ $implemented = [
     'import.run' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 403],
     // M4.4
     'export.workspace' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 403],
+    // M6.1 N4: folders are workspace-level, owners and admins manage them (create, rename, delete, move into).
+    'folders.manage' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 403],
+    'folders.move_project' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 404],
+    // M6.1 N3: favourites are personal — anyone who sees the project.
+    'favorites.manage' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 404],
+    // M6.3 N8: capacity — owners and admins set anyone's, a member their own, a guest nobody's.
+    'capacity.own' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 403],
+    // A guest does not see the members: anyone else's capacity does not exist for them (404).
+    'capacity.others' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 404],
+    // M6.3 N8, N9: everyone reads the Workload and the Dashboard (of what they can see).
+    'workload.read' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => true],
+    'dashboard.read' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => true],
+    // M6.4 T5: everyone exports their own time (the tasks they still see); a project's is its admin's.
+    'time.export_own' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => true],
+    // M6.5 T6: templates — workspace ones are owners' and admins' (save, rename, delete); everyone but a
+    // guest saves a personal one and uses them; a guest never sees a template (the open project is not theirs: 404).
+    'templates.list' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 403],
+    'templates.save_workspace' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 404],
+    'templates.save_personal' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 404],
+    'templates.manage_workspace' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 404],
+    'templates.new_project' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 403],
+    // M6.8 I1 / I2: my own calendar feed and e-mail address — every role (a guest's feed has only what they see).
+    'integrations.manage' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => true],
+    // M6.8 G1: the workspace's own integrations — owners and admins change them, members read them,
+    // guests have no settings; my Google account is mine in every role (Drive on or not).
+    'integrations.workspace_manage' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 403],
+    'integrations.workspace_read' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 404],
+    'drive.account' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => true],
+    // M6.9: the Claude AI switch is the owners' and admins'; once on, everyone but a guest asks it.
+    'ai.toggle' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 403],
+    'ai.use' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 403],
 ];
 /** Acceptance criteria of later packages: each becomes a real cell with its feature. */
 $pending = [
@@ -83,12 +125,69 @@ function workspaceAction(object $test, string $action, string $role): bool|int
         'labels.manage' => $test->postJson(Api::url($t['ws'], 'labels'), ['name' => "L-{$role}", 'color' => 'task'], Api::key()),
         'import.run' => $test->postJson(Api::url($t['ws'], 'imports'), [], Api::key()),
         'export.workspace' => $test->postJson(Api::url($t['ws'], 'exports'), [], Api::key()),
+        'folders.manage' => $test->postJson(Api::url($t['ws'], 'folders'), ['name' => "F-{$role}"], Api::key()),
+        'folders.move_project' => (function () use ($test, $t, $role) {
+            $folder = Api::inScope($t['ws'], $t['owner'], function () use ($t) {
+                $id = (string) Str::ulid();
+                DB::table('project_folders')->insert(['id' => $id, 'workspace_id' => $t['ws']['id'], 'name' => 'F', 'created_by' => $t['owner'], 'created_at' => now(), 'updated_at' => now()]);
+
+                return $id;
+            });
+            $test->actingAs(Api::user($t[$role]));
+
+            return $test->patchJson(Api::url($t['ws'], "projects/{$test->open['id']}"), ['folder_id' => $folder], Api::ifMatch((int) $test->open['version']));
+        })(),
+        'favorites.manage' => $test->putJson(Api::url($t['ws'], "favorites/{$test->open['id']}")),
+        'capacity.own' => $test->putJson(Api::url($t['ws'], "capacity/{$t[$role]}"), ['hours_per_week' => 32]),
+        'capacity.others' => $test->putJson(Api::url($t['ws'], "capacity/{$t['member2']}"), ['hours_per_week' => 32]),
+        'workload.read' => $test->getJson(Api::url($t['ws'], 'workload')),
+        'dashboard.read' => $test->getJson(Api::url($t['ws'], 'dashboard')),
+        'time.export_own' => $test->get(Api::url($t['ws'], 'time-entries/export')),
+        'templates.list' => $test->getJson(Api::url($t['ws'], 'project-templates')),
+        'integrations.manage' => $test->postJson(Api::url($t['ws'], 'me/integrations/calendar'), [], Api::key()),
+        'integrations.workspace_manage' => $test->patchJson(Api::url($t['ws'], 'workspace-integrations/google_drive'), ['enabled' => true, 'allowed_domains' => ['ventureco.group']]),
+        'integrations.workspace_read' => $test->getJson(Api::url($t['ws'], 'workspace-integrations')),
+        'drive.account' => $test->getJson(Api::url($t['ws'], 'me/drive')),
+        'ai.toggle' => $test->patchJson(Api::url($t['ws'], 'workspace-integrations/ai'), ['enabled' => true]),
+        'ai.use' => (function () use ($test, $t, $role) {
+            $ai = new FakeClaudeAssistant;
+            $ai->willPlan([['name' => 'create_task', 'input' => ['ref' => 't1', 'title' => 'From AI', 'project_id' => $test->open['id']]]]);
+            app()->instance(ClaudeAssistant::class, $ai);
+            $test->actingAs(Api::user($t['owner']))->patchJson(Api::url($t['ws'], 'workspace-integrations/ai'), ['enabled' => true])->assertOk();
+            RateLimiter::clear('ai:workspace:'.$t['ws']['id']);
+
+            return $test->actingAs(Api::user($t[$role]))->postJson(Api::url($t['ws'], 'assistant/plan'), ['prompt' => 'Add a task'], Api::key());
+        })(),
+        'templates.save_workspace' => $test->postJson(Api::url($t['ws'], "projects/{$test->open['id']}/templates"), ['name' => 'T', 'scope' => 'workspace'], Api::key()),
+        'templates.save_personal' => $test->postJson(Api::url($t['ws'], "projects/{$test->open['id']}/templates"), ['name' => 'T', 'scope' => 'personal'], Api::key()),
+        'templates.manage_workspace' => (function () use ($test, $t, $role) {
+            $test->actingAs(Api::user($t['owner']));
+            $id = $test->postJson(Api::url($t['ws'], "projects/{$test->open['id']}/templates"), ['name' => 'Shared', 'scope' => 'workspace'], Api::key())->assertCreated()->json('data.id');
+            $test->actingAs(Api::user($t[$role]));
+
+            return $test->deleteJson(Api::url($t['ws'], "project-templates/{$id}"));
+        })(),
+        'templates.new_project' => $test->postJson(Api::url($t['ws'], 'projects/from-template'), ['template' => 'starter:kanban'], Api::key()),
     };
     if ($response->status() === 299) {
         return false; // answered, but without what only admins see
     }
 
     return $response->isSuccessful() ? true : $response->status();
+}
+
+/** M6.8 G1: Google faked, Drive on in the workspace, $who's Google account connected; acts as $who. */
+function rmDrive(object $test, array $t, ?string $who = null): void
+{
+    $drive = new FakeCloudDriveLinker;
+    $drive->put('1DocDocDocDocDoc0', 'Copy deck');
+    app()->instance(CloudDriveLinker::class, $drive);
+    app()->instance(SecretSealer::class, $sealer = new FakeSecretSealer);
+    $test->actingAs(Api::user($t['owner']))->patchJson(Api::url($t['ws'], 'workspace-integrations/google_drive'), ['enabled' => true])->assertOk();
+    $who ??= $t['member'];
+    $id = (string) Str::ulid();
+    DB::table('oauth_connections')->insert(['id' => $id, 'sub' => $who, 'provider' => 'google', 'scopes' => 'https://www.googleapis.com/auth/drive.file', 'refresh_token_sealed' => $sealer->seal(new Secret('refresh-rm'), CloudDriveConnections::aad('google', $who, $id)), 'created_at' => now(), 'updated_at' => now()]);
+    $test->actingAs(Api::user($who));
 }
 
 beforeEach(function () {
@@ -125,8 +224,70 @@ $projectMatrix = [
     'project.update' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
     'comment.post' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
     'file.attach' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    // M6.8 G1: linking from Google Drive is attaching (commenter and up); the one who linked or an editor removes.
+    'drive.link' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    'drive.unlink_other' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'task.label' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'field.define' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    // M6.2: the approval's assignee decides (like completing their own task); nobody decides for them.
+    'approval.decide_own' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    'approval.decide_other' => ['admin' => false, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    'task.convert' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'task.duplicate' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'task.follow_up' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    // Reminders are personal: anyone who sees the task keeps their own.
+    'reminder.manage' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    // M6.2 T9: reading a task link is seeing the task — every role that sees it gets the chip.
+    'task.ref_read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    // M6.3 N6: admins and editors post a status update; everyone who sees the project reads them.
+    'status.post' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'status.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    // M6.3 N2: the card appearance everyone starts from is the project admin's (a person overrides it for themselves).
+    'card.defaults' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    'card.own' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    // M6.3 N8: dragging in the Workload reschedules and hands over — the task PATCH, editors and up.
+    'workload.drag' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'workload.project' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    'dashboard.project' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    // M6.4 T5: logging time is working on the task (commenter and up, like a comment); the entry is
+    // its author's alone — nobody edits another's; the project admin reads (exports) everyone's.
+    'time.log' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    'time.timer' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    'time.edit_own' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    'time.edit_other' => ['admin' => false, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    'time.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    'time.read_all' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    // M6.5 T6: a task template goes in where tasks are made; anyone who sees a task saves it for themselves.
+    'template.apply_task' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'template.save_task' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    'template.save_project' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    // M6.6 E1: messages — commenters and up post, reply and react; the author edits their own; the author
+    // or the project admin deletes; the project admin pins. Everyone who sees the project reads.
+    'post.create' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    'post.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    'post.edit_own' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    'post.edit_other' => ['admin' => false, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    'post.delete_other' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    'post.pin' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    'post.react' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    'post.reply' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    // M6.6 E2: docs — editors and up create, save, move, delete and restore a version; everyone reads.
+    'doc.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    'doc.create' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'doc.edit' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'doc.delete' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'doc.restore' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    // M6.6 E3: public forms — the project admin (and workspace owner / admin) only; the link is theirs to hand out.
+    'form.manage' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    'form.read' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    // M6.6 E4: proofing — everyone who sees the task reads the pins; commenters and up pin and reply; the
+    // pin's author or an editor resolves; an editor makes a subtask; the author or the project admin deletes.
+    'pin.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    'pin.create' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    'pin.reply' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    'pin.resolve_other' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'pin.subtask' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'pin.delete_other' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
 ];
 
 foreach ($projectRoles as $projectRole) {
@@ -141,6 +302,8 @@ foreach ($projectRoles as $projectRole) {
             Api::addToProject($ws, $t['owner'], $project['id'], $t['member'], $projectRole);
             $mine = $this->postJson(Api::url($ws, 'tasks'), ['title' => 'Mine', 'project_id' => $project['id'], 'section_id' => $sections[0]['id'], 'assignee_sub' => $t['member']], Api::key())->json('data');
             $other = $this->postJson(Api::url($ws, 'tasks'), ['title' => 'Other', 'project_id' => $project['id'], 'section_id' => $sections[0]['id']], Api::key())->json('data');
+            $askMe = $this->postJson(Api::url($ws, 'tasks'), ['title' => 'Approve', 'type' => 'approval', 'project_id' => $project['id'], 'assignee_sub' => $t['member']], Api::key())->json('data');
+            $askOther = $this->postJson(Api::url($ws, 'tasks'), ['title' => 'Approve', 'type' => 'approval', 'project_id' => $project['id'], 'assignee_sub' => $t['member2']], Api::key())->json('data');
 
             $this->actingAs(Api::user($t['member']));
             $response = match ($action) {
@@ -155,7 +318,89 @@ foreach ($projectRoles as $projectRole) {
                 'comment.post' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/comments"), ['body' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Hi']]]]]], Api::key()),
                 'task.label' => $this->putJson(Api::url($ws, "tasks/{$other['id']}/labels"), ['label_ids' => []]),
                 'field.define' => $this->postJson(Api::url($ws, "projects/{$project['id']}/fields"), ['name' => 'F', 'type' => 'text'], Api::key()),
+                'approval.decide_own' => $this->postJson(Api::url($ws, "tasks/{$askMe['id']}/approval"), ['decision' => 'approved'], Api::ifMatch(1)),
+                'approval.decide_other' => $this->postJson(Api::url($ws, "tasks/{$askOther['id']}/approval"), ['decision' => 'approved'], Api::ifMatch(1)),
+                'task.convert' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/convert"), ['to' => 'milestone'], Api::ifMatch(1)),
+                'task.duplicate' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/duplicate"), ['title' => 'Copy'], Api::key()),
+                'task.follow_up' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/follow-up"), ['title' => 'Next'], Api::key()),
+                'reminder.manage' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/reminders"), ['remind_at' => now()->addDay()->toIso8601ZuluString()], Api::key()),
+                'task.ref_read' => $this->getJson(Api::url($ws, "task-refs?ids[]={$other['id']}"))->assertJsonPath('data.0.restricted', false),
+                'status.post' => $this->postJson(Api::url($ws, "projects/{$project['id']}/status-updates"), ['status' => 'at_risk', 'body' => ['type' => 'doc', 'content' => [['type' => 'paragraph']]]], Api::key()),
+                'status.read' => $this->getJson(Api::url($ws, "projects/{$project['id']}/status-updates")),
+                'card.defaults' => $this->patchJson(Api::url($ws, "projects/{$project['id']}"), ['card_defaults' => ['files' => false]], Api::ifMatch(1)),
+                'card.own' => $this->putJson(Api::url($ws, "projects/{$project['id']}/view-preferences"), ['card' => ['files' => false], 'lanes' => ['by' => 'assignee']]),
                 'file.attach' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/files"), ['name' => 'a.txt', 'mime' => 'text/plain', 'bytes' => 3], Api::key()),
+                'drive.link' => (function () use ($ws, $t, $other) {
+                    rmDrive($this, $t);
+
+                    return $this->postJson(Api::url($ws, "tasks/{$other['id']}/drive-links"), ['ids' => ['1DocDocDocDocDoc0']], Api::key());
+                })(),
+                'drive.unlink_other' => (function () use ($ws, $t, $other) {
+                    rmDrive($this, $t, $t['member2']);
+                    $id = $this->postJson(Api::url($ws, "tasks/{$other['id']}/drive-links"), ['ids' => ['1DocDocDocDocDoc0']], Api::key())->assertCreated()->json('data.0.id');
+                    $this->actingAs(Api::user($t['member']));
+
+                    return $this->deleteJson(Api::url($ws, "drive-links/{$id}"));
+                })(),
+                'workload.drag' => $this->patchJson(Api::url($ws, "tasks/{$other['id']}"), ['due_on' => now()->addWeek()->toDateString(), 'assignee_sub' => $t['member']], Api::ifMatch(1)),
+                'workload.project' => $this->getJson(Api::url($ws, "workload?project={$project['id']}")),
+                'dashboard.project' => $this->getJson(Api::url($ws, "dashboard?project={$project['id']}")),
+                'time.log' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/time-entries"), ['minutes' => 30], Api::key()),
+                'time.timer' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/timer"), [], Api::key()),
+                'time.edit_own' => (function () use ($ws, $other) {
+                    $entry = $this->postJson(Api::url($ws, "tasks/{$other['id']}/time-entries"), ['minutes' => 30], Api::key());
+
+                    return $entry->isSuccessful() ? $this->patchJson(Api::url($ws, "tasks/{$other['id']}/time-entries/".$entry->json('data.id')), ['minutes' => 45]) : $entry;
+                })(),
+                'time.edit_other' => (function () use ($ws, $other, $t) {
+                    $this->actingAs(Api::user($t['member2']));
+                    $entry = $this->postJson(Api::url($ws, "tasks/{$other['id']}/time-entries"), ['minutes' => 30], Api::key())->assertCreated()->json('data.id');
+                    $this->actingAs(Api::user($t['member']));
+
+                    return $this->patchJson(Api::url($ws, "tasks/{$other['id']}/time-entries/{$entry}"), ['minutes' => 45]);
+                })(),
+                'time.read' => $this->getJson(Api::url($ws, "tasks/{$other['id']}/time")),
+                'time.read_all' => $this->get(Api::url($ws, "time-entries/export?project={$project['id']}")),
+                'template.apply_task' => (function () use ($ws, $other, $project, $sections) {
+                    $template = $this->postJson(Api::url($ws, "tasks/{$other['id']}/templates"), ['name' => 'T', 'scope' => 'personal'], Api::key())->assertCreated()->json('data.id');
+
+                    return $this->postJson(Api::url($ws, "projects/{$project['id']}/apply-template"), ['template_id' => $template, 'section_id' => $sections[0]['id']], Api::key());
+                })(),
+                'template.save_task' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/templates"), ['name' => 'T', 'scope' => 'personal'], Api::key()),
+                'template.save_project' => $this->postJson(Api::url($ws, "projects/{$project['id']}/templates"), ['name' => 'T', 'scope' => 'personal'], Api::key()),
+                'post.create' => $this->postJson(Api::url($ws, "projects/{$project['id']}/posts"), ['body' => rmWords()], Api::key()),
+                'post.read' => $this->getJson(Api::url($ws, "projects/{$project['id']}/posts")),
+                'post.edit_own' => (function () use ($ws, $project) {
+                    $post = $this->postJson(Api::url($ws, "projects/{$project['id']}/posts"), ['body' => rmWords()], Api::key());
+
+                    return $post->isSuccessful() ? $this->patchJson(Api::url($ws, 'posts/'.$post->json('data.id')), ['body' => rmWords('Edited')], Api::ifMatch(1)) : $post;
+                })(),
+                'post.edit_other' => $this->patchJson(Api::url($ws, 'posts/'.rmOthersPost($this, $t, $ws, $project['id'])), ['body' => rmWords('Edited')], Api::ifMatch(1)),
+                'post.delete_other' => $this->deleteJson(Api::url($ws, 'posts/'.rmOthersPost($this, $t, $ws, $project['id']))),
+                'post.pin' => $this->putJson(Api::url($ws, 'posts/'.rmOthersPost($this, $t, $ws, $project['id']).'/pin')),
+                'post.react' => $this->putJson(Api::url($ws, 'posts/'.rmOthersPost($this, $t, $ws, $project['id']).'/reactions'), ['emoji' => '👍']),
+                'post.reply' => $this->postJson(Api::url($ws, 'posts/'.rmOthersPost($this, $t, $ws, $project['id']).'/replies'), ['body' => rmWords()], Api::key()),
+                'doc.read' => $this->getJson(Api::url($ws, 'docs/'.rmOthersDoc($this, $t, $ws, $project['id']))),
+                'doc.create' => $this->postJson(Api::url($ws, "projects/{$project['id']}/docs"), ['title' => 'Page'], Api::key()),
+                'doc.edit' => $this->patchJson(Api::url($ws, 'docs/'.rmOthersDoc($this, $t, $ws, $project['id'])), ['body' => rmWords('Edited')], Api::ifMatch(1)),
+                'doc.delete' => $this->deleteJson(Api::url($ws, 'docs/'.rmOthersDoc($this, $t, $ws, $project['id']))),
+                'doc.restore' => (function () use ($ws, $t, $project) {
+                    $doc = rmOthersDoc($this, $t, $ws, $project['id']);
+                    $this->actingAs(Api::user($t['member2']));
+                    $this->patchJson(Api::url($ws, "docs/{$doc}"), ['body' => rmWords('Second')], Api::ifMatch(1))->assertOk();
+                    $first = collect($this->getJson(Api::url($ws, "docs/{$doc}/versions"))->json('data'))->firstWhere('version', 1)['id'];
+                    $this->actingAs(Api::user($t['member']));
+
+                    return $this->postJson(Api::url($ws, "docs/{$doc}/versions/{$first}/restore"), [], Api::ifMatch(2));
+                })(),
+                'form.manage' => $this->postJson(Api::url($ws, "projects/{$project['id']}/forms"), ['name' => 'Intake'], Api::key()),
+                'form.read' => $this->getJson(Api::url($ws, "projects/{$project['id']}/forms")),
+                'pin.read' => $this->getJson(Api::url($ws, 'files/'.rmCleanImage($t, $ws, $other['id']).'/pins')),
+                'pin.create' => $this->postJson(Api::url($ws, 'files/'.rmCleanImage($t, $ws, $other['id']).'/pins'), ['x' => 0.5, 'y' => 0.5, 'body' => rmWords()], Api::key()),
+                'pin.reply' => $this->postJson(Api::url($ws, 'pins/'.rmOthersPin($this, $t, $ws, $other['id']).'/comments'), ['body' => rmWords()], Api::key()),
+                'pin.resolve_other' => $this->putJson(Api::url($ws, 'pins/'.rmOthersPin($this, $t, $ws, $other['id']).'/resolve')),
+                'pin.subtask' => $this->postJson(Api::url($ws, 'pins/'.rmOthersPin($this, $t, $ws, $other['id']).'/subtask')),
+                'pin.delete_other' => $this->deleteJson(Api::url($ws, 'pins/'.rmOthersPin($this, $t, $ws, $other['id']))),
             };
 
             // Visible either way: a refusal is 403, never 404.
@@ -163,4 +408,53 @@ foreach ($projectRoles as $projectRole) {
                 ->and($response->isSuccessful())->toBe($expected[$projectRole]);
         });
     }
+}
+
+/** @return array<string, mixed> a one-paragraph Tiptap document */
+function rmWords(string $text = 'Hi'): array
+{
+    return ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $text]]]]];
+}
+
+/** M6.6: a post by the project's owner (member2); the caller acts as member again. */
+function rmOthersPost(object $test, array $t, array $ws, string $projectId): string
+{
+    $test->actingAs(Api::user($t['member2']));
+    $id = $test->postJson(Api::url($ws, "projects/{$projectId}/posts"), ['body' => rmWords()], Api::key())->assertCreated()->json('data.id');
+    $test->actingAs(Api::user($t['member']));
+
+    return $id;
+}
+
+/** M6.6: a page by the project's owner (member2); the caller acts as member again. */
+function rmOthersDoc(object $test, array $t, array $ws, string $projectId): string
+{
+    $test->actingAs(Api::user($t['member2']));
+    $id = $test->postJson(Api::url($ws, "projects/{$projectId}/docs"), ['title' => 'Owner page'], Api::key())->assertCreated()->json('data.id');
+    $test->actingAs(Api::user($t['member']));
+
+    return $id;
+}
+
+/** M6.6 E4: a clean image (with its preview) on the task — written as the scan would leave it. */
+function rmCleanImage(array $t, array $ws, string $taskId): string
+{
+    $id = (string) Str::ulid();
+    Api::inScope($ws, $t['owner'], fn () => DB::table('files')->insert([
+        'id' => $id, 'workspace_id' => $ws['id'], 'task_id' => $taskId, 'uploaded_by' => $t['member2'], 'name' => 'hero.png', 'mime' => 'image/png', 'bytes' => 10,
+        'storage_key' => "{$ws['id']}/{$taskId}/{$id}/final", 'upload_status' => 'complete', 'scan_status' => 'clean', 'thumbnail_key' => "{$ws['id']}/{$taskId}/{$id}/final.thumb.jpg",
+        'created_at' => now(), 'updated_at' => now(),
+    ]));
+
+    return $id;
+}
+
+/** M6.6 E4: a pin by the project's owner (member2) on a clean image; the caller acts as member again. */
+function rmOthersPin(object $test, array $t, array $ws, string $taskId): string
+{
+    $test->actingAs(Api::user($t['member2']));
+    $id = $test->postJson(Api::url($ws, 'files/'.rmCleanImage($t, $ws, $taskId).'/pins'), ['x' => 0.5, 'y' => 0.5, 'body' => rmWords()], Api::key())->assertCreated()->json('data.id');
+    $test->actingAs(Api::user($t['member']));
+
+    return $id;
 }

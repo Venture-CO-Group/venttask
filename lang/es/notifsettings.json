@@ -1,0 +1,67 @@
+{
+  "loadFailed": "No se pudieron cargar los ajustes.",
+  "event": "Evento",
+  "email": "Correo",
+  "batched": "agrupado cada 15 min",
+  "toggle": "{event}: {channel}",
+  "events": {
+    "assigned": "Me asignan una tarea",
+    "mentioned": "Alguien me menciona",
+    "commented": "Nuevo comentario en una tarea que sigo",
+    "followed": "Tarea seguida completada, reabierta o reprogramada",
+    "due": "Mi tarea vence mañana / hoy / está vencida",
+    "invited": "Me invitan a un proyecto",
+    "import": "Importación o exportación terminada",
+    "files": "Un archivo que subí está infectado",
+    "approvals": "Una decisión sobre una aprobación que pedí",
+    "reminders": "Mis recordatorios",
+    "status": "Actualizaciones de estado de los proyectos que sigo y mi recordatorio semanal",
+    "messages": "Mensajes nuevos en los proyectos que sigo y respuestas a mis mensajes"
+  },
+  "ownTitle": "Nunca notificarme mis propias acciones",
+  "ownText": "Siempre activado.",
+  "inbox": "Inbox",
+  "browser": "Navegador",
+  "alwaysInbox": "Las menciones y las asignaciones siempre llegan al Inbox.",
+  "push": {
+    "title": "Notificaciones del navegador en este dispositivo",
+    "text": "Menciones, asignaciones, aprobaciones y recordatorios, incluso con ventTask en una pestaña en segundo plano.",
+    "allow": "Permitir",
+    "allowed": "Permitidas",
+    "test": "Enviar prueba",
+    "testSent": "Notificación de prueba enviada a este dispositivo.",
+    "testFailed": "No se pudo enviar la notificación de prueba.",
+    "blocked": "Bloqueadas por el navegador",
+    "unblock": "Cómo desbloquearlas",
+    "unblockText": "Abre la configuración del sitio junto a la barra de direcciones, permite las notificaciones para este sitio y vuelve a cargar la página.",
+    "unsupported": "No compatible con este navegador",
+    "unavailable": "Aún no disponible",
+    "failed": "No se pudieron activar las notificaciones del navegador."
+  },
+  "quiet": {
+    "title": "Horas de silencio",
+    "from": "Desde",
+    "to": "Hasta",
+    "text": "Sin correos ni avisos del navegador; el Inbox lo recoge todo igualmente.",
+    "toggle": "Horas de silencio activadas"
+  },
+  "workdays": {
+    "title": "Días laborables",
+    "text": "Fuera de tus días laborables, los correos y las notificaciones del navegador esperan."
+  },
+  "summary": {
+    "title": "Correo de resumen (ventMail)",
+    "off": "No",
+    "daily": "Diario · {time}",
+    "weekly": "Semanal · {day} {time}",
+    "text": "Para hoy, vencidas, asignadas a mí, menciones e informes de estado de los proyectos que sigues.",
+    "sendAt": "Enviar a las"
+  },
+  "more": "Más",
+  "optIn": {
+    "title": "Recibe menciones y recordatorios en este dispositivo",
+    "text": "Tu navegador te pedirá permiso.",
+    "later": "Ahora no",
+    "allow": "Permitir"
+  }
+}

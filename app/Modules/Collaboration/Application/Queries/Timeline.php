@@ -8,6 +8,7 @@ use App\Modules\Accounts\Application\Queries\ProfileNames;
 use App\Modules\Collaboration\Application\Actions\Comments;
 use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Tasks\Application\Queries\TaskAccess;
+use App\Modules\Tasks\Application\Queries\TaskCards;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Database\ConnectionInterface;
 
@@ -24,6 +25,7 @@ final class Timeline
         private readonly ConnectionInterface $db,
         private readonly TaskAccess $tasks,
         private readonly ProfileNames $names,
+        private readonly TaskCards $cards,
     ) {}
 
     /** @return array{pinned: list<array<string, mixed>>, items: list<array<string, mixed>>, next_cursor: string|null, comment_count: int} */
@@ -41,6 +43,20 @@ final class Timeline
             ->orderByDesc('created_at')->orderByDesc('id')->limit(self::PAGE + 1)->get()
             ->map(fn (object $a): array => ['kind' => 'activity', 'row' => $a, 'at' => (string) $a->created_at, 'id' => (string) $a->id]);
 
+        // T9 "Mentioned in …": only for a viewer who may see the source task (its title included).
+        $sources = $activities->filter(fn (array $e): bool => $e['row']->kind === 'task_ref')
+            ->map(fn (array $e): string => (string) ((json_decode((string) $e['row']->data, true) ?: [])['after']['source'] ?? ''))
+            ->filter(fn (string $id): bool => preg_match('/^[0-9A-HJKMNP-TV-Z]{26}$/', $id) === 1)->unique()->values()->all();
+        $seen = collect($sources === [] ? [] : $this->cards->of($context, $sources))->filter(fn (array $c): bool => ! $c['restricted'])->keyBy('id')->all();
+        $activities = $activities->filter(function (array $e) use ($seen): bool {
+            if ($e['row']->kind !== 'task_ref') {
+                return true;
+            }
+            $source = (string) ((json_decode((string) $e['row']->data, true) ?: [])['after']['source'] ?? '');
+
+            return isset($seen[$source]);
+        });
+
         $merged = $comments->concat($activities)->sortByDesc(fn (array $e): string => $e['at'].'|'.$e['id'])->values();
         $page = $merged->take(self::PAGE);
         $next = $merged->count() > self::PAGE ? $page->last() : null;
@@ -55,7 +71,7 @@ final class Timeline
 
         $view = fn (array $e): array => $e['kind'] === 'comment'
             ? $this->comment($e['row'], $people, $reactions, $context, $role->canManage(), $role->canEditTasks(), $role->canComment())
-            : $this->activity($e['row'], $people);
+            : $this->activity($e['row'], $people, $seen);
 
         return [
             'pinned' => $pinned->map(fn (object $c): array => $this->comment($c, $people, $reactions, $context, $role->canManage(), $role->canEditTasks(), $role->canComment()))->all(),
@@ -94,11 +110,13 @@ final class Timeline
 
     /**
      * @param  array<string, string>  $people
+     * @param  array<string, array<string, mixed>>  $sources  visible source tasks of "Mentioned in …" lines
      * @return array<string, mixed>
      */
-    private function activity(object $a, array $people): array
+    private function activity(object $a, array $people, array $sources = []): array
     {
         $data = json_decode((string) $a->data, true) ?: [];
+        $source = $a->kind === 'task_ref' ? ($sources[(string) ($data['after']['source'] ?? '')] ?? null) : null;
 
         return [
             'type' => 'activity',
@@ -110,6 +128,9 @@ final class Timeline
             'description' => (bool) ($data['description'] ?? false),
             'people' => array_intersect_key($people, array_flip($this->subsIn($a))),
             'created_at' => $this->iso($a->created_at),
+            ...($source === null ? [] : ['source' => ['id' => (string) $source['id'], 'title' => (string) $source['title']]]),
+            // M6.9: a line the AI assistant's plan wrote ("with ventTask AI on behalf of …").
+            ...($a->kind === 'assistant' ? ['created' => (bool) ($data['created'] ?? false)] : []),
         ];
     }
 

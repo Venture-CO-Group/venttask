@@ -2,20 +2,49 @@
 
 declare(strict_types=1);
 
+use App\Modules\Tasks\Http\Controllers\AssistantController;
 use App\Modules\Tasks\Http\Controllers\BoardController;
+use App\Modules\Tasks\Http\Controllers\DashboardController;
 use App\Modules\Tasks\Http\Controllers\FollowController;
+use App\Modules\Tasks\Http\Controllers\FormController;
+use App\Modules\Tasks\Http\Controllers\IntegrationsController;
 use App\Modules\Tasks\Http\Controllers\InternalTodayController;
 use App\Modules\Tasks\Http\Controllers\MyDayController;
 use App\Modules\Tasks\Http\Controllers\TaskController;
+use App\Modules\Tasks\Http\Controllers\TaskLevelController;
+use App\Modules\Tasks\Http\Controllers\TaskRefController;
+use App\Modules\Tasks\Http\Controllers\TimeController;
 use App\Modules\Tasks\Http\Controllers\TrashController;
+use App\Modules\Tasks\Http\Controllers\WorkloadController;
 use Illuminate\Support\Facades\Route;
 
 // /api/v1/w/{slug}: workspace-scoped (every route is walked by the 404 test, TenantIsolationTest).
 Route::prefix('/api/v1/w/{slug}')
-    ->where(['slug' => '[a-z0-9-]{1,64}', 'project' => '[0-9A-HJKMNP-TV-Z]{26}', 'task' => '[0-9A-HJKMNP-TV-Z]{26}'])
+    ->where(['slug' => '[a-z0-9-]{1,64}', 'project' => '[0-9A-HJKMNP-TV-Z]{26}', 'task' => '[0-9A-HJKMNP-TV-Z]{26}', 'reminder' => '[0-9A-HJKMNP-TV-Z]{26}', 'entry' => '[0-9A-HJKMNP-TV-Z]{26}', 'form' => '[0-9A-HJKMNP-TV-Z]{26}'])
     ->middleware(['web', 'auth', 'throttle:600,1,api', 'workspace.scoped'])
     ->group(function (): void {
+        // M6.9 (ADR-0016): "Ask ventTask" — a plan to preview, then Apply (rate limits and quota in the Action).
+        Route::post('/assistant/plan', [AssistantController::class, 'plan'])->middleware(['idempotent:secret', 'throttle:30,1,assistant'])->name('assistant.plan');
+        Route::post('/assistant/requests/{aiRequest}/apply', [AssistantController::class, 'apply'])->where('aiRequest', '[0-9A-HJKMNP-TV-Z]{26}')->middleware(['idempotent:secret', 'throttle:30,1,assistant'])->name('assistant.apply');
+        // M6.8 I1 / I2: my own calendar feed and e-mail-to-task address (Settings · Integrations). Personal
+        // (keyed by me, every workspace), but under the open workspace so Regenerate / Turn off carry an Undo.
+        Route::get('/me/integrations', [IntegrationsController::class, 'show'])->name('integrations.show');
+        Route::post('/me/integrations/{kind}', [IntegrationsController::class, 'issue'])->whereIn('kind', ['calendar', 'email'])->middleware(['idempotent', 'throttle:30,1,integrations'])->name('integrations.issue');
+        Route::delete('/me/integrations/{kind}', [IntegrationsController::class, 'revoke'])->whereIn('kind', ['calendar', 'email'])->middleware('throttle:30,1,integrations')->name('integrations.revoke');
+        Route::patch('/me/integrations/calendar', [IntegrationsController::class, 'updateCalendar'])->name('integrations.calendar.update');
+        Route::patch('/me/integrations/email', [IntegrationsController::class, 'updateEmail'])->name('integrations.email.update');
+        // M6.6 E3: a project's public forms (owner, admin, project admin).
+        Route::get('/projects/{project}/forms', [FormController::class, 'index'])->name('forms.index');
+        Route::post('/projects/{project}/forms', [FormController::class, 'store'])->middleware('idempotent')->name('forms.store');
+        Route::get('/forms/{form}', [FormController::class, 'show'])->name('forms.show');
+        Route::patch('/forms/{form}', [FormController::class, 'update'])->name('forms.update');
+        Route::post('/forms/{form}/link', [FormController::class, 'regenerate'])->name('forms.regenerate');
+        Route::delete('/forms/{form}', [FormController::class, 'destroy'])->name('forms.destroy');
         Route::get('/projects/{project}/tasks', BoardController::class)->name('projects.board');
+        // M6.3 N8, N9: the Workload and the Dashboard (a project via ?project=, else the workspace).
+        Route::get('/workload', [WorkloadController::class, 'index'])->name('workload.index');
+        Route::put('/capacity/{sub}', [WorkloadController::class, 'capacity'])->where('sub', '[A-Za-z0-9:._@|-]{1,255}')->name('capacity.update');
+        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
         Route::get('/trash', TrashController::class)->name('trash.index');
         // For good (rule 4: the client confirms): one task, one project, or everything the person can see.
         Route::delete('/trash', [TrashController::class, 'empty'])->name('trash.empty');
@@ -37,6 +66,28 @@ Route::prefix('/api/v1/w/{slug}')
         Route::post('/tasks/{task}/projects', [TaskController::class, 'addProject'])->middleware('idempotent')->name('tasks.projects.store');
         Route::delete('/tasks/{task}/projects/{project}', [TaskController::class, 'removeProject'])->name('tasks.projects.destroy');
 
+        // M6.2 part A (spec 23.2): convert, approval decision, duplicate, follow-up, personal reminders.
+        Route::post('/tasks/{task}/convert', [TaskLevelController::class, 'convert'])->name('tasks.convert');
+        Route::post('/tasks/{task}/approval', [TaskLevelController::class, 'approval'])->name('tasks.approval');
+        Route::post('/tasks/{task}/duplicate', [TaskLevelController::class, 'duplicate'])->middleware('idempotent')->name('tasks.duplicate');
+        Route::post('/tasks/{task}/follow-up', [TaskLevelController::class, 'followUp'])->middleware('idempotent')->name('tasks.follow-up');
+        Route::get('/tasks/{task}/reminders', [TaskLevelController::class, 'reminders'])->name('tasks.reminders');
+        Route::post('/tasks/{task}/reminders', [TaskLevelController::class, 'remind'])->middleware('idempotent')->name('tasks.reminders.store');
+        Route::patch('/tasks/{task}/reminders/{reminder}', [TaskLevelController::class, 'updateReminder'])->name('tasks.reminders.update');
+        Route::delete('/tasks/{task}/reminders/{reminder}', [TaskLevelController::class, 'deleteReminder'])->name('tasks.reminders.destroy');
+
+        // M6.4 T5: time on a task — the totals and entries, manual entries, the author's edits, the stopwatch, the CSV.
+        Route::get('/tasks/{task}/time', [TimeController::class, 'show'])->name('tasks.time');
+        Route::post('/tasks/{task}/time-entries', [TimeController::class, 'store'])->middleware('idempotent')->name('tasks.time.store');
+        Route::patch('/tasks/{task}/time-entries/{entry}', [TimeController::class, 'update'])->name('tasks.time.update');
+        Route::delete('/tasks/{task}/time-entries/{entry}', [TimeController::class, 'destroy'])->name('tasks.time.destroy');
+        Route::post('/tasks/{task}/timer', [TimeController::class, 'start'])->middleware('idempotent')->name('tasks.timer.start');
+        Route::get('/timer', [TimeController::class, 'running'])->name('timer.show');
+        Route::get('/time-entries/export', [TimeController::class, 'export'])->name('time.export');
+
+        // M6.2 T9: task links in descriptions and comments, resolved for the viewer.
+        Route::get('/task-refs', TaskRefController::class)->name('tasks.refs');
+
         Route::post('/quick-add/parse', [MyDayController::class, 'parse'])->name('tasks.quick-add.parse');
         Route::post('/quick-add', [MyDayController::class, 'quickAdd'])->middleware('idempotent')->name('tasks.quick-add');
         Route::put('/tasks/{task}/my-day', [MyDayController::class, 'plan'])->name('tasks.my-day.plan');
@@ -47,6 +98,8 @@ Route::prefix('/api/v1/w/{slug}')
 Route::middleware(['web', 'auth', 'throttle:600,1,api', 'workspace.personal'])->group(function (): void {
     Route::get('/api/v1/me/day', [MyDayController::class, 'show'])->name('me.day');
     Route::put('/api/v1/me/day/order', [MyDayController::class, 'order'])->name('me.day.order');
+    // M6.4 T5: stop my timer wherever it runs (the topbar's ■, "a timer is running elsewhere").
+    Route::post('/api/v1/me/timer/stop', [TimeController::class, 'stop'])->name('me.timer.stop');
 });
 
 // spec 17 internal API, for ventHub (M5.7): a ventSSO service token with venttask.internal.read.

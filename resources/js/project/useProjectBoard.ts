@@ -15,6 +15,14 @@ import { baseOf, changeKind, taskWrite } from '@/offline/labels'
  * changes at once; a refusal puts it back and says so (never silently); a 409 takes the server's
  * version and says so. Destructive changes come with an Undo toast (rule 4).
  */
+/** Where a new task goes and what it starts with (B5: the values of its group). */
+export interface CreateExtra {
+  due_on?: string
+  before_id?: string
+  assignee_sub?: string
+  priority?: string
+}
+
 export interface ProjectBoard {
   role: Ref<ProjectRole>
   sections: Ref<Section[]>
@@ -26,8 +34,14 @@ export interface ProjectBoard {
   overLimit: (sectionId: string) => boolean
   update: (id: string, changes: Partial<BoardTask> & Record<string, unknown>) => Promise<void>
   move: (id: string, sectionId: string | null, at: { afterId?: string | null; beforeId?: string | null }) => Promise<boolean>
-  create: (sectionId: string | null, title: string, extra?: { due_on?: string }) => Promise<void>
+  /** The saved id, or null (failed: the row is gone and a toast said so; offline: it waits in the queue). */
+  create: (sectionId: string | null, title: string, extra?: CreateExtra) => Promise<string | null>
   remove: (id: string) => Promise<void>
+  /**
+   * M6.5 T6: a task template at the top of a section — its row shows at once (rule 6), the server's
+   * tree replaces it; a failure takes the row away and says so. The saved id, or null.
+   */
+  fromTemplate: (sectionId: string | null, row: { title: string; type: BoardTask['type']; subtasks: number }, apply: () => Promise<string>, failedTitle: string) => Promise<string | null>
   bulk: (action: string, ids: string[], value?: Record<string, unknown>) => Promise<void>
   /** Takes a task as the server answered it elsewhere (the detail panel). */
   applyServer: (data: TaskPayload) => void
@@ -51,13 +65,20 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
     tasks.value.filter((x) => x.section_id === sectionId).sort((a, b) => (a.position < b.position ? -1 : a.position > b.position ? 1 : a.id < b.id ? -1 : 1))
   const isDone = (sectionId: string | null) => sections.value.find((s) => s.id === sectionId)?.is_done_column ?? false
 
+  const justCreated = new Set<string>()
   async function load(quiet = false): Promise<void> {
     if (!quiet) loading.value = true
     try {
       const board = await api.board(projectId)
       role.value = board.role
       sections.value = board.sections
-      tasks.value = board.tasks.map((x) => ({ ...x, ...pendingFields(x.id) }) as BoardTask)
+      // A task created while this read was on its way (B5: “New task” right after opening the page)
+      // is not in the answer yet: it stays instead of vanishing.
+      const read = new Set(board.tasks.map((x) => x.id))
+      const kept = tasks.value.filter((x) => justCreated.has(x.id) && !read.has(x.id))
+      // Kept once: the next read is the truth (it may have been deleted elsewhere meanwhile).
+      for (const id of [...justCreated]) if (!id.startsWith('tmp-')) justCreated.delete(id)
+      tasks.value = [...board.tasks.map((x) => ({ ...x, ...pendingFields(x.id) }) as BoardTask), ...kept]
     } catch {
       // A quiet re-read (realtime, reconnect, sync) that fails keeps what is on screen, silently:
       // offline the banner says why. A first load that fails is said.
@@ -178,24 +199,55 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
     }
   }
 
-  async function create(sectionId: string | null, title: string, extra: { due_on?: string } = {}): Promise<void> {
+  async function create(sectionId: string | null, title: string, extra: CreateExtra = {}): Promise<string | null> {
+    // B5: before_id puts it at the top of its group (one write, ADR-0004); otherwise at the end.
+    const siblings = ordered(sectionId)
+    const before = extra.before_id ? siblings.findIndex((x) => x.id === extra.before_id) : -1
+    const position = before >= 0
+      ? keyBetween(siblings[before - 1]?.position ?? null, siblings[before]!.position)
+      : keyBetween(siblings.at(-1)?.position ?? null, null)
     const temp: BoardTask = {
-      id: `tmp-${++tempSeq}`, title, assignee_sub: null, priority: 'none', start_on: null, due_on: extra.due_on ?? null, due_at: null,
+      id: `tmp-${++tempSeq}`, title, assignee_sub: extra.assignee_sub ?? null, priority: (extra.priority ?? 'none') as BoardTask['priority'], start_on: null, due_on: extra.due_on ?? null, due_at: null,
       completed: false, completed_at: null, version: 1, created_at: new Date().toISOString(), section_id: sectionId,
-      position: keyBetween(ordered(sectionId).at(-1)?.position ?? null, null), subtasks: { total: 0, done: 0 },
+      position, subtasks: { total: 0, done: 0 },
     }
     tasks.value.push(temp)
+    justCreated.add(temp.id)
     try {
       const { data } = await api.createTask({ title, project_id: projectId, section_id: sectionId, ...extra }, taskWrite('created', title))
       // The reactive row (not the plain object pushed above) takes the saved id.
       const row = task(temp.id)
       if (row) row.id = data.id
+      justCreated.delete(temp.id)
+      justCreated.add(data.id)
       apply(data.id, data)
+      return data.id
     } catch (error) {
       // Offline: the new row stays (tmp-) until the sync reads the board again.
-      if (error instanceof QueuedOffline) return
+      if (error instanceof QueuedOffline) return null
       tasks.value = tasks.value.filter((x) => x.id !== temp.id)
       toast({ variant: 'error', title: t('toast.saveFailed') })
+      return null
+    }
+  }
+
+  async function fromTemplate(sectionId: string | null, row: { title: string; type: BoardTask['type']; subtasks: number }, apply: () => Promise<string>, failedTitle: string): Promise<string | null> {
+    const first = ordered(sectionId)[0]
+    const temp: BoardTask = {
+      id: `tmp-${++tempSeq}`, title: row.title, type: row.type, assignee_sub: null, priority: 'none', start_on: null, due_on: null, due_at: null,
+      completed: false, completed_at: null, version: 1, created_at: new Date().toISOString(), section_id: sectionId,
+      position: keyBetween(null, first?.position ?? null), subtasks: { total: row.subtasks, done: 0 },
+    }
+    tasks.value.push(temp)
+    try {
+      const id = await apply()
+      await load(true)
+      tasks.value = tasks.value.filter((x) => x.id !== temp.id)
+      return id
+    } catch {
+      tasks.value = tasks.value.filter((x) => x.id !== temp.id)
+      toast({ variant: 'error', title: failedTitle })
+      return null
     }
   }
 
@@ -293,5 +345,5 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
     } as BoardTask)
   }
 
-  return { role, sections, tasks, loading, load, task, ordered, overLimit, update, move, create, remove, bulk, applyServer: (data) => apply(data.id, data), remote }
+  return { role, sections, tasks, loading, load, task, ordered, overLimit, update, move, create, remove, fromTemplate, bulk, applyServer: (data) => apply(data.id, data), remote }
 }

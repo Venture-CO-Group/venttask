@@ -13,7 +13,9 @@
     "import": "Import",
     "settings": "Einstellungen",
     "workspaceCount": "{count, plural, one {# Arbeitsbereich} other {# Arbeitsbereiche}}",
-    "openTasks": "{count, plural, one {# offene Aufgabe} other {# offene Aufgaben}}"
+    "openTasks": "{count, plural, one {# offene Aufgabe} other {# offene Aufgaben}}",
+    "workload": "Auslastung",
+    "dashboard": "Dashboard"
   },
   "myDay": {
     "summary": "{done} von {total} Aufgaben heute erledigt",
@@ -49,7 +51,9 @@
       "recognisedCount": "{count, plural, one {# Wort erkannt} other {# Wörter erkannt}}"
     },
     "dateLine": "{date}",
-    "removed": "„{title}“ aus Heute entfernt"
+    "removed": "„{title}“ aus Heute entfernt",
+    "jumpBack": "Weitermachen",
+    "jumpBackProject": "Projekt"
   },
   "actions": {
     "newTask": "Neue Aufgabe",
@@ -108,7 +112,8 @@
     "recurrence_invalid": "Diese Wiederholungsregel wird nicht unterstützt.",
     "dependency_invalid": "Wähle Aufgaben, die du sehen kannst (höchstens 20), nicht die Aufgabe selbst.",
     "dependency_circle": "Diese Aufgaben würden im Kreis aufeinander warten.",
-    "guest_project_admin": "Ein Gast kann kein Projektadmin sein."
+    "guest_project_admin": "Ein Gast kann kein Projektadmin sein.",
+    "doc_too_deep": "Seiten haben zwei Ebenen: Eine Unterseite kann keine Unterseiten haben."
   },
   "shell": {
     "switcher": {
@@ -122,7 +127,8 @@
     "nav": {
       "main": "Hauptnavigation",
       "tabs": "Tabs",
-      "notYet": "Noch nicht verfügbar"
+      "notYet": "Noch nicht verfügbar",
+      "importAdminsOnly": "Nur Inhaber und Admins können importieren"
     },
     "guest": {
       "title": "Du bist Gast",
@@ -133,7 +139,25 @@
     "me": "Ich",
     "newTask": "Neue Aufgabe",
     "toastMore": "{count, plural, one {+# weitere} other {+# weitere}}",
-    "dismiss": "Schließen"
+    "dismiss": "Schließen",
+    "home": "ventTask — Mein Tag",
+    "account": "Kontomenü: {name}",
+    "sidebar": {
+      "collapse": "Seitenleiste einklappen",
+      "expand": "Seitenleiste ausklappen"
+    },
+    "rail": {
+      "unread": "{label} · {count, plural, one {# ungelesen} other {# ungelesen}}",
+      "project": "{name} · {count, plural, one {# offen} other {# offen}}"
+    },
+    "menu": {
+      "outOfOffice": "Abwesenheit festlegen",
+      "settings": "Profil und Einstellungen",
+      "language": "Sprache",
+      "theme": "Design",
+      "shortcuts": "Tastenkürzel",
+      "ssoAccount": "Venture-Konto (ventSSO)"
+    }
   },
   "templates": {
     "name": {
@@ -175,6 +199,78 @@
       "tick": "Hake mich ab — klicke auf den Kreis links",
       "drag": "Zieh mich in eine andere Spalte (oder öffne mich und wähle „Verschieben nach“)",
       "add": "Drück Q und lege eine eigene Aufgabe an"
+    },
+    "description": {
+      "kanban": "Zu erledigen, in Arbeit, erledigt",
+      "weekly": "Eine Spalte pro Wochentag",
+      "client": "Vom Briefing bis zur Freigabe",
+      "grant": "Vorbereitung, Einreichung, Umsetzung, Abrechnung"
+    },
+    "gallery": {
+      "title": "Neues Projekt",
+      "sources": "Vorlagenquellen",
+      "blank": "Leeres Projekt",
+      "all": "Alle Vorlagen",
+      "mine": "Meine",
+      "starters": "Venture-Starter",
+      "search": "Vorlagen suchen …",
+      "empty": "Keine passende Vorlage.",
+      "noTemplates": "Hier gibt es noch keine Vorlagen. Speichere ein Projekt über sein Menü als Vorlage.",
+      "tasks": "{count, plural, one {# Aufgabe} other {# Aufgaben}}",
+      "sections": "{count, plural, one {# Abschnitt} other {# Abschnitte}}",
+      "previewSections": "Abschnitte",
+      "previewTasks": "Erste Aufgaben",
+      "startDate": "Startdatum",
+      "use": "Vorlage verwenden",
+      "created": "Projekt aus „{name}“ erstellt",
+      "failed": "Die Vorlage konnte nicht verwendet werden. Versuche es erneut.",
+      "loadFailed": "Die Vorlagen konnten nicht geladen werden."
+    },
+    "save": {
+      "title": "„{name}“ als Vorlage speichern",
+      "taskTitle": "„{name}“ als Aufgabenvorlage speichern",
+      "name": "Name der Vorlage",
+      "description": "Beschreibung (optional)",
+      "include": "Enthält",
+      "tasks": "Abschnitte und Aufgaben",
+      "tasksCount": "{sections} · {tasks}",
+      "subtasks": "Unteraufgaben",
+      "dates": "Termine – relativ zum Projektstart",
+      "datesRange": "Tag 0 … Tag {last}",
+      "fields": "Eigene Felder, Labels und Aufgabentypen",
+      "card": "Kartendarstellung und Standardansicht",
+      "descriptions": "Beschreibungen",
+      "assignees": "Zuständige",
+      "assigneesNote": "nicht übernommen – bei Verwendung wählen",
+      "never": "Kommentare, Anhänge, Zeit",
+      "neverNote": "werden nie kopiert",
+      "availableTo": "Verfügbar für",
+      "everyone": "Alle in {workspace}",
+      "onlyMe": "Nur ich",
+      "privateNote": "Privates bleibt privat: Du kannst es nur für dich speichern.",
+      "adminNote": "Vorlagen für den Workspace teilen Inhaber und Admins.",
+      "taskIncludes": "Die Aufgabe mit Unteraufgaben, Beschreibung, Feldern und Typ. Termine zählen ab dem Tag der Verwendung.",
+      "submit": "Vorlage speichern",
+      "saved": "Vorlage „{name}“ gespeichert",
+      "failed": "Die Vorlage konnte nicht gespeichert werden. Versuche es erneut.",
+      "tooLarge": "Eine Vorlage enthält höchstens 500 Aufgaben."
+    },
+    "menu": {
+      "more": "Weitere Möglichkeiten, eine Aufgabe hinzuzufügen",
+      "newTask": "Neue Aufgabe",
+      "blank": "Leere Aufgabe",
+      "heading": "Aufgabenvorlagen",
+      "subtasks": "{count, plural, one {# Unteraufgabe} other {# Unteraufgaben}}",
+      "empty": "Noch keine Aufgabenvorlagen – speichere eine über das Menü einer Aufgabe",
+      "applied": "„{name}“ hinzugefügt",
+      "failed": "Die Aufgabenvorlage konnte nicht hinzugefügt werden. Versuche es erneut."
+    },
+    "projectMenu": {
+      "label": "Projektmenü",
+      "saveAsTemplate": "Als Vorlage speichern …"
+    },
+    "taskMenu": {
+      "saveAsTemplate": "Als Aufgabenvorlage speichern …"
     }
   },
   "project": {
@@ -192,7 +288,11 @@
       "label": "Ansichten",
       "list": "Liste",
       "board": "Board",
-      "calendar": "Kalender"
+      "calendar": "Kalender",
+      "workload": "Auslastung",
+      "dashboard": "Dashboard",
+      "messages": "Nachrichten",
+      "docs": "Dokumente"
     },
     "chips": {
       "mine": "Nur meine",
@@ -383,7 +483,13 @@
     "board": {
       "position": "{name} · {n} von {total}",
       "touchHint": "Karte lange drücken zum Ziehen · am Bildschirmrand halten wechselt die Spalte"
-    }
+    },
+    "contextMenu": {
+      "open": "Öffnen",
+      "markComplete": "Als erledigt markieren",
+      "markIncomplete": "Als nicht erledigt markieren"
+    },
+    "untitledTask": "Unbenannte Aufgabe"
   },
   "realtime": {
     "changed": "{name} hat {field, select, title {den Titel} assignee {die zuständige Person} due {das Fälligkeitsdatum} start {das Startdatum} priority {die Priorität} status {den Status} other {die Aufgabe}} geändert",
@@ -456,12 +562,24 @@
       "code": "Code",
       "link": "Link",
       "mention": "Jemanden erwähnen",
-      "linkPrompt": "Linkadresse (https://…)"
+      "linkPrompt": "Linkadresse (https://…)",
+      "linkPlaceholder": "https://…",
+      "linkUrl": "Linkadresse",
+      "linkInvalid": "Gib eine Webadresse (https://…) oder mailto: ein",
+      "linkHint": "↵ übernehmen · Esc abbrechen",
+      "linkRemove": "Link entfernen",
+      "linkApply": "Übernehmen",
+      "heading2": "Überschrift",
+      "heading3": "Zwischenüberschrift",
+      "ordered": "Nummerierte Liste",
+      "codeBlock": "Codeblock",
+      "taskCard": "Aufgabe als Karte einbetten"
     },
     "mention": {
       "label": "Personen zum Erwähnen",
       "people": "Personen in diesem Arbeitsbereich",
-      "none": "Niemand mit diesem Namen"
+      "none": "Niemand mit diesem Namen",
+      "guest": "Gast"
     },
     "toast": {
       "loadFailed": "Die Kommentare konnten nicht geladen werden.",
@@ -503,7 +621,12 @@
       "repeatSet": "{name} hat die Aufgabe auf Wiederholung gestellt",
       "repeatRemoved": "{name} hat die Wiederholung beendet",
       "waitingOn": "{count, plural, =0 {{name} hat entfernt, worauf diese Aufgabe wartet} one {{name} lässt diese Aufgabe auf # Aufgabe warten} other {{name} lässt diese Aufgabe auf # Aufgaben warten}}",
-      "imported": "{name} hat diese Aufgabe importiert"
+      "imported": "{name} hat diese Aufgabe importiert",
+      "pin_comment": "{name} hat {file} #{number} kommentiert",
+      "pin_resolved": "{name} hat {file} #{number} als erledigt markiert",
+      "pin_subtask": "{name} hat aus {file} #{number} eine Unteraufgabe gemacht",
+      "aiCreated": "{name} hat dies mit ventTask AI angelegt",
+      "aiChanged": "ventTask AI hat dies im Auftrag von {name} geändert"
     },
     "at": "{time}"
   },
@@ -538,7 +661,22 @@
       "downloadFailed": "Die Datei konnte nicht heruntergeladen werden.",
       "removed": "„{name}“ entfernt"
     },
-    "count": "{count, plural, one {# Anhang} other {# Anhänge}}"
+    "count": "{count, plural, one {# Anhang} other {# Anhänge}}",
+    "unavailable": {
+      "title": "Anhänge sind noch nicht verfügbar",
+      "body": "Der Dateispeicher ist auf diesem Server noch nicht eingerichtet."
+    },
+    "zone": {
+      "title": "Dateien hier ablegen oder durchsuchen",
+      "hint": "Vor der Vorschau auf Schadsoftware geprüft"
+    },
+    "progress": "{done} von {total} · {percent}",
+    "cancel": "Hochladen von {name} abbrechen",
+    "retry": "Erneut versuchen",
+    "dismiss": "{name} verwerfen",
+    "failed": {
+      "network": "Hochladen fehlgeschlagen – die Verbindung wurde unterbrochen. Es wurde nichts gespeichert."
+    }
   },
   "inbox": {
     "header": "{scope} · {count, plural, =0 {nichts ungelesen} one {# ungelesen} other {# ungelesen}}",
@@ -589,7 +727,19 @@
       "import_failed": "Dein Import wurde mit einem Fehler beendet",
       "file_infected": "Infizierte Datei isoliert: {file} bei {task}",
       "export_ready": "Dein Workspace-Export steht zum Download bereit",
-      "export_failed": "Dein Workspace-Export konnte nicht erstellt werden"
+      "export_failed": "Dein Workspace-Export konnte nicht erstellt werden",
+      "approval_approved": "{name} hat {task} freigegeben",
+      "approval_changes_requested": "{name} hat Änderungen an {task} angefordert",
+      "approval_rejected": "{name} hat {task} abgelehnt",
+      "reminder": "Erinnerung: {task}",
+      "status_update": "{name} hat einen Statusbericht zu {task} veröffentlicht",
+      "status_reminder": "Zeit für den wöchentlichen Statusbericht: {task}",
+      "project_post": "{name} hat eine Nachricht in {task} gepostet",
+      "post_reply": "{name} hat auf eine Nachricht in {task} geantwortet",
+      "post_mentioned": "{name} hat dich in einer Nachricht in {task} erwähnt",
+      "form_submitted": "Neue Formularantwort: {task}",
+      "pin_commented": "{name} hat {file} #{number} in {task} kommentiert",
+      "pin_mentioned": "{name} hat dich bei {file} #{number} in {task} erwähnt"
     },
     "toast": {
       "loadFailed": "Der Posteingang konnte nicht geladen werden.",
@@ -598,41 +748,6 @@
     }
   },
   "settings": {
-    "notifications": {
-      "title": "Benachrichtigungen",
-      "subtitle": "Standards für dein Konto. Ein Projekt schaltest du auf seiner Seite stumm.",
-      "loadFailed": "Die Einstellungen konnten nicht geladen werden.",
-      "event": "Ereignis",
-      "app": "In der App",
-      "email": "E-Mail",
-      "digest": "Tägliche Übersicht",
-      "batched": "alle 15 Min. gebündelt",
-      "toggle": "{event}: {channel}",
-      "events": {
-        "assigned": "Mir wird eine Aufgabe zugewiesen",
-        "mentioned": "Jemand erwähnt mich",
-        "commented": "Neuer Kommentar zu einer Aufgabe, der ich folge",
-        "followed": "Gefolgte Aufgabe erledigt, wieder geöffnet oder verschoben",
-        "due": "Meine Aufgabe ist morgen / heute fällig oder überfällig",
-        "invited": "Ich werde in ein Projekt eingeladen",
-        "import": "Import oder Export fertig",
-        "files": "Eine von mir hochgeladene Datei ist infiziert"
-      },
-      "digestTitle": "Tägliche Übersicht per E-Mail",
-      "digestText": "Heutige und überfällige Aufgaben aus allen Arbeitsbereichen, in deiner Sprache.",
-      "sendAt": "Senden um",
-      "days": "Tage",
-      "daysPreset": {
-        "weekdays": "Mo – Fr",
-        "everyday": "Jeden Tag"
-      },
-      "quietTitle": "Ruhezeiten",
-      "quietText": "{from} – {to} · nur in der App, keine E-Mail.",
-      "ownTitle": "Nie über meine eigenen Aktionen benachrichtigen",
-      "ownText": "Immer an.",
-      "pushTitle": "Browser- und Mobil-Push",
-      "pushText": "Kommt in v1.1."
-    },
     "nav": {
       "label": "Einstellungen",
       "workspace": "Workspace",
@@ -642,7 +757,9 @@
       "labels": "Labels",
       "trash": "Papierkorb",
       "importExport": "Import & Export",
-      "myData": "Meine Daten"
+      "myData": "Meine Daten",
+      "profile": "Profil und Einstellungen",
+      "workspaceIntegrations": "Integrationen"
     },
     "account": {
       "title": "Meine Daten",
@@ -657,6 +774,114 @@
         "body": "Dein Venture-Konto löschst du in ventSSO. ventTask entfernt dann deinen Namen, deine Adresse und alles, was nur dir gehörte; was du in einem Workspace geschrieben hast, bleibt dort als „Gelöschter Benutzer“.",
         "action": "Datenschutz in ventSSO öffnen"
       }
+    },
+    "modal": {
+      "tabs": {
+        "profile": "Profil",
+        "appearance": "Darstellung",
+        "notifications": "Benachrichtigungen",
+        "outOfOffice": "Abwesenheit",
+        "shortcuts": "Tastenkürzel",
+        "integrations": "Integrationen",
+        "myData": "Meine Daten"
+      },
+      "subtitle": {
+        "profile": "Wird in deinem Venture-Konto (ventSSO) gespeichert – alle Venture-Apps zeigen dasselbe.",
+        "appearance": "Sprache und Zeitzone gehören zu deinem Konto; den Rest speichert ventTask für dich.",
+        "notifications": "Wähle, wo dich welche Neuigkeit erreicht.",
+        "outOfOffice": "Dein Team sieht es an deinem Avatar und beim Zuweisen oder Erwähnen.",
+        "shortcuts": "Einzeltasten-Kürzel wirken nie, während du in einem Feld tippst.",
+        "integrations": "Persönliche Verbindungen. Workspace-weite stehen in den Workspace-Einstellungen.",
+        "myData": "Deine Daten in ventTask: jederzeit als Kopie. Dein Konto selbst liegt in ventSSO."
+      },
+      "title": "Einstellungen",
+      "close": "Einstellungen schließen",
+      "back": "Alle Einstellungen",
+      "ssoAccount": "Venture-Konto (ventSSO)"
+    },
+    "profile": {
+      "loadFailed": "Dein Profil konnte nicht geladen werden.",
+      "nameRequired": "Der vollständige Name darf nicht leer sein.",
+      "conflict": "Dein Profil wurde anderswo geändert – die neueste Version wird angezeigt.",
+      "ssoFailed": "ventSSO hat die Änderung nicht gespeichert. Versuche es erneut.",
+      "photo": "Foto",
+      "editInSso": "In ventSSO ändern",
+      "photoHint": "Dein Foto liegt in deinem Venture-Konto; alle Venture-Apps zeigen es.",
+      "fields": {
+        "name": "Vollständiger Name",
+        "display_name": "Anzeigename",
+        "job_title": "Position",
+        "department": "Abteilung oder Team",
+        "email": "E-Mail",
+        "bio": "Über mich"
+      },
+      "readOnly": "In ventSSO bearbeiten",
+      "displayNameHint": "Wird bei Aufgaben, Kommentaren und Erwähnungen angezeigt.",
+      "emailHint": "Änderbar in ventSSO.",
+      "savedSso": "In ventSSO gespeichert",
+      "saved": "Gespeichert",
+      "security": "Passwort, 2FA, Sitzungen →"
+    },
+    "appearance": {
+      "theme": {
+        "label": "Design",
+        "dark": "Dunkel",
+        "light": "Hell",
+        "system": "System"
+      },
+      "density": {
+        "label": "Dichte",
+        "comfortable": "Komfortabel",
+        "compact": "Kompakt",
+        "hint": "Kompakt zeigt mehr Zeilen: 32-px-Zeilen, kleinere Abstände."
+      },
+      "language": "Sprache",
+      "timezone": "Zeitzone",
+      "dateFormat": {
+        "label": "Datumsformat",
+        "auto": "Standard der Sprache ({example})"
+      },
+      "weekStart": {
+        "label": "Erster Tag der Woche",
+        "auto": "Standard der Sprache",
+        "monday": "Montag",
+        "sunday": "Sonntag"
+      },
+      "toast": {
+        "label": "Hinweise bleiben sichtbar für",
+        "seconds": "{count, plural, one {# Sekunde} other {# Sekunden}}",
+        "default": "{count, plural, one {# Sekunde (Standard)} other {# Sekunden (Standard)}}",
+        "hint": "Rückgängig-Hinweise bleiben immer mindestens 8 Sekunden."
+      },
+      "motion": {
+        "label": "Bewegung reduzieren",
+        "hint": "Folgt der Systemeinstellung, außer du schaltest es hier ein."
+      },
+      "pomodoro": {
+        "label": "Pomodoro (Fokusmodus)",
+        "hint": "Während du dich fokussierst, läuft der Timer der Aufgabe und E-Mail-Benachrichtigungen warten.",
+        "focus": "Fokus",
+        "short": "Kurze Pause",
+        "long": "Lange Pause",
+        "rounds": "Lange Pause nach",
+        "minutes": "{count, plural, one {# Minute} other {# Minuten}}",
+        "roundsValue": "{count, plural, one {# Runde} other {# Runden}}"
+      }
+    },
+    "ooo": {
+      "loadFailed": "Die Abwesenheit konnte nicht geladen werden.",
+      "toggle": "Ich bin abwesend",
+      "summary": "Von {from} bis {until} · zurück am {back}",
+      "from": "Von",
+      "until": "Bis",
+      "invalidDates": "Der letzte Tag darf nicht vor dem ersten liegen.",
+      "message": "Nachricht (optional)",
+      "messageHint": "Erscheint im Hinweis, den dein Team sieht.",
+      "delegate": "Wer dich vertritt (optional)",
+      "nobody": "Niemand",
+      "pauseDigest": "Zusammenfassungs-E-Mail pausieren",
+      "inboxOnly": "Neue Benachrichtigungen nur in den Posteingang (keine E-Mail)",
+      "preview": "Vorschau · wenn dir jemand etwas zuweist"
     }
   },
   "mail": {
@@ -675,7 +900,13 @@
       "import_failed": "Dein Import wurde mit einem Fehler beendet",
       "file_infected": "Infizierte Datei isoliert: {file} bei {task}",
       "export_ready": "Dein Workspace-Export steht zum Download bereit",
-      "export_failed": "Dein Workspace-Export konnte nicht erstellt werden"
+      "export_failed": "Dein Workspace-Export konnte nicht erstellt werden",
+      "status_update": "{name} hat einen Statusbericht zu {task} veröffentlicht",
+      "status_reminder": "Zeit für den wöchentlichen Statusbericht: {task}",
+      "project_post": "{name} hat eine Nachricht in {task} gepostet",
+      "post_reply": "{name} hat auf eine Nachricht in {task} geantwortet",
+      "post_mentioned": "{name} hat dich in einer Nachricht in {task} erwähnt",
+      "form_submitted": "Neue Formularantwort: {task}"
     },
     "context": "Im Workspace {workspace}",
     "open": "In ventTask öffnen",
@@ -720,16 +951,29 @@
       "tasks": "Aufgaben",
       "projects": "Projekte",
       "elsewhere": "In deinen anderen Workspaces",
-      "commands": "Befehle"
+      "commands": "Befehle",
+      "recent": "Zuletzt geöffnet",
+      "actions": "Aktionen",
+      "docs": "Dokumente und Nachrichten"
     },
     "cmd": {
       "newTask": "Aufgabe „{text}“ erstellen",
       "myDay": "Zu Mein Tag",
       "inbox": "Zum Posteingang",
       "switch": "Workspace wechseln…",
-      "settings": "Benachrichtigungseinstellungen"
+      "settings": "Benachrichtigungseinstellungen",
+      "create": "Aufgabe erstellen…",
+      "shortcuts": "Tastenkürzel",
+      "ask": "ventTask fragen…"
     },
-    "shortcut": "{mod}K"
+    "shortcut": "{mod}K",
+    "recent": {
+      "taskMeta": "{project} · Aufgabe · {ago}",
+      "privateTaskMeta": "Aufgabe · {ago}",
+      "projectMeta": "Projekt · {ago}"
+    },
+    "docMeta": "{project} · Seite",
+    "postMeta": "{project} · Nachricht"
   },
   "members": {
     "title": "Mitglieder",
@@ -918,7 +1162,10 @@
       "visibility": "Sichtbarkeit",
       "joinRole": "Rolle beim Beitreten",
       "autosave": "Änderungen werden automatisch gespeichert",
-      "saved": "Gespeichert"
+      "saved": "Gespeichert",
+      "icon": "Symbol",
+      "statusReminders": "Wöchentliche Status-Erinnerung",
+      "statusRemindersHint": "Jeden Montag werden die Projekt-Admins um einen Statusbericht gebeten, sofern in der Woche noch keiner kam."
     },
     "members": {
       "loadFailed": "Die Projektmitglieder konnten nicht geladen werden.",
@@ -1560,5 +1807,714 @@
   },
   "legal": {
     "cookieSettings": "Cookie-Einstellungen"
+  },
+  "shortcuts": {
+    "group": {
+      "navigation": "Navigation",
+      "tasks": "Aufgaben",
+      "list": "Listen und Boards",
+      "editor": "Editor"
+    },
+    "or": "oder",
+    "search": "Suchen und springen",
+    "quickAdd": "Neue Aufgabe",
+    "undo": "Letzte Änderung rückgängig",
+    "settings": "Profil und Einstellungen",
+    "sidebar": "Seitenleiste ein- oder ausklappen",
+    "contextMenu": "Menü der fokussierten Zeile öffnen",
+    "goMyDay": "Zu Mein Tag",
+    "goInbox": "Zum Posteingang",
+    "switchWorkspace": "Workspace wechseln",
+    "listMove": "Zwischen Aufgaben wechseln",
+    "listOpen": "Aufgabe öffnen",
+    "listComplete": "Erledigt oder offen markieren",
+    "listReorder": "Aufgabe nach oben oder unten",
+    "listSection": "Aufgabe in den vorherigen oder nächsten Abschnitt",
+    "editorLink": "Link einfügen",
+    "editorSend": "Kommentar senden",
+    "help": "Tastenkürzel anzeigen",
+    "projectReorder": "Projekt in der Seitenleiste nach oben oder unten verschieben",
+    "sheet": {
+      "title": "Tastenkürzel",
+      "search": "Tastenkürzel suchen…",
+      "empty": "Kein Tastenkürzel passt zu deiner Suche.",
+      "noteMac": "Die Tasten richten sich nach deinem System: ⌘ auf dem Mac. Einzelne Buchstaben wirken nie beim Tippen.",
+      "noteOther": "Die Tasten richten sich nach deinem System: Strg unter Windows und Linux. Einzelne Buchstaben wirken nie beim Tippen."
+    },
+    "duplicate": "Geöffnete Aufgabe duplizieren",
+    "listNewTab": "Aufgabe in neuem Tab öffnen",
+    "listExtend": "Auswahl erweitern",
+    "listClear": "Auswahl aufheben",
+    "focusMode": "Fokusmodus",
+    "timer": "Timer der geöffneten Aufgabe starten oder stoppen",
+    "assistant": "ventTask fragen (KI)"
+  },
+  "ooo": {
+    "until": "Abwesend bis {date}",
+    "warning": {
+      "covered": "{name} ist bis {date} abwesend – {delegate} vertritt.",
+      "plain": "{name} ist bis {date} abwesend"
+    },
+    "assignDelegate": "Stattdessen {name} zuweisen"
+  },
+  "sidebar": {
+    "favorites": "Favoriten",
+    "dropToFavorite": "Zieh ein Projekt hierher, um es zu deinen Favoriten hinzuzufügen.",
+    "archived": "{name} archiviert",
+    "linkCopied": "Link kopiert",
+    "linkFailed": "Der Link konnte nicht kopiert werden.",
+    "menu": {
+      "favorite": "Zu Favoriten hinzufügen",
+      "unfavorite": "Aus Favoriten entfernen",
+      "rename": "Umbenennen",
+      "icon": "Symbol",
+      "noIcon": "Kein Symbol",
+      "moveToFolder": "In Ordner verschieben",
+      "noFolder": "Kein Ordner",
+      "newFolder": "Neuer Ordner…",
+      "copyLink": "Link kopieren",
+      "settings": "Projekteinstellungen",
+      "archive": "Archivieren"
+    },
+    "folder": {
+      "rename": "Ordner umbenennen",
+      "delete": "Ordner löschen",
+      "deleted": "Ordner {name} gelöscht",
+      "namePlaceholder": "Ordnername"
+    }
+  },
+  "tasklevel": {
+    "type": {
+      "task": "Aufgabe",
+      "milestone": "Meilenstein",
+      "approval": "Freigabe"
+    },
+    "milestone": {
+      "complete": "Meilenstein „{title}“ abschließen"
+    },
+    "approval": {
+      "open": "Freigabe „{title}“ öffnen",
+      "barLabel": "Deine Entscheidung",
+      "askedYou": "{name} bittet dich um Freigabe",
+      "askedYouDue": "{name} bittet dich um Freigabe · fällig {date}",
+      "approve": "Freigeben",
+      "requestChanges": "Änderungen anfordern",
+      "reject": "Ablehnen",
+      "commentPlaceholder": "Kommentar (optional)",
+      "commentLabel": "Kommentar zu deiner Entscheidung",
+      "post": {
+        "approved": "Freigeben",
+        "changes_requested": "Änderungen anfordern",
+        "rejected": "Ablehnen"
+      },
+      "note": "Deine Entscheidung erscheint mit optionalem Kommentar in der Aktivität; {name} wird benachrichtigt.",
+      "status": {
+        "waitingForYou": "Wartet auf dich",
+        "pending": "Wartet auf Freigabe",
+        "approved": "Freigegeben",
+        "changes_requested": "Änderungen angefordert",
+        "rejected": "Abgelehnt"
+      },
+      "decided": {
+        "approved": "Freigegeben",
+        "changes_requested": "Änderungen angefordert",
+        "rejected": "Abgelehnt"
+      }
+    },
+    "convert": {
+      "to": {
+        "task": "In Aufgabe umwandeln",
+        "milestone": "In Meilenstein umwandeln",
+        "approval": "In Freigabe umwandeln",
+        "subtask": "In Unteraufgabe umwandeln…"
+      },
+      "toTopLevel": "Zu eigener Aufgabe machen",
+      "done": {
+        "task": "In eine Aufgabe umgewandelt",
+        "milestone": "In einen Meilenstein umgewandelt",
+        "approval": "In eine Freigabe umgewandelt",
+        "subtask": "Unter die neue Aufgabe verschoben"
+      },
+      "pickParent": "Übergeordnete Aufgabe wählen",
+      "searchParent": "Aufgaben in diesem Projekt suchen",
+      "noParent": "Keine Aufgabe zur Auswahl."
+    },
+    "duplicate": {
+      "menu": "Duplizieren…",
+      "title": "Aufgabe duplizieren",
+      "subtitle": "Eine Kopie von „{title}“",
+      "subtitleIn": "„{title}“ → Kopie in {where}",
+      "name": "Name",
+      "copyName": "{title} (Kopie)",
+      "include": "Übernehmen",
+      "option": {
+        "description": "Beschreibung",
+        "subtasks": "Unteraufgaben",
+        "assignee": "Zuständige Person",
+        "dates": "Daten (Start und Fälligkeit)",
+        "labels": "Labels und eigene Felder",
+        "followers": "Follower",
+        "projects": "Alle ihre Projekte"
+      },
+      "submit": "Duplizieren",
+      "done": "Aufgabe dupliziert"
+    },
+    "followUp": {
+      "menu": "Folgeaufgabe erstellen…",
+      "title": "Folgeaufgabe erstellen",
+      "subtitle": "Verknüpft mit „{title}“, das unverändert bleibt.",
+      "name": "Titel",
+      "defaultTitle": "Folgeaufgabe: {title}",
+      "nextMonday": "Nächster Montag",
+      "pickDate": "Datum wählen",
+      "project": "Projekt",
+      "projectSection": "{project} › {section}",
+      "completeOriginal": "„{title}“ als erledigt markieren",
+      "submit": "Folgeaufgabe erstellen",
+      "done": "Folgeaufgabe erstellt: {title}",
+      "of": "Folgeaufgabe von: {title}",
+      "ofRestricted": "Folgeaufgabe einer eingeschränkten Aufgabe"
+    },
+    "range": {
+      "label": "Start- und Fälligkeitsdatum",
+      "start": "Start · {date}",
+      "due": "Fällig · {date}",
+      "none": "keins",
+      "clearStart": "Startdatum entfernen"
+    },
+    "reminder": {
+      "title": "Erinnere mich",
+      "add": "An „{title}“ erinnern",
+      "preset": {
+        "hour": "In 1 Stunde",
+        "tomorrow": "Morgen",
+        "monday": "Nächster Montag"
+      },
+      "custom": "Datum und Uhrzeit wählen…",
+      "date": "Datum der Erinnerung",
+      "time": "Uhrzeit der Erinnerung",
+      "setButton": "Festlegen",
+      "auto": {
+        "day_before": "1 Tag vor Fälligkeit",
+        "on_due": "Am Fälligkeitstag"
+      },
+      "autoHint": "Um 09:00 deiner Zeit, bei Aufgaben, die dir zugewiesen sind.",
+      "todayAt": "Heute {time}",
+      "tomorrowAt": "Morgen {time}",
+      "dateAt": "{date} {time}",
+      "set": "Erinnerung festgelegt",
+      "removed": "Erinnerung entfernt",
+      "remove": "Erinnerung {when} entfernen"
+    },
+    "cover": {
+      "badge": "Titelbild",
+      "set": "„{name}“ als Titelbild verwenden",
+      "remove": "„{name}“ nicht mehr als Titelbild verwenden"
+    },
+    "activity": {
+      "converted": {
+        "task": "{name} hat dies in eine Aufgabe umgewandelt",
+        "milestone": "{name} hat dies in einen Meilenstein umgewandelt",
+        "approval": "{name} hat dies in eine Freigabe umgewandelt"
+      },
+      "toSubtask": "{name} hat dies zur Unteraufgabe gemacht",
+      "decided": {
+        "approved": "{name} hat freigegeben",
+        "changes_requested": "{name} hat Änderungen angefordert",
+        "rejected": "{name} hat abgelehnt"
+      },
+      "comment": "„{comment}“",
+      "followUpOf": "{name} hat dies als Folgeaufgabe erstellt",
+      "followUpCreated": "{name} hat eine Folgeaufgabe erstellt"
+    },
+    "errors": {
+      "parent_not_shared": "Die übergeordnete Aufgabe muss im selben Projekt sein.",
+      "parent_in_subtree": "Eine Aufgabe kann nicht unter eine eigene Unteraufgabe.",
+      "start_after_due": "Der Start darf nicht nach der Fälligkeit liegen.",
+      "reminder_in_past": "Wähle einen Zeitpunkt in der Zukunft.",
+      "too_many_reminders": "Diese Aufgabe hat schon die höchste Zahl an Erinnerungen.",
+      "not_an_approval": "Nur eine Freigabe braucht eine Entscheidung.",
+      "cover_not_allowed": "Nur ein geprüftes Bild dieser Aufgabe kann Titelbild sein."
+    }
+  },
+  "richtext": {
+    "taskRef": {
+      "restricted": "Eingeschränkte Aufgabe",
+      "loading": "Aufgabe wird geladen…",
+      "done": "Erledigt",
+      "listLabel": "Aufgabe verlinken",
+      "heading": "Aufgabe verlinken · „{query}“",
+      "headingEmpty": "Aufgabe verlinken · zuletzt geöffnet",
+      "searching": "Suche…",
+      "none": "Keine passende Aufgabe.",
+      "failed": "Aufgabenlinks konnten nicht geladen werden.",
+      "mentionedIn": "{name} hat diese Aufgabe in „{title}“ verlinkt"
+    }
+  },
+  "taskMenu": {
+    "label": "Aktionen für {title}",
+    "openNewTab": "In neuem Tab öffnen",
+    "addSubtask": "Unteraufgabe hinzufügen",
+    "followUp": "Folgeaufgabe erstellen",
+    "convert": "Umwandeln in",
+    "convertHeading": "Umwandeln in",
+    "type": {
+      "task": "Aufgabe",
+      "milestone": "Meilenstein",
+      "approval": "Freigabe"
+    },
+    "subtaskOf": "Unteraufgabe von…",
+    "moveToSection": "In Abschnitt verschieben",
+    "addToProject": "Zu Projekt hinzufügen",
+    "addedToProject": "Zu {project} hinzugefügt",
+    "assign": "Zuweisen an",
+    "due": "Fälligkeitsdatum",
+    "priority": "Priorität",
+    "remind": "Erinnern",
+    "dueOption": {
+      "today": "Heute",
+      "tomorrow": "Morgen",
+      "nextWeek": "Nächste Woche",
+      "none": "Kein Fälligkeitsdatum"
+    },
+    "bulk": {
+      "complete": "{count, plural, one {# Aufgabe erledigen} other {# Aufgaben erledigen}}",
+      "delete": "{count, plural, one {# Aufgabe löschen} other {# Aufgaben löschen}}"
+    },
+    "section": {
+      "label": "Aktionen für Abschnitt {section}"
+    },
+    "moveToLane": "In Bahn verschieben"
+  },
+  "status": {
+    "value": {
+      "on_track": "Im Plan",
+      "at_risk": "Gefährdet",
+      "off_track": "Nicht im Plan",
+      "on_hold": "Pausiert",
+      "complete": "Abgeschlossen"
+    },
+    "dotLabel": "Status: {status}",
+    "pillLabel": "Projektstatus: {status}. Statusbericht schreiben",
+    "set": "Status festlegen",
+    "dialog": {
+      "title": "Statusbericht schreiben",
+      "history": "Statusberichte",
+      "edit": "Statusbericht bearbeiten",
+      "statusLabel": "Status",
+      "placeholder": "Was erledigt ist, was als Nächstes kommt, welche Risiken es gibt…",
+      "textLabel": "Text des Statusberichts",
+      "useTemplate": "Vorlage: erledigt, als Nächstes, Risiken",
+      "notifies": "{count, plural, =0 {Noch niemand wird benachrichtigt · Inbox + E-Mail} one {Benachrichtigt # Follower · Inbox + E-Mail} other {Benachrichtigt # Follower · Inbox + E-Mail}}",
+      "cancel": "Abbrechen",
+      "save": "Speichern",
+      "post": "Veröffentlichen",
+      "historyLabel": "Frühere Statusberichte",
+      "historyHead": "Verlauf",
+      "empty": "Noch keine Statusberichte.",
+      "editOne": "Bericht vom {date} bearbeiten",
+      "deleteOne": "Bericht vom {date} löschen",
+      "edited": "Bearbeitet"
+    },
+    "template": {
+      "done": "Was erledigt ist",
+      "next": "Was als Nächstes kommt",
+      "risks": "Risiken"
+    },
+    "toast": {
+      "loadFailed": "Die Statusberichte konnten nicht geladen werden.",
+      "posted": "Statusbericht veröffentlicht",
+      "editClosed": "Ein Bericht kann nur 15 Minuten lang bearbeitet werden.",
+      "deleted": "Statusbericht gelöscht"
+    }
+  },
+  "lanes": {
+    "title": "Swimlanes",
+    "button": "Swimlanes: {by}",
+    "byField": "{field}",
+    "by": {
+      "none": "Keine",
+      "assignee": "Zuständig",
+      "priority": "Priorität",
+      "label": "Label"
+    },
+    "expand": "Bahn {lane} aufklappen",
+    "collapse": "Bahn {lane} zuklappen",
+    "cell": "{lane} · {section}",
+    "noLabel": "Ohne Label",
+    "noValue": "Ohne {field}",
+    "formerMember": "Ehemaliges Mitglied",
+    "open": "{count, plural, one {# offen} other {# offen}}",
+    "openAtLimit": "{count, plural, one {# offen · WIP-Limit erreicht} other {# offen · WIP-Limit erreicht}}",
+    "moved": "„{title}“ verschoben nach {lane}"
+  },
+  "card": {
+    "title": "Kartenansicht",
+    "button": "Karte",
+    "switch": {
+      "cover": "Titelbild",
+      "assignee": "Zuständig",
+      "due": "Fällig / Daten",
+      "priority": "Priorität",
+      "labels": "Labels",
+      "subtasks": "Unteraufgaben-Zähler",
+      "files": "Anzahl Anhänge"
+    },
+    "field": "Benutzerdefiniertes Feld · {field}",
+    "maxFields": "{count, plural, one {Höchstens # benutzerdefiniertes Feld} other {Höchstens # benutzerdefinierte Felder}}",
+    "fromDefault": "Projektstandard vom Admin · du kannst ihn überschreiben",
+    "overridden": "Deine eigene Auswahl · weicht vom Projektstandard ab",
+    "reset": "Zurück zum Projektstandard",
+    "setDefault": "Als Projektstandard festlegen",
+    "defaultSaved": "Projektstandard gespeichert"
+  },
+  "workload": {
+    "title": "Auslastung",
+    "subtitle": "Wer wie viel zu tun hat, Woche für Woche.",
+    "loadFailed": "Die Auslastung konnte nicht geladen werden.",
+    "guestName": "{name} · Gast",
+    "cell": {
+      "hours": "{load} Std. / {capacity} Std.",
+      "count": "{count, plural, one {# Aufgabe} other {# Aufgaben}}",
+      "aria": "{name}, {week}: {value}, {state}",
+      "ariaAway": "{name}, {week}: abwesend"
+    },
+    "level": {
+      "ok": "innerhalb der Kapazität",
+      "warn": "nahe der Kapazität",
+      "over": "über der Kapazität"
+    },
+    "away": "Abwesend",
+    "partlyAway": "In dieser Woche teilweise abwesend",
+    "caption": "Auslastung pro Person und Woche. Wähle eine Zelle, um ihre Aufgaben zu sehen.",
+    "person": "Person",
+    "mode": {
+      "hours": "Stunden (Schätzung)",
+      "count": "Anzahl Aufgaben"
+    },
+    "capacityNote": "Kapazität: {hours} Std. / Woche · Abwesenheit abgezogen",
+    "empty": {
+      "title": "Noch niemand zu zeigen",
+      "body": "Personen erscheinen hier, sobald sie in diesen Wochen Aufgaben mit Fälligkeit haben."
+    },
+    "tooltip": {
+      "head": "{name} · {week} · {load} von {capacity} Std.",
+      "headCount": "{name} · {week} · {count, plural, one {# Aufgabe} other {# Aufgaben}}",
+      "none": "Keine Aufgaben in dieser Woche.",
+      "task": "{title} · {hours} Std.",
+      "more": "+ {count} weitere · {hours} Std."
+    },
+    "side": {
+      "title": "{name} · {week}",
+      "close": "Liste schließen",
+      "hint": "Ziehe eine Aufgabe auf eine andere Woche oder Person oder nutze ihr Menü.",
+      "range": "{start} – {due}",
+      "estimate": "{hours} Std. geschätzt",
+      "move": "„{title}“ verschieben",
+      "earlier": "Eine Woche früher",
+      "later": "Eine Woche später",
+      "handTo": "Übergeben an {name}"
+    },
+    "moved": {
+      "week": "„{title}“ in eine andere Woche verschoben",
+      "person": "„{title}“ an {name} übergeben",
+      "both": "„{title}“ verschoben und an {name} übergeben"
+    },
+    "capacity": {
+      "title": "Kapazität von {name}",
+      "label": "Stunden pro Woche",
+      "hint": "Abwesenheitstage werden automatisch abgezogen.",
+      "invalid": "Gib eine ganze Stundenzahl zwischen 0 und 168 ein.",
+      "saved": "Kapazität von {name}: {hours} Std. / Woche"
+    },
+    "allProjects": "Alle Projekte",
+    "projectFilter": "Projekt"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "subtitle": "Fortschritt der Projekte, die du sehen kannst.",
+    "loadFailed": "Das Dashboard konnte nicht geladen werden.",
+    "empty": {
+      "title": "Noch keine Aufgaben",
+      "body": "Die Karten füllen sich, sobald das Projekt Aufgaben hat."
+    },
+    "kpi": {
+      "open": "Offene Aufgaben",
+      "openChange": "{change} gegenüber letzter Woche",
+      "doneThisWeek": "Diese Woche erledigt",
+      "doneChange": "{change} gegenüber letzter Woche",
+      "overdue": "Überfällig",
+      "overdueHigh": "{count, plural, =0 {keine mit hoher Priorität} one {# mit hoher Priorität} other {# mit hoher Priorität}}",
+      "time": "Erfasste Zeit",
+      "timeNone": "–",
+      "timeNotYet": "Zeiterfassung ist noch nicht aktiv",
+      "noEstimate": "noch keine Schätzungen",
+      "ofEstimate": "von {hours} Std. geschätzt"
+    },
+    "hours": "{hours} Std.",
+    "unassigned": "Nicht zugewiesen",
+    "unknownPerson": "Jemand",
+    "others": "Alle anderen",
+    "openDone": "{open} offen · {done} erledigt",
+    "loggedOf": "{logged} von {estimate} Std.",
+    "burnup": {
+      "title": "Burn-up · Umfang und erledigt",
+      "summary": "Letzte {days} Tage: {scope} Aufgaben im Umfang, {done} erledigt.",
+      "day": "Tag",
+      "scope": "Umfang",
+      "done": "Erledigt",
+      "scopeLegend": "Umfang (Aufgaben): {count}",
+      "doneLegend": "Erledigt: {count}"
+    },
+    "viewAsTable": "Als Tabelle",
+    "viewAsChart": "Als Diagramm",
+    "openByAssignee": "Offen nach Zuständigen",
+    "nothingOpen": "Nichts offen.",
+    "milestones": "Meilensteine",
+    "noMilestones": "Keine Meilensteine in diesem Projekt.",
+    "milestoneDone": ", erledigt",
+    "milestone": {
+      "at_risk": "Gefährdet",
+      "overdue": "Überfällig"
+    },
+    "noDate": "Kein Datum",
+    "byProject": "Nach Projekt",
+    "bySection": "Nach Abschnitt",
+    "noSection": "Kein Abschnitt",
+    "nothingYet": "Noch nichts.",
+    "overdueByAssignee": "Überfällig nach Zuständigen",
+    "nothingOverdue": "Nichts überfällig.",
+    "estimateVsLogged": "Geschätzt und erfasst",
+    "timeEmpty": "Erscheint hier, sobald auf Aufgaben Zeit erfasst wird."
+  },
+  "time": {
+    "duration": {
+      "hm": "{h} Std. {m} Min.",
+      "h": "{h} Std.",
+      "m": "{m} Min."
+    },
+    "durationLong": {
+      "hm": "{h, plural, one {# Stunde} other {# Stunden}} {m, plural, one {# Minute} other {# Minuten}}",
+      "h": "{h, plural, one {# Stunde} other {# Stunden}}",
+      "m": "{m, plural, one {# Minute} other {# Minuten}}"
+    },
+    "timer": {
+      "running": "Laufender Timer",
+      "stop": "Timer stoppen",
+      "stopShort": "Stopp",
+      "start": "Timer starten",
+      "startMenu": "Timer starten",
+      "stopMenu": "Timer stoppen",
+      "elsewhereShort": "Läuft in einem anderen Workspace",
+      "elsewhere": "Ein Timer läuft bereits woanders.",
+      "stopAndStart": "Dort stoppen, hier starten",
+      "startFailed": "Der Timer wurde nicht gestartet. Bitte erneut versuchen.",
+      "stopFailed": "Der Timer wurde nicht gestoppt. Bitte erneut versuchen."
+    },
+    "toast": {
+      "loadFailed": "Die Zeit dieser Aufgabe konnte nicht geladen werden.",
+      "deleted": "Zeiteintrag gelöscht"
+    },
+    "form": {
+      "kind": "Art der Zeitangabe",
+      "duration": "Dauer",
+      "range": "Von–bis",
+      "durationPlaceholder": "z. B. 1 Std. 30 Min.",
+      "day": "Tag",
+      "from": "Von",
+      "to": "Bis",
+      "note": "Notiz",
+      "notePlaceholder": "Woran hast du gearbeitet?",
+      "add": "Zeit erfassen",
+      "save": "Speichern",
+      "addTime": "Zeit hinzufügen",
+      "title": "Zeit erfassen für {title}",
+      "invalidDuration": "Gib eine Dauer ein, z. B. 1 Std. 30 Min., 90 Min. oder 1,5 Std.",
+      "invalidRange": "Das Ende muss nach dem Beginn liegen.",
+      "tooLong": "Ein Eintrag umfasst höchstens einen Tag.",
+      "invalidDay": "Wähle einen Tag."
+    },
+    "estimate": {
+      "label": "Schätzung",
+      "none": "Schätzung hinzufügen",
+      "pick": "Schätzung für {title}",
+      "hint": "Enter speichert; leer entfernt die Schätzung."
+    },
+    "row": {
+      "label": "Zeit",
+      "none": "Keine Zeit erfasst",
+      "logged": "{time} erfasst",
+      "loggedRunning": "{time} erfasst · ▶ läuft"
+    },
+    "section": {
+      "label": "Zeiterfassung",
+      "title": "ZEIT · {logged}",
+      "titleOf": "ZEIT · {logged} von {estimate}",
+      "progress": "Erfasste Zeit im Verhältnis zur Schätzung",
+      "progressValue": "{logged} von {estimate}",
+      "empty": "Noch keine Zeit erfasst."
+    },
+    "entry": {
+      "today": "Heute",
+      "yesterday": "Gestern",
+      "since": "{day} {from} →",
+      "range": "{day} {from}–{to}",
+      "withNote": "{when} · {note}",
+      "discard": "Laufenden Timer verwerfen",
+      "edit": "Zeiteintrag bearbeiten",
+      "delete": "Zeiteintrag löschen"
+    },
+    "export": {
+      "project": "Zeit des Projekts exportieren (CSV)",
+      "mine": "Meine Zeit exportieren (CSV)"
+    },
+    "activity": {
+      "estimateSet": "{name} hat die Schätzung auf {to} gesetzt",
+      "estimateRemoved": "{name} hat die Schätzung entfernt"
+    }
+  },
+  "focus": {
+    "open": "Fokus",
+    "title": "Fokus · Heute",
+    "notificationsPaused": "Benachrichtigungen pausiert bis {time}",
+    "exit": "Fokus beenden",
+    "escKey": "Esc",
+    "ringLabel": "Noch {time} · {phase}",
+    "phase": {
+      "focus": "Fokus {round} von {rounds} · {focus} / {short} Min.",
+      "short": "Kurze Pause · {minutes} Min.",
+      "long": "Lange Pause · {minutes} Min."
+    },
+    "start": "Starten",
+    "pause": "Pause",
+    "resume": "Fortsetzen",
+    "skipBreak": "Pause überspringen",
+    "keepBreak": "Pause behalten",
+    "current": "Aktuelle Aufgabe",
+    "complete": "Erledigt",
+    "next": "Nächste Aufgabe",
+    "empty": "Für heute ist in diesem Workspace nichts mehr offen.",
+    "upNext": "Heute als Nächstes",
+    "noProject": "Private Aufgabe",
+    "overdue": "überfällig",
+    "dueToday": "heute fällig",
+    "subtasks": "Unteraufgaben {done} / {total}",
+    "timerRunning": "Timer läuft {time}",
+    "toast": {
+      "loadFailed": "Die heutigen Aufgaben konnten nicht geladen werden."
+    }
+  },
+  "messages": {
+    "title": "Nachrichten",
+    "composer": {
+      "placeholder": "Schreib dem Projekt eine Nachricht… @ zum Erwähnen, # zum Verlinken einer Aufgabe",
+      "label": "Neue Nachricht",
+      "send": "Posten"
+    },
+    "post": {
+      "label": "Nachricht von {name}",
+      "statusAt": "{time} · Statusbericht",
+      "pinned": "Angeheftet",
+      "actions": "Aktionen für die Nachricht",
+      "edit": "Bearbeiten",
+      "editLabel": "Nachricht bearbeiten",
+      "pin": "Oben anheften",
+      "unpin": "Lösen",
+      "delete": "Löschen"
+    },
+    "replies": {
+      "label": "{count, plural, =0 {Antworten} one {# Antwort} other {# Antworten}}",
+      "placeholder": "Antworten…",
+      "editLabel": "Antwort bearbeiten",
+      "send": "Antworten"
+    },
+    "toast": {
+      "deleted": "Nachricht gelöscht",
+      "replyDeleted": "Antwort gelöscht",
+      "loadFailed": "Die Nachrichten konnten nicht geladen werden."
+    },
+    "empty": {
+      "title": "Noch keine Nachrichten",
+      "body": "Teile Neuigkeiten mit allen im Projekt – sie landen in ihrer Inbox.",
+      "readOnly": "Wenn jemand in diesem Projekt etwas postet, erscheint es hier."
+    },
+    "older": "Ältere Nachrichten anzeigen",
+    "about": {
+      "title": "Über Nachrichten",
+      "body": "Beiträge gehen an alle im Projekt. Statusberichte erscheinen ebenfalls hier, der neueste bleibt bis zum nächsten angeheftet.",
+      "followers": "{count, plural, =0 {Noch keine Follower · E-Mail laut ihren Einstellungen} one {Follower: # · E-Mail laut ihren Einstellungen} other {Follower: # · E-Mail laut ihren Einstellungen}}"
+    }
+  },
+  "docs": {
+    "title": "Seite",
+    "untitled": "Seite ohne Titel",
+    "card": {
+      "due": "fällig {date}"
+    },
+    "tree": {
+      "label": "Seiten",
+      "title": "Seiten",
+      "add": "Neue Seite",
+      "addSub": "Unterseite hinzufügen",
+      "up": "Nach oben",
+      "down": "Nach unten",
+      "indent": "Unter die Seite darüber",
+      "outdent": "Auf die oberste Ebene",
+      "delete": "Seite löschen",
+      "actions": "Aktionen für {title}",
+      "empty": "Noch keine Seiten."
+    },
+    "page": {
+      "titleLabel": "Seitentitel",
+      "edited": "Bearbeitet von {name} · {time} · v{version}",
+      "history": "Verlauf",
+      "share": "Teilen",
+      "placeholder": "Schreib die Seite… @ zum Erwähnen, # zum Verlinken einer Aufgabe",
+      "bodyLabel": "Seitentext",
+      "unsaved": "Ungespeicherte Änderungen",
+      "save": "Speichern"
+    },
+    "toast": {
+      "loadFailed": "Die Seite konnte nicht geladen werden.",
+      "deleted": "Seite gelöscht",
+      "saved": "Seite gespeichert",
+      "linkCopied": "Link kopiert",
+      "linkFailed": "Der Link konnte nicht kopiert werden.",
+      "restored": "Version {version} wiederhergestellt"
+    },
+    "conflict": {
+      "banner": "{name} hat während deiner Bearbeitung eine neuere Version gespeichert – vergleiche und führe zusammen, bevor du speicherst.",
+      "compare": "Vergleichen",
+      "title": "Versionen vergleichen",
+      "theirs": "Gespeichert von {name} (v{version})",
+      "mine": "Deine Änderungen",
+      "keepTheirs": "Ihre behalten",
+      "merge": "Von Hand zusammenführen",
+      "keepMine": "Meine behalten",
+      "merging": "Dein Text bleibt im Editor: Übernimm ihre Änderungen und speichere dann."
+    },
+    "history": {
+      "title": "Versionsverlauf",
+      "version": "Version {version}",
+      "by": "{name} · {time}",
+      "restore": "Diese Version wiederherstellen",
+      "pick": "Wähle eine Version für die Vorschau."
+    },
+    "empty": {
+      "title": "Noch keine Seiten",
+      "body": "Starte das Wiki des Projekts: Briefings, Richtlinien, Besprechungsnotizen.",
+      "readOnly": "Wenn jemand in diesem Projekt eine Seite schreibt, erscheint sie hier."
+    }
+  },
+  "forms": {
+    "menuItem": "Formulare",
+    "submission": "Über das Formular „{form}“ gesendet · {reference}",
+    "from": "Von {name} · {email}",
+    "fromEmail": "Von {email}",
+    "erased": "Die Angaben der Person wurden nach der Aufbewahrungsfrist entfernt.",
+    "fromForm": "Aus einem Formular — öffnet sich nach erfolgreicher Prüfung"
+  },
+  "proof": {
+    "open": "Bild kommentieren"
   }
 }

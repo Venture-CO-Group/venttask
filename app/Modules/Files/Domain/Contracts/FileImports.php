@@ -12,7 +12,8 @@ use App\Modules\Tenancy\Domain\WorkspaceContext;
  */
 interface FileImports
 {
-    public function store(WorkspaceContext $context, string $taskId, string $name, string $bytes): ?string;
+    /** @param  string|null  $origin  'email' (M6.8 I2): an outsider's file — it opens only once the scan says clean */
+    public function store(WorkspaceContext $context, string $taskId, string $name, string $bytes, ?string $origin = null): ?string;
 
     /**
      * Undo of a run: its files are removed like a removal in the UI (the bytes go with the 30-day purge).

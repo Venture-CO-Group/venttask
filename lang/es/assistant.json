@@ -1,0 +1,78 @@
+{
+  "claude": "Claude",
+  "planning": "Claude está preparando un plan…",
+  "prompt": {
+    "label": "¿Qué debe hacer ventTask?",
+    "placeholder": "Por ejemplo: crea un proyecto para el evento del 11 de diciembre con lugar, invitaciones y prensa; el lugar para Anna, una semana antes.",
+    "hint": "{mod}J abrir · {mod}↵ enviar · Esc cerrar",
+    "send": "Enviar"
+  },
+  "overline": "{count, plural, one {Plan · # cambio · aún no se ha guardado nada} other {Plan · # cambios · aún no se ha guardado nada}}",
+  "selectAll": "Seleccionar todo",
+  "selectNone": "Quitar selección",
+  "createdList": "Lo que crea el plan",
+  "changesTable": "Lo que cambia el plan",
+  "line": {
+    "project": "Crear el proyecto «{name}»",
+    "section": "Sección «{name}»",
+    "template": "Añadir la plantilla «{name}»"
+  },
+  "meta": {
+    "fromTemplate": "de la plantilla {name}",
+    "start": "inicio {date}",
+    "under": "dentro de «{title}»"
+  },
+  "problem": {
+    "person": "Nadie se llama {name} — elige un miembro",
+    "project": "No hay ningún proyecto {name} — no se crea",
+    "forbidden": "No puedes añadir a este proyecto",
+    "depends": "Depende de una línea que no se puede aplicar"
+  },
+  "pickFor": "Responsable de «{title}»",
+  "someone": "Alguien",
+  "col": {
+    "task": "Tarea",
+    "field": "Campo",
+    "before": "Antes",
+    "after": "Después"
+  },
+  "field": {
+    "title": "Título",
+    "priority": "Prioridad",
+    "completed": "Estado",
+    "assignee_sub": "Responsable",
+    "start_on": "Inicio",
+    "due_on": "Vencimiento",
+    "section": "Sección"
+  },
+  "value": {
+    "none": "—",
+    "done": "Hecha",
+    "open": "Abierta",
+    "pick": "Elige un miembro"
+  },
+  "skipped": {
+    "forbidden": "{count, plural, one {Se omitió 1 tarea que no puedes editar.} other {Se omitieron # tareas que no puedes editar.}}",
+    "unusable": "{count, plural, one {No se pudo usar 1 sugerencia.} other {No se pudieron usar # sugerencias.}}"
+  },
+  "warning": "Claude puede equivocarse: revisa nombres y fechas. Al aplicar se hacen todos los cambios marcados a la vez; puedes deshacerlos durante 60 s.",
+  "nothing": "Claude no encontró nada que cambiar. Prueba a decirlo de otra forma.",
+  "refine": "Ajustar la petición",
+  "apply": "Aplicar",
+  "applyCount": "{count, plural, =0 {Aplicar} one {Aplicar # cambio} other {Aplicar # cambios}}",
+  "applied": "{count, plural, one {ventTask AI hizo # cambio} other {ventTask AI hizo # cambios}}",
+  "error": {
+    "ai_disabled": "El asistente de IA está desactivado en este espacio de trabajo.",
+    "ai_unavailable": "El asistente de IA aún no está configurado en este servidor.",
+    "ai_quota_exceeded": "Este espacio de trabajo ha usado sus peticiones de IA de este mes.",
+    "ai_rate_limited": "Demasiadas peticiones: inténtalo de nuevo en un minuto.",
+    "ai_busy": "ventTask AI está ocupado: inténtalo de nuevo en unos segundos.",
+    "ai_plan_too_large": "Serían más de 50 cambios. Pide menos de una vez.",
+    "ai_plan_invalid": "Este plan ya no se puede aplicar. Envía la petición de nuevo.",
+    "ai_failed": "Claude no pudo preparar un plan. Inténtalo de nuevo.",
+    "conflict": "Una tarea cambió desde la vista previa; no se aplicó nada. Envía la petición de nuevo.",
+    "generic": "Algo salió mal; no se cambió nada."
+  },
+  "changeOf": "{field} de «{title}»",
+  "title": "Preguntar a ventTask"
+}

@@ -14,6 +14,9 @@ use Illuminate\Validation\Rule;
  */
 final class ViewPreferencesRequest extends FormRequest
 {
+    /** The card-appearance switches (M6.3 N2); custom fields are a list beside them. */
+    public const CARD_SWITCHES = ['cover', 'assignee', 'due', 'priority', 'labels', 'subtasks', 'files'];
+
     /** @return array<string, mixed> */
     public function rules(): array
     {
@@ -45,6 +48,20 @@ final class ViewPreferencesRequest extends FormRequest
             'collapsed' => ['sometimes', 'array', 'max:50'],
             'collapsed.*' => ['string', $ulid],
             'board_scroll' => ['sometimes', 'integer', 'min:0', 'max:100000'],
+            // M6.3 N2 (Figma 139:19947): what board cards show — a person's override of the project's
+            // default. `cover` came first (M6.2 T7). At most four custom fields.
+            'card' => ['sometimes', 'nullable', 'array:'.implode(',', self::CARD_SWITCHES).',fields'],
+            ...array_combine(array_map(fn (string $k): string => "card.{$k}", self::CARD_SWITCHES), array_fill(0, count(self::CARD_SWITCHES), ['sometimes', 'boolean'])),
+            'card.fields' => ['sometimes', 'array', 'max:4'],
+            'card.fields.*' => ['string', $ulid, 'distinct'],
+            // M6.3 N1 (Figma 140:20912): board swimlanes and the collapsed lanes (a person's id, a
+            // priority, a label or an option id). `lanes` and `card` are kept in their own column
+            // (view_preferences.board, 2 KB): 20 × 68 + the card ≈ 1.7 KB.
+            'lanes' => ['sometimes', 'array:by,field,collapsed'],
+            'lanes.by' => ['required_with:lanes', Rule::in(['none', 'assignee', 'priority', 'label', 'field'])],
+            'lanes.field' => ['required_if:lanes.by,field', 'nullable', 'string', $ulid],
+            'lanes.collapsed' => ['sometimes', 'array', 'max:20'],
+            'lanes.collapsed.*' => ['string', 'max:64'],
         ];
     }
 }

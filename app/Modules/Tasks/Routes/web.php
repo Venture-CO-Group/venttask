@@ -2,7 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Modules\Tasks\Http\Controllers\CalendarFeedController;
+use App\Modules\Tasks\Http\Controllers\DashboardController;
+use App\Modules\Tasks\Http\Controllers\FocusPageController;
+use App\Modules\Tasks\Http\Controllers\InboundMailWebhookController;
+use App\Modules\Tasks\Http\Controllers\PublicFormController;
 use App\Modules\Tasks\Http\Controllers\TrashController;
+use App\Modules\Tasks\Http\Controllers\WorkloadController;
 use Illuminate\Support\Facades\Route;
 
 // Workspace-scoped pages (walked by TenantIsolationTest).
@@ -11,4 +17,32 @@ Route::prefix('/w/{slug}')
     ->middleware(['web', 'auth', 'workspace.scoped'])
     ->group(function (): void {
         Route::get('/settings/trash', [TrashController::class, 'page'])->name('trash.page');
+        // M6.3 N8, N9: workspace-level Workload and Dashboard (with a project filter).
+        Route::get('/workload', [WorkloadController::class, 'page'])->name('workload.page');
+        Route::get('/dashboard', [DashboardController::class, 'page'])->name('dashboard.page');
+        // M6.4 U7: focus mode (F, or the My Day header button).
+        Route::get('/focus', FocusPageController::class)->name('focus.page');
     });
+
+/*
+ * M6.6 E3: the public form page — deliberately outside the web group: no session, no cookie of ours,
+ * no CSRF (anyone with the link may answer). Page loads are throttled per address (every token
+ * tried counts); responses and upload completions have their own limits in SubmitForm.
+ */
+Route::prefix('/f/{token}')
+    ->where(['token' => '[A-Za-z0-9_-]{1,64}', 'file' => '[0-9A-HJKMNP-TV-Z]{26}'])
+    ->group(function (): void {
+        Route::get('/', [PublicFormController::class, 'show'])->middleware('throttle:60,1,forms')->name('forms.public');
+        Route::post('/', [PublicFormController::class, 'submit'])->middleware('throttle:60,1,forms')->name('forms.public.submit');
+        Route::post('/files/{file}/complete', [PublicFormController::class, 'complete'])->middleware('throttle:60,1,forms')->name('forms.public.complete');
+    });
+
+/*
+ * M6.8 I1: the personal calendar feed — outside the web group (no session, no cookie of ours: calendar
+ * clients poll it). Every request from an address counts, whatever token it tries (no enumeration).
+ */
+Route::get('/ics/u/{token}.ics', CalendarFeedController::class)
+    ->where('token', '[A-Za-z0-9_-]{1,64}')->middleware('throttle:60,1,ics')->name('ics.feed');
+
+// M6.8 I2: ventMail's signed inbound webhook (HMAC over "<t>.<raw body>"; 404 until ventMail routes the domain).
+Route::post('/hooks/ventmail/inbound', InboundMailWebhookController::class)->middleware('throttle:120,1,inbound')->name('hooks.ventmail.inbound');

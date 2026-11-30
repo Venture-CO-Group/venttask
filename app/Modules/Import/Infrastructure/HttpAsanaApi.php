@@ -14,10 +14,10 @@ use Illuminate\Support\Facades\Log;
 
 final class HttpAsanaApi implements AsanaApi
 {
-    private const TASK_FIELDS = 'name,notes,completed,completed_at,created_at,modified_at,due_on,due_at,start_on,resource_subtype,'
+    private const TASK_FIELDS = 'name,notes,completed,completed_at,created_at,modified_at,due_on,due_at,start_on,resource_subtype,approval_status,'
         .'assignee.name,assignee.email,followers.name,followers.email,tags.name,parent.gid,projects.name,'
         .'memberships.project.gid,memberships.project.name,memberships.section.name,dependencies.gid,num_subtasks,'
-        .'custom_fields.name,custom_fields.resource_subtype,custom_fields.enum_value.name,custom_fields.multi_enum_values.name,'
+        .'custom_fields.name,custom_fields.resource_subtype,custom_fields.representation_type,custom_fields.enum_value.name,custom_fields.multi_enum_values.name,'
         .'custom_fields.number_value,custom_fields.text_value,custom_fields.date_value.date,custom_fields.people_value.name,custom_fields.people_value.email,custom_fields.display_value';
 
     private const MAX_WAIT = 60;
@@ -73,6 +73,15 @@ final class HttpAsanaApi implements AsanaApi
             $this->all($token, "/tasks/{$taskGid}/stories", ['opt_fields' => 'resource_subtype,text,created_at,created_by.name,created_by.email']),
             fn (array $s): bool => ($s['resource_subtype'] ?? null) === 'comment_added',
         ));
+    }
+
+    public function timeEntries(SecretToken $token, string $taskGid): array
+    {
+        try {
+            return $this->all($token, "/tasks/{$taskGid}/time_tracking_entries", ['opt_fields' => 'duration_minutes,entered_on,created_by.name,created_by.email']);
+        } catch (ImportRefused) {
+            return []; // a plan without time tracking (402 / 403): the task comes without its time
+        }
     }
 
     public function attachments(SecretToken $token, string $taskGid): array

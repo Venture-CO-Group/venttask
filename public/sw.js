@@ -7,6 +7,12 @@
  * answers are never touched — the app's offline queue (resources/js/offline) owns writes made
  * offline. Signing out clears the cache, a language change fetches the offline page again (messages
  * from the page).
+ *
+ * M6.7 E5 — browser notifications. A push arrives empty (nothing about the work passes through the
+ * push service); the worker asks ventTask for this browser's lines — the kind of event and, for a
+ * workspace-visible project, its name, never a task's title — and shows them. That answer is never
+ * cached ('no-store', and the fetch handler below never touches /api). A click focuses an open
+ * ventTask tab or opens one.
  */
 // v2 (M5.6): drops v1, whose offline page could hold the signed-in shell.
 const CACHE = 'venttask-static-v2'
@@ -114,4 +120,52 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('message', (event) => {
   if (event.data === 'venttask:sign-out') event.waitUntil(Promise.all([caches.delete(CACHE), caches.delete(OFFLINE_CACHE)]))
   if (event.data?.type === 'venttask:refresh-offline') event.waitUntil(keepOffline(event.data.locale).catch(() => undefined))
+})
+
+// ---- M6.7 E5: Web Push ------------------------------------------------------------------------
+const PUSH_LINES = '/api/v1/me/push/lines'
+
+async function deviceHash() {
+  const subscription = await self.registration.pushManager.getSubscription()
+  if (!subscription) return null
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(subscription.endpoint))
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+async function showPushLines() {
+  let lines = []
+  try {
+    const device = await deviceHash()
+    if (device) {
+      const response = await fetch(PUSH_LINES, { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json', 'X-Push-Device': device } })
+      if (response.ok) lines = (await response.json()).data ?? []
+    }
+  } catch {
+    lines = []
+  }
+  // A push must show something (userVisibleOnly): signed out or offline, just the app's name — no text of ours to translate.
+  if (lines.length === 0) lines = [{ title: 'ventTask', body: '', url: '/app', tag: 'vt-generic' }]
+  await Promise.all(
+    lines.map((line) =>
+      self.registration.showNotification(line.title, { body: line.body, tag: line.tag, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { url: line.url } }),
+    ),
+  )
+}
+
+self.addEventListener('push', (event) => {
+  event.waitUntil(showPushLines())
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const raw = event.notification.data?.url ?? '/app'
+  // Only a path of this site (the server gives one): never an outside address.
+  const target = new URL(typeof raw === 'string' && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/app', self.location.origin)
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+      const open = windows.find((w) => new URL(w.url).origin === self.location.origin)
+      if (open) return open.focus().then((w) => (w ?? open).navigate(target.href)).catch(() => self.clients.openWindow(target.href))
+      return self.clients.openWindow(target.href)
+    }),
+  )
 })

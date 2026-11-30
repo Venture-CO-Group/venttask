@@ -63,7 +63,126 @@ Addig minden workspace minden funkciót ingyen kap (`config('venttask.default_en
 Null-billing); ha a számlázás jön, a meglévő adat a 10. szabály szerint legfeljebb csak olvashatóvá
 válik, nem vész el.
 
-### M6 — v1.1 (szintén backlog)
+## M6 — v1.1 (2026-11-29 óta aktív fázis)
+
+Lásd `PHASE.md`. A tulajdonos 2026-11-29-i döntése: az alábbi régi M6-backlog **M7** néven marad, kivéve
+a webes pusht (M6.7) és a Claude AI-asszisztenst (M6.9).
+
+### M7 (a régi M6-backlog, szintén backlog)
 Timeline · Táblázat · automatizációk · mentett nézetek · API-tokenek, webhookok · Trello- és
 monday-import · e-mailből task · push · nyilvános board-link · közös leírás-szerkesztés (CRDT) · AI ·
 ventVault-driver · ventSupport / ventOS / ventPost integráció · task másolása workspace-ek között.
+
+M6 által behúzva (nem M7 többé):
+- **push:** csak a webes rész (Web Push, M6.7); a mobil natív push M7 marad;
+- **AI:** csak a Claude AI-asszisztens (M6.9, ADR-0016); az egyéb AI (altask-bontás, összefoglaló)
+  M7;
+- **e-mailből task** (M6.8 I2) szintén bekerült az M6-ba (ventMail inbound; a brief szerint).
+
+Közös leírás-szerkesztés (CRDT): az M6.6 doksik csak If-Match + összevetés-nézet; a valós idejű
+CRDT M7 (közös alap a v2 Vászonnal).
+
+KEK-rotáció (M6 záró review, venture-security, 2026-11-30; ADR-0017): a `SecretSealer` envelope kapjon
+kulcsazonosítót (`kid`), a régi KEK-kel csomagolt tokeneket egy job csomagolja újra, és a régi KEK csak
+utána vehető ki — M7.
+
+## v2 — Vászon (Miro-szerű)
+
+Csak gyűjtés, **nem épül**; a megkezdése tilos (M6 brief).
+
+- végtelen vászon projektenként, „Whiteboard” fülként;
+- cetlik, alakzatok, összekötők, szabadkézi rajz, szöveg;
+- cetliből task egy mozdulattal, élő task-kártya a vásznon (állapot-szinkron);
+- keretek és sablonok: retró, brainstorm, user story map, mind map, folyamatábra, SWOT;
+- valós idejű közös szerkesztés, kurzorok (Yjs CRDT — közös alap az M7 közös leírás-szerkesztésével);
+- szavazás, időzítő, prezentációs mód keretenként;
+- komment a vászon egy pontjára, @említéssel;
+- képek és fájlok (ventVault);
+- export PNG / PDF, csak olvasható megosztási link;
+- technológia-döntés előtt licencvizsgálat: az Excalidraw MIT; a tldraw SDK éles használathoz
+  kereskedelmi licencet kér.
+
+## v3 — HR modul (workspace-szinten bekapcsolható)
+
+Csak gyűjtés, **nem épül** az M6 / M7 alatt. A tulajdonos döntése: 2026-11-29. Mielőtt sorra kerül:
+spec, Figma (minden képernyő előre), fejlesztési terv, munkajogászi ellenőrző lista.
+
+**Architektúra (döntés):**
+- A ventTask modulja, nem külön app. Úgy épül, hogy később kiemelhető legyen:
+  - saját modul: `app/Modules/Hr`, almodulokkal (törzs, jelenlét, szabadság, beosztás, export);
+  - saját Postgres-séma (`hr`) RLS-sel;
+  - a ventTask többi része csak publikus kontraktuson át lát belőle, pl. `AvailabilityQuery`:
+    ki van távol mikor, ok nélkül.
+- Workspace-szintű kapcsoló, csomaghoz köthető (ventPay entitlement). Kikapcsolva a HR-útvonalak
+  404-et adnak, az adat megmarad.
+- **Új szerep, HR admin.** Érzékeny adat (szerződés, bér, okmányok, távollét jogcíme, jelenléti ívek):
+  - csak az owner és a HR admin látja, a sima admin sem;
+  - a vezető a csapata jelenlétét és távolléteit „szabadságon / távol” szinten látja és hagyja jóvá;
+  - a munkavállaló a sajátját látja;
+  - az érzékeny mezők olvasása is auditált;
+  - betegség okát nem tárolunk, csak jogcímet.
+- Amíg nincs ventSign és ventVault:
+  - `SignatureProvider` kontraktus: print & upload driver;
+  - `HrDocumentStore` kontraktus: saját Wasabi, privát, ventSec-szkennelés, külön tárolási osztály,
+    Object Lock (WORM), dokumentumtípusonkénti megőrzési idő (munkajogász adja meg);
+  - később ventSign és ventVault driver, a modul kódja változatlan.
+
+**Munkaidő-nyilvántartás (Mt. 134. §):**
+- Rendes és rendkívüli munkaidő, készenlét (kezdet és vég), szabadság.
+- Két mód, workspace-szinten választható:
+  - napi tényleges rögzítés;
+  - havi, beosztás alapú mód: az eltérés aznap kerül rá, hónap végén igazolás.
+- **Jövőbeli napra tényleges munkaidő nem írható** (szerveroldali validáció). Beosztás, műszak és
+  tervezett szabadság lehet jövőbeli.
+- Múltbeli napok szerkeszthetők:
+  - az eredeti érték megmarad;
+  - rögzítjük, ki, mikor és miért módosította;
+  - a jelenléti íven „módosítva” jelölés látszik.
+- Havi lezárás: HR admin zárja, vagy az aláírt ív visszatöltésekor zárolódik. Ezután módosítás csak
+  indokolt újranyitással lehet, és új ív-verzió készül.
+- Figyelmeztetések (nem tiltás):
+  - munkaidőkeret, beosztás-közlés határideje;
+  - napi és heti pihenőidő, munkaközi szünet;
+  - éves rendkívüli munkaidő-korlát, éjszakai munka, pótlék-jogcímek.
+- Ünnepnapok és áthelyezett munkanapok évente frissíthető naptárként, országcsomaggal (HU, UK, UZ).
+- Hatósági ellenőrzési export: munkaidő, beosztás és szabadság egy csomagban, egy időszakra.
+
+**Jelenléti ív:** havi PDF munkavállalónként, aláírási helyekkel, verziószámmal és ellenőrző kóddal
+(hash, QR). Kinyomtatják és aláírják, a szkennelt példány visszatölthető a hónaphoz.
+
+**Szabadság-motor (magyar szabályok, konfigurációs táblában, nem kódba égetve):**
+- alap- és pótszabadságok (életkor, gyermek, fiatal munkavállaló, fogyatékosság), apasági és szülői
+  szabadság, betegszabadság;
+- időarányosítás belépéskor és kilépéskor;
+- munkavállaló kérésére kiadandó napok, előzetes közlés, átvitel;
+- félnapos és órás távollét.
+
+**Jóváhagyott funkciók:**
+- **Önkiszolgálás:** egyenleg, kérelem, ív megtekintése és letöltése, saját dokumentumok, mobilról is.
+- **Jóváhagyási láncok:** vezető → HR, helyettesítéssel; az approval-taskra és az Out of office-ra épül.
+- **Csapatnaptár („ki van bent ma”):** a távollét automatikusan csökkenti a Workloadot.
+- **Műszakbeosztás:** csere és nyílt műszakok.
+- **Belépési módok:** web, mobil, kioszk/QR, opcionális geofence (DPIA-val). Biometria nincs.
+- **Projektidő és jelenlét összekötése:** a T5 időmérése a munkaidőre épül, projektköltség-riport.
+- **Távmunka és kiküldetés** nyilvántartása.
+- **Munkavállalói törzs:**
+  - adatlap, szervezeti ábra, szerződések, munkaköri leírás;
+  - lejárat-figyelés: üzemorvosi alkalmassági, munkavédelmi oktatás, próbaidő, okmányok.
+- **Be- és kiléptetés:** checklist a ventTask sablonjaiból (T6).
+- **Bérszámfejtési export:** havi zárás után CSV/XLSX a NEXON, Kulcs-Bér és Novitax formátumában. A
+  bérszámfejtés nem része a modulnak.
+
+**Később, nem jóváhagyott:**
+- bértranszparencia (EU 2023/970: munkakör-besorolás, bérsávok, bérkülönbség-riport);
+- teljesítményértékelés, 1:1, célok, pulzus-kérdőív;
+- eszközkezelés, költségtérítés.
+
+**Referencia-szoftverek:**
+- NEXON (hazai piacvezető, export-cél);
+- Winbelépő (munkarendek, ledolgozások);
+- Jibble (kioszk és mobilos rögzítés);
+- Personio és HiBob (európai KKV-etalon);
+- Factorial és Sesame HR (bizonyításra kész időrögzítés);
+- Calamari (szabadságpolitika);
+- Connecteam (műszak);
+- BambooHR (törzs, önkiszolgálás).

@@ -1,9 +1,9 @@
 # Collaboration
 
-Kommentek, reakciók, említések, aktivitás-idővonal.
+Kommentek, reakciók, említések, aktivitás-idővonal; M6.6: projekt-üzenetek (E1) és projekt-doksik / wiki (E2).
 
-**Táblák:** comments, comment_reactions, mentions, activities
-**Fázis:** M2.1
+**Táblák:** comments (task- vagy bejegyzés-komment: `task_id` / `post_id`, pontosan egy), comment_reactions, mentions, activities, project_posts, post_reactions, project_docs, project_doc_versions
+**Fázis:** M2.1, M6.6
 
 ## Határok
 

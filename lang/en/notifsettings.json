@@ -1,0 +1,67 @@
+{
+  "loadFailed": "Could not load your settings.",
+  "event": "Event",
+  "email": "Email",
+  "batched": "batched every 15 min",
+  "toggle": "{event}: {channel}",
+  "events": {
+    "assigned": "A task is assigned to me",
+    "mentioned": "Someone mentions me",
+    "commented": "New comment on a task I follow",
+    "followed": "Followed task completed, reopened or rescheduled",
+    "due": "My task is due tomorrow / today / overdue",
+    "invited": "I am invited to a project",
+    "import": "Import or export finished",
+    "files": "A file I uploaded was found infected",
+    "approvals": "A decision on an approval I asked for",
+    "reminders": "My reminders",
+    "status": "Status updates of projects I follow, and my weekly reminder",
+    "messages": "New messages in projects I follow, and replies to my messages"
+  },
+  "ownTitle": "Never notify me about my own actions",
+  "ownText": "Always on.",
+  "inbox": "Inbox",
+  "browser": "Browser",
+  "alwaysInbox": "The Inbox always gets mentions and assignments.",
+  "push": {
+    "title": "Browser notifications on this device",
+    "text": "Mentions, assignments, approvals and reminders — even when ventTask is in a background tab.",
+    "allow": "Allow",
+    "allowed": "Allowed",
+    "test": "Send test",
+    "testSent": "Test notification sent to this device.",
+    "testFailed": "The test notification could not be sent.",
+    "blocked": "Blocked by the browser",
+    "unblock": "How to unblock",
+    "unblockText": "Open the site settings next to the address bar, allow notifications for this site, then reload the page.",
+    "unsupported": "Not supported in this browser",
+    "unavailable": "Not available yet",
+    "failed": "Browser notifications could not be switched on."
+  },
+  "quiet": {
+    "title": "Quiet hours",
+    "from": "From",
+    "to": "Until",
+    "text": "No e-mail or browser pop-ups; Inbox still collects everything.",
+    "toggle": "Quiet hours on"
+  },
+  "workdays": {
+    "title": "Work days",
+    "text": "Outside your work days e-mail and browser notifications wait."
+  },
+  "summary": {
+    "title": "Summary e-mail (ventMail)",
+    "off": "Off",
+    "daily": "Daily · {time}",
+    "weekly": "Weekly · {day} {time}",
+    "text": "Today, overdue, assigned to me, mentions and status updates from projects you follow.",
+    "sendAt": "Send at"
+  },
+  "more": "More",
+  "optIn": {
+    "title": "Get mentions and reminders on this device",
+    "text": "Your browser will ask for permission.",
+    "later": "Not now",
+    "allow": "Allow"
+  }
+}

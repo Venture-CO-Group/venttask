@@ -13,6 +13,7 @@ use App\Modules\Import\Domain\Model\ImportedField;
 use App\Modules\Import\Domain\Model\ImportedPerson;
 use App\Modules\Import\Domain\Model\ImportedProject;
 use App\Modules\Import\Domain\Model\ImportedTask;
+use App\Modules\Import\Domain\Model\ImportedTimeEntry;
 use App\Modules\Import\Domain\Model\Source;
 use JsonException;
 
@@ -86,7 +87,15 @@ final class AsanaJsonImporter implements Importer
                 $sections[] = $section;
             }
             $values = [];
+            $estimate = null;
             foreach ((array) ($t['custom_fields'] ?? []) as $cf) {
+                // M6.4 T5: Asana's time tracking "Estimated time" is a number field shown as a duration
+                // (minutes): it becomes the task's estimate, not a custom field.
+                if (is_array($cf) && ($cf['representation_type'] ?? null) === 'duration') {
+                    $estimate ??= is_numeric($cf['number_value'] ?? null) ? max(0, (int) round((float) $cf['number_value'])) : null;
+
+                    continue;
+                }
                 [$field, $value] = $this->customField($cf, $person);
                 if ($field === null) {
                     continue;
@@ -124,6 +133,16 @@ final class AsanaJsonImporter implements Importer
                 blockedBy: array_values(array_filter(array_map(fn ($d): ?string => is_array($d) && is_string($d['gid'] ?? null) ? $d['gid'] : null, (array) ($t['dependencies'] ?? [])))),
                 otherProjects: $otherProjects,
                 milestone: ($t['resource_subtype'] ?? null) === 'milestone',
+                approval: ($t['resource_subtype'] ?? null) === 'approval',
+                approvalStatus: ($t['resource_subtype'] ?? null) === 'approval'
+                    ? (in_array($t['approval_status'] ?? null, ['pending', 'approved', 'changes_requested', 'rejected'], true) ? (string) $t['approval_status'] : 'pending')
+                    : null,
+                estimateMinutes: $estimate,
+                // M6.4 T5: the time tracking entries (a snapshot through the API; an export file has them under their API name).
+                timeEntries: array_values(array_filter(array_map(fn ($e): ?ImportedTimeEntry => is_array($e) && is_string($e['gid'] ?? null) && is_numeric($e['duration_minutes'] ?? null)
+                    && (int) $e['duration_minutes'] > 0 && FieldInference::date((string) ($e['entered_on'] ?? '')) !== null
+                    ? new ImportedTimeEntry($e['gid'], $person($e['created_by'] ?? null), (int) $e['duration_minutes'], (string) FieldInference::date((string) $e['entered_on']))
+                    : null, (array) ($t['__time_entries'] ?? $t['time_tracking_entries'] ?? [])))),
                 // Only in a snapshot taken through the API (M4.3): the export files carry neither.
                 comments: array_values(array_filter(array_map(fn ($c): ?ImportedComment => is_array($c) && is_string($c['gid'] ?? null) ? new ImportedComment(
                     $c['gid'], $person($c['created_by'] ?? null), (string) ($c['created_by']['name'] ?? 'Asana'), (string) ($c['text'] ?? ''), FieldInference::instant(is_string($c['created_at'] ?? null) ? $c['created_at'] : null),

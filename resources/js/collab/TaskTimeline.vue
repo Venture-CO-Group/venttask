@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDuration } from '@/time/duration'
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { VtAvatar, VtButton, VtIcon, VtMenu, VtPopover, useToast, type VtMenuItem } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
@@ -85,11 +86,28 @@ function sentences(a: ActivityItem): string[] {
   if (a.kind === 'file_attached' || a.kind === 'file_removed') {
     return [t(`collab.activity.${a.kind}`, { name, file: String((a.kind === 'file_attached' ? after.file : before.file) ?? '') })]
   }
+  // M6.6 E4: proofing — a comment on, a resolve of, or a subtask from an image's pin.
+  if (a.kind === 'pin_comment' || a.kind === 'pin_resolved' || a.kind === 'pin_subtask') {
+    return [t(`collab.activity.${a.kind}`, { name, file: String(after.file ?? ''), number: Number(after.number ?? 0) })]
+  }
   if (a.kind === 'imported') return [t('collab.activity.imported', { name })]
   if (a.kind === 'labels') return [t('collab.activity.labels', { name, labels: ((after.labels as string[] | undefined) ?? []).join(', ') || t('project.panel.noLabels') })]
   if (a.kind === 'field') {
     return [after.value ? t('collab.activity.fieldSet', { name, field: String(after.field ?? ''), to: String(after.value) }) : t('collab.activity.fieldCleared', { name, field: String(after.field ?? '') })]
   }
+  // M6.2: conversions, approval decisions (with the optional comment) and follow-ups.
+  if (a.kind === 'converted') {
+    return [after.parent_id && !before.parent_id ? t('tasklevel.activity.toSubtask', { name }) : t(`tasklevel.activity.converted.${String(after.type ?? 'task')}`, { name })]
+  }
+  if (a.kind === 'approval') {
+    const line = t(`tasklevel.activity.decided.${String(after.approval_status ?? 'approved')}`, { name })
+    return typeof after.comment === 'string' && after.comment !== '' ? [line, t('tasklevel.activity.comment', { comment: after.comment })] : [line]
+  }
+  if (a.kind === 'follow_up_of') return [t('tasklevel.activity.followUpOf', { name })]
+  if (a.kind === 'follow_up_created') return [t('tasklevel.activity.followUpCreated', { name })]
+  if (a.kind === 'task_ref') return [t('richtext.taskRef.mentionedIn', { name, title: a.source?.title ?? '' })]
+  // M6.9 (Figma 148:24987 dev note 3): one line per task for an applied AI plan.
+  if (a.kind === 'assistant') return [t(a.created ? 'collab.activity.aiCreated' : 'collab.activity.aiChanged', { name })]
   if (a.kind !== 'updated') {
     return [t(`collab.activity.${['created', 'moved', 'deleted', 'restored', 'project_added', 'project_removed'].includes(a.kind) ? a.kind : 'changed'}`, { name })]
   }
@@ -104,6 +122,8 @@ function sentences(a: ActivityItem): string[] {
   if ('due_on' in after || 'due_at' in after) dated('due', before.due_on ?? before.due_at, after.due_on ?? after.due_at)
   if ('start_on' in after) dated('start', before.start_on, after.start_on)
   if ('priority' in after) out.push(t('collab.activity.priority', { name, to: t(`project.priority.${String(after.priority)}`) }))
+  // M6.4 T5: the estimate.
+  if ('estimate_minutes' in after) out.push(after.estimate_minutes == null ? t('time.activity.estimateRemoved', { name }) : t('time.activity.estimateSet', { name, to: formatDuration(Number(after.estimate_minutes), t) }))
   if ('recurrence' in after) out.push(t(after.recurrence ? 'collab.activity.repeatSet' : 'collab.activity.repeatRemoved', { name }))
   if ('waiting_on' in after) out.push(t('collab.activity.waitingOn', { name, count: Number(after.waiting_on ?? 0) }))
   if ('completed' in after) out.push(t(after.completed ? 'collab.activity.completed' : 'collab.activity.reopened', { name }))
@@ -111,8 +131,9 @@ function sentences(a: ActivityItem): string[] {
   return out.length ? out : [t('collab.activity.changed', { name })]
 }
 const iconOf = (a: ActivityItem): string =>
-  a.after && 'assignee_sub' in a.after ? 'user' : a.after && ('due_on' in a.after || 'due_at' in a.after || 'start_on' in a.after) ? 'calendar'
-    : a.after && 'completed' in a.after ? 'check' : a.kind.startsWith('file_') ? 'paperclip' : a.kind === 'moved' || a.kind.startsWith('project_') ? 'columns' : a.description ? 'pen' : 'activity'
+  a.kind === 'assistant' ? 'sparkle' : a.after && 'assignee_sub' in a.after ? 'user' : a.after && ('due_on' in a.after || 'due_at' in a.after || 'start_on' in a.after) ? 'calendar'
+    : a.kind === 'approval' ? 'user-check' : a.kind === 'converted' ? 'refresh' : a.kind.startsWith('follow_up') ? 'repeat'
+    : a.after && 'completed' in a.after ? 'check' : a.kind.startsWith('file_') ? 'paperclip' : a.kind.startsWith('pin_') ? 'message' : a.kind === 'moved' || a.kind.startsWith('project_') ? 'columns' : a.description ? 'pen' : 'activity'
 
 // ---- writing --------------------------------------------------------------------------------------
 const draft = ref<RichDoc | null>(null)
@@ -262,7 +283,7 @@ defineExpose({ reload: load })
               </VtMenu>
             </p>
             <p v-if="item.deleted" class="comment__deleted">{{ t('collab.comment.deletedText') }}</p>
-            <RichTextEditor v-else-if="editing === item.id" v-model="editDraft" :people="people" :placeholder="t('collab.composer.placeholder')" :label="t('collab.comment.editLabel')" autofocus compact @submit="(doc) => saveEdit(item, doc)">
+            <RichTextEditor v-else-if="editing === item.id" v-model="editDraft" :people="people" :workspace="slug" :placeholder="t('collab.composer.placeholder')" :label="t('collab.comment.editLabel')" autofocus compact @submit="(doc) => saveEdit(item, doc)">
               <template #actions>
                 <span class="comment__editactions">
                   <VtButton variant="ghost" size="sm" @click="editing = null">{{ t('collab.comment.cancel') }}</VtButton>
@@ -292,7 +313,7 @@ defineExpose({ reload: load })
       </li>
     </ol>
 
-    <RichTextEditor v-if="canComment" ref="composer" v-model="draft" class="tl__composer" :people="people" :placeholder="t('collab.composer.placeholder')" :label="t('collab.composer.label')" @submit="(doc) => send(doc)">
+    <RichTextEditor v-if="canComment" ref="composer" v-model="draft" class="tl__composer" :people="people" :workspace="slug" :placeholder="t('collab.composer.placeholder')" :label="t('collab.composer.label')" @submit="(doc) => send(doc)">
       <template #actions>
         <span class="tl__send">
           <kbd class="tl__kbd" aria-hidden="true">⌘↵</kbd>

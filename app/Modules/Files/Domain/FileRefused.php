@@ -13,9 +13,10 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  */
 final class FileRefused extends HttpException implements HasErrorCode
 {
-    private function __construct(int $status, private readonly string $failure, string $message)
+    /** @param  array<string, string>  $headers */
+    private function __construct(int $status, private readonly string $failure, string $message, array $headers = [])
     {
-        parent::__construct($status, $message);
+        parent::__construct($status, $message, null, $headers);
     }
 
     /** No file store is configured yet (FILE_STORAGE_DRIVER=off, H3): attachments wait for it. */
@@ -32,6 +33,15 @@ final class FileRefused extends HttpException implements HasErrorCode
     public static function overQuota(): self
     {
         return new self(402, 'storage_quota_exceeded', 'This workspace has no storage left for this file.');
+    }
+
+    /**
+     * A public form announced more bytes today than it may (final M6 review, S1). The page's own
+     * code: "files cannot be sent right now — send the form without them".
+     */
+    public static function formDailyLimit(int $retryAfter): self
+    {
+        return new self(429, 'form_files_unavailable', 'This form cannot take more files today.', ['Retry-After' => (string) max(1, $retryAfter)]);
     }
 
     public static function blockedType(): self

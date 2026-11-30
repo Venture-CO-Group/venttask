@@ -1,3 +1,5 @@
+import { appearance } from '@/settings/appearance'
+
 /** Today as YYYY-MM-DD in the given time zone (the user's, not the browser's). */
 export function todayIn(timeZone?: string): string {
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date())
@@ -5,9 +7,15 @@ export function todayIn(timeZone?: string): string {
   return `${get('year')}-${get('month')}-${get('day')}`
 }
 
-/** "Nov 28" / "28. Nov." / "28 нояб." — a plain date never moves with a time zone. */
+/**
+ * "Nov 28" / "28. Nov." / "28 нояб." — a plain date never moves with a time zone. With the
+ * "ISO" date format (M6.1 Appearance) it is 2026-11-28; "medium" adds the year (Nov 28, 2026).
+ */
 export function shortDate(iso: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`))
+  const day = iso.slice(0, 10)
+  if (appearance.dateFormat === 'iso') return day
+  const year = appearance.dateFormat === 'medium' ? { year: 'numeric' as const } : {}
+  return new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', ...year, timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`))
 }
 
 /** The offset (ms) of a time zone at an instant: local wall time minus UTC. */

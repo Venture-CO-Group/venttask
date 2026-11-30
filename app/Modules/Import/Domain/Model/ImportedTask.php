@@ -19,6 +19,7 @@ final readonly class ImportedTask
      * @param  list<string>  $otherProjects  names of further projects the task also lives in
      * @param  list<ImportedComment>  $comments
      * @param  list<ImportedAttachment>  $attachments
+     * @param  list<ImportedTimeEntry>  $timeEntries
      */
     public function __construct(
         public string $externalId,
@@ -40,7 +41,19 @@ final readonly class ImportedTask
         public bool $milestone = false,
         public array $comments = [],
         public array $attachments = [],
+        /** M6.2: an Asana approval, with its status (pending | approved | changes_requested | rejected). */
+        public bool $approval = false,
+        public ?string $approvalStatus = null,
+        /** M6.4 T5: Asana's "Estimated time" (a duration field, minutes) and its time tracking entries. */
+        public ?int $estimateMinutes = null,
+        public array $timeEntries = [],
     ) {}
+
+    /** What the task becomes here (spec 23.2): a milestone only when the run keeps milestones. */
+    public function type(bool $keepMilestones): string
+    {
+        return $this->approval ? 'approval' : ($this->milestone && $keepMilestones ? 'milestone' : 'task');
+    }
 
     public function completed(): bool
     {

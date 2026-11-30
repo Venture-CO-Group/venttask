@@ -13,7 +13,7 @@ use App\Modules\Tenancy\Domain\WorkspaceContext;
 
 /**
  * spec 10: "assigned to me" (the new assignee), "followed task completed / reopened / rescheduled"
- * (its followers). From the outbox, once per event.
+ * (its followers); M6.2 T3: an approval's decision (its requester). From the outbox, once per event.
  */
 final class NotifyOnTaskChange
 {
@@ -28,11 +28,12 @@ final class NotifyOnTaskChange
     public function handle(TaskChanged $event): void
     {
         $watched = array_intersect($event->fields, ['assignee_sub', 'completed', 'due_on', 'due_at']);
-        if ($watched === [] || ! in_array($event->kind, ['created', 'updated'], true)) {
+        $decided = $event->kind === 'approval' && is_string($event->values['approval_status'] ?? null);
+        if (! $decided && ($watched === [] || ! in_array($event->kind, ['created', 'updated'], true))) {
             return;
         }
-        $this->processed->once('notifications', $event->eventId, function () use ($event): void {
-            $this->scope->run(WorkspaceContext::scoped($event->actorSub, $event->workspaceId, 'member'), function () use ($event): void {
+        $this->processed->once('notifications', $event->eventId, function () use ($event, $decided): void {
+            $this->scope->run(WorkspaceContext::scoped($event->actorSub, $event->workspaceId, 'member'), function () use ($event, $decided): void {
                 $task = $this->facts->of($event->taskId);
                 if ($task === null || $task['deleted']) {
                     return;
@@ -40,8 +41,14 @@ final class NotifyOnTaskChange
                 $send = fn (string $kind, array $to, array $data = []) => $this->notify->people(
                     $event->eventId, $event->workspaceId, $kind, $event->taskId, $event->actorSub, $to, $task['project_ids'], ['title' => $task['title'], ...$data],
                 );
-                // The one this change assigned it to — a later reassignment has its own event.
                 $values = $event->values;
+                if ($decided) {
+                    // T3: the requester (who asked for the approval) hears the decision.
+                    $send('approval_'.$values['approval_status'], [$task['created_by']]);
+
+                    return;
+                }
+                // The one this change assigned it to — a later reassignment has its own event.
                 if (is_string($values['assignee_sub'] ?? null)) {
                     $send('assigned', [$values['assignee_sub']]);
                 }

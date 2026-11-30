@@ -63,7 +63,8 @@ const links: { key: string; icon: VtIconName; label: string; href: () => string 
   cursor: pointer;
 }
 .tabbar__tab[aria-current='page'] {
-  color: var(--vt-app-task);
+  /* H43: Figma draws app/task here; the accent keeps AA in both themes (app/* is for AppIcon / GlowLine). */
+  color: var(--vt-accent);
 }
 .tabbar__tab:focus-visible {
   outline: 2px solid var(--vt-accent);

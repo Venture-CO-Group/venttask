@@ -114,3 +114,31 @@ export function groupTasks(tasks: BoardTask[], sections: Section[], group: ViewP
   )
   return keys.map((key) => ({ key, tasks: map.get(key) ?? [] }))
 }
+
+/** Where “New task” puts a task (M6.0 B5, Figma 131:13615): the section and the values of its group. */
+export interface NewTaskTarget {
+  section_id: string | null
+  /** Above this task: the top of the group. */
+  before_id?: string
+  due_on?: string
+  assignee_sub?: string
+  priority?: string
+}
+
+/**
+ * The first visible group, at its top — also in a project without sections (“No section”). Grouped by
+ * assignee / priority / due, the task takes that group's value (so it lands in that group) and the
+ * section of the group's first task; the calendar puts it on today.
+ */
+export function newTaskTarget(view: 'list' | 'board' | 'calendar', groups: TaskGroup[], group: ViewPreferences['group'], today: string): NewTaskTarget {
+  const first = groups[0]
+  const top = first?.tasks[0]
+  const target: NewTaskTarget = { section_id: first?.section?.id ?? top?.section_id ?? null }
+  if (top) target.before_id = top.id
+  const by = view === 'board' ? 'section' : (group ?? 'section')
+  if (first && first.key !== 'none' && by === 'assignee') target.assignee_sub = first.key
+  if (first && first.key !== 'none' && by === 'priority') target.priority = first.key
+  if (by === 'due' && first?.key === 'today') target.due_on = today
+  if (view === 'calendar') target.due_on = today
+  return target
+}

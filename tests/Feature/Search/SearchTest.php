@@ -6,6 +6,7 @@ use App\Modules\Platform\Application\Actions\DrainOutbox;
 use App\Modules\Search\Application\Actions\IndexDocuments;
 use App\Modules\Search\Domain\Contracts\SearchIndex;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Meilisearch\Client;
@@ -35,7 +36,7 @@ beforeEach(function () {
 
 afterEach(function () {
     $client = new Client((string) config('scout.meilisearch.host'), (string) config('scout.meilisearch.key'));
-    foreach ([SearchIndex::TASKS, SearchIndex::PROJECTS] as $index) {
+    foreach ([SearchIndex::TASKS, SearchIndex::PROJECTS, SearchIndex::DOCS] as $index) {
         $client->deleteIndex($this->prefix.$index);
     }
 });
@@ -62,6 +63,32 @@ function find(object $test, string $as, string $q, string $workspace = 'all'): a
 
     return $test->getJson('/api/v1/search?'.http_build_query(['q' => $q, 'workspace' => $workspace]))->assertOk()->json('data');
 }
+
+it('still finds tasks when an index is missing (a new index after a deploy without search:reindex), and creates it', function () {
+    $client = new Client((string) config('scout.meilisearch.host'), (string) config('scout.meilisearch.key'));
+    $client->waitForTask($client->deleteIndex($this->prefix.SearchIndex::DOCS)['taskUid']);
+
+    $hits = find($this, $this->t['owner'], 'Redrent', $this->ws['id']);
+
+    expect(array_column($hits['tasks'], 'id'))->toBe([$this->task['id']]);
+    app(SearchIndex::class)->waitForAll();
+    expect($client->getIndex($this->prefix.SearchIndex::DOCS)->getUid())->toBe($this->prefix.SearchIndex::DOCS);
+});
+
+it('creates only the missing index with its settings and leaves the existing ones alone (re-review N-3)', function () {
+    $client = new Client((string) config('scout.meilisearch.host'), (string) config('scout.meilisearch.key'));
+    $client->waitForTask($client->deleteIndex($this->prefix.SearchIndex::DOCS)['taskUid']);
+    // A marker on an existing index: a full reconfigure would reset it.
+    $tasks = $client->index($this->prefix.SearchIndex::TASKS);
+    $client->waitForTask($tasks->updateFilterableAttributes(['workspace_id', 'in_project', 'open', 'readers', 'archived', 'zz_marker'])['taskUid']);
+
+    find($this, $this->t['owner'], 'Redrent', $this->ws['id']);
+
+    expect($tasks->getFilterableAttributes())->toContain('zz_marker')
+        ->and($client->index($this->prefix.SearchIndex::DOCS)->getFilterableAttributes())->toEqualCanonicalizing(['workspace_id', 'open', 'readers', 'archived'])
+        // the lock is given back
+        ->and(Cache::lock('search:meili-create-missing:'.$this->prefix, 1)->get())->toBeTrue();
+});
 
 describe('⌘K search — M2.5', function () {
     it('finds a task by its title, description and comments, with its workspace and project', function () {
@@ -99,7 +126,7 @@ describe('⌘K search — M2.5', function () {
         app(IndexDocuments::class)->handle($this->ws['id'], projectIds: [$secret['id']], tasksOfProject: $secret['id']); // members changed
         app(SearchIndex::class)->waitForAll();
 
-        expect(find($this, $this->t['member'], 'merger'))->toBe(['tasks' => [], 'projects' => [], 'people' => []])
+        expect(find($this, $this->t['member'], 'merger'))->toBe(['tasks' => [], 'projects' => [], 'people' => [], 'docs' => []])
             ->and(find($this, $this->t['member2'], 'merger')['tasks'])->toHaveCount(1)
             ->and(find($this, $this->t['member2'], 'merger')['projects'])->toHaveCount(1)
             ->and(find($this, $this->t['admin'], 'merger')['tasks'])->toHaveCount(1)
@@ -174,5 +201,41 @@ describe('⌘K search — M2.5', function () {
 
         DB::table('user_profiles')->where('sub', $this->t['member2'])->update(['name' => 'Anna Kovács']);
         expect(find($this, $this->t['owner'], 'kovacs')['people'])->toBe([['sub' => $this->t['member2'], 'name' => 'Anna Kovács', 'workspace' => ['id' => $this->ws['id'], 'slug' => $this->ws['slug'], 'name' => 'Alpha']]]);
+    });
+});
+
+describe('docs and messages in ⌘K — M6.6', function () {
+    it('finds a project doc by title and text and a post by its words, private with the project', function () {
+        $doc = $this->postJson(Api::url($this->ws, "projects/{$this->project['id']}/docs"), ['title' => 'Copy guidelines'], Api::key())->assertCreated()->json('data');
+        $this->patchJson(Api::url($this->ws, "docs/{$doc['id']}"), ['body' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Sentence case headlines']]]]]], Api::ifMatch(1))->assertOk();
+        $this->postJson(Api::url($this->ws, "projects/{$this->project['id']}/posts"), ['body' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Hero photos arrived from Zsófi']]]]]], Api::key())->assertCreated();
+        $private = makeProject($this, 'Board pack', 'private');
+        $this->postJson(Api::url($this->ws, "projects/{$private['id']}/docs"), ['title' => 'Copy secrets'], Api::key())->assertCreated();
+        indexed();
+
+        $hits = find($this, $this->t['member'], 'headlines')['docs'];
+        expect($hits)->toHaveCount(1)->and($hits[0])->toMatchArray(['id' => $doc['id'], 'kind' => 'doc', 'title' => 'Copy guidelines'])
+            ->and($hits[0]['project'])->toBe(['id' => $this->project['id'], 'name' => 'Launch']);
+        expect(find($this, $this->t['member'], 'zsofi')['docs'][0]['kind'])->toBe('post');
+        // The private project's page: its owner finds it, a member who is not in it never does.
+        expect(collect(find($this, $this->t['owner'], 'copy')['docs'])->pluck('title')->sort()->values()->all())->toBe(['Copy guidelines', 'Copy secrets'])
+            ->and(collect(find($this, $this->t['member2'], 'copy')['docs'])->pluck('title')->all())->toBe(['Copy guidelines'])
+            ->and(find($this, $this->t['guest'], 'copy')['docs'])->toBe([]);
+    });
+
+    it('forgets a deleted page and follows the project turning private', function () {
+        $doc = $this->postJson(Api::url($this->ws, "projects/{$this->project['id']}/docs"), ['title' => 'Glossary'], Api::key())->assertCreated()->json('data');
+        indexed();
+        expect(find($this, $this->t['member2'], 'glossary')['docs'])->toHaveCount(1);
+
+        $this->actingAs(Api::user($this->t['owner']));
+        $this->patchJson(Api::url($this->ws, "projects/{$this->project['id']}"), ['visibility' => 'private'], Api::ifMatch(1))->assertOk();
+        indexed();
+        expect(find($this, $this->t['member2'], 'glossary')['docs'])->toBe([]);
+
+        $this->actingAs(Api::user($this->t['owner']));
+        $this->deleteJson(Api::url($this->ws, "docs/{$doc['id']}"))->assertOk();
+        indexed();
+        expect(find($this, $this->t['owner'], 'glossary')['docs'])->toBe([]);
     });
 });

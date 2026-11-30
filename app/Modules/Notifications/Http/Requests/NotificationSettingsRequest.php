@@ -20,12 +20,17 @@ final class NotificationSettingsRequest extends FormRequest
             'digest.time' => $time,
             'digest.days' => ['sometimes', 'array', 'max:7'],
             'digest.days.*' => ['integer', Rule::in([1, 2, 3, 4, 5, 6, 7])],
+            'digest.frequency' => ['sometimes', Rule::in(NotificationSettings::FREQUENCIES)],
+            'workdays' => ['sometimes', 'array', 'min:1', 'max:7'],
+            'workdays.*' => ['integer', Rule::in([1, 2, 3, 4, 5, 6, 7])],
             'quiet.enabled' => ['sometimes', 'boolean'],
             'quiet.from' => $time,
             'quiet.to' => $time,
+            'reminders.day_before' => ['sometimes', 'boolean'],
+            'reminders.on_due' => ['sometimes', 'boolean'],
         ];
         foreach (NotificationSettings::GROUPS as $group) {
-            foreach (['app', 'email', 'digest'] as $channel) {
+            foreach (['app', 'email', 'digest', 'push'] as $channel) {
                 $rules["events.{$group}.{$channel}"] = ['sometimes', 'boolean'];
             }
         }
@@ -39,7 +44,7 @@ final class NotificationSettingsRequest extends FormRequest
         $valid = $this->validated();
         $events = [];
         foreach (NotificationSettings::GROUPS as $group) {
-            foreach (['app', 'email', 'digest'] as $channel) {
+            foreach (['app', 'email', 'digest', 'push'] as $channel) {
                 if (isset($valid['events'][$group][$channel])) {
                     $events[$group][$channel] = (bool) $valid['events'][$group][$channel];
                 }
@@ -48,8 +53,22 @@ final class NotificationSettingsRequest extends FormRequest
 
         return array_filter([
             'events' => $events,
-            'digest' => array_intersect_key($valid['digest'] ?? [], array_flip(['enabled', 'time', 'days'])),
+            'digest' => array_intersect_key($valid['digest'] ?? [], array_flip(['enabled', 'time', 'days', 'frequency'])),
             'quiet' => array_intersect_key($valid['quiet'] ?? [], array_flip(['enabled', 'from', 'to'])),
+            'workdays' => isset($valid['workdays']) ? self::days($valid['workdays']) : null,
+            'reminders' => array_map('boolval', array_intersect_key($valid['reminders'] ?? [], array_flip(['day_before', 'on_due']))),
         ]);
+    }
+
+    /**
+     * @param  array<mixed>  $days
+     * @return list<int> ISO days, once each, Monday first
+     */
+    private static function days(array $days): array
+    {
+        $days = array_values(array_unique(array_map('intval', $days)));
+        sort($days);
+
+        return $days;
     }
 }

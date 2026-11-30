@@ -16,7 +16,8 @@ use Illuminate\Support\Str;
 /**
  * Writes Inbox lines (spec 10) — call inside the workspace's scope and a transaction. Never to the
  * one who acted; never to someone who left, cannot see the task, or muted its project; once per
- * event, person and kind (notify:{event}:{user}:{kind}). E-mail: a delivery row that SendNotificationEmails sends through ventMail.
+ * event, person and kind (notify:{event}:{user}:{kind}). E-mail: a delivery row that SendNotificationEmails sends through ventMail;
+ * browser push (M6.7): a delivery row that SendPushes sends.
  */
 final class Notify
 {
@@ -53,7 +54,9 @@ final class Notify
             }
             $wants = $this->settings->forKind($sub, $kind);
             $wants['email'] = $wants['email'] && $email; // an event that sends its own letter (the import report) is Inbox-only
-            if (! $wants['app'] && ! $wants['email']) {
+            // M6.7 E5: a browser push only for someone with a browser that takes one (SendPushes sends it).
+            $wants['push'] = ($wants['push'] ?? false) && $email && $this->db->table('push_subscriptions')->where('sub', $sub)->exists();
+            if (! $wants['app'] && ! $wants['email'] && ! $wants['push']) {
                 continue;
             }
             $id = (string) Str::ulid();
@@ -72,6 +75,12 @@ final class Notify
                 $this->db->table('notification_deliveries')->insertOrIgnore([
                     'id' => (string) Str::ulid(), 'workspace_id' => $workspaceId, 'notification_id' => $id, 'sub' => $sub, 'channel' => 'email',
                     'dedupe_key' => "notify:{$eventId}:{$sub}:{$kind}:email", 'available_at' => $kind === 'commented' ? now()->addMinutes(15) : now(), 'created_at' => now(),
+                ]);
+            }
+            if ($wants['push']) {
+                $this->db->table('notification_deliveries')->insertOrIgnore([
+                    'id' => (string) Str::ulid(), 'workspace_id' => $workspaceId, 'notification_id' => $id, 'sub' => $sub, 'channel' => 'push',
+                    'dedupe_key' => "notify:{$eventId}:{$sub}:{$kind}:push", 'available_at' => now(), 'created_at' => now(),
                 ]);
             }
             if ($wants['app']) {

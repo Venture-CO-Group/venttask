@@ -1,0 +1,67 @@
+{
+  "loadFailed": "Die Einstellungen konnten nicht geladen werden.",
+  "event": "Ereignis",
+  "email": "E-Mail",
+  "batched": "alle 15 Min. gebündelt",
+  "toggle": "{event}: {channel}",
+  "events": {
+    "assigned": "Mir wird eine Aufgabe zugewiesen",
+    "mentioned": "Jemand erwähnt mich",
+    "commented": "Neuer Kommentar zu einer Aufgabe, der ich folge",
+    "followed": "Gefolgte Aufgabe erledigt, wieder geöffnet oder verschoben",
+    "due": "Meine Aufgabe ist morgen / heute fällig oder überfällig",
+    "invited": "Ich werde in ein Projekt eingeladen",
+    "import": "Import oder Export fertig",
+    "files": "Eine von mir hochgeladene Datei ist infiziert",
+    "approvals": "Eine Entscheidung zu einer Freigabe, um die ich gebeten habe",
+    "reminders": "Meine Erinnerungen",
+    "status": "Statusberichte gefolgter Projekte und meine wöchentliche Erinnerung",
+    "messages": "Neue Nachrichten in Projekten, denen ich folge, und Antworten auf meine Nachrichten"
+  },
+  "ownTitle": "Nie über meine eigenen Aktionen benachrichtigen",
+  "ownText": "Immer an.",
+  "inbox": "Inbox",
+  "browser": "Browser",
+  "alwaysInbox": "Erwähnungen und Zuweisungen landen immer in der Inbox.",
+  "push": {
+    "title": "Browser-Benachrichtigungen auf diesem Gerät",
+    "text": "Erwähnungen, Zuweisungen, Freigaben und Erinnerungen — auch wenn ventTask in einem Hintergrund-Tab läuft.",
+    "allow": "Erlauben",
+    "allowed": "Erlaubt",
+    "test": "Test senden",
+    "testSent": "Testbenachrichtigung an dieses Gerät gesendet.",
+    "testFailed": "Die Testbenachrichtigung konnte nicht gesendet werden.",
+    "blocked": "Vom Browser blockiert",
+    "unblock": "So hebst du die Sperre auf",
+    "unblockText": "Öffne die Website-Einstellungen neben der Adressleiste, erlaube Benachrichtigungen für diese Website und lade die Seite neu.",
+    "unsupported": "In diesem Browser nicht unterstützt",
+    "unavailable": "Noch nicht verfügbar",
+    "failed": "Browser-Benachrichtigungen konnten nicht eingeschaltet werden."
+  },
+  "quiet": {
+    "title": "Ruhezeiten",
+    "from": "Von",
+    "to": "Bis",
+    "text": "Keine E-Mails und keine Browser-Benachrichtigungen; die Inbox sammelt trotzdem alles.",
+    "toggle": "Ruhezeiten an"
+  },
+  "workdays": {
+    "title": "Arbeitstage",
+    "text": "Außerhalb deiner Arbeitstage warten E-Mails und Browser-Benachrichtigungen."
+  },
+  "summary": {
+    "title": "Zusammenfassung per E-Mail (ventMail)",
+    "off": "Aus",
+    "daily": "Täglich · {time}",
+    "weekly": "Wöchentlich · {day} {time}",
+    "text": "Heute fällig, überfällig, mir zugewiesen, Erwähnungen und Statusberichte gefolgter Projekte.",
+    "sendAt": "Senden um"
+  },
+  "more": "Weiteres",
+  "optIn": {
+    "title": "Erwähnungen und Erinnerungen auf diesem Gerät erhalten",
+    "text": "Dein Browser fragt nach der Erlaubnis.",
+    "later": "Nicht jetzt",
+    "allow": "Erlauben"
+  }
+}

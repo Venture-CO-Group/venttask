@@ -18,7 +18,7 @@ const subtasks: TaskPayload[] = [
   { ...task, id: 'B', title: 'Check DE / RU length', completed: false, subtasks: undefined, projects: undefined },
 ]
 
-function render(api: Partial<ProjectApi> = {}) {
+function render(api: Partial<ProjectApi> = {}, extra: Record<string, unknown> = {}) {
   const full = {
     getTask: vi.fn().mockResolvedValue({ data: task }),
     subtasks: vi.fn().mockResolvedValue({ data: subtasks, next_cursor: null }),
@@ -32,7 +32,7 @@ function render(api: Partial<ProjectApi> = {}) {
       taskId: 'T', slug: 'alpha', api: full, me: 'me', members: [{ sub: 'me', name: 'Tamás Vezér', role: 'owner' }], projectId: 'P1',
       sections: [{ id: 'S1', name: 'In progress', position: 'a', is_done_column: false, wip_limit: null }, { id: 'S2', name: 'Done', position: 'b', is_done_column: true, wip_limit: null }],
       projects: [{ id: 'P1', name: 'Website relaunch' }, { id: 'P2', name: 'Marketing Q4' }],
-      today: '2026-11-26', locale: 'en', weekStart: 1, timeZone: 'UTC',
+      today: '2026-11-26', locale: 'en', weekStart: 1, timeZone: 'UTC', ...extra,
     },
     global: { provide: { [I18N_KEY as symbol]: createI18n('en') } },
   })
@@ -53,6 +53,17 @@ describe('TaskPanel (Figma 114:3248)', () => {
     expect(w.get('.projects').text()).toContain('Website relaunch · In progress')
     expect(w.get('.subtasks__count').text()).toBe('1 / 2')
     expect(w.get('.panel__crumb').text()).toContain('Website relaunch')
+  })
+
+  it('lays every field row on one grid: dt/dd pairs only, the label in its own wrapping cell (B6)', async () => {
+    const { w } = render()
+    await flushPromises()
+    const cells = [...w.get('.fields').element.children]
+    expect(cells.length).toBeGreaterThanOrEqual(10)
+    cells.forEach((cell, i) => expect(cell.tagName).toBe(i % 2 === 0 ? 'DT' : 'DD'))
+    for (const dt of cells.filter((c) => c.tagName === 'DT')) {
+      expect(dt.querySelector(':scope > .fields__label')?.textContent?.trim()).toBeTruthy()
+    }
   })
 
   it('closes with Escape and traps focus inside', async () => {
@@ -90,6 +101,19 @@ describe('TaskPanel (Figma 114:3248)', () => {
     await flushPromises()
     expect(api.updateTask).toHaveBeenCalledWith('T', 1, { title: 'Hero copy v2' }, expect.objectContaining({ label: expect.any(Object) }))
     expect(w.emitted('changed')?.[0]?.[0]).toMatchObject({ title: 'Hero copy v2' })
+  })
+
+  it('a new task opens with its title focused and selected; Esc leaves the field and keeps the panel (B5)', async () => {
+    const { w } = render({ getTask: vi.fn().mockResolvedValue({ data: { ...task, title: 'Untitled task' } }) }, { focusTitle: true })
+    await flushPromises()
+    await new Promise((r) => setTimeout(r, 0))
+    const input = w.get<HTMLInputElement>('.panel__titleinput').element
+    expect(document.activeElement).toBe(input)
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 'Untitled task'.length])
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    expect(document.activeElement).not.toBe(input)
+    expect(w.emitted('close')).toBeUndefined()
+    expect(input.value).toBe('Untitled task')
   })
 
   it('completes from the header and adds a subtask with Enter', async () => {

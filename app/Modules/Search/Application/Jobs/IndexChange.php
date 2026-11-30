@@ -25,6 +25,10 @@ final class IndexChange implements ShouldQueue
         public readonly ?string $treeOf = null,
         public readonly ?string $projectId = null,
         public readonly ?string $taskId = null,
+        /** @var list<string> */
+        public readonly array $docIds = [],
+        /** @var list<string> */
+        public readonly array $postIds = [],
     ) {
         $this->onQueue('search');
     }
@@ -37,6 +41,8 @@ final class IndexChange implements ShouldQueue
             projectIds: $this->projectId !== null ? [$this->projectId] : [],
             treeOf: $this->treeOf,
             tasksOfProject: $this->projectId,
+            docIds: $this->docIds,
+            postIds: $this->postIds,
         );
     }
 }

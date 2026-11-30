@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Modules\Accounts\Application\Queries\AccountSettings;
+use App\Modules\Accounts\Application\Queries\OutOfOffice;
 use App\Modules\Notifications\Application\Queries\Inbox;
-use App\Modules\Projects\Application\Queries\ListProjects;
+use App\Modules\Projects\Application\Queries\Sidebar;
 use App\Modules\Tasks\Application\Queries\OpenTaskCounts;
+use App\Modules\Tasks\Application\Queries\TaskTime;
 use App\Modules\Tenancy\Application\Actions\Invitations;
 use App\Modules\Tenancy\Application\Queries\AsPerson;
 use App\Modules\Tenancy\Application\Queries\ShellWorkspaces;
+use App\Modules\Tenancy\Application\Queries\WorkspaceIntegrations;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -64,6 +67,8 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'locale' => app()->getLocale(),
+            // M6.1: where "Venture account (ventSSO)" leads (with a return_to back here).
+            'ssoBase' => rtrim((string) config('services.ventsso.base_url'), '/'),
             'preferences' => fn (): ?array => is_string($sub = $request->user()?->getAuthIdentifier())
                 ? app(AccountSettings::class)->preferences($sub)
                 : null,
@@ -76,12 +81,21 @@ class HandleInertiaRequests extends Middleware
                 }
 
                 return [
-                    'user' => ['sub' => $sub, 'name' => (string) $user->getAttribute('name')],
+                    'user' => [
+                        'sub' => $sub,
+                        'name' => (string) $user->getAttribute('name'),
+                        // M6.1: the avatar menu's header, the photo from ventSSO, and my out-of-office mark.
+                        'email' => is_string($email = $user->getAttribute('email')) ? $email : null,
+                        'photo' => is_string($photo = $user->getAttribute('photo_url')) && $photo !== '' ? $photo : null,
+                        'away' => app(OutOfOffice::class)->activeFor([$sub])[$sub] ?? null,
+                    ],
                     'workspaces' => app(ShellWorkspaces::class)->handle($sub),
-                    'projects' => $this->projects(),
+                    ...$this->sidebar(),
                     // Unread Inbox lines per workspace (the badge and the switcher's dots), across all of mine.
                     'unread' => app(AsPerson::class)->run($sub, fn (): array => app(Inbox::class)->unreadByWorkspace($sub)),
                     // spec 5.5: my pending invitations, in the switcher (accept / decline on their page).
+                    // M6.4 T5: my running timer for the topbar pill (the task only when it runs in this workspace).
+                    'timer' => app(TaskTime::class)->running($sub, app()->bound(WorkspaceContext::class) ? app(WorkspaceContext::class) : null),
                     'invitations' => array_values(array_map(
                         fn (array $i): array => ['id' => $i['id'], 'name' => $i['workspace']['name'], 'href' => '/invitations/'.$i['id']],
                         array_filter(app(Invitations::class)->mine($sub), fn (array $i): bool => $i['state'] === 'pending'),
@@ -92,23 +106,28 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
-     * The open workspace's projects for the sidebar (visible ones, with their open-task counter);
-     * empty outside a workspace-scoped page.
+     * The open workspace's sidebar (M6.1 N3, N4, U6): the projects I may see (icon, colour, folder and
+     * their open-task counter) in my order, my favourites, the folders that hold something I may see,
+     * my collapsed folders. Empty outside a workspace-scoped page.
      *
-     * @return list<array{id: string, name: string, color: string|null, open: int}>
+     * @return array{projects: list<array<string, mixed>>, sidebar: array<string, mixed>|null, ai: bool}
      */
-    private function projects(): array
+    private function sidebar(): array
     {
         $context = app()->bound(WorkspaceContext::class) ? app(WorkspaceContext::class) : null;
         if (! $context instanceof WorkspaceContext || ! $context->isScoped()) {
-            return [];
+            return ['projects' => [], 'sidebar' => null, 'ai' => false];
         }
 
-        $projects = app(ListProjects::class)->handle($context, 100)->items();
-        $counts = app(OpenTaskCounts::class)->forProjects(array_map(fn ($p): string => (string) $p->id, $projects));
+        $sidebar = app(Sidebar::class)->for($context);
+        $counts = app(OpenTaskCounts::class)->forProjects(array_column($sidebar['projects'], 'id'));
+        $projects = array_map(fn (array $p): array => [...$p, 'open' => $counts[$p['id']] ?? 0], $sidebar['projects']);
+        unset($sidebar['projects']);
 
-        return array_map(fn ($p): array => [
-            'id' => (string) $p->id, 'name' => (string) $p->name, 'color' => $p->color, 'open' => $counts[(string) $p->id] ?? 0,
-        ], $projects);
+        // M6.9 (Figma 146:24278 dev note 2): the ✨ / ⌘J / ⌘K entries exist only where the workspace turned the
+        // assistant on — and never for a guest.
+        $ai = $context->role !== 'guest' && app(WorkspaceIntegrations::class)->of((string) $context->workspaceId, 'ai')['enabled'];
+
+        return ['projects' => $projects, 'sidebar' => $sidebar, 'ai' => $ai];
     }
 }

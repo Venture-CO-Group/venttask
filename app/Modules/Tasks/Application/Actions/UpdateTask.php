@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace App\Modules\Tasks\Application\Actions;
 
+use App\Modules\Files\Application\Queries\CoverImages;
 use App\Modules\Platform\Domain\Forbidden;
 use App\Modules\Platform\Domain\RichText;
 use App\Modules\Platform\Domain\VersionConflict;
 use App\Modules\Tasks\Application\Queries\TaskAccess;
+use App\Modules\Tasks\Application\Queries\TaskDates;
 use App\Modules\Tasks\Application\Queries\TaskView;
+use App\Modules\Tasks\Domain\Contracts\TaskLinks;
 use App\Modules\Tasks\Domain\Models\Task;
 use App\Modules\Tasks\Domain\Recurrence;
+use App\Modules\Tasks\Domain\TaskRules;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
@@ -18,13 +22,16 @@ use InvalidArgumentException;
 /** Changes a task's fields with If-Match (rule 7): a stale version gets 409 with the current task. */
 final class UpdateTask
 {
-    private const FIELDS = ['title', 'assignee_sub', 'priority', 'start_on', 'due_on', 'due_at'];
+    private const FIELDS = ['title', 'assignee_sub', 'priority', 'start_on', 'due_on', 'due_at', 'estimate_minutes'];
 
     public function __construct(
         private readonly TaskWrites $writes,
         private readonly TaskView $view,
         private readonly CreateTask $create,
         private readonly SpawnNextOccurrence $recur,
+        private readonly TaskDates $dates,
+        private readonly CoverImages $covers,
+        private readonly TaskLinks $links,
     ) {}
 
     /** @param  array<string, mixed>  $changes  validated UpdateTaskRequest */
@@ -50,10 +57,12 @@ final class UpdateTask
             $describe = array_key_exists('description', $changes);
             if ($describe) {
                 // Allowlisted Tiptap JSON (RichText); an empty description is no description.
-                $clean = is_array($changes['description']) ? RichText::clean($changes['description'], null, true) : null;
-                if ($clean !== null && $clean->text === '' && $clean->mentions === []) {
+                $clean = is_array($changes['description']) ? RichText::clean($changes['description'], null, true, $context->workspaceId) : null;
+                if ($clean !== null && $clean->text === '' && $clean->mentions === [] && $clean->taskRefs === []) {
                     $clean = null;
                 }
+                // T9: the tasks it links hear of it once ("Mentioned in …").
+                $this->links->note($context, $task->id, $clean->taskRefs ?? []);
                 $task->description = $clean?->document;
                 $task->description_text = $clean?->text;
             }
@@ -63,6 +72,15 @@ final class UpdateTask
             }
             if (array_key_exists('due_at', $changes) && $changes['due_at'] !== null) {
                 $task->due_on = null;
+            }
+            $this->checkRange($context, $task, array_key_exists('start_on', $changes));
+            if (array_key_exists('cover_file_id', $changes)) {
+                // T7 / rule 9: only a clean image of this very task (its thumbnail is what shows).
+                $cover = $changes['cover_file_id'];
+                if ($cover !== null && ! $this->covers->allowed($task->id, (string) $cover)) {
+                    throw TaskRules::coverNotAllowed();
+                }
+                $task->cover_file_id = $cover === null ? null : (string) $cover;
             }
             $completedNow = false;
             if (array_key_exists('recurrence', $changes)) {
@@ -98,6 +116,23 @@ final class UpdateTask
 
             return $task;
         });
+    }
+
+    /**
+     * T4: start_on <= the due day. A start the user set is refused when it is after the due date;
+     * a due date moved before an earlier start takes the start away (the range is gone, not reversed).
+     */
+    private function checkRange(WorkspaceContext $context, Task $task, bool $startGiven): void
+    {
+        $start = $task->start_on?->format('Y-m-d');
+        $due = $this->dates->dueDay($context->sub, $task->due_on?->format('Y-m-d'), $task->due_at);
+        if ($start === null || $due === null || $start <= $due) {
+            return;
+        }
+        if ($startGiven) {
+            throw TaskRules::startAfterDue();
+        }
+        $task->start_on = null;
     }
 
     /** The rule in its canonical form, or null ("does not repeat"); only a top-level task repeats. */

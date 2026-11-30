@@ -82,15 +82,21 @@ stan: ## Larastan level 6
 TEST_LOCK := flock -w 600 /tmp/venttask-test.lock
 TEST_DB := DB_DATABASE=venttask_test php artisan migrate:fresh --database=pgsql_owner --force
 
+# The architecture suite parses the whole App namespace with nikic/php-parser in one process (Pest arch
+# expectations); it needs more than the container's 512M, so it runs alone with its own memory limit —
+# the same split as in CI, so a fatal error there fails the run instead of hiding in a parallel worker.
+ARCH_TESTS := php -d memory_limit=1G vendor/bin/pest --testsuite=Architecture
+NON_ARCH_SUITES := --testsuite=Unit,Feature,Contract,Permission,Modules
+
 test: ## Pest (párhuzamos, valódi PostgreSQL; architektúra-tesztekkel)
 	$(APP) php artisan config:clear --ansi
-	$(DC) exec -T app $(TEST_LOCK) sh -c '$(TEST_DB) && vendor/bin/pest --parallel --exclude-group=performance && vendor/bin/pest --group=performance'
+	$(DC) exec -T app $(TEST_LOCK) sh -c '$(TEST_DB) && $(ARCH_TESTS) && vendor/bin/pest --parallel $(NON_ARCH_SUITES) --exclude-group=performance && vendor/bin/pest --group=performance'
 
 test-db: ## A venttask_test séma újraépítése az owner szereppel (a tesztek az app szereppel, tranzakcióban futnak)
 	$(DC) exec -T app $(TEST_LOCK) sh -c '$(TEST_DB)'
 
 test-arch: ## Csak architektúra-tesztek
-	$(DC) exec -T app $(TEST_LOCK) sh -c '$(TEST_DB) && vendor/bin/pest --testsuite=Architecture'
+	$(DC) exec -T app $(TEST_LOCK) sh -c '$(TEST_DB) && $(ARCH_TESTS)'
 
 typecheck: ## vue-tsc
 	npx vue-tsc --noEmit
