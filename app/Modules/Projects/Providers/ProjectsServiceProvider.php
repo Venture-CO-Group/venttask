@@ -6,6 +6,7 @@ namespace App\Modules\Projects\Providers;
 
 use App\Modules\Accounts\Domain\Events\AccountErased;
 use App\Modules\Projects\Application\Actions\ScrubErasedFromFilters;
+use App\Modules\Projects\Application\Queries\StatusUpdateData;
 use App\Modules\Projects\Domain\Contracts\AssistantProjectWrites;
 use App\Modules\Projects\Domain\Contracts\ProjectImports;
 use App\Modules\Projects\Domain\Contracts\ProjectMemberships;
@@ -25,6 +26,8 @@ class ProjectsServiceProvider extends ServiceProvider
         $this->app->bind(ProjectImports::class, DatabaseProjectImports::class);
         // M6.9: the AI assistant's Apply, through the same Actions a person uses.
         $this->app->bind(AssistantProjectWrites::class, ActionAssistantProjectWrites::class);
+        // spec 18 (H33): the person's status updates in the personal data export.
+        $this->app->tag([StatusUpdateData::class], 'personal-data');
     }
 
     public function boot(): void

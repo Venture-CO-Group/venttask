@@ -67,3 +67,20 @@ it('lists a task of a private project I left by id only, never its current title
     expect($item)->toMatchArray(['title' => null, 'visible_to_you' => false, 'created_by_me' => true])
         ->and(json_encode($data))->not->toContain('Confidential new title');
 });
+
+it('includes the project status updates I wrote, as plain text — not other people\'s (final M6 review, S2)', function () {
+    $t = Api::team();
+    $this->actingAs(Api::user($t['owner']));
+    $project = $this->postJson(Api::url($t['ws'], 'projects'), ['name' => 'Launch'], Api::key())->assertCreated()->json('data.id');
+    Api::addToProject($t['ws'], $t['owner'], $project, $t['member'], 'editor');
+    $doc = fn (string $text): array => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $text]]]]];
+    $this->postJson(Api::url($t['ws'], "projects/{$project}/status-updates"), ['status' => 'on_track', 'body' => $doc('Owner wrote this')], Api::key())->assertCreated();
+    $this->actingAs(Api::user($t['member']));
+    $mine = $this->postJson(Api::url($t['ws'], "projects/{$project}/status-updates"), ['status' => 'at_risk', 'body' => $doc('Vendor is late')], Api::key())->assertCreated()->json('data.id');
+
+    $data = $this->get('/me/export')->assertOk()->json();
+
+    expect($data['status_updates'])->toHaveCount(1)
+        ->and($data['status_updates'][0])->toMatchArray(['id' => $mine, 'project_id' => $project, 'status' => 'at_risk', 'text' => 'Vendor is late'])
+        ->and(json_encode($data))->not->toContain('Owner wrote this');
+});
