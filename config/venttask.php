@@ -263,6 +263,15 @@ return [
         'max_context_tasks' => 200,
         // ai_requests rows (no content) are deleted after this (assistant:prune).
         'retention_months' => 13,
+        // Re-review S-1: the quota is reserved and the result recorded in short transactions of their
+        // own on this connection (the app role, RLS), committed apart from the request's; the model
+        // call holds no lock and no transaction. Tests set it to the default connection.
+        'ledger_connection' => env('VENTTASK_AI_LEDGER_CONNECTION', 'pgsql_ai'),
+        // A reservation still `pending` after this was left by a request that died: closed as failed.
+        'pending_timeout_seconds' => 180,
+        // Live model calls at once on this server (every workspace together); more → 429 ai_busy.
+        'concurrency' => (int) env('VENTTASK_AI_CONCURRENCY', 2),
+        'busy_retry_after' => 5,
     ],
 
     'asana' => [

@@ -40,6 +40,12 @@ final class AssistantRefused extends HttpException implements HasErrorCode
         return new self(429, 'ai_rate_limited', 'Too many AI requests; try again shortly.', ['Retry-After' => (string) max(1, $retryAfter)]);
     }
 
+    /** Every live slot is taken, or the workspace's quota is being reserved right now: try again soon. */
+    public static function busy(int $retryAfter): self
+    {
+        return new self(429, 'ai_busy', 'The AI assistant is busy; try again shortly.', ['Retry-After' => (string) max(1, $retryAfter)]);
+    }
+
     /** More than the allowed number of changes in one plan: the whole plan is refused. */
     public static function tooLarge(int $max): self
     {

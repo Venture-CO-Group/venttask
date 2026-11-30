@@ -15,9 +15,10 @@ final class AssistantUsage
 {
     public function __construct(private readonly ConnectionInterface $db) {}
 
-    public function thisMonth(string $workspaceId): int
+    /** @param  ConnectionInterface|null  $on  the AI ledger's connection while it reserves (PlanWithAssistant) */
+    public function thisMonth(string $workspaceId, ?ConnectionInterface $on = null): int
     {
-        return (int) $this->db->table('ai_requests')->where('workspace_id', $workspaceId)
+        return (int) ($on ?? $this->db)->table('ai_requests')->where('workspace_id', $workspaceId)
             ->where('created_at', '>=', now()->utc()->startOfMonth())->where('status', '<>', 'unavailable')->count();
     }
 

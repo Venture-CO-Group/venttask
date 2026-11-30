@@ -19,4 +19,15 @@ interface WorkspaceScope
      * @return T
      */
     public function run(WorkspaceContext $context, Closure $callback): mixed;
+
+    /**
+     * The same scope on another database connection (its own session): the transaction commits on
+     * its own, apart from the request's. On the default connection it is run() (nested).
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $callback
+     * @return T
+     */
+    public function runOn(string $connection, WorkspaceContext $context, Closure $callback): mixed;
 }
