@@ -76,6 +76,8 @@ VENTSEC_SCAN_LIVE=false
 
 VENTMAIL_LIVE=true
 VENTPAY_LIVE=false
+# M6.7 E5: browser push stays on the Null driver until the VAPID key pair is in place (HUMAN-QUEUE H39).
+WEB_PUSH_LIVE=false
 EOF
     # Files (M6.0 B10): one env family, FILES_S3_*. With the Wasabi key pair in secrets.env the s3
     # driver is written (bucket venttask-prod, eu-central-2, path-style: the CSP allows the endpoint's

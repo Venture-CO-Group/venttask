@@ -61,5 +61,8 @@ it('keeps the service worker away from API answers and pages with data', functio
     // Only the hashed build files are cached; navigations go to the network and fall back to /offline.
     expect($sw)->toContain("'/build/'")
         ->toContain("'/offline'")
-        ->not->toContain('/api/v1');
+        // M6.7 E5: the one API the worker calls is the push lines, fetched with no-store and never put in a cache.
+        ->and(str_replace("'/api/v1/me/push/lines'", '', $sw))->not->toContain('/api/v1')
+        ->and($sw)->toContain("fetch(PUSH_LINES, { credentials: 'same-origin', cache: 'no-store'")
+        ->and(substr_count($sw, 'cache.put('))->toBe(2); // the build files and the offline page only
 });

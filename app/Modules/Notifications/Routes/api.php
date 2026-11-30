@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Notifications\Http\Controllers\InboxController;
 use App\Modules\Notifications\Http\Controllers\InternalFeedController;
+use App\Modules\Notifications\Http\Controllers\PushController;
 use Illuminate\Support\Facades\Route;
 
 // My own, across my workspaces (personal scope): the Inbox and my settings.
@@ -17,6 +18,12 @@ Route::prefix('/api/v1/me')
         Route::post('/inbox/{notification}/{mark}', [InboxController::class, 'mark'])->name('inbox.mark');
         Route::get('/notification-settings', [InboxController::class, 'settings'])->name('notifications.settings');
         Route::put('/notification-settings', [InboxController::class, 'saveSettings'])->name('notifications.settings.save');
+        // M6.7 E5: this browser's push subscription, a test, and what a woken service worker shows.
+        Route::get('/push', [PushController::class, 'status'])->name('push.status');
+        Route::put('/push/subscription', [PushController::class, 'subscribe'])->middleware('throttle:30,1,push-device')->name('push.subscribe');
+        Route::delete('/push/subscription', [PushController::class, 'unsubscribe'])->middleware('throttle:30,1,push-device')->name('push.unsubscribe');
+        Route::post('/push/test', [PushController::class, 'test'])->middleware(['idempotent', 'throttle:6,1,push-test'])->name('push.test');
+        Route::get('/push/lines', [PushController::class, 'lines'])->middleware('throttle:120,1,push-lines')->name('push.lines');
     });
 
 // /api/v1/w/{slug}: workspace-scoped (walked by the 404 test, TenantIsolationTest).

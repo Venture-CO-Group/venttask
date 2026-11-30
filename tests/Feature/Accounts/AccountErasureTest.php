@@ -80,6 +80,8 @@ it('erases an account: name and address go, its own rows go, what it wrote stays
     // M6.4 T5: their time — a noted entry (the minutes stay, the note goes) and a running timer (goes).
     $this->postJson(Api::url($ws, "tasks/{$task}/time-entries"), ['minutes' => 30, 'note' => 'Called the client'], Api::key())->assertCreated();
     $this->postJson(Api::url($ws, "tasks/{$task}/timer"), [], Api::key())->assertCreated();
+    // M6.7 E5: a browser that takes their pushes.
+    $this->putJson('/api/v1/me/push/subscription', ['endpoint' => 'https://fcm.googleapis.com/fcm/send/erased-device', 'keys' => ['p256dh' => str_repeat('B', 87), 'auth' => str_repeat('a', 22)]])->assertOk();
     // Someone else mentions them by name.
     $this->actingAs(Api::user($t['owner']));
     $name = (string) DB::table('user_profiles')->where('sub', $gone)->value('name');
@@ -108,6 +110,7 @@ it('erases an account: name and address go, its own rows go, what it wrote stays
             ->and($owner->table('project_members')->where('sub', $gone)->count())->toBe(0)
             ->and($owner->table('my_day_entries')->where('sub', $gone)->count())->toBe(0)
             ->and($owner->table('notification_preferences')->where('sub', $gone)->count())->toBe(0)
+            ->and($owner->table('push_subscriptions')->where('sub', $gone)->count())->toBe(0)
             ->and($owner->table('idempotency_keys')->where('sub', $gone)->count())->toBe(0)
             ->and($owner->table('favorites')->where('sub', $gone)->count())->toBe(0)
             ->and($owner->table('sidebar_preferences')->where('sub', $gone)->count())->toBe(0)

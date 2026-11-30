@@ -59,6 +59,8 @@ const PLATFORM_TABLES = [
     'account_org_guests',
     // M6.1: an account's own out-of-office (keyed by sub, the same in every workspace).
     'user_out_of_office',
+    // M6.7 E5: an account's own browser push subscriptions (keyed by sub, one per device, every workspace).
+    'push_subscriptions',
 ];
 
 /** @return list<string> every public table that carries a workspace_id column, plus workspaces itself */

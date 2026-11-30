@@ -1,0 +1,40 @@
+{
+  "push": {
+    "hint": "Zum Lesen öffnen — der Inhalt bleibt in ventTask",
+    "test": "Testbenachrichtigung: Browser-Benachrichtigungen funktionieren auf diesem Gerät",
+    "more": "{count, plural, one {# neue Benachrichtigung in ventTask} other {# neue Benachrichtigungen in ventTask}}",
+    "line": {
+      "assigned": "{named, select, yes {Neue Zuweisung in {project}} other {Neue Zuweisung}}",
+      "mentioned": "{named, select, yes {Neue Erwähnung in {project}} other {Neue Erwähnung}}",
+      "commented": "{named, select, yes {Neuer Kommentar in {project}} other {Neuer Kommentar}}",
+      "followed": "{named, select, yes {Eine verfolgte Aufgabe wurde geändert in {project}} other {Eine verfolgte Aufgabe wurde geändert}}",
+      "due": "{named, select, yes {Eine Fälligkeit steht an in {project}} other {Eine Fälligkeit steht an}}",
+      "invited": "{named, select, yes {Neue Einladung in {project}} other {Neue Einladung}}",
+      "files": "{named, select, yes {Eine Datei braucht deine Aufmerksamkeit in {project}} other {Eine Datei braucht deine Aufmerksamkeit}}",
+      "import": "{named, select, yes {Neuigkeit zum Import in {project}} other {Neuigkeit zum Import}}",
+      "approvals": "{named, select, yes {Neuigkeit zur Freigabe in {project}} other {Neuigkeit zur Freigabe}}",
+      "reminders": "{named, select, yes {Erinnerung in {project}} other {Erinnerung}}",
+      "status": "{named, select, yes {Neuer Statusbericht in {project}} other {Neuer Statusbericht}}",
+      "messages": "{named, select, yes {Neue Nachricht in {project}} other {Neue Nachricht}}"
+    }
+  },
+  "digest": {
+    "subject_daily": "{count, plural, one {Dein Tag: # Eintrag} other {Dein Tag: # Einträge}}",
+    "subject_weekly": "Deine Woche · {start, date, ::MMMd} – {end, date, ::MMMd}",
+    "heading_weekly": "Deine Woche · {start, date, ::MMMd} – {end, date, ::MMMd}",
+    "greeting_daily": "Guten Morgen, {name} — das braucht dich heute, aus {workspaces, plural, one {# Workspace} other {# Workspaces}}.",
+    "greeting_weekly": "Guten Morgen, {name} — das braucht dich diese Woche, aus {workspaces, plural, one {# Workspace} other {# Workspaces}}.",
+    "task_dated": "{task} · {date, date, ::MMMd}",
+    "task_day": "{task} · {date, date, ::EEE}",
+    "status_line": "{project} — {status, select, on_track {Im Plan} at_risk {Gefährdet} off_track {Nicht im Plan} on_hold {Pausiert} complete {Abgeschlossen} other {Aktualisiert}} ({name}, {date, date, ::MMMd})",
+    "section": {
+      "overdue": "Überfällig · {count}",
+      "due": "{weekly, select, yes {Diese Woche fällig · {count}} other {Heute fällig · {count}}}",
+      "assigned": "Dir zugewiesen · {count}",
+      "mentions": "Erwähnungen · {count}",
+      "status": "Statusberichte · {count}"
+    },
+    "schedule_daily": "Täglich · {time} · ändern unter Einstellungen → Benachrichtigungen",
+    "schedule_weekly": "Wöchentlich · {day, date, ::EEEE} {time} · ändern unter Einstellungen → Benachrichtigungen"
+  }
+}

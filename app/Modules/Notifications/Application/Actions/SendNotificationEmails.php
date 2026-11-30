@@ -11,6 +11,7 @@ use App\Modules\Accounts\Application\Queries\ProfileNames;
 use App\Modules\Localization\Application\Queries\Messages;
 use App\Modules\Notifications\Application\Queries\NotificationSettings;
 use App\Modules\Notifications\Domain\Contracts\Mailer;
+use App\Modules\Notifications\Domain\DeliveryWindow;
 use App\Modules\Notifications\Domain\MailRejected;
 use App\Modules\Notifications\Domain\ProjectLine;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
@@ -26,7 +27,7 @@ use Throwable;
 
 /**
  * Sends the e-mails that are due (spec 10) through ventMail only (Mailer): in the recipient's
- * language, never in their quiet hours (it waits until they end), comments on one task together,
+ * language, never in their quiet hours or off their work days (it waits until then), comments on one task together,
  * each once (the Idempotency-Key is the delivery). The text is ours (the message catalogue); the
  * layout is ventMail's stored template `venttask_notification`.
  */
@@ -70,12 +71,8 @@ final class SendNotificationEmails
 
                 continue;
             }
-            $quietUntil = $this->quietUntil($settings['quiet'], $this->zone($sub), $now);
-            // M6.4 U7: while the person focuses (a running Pomodoro focus phase) the e-mail waits too.
-            $focusUntil = $this->focus->holdUntil($sub, $now);
-            if ($focusUntil !== null && ($quietUntil === null || $focusUntil > $quietUntil)) {
-                $quietUntil = $focusUntil;
-            }
+            // Quiet hours, work days (M6.7) and a running focus phase (M6.4 U7): the e-mail waits.
+            $quietUntil = DeliveryWindow::holdUntil($settings['quiet'], $settings['workdays'], $this->zone($sub), $now, $this->focus->holdUntil($sub, $now));
             if ($quietUntil !== null) {
                 $db->table('notification_deliveries')->whereIn('id', $ids)->update(['available_at' => $quietUntil->format(DATE_ATOM)]);
 
@@ -157,32 +154,5 @@ final class SendNotificationEmails
         } catch (Throwable) {
             return new DateTimeZone('UTC');
         }
-    }
-
-    /**
-     * When the person's quiet hours end, if they are in them now (e-mail waits; the Inbox does not).
-     *
-     * @param  array{enabled: bool, from: string, to: string}  $quiet
-     */
-    private function quietUntil(array $quiet, DateTimeZone $zone, DateTimeImmutable $now): ?DateTimeImmutable
-    {
-        if (! $quiet['enabled']) {
-            return null;
-        }
-        $local = $now->setTimezone($zone);
-        $time = $local->format('H:i');
-        $from = $quiet['from'];
-        $to = $quiet['to'];
-        $inside = $from <= $to ? ($time >= $from && $time < $to) : ($time >= $from || $time < $to);
-        if (! $inside) {
-            return null;
-        }
-        [$h, $m] = array_map('intval', explode(':', $to));
-        $end = $local->setTime($h, $m);
-        if ($end <= $local) {
-            $end = $end->modify('+1 day');
-        }
-
-        return $end->setTimezone(new DateTimeZone('UTC'));
     }
 }

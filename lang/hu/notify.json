@@ -1,0 +1,40 @@
+{
+  "push": {
+    "hint": "Nyisd meg az olvasáshoz — a tartalom a ventTaskban marad",
+    "test": "Próbaértesítés: a böngésző-értesítés működik ezen az eszközön",
+    "more": "{count, plural, one {# új értesítés a ventTaskban} other {# új értesítés a ventTaskban}}",
+    "line": {
+      "assigned": "{named, select, yes {Új feladat neked a(z) {project} projektben} other {Új feladat neked}}",
+      "mentioned": "{named, select, yes {Új említés a(z) {project} projektben} other {Új említés}}",
+      "commented": "{named, select, yes {Új hozzászólás a(z) {project} projektben} other {Új hozzászólás}}",
+      "followed": "{named, select, yes {Változott egy követett feladat a(z) {project} projektben} other {Változott egy követett feladat}}",
+      "due": "{named, select, yes {Közeleg egy határidő a(z) {project} projektben} other {Közeleg egy határidő}}",
+      "invited": "{named, select, yes {Új meghívás a(z) {project} projektbe} other {Új meghívás}}",
+      "files": "{named, select, yes {Egy fájl figyelmet kér a(z) {project} projektben} other {Egy fájl figyelmet kér}}",
+      "import": "{named, select, yes {Import-értesítés a(z) {project} projektben} other {Import-értesítés}}",
+      "approvals": "{named, select, yes {Jóváhagyási fejlemény a(z) {project} projektben} other {Jóváhagyási fejlemény}}",
+      "reminders": "{named, select, yes {Emlékeztető a(z) {project} projektben} other {Emlékeztető}}",
+      "status": "{named, select, yes {Új státuszjelentés a(z) {project} projektben} other {Új státuszjelentés}}",
+      "messages": "{named, select, yes {Új üzenet a(z) {project} projektben} other {Új üzenet}}"
+    }
+  },
+  "digest": {
+    "subject_daily": "{count, plural, one {A napod: # tétel} other {A napod: # tétel}}",
+    "subject_weekly": "A heted · {start, date, ::MMMd} – {end, date, ::MMMd}",
+    "heading_weekly": "A heted · {start, date, ::MMMd} – {end, date, ::MMMd}",
+    "greeting_daily": "Jó reggelt, {name}! Ez vár rád ma, {workspaces, plural, one {# workspace-ből} other {# workspace-ből}}.",
+    "greeting_weekly": "Jó reggelt, {name}! Ez vár rád ezen a héten, {workspaces, plural, one {# workspace-ből} other {# workspace-ből}}.",
+    "task_dated": "{task} · {date, date, ::MMMd}",
+    "task_day": "{task} · {date, date, ::EEE}",
+    "status_line": "{project} — {status, select, on_track {Jó úton} at_risk {Veszélyben} off_track {Elakadt} on_hold {Szünetel} complete {Kész} other {Frissítve}} ({name}, {date, date, ::MMMd})",
+    "section": {
+      "overdue": "Lejárt · {count}",
+      "due": "{weekly, select, yes {Ezen a héten esedékes · {count}} other {Ma esedékes · {count}}}",
+      "assigned": "Neked kiosztva · {count}",
+      "mentions": "Említések · {count}",
+      "status": "Státuszjelentések · {count}"
+    },
+    "schedule_daily": "Naponta · {time} · módosítás: Beállítások → Értesítések",
+    "schedule_weekly": "Hetente · {day, date, ::EEEE} {time} · módosítás: Beállítások → Értesítések"
+  }
+}

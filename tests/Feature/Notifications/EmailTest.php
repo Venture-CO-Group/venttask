@@ -220,8 +220,8 @@ describe('the daily digest — M2.4', function () {
         $digest($this, '2026-11-26 08:00:00 UTC');
         $mine = collect($this->mail->sent)->where('template', 'venttask_digest')->where('to', $this->t['member'].'@example.test')->values();
         expect($mine)->toHaveCount(1)
-            ->and($mine[0]['variables']['subject'])->toBe('Your day: 1 task')
-            ->and($mine[0]['variables']['tasks'])->toBe('Hero copy — Alpha')
+            ->and($mine[0]['variables']['subject'])->toBe('Your day: 1 item')
+            ->and($mine[0]['variables']['tasks'])->toBe("Due today · 1\nHero copy") // M6.7: every section as plain lines
             ->and($mine[0]['key'])->toBe("digest:{$this->t['member']}:2026-11-26");
         expect($digest($this, '2026-11-28 08:00:00 UTC'))->toBe(0); // Saturday
     });

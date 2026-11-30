@@ -51,6 +51,8 @@ return [
         'mailer' => env('VENTMAIL_LIVE', false) ? 'ventmail' : 'null',
         'billing' => env('VENTPAY_LIVE', false) ? 'ventpay' : 'null',
         'malware_scanner' => env('VENTSEC_SCAN_LIVE', false) ? 'ventsec' : 'null',
+        // M6.7 E5: browser push through the push services with VAPID (HUMAN-QUEUE H39); Null until then.
+        'push' => env('WEB_PUSH_LIVE', false) ? 'vapid' : 'null',
         'file_storage' => env('FILE_STORAGE_DRIVER', 'fake'),
     ],
 
@@ -76,6 +78,7 @@ return [
         'ventmail' => (bool) env('VENTMAIL_LIVE', false),
         'ventpay' => (bool) env('VENTPAY_LIVE', false),
         'ventsec' => (bool) env('VENTSEC_SCAN_LIVE', false),
+        'web_push' => (bool) env('WEB_PUSH_LIVE', false),
         'wasabi' => null,
     ],
 
@@ -121,6 +124,27 @@ return [
         'base_url' => env('VENTMAIL_BASE_URL', 'https://api.ventmail.app'),
         'api_key' => env('VENTMAIL_API_KEY'),
         'from' => env('VENTMAIL_FROM', 'ventTask <notify@task.ventureco.app>'),
+    ],
+
+    /*
+     * M6.7 E5: Web Push (VAPID, RFC 8292). The public key (base64url, uncompressed P-256 point) is what
+     * browsers subscribe with; the private key is a PEM (base64 of the whole PEM, one env line) and only
+     * the live sender reads it. Generated on the server (HUMAN-QUEUE H39), never in the repo.
+     */
+    'web_push' => [
+        'public_key' => env('VAPID_PUBLIC_KEY', ''),
+        'private_key' => env('VAPID_PRIVATE_KEY', ''),
+        'subject' => env('VAPID_SUBJECT', 'mailto:notify@task.ventureco.app'),
+        // The only hosts the server ever POSTs a push to (a subscription's endpoint is client input: SSRF guard).
+        'hosts' => ['fcm.googleapis.com', 'updates.push.services.mozilla.com', 'web.push.apple.com', '*.push.apple.com', '*.notify.windows.com'],
+        // Devices per account (a browser per device; old ones are replaced, the oldest first).
+        'max_devices' => 10,
+    ],
+
+    // M6.7 I4: ventMail's template for the weekly summary. The same `venttask_digest` until the owner
+    // creates `venttask_digest_weekly` in ventMail (HUMAN-QUEUE H41) — the request stays compatible.
+    'digest' => [
+        'weekly_template' => env('VENTTASK_DIGEST_WEEKLY_TEMPLATE', 'venttask_digest'),
     ],
 
     'ventpay' => [

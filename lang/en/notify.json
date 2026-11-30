@@ -1,0 +1,40 @@
+{
+  "push": {
+    "hint": "Open to read — content stays in ventTask",
+    "test": "Test notification: browser notifications work on this device",
+    "more": "{count, plural, one {# new notification in ventTask} other {# new notifications in ventTask}}",
+    "line": {
+      "assigned": "{named, select, yes {New assignment in {project}} other {New assignment}}",
+      "mentioned": "{named, select, yes {New mention in {project}} other {New mention}}",
+      "commented": "{named, select, yes {New comment in {project}} other {New comment}}",
+      "followed": "{named, select, yes {A task you follow changed in {project}} other {A task you follow changed}}",
+      "due": "{named, select, yes {A due date is coming up in {project}} other {A due date is coming up}}",
+      "invited": "{named, select, yes {New invitation in {project}} other {New invitation}}",
+      "files": "{named, select, yes {A file needs your attention in {project}} other {A file needs your attention}}",
+      "import": "{named, select, yes {Import update in {project}} other {Import update}}",
+      "approvals": "{named, select, yes {Approval update in {project}} other {Approval update}}",
+      "reminders": "{named, select, yes {Reminder in {project}} other {Reminder}}",
+      "status": "{named, select, yes {New status update in {project}} other {New status update}}",
+      "messages": "{named, select, yes {New message in {project}} other {New message}}"
+    }
+  },
+  "digest": {
+    "subject_daily": "{count, plural, one {Your day: # item} other {Your day: # items}}",
+    "subject_weekly": "Your week · {start, date, ::MMMd} – {end, date, ::MMMd}",
+    "heading_weekly": "Your week · {start, date, ::MMMd} – {end, date, ::MMMd}",
+    "greeting_daily": "Good morning {name} — here is what needs you today across {workspaces, plural, one {# workspace} other {# workspaces}}.",
+    "greeting_weekly": "Good morning {name} — here is what needs you this week across {workspaces, plural, one {# workspace} other {# workspaces}}.",
+    "task_dated": "{task} · {date, date, ::MMMd}",
+    "task_day": "{task} · {date, date, ::EEE}",
+    "status_line": "{project} — {status, select, on_track {On track} at_risk {At risk} off_track {Off track} on_hold {On hold} complete {Complete} other {Updated}} ({name}, {date, date, ::MMMd})",
+    "section": {
+      "overdue": "Overdue · {count}",
+      "due": "{weekly, select, yes {Due this week · {count}} other {Due today · {count}}}",
+      "assigned": "Assigned to you · {count}",
+      "mentions": "Mentions · {count}",
+      "status": "Status updates · {count}"
+    },
+    "schedule_daily": "Daily · {time} · change it in Settings → Notifications",
+    "schedule_weekly": "Weekly · {day, date, ::EEEE} {time} · change it in Settings → Notifications"
+  }
+}

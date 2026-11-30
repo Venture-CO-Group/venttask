@@ -28,6 +28,9 @@ services:
       # Local e2e: the Playwright suite reuses one account, so the literal `throttle:N,M` limits are
       # multiplied — only while APP_ENV=local (ThrottleRequests ignores it in every other environment).
       VENTTASK_THROTTLE_MULTIPLIER: ${VENTTASK_THROTTLE_MULTIPLIER:-20}
+      # M6.7 E5, local only: a public VAPID key so browsers can subscribe against the Null push driver.
+      # Its private half was thrown away when it was made — nothing can sign with it (production: H39).
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-BG4RgAAHPzD0oqk0-cgfTXiT0oYf0qjTROJXtxL2s_cY-0ugQ-Cxj3U5T2gjYVyU8tbjPZv0VHA44VteJdMI664}
     healthcheck:
       test: ["CMD-SHELL", "php-fpm -t >/dev/null 2>&1 && php artisan --version >/dev/null"]
       interval: 15s

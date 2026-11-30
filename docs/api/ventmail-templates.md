@@ -35,6 +35,30 @@ Napi összefoglaló a címzett órájában és napjain, minden workspace-éből 
 | `cta_label`, `cta_url` | „A napom megnyitása” |
 | `settings_label`, `settings_url`, `footer`, `locale` | mint fent |
 
+### 2. verzió (M6.7 I4, HUMAN-QUEUE H41) — napi vagy heti összefoglaló
+
+A kérés **visszafelé kompatibilis**: a fenti változók mind mennek (a `tasks` most minden szakaszt
+sima sorokként visz, szakaszcímmel), az újak csak hozzáadódnak — a régi sablon változatlanul renderel.
+A heti levél sablonneve a `VENTTASK_DIGEST_WEEKLY_TEMPLATE` (alapból `venttask_digest`; ha a ventMailben
+elkészül a `venttask_digest_weekly`, erre állítható át).
+
+| Új változó | Tartalom |
+|---|---|
+| `template_version` | `"2"` |
+| `period` | `daily` vagy `weekly` |
+| `summary` | (most) üdvözlés: „Jó reggelt, {név}! Ez vár rád ma / ezen a héten, N workspace-ből.” |
+| `subject`, `heading` | napi: „A napod: N tétel” / „A napod a ventTaskban”; heti: „A heted · nov. 30 – dec. 6” |
+| `overdue_heading`, `overdue_lines` | „Lejárt · N”, soronként „{task} · {dátum}” (üres szakasz: a cím `null`, a sorok üresek) |
+| `due_heading`, `due_lines` | „Ma esedékes · N” / „Ezen a héten esedékes · N”; heti soron a nap neve |
+| `assigned_heading`, `assigned_lines` | az időszakban nekem kiosztott, még nyitott taskok (ami már a fenti kettőben van, nem ismétlődik) |
+| `mentions_heading`, `mentions_lines` | az időszak @-említései (task vagy projekt-üzenet; csak ami még látható) |
+| `status_heading`, `status_lines` | a követett projektek státuszjelentései: „{projekt} — {állapot} ({szerző}, {dátum})” |
+| `schedule` | lábléc-sor: „Hetente · hétfő 07:00 · módosítás: Beállítások → Értesítések” |
+
+Minden szöveg a címzett nyelvén, a ventTask katalógusából (`lang/*/notify.json`); szakaszonként
+legfeljebb 20 sor. Napi: a munkanapokon; heti: a hét első munkanapján; mindkettő a személy órájában,
+helyi naponként egyszer (`digest_runs.frequency`), távollét alatt (ha kérte) és üres időszakban nincs levél.
+
 ## `venttask_invitation` (M3.1)
 
 Meghívó egy workspace-be (spec 5.4). A nyelvet a meghívó választja; ha nem választ, angol.
@@ -68,7 +92,7 @@ Idempotencia-kulcs: `import-report:{run_id}`.
 - `notifications:send` percenként: esedékes `notification_deliveries` → e-mail-beállítás, csendes
   órák a címzett időzónájában (utána megy), a hozzászólások taskonként és címzettenként 15 percen
   belül egy levélbe; küldés előtt újra ellenőrzi, hogy a címzett tag-e még és látja-e a taskot.
-- `notifications:send --digests` óránként: napi összefoglaló; helyi naponként egyszer
+- `notifications:send --digests` óránként: napi vagy heti összefoglaló (M6.7); helyi naponként egyszer
   (`digest_runs`), és csak ha van mit mondani.
 - Idempotencia-kulcs: `mail:{delivery_id}`, `digest:{sub}:{helyi dátum}`.
 

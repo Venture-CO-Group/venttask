@@ -31,6 +31,8 @@ Schedule::command('notifications:send --digests')->hourly()->withoutOverlapping(
 Schedule::command('notifications:due')->hourly()->withoutOverlapping()->onOneServer(); // each assignee's own morning
 // spec 23.2 T8: task reminders (and the automatic ones before the due date) every minute.
 Schedule::command('notifications:reminders')->everyMinute()->withoutOverlapping()->onOneServer();
+// M6.7 E5: browser pushes every minute (the Null driver until WEB_PUSH_LIVE, HUMAN-QUEUE H39).
+Schedule::command('notifications:push')->everyMinute()->withoutOverlapping()->onOneServer();
 // M6.3 N6: Monday morning, the project admins without a status update this week.
 Schedule::command('notifications:status-reminders')->weeklyOn(1, '07:00')->withoutOverlapping()->onOneServer();
 // Files that could not be scanned (ventSec unreachable) are tried again (spec 9).
