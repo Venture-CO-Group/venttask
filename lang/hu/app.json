@@ -621,7 +621,10 @@
       "repeatSet": "{name} ismétlődőre állította a feladatot",
       "repeatRemoved": "{name} leállította az ismétlődést",
       "waitingOn": "{count, plural, =0 {{name} törölte, mire vár ez a feladat} one {{name} beállította, hogy ez # feladatra várjon} other {{name} beállította, hogy ez # feladatra várjon}}",
-      "imported": "{name} importálta ezt a taskot"
+      "imported": "{name} importálta ezt a taskot",
+      "pin_comment": "{name} megjegyzést írt: {file} #{number}",
+      "pin_resolved": "{name} megoldottnak jelölte: {file} #{number}",
+      "pin_subtask": "{name} altaskot készített: {file} #{number}"
     },
     "at": "{time}"
   },
@@ -731,7 +734,10 @@
       "status_reminder": "Ideje a heti státuszjelentésnek: {task}",
       "project_post": "{name} üzenetet írt: {task}",
       "post_reply": "{name} válaszolt egy üzenetre: {task}",
-      "post_mentioned": "{name} megemlített egy üzenetben: {task}"
+      "post_mentioned": "{name} megemlített egy üzenetben: {task}",
+      "form_submitted": "Új űrlapválasz: {task}",
+      "pin_commented": "{name} megjegyzést írt: {file} #{number} – {task}",
+      "pin_mentioned": "{name} megemlített: {file} #{number} – {task}"
     },
     "toast": {
       "loadFailed": "Nem sikerült betölteni az Inboxot.",
@@ -950,7 +956,8 @@
       "status_reminder": "Ideje a heti státuszjelentésnek: {task}",
       "project_post": "{name} üzenetet írt: {task}",
       "post_reply": "{name} válaszolt egy üzenetre: {task}",
-      "post_mentioned": "{name} megemlített egy üzenetben: {task}"
+      "post_mentioned": "{name} megemlített egy üzenetben: {task}",
+      "form_submitted": "Új űrlapválasz: {task}"
     },
     "context": "Workspace: {workspace}",
     "open": "Megnyitás a ventTaskban",
@@ -2547,5 +2554,16 @@
       "body": "Indítsd el a projekt wikijét: brief, irányelvek, megbeszélés-jegyzetek.",
       "readOnly": "Ha valaki oldalt ír a projektben, itt jelenik meg."
     }
+  },
+  "forms": {
+    "menuItem": "Űrlapok",
+    "submission": "A(z) „{form}” űrlapon érkezett · {reference}",
+    "from": "Beküldő: {name} · {email}",
+    "fromEmail": "Beküldő: {email}",
+    "erased": "A beküldő adatait a megőrzési idő után töröltük.",
+    "fromForm": "Űrlapról érkezett — az ellenőrzés után nyitható meg"
+  },
+  "proof": {
+    "open": "Megjegyzés a képen"
   }
 }

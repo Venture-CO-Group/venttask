@@ -43,6 +43,8 @@ export interface TaskPayload {
   estimate_minutes?: number | null
   cover?: { file_id: string; name: string; url: string } | null
   created_by?: string
+  /** M6.6 E3: the public-form response this task came from (name / e-mail null after the retention period). */
+  submission?: { form: string; reference: string; name: string | null; email: string | null; created_at: string } | null
 }
 
 export interface TaskPlacement {

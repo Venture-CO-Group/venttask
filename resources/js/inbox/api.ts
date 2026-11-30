@@ -16,6 +16,8 @@ export interface InboxItem {
   project?: { id: string; name: string } | null
   status?: string | null
   excerpt: string | null
+  /** M6.6 E4: a comment on a proofing pin — the image's name and the pin's number. */
+  pin?: { file: string; number: number } | null
   due_on: string | null
   due_at: string | null
   read: boolean

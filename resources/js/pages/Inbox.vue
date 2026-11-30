@@ -85,7 +85,10 @@ const groups = computed(() => {
   }
   return out
 })
-const sentence = (item: InboxItem) => t(`inbox.kind.${item.kind}`, { name: item.actor?.name || t('realtime.someone'), task: item.task?.title ?? item.project?.name ?? '' })
+const sentence = (item: InboxItem) => item.pin && (item.kind === 'commented' || item.kind === 'mentioned')
+  // M6.6 E4: a comment on a proofing pin names the image and the pin.
+  ? t(`inbox.kind.pin_${item.kind}`, { name: item.actor?.name || t('realtime.someone'), task: item.task?.title ?? '', file: item.pin.file, number: item.pin.number })
+  : t(`inbox.kind.${item.kind}`, { name: item.actor?.name || t('realtime.someone'), task: item.task?.title ?? item.project?.name ?? '' })
 const when = (iso: string) => t('collab.at', { time: new Intl.DateTimeFormat(locale.value, { hour: '2-digit', minute: '2-digit', timeZone: timeZone.value }).format(new Date(iso)) })
 const header = computed(() => t('inbox.header', { scope: scope.value === 'all' ? t('myDay.allWorkspaces') : (data.value?.workspaces.find((w) => w.id === scope.value)?.name ?? ''), count: data.value?.unread ?? 0 }))
 const scopeItems = computed<VtMenuItem[]>(() => [{ key: 'all', label: t('myDay.allWorkspaces') }, ...(data.value?.workspaces ?? []).map((w) => ({ key: w.id, label: w.name }))])

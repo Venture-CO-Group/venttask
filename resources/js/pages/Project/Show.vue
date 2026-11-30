@@ -48,13 +48,15 @@ const DashboardView = defineAsyncComponent(() => import('@/dashboard/DashboardVi
 // M6.6 E1, E2: Messages and Docs — their own chunks, loaded with their tab.
 const MessagesView = defineAsyncComponent(() => import('@/messages/MessagesView.vue'))
 const DocsView = defineAsyncComponent(() => import('@/docs/DocsView.vue'))
+// M6.6 E3: the project's public forms (project ··· menu) — its own chunk.
+const FormsView = defineAsyncComponent(() => import('@/forms/FormsView.vue'))
 
 /**
  * A project's List and Board (M1.2; Figma 113:1488, 113:2009, 113:2662, 113:3350). The data comes
  * from /api/v1; every change is optimistic (useProjectBoard). Filter / sort / group / collapsed
  * sections / board scroll are saved per person and per project.
  */
-const props = defineProps<{ workspace: WorkspaceItem; project: ProjectSummary; view: 'list' | 'board' | 'calendar' | 'messages' | 'docs' | 'workload' | 'dashboard'; projectAdmin?: boolean; calendarEnabled?: boolean }>()
+const props = defineProps<{ workspace: WorkspaceItem; project: ProjectSummary; view: 'list' | 'board' | 'calendar' | 'messages' | 'docs' | 'workload' | 'dashboard' | 'forms'; projectAdmin?: boolean; calendarEnabled?: boolean }>()
 const { t, locale: displayLocale } = useI18n()
 const { toast } = useToast()
 const undo = useUndo()
@@ -62,7 +64,7 @@ const page = usePage<{ shell: ShellProps | null; preferences: { weekStart: 0 | 1
 
 const locale = computed(() => (displayLocale.value === PSEUDO_LOCALE ? 'en' : displayLocale.value))
 /** Tabs that are not a view of the task list (no filters, no grouping): Messages, Docs, Workload, Dashboard. */
-const pageView = computed(() => ['messages', 'docs', 'workload', 'dashboard'].includes(props.view))
+const pageView = computed(() => ['messages', 'docs', 'workload', 'dashboard', 'forms'].includes(props.view))
 const me = computed(() => page.props.shell?.user.sub ?? '')
 const timeZone = computed(() => page.props.preferences?.timezone)
 const today = computed(() => todayIn(timeZone.value))
@@ -749,6 +751,7 @@ function openProjectMenu(event: MouseEvent) {
     { key: 'favorite', label: starred.value ? t('sidebar.menu.unfavorite') : t('sidebar.menu.favorite'), icon: 'star', testid: 'header-menu-favorite' },
     ...(canUseTemplates.value ? [{ key: 'template', label: t('templates.projectMenu.saveAsTemplate'), icon: 'layers' as const, testid: 'header-menu-template' }] : []),
     { key: 'copy', label: t('sidebar.menu.copyLink'), icon: 'link', testid: 'header-menu-copy' },
+    ...(props.projectAdmin ? [{ key: 'forms', label: t('forms.menuItem'), icon: 'list' as const, testid: 'header-menu-forms' }] : []),
     ...(props.projectAdmin ? [{ key: 'settings', label: t('sidebar.menu.settings'), icon: 'sliders' as const, testid: 'header-menu-settings' }] : []),
   ]
   const box = button.getBoundingClientRect()
@@ -756,6 +759,7 @@ function openProjectMenu(event: MouseEvent) {
     if (item.key === 'favorite') return void toggleStar()
     if (item.key === 'template') return openSaveTemplate('project', props.project.id, props.project.name)
     if (item.key === 'settings') return void router.visit(`/w/${props.workspace.slug}/p/${props.project.id}/settings`)
+    if (item.key === 'forms') return void router.visit(`/w/${props.workspace.slug}/p/${props.project.id}/forms`)
     try {
       await navigator.clipboard.writeText(new URL(`/w/${props.workspace.slug}/p/${props.project.id}`, window.location.origin).toString())
       toast({ variant: 'success', title: t('project.panel.linkCopied') })
@@ -887,6 +891,7 @@ function openProjectMenu(event: MouseEvent) {
     </div>
 
     <MessagesView v-if="view === 'messages'" :slug="workspace.slug" :project-id="project.id" :me="me" :people="mentionPeople" :locale="locale" :time-zone="timeZone" />
+    <FormsView v-else-if="view === 'forms'" :slug="workspace.slug" :project-id="project.id" :members="members.map((m) => ({ sub: m.sub, name: m.name }))" />
     <DocsView v-else-if="view === 'docs'" :slug="workspace.slug" :project-id="project.id" :people="mentionPeople" :locale="locale" :time-zone="timeZone" />
     <WorkloadGrid v-else-if="view === 'workload'" :slug="workspace.slug" :project-id="project.id" :me="me" :locale="locale" :time-zone="timeZone ?? 'UTC'" />
     <DashboardView v-else-if="view === 'dashboard'" :slug="workspace.slug" :project-id="project.id" :locale="locale" />

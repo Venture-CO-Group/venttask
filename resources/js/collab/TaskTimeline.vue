@@ -86,6 +86,10 @@ function sentences(a: ActivityItem): string[] {
   if (a.kind === 'file_attached' || a.kind === 'file_removed') {
     return [t(`collab.activity.${a.kind}`, { name, file: String((a.kind === 'file_attached' ? after.file : before.file) ?? '') })]
   }
+  // M6.6 E4: proofing — a comment on, a resolve of, or a subtask from an image's pin.
+  if (a.kind === 'pin_comment' || a.kind === 'pin_resolved' || a.kind === 'pin_subtask') {
+    return [t(`collab.activity.${a.kind}`, { name, file: String(after.file ?? ''), number: Number(after.number ?? 0) })]
+  }
   if (a.kind === 'imported') return [t('collab.activity.imported', { name })]
   if (a.kind === 'labels') return [t('collab.activity.labels', { name, labels: ((after.labels as string[] | undefined) ?? []).join(', ') || t('project.panel.noLabels') })]
   if (a.kind === 'field') {
@@ -127,7 +131,7 @@ function sentences(a: ActivityItem): string[] {
 const iconOf = (a: ActivityItem): string =>
   a.after && 'assignee_sub' in a.after ? 'user' : a.after && ('due_on' in a.after || 'due_at' in a.after || 'start_on' in a.after) ? 'calendar'
     : a.kind === 'approval' ? 'user-check' : a.kind === 'converted' ? 'refresh' : a.kind.startsWith('follow_up') ? 'repeat'
-    : a.after && 'completed' in a.after ? 'check' : a.kind.startsWith('file_') ? 'paperclip' : a.kind === 'moved' || a.kind.startsWith('project_') ? 'columns' : a.description ? 'pen' : 'activity'
+    : a.after && 'completed' in a.after ? 'check' : a.kind.startsWith('file_') ? 'paperclip' : a.kind.startsWith('pin_') ? 'message' : a.kind === 'moved' || a.kind.startsWith('project_') ? 'columns' : a.description ? 'pen' : 'activity'
 
 // ---- writing --------------------------------------------------------------------------------------
 const draft = ref<RichDoc | null>(null)

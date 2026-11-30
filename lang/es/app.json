@@ -621,7 +621,10 @@
       "repeatSet": "{name} hizo que esta tarea se repita",
       "repeatRemoved": "{name} detuvo la repetición",
       "waitingOn": "{count, plural, =0 {{name} quitó las esperas de esta tarea} one {{name} hizo que esta tarea espere a # tarea} other {{name} hizo que esta tarea espere a # tareas}}",
-      "imported": "{name} importó esta tarea"
+      "imported": "{name} importó esta tarea",
+      "pin_comment": "{name} comentó {file} #{number}",
+      "pin_resolved": "{name} resolvió {file} #{number}",
+      "pin_subtask": "{name} convirtió {file} #{number} en subtarea"
     },
     "at": "{time}"
   },
@@ -731,7 +734,10 @@
       "status_reminder": "Toca la actualización de estado semanal: {task}",
       "project_post": "{name} publicó un mensaje en {task}",
       "post_reply": "{name} respondió a un mensaje en {task}",
-      "post_mentioned": "{name} te mencionó en un mensaje en {task}"
+      "post_mentioned": "{name} te mencionó en un mensaje en {task}",
+      "form_submitted": "Nueva respuesta de formulario: {task}",
+      "pin_commented": "{name} comentó {file} #{number} en {task}",
+      "pin_mentioned": "{name} te mencionó en {file} #{number} de {task}"
     },
     "toast": {
       "loadFailed": "No se pudo cargar la bandeja.",
@@ -950,7 +956,8 @@
       "status_reminder": "Toca la actualización de estado semanal: {task}",
       "project_post": "{name} publicó un mensaje en {task}",
       "post_reply": "{name} respondió a un mensaje en {task}",
-      "post_mentioned": "{name} te mencionó en un mensaje en {task}"
+      "post_mentioned": "{name} te mencionó en un mensaje en {task}",
+      "form_submitted": "Nueva respuesta de formulario: {task}"
     },
     "context": "En el espacio de trabajo {workspace}",
     "open": "Abrir en ventTask",
@@ -2547,5 +2554,16 @@
       "body": "Empieza la wiki del proyecto: briefings, pautas, notas de reuniones.",
       "readOnly": "Cuando alguien escriba una página en este proyecto, aparecerá aquí."
     }
+  },
+  "forms": {
+    "menuItem": "Formularios",
+    "submission": "Enviado con el formulario «{form}» · {reference}",
+    "from": "De {name} · {email}",
+    "fromEmail": "De {email}",
+    "erased": "Los datos de quien envió se eliminaron tras el periodo de conservación.",
+    "fromForm": "De un formulario — se abre cuando la revisión lo da por limpio"
+  },
+  "proof": {
+    "open": "Comentar la imagen"
   }
 }

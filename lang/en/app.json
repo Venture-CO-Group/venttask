@@ -621,7 +621,10 @@
       "repeatSet": "{name} set this task to repeat",
       "repeatRemoved": "{name} stopped the repeat",
       "waitingOn": "{count, plural, =0 {{name} cleared what this task waits on} one {{name} set this task to wait on # task} other {{name} set this task to wait on # tasks}}",
-      "imported": "{name} imported this task"
+      "imported": "{name} imported this task",
+      "pin_comment": "{name} commented on {file} #{number}",
+      "pin_resolved": "{name} resolved {file} #{number}",
+      "pin_subtask": "{name} made {file} #{number} a subtask"
     },
     "at": "{time}"
   },
@@ -731,7 +734,10 @@
       "status_reminder": "Time for a weekly status update: {task}",
       "project_post": "{name} posted a message in {task}",
       "post_reply": "{name} replied to a message in {task}",
-      "post_mentioned": "{name} mentioned you in a message in {task}"
+      "post_mentioned": "{name} mentioned you in a message in {task}",
+      "form_submitted": "New form response: {task}",
+      "pin_commented": "{name} commented on {file} #{number} in {task}",
+      "pin_mentioned": "{name} mentioned you on {file} #{number} in {task}"
     },
     "toast": {
       "loadFailed": "Could not load your Inbox.",
@@ -950,7 +956,8 @@
       "status_reminder": "Time for a weekly status update: {task}",
       "project_post": "{name} posted a message in {task}",
       "post_reply": "{name} replied to a message in {task}",
-      "post_mentioned": "{name} mentioned you in a message in {task}"
+      "post_mentioned": "{name} mentioned you in a message in {task}",
+      "form_submitted": "New form response: {task}"
     },
     "context": "In the {workspace} workspace",
     "open": "Open in ventTask",
@@ -2547,5 +2554,16 @@
       "body": "Start the project’s wiki: briefs, guidelines, meeting notes.",
       "readOnly": "When someone writes a page in this project, it shows up here."
     }
+  },
+  "forms": {
+    "menuItem": "Forms",
+    "submission": "Sent with the form “{form}” · {reference}",
+    "from": "From {name} · {email}",
+    "fromEmail": "From {email}",
+    "erased": "The submitter's details were removed after the retention period.",
+    "fromForm": "From a form — opens once the scan says clean"
+  },
+  "proof": {
+    "open": "Comment on the image"
   }
 }

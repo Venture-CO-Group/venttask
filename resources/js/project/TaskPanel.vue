@@ -532,6 +532,17 @@ function addSubtask() {
         </dd>
       </dl>
 
+      <!-- M6.6 E3: sent with a public form — the submitter is no member; their address is here to reply. -->
+      <p v-if="task.submission" class="panel__submission" data-testid="task-submission">
+        <VtIcon name="list" :size="14" />
+        <span>
+          <span class="panel__submission-form">{{ t('forms.submission', { form: task.submission.form, reference: task.submission.reference }) }}</span>
+          <span v-if="task.submission.email && task.submission.name">{{ t('forms.from', { name: task.submission.name, email: task.submission.email }) }}</span>
+          <span v-else-if="task.submission.email">{{ t('forms.fromEmail', { email: task.submission.email }) }}</span>
+          <span v-else>{{ t('forms.erased') }}</span>
+        </span>
+      </p>
+
       <section class="desc" :aria-label="t('collab.description.label')">
         <h3 class="desc__head">{{ t('collab.description.label') }}</h3>
         <RichTextEditor v-if="describing" v-model="description" :people="people" :workspace="slug" :placeholder="t('collab.description.placeholder')" :label="t('collab.description.label')" autofocus @blur="saveDescription" @submit="(doc) => { description = doc; saveDescription() }" />
@@ -579,7 +590,7 @@ function addSubtask() {
         :remove="time.remove"
       />
 
-      <TaskAttachments ref="attachments" :slug="slug" :task-id="task.id" :can-attach="canComment" :locale="locale" :cover-file-id="task.cover_file_id ?? null" :can-set-cover="canEdit" @cover="(id) => detail.update({ cover_file_id: id })" />
+      <TaskAttachments ref="attachments" :slug="slug" :task-id="task.id" :can-attach="canComment" :locale="locale" :cover-file-id="task.cover_file_id ?? null" :can-set-cover="canEdit" :time-zone="timeZone" @cover="(id) => detail.update({ cover_file_id: id })" @proofed="timeline?.reload()" />
 
       <TaskTimeline ref="timeline" :slug="slug" :task-id="task.id" :me="me" :people="people" :can-comment="canComment" :locale="locale" :time-zone="timeZone" />
     </div>
@@ -1054,5 +1065,25 @@ function addSubtask() {
   .panel {
     width: 100vw;
   }
+}
+.panel__submission {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--vt-space-2);
+  margin: 0;
+  padding: var(--vt-space-2) var(--vt-space-3);
+  border-radius: var(--vt-radius-md);
+  background: var(--vt-surface-2);
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-caption);
+}
+.panel__submission > span {
+  display: grid;
+  gap: calc(var(--vt-space-1) / 2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.panel__submission-form {
+  color: var(--vt-text-primary);
 }
 </style>

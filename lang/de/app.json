@@ -621,7 +621,10 @@
       "repeatSet": "{name} hat die Aufgabe auf Wiederholung gestellt",
       "repeatRemoved": "{name} hat die Wiederholung beendet",
       "waitingOn": "{count, plural, =0 {{name} hat entfernt, worauf diese Aufgabe wartet} one {{name} lässt diese Aufgabe auf # Aufgabe warten} other {{name} lässt diese Aufgabe auf # Aufgaben warten}}",
-      "imported": "{name} hat diese Aufgabe importiert"
+      "imported": "{name} hat diese Aufgabe importiert",
+      "pin_comment": "{name} hat {file} #{number} kommentiert",
+      "pin_resolved": "{name} hat {file} #{number} als erledigt markiert",
+      "pin_subtask": "{name} hat aus {file} #{number} eine Unteraufgabe gemacht"
     },
     "at": "{time}"
   },
@@ -731,7 +734,10 @@
       "status_reminder": "Zeit für den wöchentlichen Statusbericht: {task}",
       "project_post": "{name} hat eine Nachricht in {task} gepostet",
       "post_reply": "{name} hat auf eine Nachricht in {task} geantwortet",
-      "post_mentioned": "{name} hat dich in einer Nachricht in {task} erwähnt"
+      "post_mentioned": "{name} hat dich in einer Nachricht in {task} erwähnt",
+      "form_submitted": "Neue Formularantwort: {task}",
+      "pin_commented": "{name} hat {file} #{number} in {task} kommentiert",
+      "pin_mentioned": "{name} hat dich bei {file} #{number} in {task} erwähnt"
     },
     "toast": {
       "loadFailed": "Der Posteingang konnte nicht geladen werden.",
@@ -950,7 +956,8 @@
       "status_reminder": "Zeit für den wöchentlichen Statusbericht: {task}",
       "project_post": "{name} hat eine Nachricht in {task} gepostet",
       "post_reply": "{name} hat auf eine Nachricht in {task} geantwortet",
-      "post_mentioned": "{name} hat dich in einer Nachricht in {task} erwähnt"
+      "post_mentioned": "{name} hat dich in einer Nachricht in {task} erwähnt",
+      "form_submitted": "Neue Formularantwort: {task}"
     },
     "context": "Im Workspace {workspace}",
     "open": "In ventTask öffnen",
@@ -2547,5 +2554,16 @@
       "body": "Starte das Wiki des Projekts: Briefings, Richtlinien, Besprechungsnotizen.",
       "readOnly": "Wenn jemand in diesem Projekt eine Seite schreibt, erscheint sie hier."
     }
+  },
+  "forms": {
+    "menuItem": "Formulare",
+    "submission": "Über das Formular „{form}“ gesendet · {reference}",
+    "from": "Von {name} · {email}",
+    "fromEmail": "Von {email}",
+    "erased": "Die Angaben der Person wurden nach der Aufbewahrungsfrist entfernt.",
+    "fromForm": "Aus einem Formular — öffnet sich nach erfolgreicher Prüfung"
+  },
+  "proof": {
+    "open": "Bild kommentieren"
   }
 }

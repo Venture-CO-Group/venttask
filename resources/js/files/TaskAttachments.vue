@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import { VtButton, VtIcon, useToast } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 import { HttpError } from '@/http'
 import { useUndo } from '@/composables/useUndo'
 import { filesApi, putWithProgress, UploadError, type TaskFile } from './api'
+
+// M6.6 E4: proofing — the lightbox with pins on a clean image, in its own chunk.
+const ProofingLightbox = defineAsyncComponent(() => import('./ProofingLightbox.vue'))
 
 /**
  * Attachments of a task (spec 9, Figma 115:4229; M6.0 B10 states, 134:15581): (1) ready — an empty
@@ -21,8 +24,9 @@ const props = defineProps<{
   /** M6.2 T7: the task's cover file, and whether this person may change it (an editor). */
   coverFileId?: string | null
   canSetCover?: boolean
+  timeZone?: string
 }>()
-const emit = defineEmits<{ changed: [count: number]; cover: [fileId: string | null] }>()
+const emit = defineEmits<{ changed: [count: number]; cover: [fileId: string | null]; proofed: [] }>()
 const { t } = useI18n()
 const { toast } = useToast()
 const undo = useUndo()
@@ -37,6 +41,10 @@ const dragging = ref(false)
 const available = ref(true)
 const picker = ref<HTMLInputElement>()
 const canUpload = computed(() => props.canAttach && available.value)
+/** M6.6 E4: images that take pins — clean, with a preview (rule 9). */
+const proofable = (f: TaskFile) => f.can.preview && f.mime.startsWith('image/')
+const images = computed(() => files.value.filter(proofable))
+const proofing = ref<string | null>(null)
 
 async function load(): Promise<void> {
   try {
@@ -197,13 +205,16 @@ defineExpose({ reload: load })
         <button type="button" class="icon" :aria-label="t('files.dismiss', { name: f.file.name })" @click="dismiss(f.key)"><VtIcon name="x" :size="14" /></button>
       </li>
       <li v-for="f in files" :key="f.id" class="file" :data-status="f.scan_status">
-        <img v-if="previews[f.id]" :src="previews[f.id]" class="file__thumb" alt="" />
+        <button v-if="previews[f.id] && proofable(f)" type="button" class="file__thumbbtn" :aria-label="t('proof.open')" :data-testid="`proof-open-${f.id}`" @click="proofing = f.id"><img :src="previews[f.id]" class="file__thumb" alt="" /></button>
+        <img v-else-if="previews[f.id]" :src="previews[f.id]" class="file__thumb" alt="" />
         <VtIcon v-else :name="(iconOf(f) as 'file')" :size="16" />
         <span class="file__main">
           <button v-if="f.can.download" type="button" class="file__name file__link" @click="download(f)">{{ f.name }}</button>
           <span v-else class="file__name">{{ f.name }}</span>
           <span class="file__meta">{{ t('files.meta', { size: size(f.bytes), name: f.uploaded_by.name }) }}</span>
+          <span v-if="f.origin === 'form' && f.scan_status !== 'clean'" class="file__meta" data-testid="file-from-form">{{ t('forms.fromForm') }}</span>
         </span>
+        <button v-if="proofable(f)" type="button" class="icon" :aria-label="t('proof.open')" :title="t('proof.open')" @click="proofing = f.id"><VtIcon name="message" :size="14" /></button>
         <span v-if="f.scan_status !== 'clean'" class="file__badge" :data-status="f.scan_status">{{ t(`files.status.${f.scan_status}`) }}</span>
         <span v-if="coverFileId === f.id" class="file__badge" data-status="cover">{{ t('tasklevel.cover.badge') }}</span>
         <!-- T7 / rule 9: only a clean image with a thumbnail can be the cover. -->
@@ -227,6 +238,7 @@ defineExpose({ reload: load })
       <span class="att__zone-hint">{{ t('files.zone.hint') }}</span>
     </button>
     <p v-else-if="!canAttach && !files.length" class="att__empty">{{ t('files.empty') }}</p>
+    <ProofingLightbox v-if="proofing" :slug="slug" :files="images" :previews="previews" :start-id="proofing" :locale="locale" :time-zone="timeZone" @close="proofing = null; emit('proofed')" />
   </section>
 </template>
 
@@ -416,5 +428,14 @@ defineExpose({ reload: load })
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+.file__thumbbtn {
+  display: inline-flex;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--vt-radius-sm);
+  background: transparent;
+  cursor: zoom-in;
 }
 </style>

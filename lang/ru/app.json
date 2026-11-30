@@ -621,7 +621,10 @@
       "repeatSet": "{name} включил(а) повтор задачи",
       "repeatRemoved": "{name} отключил(а) повтор",
       "waitingOn": "{count, plural, =0 {{name} убрал(а) ожидания этой задачи} one {{name}: задача ждёт # задачу} few {{name}: задача ждёт # задачи} many {{name}: задача ждёт # задач} other {{name}: задача ждёт # задачи}}",
-      "imported": "{name} импортировал(а) эту задачу"
+      "imported": "{name} импортировал(а) эту задачу",
+      "pin_comment": "{name} прокомментировал(а) {file} #{number}",
+      "pin_resolved": "{name} отметил(а) решённым {file} #{number}",
+      "pin_subtask": "{name} сделал(а) подзадачу из {file} #{number}"
     },
     "at": "{time}"
   },
@@ -731,7 +734,10 @@
       "status_reminder": "Пора написать еженедельный отчёт о статусе: {task}",
       "project_post": "{name} написал(а) сообщение в {task}",
       "post_reply": "{name} ответил(а) на сообщение в {task}",
-      "post_mentioned": "{name} упомянул(а) вас в сообщении в {task}"
+      "post_mentioned": "{name} упомянул(а) вас в сообщении в {task}",
+      "form_submitted": "Новый ответ на форму: {task}",
+      "pin_commented": "{name} прокомментировал(а) {file} #{number} в задаче {task}",
+      "pin_mentioned": "{name} упомянул(а) вас: {file} #{number} в задаче {task}"
     },
     "toast": {
       "loadFailed": "Не удалось загрузить «Входящие».",
@@ -950,7 +956,8 @@
       "status_reminder": "Пора написать еженедельный отчёт о статусе: {task}",
       "project_post": "{name} написал(а) сообщение в {task}",
       "post_reply": "{name} ответил(а) на сообщение в {task}",
-      "post_mentioned": "{name} упомянул(а) вас в сообщении в {task}"
+      "post_mentioned": "{name} упомянул(а) вас в сообщении в {task}",
+      "form_submitted": "Новый ответ на форму: {task}"
     },
     "context": "Рабочее пространство: {workspace}",
     "open": "Открыть в ventTask",
@@ -2547,5 +2554,16 @@
       "body": "Начните вики проекта: брифы, правила, заметки со встреч.",
       "readOnly": "Когда кто-то напишет страницу в этом проекте, она появится здесь."
     }
+  },
+  "forms": {
+    "menuItem": "Формы",
+    "submission": "Отправлено через форму «{form}» · {reference}",
+    "from": "От: {name} · {email}",
+    "fromEmail": "От: {email}",
+    "erased": "Данные отправителя удалены по истечении срока хранения.",
+    "fromForm": "Из формы — откроется после проверки"
+  },
+  "proof": {
+    "open": "Комментировать изображение"
   }
 }
