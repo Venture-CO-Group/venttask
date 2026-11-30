@@ -33,9 +33,22 @@ const scope = ref<string>('all')
 const data = ref<InboxPage | null>(null)
 const loading = ref(true)
 
+// A list read that was asked for before a mark (read, done, later…) answered would put the old
+// state back over the optimistic one: such a read is dropped, and the list is read again once every
+// mark in flight has answered.
+let marks = 0
+let marking = 0
+let reloadAfterMarks = false
 async function load(): Promise<void> {
+  const startedAt = marks
   try {
-    data.value = await inboxApi.page(scope.value, filter.value)
+    const fresh = await inboxApi.page(scope.value, filter.value)
+    if (startedAt !== marks || marking > 0) {
+      if (marking > 0) reloadAfterMarks = true
+      else void load()
+      return
+    }
+    data.value = fresh
   } catch {
     toast({ variant: 'error', title: t('inbox.toast.loadFailed') })
   } finally {
@@ -104,6 +117,8 @@ async function mark(item: InboxItem, what: 'read' | 'done' | 'later' | 'undone')
     data.value.items = data.value.items.filter((x) => x.id !== item.id)
     if (!item.read) data.value.unread--
   }
+  marks++
+  marking++
   try {
     await inboxApi.mark(item.id, what)
     if (what === 'done') toast({ variant: 'success', title: t('inbox.toast.done'), action: { label: t('actions.undo'), onAction: () => void inboxApi.mark(item.id, 'undone').then(load).catch(() => toast({ variant: 'error', title: t('toast.saveFailed') })) } })
@@ -112,6 +127,12 @@ async function mark(item: InboxItem, what: 'read' | 'done' | 'later' | 'undone')
     data.value.items = before.items
     data.value.unread = before.unread
     toast({ variant: 'error', title: t('toast.saveFailed') })
+  } finally {
+    marking--
+    if (marking === 0 && reloadAfterMarks) {
+      reloadAfterMarks = false
+      void load()
+    }
   }
 }
 async function readAll(): Promise<void> {
