@@ -302,6 +302,7 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
                 <VtIcon name="message" :size="12" /><span aria-hidden="true">{{ row.task.comments }}</span>
                 <span class="sr">{{ t('project.commentCount', { count: row.task.comments ?? 0 }) }}</span>
               </span>
+              <button v-if="menu" type="button" class="row__more" :aria-label="t('taskMenu.label', { title: row.task.title })" data-testid="task-more" @click.stop="menu.openFrom(row.task, $event.currentTarget as HTMLElement)"><VtIcon name="more" :size="14" /></button>
             </span>
             <span class="list__due" role="gridcell">
               <DueCell :task="row.task" :today="today" :locale="locale" :week-start="weekStart" :time-zone="timeZone" :disabled="!canEdit" @change="(iso) => emit('update', row.task.id, { due_on: iso })" />
@@ -310,7 +311,6 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
               <PriorityCell :priority="row.task.priority" :task-title="row.task.title" :disabled="!canEdit" @change="(p: Priority) => emit('update', row.task.id, { priority: p })" />
             </span>
             <span class="list__who" role="gridcell">
-              <button v-if="menu" type="button" class="row__more" :aria-label="t('taskMenu.label', { title: row.task.title })" data-testid="task-more" @click.stop="menu.openFrom(row.task, $event.currentTarget as HTMLElement)"><VtIcon name="more" :size="14" /></button>
               <AssigneeCell :assignee="row.task.assignee_sub" :members="members" :task-title="row.task.title" :disabled="!canEdit" @change="(sub) => emit('update', row.task.id, { assignee_sub: sub })" />
             </span>
           </div>
@@ -430,21 +430,20 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
   justify-content: center;
 }
 .list__who {
-  position: relative;
   display: flex;
   width: var(--vt-space-6);
   flex: none;
   justify-content: center;
 }
-/* M6.2: the row's ··· — over the assignee cell on hover / focus, always there on touch screens. */
+/* M6.2: the row's ··· — at the end of the title cell on hover / focus, always there on touch screens. */
 .row__more {
   all: unset;
-  position: absolute;
-  inset-inline-end: calc(100% + var(--vt-space-1));
   display: inline-grid;
+  flex: none;
   place-items: center;
   width: var(--vt-space-6);
   height: var(--vt-space-6);
+  margin-inline-start: auto;
   border-radius: var(--vt-radius-sm);
   color: var(--vt-text-secondary);
   cursor: pointer;
@@ -460,14 +459,7 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
   color: var(--vt-text-primary);
 }
 @media (pointer: coarse) {
-  /* Phones: the ··· sits beside the assignee, a full 24 px target (WCAG 2.5.8). */
-  .list__who {
-    width: calc(var(--vt-space-6) * 2 + var(--vt-space-1));
-    gap: var(--vt-space-1);
-  }
   .row__more {
-    position: static;
-    flex: none;
     opacity: 1;
   }
 }

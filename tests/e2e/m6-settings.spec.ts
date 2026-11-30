@@ -112,17 +112,33 @@ for (const locale of LOCALES) {
       await shot(page, 'ooo-warning', l, isMobile)
     })
 
-    test('the theme choice is kept: System from Appearance survives a reload; light stays off', async ({ page }) => {
+    test('the theme choice is kept: Light is offered (H43); System survives a reload and follows the device live', async ({ page }) => {
       const ws = await workspace(page)
+      await page.emulateMedia({ colorScheme: 'dark' })
       await page.goto(`/w/${ws.slug}/settings/appearance`)
-      await expect(page.locator('[data-theme-choice="light"]')).toHaveCount(0)
-      const saved = page.waitForResponse((r) => r.url().endsWith('/api/v1/me/preferences') && r.request().method() === 'PATCH')
-      await page.locator('[data-theme-choice="system"]').click()
-      expect((await saved).status()).toBe(200)
-      await page.reload()
-      await expect(page.locator('[data-theme-choice="system"]')).toHaveAttribute('aria-checked', 'true')
-      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-      expect(await page.locator('meta[name="theme-color"]').getAttribute('content')).not.toBe('')
+      await expect(page.locator('[data-theme-choice="light"]')).toHaveCount(1)
+      try {
+        const saved = page.waitForResponse((r) => r.url().endsWith('/api/v1/me/preferences') && r.request().method() === 'PATCH')
+        await page.locator('[data-theme-choice="system"]').click()
+        expect((await saved).status()).toBe(200)
+        await page.reload()
+        await expect(page.locator('[data-theme-choice="system"]')).toHaveAttribute('aria-checked', 'true')
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+        const darkMeta = await page.locator('meta[name="theme-color"]').getAttribute('content')
+        expect(darkMeta).not.toBe('')
+        // The device turns light: the page follows without a reload, the browser chrome too.
+        await page.emulateMedia({ colorScheme: 'light' })
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+        await expect.poll(() => page.locator('meta[name="theme-color"]').getAttribute('content')).not.toBe(darkMeta)
+        // Light, chosen outright, is painted by the server before the first paint.
+        await page.locator('[data-theme-choice="light"]').click()
+        await expect(page.locator('[data-theme-choice="light"]')).toHaveAttribute('aria-checked', 'true')
+        await page.emulateMedia({ colorScheme: 'dark' })
+        await page.reload()
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+      } finally {
+        await call(page, 'PATCH', '/api/v1/me/preferences', { theme: 'dark' })
+      }
     })
   })
 }

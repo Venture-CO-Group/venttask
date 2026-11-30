@@ -83,8 +83,11 @@ for (const locale of LOCALES) {
 
       await panel(page).locator('dl.fields .value').nth(1).click()
       await page.getByTestId('range-start').click()
-      await page.locator(`.vt-datepicker__day[data-iso="${isoDay(1)}"]`).first().click()
-      await expect.poll(async () => (await getTask(page, ws.slug, task.id)).start_on, { intervals: [300, 700, 1000] }).toBe(isoDay(1))
+      // A start before the due date among the days the picker shows (it opens on today's month).
+      const shown = (await page.locator('.vt-datepicker__day').evaluateAll((els) => els.map((e) => e.getAttribute('data-iso') ?? ''))).filter((d) => d !== '' && d < isoDay(5))
+      const start = shown.at(-1)!
+      await page.locator(`.vt-datepicker__day[data-iso="${start}"]`).first().click()
+      await expect.poll(async () => (await getTask(page, ws.slug, task.id)).start_on, { intervals: [300, 700, 1000] }).toBe(start)
       await page.keyboard.press('Escape')
       await page.keyboard.press('Escape')
       await expect(page.locator('.row', { hasText: task.title }).locator('.due')).toContainText('→')

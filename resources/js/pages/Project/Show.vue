@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import { VtAvatar, VtButton, VtChip, VtIcon, VtInput, VtMenu, VtModal, VtPopover, VtSelect, useToast, type VtMenuItem } from '@venture-co-group/ui'
 import { useI18n, PSEUDO_LOCALE } from '@/i18n'
@@ -15,9 +15,8 @@ import ListSkeleton from '@/components/ListSkeleton.vue'
 import AppShell from '@/layouts/AppShell.vue'
 import TaskList from '@/project/TaskList.vue'
 import TaskBoard from '@/project/TaskBoard.vue'
-import TaskCalendar from '@/project/TaskCalendar.vue'
-import BulkBar from '@/project/BulkBar.vue'
 import TaskPanel from '@/project/TaskPanel.vue'
+import BulkBar from '@/project/BulkBar.vue'
 import { projectSettingsApi } from '@/project/settingsApi'
 import { displayValue, fieldsApi, hueVar, listOf, projectExtrasOf, type CustomField, type Label, type ProjectExtras } from '@/fields/api'
 import { filterByExtras, sortByField } from '@/fields/view'
@@ -29,6 +28,9 @@ import { useTaskMenu, type PanelIntent } from '@/project/useTaskMenu'
 import { filterTasks, groupTasks, newTaskTarget, sortTasks, type TaskGroup } from '@/project/view'
 import { canEdit as roleCanEdit, type BoardTask, type Member, type ProjectSummary, type ViewPreferences } from '@/project/types'
 import type { ShellProps, WorkspaceItem } from '@/shell'
+
+// The calendar only on its view: its own chunk (spec 19 first-visit budget).
+const TaskCalendar = defineAsyncComponent(() => import('@/project/TaskCalendar.vue'))
 
 /**
  * A project's List and Board (M1.2; Figma 113:1488, 113:2009, 113:2662, 113:3350). The data comes

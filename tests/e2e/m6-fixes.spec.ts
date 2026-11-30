@@ -80,7 +80,7 @@ for (const locale of LOCALES) {
         await row.focus()
         await page.keyboard.press('Shift+F10')
         await expect(menu).toBeVisible()
-        await menu.getByRole('menuitem', { name: msg(l, 'project.contextMenu.open') }).click()
+        await menu.getByRole('menuitem', { name: msg(l, 'project.contextMenu.open'), exact: true }).click()
       }
       const panel = page.locator('.panel[role="dialog"]')
       await expect(panel).toBeVisible()
