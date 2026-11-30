@@ -114,7 +114,7 @@ csak a tulajdonos jóváhagyásával jöhet.
 
 ## Definition of Done (M6)
 
-- [ ] M6.0–M6.9 kész; a fázis végén egy `venture-reviewer` a teljes ágra, `venture-security` a fenti csomagokra, a megállapítások javítva
+- [ ] M6.0–M6.9 kész; a fázis végén egy `venture-reviewer` a teljes ágra, `venture-security` a fenti csomagokra, a megállapítások javítva (javítva: Záró review, 2026-11-30; újra-review a koordinátornál)
 - [ ] spec + UI/UX terv + fejlesztési terv + Figma-node-térkép frissítve (`/spec-sync`)
 - [ ] Playwright öt nyelven, asztalin és mobilon, sötét és világos témán
 - [ ] `TenantIsolation`, `ModuleBoundaries`, `RoleMatrix`, `I18nCoverage` zöld
@@ -122,6 +122,41 @@ csak a tulajdonos jóváhagyásával jöhet.
 - [ ] `make check` zöld, tag `m6`; utána push + deploy
 
 A brief csomagonkénti tagje (`m6.0`) és PR-ja a tulajdonosi felülírás miatt elmarad: egy ág, egy `m6` tag.
+
+## Záró review (2026-11-30)
+
+**Ítéletek.** `venture-reviewer` (teljes `feat/m6-v1.1` ág): két fontos (R1, R2) és egy kicsi (R3)
+megállapítás, blokkoló nincs. `venture-security` (M6.1, M6.6, M6.7, M6.8, M6.9): két fontos (S1, S2) és
+hat kicsi (S3–S8) megállapítás, blokkoló nincs; ajánlásai a H53 / H58–H62 kérdéseire. Mind javítva:
+
+| # | Megállapítás | Javítás |
+|---|---|---|
+| R1 | A `make test-arch` 512 MB-nál elhal (php-parser) | az architektúra-suite külön, egy folyamatban, `memory_limit=1G`-vel fut a `make test`-ben, a `make test-arch`-ban és a CI-ban is (külön lépés; a párhuzamos futás a többi suite-ot kapja) |
+| R2 | Az ADR-0016 közös AI-rétege nem létezik | ADR-0016 „Eltérés / módosítás (2026-11-30)”: közvetlen, cserélhető Anthropic-driver a `ClaudeAssistant` mögött; `CLAUDE_LIVE` csak a tulajdonos kifejezett elfogadása után (H44 (0). lépés) |
+| R3 / S7 | AI havi keret: ellenőrzés, majd beszúrás (verseny) | atomi foglalás: a workspace advisory lockja alatt számol és `pending` sort szúr be, a hívás után frissít; a lock a kérés tranzakciójáig tart, így egy workspace tervei sorban készülnek (legfeljebb a 90 s-os határidőig) |
+| S1 | Nyilvános űrlap-feltöltésekkel kimeríthető a tárhelykeret | a befejezetlen űrlap-feltöltés nem számít a keretbe (`StorageUsage`), befejezéskor a valóban megérkezett méretre újra ellenőriz; 5 percenként törlődnek a lejárt űrlap-feltöltések (`files:purge --form-uploads`); űrlaponként napi 1 GB bejelentett bájt (RateLimiter, utána „küldd fájl nélkül”) |
+| S2 | Fióktörlés: a státuszjelentések @-említése kimaradt | a `RelabelErasedMentions` a `project_status_updates.body`-t is átcímkézi (szöveg-oszlopa nincs); a szerző saját státuszjelentései a személyes exportban (`status_updates`) |
+| S3 | A honeypot időbélyege elhagyható | hiányzó / hamis időbélyeg → robot, csendes „elfogadva”, semmi nem tárolódik; opcionális türelmi idő a deploy után (`VENTTASK_FORM_STAMP_GRACE_UNTIL`) |
+| S4 | ventCookie-loader a `/f/*` oldalakon | kivéve a `public_routes`-ból és a sablonból (a „Cookie-beállítások” link is), a CSP így nem engedi a ventCookie-t ott |
+| S5 | A profil-írás kliens-kulcsa változatlanul megy a ventSSO-hoz | `venttask:profile:{sub}:{sha256(kulcs)}` |
+| S6 | Nincs teljes határidő az AI-hívásra | 90 s fordulókon és újrapróbákon át (`CLAUDE_DEADLINE_SECONDS`), utána nincs újabb kérés / újrapróba |
+| S8 | `ai_requests` megőrzés | 13 hónap után törlődik (`assistant:prune`, naponta), fióktörléskor a `sub` kiürül (a `sub` oszlop nullable lett) |
+
+**Elfogadott biztonsági ajánlások.** A beküldő neve / e-mailje 12 hónapig (`forms:prune`, korábban 2 év;
+a nyilvános oldal adatkezelési sora kimondja); APP_KEY elég az űrlap-, ICS-, inbound- és push-titkokhoz,
+harmadik fél nagy értékű tokenjeihez KEK kötelező (ADR-0017); `APP_PREVIOUS_KEYS` rotáció a
+deploy/README.md-ben; KEK-rotáció (`kid`) M7 backlog; az opcionális If-Match a /v1 címke- és mezőírásnál
+elfogadva (ADR-0018). A H53 / H58–H62 biztonsági kérdései döntve (2026-11-30).
+
+**E2E-hibák gyökérokai.** E1 (import „map … undo”): a dev Horizon-folyamat 10 órája futott, a M6.8-as
+`SecretSealer`-átköltözés előtti kódot töltötte be (`CryptoCoreTokenSealer::fromConfig` nem létezett
+már) — a horizon és a scheduler újraindítása megoldotta, kódhiba nem volt; kódváltozás után a dev
+stacken `docker compose restart horizon scheduler` kell. E2 (# task-link keresés): a dev Meilisearch-ben
+nem létezett az M6.6-os `docs` index (a `search:reindex` nem futott azóta), így minden keresés 500-at
+adott — a keresés most hiányzó indexnél egyszer létrehozza az indexeket a beállításaikkal, és újrapróbál.
+E3 (Inbox, mobil): a szűrőváltás listaolvasása a sor megnyitása után érkezett meg, és visszaírta az
+olvasatlan állapotot — egy jelölés előtt indult listaolvasás eredménye most eldobódik, és a lista a
+jelölések válasza után újra betöltődik (Vitest-teszt).
 
 ---
 
