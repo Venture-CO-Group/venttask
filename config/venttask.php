@@ -345,7 +345,10 @@ return [
         'min_seconds' => 2,
         // A response without a valid stamp is a bot's (answered as if accepted) — until this moment (ISO
         // 8601; set it to the deploy time + 1 day once, for pages served before the stamp was required).
+        // Not a date → no grace (logged, never an error).
         'stamp_grace_until' => env('VENTTASK_FORM_STAMP_GRACE_UNTIL'),
+        // The stamp is bound to its form and is no longer valid after this (re-review N-2).
+        'stamp_max_age_hours' => 24,
         // The submitter's name and e-mail are cleared from responses older than this (forms:prune;
         // 12 months, final M6 review / H58 — the privacy notice must say so).
         'retention_days' => 365,

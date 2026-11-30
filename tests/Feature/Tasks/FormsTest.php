@@ -64,11 +64,19 @@ function fmToken(array $form): string
     return substr((string) $form['url'], strrpos((string) $form['url'], '/') + 1);
 }
 
+/** The page's sealed time stamp, bound to the form behind $token, from $ago seconds ago. */
+function fmStamp(object $test, string $token, int $ago): string
+{
+    $formId = (string) Api::inScope($test->ws, $test->t['owner'], fn () => DB::table('forms')->where('token_hash', hash('sha256', $token))->value('id'));
+
+    return Crypt::encryptString($formId.'|'.(time() - $ago));
+}
+
 /** @param  array<string, mixed>  $answers */
 function fmSubmit(object $test, string $token, array $answers, array $extra = []): TestResponse
 {
     // As the page sends it: its sealed time stamp from a while ago (null in $extra leaves it out).
-    $body = ['answers' => $answers, 'client_key' => $extra['client_key'] ?? bin2hex(random_bytes(12)), 'started' => Crypt::encryptString((string) (time() - 30)), ...$extra];
+    $body = ['answers' => $answers, 'client_key' => $extra['client_key'] ?? bin2hex(random_bytes(12)), 'started' => fmStamp($test, $token, 30), ...$extra];
 
     return $test->postJson("/f/{$token}", array_filter($body, fn ($v): bool => $v !== null));
 }
@@ -253,10 +261,10 @@ describe('a response — E3', function () {
         auth()->logout();
         $answers = ['name' => 'A', 'email' => 'a@b.co', 'title' => 'Spam'];
         fmSubmit($this, fmToken($form), $answers, ['website' => 'https://spam.example'])->assertCreated()->assertJsonStructure(['data' => ['reference']]);
-        fmSubmit($this, fmToken($form), $answers, ['started' => Crypt::encryptString((string) time())])->assertCreated();
+        fmSubmit($this, fmToken($form), $answers, ['started' => fmStamp($this, fmToken($form), 0)])->assertCreated();
         expect(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('tasks')->where('title', 'Spam')->count()))->toBe(0);
         // not too fast after a few seconds
-        fmSubmit($this, fmToken($form), $answers, ['started' => Crypt::encryptString((string) (time() - 5))])->assertCreated();
+        fmSubmit($this, fmToken($form), $answers, ['started' => fmStamp($this, fmToken($form), 5)])->assertCreated();
         expect(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('tasks')->where('title', 'Spam')->count()))->toBe(1);
     });
 
@@ -273,6 +281,39 @@ describe('a response — E3', function () {
         config(['venttask.forms.stamp_grace_until' => now()->addHour()->toIso8601String()]);
         fmSubmit($this, fmToken($form), $answers, ['started' => null])->assertCreated();
         expect(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('tasks')->where('title', 'No stamp')->count()))->toBe(1);
+    });
+
+    it('takes a stamp only for its own form and for 24 hours; a broken grace setting means no grace (re-review N-2)', function () {
+        $form = fmCreate($this);
+        $other = fmCreate($this, 'Other');
+        auth()->logout();
+        $answers = ['name' => 'A', 'email' => 'a@b.co', 'title' => 'Stamped'];
+        $count = fn (): int => Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('tasks')->where('title', 'Stamped')->count());
+
+        // Another form's stamp, an expired one, the old unbound format: answered as accepted, nothing stored.
+        fmSubmit($this, fmToken($form), $answers, ['started' => fmStamp($this, fmToken($other), 30)])->assertCreated();
+        fmSubmit($this, fmToken($form), $answers, ['started' => fmStamp($this, fmToken($form), 24 * 3600 + 60)])->assertCreated();
+        fmSubmit($this, fmToken($form), $answers, ['started' => Crypt::encryptString((string) (time() - 30))])->assertCreated();
+        expect($count())->toBe(0);
+
+        // An invalid VENTTASK_FORM_STAMP_GRACE_UNTIL is no grace, never an error.
+        config(['venttask.forms.stamp_grace_until' => 'not a date']);
+        fmSubmit($this, fmToken($form), $answers, ['started' => null])->assertCreated();
+        expect($count())->toBe(0);
+
+        // Its own, fresh stamp: stored.
+        fmSubmit($this, fmToken($form), $answers, ['started' => fmStamp($this, fmToken($form), 23 * 3600)])->assertCreated();
+        expect($count())->toBe(1);
+    });
+
+    it('serves the page with a stamp bound to its form', function () {
+        $form = fmCreate($this);
+        auth()->logout();
+
+        $html = $this->get('/f/'.fmToken($form))->assertOk()->getContent();
+        preg_match('/name="started" value="([^"]+)"/', (string) $html, $m);
+
+        expect(explode('|', Crypt::decryptString(html_entity_decode($m[1] ?? '')))[0])->toBe($form['id']);
     });
 
     it('limits responses per address — tries with wrong tokens count too — and per form', function () {

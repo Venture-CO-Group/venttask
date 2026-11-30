@@ -27,6 +27,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * M6.6 E3 (dev notes 2–3, Figma 145:24047): a response to a public form becomes a task in the
@@ -56,10 +57,14 @@ final class SubmitForm
         private readonly Outbox $outbox,
     ) {}
 
-    /** A token the page carries, to see how fast it was filled in (sealed: it cannot be forged). */
-    public static function stamp(): string
+    /**
+     * A token the page carries, to see how fast it was filled in (sealed: it cannot be forged). It is
+     * bound to its form and expires (venttask.forms.stamp_max_age_hours; re-review N-2), so one page's
+     * stamp cannot be reused for another form or forever.
+     */
+    public static function stamp(string $formId): string
     {
-        return Crypt::encryptString((string) time());
+        return Crypt::encryptString($formId.'|'.time());
     }
 
     /**
@@ -129,7 +134,7 @@ final class SubmitForm
         $files = $this->files((bool) $form->allow_files, $input['files'] ?? []);
         // A bot (the honeypot filled, or sent faster than a person can type) is answered as if
         // accepted — after the checks, so a person who pressed Send too early still sees what is missing.
-        if ($this->looksAutomated($input)) {
+        if ($this->looksAutomated($input, $formId)) {
             Log::info('form_honeypot', ['event' => 'form_honeypot', 'workspace_id' => (string) $context->workspaceId, 'form_id' => $formId]);
 
             return ['reference' => self::reference((string) Str::ulid()), 'uploads' => [], 'ticket' => null, 'receipt' => null];
@@ -307,23 +312,42 @@ final class SubmitForm
     }
 
     /** @param  array<string, mixed>  $input */
-    private function looksAutomated(array $input): bool
+    private function looksAutomated(array $input, string $formId): bool
     {
         if (is_string($input[self::HONEYPOT] ?? null) && $input[self::HONEYPOT] !== '') {
             return true;
         }
         try {
-            $started = (int) Crypt::decryptString(is_string($input['started'] ?? null) ? $input['started'] : '');
+            $sealed = Crypt::decryptString(is_string($input['started'] ?? null) ? $input['started'] : '');
         } catch (DecryptException) {
-            // No valid stamp: every page carries one, so a missing or forged stamp is a script's
-            // (final M6 review, S3) — except during a short grace after the deploy that made it
-            // required, for pages served before it (venttask.forms.stamp_grace_until).
-            $grace = config('venttask.forms.stamp_grace_until');
-
-            return ! (is_string($grace) && $grace !== '' && now()->lessThan(Carbon::parse($grace)));
+            $sealed = '';
+        }
+        $parts = explode('|', $sealed, 2);
+        $age = count($parts) === 2 && hash_equals($formId, $parts[0]) && ctype_digit($parts[1]) ? time() - (int) $parts[1] : null;
+        if ($age === null || $age < 0 || $age > max(1, (int) config('venttask.forms.stamp_max_age_hours', 24)) * 3600) {
+            // No valid stamp (missing, forged, another form's, expired, or the old unbound format):
+            // every page carries one, so it is a script's (final M6 review, S3) — except during a
+            // short grace after the deploy that made it required, for pages served before it.
+            return ! self::inStampGrace();
         }
 
-        return time() - $started < (int) config('venttask.forms.min_seconds');
+        return $age < (int) config('venttask.forms.min_seconds');
+    }
+
+    /** venttask.forms.stamp_grace_until; a value that is not a date means no grace (never an error). */
+    private static function inStampGrace(): bool
+    {
+        $grace = config('venttask.forms.stamp_grace_until');
+        if (! is_string($grace) || trim($grace) === '') {
+            return false;
+        }
+        try {
+            return now()->lessThan(Carbon::parse($grace));
+        } catch (Throwable) {
+            Log::warning('form_stamp_grace_invalid', ['event' => 'form_stamp_grace_invalid']);
+
+            return false;
+        }
     }
 
     /** Counts one attempt against the limit; 429 when it is spent (local dev multiplies it, as `throttle`). */

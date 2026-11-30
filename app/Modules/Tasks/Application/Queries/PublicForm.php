@@ -52,7 +52,7 @@ final class PublicForm
      * people, tasks or other projects.
      *
      * @param  array{form_id: string, workspace_id: string, enabled: bool}  $found
-     * @return array{name: string, intro: string, workspace: string, project: string, archived: bool, allow_files: bool, questions: list<array<string, mixed>>}
+     * @return array{id: string, name: string, intro: string, workspace: string, project: string, archived: bool, allow_files: bool, questions: list<array<string, mixed>>}
      */
     public function page(array $found): array
     {
@@ -87,6 +87,8 @@ final class PublicForm
             }
 
             return [
+                // The page's time stamp is bound to it (SubmitForm::stamp); never shown.
+                'id' => (string) $found['form_id'],
                 'name' => (string) $form->name, 'intro' => (string) ($form->intro ?? ''),
                 'workspace' => (string) $form->workspace, 'project' => (string) $form->project,
                 'archived' => $form->archived_at !== null, 'allow_files' => (bool) $form->allow_files,

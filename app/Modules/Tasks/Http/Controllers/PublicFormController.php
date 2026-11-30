@@ -139,7 +139,7 @@ final class PublicFormController
             'old' => $old,
             'reference' => $reference,
             'clientKey' => Str::random(32),
-            'started' => SubmitForm::stamp(),
+            'started' => SubmitForm::stamp((string) ($form['id'] ?? '')),
             'honeypot' => SubmitForm::HONEYPOT,
             'limits' => ['max_files' => (int) config('venttask.forms.max_files'), 'file_max_mb' => (int) config('venttask.forms.file_max_mb'), 'types' => (array) config('venttask.forms.file_types')],
             'locales' => array_map(fn (SupportedLocale $l): array => ['code' => $l->value, 'name' => $l->nativeName()], SupportedLocale::cases()),
