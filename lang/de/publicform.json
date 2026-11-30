@@ -53,7 +53,6 @@
   "submit": "Anfrage senden",
   "sending": "Wird gesendet…",
   "powered": "Bereitgestellt von ventTask",
-  "cookies": "Cookie-Einstellungen",
   "mail": {
     "subject": "Deine Anfrage ist eingegangen: {title}",
     "heading": "Deine Anfrage ist eingegangen: {title}",

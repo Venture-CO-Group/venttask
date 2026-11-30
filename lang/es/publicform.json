@@ -53,7 +53,6 @@
   "submit": "Enviar solicitud",
   "sending": "Enviando…",
   "powered": "Con la tecnología de ventTask",
-  "cookies": "Configuración de cookies",
   "mail": {
     "subject": "Hemos recibido tu solicitud: {title}",
     "heading": "Hemos recibido tu solicitud: {title}",

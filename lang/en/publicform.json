@@ -53,7 +53,6 @@
   "submit": "Send request",
   "sending": "Sending…",
   "powered": "Powered by ventTask",
-  "cookies": "Cookie settings",
   "mail": {
     "subject": "We received your request: {title}",
     "heading": "We received your request: {title}",

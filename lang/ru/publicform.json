@@ -53,7 +53,6 @@
   "submit": "Отправить запрос",
   "sending": "Отправка…",
   "powered": "Работает на ventTask",
-  "cookies": "Настройки cookie",
   "mail": {
     "subject": "Мы получили ваш запрос: {title}",
     "heading": "Мы получили ваш запрос: {title}",

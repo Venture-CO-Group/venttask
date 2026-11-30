@@ -22,10 +22,7 @@
 <html lang="{{ $locale }}" data-theme="{{ $theme }}" @if ($themeAuto) data-theme-auto @endif>
 <head>
     <meta charset="utf-8">
-    {{-- M5.7 / M6.6 E3: ventCookie's loader is the FIRST script (never async / defer, SRI-pinned), as on the landing. --}}
-    @if (\App\Modules\Platform\Application\Support\VentCookie::on(request()))
-        <script src="{{ config('venttask.ventcookie.loader_src') }}" data-vc-token="{{ config('venttask.ventcookie.domain_token') }}" integrity="{{ config('venttask.ventcookie.loader_sri') }}" crossorigin="anonymous"></script>
-    @endif
+    {{-- No ventCookie loader here (final M6 review, S4): the URL is the secret, and the page sets no cookies. --}}
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex,nofollow">
     <meta name="referrer" content="no-referrer">
@@ -177,9 +174,6 @@
 <footer class="pf-foot">
     <span>{{ $t('powered') }}</span>
     <a href="/legal/privacy/{{ $locale }}" rel="noreferrer">{{ $t('privacy.footer') }}</a>
-    @if (\App\Modules\Platform\Application\Support\VentCookie::configured())
-        <a href="#" data-vc-open>{{ $t('cookies') }}</a>
-    @endif
 </footer>
 </body>
 </html>

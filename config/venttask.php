@@ -193,7 +193,8 @@ return [
         'site_verification' => env('VENTCOOKIE_SITE_VERIFICATION', ''),
         'loader_src' => env('VENTCOOKIE_LOADER_SRC', 'https://cookie.ventureco.app/cdn/v1/loader.js'),
         'loader_sri' => env('VENTCOOKIE_LOADER_SRI', ''),
-        'public_routes' => ['signed-out', 'landing', 'landing.locale', 'legal', 'forms.public'],
+        // Not the public form pages (/f/*): their URL is the secret and they use no cookies (final M6 review, S4).
+        'public_routes' => ['signed-out', 'landing', 'landing.locale', 'legal'],
     ],
 
     // spec 17 internal API (M5.7): the ventSSO client ids allowed to call it (ventHub's, H36).

@@ -150,6 +150,18 @@ describe('the public page — E3', function () {
         $this->get("/f/{$token}?lang=de")->assertOk()->assertSee('Anfrage senden');
     });
 
+    it('runs no ventCookie loader and offers no cookie settings: the URL is the secret, no cookies are used (final M6 review, S4)', function () {
+        config(['venttask.ventcookie.domain_token' => 'vc_dom_test', 'venttask.ventcookie.loader_src' => 'https://cookie.ventureco.app/cdn/v1/loader.js', 'venttask.ventcookie.loader_sri' => 'sha384-test']);
+        $form = fmCreate($this);
+        auth()->logout();
+
+        $res = $this->get('/f/'.fmToken($form))->assertOk();
+
+        expect((string) $res->getContent())->not->toContain('cookie.ventureco.app')->not->toContain('data-vc-token')->not->toContain('data-vc-open')
+            ->and((string) $res->headers->get('Content-Security-Policy'))->not->toContain('cookie.ventureco.app');
+        expect(config('venttask.ventcookie.public_routes'))->not->toContain('forms.public');
+    });
+
     it('says a paused form takes no responses, and refuses one', function () {
         $form = fmCreate($this);
         fmSave($this, $form, ['enabled' => false])->assertOk();
