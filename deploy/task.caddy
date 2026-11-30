@@ -5,6 +5,14 @@ task.ventureco.app {
 	request_header -X-Forwarded-Prefix
 	request_header -X-Forwarded-Port
 
+	# The URL itself is the secret on the public form and the calendar feed: no Referer onward.
+	# The box-wide security_headers snippet sets a laxer Referrer-Policy; `defer` makes this one win.
+	@secret_paths path /f/* /ics/u/*
+	header @secret_paths {
+		Referrer-Policy "no-referrer"
+		defer
+	}
+
 	# Reverb's server API (/apps) is for Laravel inside the network, never from outside.
 	handle /apps/* {
 		respond 404
