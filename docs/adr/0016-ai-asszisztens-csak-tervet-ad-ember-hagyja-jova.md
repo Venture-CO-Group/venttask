@@ -50,3 +50,18 @@ CLAUDE.md korábbi „AI-hívást bekötni (v1-ben nincs)” sorát. A kockázat
 - Új tesztek: Fake asszisztens rögzített tervekkel; láthatóság-szivárgás (nem szerkeszthető task kimarad,
   nem látható task neve nem szivárog); visszavonás, keret-túllépés, kikapcsolt workspace, öt nyelv.
 - Az ADR-0011 az M6.9-en kívüli AI-ra továbbra is érvényes (egyéb AI: M7 backlog, külön döntés).
+
+## Eltérés / módosítás (2026-11-30)
+
+- **Közös Venture AI-réteg nincs.** Sem a `venture-sdk`-ban, sem más Venture-repóban nem létezik olyan
+  réteg, amelyen át az élő driver hívhatna; a Döntés „a közös Venture AI-rétegen át hív” sora így nem
+  teljesíthető.
+- **Helyette átmeneti, közvetlen driver.** Az élő driver (`AnthropicClaudeAssistant`) közvetlenül az
+  Anthropic Messages API-t hívja (Laravel HTTP-kliens), kizárólag a `ClaudeAssistant` kontraktus
+  mögött; a kulcs és a modell config-ból (env), a hívás teljes határideje 90 s. Ha a közös réteg
+  megszületik, a driver a kontraktus mögött kicserélhető — a hívó kód, a tesztek és a Null / Fake
+  driver nem változik.
+- **`CLAUDE_LIVE` csak a tulajdonos kifejezett elfogadása után billenthető.** Mielőtt a flag `true`
+  lesz, a tulajdonosnak írásban (a HUMAN-QUEUE H44 első lépéseként, dátummal) el kell fogadnia, hogy a
+  közös réteg helyett ez az átmeneti, közvetlen driver hív élesben. Elfogadás nélkül a flag `false`
+  marad, és az asszisztens a Null driverrel „nincs beállítva” állapotot mutat.
