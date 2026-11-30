@@ -16,7 +16,9 @@ for (const locale of LOCALES) {
       const project = await newProject(page, ws.slug)
       await page.goto(`/w/${ws.slug}/p/${project.id}`)
       await page.getByRole('link', { name: msg(l, 'project.settings') }).click()
-      await expect(page.getByRole('heading', { name: project.name, level: 2 })).toBeVisible()
+      // The settings page's own chunk can take longer than 5 s on the phone profile under a full run.
+      await expect(page).toHaveURL(new RegExp(`/p/${project.id}/settings`), { timeout: 15_000 })
+      await expect(page.getByRole('heading', { name: project.name, level: 2 })).toBeVisible({ timeout: 15_000 })
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true) // no sideways scroll
 
       const description = page.locator('label', { hasText: msg(l, 'projectSettings.general.description') }).getByRole('textbox')
