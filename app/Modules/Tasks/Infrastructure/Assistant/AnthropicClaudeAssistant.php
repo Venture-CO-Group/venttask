@@ -10,10 +10,9 @@ use App\Modules\Tasks\Domain\Assistant\AssistantRequest;
 use App\Modules\Tasks\Domain\Contracts\ClaudeAssistant;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory as Http;
-use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
-use Throwable;
+use Illuminate\Support\Sleep;
 
 /**
  * M6.9 (ADR-0016): the live driver — the Claude Messages API over Laravel's HTTP client (no SDK, no
@@ -29,6 +28,14 @@ final class AnthropicClaudeAssistant implements ClaudeAssistant
     private const API_VERSION = '2026-10-21';
 
     private const MAX_TURNS = 4;
+
+    /** Attempts per request (the first and one retry). */
+    private const MAX_ATTEMPTS = 2;
+
+    /** No retry when this little is left to the deadline. */
+    private const MIN_RETRY_SECONDS = 5;
+
+    private const RETRY_STATUSES = [429, 500, 502, 503, 529];
 
     public function __construct(private readonly Http $http) {}
 
@@ -92,28 +99,42 @@ final class AnthropicClaudeAssistant implements ClaudeAssistant
     }
 
     /**
+     * One request with at most MAX_ATTEMPTS attempts. Before each attempt the time left to the
+     * deadline is recomputed and the attempt's timeout is min(venttask.ai.timeout, left), so no attempt
+     * runs past the deadline; a retry only follows a connection error or an overloaded / failing API
+     * (429, 5xx, 529), and only while more than MIN_RETRY_SECONDS are left (re-review S-2).
+     *
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
      */
     private function send(array $payload, Carbon $deadline): array
     {
-        $left = (int) floor(now()->diffInSeconds($deadline, false));
-        if ($left <= 0) {
-            Log::warning('ai.deadline', ['event' => 'ai.deadline']);
-            throw AssistantRefused::failed();
+        $response = null;
+        for ($attempt = 1; $attempt <= self::MAX_ATTEMPTS; $attempt++) {
+            $left = (int) floor(now()->diffInSeconds($deadline, false));
+            if ($left <= 0) {
+                Log::warning('ai.deadline', ['event' => 'ai.deadline']);
+                throw AssistantRefused::failed();
+            }
+            try {
+                $response = $this->http->baseUrl(rtrim((string) config('venttask.ai.base_url'), '/'))
+                    ->withHeaders([
+                        'x-api-key' => (string) config('venttask.ai.api_key'),
+                        'anthropic-version' => self::API_VERSION,
+                        'anthropic-beta' => 'server-side-fallback-2026-07-01',
+                    ])
+                    ->acceptJson()->asJson()->timeout(max(1, min((int) config('venttask.ai.timeout', 60), $left)))->connectTimeout(max(1, min(5, $left)))
+                    ->post('/v1/messages', $payload);
+            } catch (ConnectionException) {
+                $response = null;
+            }
+            $retryable = $response === null || in_array($response->status(), self::RETRY_STATUSES, true);
+            if (! $retryable || $attempt === self::MAX_ATTEMPTS || now()->diffInSeconds($deadline, false) <= self::MIN_RETRY_SECONDS) {
+                break;
+            }
+            Sleep::for(500)->milliseconds();
         }
-        try {
-            $response = $this->http->baseUrl(rtrim((string) config('venttask.ai.base_url'), '/'))
-                ->withHeaders([
-                    'x-api-key' => (string) config('venttask.ai.api_key'),
-                    'anthropic-version' => self::API_VERSION,
-                    'anthropic-beta' => 'server-side-fallback-2026-07-01',
-                ])
-                ->acceptJson()->asJson()->timeout(max(1, min((int) config('venttask.ai.timeout', 60), $left)))->connectTimeout(min(5, $left))
-                ->retry(2, 500, fn (Throwable $e): bool => now()->lessThan($deadline)
-                    && ($e instanceof ConnectionException || ($e instanceof RequestException && in_array($e->response->status(), [429, 500, 502, 503, 529], true))), throw: false)
-                ->post('/v1/messages', $payload);
-        } catch (ConnectionException) {
+        if ($response === null) {
             Log::warning('ai.unreachable', ['event' => 'ai.unreachable']);
             throw AssistantRefused::failed();
         }

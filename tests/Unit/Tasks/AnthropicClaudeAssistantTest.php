@@ -10,6 +10,7 @@ use App\Modules\Tasks\Domain\Assistant\InvalidToolCall;
 use App\Modules\Tasks\Domain\Contracts\ClaudeAssistant;
 use App\Modules\Tasks\Infrastructure\Assistant\AnthropicClaudeAssistant;
 use App\Modules\Tasks\Infrastructure\Assistant\NullClaudeAssistant;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
@@ -143,5 +144,47 @@ it('does not retry past the deadline', function () {
 
     expect(fn () => (new AnthropicClaudeAssistant($http))->plan(caRequest()))->toThrow(AssistantRefused::class);
     expect($http->recorded())->toHaveCount(1);
+    Carbon::setTestNow();
+});
+
+it('retries a timed-out first attempt only within the time left, with its timeout cut to it (re-review S-2)', function () {
+    config(['venttask.ai.deadline_seconds' => 90, 'venttask.ai.timeout' => 60]);
+    Sleep::fake();
+    Carbon::setTestNow('2026-11-30 10:00:00');
+    $timeouts = [];
+    $http = new Factory;
+    // The first attempt times out after its full 60 s; the retry may only use the 30 s left.
+    $http->fake(['api.anthropic.test/*' => function (Request $request, array $options) use ($http, &$timeouts) {
+        $timeouts[] = $options['timeout'];
+        if (count($timeouts) === 1) {
+            Carbon::setTestNow(now()->addSeconds(60));
+
+            throw new ConnectionException('cURL error 28: Operation timed out');
+        }
+
+        return $http->response(['content' => [['type' => 'text', 'text' => 'Done.']], 'stop_reason' => 'end_turn', 'usage' => []]);
+    }]);
+
+    (new AnthropicClaudeAssistant($http))->plan(caRequest());
+
+    expect($timeouts)->toBe([60, 30]);
+    Carbon::setTestNow();
+});
+
+it('does not retry a timed-out attempt when 5 s or less are left', function () {
+    config(['venttask.ai.deadline_seconds' => 90, 'venttask.ai.timeout' => 60]);
+    Sleep::fake();
+    Carbon::setTestNow('2026-11-30 10:00:00');
+    $calls = 0;
+    $http = new Factory;
+    $http->fake(['api.anthropic.test/*' => function () use (&$calls) {
+        $calls++;
+        Carbon::setTestNow(now()->addSeconds(86));
+
+        throw new ConnectionException('cURL error 28: Operation timed out');
+    }]);
+
+    expect(fn () => (new AnthropicClaudeAssistant($http))->plan(caRequest()))->toThrow(AssistantRefused::class);
+    expect($calls)->toBe(1);
     Carbon::setTestNow();
 });
