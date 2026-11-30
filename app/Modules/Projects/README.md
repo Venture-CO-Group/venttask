@@ -2,7 +2,7 @@
 
 Projektek, szekciók, projekt-tagok, sablonok, kedvencek, nézet-beállítások.
 
-**Táblák:** projects, sections, project_members, project_templates, favorites, view_preferences
+**Táblák:** projects, sections, project_members, project_templates, favorites, view_preferences, project_folders, sidebar_preferences, project_status_updates (M6.3)
 **Fázis:** M1.1, M3.3
 
 ## Határok

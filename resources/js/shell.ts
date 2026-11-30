@@ -40,6 +40,8 @@ export interface SidebarProject {
   /** I am its project admin (rename, icon, settings, archive). */
   manage?: boolean
   open: number
+  /** M6.3 N6: its status (a dot beside the name). */
+  status?: import('@/project/types').ProjectStatus | null
 }
 
 export interface SidebarState {

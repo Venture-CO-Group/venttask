@@ -76,10 +76,12 @@ it('answers 404 on every field, label, invitation, member and import route for a
         'run' => $run = $this->postJson(Api::url($ws, 'imports'), [], Api::key())->assertCreated()->json('data.id'),
         'file' => $this->postJson(Api::url($ws, "imports/{$run}/files"), ['name' => 'a.csv', 'bytes' => 10], Api::key())->assertCreated()->json('data.id'),
         'export' => $this->postJson(Api::url($ws, 'exports'), [], Api::key())->assertStatus(202)->json('data.id'),
+        // M6.3 N6: a status update.
+        'update' => $this->postJson(Api::url($ws, "projects/{$project['id']}/status-updates"), ['status' => 'on_track', 'body' => ['type' => 'doc', 'content' => [['type' => 'paragraph']]]], Api::key())->assertCreated()->json('data.id'),
     ];
 
     $routes = collect(Route::getRoutes()->getRoutes())
-        ->filter(fn ($route) => str_starts_with($route->uri(), 'api/v1/w/{slug}') && preg_match('/\{(field|label|invitation|sub|run|export)\}/', $route->uri()) === 1);
+        ->filter(fn ($route) => str_starts_with($route->uri(), 'api/v1/w/{slug}') && preg_match('/\{(field|label|invitation|sub|run|export|update)\}/', $route->uri()) === 1);
     expect($routes->count())->toBeGreaterThanOrEqual(13);
 
     $other = Api::team('Beta');

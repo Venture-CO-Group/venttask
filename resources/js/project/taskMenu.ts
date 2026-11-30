@@ -33,13 +33,15 @@ export interface TaskMenuPlace {
   projects?: { id: string; name: string }[]
   today: string
   timeZone?: string
+  /** M6.3 N1 (dev note 2): the board's swimlanes — "Move to lane" beside "Move to section". */
+  lanes?: { items: { key: string; label: string }[]; of: (task: MenuTask) => string }
   /** The selected rows: a menu on one of several acts on all (bulk). */
   selection?: string[]
   /** Which actions the place wires up; a missing one hides its item. */
   can: Partial<Record<TaskMenuAction, boolean>>
 }
 
-export type TaskMenuAction = 'open' | 'newTab' | 'copyLink' | 'complete' | 'subtask' | 'duplicate' | 'followUp' | 'convert' | 'section' | 'project' | 'assign' | 'due' | 'priority' | 'remind' | 'delete'
+export type TaskMenuAction = 'open' | 'newTab' | 'copyLink' | 'complete' | 'subtask' | 'duplicate' | 'followUp' | 'convert' | 'section' | 'lane' | 'project' | 'assign' | 'due' | 'priority' | 'remind' | 'delete'
 
 type T = (key: string, params?: Record<string, unknown>) => string
 
@@ -87,6 +89,10 @@ export function taskMenuItems(task: MenuTask, place: TaskMenuPlace, t: T): Conte
   const sections = (place.sections ?? [])
   if (can('section') && edit && sections.length > 0 && !task.parent_id) {
     place_.push({ key: 'section', label: t('taskMenu.moveToSection'), icon: 'columns', heading: t('taskMenu.moveToSection'), children: sections.map((s) => ({ key: `section:${s.id}`, label: s.name, checked: s.id === task.section_id })) })
+  }
+  if (can('lane') && edit && place.lanes && place.lanes.items.length > 0 && !task.parent_id) {
+    const lanes = place.lanes
+    place_.push({ key: 'lane', label: t('taskMenu.moveToLane'), icon: 'layers', heading: t('taskMenu.moveToLane'), children: lanes.items.map((l) => ({ key: `lane:${l.key}`, label: l.label, checked: l.key === lanes.of(task) })) })
   }
   if (can('project') && edit && (place.projects ?? []).length > 0 && !task.parent_id) {
     place_.push({ key: 'project', label: t('taskMenu.addToProject'), icon: 'layout', heading: t('taskMenu.addToProject'), children: (place.projects ?? []).map((p) => ({ key: `project:${p.id}`, label: p.name })) })
@@ -176,6 +182,7 @@ export type TaskMenuChoice =
   | { kind: 'complete'; completed: boolean }
   | { kind: 'convert'; to: 'task' | 'milestone' | 'approval' | 'subtask' }
   | { kind: 'section'; sectionId: string }
+  | { kind: 'lane'; lane: string }
   | { kind: 'project'; projectId: string }
   | { kind: 'update'; changes: Record<string, unknown>; bulk: 'assign' | 'due' | 'priority' }
   | { kind: 'remind'; at: string }
@@ -199,6 +206,8 @@ export function readChoice(key: string, task: MenuTask, today: string): TaskMenu
       return ['task', 'milestone', 'approval', 'subtask'].includes(value) ? { kind: 'convert', to: value as 'task' } : null
     case 'section':
       return value ? { kind: 'section', sectionId: value } : null
+    case 'lane':
+      return value ? { kind: 'lane', lane: value } : null
     case 'project':
       return value ? { kind: 'project', projectId: value } : null
     case 'assign':

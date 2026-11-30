@@ -54,8 +54,11 @@ export function fieldsApi(slug: string) {
     mergeLabel: (id: string, into: string) => requestJson<{ data: { tasks: number } }>('POST', `${base}/labels/${id}/merge`, { into }),
     projectExtras: (projectId: string) => requestJson<{ data: ProjectExtras }>('GET', `${base}/projects/${projectId}/extras`),
     taskExtras: (taskId: string) => requestJson<{ data: TaskExtrasPayload }>('GET', `${base}/tasks/${taskId}/extras`),
-    setLabels: (taskId: string, ids: string[]) => requestJson<{ data: { id: string; name: string; color: string }[] }>('PUT', `${base}/tasks/${taskId}/labels`, { label_ids: ids }),
-    setValue: (taskId: string, fieldId: string, value: FieldValue) => requestJson<{ data: { value: FieldValue } }>('PUT', `${base}/tasks/${taskId}/fields/${fieldId}`, { value }),
+    // M6.3 N1: a swimlane drag sends the task's version (If-Match → 409 with the task as it is now).
+    setLabels: (taskId: string, ids: string[], version?: number) =>
+      requestJson<{ data: { id: string; name: string; color: string }[] }>('PUT', `${base}/tasks/${taskId}/labels`, { label_ids: ids }, version ? { 'If-Match': `"${version}"` } : {}),
+    setValue: (taskId: string, fieldId: string, value: FieldValue, version?: number) =>
+      requestJson<{ data: { value: FieldValue } }>('PUT', `${base}/tasks/${taskId}/fields/${fieldId}`, { value }, version ? { 'If-Match': `"${version}"` } : {}),
     createField: (projectId: string, body: { name: string; type: FieldType; options?: { name: string; color?: string }[]; show_on_cards?: boolean }) =>
       requestJson<{ data: { id: string } }>('POST', `${base}/projects/${projectId}/fields`, body, key()),
     updateField: (id: string, changes: { name?: string; show_on_cards?: boolean; options?: { id?: string | null; name: string; color?: string }[] }) => requestJson('PATCH', `${base}/fields/${id}`, changes),

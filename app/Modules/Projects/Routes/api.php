@@ -6,13 +6,14 @@ use App\Modules\Projects\Http\Controllers\ProjectController;
 use App\Modules\Projects\Http\Controllers\ProjectMembersController;
 use App\Modules\Projects\Http\Controllers\SectionController;
 use App\Modules\Projects\Http\Controllers\SidebarController;
+use App\Modules\Projects\Http\Controllers\StatusUpdateController;
 use App\Modules\Projects\Http\Controllers\TemplateController;
 use App\Modules\Projects\Http\Controllers\ViewPreferencesController;
 use Illuminate\Support\Facades\Route;
 
 // /api/v1/w/{slug}: workspace-scoped (every route is walked by the 404 test, TenantIsolationTest).
 Route::prefix('/api/v1/w/{slug}')
-    ->where(['slug' => '[a-z0-9-]{1,64}', 'project' => '[0-9A-HJKMNP-TV-Z]{26}', 'section' => '[0-9A-HJKMNP-TV-Z]{26}', 'folder' => '[0-9A-HJKMNP-TV-Z]{26}'])
+    ->where(['slug' => '[a-z0-9-]{1,64}', 'project' => '[0-9A-HJKMNP-TV-Z]{26}', 'section' => '[0-9A-HJKMNP-TV-Z]{26}', 'folder' => '[0-9A-HJKMNP-TV-Z]{26}', 'update' => '[0-9A-HJKMNP-TV-Z]{26}'])
     ->middleware(['web', 'auth', 'throttle:600,1,api', 'workspace.scoped'])
     ->group(function (): void {
         Route::get('/templates', TemplateController::class)->name('projects.templates');
@@ -34,6 +35,12 @@ Route::prefix('/api/v1/w/{slug}')
         Route::post('/folders', [SidebarController::class, 'storeFolder'])->middleware('idempotent')->name('folders.store');
         Route::patch('/folders/{folder}', [SidebarController::class, 'updateFolder'])->name('folders.update');
         Route::delete('/folders/{folder}', [SidebarController::class, 'destroyFolder'])->name('folders.destroy');
+
+        // M6.3 N6: status updates (admins and editors post; the author edits within 15 min; delete with Undo).
+        Route::get('/projects/{project}/status-updates', [StatusUpdateController::class, 'index'])->name('projects.status.index');
+        Route::post('/projects/{project}/status-updates', [StatusUpdateController::class, 'store'])->middleware('idempotent')->name('projects.status.store');
+        Route::patch('/status-updates/{update}', [StatusUpdateController::class, 'update'])->name('projects.status.update');
+        Route::delete('/status-updates/{update}', [StatusUpdateController::class, 'destroy'])->name('projects.status.destroy');
 
         Route::get('/projects/{project}/view-preferences', [ViewPreferencesController::class, 'show'])->name('projects.view-preferences.show');
         Route::put('/projects/{project}/view-preferences', [ViewPreferencesController::class, 'update'])->name('projects.view-preferences.update');

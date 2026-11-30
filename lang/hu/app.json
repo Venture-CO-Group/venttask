@@ -642,7 +642,9 @@
       "approval_approved": "{name} jóváhagyta: {task}",
       "approval_changes_requested": "{name} változtatást kért: {task}",
       "approval_rejected": "{name} elutasította: {task}",
-      "reminder": "Emlékeztető: {task}"
+      "reminder": "Emlékeztető: {task}",
+      "status_update": "{name} státuszjelentést írt: {task}",
+      "status_reminder": "Ideje a heti státuszjelentésnek: {task}"
     },
     "toast": {
       "loadFailed": "Nem sikerült betölteni az Inboxot.",
@@ -671,7 +673,8 @@
         "import": "Import vagy export elkészült",
         "files": "Egy általam feltöltött fájl fertőzött",
         "approvals": "Döntés egy általam kért jóváhagyásról",
-        "reminders": "Az emlékeztetőim"
+        "reminders": "Az emlékeztetőim",
+        "status": "A követett projektek státuszjelentései és a heti emlékeztetőm"
       },
       "digestTitle": "Napi összefoglaló e-mail",
       "digestText": "A mai és lejárt taskok minden workspace-edből, a nyelveden.",
@@ -844,7 +847,9 @@
       "import_failed": "Az importálás hibával leállt",
       "file_infected": "Fertőzött fájl elkülönítve: {file} ({task})",
       "export_ready": "Letölthető a munkaterület exportja",
-      "export_failed": "A munkaterület exportját nem sikerült elkészíteni"
+      "export_failed": "A munkaterület exportját nem sikerült elkészíteni",
+      "status_update": "{name} státuszjelentést írt: {task}",
+      "status_reminder": "Ideje a heti státuszjelentésnek: {task}"
     },
     "context": "Workspace: {workspace}",
     "open": "Megnyitás a ventTaskban",
@@ -1097,7 +1102,9 @@
       "joinRole": "A csatlakozók szerepe",
       "autosave": "A változások maguktól mentődnek",
       "saved": "Mentve",
-      "icon": "Ikon"
+      "icon": "Ikon",
+      "statusReminders": "Heti státusz-emlékeztető",
+      "statusRemindersHint": "Hétfőnként a projekt adminjai emlékeztetőt kapnak, ha azon a héten még nem volt státuszjelentés."
     },
     "members": {
       "loadFailed": "Nem sikerült betölteni a projekt tagjait.",
@@ -2012,6 +2019,89 @@
     },
     "section": {
       "label": "Szekció műveletei: {section}"
+    },
+    "moveToLane": "Áthelyezés sávba"
+  },
+  "status": {
+    "value": {
+      "on_track": "Rendben halad",
+      "at_risk": "Veszélyben",
+      "off_track": "Elcsúszott",
+      "on_hold": "Szünetel",
+      "complete": "Kész"
+    },
+    "dotLabel": "Állapot: {status}",
+    "pillLabel": "Projekt állapota: {status}. Státuszjelentés írása",
+    "set": "Állapot megadása",
+    "dialog": {
+      "title": "Státuszjelentés",
+      "history": "Státuszjelentések",
+      "edit": "Státuszjelentés szerkesztése",
+      "statusLabel": "Állapot",
+      "placeholder": "Mi készült el, mi következik, milyen kockázatok vannak…",
+      "textLabel": "A státuszjelentés szövege",
+      "useTemplate": "Sablon: mi készült el, mi következik, kockázatok",
+      "notifies": "{count, plural, =0 {Még senki sem kapja meg · Inbox + e-mail} other {# követő kapja meg · Inbox + e-mail}}",
+      "cancel": "Mégse",
+      "save": "Mentés",
+      "post": "Közzététel",
+      "historyLabel": "Korábbi státuszjelentések",
+      "historyHead": "Előzmények",
+      "empty": "Még nincs státuszjelentés.",
+      "editOne": "A(z) {date} jelentés szerkesztése",
+      "deleteOne": "A(z) {date} jelentés törlése",
+      "edited": "Szerkesztve"
+    },
+    "template": {
+      "done": "Mi készült el",
+      "next": "Mi következik",
+      "risks": "Kockázatok"
+    },
+    "toast": {
+      "loadFailed": "Nem sikerült betölteni a státuszjelentéseket.",
+      "posted": "A státuszjelentés megjelent",
+      "editClosed": "Egy jelentés csak 15 percig szerkeszthető.",
+      "deleted": "A státuszjelentés törölve"
     }
+  },
+  "lanes": {
+    "title": "Sávok",
+    "button": "Sávok: {by}",
+    "byField": "{field}",
+    "by": {
+      "none": "Nincs",
+      "assignee": "Felelős",
+      "priority": "Prioritás",
+      "label": "Címke"
+    },
+    "expand": "A(z) {lane} sáv kinyitása",
+    "collapse": "A(z) {lane} sáv összecsukása",
+    "cell": "{lane} · {section}",
+    "noLabel": "Címke nélkül",
+    "noValue": "Nincs {field}",
+    "formerMember": "Korábbi tag",
+    "open": "{count, plural, other {# nyitott}}",
+    "openAtLimit": "{count, plural, other {# nyitott · elérte a WIP-korlátot}}",
+    "moved": "„{title}” áthelyezve ide: {lane}"
+  },
+  "card": {
+    "title": "Kártya megjelenése",
+    "button": "Kártya",
+    "switch": {
+      "cover": "Borítókép",
+      "assignee": "Felelős",
+      "due": "Határidő / dátumok",
+      "priority": "Prioritás",
+      "labels": "Címkék",
+      "subtasks": "Altask-számláló",
+      "files": "Mellékletek száma"
+    },
+    "field": "Egyedi mező · {field}",
+    "maxFields": "{count, plural, other {Legfeljebb # egyedi mező}}",
+    "fromDefault": "Az admin projekt-alapértelmezése · felülírhatod",
+    "overridden": "Saját beállítás · eltér a projekt alapértelmezésétől",
+    "reset": "Vissza a projekt alapértelmezéséhez",
+    "setDefault": "Legyen ez a projekt alapértelmezése",
+    "defaultSaved": "A projekt alapértelmezése mentve"
   }
 }

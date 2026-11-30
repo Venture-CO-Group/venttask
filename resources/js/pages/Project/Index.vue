@@ -5,6 +5,7 @@ import { VtButton, VtField, VtIcon, VtInput, VtModal, useToast } from '@venture-
 import { useI18n } from '@/i18n'
 import { requestJson } from '@/http'
 import AppShell from '@/layouts/AppShell.vue'
+import StatusDot from '@/status/StatusDot.vue'
 import type { ShellProps, WorkspaceItem } from '@/shell'
 
 /**
@@ -58,6 +59,7 @@ async function create() {
             <span class="row__name">{{ project.name }}</span>
             <span class="row__meta">{{ t('nav.openTasks', { count: project.open }) }}</span>
           </span>
+          <StatusDot v-if="project.status" :status="project.status" />
           <span class="row__count" aria-hidden="true">{{ project.open }}</span>
         </Link>
       </li>

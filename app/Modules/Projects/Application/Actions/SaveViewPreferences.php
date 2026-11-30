@@ -13,9 +13,14 @@ use Illuminate\Support\Str;
 /**
  * Filter, sort, group, collapsed sections and board scroll — per person and per project (M1.2).
  * A personal setting: not audited (it changes nobody's data), anyone who sees the project may save it.
+ * M6.3: the board's swimlanes and card appearance (`lanes`, `card`) live in the `board` column; the
+ * client still sends and reads one document.
  */
 final class SaveViewPreferences
 {
+    /** Keys kept in view_preferences.board (M6.3 N1, N2). */
+    public const BOARD_KEYS = ['lanes', 'card'];
+
     public function __construct(
         private readonly ConnectionInterface $db,
         private readonly ProjectAccess $access,
@@ -31,12 +36,15 @@ final class SaveViewPreferences
             throw new ResourceNotFound;
         }
 
-        $json = json_encode($preferences, JSON_THROW_ON_ERROR);
+        // A null card (back to the project's default) is not kept.
+        $preferences = array_filter($preferences, fn (mixed $v, string $k): bool => ! ($k === 'card' && $v === null), ARRAY_FILTER_USE_BOTH);
+        $board = array_intersect_key($preferences, array_flip(self::BOARD_KEYS));
+        $rest = array_diff_key($preferences, $board);
         $this->db->statement(
-            'insert into view_preferences (id, workspace_id, project_id, sub, preferences, created_at, updated_at)
-             values (?, ?, ?, ?, ?::jsonb, now(), now())
-             on conflict (project_id, sub) do update set preferences = excluded.preferences, updated_at = now()',
-            [(string) Str::ulid(), $context->workspaceId, $projectId, $context->sub, $json],
+            'insert into view_preferences (id, workspace_id, project_id, sub, preferences, board, created_at, updated_at)
+             values (?, ?, ?, ?, ?::jsonb, ?::jsonb, now(), now())
+             on conflict (project_id, sub) do update set preferences = excluded.preferences, board = excluded.board, updated_at = now()',
+            [(string) Str::ulid(), $context->workspaceId, $projectId, $context->sub, json_encode((object) $rest, JSON_THROW_ON_ERROR), $board === [] ? null : json_encode($board, JSON_THROW_ON_ERROR)],
         );
 
         return $preferences;
@@ -48,9 +56,11 @@ final class SaveViewPreferences
         if ($this->access->roleFor($context, $projectId) === null) {
             throw new ResourceNotFound;
         }
-        $json = $this->db->table('view_preferences')->where('project_id', $projectId)->where('sub', $context->sub)->value('preferences');
-        $data = is_string($json) ? json_decode($json, true) : null;
+        $row = $this->db->table('view_preferences')->where('project_id', $projectId)->where('sub', $context->sub)->first(['preferences', 'board']);
+        $data = is_string($row?->preferences) ? json_decode($row->preferences, true) : null;
+        $board = is_string($row?->board) ? json_decode($row->board, true) : null;
 
-        return is_array($data) ? $data : [];
+        // A row saved before M6.3 may still hold `card` in preferences; the board column wins.
+        return [...(is_array($data) ? $data : []), ...(is_array($board) ? $board : [])];
     }
 }

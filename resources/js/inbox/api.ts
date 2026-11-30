@@ -12,6 +12,9 @@ export interface InboxItem {
   actor: { sub: string; name: string } | null
   /** a line not about a task opens this page (an import's report, the export list) */
   link?: string | null
+  /** M6.3 N6: a status line's project (only while I may see it) and status. */
+  project?: { id: string; name: string } | null
+  status?: string | null
   excerpt: string | null
   due_on: string | null
   due_at: string | null
@@ -41,7 +44,7 @@ export interface NotificationSettings {
   reminders?: { day_before: boolean; on_due: boolean }
 }
 
-export const EVENT_GROUPS = ['assigned', 'mentioned', 'commented', 'followed', 'due', 'invited', 'files', 'import', 'approvals', 'reminders'] as const
+export const EVENT_GROUPS = ['assigned', 'mentioned', 'commented', 'followed', 'due', 'invited', 'files', 'import', 'approvals', 'reminders', 'status'] as const
 
 export const inboxApi = {
   page: (workspace: string, filter: InboxFilter, cursor?: string | null) =>

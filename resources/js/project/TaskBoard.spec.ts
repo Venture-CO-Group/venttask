@@ -150,3 +150,52 @@ describe('TaskBoard (Figma 113:2662, 113:3350)', () => {
     })
   })
 })
+
+describe('TaskBoard swimlanes and card appearance (M6.3, Figma 140:20912, 139:19947)', () => {
+  const columns = [{ key: 'S1', section: todo, tasks: [task('a'), task('b')] }, { key: 'S2', section: doing, tasks: [] }]
+  const lanes = [
+    { key: 'u-a', label: 'Anna Kovács', person: true, note: '1 open', warn: false, columns: [{ key: 'S1', section: todo, tasks: [task('a')] }, { key: 'S2', section: doing, tasks: [] }] },
+    { key: 'none', label: 'Unassigned', note: '1 open', warn: true, columns: [{ key: 'S1', section: todo, tasks: [task('b')] }, { key: 'S2', section: doing, tasks: [] }] },
+  ]
+
+  it('shows a header row of the columns, a row per lane, and a collapsed lane as one line with its count', () => {
+    const w = render(columns, { lanes, collapsedLanes: ['none'] })
+    expect(w.findAll('.lanes__col .column__name').map((c) => c.text())).toEqual(['To do', 'In progress'])
+    expect(w.findAll('[data-lane-id="u-a"]').map((c) => c.attributes('data-column-id'))).toEqual(['S1', 'S2'])
+    expect(w.find('[data-lane-id="none"]').exists()).toBe(false)
+    expect(w.get('[data-lane="none"] .lane__head').attributes('aria-expanded')).toBe('false')
+    expect(w.get('[data-lane="none"] .count').text()).toBe('1')
+  })
+
+  it('toggles a lane from its header', async () => {
+    const w = render(columns, { lanes })
+    await w.get('[data-lane="u-a"] .lane__head').trigger('click')
+    expect(w.emitted('toggleLane')?.[0]).toEqual(['u-a'])
+    expect(w.get('[data-lane="none"] .lane__note').classes()).toContain('is-warn')
+  })
+
+  it('drops a card into another lane and column — the lane comes with the drop', async () => {
+    const w = render(columns, { lanes })
+    layout(w.get('[data-lane-id="u-a"][data-column-id="S1"]').element, { left: 140, right: 360, top: 40, bottom: 140 })
+    layout(w.get('[data-lane-id="u-a"][data-column-id="S2"]').element, { left: 372, right: 592, top: 40, bottom: 140 })
+    layout(w.get('[data-lane-id="none"][data-column-id="S1"]').element, { left: 140, right: 360, top: 160, bottom: 260 })
+    layout(w.get('[data-lane-id="none"][data-column-id="S2"]').element, { left: 372, right: 592, top: 160, bottom: 260 })
+    await w.get('[data-card-id="a"]').trigger('pointerdown', { button: 0, clientX: 200, clientY: 80 })
+    window.dispatchEvent(new PointerEvent('pointermove', { clientX: 450, clientY: 200 }))
+    await w.vm.$nextTick()
+    expect(w.get('[data-lane-id="none"][data-column-id="S2"]').classes()).toContain('is-target')
+    window.dispatchEvent(new PointerEvent('pointerup'))
+    expect(w.emitted('drop')?.[0]).toEqual(['a', 'S2', { beforeId: null }, 'none'])
+  })
+
+  it('hides what the card appearance switches off', () => {
+    const shown = { ...task('a'), priority: 'high' as const, subtasks: { total: 2, done: 1 }, files: 3 }
+    const all = render([{ key: 'S1', section: todo, tasks: [shown] }])
+    expect(all.text()).toContain('1/2')
+    const card = { cover: true, assignee: false, due: true, priority: false, labels: true, subtasks: false, files: false, fields: [] }
+    const w = render([{ key: 'S1', section: todo, tasks: [shown] }], { card })
+    expect(w.text()).not.toContain('1/2')
+    expect(w.find('[data-card-id="a"] .card__sub [aria-hidden="true"]').exists()).toBe(false)
+    expect(w.findAll('[data-card-id="a"] button').length).toBeLessThan(all.findAll('[data-card-id="a"] button').length)
+  })
+})

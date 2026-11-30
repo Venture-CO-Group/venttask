@@ -62,3 +62,15 @@ describe('the task context menu (Figma 129:12777)', () => {
     expect(dueFor('none', '2026-11-26')).toBeNull()
   })
 })
+
+describe('Move to lane (M6.3 N1 dev note 2)', () => {
+  it('lists the lanes beside the sections when the board has swimlanes, the current one checked', () => {
+    const lanes = { items: [{ key: 'u1', label: 'Anna' }, { key: 'none', label: 'Unassigned' }], of: () => 'none' }
+    const items = taskMenuItems(task, place({ lanes, can: { ...all, lane: true } }), t)
+    const lane = items.find((i) => i.key === 'lane')!
+    expect(keys(items).indexOf('lane')).toBe(keys(items).indexOf('section') + 1)
+    expect(lane.children!.map((c) => [c.key, c.checked])).toEqual([['lane:u1', false], ['lane:none', true]])
+    expect(readChoice('lane:u1', task, '2026-11-26')).toEqual({ kind: 'lane', lane: 'u1' })
+    expect(keys(taskMenuItems(task, place({ can: { ...all, lane: true } }), t))).not.toContain('lane')
+  })
+})

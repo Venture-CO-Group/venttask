@@ -29,6 +29,9 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
  * @property string|null $deleted_by
+ * @property string|null $status
+ * @property bool $status_reminders
+ * @property array<string, mixed>|null $card_defaults
  */
 final class Project extends Model
 {
@@ -40,6 +43,8 @@ final class Project extends Model
     protected $casts = [
         'archived_at' => 'datetime',
         'version' => 'integer',
+        'status_reminders' => 'boolean',
+        'card_defaults' => 'array',
     ];
 
     /** @return HasMany<Section, $this> */

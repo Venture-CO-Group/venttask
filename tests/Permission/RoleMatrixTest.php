@@ -157,6 +157,12 @@ $projectMatrix = [
     'reminder.manage' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
     // M6.2 T9: reading a task link is seeing the task — every role that sees it gets the chip.
     'task.ref_read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    // M6.3 N6: admins and editors post a status update; everyone who sees the project reads them.
+    'status.post' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'status.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    // M6.3 N2: the card appearance everyone starts from is the project admin's (a person overrides it for themselves).
+    'card.defaults' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    'card.own' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
 ];
 
 foreach ($projectRoles as $projectRole) {
@@ -194,6 +200,10 @@ foreach ($projectRoles as $projectRole) {
                 'task.follow_up' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/follow-up"), ['title' => 'Next'], Api::key()),
                 'reminder.manage' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/reminders"), ['remind_at' => now()->addDay()->toIso8601ZuluString()], Api::key()),
                 'task.ref_read' => $this->getJson(Api::url($ws, "task-refs?ids[]={$other['id']}"))->assertJsonPath('data.0.restricted', false),
+                'status.post' => $this->postJson(Api::url($ws, "projects/{$project['id']}/status-updates"), ['status' => 'at_risk', 'body' => ['type' => 'doc', 'content' => [['type' => 'paragraph']]]], Api::key()),
+                'status.read' => $this->getJson(Api::url($ws, "projects/{$project['id']}/status-updates")),
+                'card.defaults' => $this->patchJson(Api::url($ws, "projects/{$project['id']}"), ['card_defaults' => ['files' => false]], Api::ifMatch(1)),
+                'card.own' => $this->putJson(Api::url($ws, "projects/{$project['id']}/view-preferences"), ['card' => ['files' => false], 'lanes' => ['by' => 'assignee']]),
                 'file.attach' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/files"), ['name' => 'a.txt', 'mime' => 'text/plain', 'bytes' => 3], Api::key()),
             };
 

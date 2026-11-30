@@ -14,6 +14,7 @@ use App\Modules\Platform\Domain\IssuedUndo;
 use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Tasks\Application\Queries\TaskAccess;
+use App\Modules\Tasks\Application\Queries\TaskView;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -55,10 +56,11 @@ final class FieldsController
         return new JsonResponse(['data' => ['id' => $into, 'tasks' => $labels->merge($context, $label, $into)]]);
     }
 
-    public function tagTask(Request $request, WorkspaceContext $context, TagTasks $tags, TaskAccess $access, string $slug, string $task): JsonResponse
+    public function tagTask(Request $request, WorkspaceContext $context, TagTasks $tags, TaskAccess $access, TaskView $view, string $slug, string $task): JsonResponse
     {
         $this->visibleTask($context, $access, $task);
         $input = $request->validate(['label_ids' => ['present', 'array', 'max:'.TagTasks::MAX], 'label_ids.*' => ['string', 'size:26']]);
+        $view->assertVersion($context, $task, $request->header('If-Match')); // M6.3 N1: a swimlane drag
 
         return new JsonResponse(['data' => $tags->set($context, $task, array_values($input['label_ids']))]);
     }
@@ -114,10 +116,11 @@ final class FieldsController
         return new JsonResponse(['data' => ['id' => $fields->copy($context, $field, $to)]], 201);
     }
 
-    public function setValue(Request $request, WorkspaceContext $context, SetFieldValue $set, TaskAccess $access, string $slug, string $task, string $field): JsonResponse
+    public function setValue(Request $request, WorkspaceContext $context, SetFieldValue $set, TaskAccess $access, TaskView $view, string $slug, string $task, string $field): JsonResponse
     {
         $this->visibleTask($context, $access, $task);
         $request->validate(['value' => ['present']]);
+        $view->assertVersion($context, $task, $request->header('If-Match')); // M6.3 N1: a swimlane drag
 
         return new JsonResponse(['data' => ['value' => $set->handle($context, $task, $field, $request->input('value'))]]);
     }

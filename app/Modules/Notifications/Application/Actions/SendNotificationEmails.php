@@ -11,6 +11,7 @@ use App\Modules\Localization\Application\Queries\Messages;
 use App\Modules\Notifications\Application\Queries\NotificationSettings;
 use App\Modules\Notifications\Domain\Contracts\Mailer;
 use App\Modules\Notifications\Domain\MailRejected;
+use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Tasks\Application\Queries\TaskAccess;
 use App\Modules\Tenancy\Application\Queries\AsMember;
 use App\Modules\Tenancy\Application\Queries\MyWorkspaces;
@@ -39,6 +40,7 @@ final class SendNotificationEmails
         private readonly AsMember $member,
         private readonly TaskAccess $tasks,
         private readonly OutOfOffice $away,
+        private readonly ProjectAccess $projects,
     ) {}
 
     /** @param  ConnectionInterface  $db  the owner connection (every workspace), or a scoped one */
@@ -60,7 +62,7 @@ final class SendNotificationEmails
             $email = $this->accounts->email($sub);
             // M6.1: away with "Inbox only" — the Inbox has it; no e-mail now or later.
             $inboxOnly = ($this->away->routing($sub, $now)['inbox_only'] ?? false) === true;
-            if (! $wants || $inboxOnly || $email === null || ! $this->stillSees($sub, (string) $first->workspace_id, $first->task_id === null ? null : (string) $first->task_id)) {
+            if (! $wants || $inboxOnly || $email === null || ! $this->stillSees($sub, (string) $first->workspace_id, $first->task_id === null ? null : (string) $first->task_id, self::projectOf($first))) {
                 $db->table('notification_deliveries')->whereIn('id', $ids)->update(['status' => 'skipped']);
 
                 continue;
@@ -111,6 +113,7 @@ final class SendNotificationEmails
             'cta_label' => $this->messages->format($locale, 'mail.open'),
             'cta_url' => match (true) {
                 $row->task_id !== null => "{$base}/w/{$slug}?task={$row->task_id}",
+                self::projectOf($row) !== null => "{$base}/w/{$slug}/p/".self::projectOf($row).'?status=1',
                 str_starts_with((string) $row->kind, 'export_') => "{$base}/w/{$slug}/settings/import-export",
                 default => "{$base}/w/{$slug}/inbox",
             },
@@ -121,10 +124,22 @@ final class SendNotificationEmails
         ];
     }
 
-    /** Still a member, and (for a task) still allowed to see it — it may have turned private since. */
-    private function stillSees(string $sub, string $workspaceId, ?string $taskId): bool
+    /** Still a member, and (for a task or project) still allowed to see it — it may have turned private since. */
+    private function stillSees(string $sub, string $workspaceId, ?string $taskId, ?string $projectId = null): bool
     {
-        return $this->member->run($sub, $workspaceId, fn (WorkspaceContext $ctx): bool => $taskId === null || $this->tasks->roleForId($ctx, $taskId) !== null) === true;
+        return $this->member->run($sub, $workspaceId, fn (WorkspaceContext $ctx): bool => ($taskId === null || $this->tasks->roleForId($ctx, $taskId) !== null)
+            && ($projectId === null || $this->projects->roleFor($ctx, $projectId) !== null)) === true;
+    }
+
+    /** M6.3 N6: the project a status line is about. */
+    private static function projectOf(object $row): ?string
+    {
+        if (! str_starts_with((string) $row->kind, 'status_')) {
+            return null;
+        }
+        $id = (json_decode((string) $row->data, true) ?: [])['project_id'] ?? null;
+
+        return is_string($id) ? $id : null;
     }
 
     private function zone(string $sub): DateTimeZone

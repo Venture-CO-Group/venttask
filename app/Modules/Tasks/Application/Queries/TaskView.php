@@ -7,6 +7,8 @@ namespace App\Modules\Tasks\Application\Queries;
 use App\Modules\Collaboration\Application\Queries\CommentCounts;
 use App\Modules\Files\Application\Queries\CoverImages;
 use App\Modules\Files\Application\Queries\FileCounts;
+use App\Modules\Platform\Domain\IfMatchRequired;
+use App\Modules\Platform\Domain\VersionConflict;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Projects\Application\Queries\ProjectNames;
 use App\Modules\Projects\Domain\ProjectRole;
@@ -27,6 +29,22 @@ final class TaskView
         private readonly TaskAccess $tasks,
         private readonly CoverImages $covers,
     ) {}
+
+    /**
+     * M6.3 N1: another module's write on a task (a label, a field value — a swimlane drag) may carry
+     * If-Match: a stale version answers 409 with the task as it is now (rule 7). No header: no check.
+     */
+    public function assertVersion(WorkspaceContext $context, string $taskId, ?string $ifMatch): void
+    {
+        if ($ifMatch === null || $ifMatch === '') {
+            return;
+        }
+        $expected = IfMatchRequired::versionFrom($ifMatch);
+        $task = Task::query()->withoutGlobalScope('visible')->whereKey($taskId)->first();
+        if ($task !== null && $task->version !== $expected) {
+            throw new VersionConflict($this->of($task, $this->tasks->roleFor($context, $task), $context), $task->version);
+        }
+    }
 
     /**
      * One task with its subtask counter and the projects it is in — only those this user can see:

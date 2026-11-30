@@ -64,7 +64,7 @@ it('erases an account: name and address go, its own rows go, what it wrote stays
     Api::addToProject($ws, $t['owner'], $project, $gone, 'editor');
     $task = $this->postJson(Api::url($ws, 'tasks'), ['title' => 'Stays', 'project_id' => $project, 'assignee_sub' => $gone], Api::key())->assertCreated()->json('data.id');
     // Someone else's saved filter names the person.
-    $this->putJson(Api::url($ws, "projects/{$project}/view-preferences"), ['filter' => ['assignees' => [$gone, $t['owner']]]])->assertSuccessful();
+    $this->putJson(Api::url($ws, "projects/{$project}/view-preferences"), ['filter' => ['assignees' => [$gone, $t['owner']]], 'lanes' => ['by' => 'assignee', 'collapsed' => [$gone, 'none']]])->assertSuccessful();
 
     $this->actingAs(Api::user($gone));
     // The person's own saved view names themselves (M5 review: this once locked the erasure).
@@ -105,6 +105,9 @@ it('erases an account: name and address go, its own rows go, what it wrote stays
             ->and(trim((string) $owner->table('tasks')->where('id', $task)->value('title')))->toBe('Stays');
         $filters = $owner->table('view_preferences')->where('project_id', $project)->pluck('preferences')->map(fn ($p) => json_decode((string) $p, true)['filter']['assignees'] ?? [])->flatten()->all();
         expect($filters)->not->toContain($gone)->toContain($t['owner']);
+        // M6.3 N1: a collapsed swimlane named them too.
+        $lanes = json_decode((string) $owner->table('view_preferences')->where('project_id', $project)->where('sub', $t['owner'])->value('board'), true);
+        expect($lanes['lanes']['collapsed'])->toBe(['none']);
 
         // A session still open for the erased account ends at the next request.
         $this->actingAs(UserProfile::query()->findOrFail($gone))->get('/me/workspaces')->assertRedirect(route('login'));

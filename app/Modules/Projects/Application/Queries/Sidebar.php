@@ -32,7 +32,7 @@ final class Sidebar
 
     /**
      * @return array{
-     *     projects: list<array{id: string, name: string, color: string|null, icon: string|null, folder_id: string|null, manage: bool}>,
+     *     projects: list<array{id: string, name: string, color: string|null, icon: string|null, folder_id: string|null, status: string|null, manage: bool}>,
      *     favorites: list<string>,
      *     folders: list<array{id: string, name: string}>,
      *     collapsed: list<string>,
@@ -79,17 +79,19 @@ final class Sidebar
         return array_values(array_unique(array_filter(array_column($projects ?? $this->projects($context), 'folder_id'), 'is_string')));
     }
 
-    /** @return list<array{id: string, name: string, color: string|null, icon: string|null, folder_id: string|null, manage: bool}> */
+    /** @return list<array{id: string, name: string, color: string|null, icon: string|null, folder_id: string|null, status: string|null, manage: bool}> */
     private function projects(WorkspaceContext $context): array
     {
         // Visibility: the model's default scope (VisibleProjectsScope).
         $projects = Project::query()->whereNull('archived_at')->orderBy('created_at')->orderBy('id')->limit(self::MAX_PROJECTS)
-            ->get(['id', 'name', 'color', 'icon', 'folder_id'])->all();
+            ->get(['id', 'name', 'color', 'icon', 'folder_id', 'status'])->all();
         $roles = $this->access->rolesFor($context, array_map(fn (Project $p): string => $p->id, $projects));
 
         return array_map(fn (Project $p): array => [
             'id' => $p->id, 'name' => $p->name, 'color' => $p->color, 'icon' => $p->icon,
             'folder_id' => is_string($p->folder_id) ? trim($p->folder_id) : null,
+            // M6.3 N6: the status dot.
+            'status' => $p->status,
             'manage' => ($roles[$p->id] ?? null)?->canManage() ?? false,
         ], $projects);
     }

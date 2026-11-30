@@ -226,6 +226,14 @@ onMounted(() => {
             <VtSelect :model-value="project.member_default_role ?? 'editor'" :options="joinRoles" @update:model-value="(v) => save({ member_default_role: v as 'editor' })" />
           </label>
         </div>
+        <!-- M6.3 N6 (dev note 2): the weekly "post a status update" reminder to this project's admins. -->
+        <div class="field ps__switch">
+          <div>
+            <span>{{ t('projectSettings.general.statusReminders') }}</span>
+            <p class="ps__hint">{{ t('projectSettings.general.statusRemindersHint') }}</p>
+          </div>
+          <VtToggle :model-value="project.status_reminders !== false" :label="t('projectSettings.general.statusReminders')" data-testid="status-reminders" @update:model-value="(v: boolean) => save({ status_reminders: v })" />
+        </div>
       </div>
       <p class="ps__saved" aria-live="polite">{{ saved ? t('projectSettings.general.saved') : t('projectSettings.general.autosave') }}</p>
     </section>
@@ -504,5 +512,17 @@ onMounted(() => {
   .tbl__row {
     grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) auto;
   }
+}
+.ps__switch {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vt-space-3);
+}
+.ps__hint {
+  margin: var(--vt-space-1) 0 0;
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-caption);
 }
 </style>

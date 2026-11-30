@@ -642,7 +642,9 @@
       "approval_approved": "{name} aprobó {task}",
       "approval_changes_requested": "{name} pidió cambios en {task}",
       "approval_rejected": "{name} rechazó {task}",
-      "reminder": "Recordatorio: {task}"
+      "reminder": "Recordatorio: {task}",
+      "status_update": "{name} publicó una actualización de estado en {task}",
+      "status_reminder": "Toca la actualización de estado semanal: {task}"
     },
     "toast": {
       "loadFailed": "No se pudo cargar la bandeja.",
@@ -671,7 +673,8 @@
         "import": "Importación o exportación terminada",
         "files": "Un archivo que subí está infectado",
         "approvals": "Una decisión sobre una aprobación que pedí",
-        "reminders": "Mis recordatorios"
+        "reminders": "Mis recordatorios",
+        "status": "Actualizaciones de estado de los proyectos que sigo y mi recordatorio semanal"
       },
       "digestTitle": "Resumen diario por correo",
       "digestText": "Las tareas de hoy y vencidas de todos tus espacios, en tu idioma.",
@@ -844,7 +847,9 @@
       "import_failed": "Tu importación se detuvo con un error",
       "file_infected": "Archivo infectado aislado: {file} en {task}",
       "export_ready": "La exportación de tu espacio de trabajo está lista para descargar",
-      "export_failed": "No se pudo preparar la exportación de tu espacio de trabajo"
+      "export_failed": "No se pudo preparar la exportación de tu espacio de trabajo",
+      "status_update": "{name} publicó una actualización de estado en {task}",
+      "status_reminder": "Toca la actualización de estado semanal: {task}"
     },
     "context": "En el espacio de trabajo {workspace}",
     "open": "Abrir en ventTask",
@@ -1097,7 +1102,9 @@
       "joinRole": "Rol de quien se une",
       "autosave": "Los cambios se guardan solos",
       "saved": "Guardado",
-      "icon": "Icono"
+      "icon": "Icono",
+      "statusReminders": "Recordatorio semanal de estado",
+      "statusRemindersHint": "Cada lunes se pide a los admins del proyecto una actualización de estado, salvo que ya haya una esa semana."
     },
     "members": {
       "loadFailed": "No se pudieron cargar los miembros del proyecto.",
@@ -2012,6 +2019,89 @@
     },
     "section": {
       "label": "Acciones de la sección {section}"
+    },
+    "moveToLane": "Mover al carril"
+  },
+  "status": {
+    "value": {
+      "on_track": "En curso",
+      "at_risk": "En riesgo",
+      "off_track": "Retrasado",
+      "on_hold": "En pausa",
+      "complete": "Completado"
+    },
+    "dotLabel": "Estado: {status}",
+    "pillLabel": "Estado del proyecto: {status}. Publicar una actualización de estado",
+    "set": "Definir estado",
+    "dialog": {
+      "title": "Publicar una actualización de estado",
+      "history": "Actualizaciones de estado",
+      "edit": "Editar la actualización de estado",
+      "statusLabel": "Estado",
+      "placeholder": "Qué se hizo, qué sigue, qué riesgos hay…",
+      "textLabel": "Texto de la actualización de estado",
+      "useTemplate": "Usar la plantilla: hecho, siguiente, riesgos",
+      "notifies": "{count, plural, =0 {Aún no se avisa a nadie · Inbox + e-mail} one {Avisa a # seguidor · Inbox + e-mail} other {Avisa a # seguidores · Inbox + e-mail}}",
+      "cancel": "Cancelar",
+      "save": "Guardar cambios",
+      "post": "Publicar",
+      "historyLabel": "Actualizaciones de estado anteriores",
+      "historyHead": "Historial",
+      "empty": "Todavía no hay actualizaciones de estado.",
+      "editOne": "Editar la actualización del {date}",
+      "deleteOne": "Eliminar la actualización del {date}",
+      "edited": "Editado"
+    },
+    "template": {
+      "done": "Qué se hizo",
+      "next": "Qué sigue",
+      "risks": "Riesgos"
+    },
+    "toast": {
+      "loadFailed": "No se pudieron cargar las actualizaciones de estado.",
+      "posted": "Actualización de estado publicada",
+      "editClosed": "Una actualización solo se puede editar durante 15 minutos.",
+      "deleted": "Actualización de estado eliminada"
     }
+  },
+  "lanes": {
+    "title": "Carriles",
+    "button": "Carriles: {by}",
+    "byField": "{field}",
+    "by": {
+      "none": "Ninguno",
+      "assignee": "Responsable",
+      "priority": "Prioridad",
+      "label": "Etiqueta"
+    },
+    "expand": "Expandir el carril {lane}",
+    "collapse": "Contraer el carril {lane}",
+    "cell": "{lane} · {section}",
+    "noLabel": "Sin etiqueta",
+    "noValue": "Sin {field}",
+    "formerMember": "Antiguo miembro",
+    "open": "{count, plural, one {# abierta} other {# abiertas}}",
+    "openAtLimit": "{count, plural, one {# abierta · en el límite WIP} other {# abiertas · en el límite WIP}}",
+    "moved": "«{title}» movida a {lane}"
+  },
+  "card": {
+    "title": "Apariencia de la tarjeta",
+    "button": "Tarjeta",
+    "switch": {
+      "cover": "Imagen de portada",
+      "assignee": "Responsable",
+      "due": "Vencimiento / fechas",
+      "priority": "Prioridad",
+      "labels": "Etiquetas",
+      "subtasks": "Contador de subtareas",
+      "files": "Número de adjuntos"
+    },
+    "field": "Campo personalizado · {field}",
+    "maxFields": "{count, plural, one {Como máximo # campo personalizado} other {Como máximo # campos personalizados}}",
+    "fromDefault": "Predeterminado del proyecto (admin) · puedes cambiarlo para ti",
+    "overridden": "Tu propia elección · distinta del predeterminado del proyecto",
+    "reset": "Volver al predeterminado del proyecto",
+    "setDefault": "Usar como predeterminado del proyecto",
+    "defaultSaved": "Predeterminado del proyecto guardado"
   }
 }

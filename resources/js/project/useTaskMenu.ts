@@ -30,6 +30,8 @@ export interface TaskMenuRun<Task extends MenuTask> {
   bulk?: (action: string, ids: string[], value?: Record<string, unknown>) => void
   remove?: (task: Task) => void
   moveToSection?: (task: Task, sectionId: string) => void
+  /** M6.3 N1: into another swimlane (sets that lane's field). */
+  moveToLane?: (task: Task, lane: string) => void
   /** Open the task in the panel with a dialog or field ready (duplicate, follow-up, subtask, parent). */
   intent?: (task: Task, intent: PanelIntent) => void
   /** Read the place again (after a conversion or an Undo). */
@@ -107,6 +109,8 @@ export function useTaskMenu<Task extends MenuTask>(place: () => TaskMenuPlace, r
           run.clearSelection?.()
         } else run.moveToSection?.(task, choice.sectionId)
         return
+      case 'lane':
+        return run.moveToLane?.(task, choice.lane)
       case 'project':
         try {
           await run.api(task).addToProject(task.id, choice.projectId, null)

@@ -7,6 +7,7 @@ import { HttpError } from '@/http'
 import { useUndo } from '@/composables/useUndo'
 import { contextMenuHandlers, type ContextMenuItem } from '@/composables/useContextMenu'
 import type { SidebarProject, SidebarState, WorkspaceItem } from '@/shell'
+import StatusDot from '@/status/StatusDot.vue'
 import { PROJECT_ICONS, SIDEBAR_CHANGED, hueVar, isEmojiIcon, sidebarApi } from './api'
 
 /**
@@ -453,7 +454,7 @@ const hinted = (zone: string, id: string) => (hint.value?.zone === zone && hint.
             <span v-if="isEmojiIcon(p.icon)" class="sb__emoji" aria-hidden="true">{{ p.icon }}</span>
             <span v-else class="sb__dot" :style="{ background: hueVar(p.color) }" aria-hidden="true" />
             <span class="sb__label">{{ p.name }}</span>
-            <span v-if="!isRail" class="sb__open" :title="t('nav.openTasks', { count: p.open })">{{ p.open }}</span>
+            <StatusDot v-if="!isRail && p.status" :status="p.status" class="sb__status" /><span v-if="!isRail" class="sb__open" :title="t('nav.openTasks', { count: p.open })">{{ p.open }}</span>
           </Link>
         </li>
       </ul>
@@ -534,7 +535,7 @@ const hinted = (zone: string, id: string) => (hint.value?.zone === zone && hint.
                 <span v-if="isEmojiIcon(p.icon)" class="sb__emoji" aria-hidden="true">{{ p.icon }}</span>
                 <span v-else class="sb__dot" :style="{ background: hueVar(p.color) }" aria-hidden="true" />
                 <span class="sb__label">{{ p.name }}</span>
-                <span v-if="!isRail" class="sb__open" :title="t('nav.openTasks', { count: p.open })">{{ p.open }}</span>
+                <StatusDot v-if="!isRail && p.status" :status="p.status" class="sb__status" /><span v-if="!isRail" class="sb__open" :title="t('nav.openTasks', { count: p.open })">{{ p.open }}</span>
               </Link>
             </li>
           </ul>
@@ -571,7 +572,7 @@ const hinted = (zone: string, id: string) => (hint.value?.zone === zone && hint.
             <span v-if="isEmojiIcon(p.icon)" class="sb__emoji" aria-hidden="true">{{ p.icon }}</span>
             <span v-else class="sb__dot" :style="{ background: hueVar(p.color) }" aria-hidden="true" />
             <span class="sb__label">{{ p.name }}</span>
-            <span v-if="!isRail" class="sb__open" :title="t('nav.openTasks', { count: p.open })">{{ p.open }}</span>
+            <StatusDot v-if="!isRail && p.status" :status="p.status" class="sb__status" /><span v-if="!isRail" class="sb__open" :title="t('nav.openTasks', { count: p.open })">{{ p.open }}</span>
           </Link>
         </li>
       </ul>

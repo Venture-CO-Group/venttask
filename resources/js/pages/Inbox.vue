@@ -85,7 +85,7 @@ const groups = computed(() => {
   }
   return out
 })
-const sentence = (item: InboxItem) => t(`inbox.kind.${item.kind}`, { name: item.actor?.name || t('realtime.someone'), task: item.task?.title ?? '' })
+const sentence = (item: InboxItem) => t(`inbox.kind.${item.kind}`, { name: item.actor?.name || t('realtime.someone'), task: item.task?.title ?? item.project?.name ?? '' })
 const when = (iso: string) => t('collab.at', { time: new Intl.DateTimeFormat(locale.value, { hour: '2-digit', minute: '2-digit', timeZone: timeZone.value }).format(new Date(iso)) })
 const header = computed(() => t('inbox.header', { scope: scope.value === 'all' ? t('myDay.allWorkspaces') : (data.value?.workspaces.find((w) => w.id === scope.value)?.name ?? ''), count: data.value?.unread ?? 0 }))
 const scopeItems = computed<VtMenuItem[]>(() => [{ key: 'all', label: t('myDay.allWorkspaces') }, ...(data.value?.workspaces ?? []).map((w) => ({ key: w.id, label: w.name }))])
@@ -187,8 +187,8 @@ const today = computed(() => todayIn(timeZone.value))
             </span>
           </button>
           <span v-if="!item.archived" class="line__actions">
-            <button type="button" class="icon" :aria-label="t('inbox.done', { task: item.task?.title ?? '' })" :title="t('inbox.doneShort')" @click="mark(item, 'done')"><VtIcon name="check" :size="16" /></button>
-            <button type="button" class="icon" :aria-label="t('inbox.later', { task: item.task?.title ?? '' })" :title="t('inbox.laterShort')" @click="mark(item, 'later')"><VtIcon name="clock" :size="16" /></button>
+            <button type="button" class="icon" :aria-label="t('inbox.done', { task: item.task?.title ?? item.project?.name ?? '' })" :title="t('inbox.doneShort')" @click="mark(item, 'done')"><VtIcon name="check" :size="16" /></button>
+            <button type="button" class="icon" :aria-label="t('inbox.later', { task: item.task?.title ?? item.project?.name ?? '' })" :title="t('inbox.laterShort')" @click="mark(item, 'later')"><VtIcon name="clock" :size="16" /></button>
           </span>
           <button v-else type="button" class="icon" :aria-label="t('inbox.restore')" :title="t('inbox.restore')" @click="mark(item, 'undone')"><VtIcon name="refresh" :size="16" /></button>
         </li>

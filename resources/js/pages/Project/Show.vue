@@ -9,6 +9,7 @@ import { useUndo } from '@/composables/useUndo'
 import { onOwnHistory } from '@/historyGate'
 import { onOpenTask } from '@/richtext/taskRefs'
 import { isTyping } from '@/composables/useHotkeys'
+import { useMediaQuery } from '@/composables/useMediaQuery'
 import { onChanges, usePresence } from '@/realtime/channels'
 import { inboxApi } from '@/inbox/api'
 import ListSkeleton from '@/components/ListSkeleton.vue'
@@ -17,6 +18,10 @@ import TaskList from '@/project/TaskList.vue'
 import TaskBoard from '@/project/TaskBoard.vue'
 import TaskPanel from '@/project/TaskPanel.vue'
 import BulkBar from '@/project/BulkBar.vue'
+import CardAppearance from '@/project/CardAppearance.vue'
+import StatusPill from '@/status/StatusPill.vue'
+import { buildLanes, laneFields, laneKeyOf, laneWrite, NO_LANE, resolveCard, cardOf, type Lane, type ResolvedCard } from '@/project/lanes'
+import type { BoardLane } from '@/project/TaskBoard.vue'
 import { projectSettingsApi } from '@/project/settingsApi'
 import { displayValue, fieldsApi, hueVar, listOf, projectExtrasOf, type CustomField, type Label, type ProjectExtras } from '@/fields/api'
 import { filterByExtras, sortByField } from '@/fields/view'
@@ -26,11 +31,13 @@ import { todayIn } from '@/project/dates'
 import { useProjectBoard } from '@/project/useProjectBoard'
 import { useTaskMenu, type PanelIntent } from '@/project/useTaskMenu'
 import { filterTasks, groupTasks, newTaskTarget, sortTasks, type TaskGroup } from '@/project/view'
-import { canEdit as roleCanEdit, type BoardTask, type Member, type ProjectSummary, type ViewPreferences } from '@/project/types'
+import { canEdit as roleCanEdit, type BoardTask, type LaneBy, type Member, type ProjectStatus, type ProjectSummary, type ViewPreferences } from '@/project/types'
 import type { ShellProps, WorkspaceItem } from '@/shell'
 
 // The calendar only on its view: its own chunk (spec 19 first-visit budget).
 const TaskCalendar = defineAsyncComponent(() => import('@/project/TaskCalendar.vue'))
+// M6.3 N6: the status dialog carries the rich-text editor — loaded when it first opens.
+const StatusDialog = defineAsyncComponent(() => import('@/status/StatusDialog.vue'))
 
 /**
  * A project's List and Board (M1.2; Figma 113:1488, 113:2009, 113:2662, 113:3350). The data comes
@@ -51,6 +58,8 @@ const weekStart = computed(() => page.props.preferences?.weekStart ?? defaultWee
 
 const api = projectApi(props.workspace.slug)
 const board = useProjectBoard(props.project.id, api)
+// M6.3: what this page changes on the project itself (status, card default, version) without a reload.
+const projectState = ref({ status: props.project.status ?? null, card_defaults: props.project.card_defaults ?? null, version: props.project.version })
 const members = ref<Member[]>([])
 
 // Mute this project (spec 10): nothing from it reaches my Inbox. Shown at once, back on a refusal.
@@ -199,6 +208,62 @@ const chips = computed(() => {
   }
   return out
 })
+// ---- M6.3 N6: the status pill and "Post a status update" (Figma 140:21393); ?status=1 opens it ----
+const isPhone = useMediaQuery('(max-width: 767.98px)')
+const statusOpen = ref(typeof window !== 'undefined' && new URL(window.location.href).searchParams.get('status') === '1')
+const mentionPeople = computed(() => members.value.map((m) => ({ id: m.sub, label: m.name })))
+function onStatus(status: ProjectStatus | null, confirmed = false) {
+  projectState.value.status = status
+  // The sidebar's dot reads the server: once it has the change.
+  if (confirmed) sidebarChanged()
+}
+
+// ---- M6.3 N2: card appearance (Figma 139:19947) — mine over the project's default -----------------
+const projectCard = computed<ResolvedCard>(() => resolveCard(null, projectState.value.card_defaults, extras.value?.fields ?? []))
+const card = computed<ResolvedCard>(() => resolveCard(prefs.value.card, projectState.value.card_defaults, extras.value?.fields ?? []))
+const boardChips = computed(() => {
+  const out: Record<string, { text: string; color: string | null }[]> = {}
+  const data = extras.value
+  if (!data) return out
+  const byId = new Map(labelList.value.map((l) => [l.id, l]))
+  const shown = card.value.fields.map((id) => data.fields.find((f) => f.id === id)).filter((f): f is CustomField => f !== undefined)
+  for (const task of board.tasks.value) {
+    const list: { text: string; color: string | null }[] = []
+    if (card.value.labels) {
+      for (const id of data.labels[task.id] ?? []) {
+        const label = byId.get(id)
+        if (label) list.push({ text: label.name, color: hueVar(label.color) })
+      }
+    }
+    for (const field of shown) {
+      const text = displayValue(field, data.values[task.id]?.[field.id], locale.value, peopleNames.value)
+      if (text !== '') list.push({ text: field.type === 'checkbox' ? field.name : text, color: null })
+    }
+    if (list.length > 0) out[task.id] = list
+  }
+  return out
+})
+function setCard(next: ResolvedCard) {
+  prefs.value = { ...prefs.value, card: cardOf(next) }
+}
+function resetCard() {
+  const { card: _mine, ...rest } = prefs.value
+  prefs.value = { ...rest, card: null }
+}
+async function setCardDefault(next: ResolvedCard) {
+  const before = projectState.value.card_defaults
+  projectState.value.card_defaults = cardOf(next)
+  try {
+    const { data } = await projectSettingsApi(props.workspace.slug, props.project.id).update(projectState.value.version, { card_defaults: cardOf(next) })
+    projectState.value.version = data.version
+    resetCard()
+    toast({ variant: 'success', title: t('card.defaultSaved') })
+  } catch {
+    projectState.value.card_defaults = before
+    toast({ variant: 'error', title: t('toast.saveFailed') })
+  }
+}
+
 const usedLabels = computed(() => {
   const used = new Set(Object.values(extras.value?.labels ?? {}).flat())
   return labelList.value.filter((l) => used.has(l.id) || (filter.value.labels ?? []).includes(l.id))
@@ -241,6 +306,95 @@ const groupLabel = (group: TaskGroup): string => {
   if (by === 'assignee') return members.value.find((m) => m.sub === group.key)?.name ?? group.key
   if (by === 'priority') return t(`project.priority.${group.key}`)
   return t(`project.dueBucket.${group.key}`)
+}
+
+// ---- M6.3 N1: swimlanes (Figma 140:20912) ----------------------------------------------------------
+const laneBy = computed<LaneBy>(() => prefs.value.lanes?.by ?? 'none')
+const laneField = computed(() => (laneBy.value === 'field' ? laneFields(extras.value?.fields).find((f) => f.id === prefs.value.lanes?.field) : undefined))
+const sortedLabels = computed(() => [...labelList.value].sort((a, b) => a.name.localeCompare(b.name, locale.value)))
+function laneLabel(key: string): string {
+  const by = laneBy.value
+  if (key === NO_LANE) return by === 'assignee' ? t('project.assignee.none') : by === 'priority' ? t('project.priority.none') : by === 'label' ? t('lanes.noLabel') : t('lanes.noValue', { field: laneField.value?.name ?? '' })
+  if (by === 'assignee') return members.value.find((m) => m.sub === key)?.name ?? t('lanes.formerMember')
+  if (by === 'priority') return t(`project.priority.${key}`)
+  if (by === 'label') return labelList.value.find((l) => l.id === key)?.name ?? key
+  return laneField.value?.options.find((o) => o.id === key)?.name ?? key
+}
+const lanes = computed<Lane[]>(() => {
+  if (props.view !== 'board' || laneBy.value === 'none' || (laneBy.value === 'field' && !laneField.value)) return []
+  return buildLanes(visibleTasks.value, board.sections.value, laneBy.value, { extras: extras.value, labels: sortedLabels.value, field: laneField.value, members: members.value, locale: locale.value })
+})
+const boardLanes = computed<BoardLane[] | null>(() =>
+  lanes.value.length === 0 ? null : lanes.value.map((lane) => ({
+    key: lane.key,
+    label: laneLabel(lane.key),
+    person: laneBy.value === 'assignee' && lane.key !== NO_LANE,
+    note: lane.atLimit ? t('lanes.openAtLimit', { count: lane.open }) : t('lanes.open', { count: lane.open }),
+    warn: lane.atLimit,
+    columns: lane.columns,
+  })),
+)
+const laneItems = computed<VtMenuItem[]>(() => [
+  ...(['none', 'assignee', 'priority', 'label'] as const).map((by) => ({ key: by, label: t(`lanes.by.${by}`) })),
+  ...laneFields(extras.value?.fields).map((f) => ({ key: `field:${f.id}`, label: t('lanes.byField', { field: f.name }) })),
+])
+const laneButton = computed(() => (laneBy.value === 'field' ? t('lanes.button', { by: laneField.value?.name ?? '' }) : t('lanes.button', { by: t(`lanes.by.${laneBy.value}`) })))
+function chooseLanes(key: string) {
+  const [by, field] = key.startsWith('field:') ? ['field' as const, key.slice(6)] : [key as LaneBy, undefined]
+  prefs.value = { ...prefs.value, lanes: { by, ...(field ? { field } : {}), collapsed: [] } }
+}
+function toggleLane(key: string) {
+  const current = prefs.value.lanes
+  if (!current) return
+  const collapsed = current.collapsed ?? []
+  // The saved view keeps at most 20 collapsed lanes (the server's limit): the newest win.
+  prefs.value = { ...prefs.value, lanes: { ...current, collapsed: collapsed.includes(key) ? collapsed.filter((k) => k !== key) : [...collapsed, key].slice(-20) } }
+}
+
+/** Writes a lane change (dev note 2: If-Match, optimistic, an Undo toast); false when refused. */
+async function moveToLane(task: BoardTask, to: string, offerUndo = true): Promise<boolean> {
+  const by = laneBy.value
+  const from = laneKeyOf(task, by, extras.value, sortedLabels.value.map((l) => l.id), laneField.value?.id)
+  const write = laneWrite(by, task, from, to, extras.value, laneField.value?.id)
+  if (!write) return true
+  const fields = fieldsApi(props.workspace.slug)
+  const data = extras.value
+  let ok = true
+  if (write.kind === 'task') {
+    const version = task.version
+    await board.update(task.id, write.changes)
+    ok = board.task(task.id)?.version !== version
+  } else if (data) {
+    const before = { labels: [...(data.labels[task.id] ?? [])], values: { ...(data.values[task.id] ?? {}) } }
+    if (write.kind === 'labels') data.labels = { ...data.labels, [task.id]: write.ids }
+    else data.values = { ...data.values, [task.id]: { ...(data.values[task.id] ?? {}), [write.fieldId]: write.value } }
+    try {
+      if (write.kind === 'labels') await fields.setLabels(task.id, write.ids, task.version)
+      else await fields.setValue(task.id, write.fieldId, write.value, task.version)
+    } catch (error) {
+      ok = false
+      data.labels = { ...data.labels, [task.id]: before.labels }
+      data.values = { ...data.values, [task.id]: before.values }
+      const conflict = error instanceof HttpError && error.status === 409
+      toast({ variant: conflict ? 'info' : 'error', title: conflict ? t('project.toast.conflict') : t('toast.saveFailed') })
+      if (conflict) void board.load(true).then(loadExtras)
+    }
+  }
+  if (ok) {
+    await announce(t('lanes.moved', { title: task.title, lane: laneLabel(to) }))
+    if (offerUndo) toast({ variant: 'undo', duration: 8000, title: t('lanes.moved', { title: task.title, lane: laneLabel(to) }), action: { label: t('actions.undo'), onAction: () => void undoLane(task.id, from) } })
+  }
+  return ok
+}
+async function undoLane(id: string, lane: string) {
+  const task = board.task(id)
+  if (task) await moveToLane(task, lane, false)
+}
+async function onDrop(id: string, sectionId: string, at: { afterId?: string | null; beforeId?: string | null }, lane?: string) {
+  const task = board.task(id)
+  if (!task) return
+  await moveTo(id, sectionId, at)
+  if (lane !== undefined) await moveToLane(board.task(id) ?? task, lane)
 }
 
 const sortItems = computed<VtMenuItem[]>(() => [
@@ -351,7 +505,9 @@ const taskMenu = useTaskMenu<BoardTask>(
     today: today.value,
     timeZone: timeZone.value,
     selection: selected.value,
-    can: { open: true, newTab: true, copyLink: true, complete: true, subtask: true, duplicate: true, followUp: true, convert: true, section: true, project: true, assign: true, due: true, priority: true, remind: true, delete: true },
+    // M6.3 N1: with swimlanes on the board, "Move to lane" too (the keyboard's way across lanes).
+    lanes: boardLanes.value ? { items: boardLanes.value.map((l) => ({ key: l.key, label: l.label })), of: (task) => laneKeyOf(board.task(task.id) ?? (task as BoardTask), laneBy.value, extras.value, sortedLabels.value.map((l) => l.id), laneField.value?.id) } : undefined,
+    can: { open: true, newTab: true, copyLink: true, complete: true, subtask: true, duplicate: true, followUp: true, convert: true, section: true, lane: true, project: true, assign: true, due: true, priority: true, remind: true, delete: true },
   }),
   {
     api: () => api,
@@ -362,6 +518,7 @@ const taskMenu = useTaskMenu<BoardTask>(
     bulk: (action, ids, value) => void board.bulk(action, ids, action === 'move' ? { project_id: props.project.id, ...value } : value),
     remove: (task) => void board.remove(task.id),
     moveToSection: (task, sectionId) => void moveTo(task.id, sectionId, {}),
+    moveToLane: (task, lane) => void moveToLane(board.task(task.id) ?? task, lane),
     intent: (task, intent) => {
       panelIntent.value = { id: task.id, intent }
       showTask(task.id)
@@ -536,6 +693,7 @@ async function newTask() {
           >
             <VtIcon name="star" :size="18" />
           </button>
+          <StatusPill v-if="!isPhone && (projectState.status || editable)" :status="projectState.status" @open="statusOpen = true" />
         </div>
         <p class="head__meta"><template v-if="project.description">{{ project.description }} · </template>{{ t('project.progress', { done: doneCount, total: board.tasks.value.length }) }}</p>
       </div>
@@ -546,6 +704,9 @@ async function newTask() {
       <Link v-if="projectAdmin" :href="`/w/${workspace.slug}/p/${project.id}/settings`" class="head__mute" :aria-label="t('project.settings')" :title="t('project.settings')"><VtIcon name="sliders" :size="16" /></Link>
       <VtButton v-if="editable" icon="plus" data-testid="project-new-task" @click="newTask">{{ t('project.newTask') }}</VtButton>
     </header>
+
+    <!-- Phone: the title row has no room — the status pill gets its own line under it. -->
+    <div v-if="isPhone && (projectState.status || editable)" class="head__statusline"><StatusPill :status="projectState.status" @open="statusOpen = true" /></div>
 
     <div class="bar">
       <nav class="tabs" :aria-label="t('project.views.label')">
@@ -598,6 +759,19 @@ async function newTask() {
         <VtMenu :items="sortItems" :label="t('project.sort.title')" align="end" @select="(item) => { const at = item.key.lastIndexOf(':'); prefs = { ...prefs, sort: { field: item.key.slice(0, at) as 'due', dir: item.key.slice(at + 1) as 'asc' } } }">
           <template #trigger="slot"><button type="button" class="tool" v-bind="slot"><VtIcon name="sliders" :size="16" />{{ t('project.sort.title') }}</button></template>
         </VtMenu>
+        <VtMenu v-if="view === 'board'" :items="laneItems" :label="t('lanes.title')" align="end" @select="(item) => chooseLanes(item.key)">
+          <template #trigger="slot"><button type="button" class="tool" :class="{ 'is-on': laneBy !== 'none' }" v-bind="slot" data-testid="swimlanes"><VtIcon name="layers" :size="16" />{{ laneButton }}</button></template>
+        </VtMenu>
+        <CardAppearance
+          v-if="view === 'board'"
+          :card="card"
+          :project-default="projectCard"
+          :fields="extras?.fields ?? []"
+          :can-set-default="manageable"
+          @change="setCard"
+          @reset="resetCard"
+          @set-default="setCardDefault"
+        />
         <VtMenu v-if="view === 'list'" :items="groupItems" :label="t('project.group.title')" align="end" @select="(item) => (prefs = { ...prefs, group: item.key as 'section' })">
           <template #trigger="slot"><button type="button" class="tool" v-bind="slot"><VtIcon name="layers" :size="16" />{{ t('project.group.title') }}</button></template>
         </VtMenu>
@@ -657,16 +831,19 @@ async function newTask() {
       :locale="locale"
       :week-start="weekStart"
       :over-limit="board.overLimit"
-      :chips="chips"
+      :chips="boardChips"
       :time-zone="timeZone"
       :fresh="freshTask"
       :me="me"
-      :show-covers="prefs.card?.cover !== false"
+      :card="card"
+      :lanes="boardLanes"
+      :collapsed-lanes="prefs.lanes?.collapsed ?? []"
       :menu="taskMenu"
       :href-of="taskHref"
       :selected="selected"
       @select="select"
-      @drop="moveTo"
+      @drop="onDrop"
+      @toggle-lane="toggleLane"
       @scroll-x="onBoardScroll"
       @update="(id, changes) => board.update(id, changes)"
       @create="(sectionId, title) => board.create(sectionId, title)"
@@ -707,6 +884,8 @@ async function newTask() {
     />
 
     <p class="sr" aria-live="polite">{{ announcement }}</p>
+
+    <StatusDialog v-if="statusOpen" v-model:open="statusOpen" :slug="workspace.slug" :project-id="project.id" :status="projectState.status" :people="mentionPeople" @status="onStatus" />
 
     <BulkBar
       v-if="selected.length > 0"
@@ -831,7 +1010,12 @@ async function newTask() {
   font: var(--vt-type-heading-h3);
   line-height: 1;
 }
+.head__statusline {
+  display: flex;
+  margin-top: calc(var(--vt-space-2) * -1);
+}
 .head__name {
+  min-width: 0;
   margin: 0;
   overflow: hidden;
   font: var(--vt-type-heading-h1);
@@ -894,6 +1078,11 @@ async function newTask() {
   color: var(--vt-text-secondary);
   font: var(--vt-type-body-s-medium);
   cursor: pointer;
+}
+.tool.is-on {
+  color: var(--vt-text-primary);
+  background: var(--vt-surface-2);
+  box-shadow: inset 0 0 0 1px var(--vt-border-strong);
 }
 .tool:hover {
   background: var(--vt-surface-hover);

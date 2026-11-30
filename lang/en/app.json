@@ -642,7 +642,9 @@
       "approval_approved": "{name} approved {task}",
       "approval_changes_requested": "{name} requested changes on {task}",
       "approval_rejected": "{name} rejected {task}",
-      "reminder": "Reminder: {task}"
+      "reminder": "Reminder: {task}",
+      "status_update": "{name} posted a status update on {task}",
+      "status_reminder": "Time for a weekly status update: {task}"
     },
     "toast": {
       "loadFailed": "Could not load your Inbox.",
@@ -671,7 +673,8 @@
         "import": "Import or export finished",
         "files": "A file I uploaded was found infected",
         "approvals": "A decision on an approval I asked for",
-        "reminders": "My reminders"
+        "reminders": "My reminders",
+        "status": "Status updates of projects I follow, and my weekly reminder"
       },
       "digestTitle": "Daily digest email",
       "digestText": "Today’s and overdue tasks from all workspaces, in your language.",
@@ -844,7 +847,9 @@
       "import_failed": "Your import stopped with an error",
       "file_infected": "Infected file removed: {file} on {task}",
       "export_ready": "Your workspace export is ready to download",
-      "export_failed": "Your workspace export could not be prepared"
+      "export_failed": "Your workspace export could not be prepared",
+      "status_update": "{name} posted a status update on {task}",
+      "status_reminder": "Time for a weekly status update: {task}"
     },
     "context": "In the {workspace} workspace",
     "open": "Open in ventTask",
@@ -1097,7 +1102,9 @@
       "joinRole": "Role for people who join",
       "autosave": "Changes save automatically",
       "saved": "Saved",
-      "icon": "Icon"
+      "icon": "Icon",
+      "statusReminders": "Weekly status reminder",
+      "statusRemindersHint": "Every Monday the project admins are asked for a status update, unless one was posted that week."
     },
     "members": {
       "loadFailed": "Could not load the project’s members.",
@@ -2012,6 +2019,89 @@
     },
     "section": {
       "label": "Actions for section {section}"
+    },
+    "moveToLane": "Move to lane"
+  },
+  "status": {
+    "value": {
+      "on_track": "On track",
+      "at_risk": "At risk",
+      "off_track": "Off track",
+      "on_hold": "On hold",
+      "complete": "Complete"
+    },
+    "dotLabel": "Status: {status}",
+    "pillLabel": "Project status: {status}. Post a status update",
+    "set": "Set status",
+    "dialog": {
+      "title": "Post a status update",
+      "history": "Status updates",
+      "edit": "Edit the status update",
+      "statusLabel": "Status",
+      "placeholder": "What got done, what is next, any risks…",
+      "textLabel": "Status update text",
+      "useTemplate": "Use the template: done, next, risks",
+      "notifies": "{count, plural, =0 {Notifies nobody yet · Inbox + e-mail} one {Notifies # follower · Inbox + e-mail} other {Notifies # followers · Inbox + e-mail}}",
+      "cancel": "Cancel",
+      "save": "Save changes",
+      "post": "Post update",
+      "historyLabel": "Earlier status updates",
+      "historyHead": "History",
+      "empty": "No status updates yet.",
+      "editOne": "Edit the update of {date}",
+      "deleteOne": "Delete the update of {date}",
+      "edited": "Edited"
+    },
+    "template": {
+      "done": "What got done",
+      "next": "What’s next",
+      "risks": "Risks"
+    },
+    "toast": {
+      "loadFailed": "Could not load the status updates.",
+      "posted": "Status update posted",
+      "editClosed": "An update can only be edited for 15 minutes.",
+      "deleted": "Status update deleted"
     }
+  },
+  "lanes": {
+    "title": "Swimlanes",
+    "button": "Swimlanes: {by}",
+    "byField": "{field}",
+    "by": {
+      "none": "None",
+      "assignee": "Assignee",
+      "priority": "Priority",
+      "label": "Label"
+    },
+    "expand": "Expand the {lane} lane",
+    "collapse": "Collapse the {lane} lane",
+    "cell": "{lane} · {section}",
+    "noLabel": "No label",
+    "noValue": "No {field}",
+    "formerMember": "Former member",
+    "open": "{count, plural, one {# open} other {# open}}",
+    "openAtLimit": "{count, plural, one {# open · at WIP limit} other {# open · at WIP limit}}",
+    "moved": "“{title}” moved to {lane}"
+  },
+  "card": {
+    "title": "Card appearance",
+    "button": "Card",
+    "switch": {
+      "cover": "Cover image",
+      "assignee": "Assignee",
+      "due": "Due / dates",
+      "priority": "Priority",
+      "labels": "Labels",
+      "subtasks": "Subtask counter",
+      "files": "Attachment count"
+    },
+    "field": "Custom field · {field}",
+    "maxFields": "{count, plural, one {At most # custom field} other {At most # custom fields}}",
+    "fromDefault": "Project default set by admin · you can override",
+    "overridden": "Your own choice · the project default differs",
+    "reset": "Back to the project default",
+    "setDefault": "Make this the project default",
+    "defaultSaved": "Project default saved"
   }
 }
