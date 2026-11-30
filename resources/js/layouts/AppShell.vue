@@ -306,7 +306,11 @@ watch(pagePreferences, (p) => {
   const known = Object.fromEntries((['theme', 'density', 'dateFormat', 'toastSeconds', 'reduceMotion', 'lightTheme'] as const).filter((key) => p[key] !== undefined).map((key) => [key, p[key]]))
   applyAppearance(known as Partial<Appearance>)
 }, { immediate: true })
-onMounted(() => followSystemTheme())
+onMounted(() => {
+  followSystemTheme()
+  // M6.7 E5: a browser already taking pushes tells ventTask again (refreshed keys, this session's device).
+  if (typeof Notification !== 'undefined' && Notification.permission === 'granted') void import('@/push/device').then((m) => m.resyncPush()).catch(() => undefined)
+})
 
 // The toast time (Appearance): every new pop-up gets the person's duration; an undo one never under 8 s.
 const toastStore = useToast()
@@ -333,7 +337,13 @@ onBeforeUnmount(() => offStart?.())
 function signOut() {
   forgetQueue() // nothing of mine waits on a shared device after sign-out
   forgetCachedApp()
-  router.post('/auth/logout')
+  // M6.7 E5: a browser that takes pushes stops first (never longer than a moment); the server forgets it too.
+  if (typeof Notification === 'undefined' || Notification.permission !== 'granted') {
+    router.post('/auth/logout')
+    return
+  }
+  const dropped = import('@/push/device').then((m) => m.dropPush())
+  void Promise.race([dropped, new Promise((resolve) => setTimeout(resolve, 1500))]).finally(() => router.post('/auth/logout'))
 }
 </script>
 

@@ -746,45 +746,6 @@
     }
   },
   "settings": {
-    "notifications": {
-      "title": "Notifications",
-      "subtitle": "Defaults for your account. Mute a project from its page.",
-      "loadFailed": "Could not load your settings.",
-      "event": "Event",
-      "app": "In-app",
-      "email": "Email",
-      "digest": "Daily digest",
-      "batched": "batched every 15 min",
-      "toggle": "{event}: {channel}",
-      "events": {
-        "assigned": "A task is assigned to me",
-        "mentioned": "Someone mentions me",
-        "commented": "New comment on a task I follow",
-        "followed": "Followed task completed, reopened or rescheduled",
-        "due": "My task is due tomorrow / today / overdue",
-        "invited": "I am invited to a project",
-        "import": "Import or export finished",
-        "files": "A file I uploaded was found infected",
-        "approvals": "A decision on an approval I asked for",
-        "reminders": "My reminders",
-        "status": "Status updates of projects I follow, and my weekly reminder",
-        "messages": "New messages in projects I follow, and replies to my messages"
-      },
-      "digestTitle": "Daily digest email",
-      "digestText": "Today’s and overdue tasks from all workspaces, in your language.",
-      "sendAt": "Send at",
-      "days": "Days",
-      "daysPreset": {
-        "weekdays": "Mon – Fri",
-        "everyday": "Every day"
-      },
-      "quietTitle": "Quiet hours",
-      "quietText": "{from} – {to} · in-app only, no email.",
-      "ownTitle": "Never notify me about my own actions",
-      "ownText": "Always on.",
-      "pushTitle": "Browser and mobile push",
-      "pushText": "Not available yet."
-    },
     "nav": {
       "label": "Settings",
       "workspace": "Workspace",

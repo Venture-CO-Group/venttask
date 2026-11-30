@@ -746,45 +746,6 @@
     }
   },
   "settings": {
-    "notifications": {
-      "title": "Benachrichtigungen",
-      "subtitle": "Standards für dein Konto. Ein Projekt schaltest du auf seiner Seite stumm.",
-      "loadFailed": "Die Einstellungen konnten nicht geladen werden.",
-      "event": "Ereignis",
-      "app": "In der App",
-      "email": "E-Mail",
-      "digest": "Tägliche Übersicht",
-      "batched": "alle 15 Min. gebündelt",
-      "toggle": "{event}: {channel}",
-      "events": {
-        "assigned": "Mir wird eine Aufgabe zugewiesen",
-        "mentioned": "Jemand erwähnt mich",
-        "commented": "Neuer Kommentar zu einer Aufgabe, der ich folge",
-        "followed": "Gefolgte Aufgabe erledigt, wieder geöffnet oder verschoben",
-        "due": "Meine Aufgabe ist morgen / heute fällig oder überfällig",
-        "invited": "Ich werde in ein Projekt eingeladen",
-        "import": "Import oder Export fertig",
-        "files": "Eine von mir hochgeladene Datei ist infiziert",
-        "approvals": "Eine Entscheidung zu einer Freigabe, um die ich gebeten habe",
-        "reminders": "Meine Erinnerungen",
-        "status": "Statusberichte gefolgter Projekte und meine wöchentliche Erinnerung",
-        "messages": "Neue Nachrichten in Projekten, denen ich folge, und Antworten auf meine Nachrichten"
-      },
-      "digestTitle": "Tägliche Übersicht per E-Mail",
-      "digestText": "Heutige und überfällige Aufgaben aus allen Arbeitsbereichen, in deiner Sprache.",
-      "sendAt": "Senden um",
-      "days": "Tage",
-      "daysPreset": {
-        "weekdays": "Mo – Fr",
-        "everyday": "Jeden Tag"
-      },
-      "quietTitle": "Ruhezeiten",
-      "quietText": "{from} – {to} · nur in der App, keine E-Mail.",
-      "ownTitle": "Nie über meine eigenen Aktionen benachrichtigen",
-      "ownText": "Immer an.",
-      "pushTitle": "Browser- und Mobil-Push",
-      "pushText": "Noch nicht verfügbar."
-    },
     "nav": {
       "label": "Einstellungen",
       "workspace": "Workspace",

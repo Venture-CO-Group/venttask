@@ -746,45 +746,6 @@
     }
   },
   "settings": {
-    "notifications": {
-      "title": "Értesítések",
-      "subtitle": "A fiókod alapbeállításai. Projektet a saját oldalán némíthatsz.",
-      "loadFailed": "Nem sikerült betölteni a beállításokat.",
-      "event": "Esemény",
-      "app": "Alkalmazásban",
-      "email": "E-mail",
-      "digest": "Napi összefoglaló",
-      "batched": "15 percenként összevonva",
-      "toggle": "{event}: {channel}",
-      "events": {
-        "assigned": "Rám osztanak egy taskot",
-        "mentioned": "Valaki megemlít",
-        "commented": "Új komment egy követett taskon",
-        "followed": "Követett task kész, újranyitva vagy átütemezve",
-        "due": "A taskom holnap / ma esedékes vagy lejárt",
-        "invited": "Meghívnak egy projektbe",
-        "import": "Import vagy export elkészült",
-        "files": "Egy általam feltöltött fájl fertőzött",
-        "approvals": "Döntés egy általam kért jóváhagyásról",
-        "reminders": "Az emlékeztetőim",
-        "status": "A követett projektek státuszjelentései és a heti emlékeztetőm",
-        "messages": "Új üzenet az általam követett projektekben, és válasz az üzeneteimre"
-      },
-      "digestTitle": "Napi összefoglaló e-mail",
-      "digestText": "A mai és lejárt taskok minden workspace-edből, a nyelveden.",
-      "sendAt": "Küldés ideje",
-      "days": "Napok",
-      "daysPreset": {
-        "weekdays": "H – P",
-        "everyday": "Minden nap"
-      },
-      "quietTitle": "Csendes órák",
-      "quietText": "{from} – {to} · csak az alkalmazásban, e-mail nélkül.",
-      "ownTitle": "Saját műveletemről soha ne kapjak értesítést",
-      "ownText": "Mindig bekapcsolva.",
-      "pushTitle": "Böngésző- és mobilértesítés",
-      "pushText": "Még nem érhető el."
-    },
     "nav": {
       "label": "Beállítások",
       "workspace": "Workspace",

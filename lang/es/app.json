@@ -746,45 +746,6 @@
     }
   },
   "settings": {
-    "notifications": {
-      "title": "Notificaciones",
-      "subtitle": "Ajustes predeterminados de tu cuenta. Silencia un proyecto desde su página.",
-      "loadFailed": "No se pudieron cargar los ajustes.",
-      "event": "Evento",
-      "app": "En la app",
-      "email": "Correo",
-      "digest": "Resumen diario",
-      "batched": "agrupado cada 15 min",
-      "toggle": "{event}: {channel}",
-      "events": {
-        "assigned": "Me asignan una tarea",
-        "mentioned": "Alguien me menciona",
-        "commented": "Nuevo comentario en una tarea que sigo",
-        "followed": "Tarea seguida completada, reabierta o reprogramada",
-        "due": "Mi tarea vence mañana / hoy / está vencida",
-        "invited": "Me invitan a un proyecto",
-        "import": "Importación o exportación terminada",
-        "files": "Un archivo que subí está infectado",
-        "approvals": "Una decisión sobre una aprobación que pedí",
-        "reminders": "Mis recordatorios",
-        "status": "Actualizaciones de estado de los proyectos que sigo y mi recordatorio semanal",
-        "messages": "Mensajes nuevos en los proyectos que sigo y respuestas a mis mensajes"
-      },
-      "digestTitle": "Resumen diario por correo",
-      "digestText": "Las tareas de hoy y vencidas de todos tus espacios, en tu idioma.",
-      "sendAt": "Enviar a las",
-      "days": "Días",
-      "daysPreset": {
-        "weekdays": "Lun – Vie",
-        "everyday": "Todos los días"
-      },
-      "quietTitle": "Horas de silencio",
-      "quietText": "{from} – {to} · solo en la app, sin correo.",
-      "ownTitle": "Nunca notificarme mis propias acciones",
-      "ownText": "Siempre activado.",
-      "pushTitle": "Notificaciones push del navegador y del móvil",
-      "pushText": "Aún no disponible."
-    },
     "nav": {
       "label": "Ajustes",
       "workspace": "Espacio de trabajo",

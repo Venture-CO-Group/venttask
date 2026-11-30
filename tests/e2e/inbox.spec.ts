@@ -1,6 +1,6 @@
 import { execSync } from 'node:child_process'
 import { expect, test } from '@playwright/test'
-import { cleanUp, isoDay, LOCALES, msg, newProject, newTask, unique, useLocale, workspace, type Locale } from './support/app'
+import { cleanUp, isoDay, LOCALES, msg, msgIn, newProject, newTask, unique, useLocale, workspace, type Locale } from './support/app'
 
 /**
  * M2.3 (spec 10, Figma 112:2959 / 117:8741) in en, hu, de, ru and es. The e2e account is alone in its
@@ -47,7 +47,8 @@ for (const locale of LOCALES) {
     test('settings are kept: e-mail for comments off', async ({ page }) => {
       const ws = await workspace(page)
       await page.goto(`/w/${ws.slug}/settings/notifications`)
-      const box = page.getByRole('checkbox', { name: msg(l, 'settings.notifications.toggle', { event: msg(l, 'settings.notifications.events.commented'), channel: msg(l, 'settings.notifications.email') }) })
+      // M6.7: the settings' texts are their own catalogue (lang/*/notifsettings.json).
+      const box = page.getByRole('checkbox', { name: msgIn('notifsettings', l, 'toggle', { event: msgIn('notifsettings', l, 'events.commented'), channel: msgIn('notifsettings', l, 'email') }) })
       await expect(box).toBeChecked()
       await box.uncheck()
       await page.reload()

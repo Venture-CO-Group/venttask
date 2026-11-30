@@ -87,8 +87,14 @@ type Messages = { [key: string]: string | Messages }
 const cache = new Map<string, Messages>()
 /** A message from lang/{locale}/app.json, formatted like the app does (ICU arguments and plurals). */
 export function msg(locale: Locale, key: string, values: Record<string, string | number> = {}): string {
-  if (!cache.has(locale)) cache.set(locale, JSON.parse(readFileSync(`lang/${locale}/app.json`, 'utf8')) as Messages)
-  let node: string | Messages | undefined = cache.get(locale)
+  return msgIn('app', locale, key, values)
+}
+
+/** The same from another catalogue: a lazy namespace (notifsettings) or the server's (notify). */
+export function msgIn(file: string, locale: Locale, key: string, values: Record<string, string | number> = {}): string {
+  const id = `${file}:${locale}`
+  if (!cache.has(id)) cache.set(id, JSON.parse(readFileSync(`lang/${locale}/${file}.json`, 'utf8')) as Messages)
+  let node: string | Messages | undefined = cache.get(id)
   for (const part of key.split('.')) node = typeof node === 'object' ? node[part] : undefined
   if (typeof node !== 'string') throw new Error(`missing message ${locale}:${key}`)
   if (!/[{]\w+, (plural|select)/.test(node)) return node.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? `{${name}}`))

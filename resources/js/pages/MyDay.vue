@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { timer } from '@/time/timer'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Head, Link, usePage } from '@inertiajs/vue3'
 import { VtButton, VtIcon, VtMenu, useToast, type VtMenuItem } from '@venture-co-group/ui'
 import { useI18n, PSEUDO_LOCALE } from '@/i18n'
@@ -407,6 +407,15 @@ function press(item: DayItem) {
   return p
 }
 
+// M6.7 E5 (Figma 146:25502 dev note 2): the browser-notification card, once — its own chunk, and only
+// where it could be offered (the browser can, has not been asked, and the card was not dismissed).
+const PushOptIn = defineAsyncComponent(() => import('@/push/PushOptIn.vue'))
+const offerPush = ref(false)
+onMounted(() => {
+  if (typeof window === 'undefined' || !('PushManager' in window) || typeof Notification === 'undefined' || Notification.permission !== 'default') return
+  void import('@/push/device').then((m) => (offerPush.value = !m.optInDismissed()))
+})
+
 // M6.2 T9: a task link opens the task in this panel, whichever of my workspaces it is in.
 let releaseLinks: (() => void) | null = null
 onMounted(() => {
@@ -431,6 +440,7 @@ onBeforeUnmount(() => releaseLinks?.())
       <a :href="`/w/${workspace.slug}/settings/members`" class="day__alone-link">{{ t('onboarding.reminder.invite') }}</a>
       <button type="button" class="day__alone-x" :aria-label="t('onboarding.reminder.dismiss')" @click="hideReminder"><VtIcon name="x" :size="14" /></button>
     </p>
+    <PushOptIn v-if="offerPush" />
     <header class="day__head">
       <div class="day__intro">
         <p class="day__date">{{ dateLine }}<template v-if="many"> · {{ scopeName }}</template></p>
