@@ -107,6 +107,11 @@ projekt linkje és állapota; a Claude-projektből a task / projekt), csak hivat
 magától. Az ADR-0016 kerete érvényes (minden AI-hívás a `ClaudeAssistant` kontraktuson át, ember hagyja
 jóvá). Előtte: tisztázni, milyen API-t / integrációs felületet ad erre a Claude Teams — M7.
 
+Doksi-bővítések (a tulajdonos döntése, 2026-12-01, HUMAN-QUEUE H65 (1), (2), (7)) — M7: doksi-sablonok
+(„From template” az üres doksin, Figma `157:26454`; a sablonok forrása előbb döntendő), kép és melléklet a
+doksiban (eszköztár, `157:26298`; `files.doc_id`, kép-csomópont a Tiptap allowlistben, 9. szabály), és a
+doksik a „Jump back in” / ⌘K legutóbbi listájában.
+
 ## v2 — Vászon (Miro-szerű)
 
 Csak gyűjtés, **nem épül**; a megkezdése tilos (M6 brief).
