@@ -424,7 +424,7 @@ function signOut() {
                 </Link>
               </VtTooltip>
               <VtTooltip v-else class="rail-tip" placement="right" :text="t('shell.nav.importAdminsOnly')" :disabled="!isRail">
-                <span class="shell__item is-unavailable" role="link" aria-disabled="true" tabindex="0" :title="t('shell.nav.importAdminsOnly')">
+                <span class="shell__item is-unavailable" role="link" aria-disabled="true" tabindex="0" :title="isRail ? undefined : t('shell.nav.importAdminsOnly')">
                   <VtIcon :name="item.icon" :size="isRail ? 24 : 18" />
                   <span class="shell__label">{{ t(`nav.${item.key}`) }}</span>
                 </span>
@@ -457,7 +457,7 @@ function signOut() {
         </button>
       </footer>
       <!-- B12: collapse / expand (also [). -->
-      <VtTooltip class="shell__collapse-tip" placement="right" :text="isRail ? t('shell.sidebar.expand') : t('shell.sidebar.collapse')" :disabled="!isRail">
+      <VtTooltip class="shell__collapse-tip" placement="right" :text="t('shell.sidebar.expand')" :disabled="!isRail">
         <button
           type="button"
           class="shell__collapse"
