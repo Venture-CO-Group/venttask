@@ -829,6 +829,7 @@
       "security": "Contraseña, 2FA, sesiones →"
     },
     "appearance": {
+      "fromSso": "De tu cuenta de Venture (ventSSO).",
       "theme": {
         "label": "Tema",
         "dark": "Oscuro",

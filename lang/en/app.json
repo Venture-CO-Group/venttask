@@ -829,6 +829,7 @@
       "security": "Password, 2FA, sessions →"
     },
     "appearance": {
+      "fromSso": "From your Venture account (ventSSO).",
       "theme": {
         "label": "Theme",
         "dark": "Dark",

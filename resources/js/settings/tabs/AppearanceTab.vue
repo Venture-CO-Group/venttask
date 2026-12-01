@@ -13,6 +13,9 @@ import { LANGUAGE_NAMES } from '../languages'
  * Settings · Appearance (M6.1, Figma 135:16061). Theme, density, date format, toast time and reduced
  * motion are ventTask's own (ui_prefs); language and time zone are the account's (and ventSSO's when
  * it can take them). Every change shows at once and jumps back with an error toast if refused.
+ * M6.13 (H42, owner 2026-12-01): ventSSO owns the language and the time zone — when it gives them,
+ * they are shown as ventSSO's (locked, with the "Edit in ventSSO" link); the local value is only
+ * the fallback while ventSSO has none (or when ventSSO takes the change from here).
  */
 defineProps<{ workspace: WorkspaceItem }>()
 const i18n = useI18n()
@@ -46,7 +49,13 @@ async function setLanguage(value: string | number) {
   }
 }
 
-const preferences = computed(() => (page.props as { preferences?: { timezone?: string; weekStart?: 0 | 1 | null } | null }).preferences ?? null)
+const preferences = computed(() => (page.props as { preferences?: { timezone?: string; weekStart?: 0 | 1 | null; sso?: { locale: boolean; timezone: boolean } } | null }).preferences ?? null)
+const fromSso = computed(() => ({ locale: preferences.value?.sso?.locale === true, timezone: preferences.value?.sso?.timezone === true }))
+const ssoProfile = computed(() => {
+  const base = String((page.props as { ssoBase?: unknown }).ssoBase ?? '').replace(/\/$/, '')
+  const back = typeof window === 'undefined' ? '' : `${window.location.origin}${window.location.pathname}`
+  return `${base}/account/profile?return_to=${encodeURIComponent(back)}`
+})
 const zones = computed(() => {
   const list = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : []
   const current = preferences.value?.timezone ?? 'UTC'
@@ -112,11 +121,33 @@ const toastOptions = computed(() => [4, 6, 8, 12, 20].map((s) => ({ value: s, la
     <div class="ap__grid">
       <label class="ap__field">
         <span class="ap__label">{{ t('settings.appearance.language') }}</span>
-        <VtSelect data-testid="appearance-language" :model-value="language" :options="SUPPORTED_LOCALES.map((l) => ({ value: l, label: LANGUAGE_NAMES[l] }))" @update:model-value="setLanguage" />
+        <VtSelect
+          data-testid="appearance-language"
+          :model-value="language"
+          :options="SUPPORTED_LOCALES.map((l) => ({ value: l, label: LANGUAGE_NAMES[l] }))"
+          :disabled="fromSso.locale"
+          :icon="fromSso.locale ? 'lock' : undefined"
+          @update:model-value="setLanguage"
+        />
+        <span v-if="fromSso.locale" class="ap__hint" data-testid="appearance-language-sso">
+          {{ t('settings.appearance.fromSso') }}
+          <a :href="ssoProfile" target="_blank" rel="noopener" class="ap__link">{{ t('settings.profile.readOnly') }}</a>
+        </span>
       </label>
       <label class="ap__field">
         <span class="ap__label">{{ t('settings.appearance.timezone') }}</span>
-        <VtSelect :model-value="preferences?.timezone ?? 'UTC'" :options="zones" @update:model-value="(v) => regional({ timezone: String(v) })" />
+        <VtSelect
+          data-testid="appearance-timezone"
+          :model-value="preferences?.timezone ?? 'UTC'"
+          :options="zones"
+          :disabled="fromSso.timezone"
+          :icon="fromSso.timezone ? 'lock' : undefined"
+          @update:model-value="(v) => regional({ timezone: String(v) })"
+        />
+        <span v-if="fromSso.timezone" class="ap__hint" data-testid="appearance-timezone-sso">
+          {{ t('settings.appearance.fromSso') }}
+          <a :href="ssoProfile" target="_blank" rel="noopener" class="ap__link">{{ t('settings.profile.readOnly') }}</a>
+        </span>
       </label>
       <label class="ap__field">
         <span class="ap__label">{{ t('settings.appearance.dateFormat.label') }}</span>
@@ -231,6 +262,13 @@ const toastOptions = computed(() => [4, 6, 8, 12, 20].map((s) => ({ value: s, la
   align-content: start;
   gap: var(--vt-space-2);
   min-width: 0;
+}
+.ap__link {
+  color: var(--vt-text-secondary);
+  text-decoration: underline;
+}
+.ap__link:hover {
+  color: var(--vt-text-primary);
 }
 .ap__row {
   grid-template-columns: minmax(0, 1fr) auto;

@@ -829,6 +829,7 @@
       "security": "Пароль, 2FA, сеансы →"
     },
     "appearance": {
+      "fromSso": "Из вашей учётной записи Venture (ventSSO).",
       "theme": {
         "label": "Тема",
         "dark": "Тёмная",

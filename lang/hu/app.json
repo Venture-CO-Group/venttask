@@ -829,6 +829,7 @@
       "security": "Jelszó, 2FA, munkamenetek →"
     },
     "appearance": {
+      "fromSso": "A Venture-fiókodból (ventSSO).",
       "theme": {
         "label": "Téma",
         "dark": "Sötét",

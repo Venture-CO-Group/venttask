@@ -235,18 +235,22 @@ const settingsKey = isMac() ? '⌘,' : 'Ctrl+,'
 function isMac() {
   return typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 }
+const languageFromSso = computed(() => (page.props as { preferences?: { sso?: { locale?: boolean } } | null }).preferences?.sso?.locale === true)
 const accountItems = computed<ContextMenuItem[]>(() => [
   { key: 'ooo', label: t('shell.menu.outOfOffice'), icon: 'calendar', testid: 'menu-ooo' },
   { key: 'settings', label: t('shell.menu.settings'), icon: 'user', shortcut: settingsKey, testid: 'menu-settings' },
-  {
-    key: 'language',
-    label: t('shell.menu.language'),
-    icon: 'globe',
-    meta: LANGUAGE_NAMES[displayLocale.value],
-    heading: t('shell.menu.language'),
-    testid: 'menu-language',
-    children: SUPPORTED_LOCALES.map((l) => ({ key: `lang:${l}`, label: LANGUAGE_NAMES[l], checked: l === displayLocale.value, testid: `menu-language-${l}` })),
-  },
+  // M6.13 (H42): a language that comes from ventSSO is changed there — the item opens the account page.
+  languageFromSso.value
+    ? { key: 'sso-language', label: t('shell.menu.language'), icon: 'globe', meta: LANGUAGE_NAMES[displayLocale.value], testid: 'menu-language' }
+    : {
+        key: 'language',
+        label: t('shell.menu.language'),
+        icon: 'globe',
+        meta: LANGUAGE_NAMES[displayLocale.value],
+        heading: t('shell.menu.language'),
+        testid: 'menu-language',
+        children: SUPPORTED_LOCALES.map((l) => ({ key: `lang:${l}`, label: LANGUAGE_NAMES[l], checked: l === displayLocale.value, testid: `menu-language-${l}` })),
+      },
   {
     key: 'theme',
     label: t('shell.menu.theme'),
@@ -274,7 +278,7 @@ async function onAccount(item: ContextMenuItem) {
   if (item.key === 'ooo') return tab('out-of-office')()
   if (item.key === 'settings') return tab('profile')()
   if (item.key === 'shortcuts') return void (sheetOpen.value = true)
-  if (item.key === 'sso') {
+  if (item.key === 'sso' || item.key === 'sso-language') {
     const back = `${window.location.origin}${window.location.pathname}`
     window.open(`${ssoBase.value.replace(/\/$/, '')}/account/profile?return_to=${encodeURIComponent(back)}`, '_blank', 'noopener')
     return
