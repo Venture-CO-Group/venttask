@@ -15,7 +15,7 @@ export const DUPLICATE_DEFAULTS: DuplicateChoices = {
 const KEY = 'venttask.duplicate.choices'
 
 interface PageLike {
-  props: Record<string, unknown>
+  props?: Record<string, unknown>
 }
 
 function pick(saved: unknown): Partial<DuplicateChoices> {
@@ -45,7 +45,7 @@ function cache(choices: DuplicateChoices): void {
 }
 
 function fromAccount(page: PageLike | null): Partial<DuplicateChoices> | null {
-  const preferences = page?.props.preferences as { duplicate?: unknown } | null | undefined
+  const preferences = page?.props?.preferences as { duplicate?: unknown } | null | undefined
   return preferences && preferences.duplicate && typeof preferences.duplicate === 'object' ? pick(preferences.duplicate) : null
 }
 
@@ -59,16 +59,16 @@ export function loadChoices(page: PageLike | null = null): DuplicateChoices {
  * — the prop goes back and the caller tells the person (rule 6); the duplicate itself is not undone.
  */
 export async function saveChoices(choices: DuplicateChoices, page: PageLike | null = null): Promise<void> {
-  const preferences = (page?.props.preferences ?? null) as Record<string, unknown> | null
+  const preferences = (page?.props?.preferences ?? null) as Record<string, unknown> | null
   const before = preferences?.duplicate
   const same = before !== undefined && JSON.stringify(loadChoices(page)) === JSON.stringify(choices)
   cache(choices)
   if (same) return
-  if (page && preferences) page.props.preferences = { ...preferences, duplicate: { ...choices } }
+  if (page?.props && preferences) page.props.preferences = { ...preferences, duplicate: { ...choices } }
   try {
     await settingsApi.savePreferences({ duplicate: { ...choices } })
   } catch (error) {
-    if (page && preferences) page.props.preferences = { ...preferences, duplicate: before }
+    if (page?.props && preferences) page.props.preferences = { ...preferences, duplicate: before }
     throw error
   }
 }

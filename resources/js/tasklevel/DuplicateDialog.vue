@@ -15,7 +15,14 @@ const props = defineProps<{ title: string; where: string | null; subtasks: numbe
 const emit = defineEmits<{ duplicate: [title: string, include: Record<DuplicateOption, boolean>] }>()
 const { t } = useI18n()
 const { toast } = useToast()
-const page = usePage()
+// Outside an Inertia page (the panel mounted on its own, unit tests) there is no shared prop: this browser's copy.
+const page = (() => {
+  try {
+    return usePage()
+  } catch {
+    return null
+  }
+})()
 const name = ref('')
 const include = ref<Record<DuplicateOption, boolean>>(loadChoices(page))
 watch(open, (isOpen) => {
