@@ -2118,7 +2118,12 @@
       "editOne": "Editar la actualización del {date}",
       "deleteOne": "Eliminar la actualización del {date}",
       "edited": "Editado",
-      "adminsOnly": "Solo los administradores del proyecto pueden publicar actualizaciones"
+      "adminsOnly": "Solo los administradores del proyecto pueden publicar actualizaciones",
+      "useTemplateShort": "Usar plantilla",
+      "clear": "Vaciar",
+      "editWindow": "Editar (ventana de 15 min)",
+      "delete": "Eliminar",
+      "itemMenu": "Acciones del informe del {date}"
     },
     "template": {
       "done": "Qué se hizo",

@@ -505,7 +505,8 @@ describe('I2 — e-mail to task', function () {
         $mail = igMail($this, $address);
         igDeliver($this, $mail, secret: 'whsec_wrong')->assertStatus(401);
         igDeliver($this, $mail, time: time() - 301)->assertStatus(401);
-        igDeliver($this, $mail, time: time() + 301)->assertStatus(401);
+        // Clearly outside the window: at +301 a request handled a second later sits exactly on the 300 s edge.
+        igDeliver($this, $mail, time: time() + 360)->assertStatus(401);
         $this->call('POST', '/hooks/ventmail/inbound', [], [], [], ['CONTENT_TYPE' => 'application/json'], json_encode($mail))->assertStatus(401);
         // The body changed after signing.
         $raw = json_encode($mail);

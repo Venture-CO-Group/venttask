@@ -2118,7 +2118,12 @@
       "editOne": "Edit the update of {date}",
       "deleteOne": "Delete the update of {date}",
       "edited": "Edited",
-      "adminsOnly": "Only project admins can post updates"
+      "adminsOnly": "Only project admins can post updates",
+      "useTemplateShort": "Use template",
+      "clear": "Clear",
+      "editWindow": "Edit (15 min window)",
+      "delete": "Delete",
+      "itemMenu": "Actions for the update of {date}"
     },
     "template": {
       "done": "What got done",

@@ -2118,7 +2118,12 @@
       "editOne": "A(z) {date} jelentés szerkesztése",
       "deleteOne": "A(z) {date} jelentés törlése",
       "edited": "Szerkesztve",
-      "adminsOnly": "Státuszjelentést csak projekt-admin írhat"
+      "adminsOnly": "Státuszjelentést csak projekt-admin írhat",
+      "useTemplateShort": "Sablon használata",
+      "clear": "Törlés a mezőből",
+      "editWindow": "Szerkesztés (15 perces ablak)",
+      "delete": "Törlés",
+      "itemMenu": "Műveletek a(z) {date} jelentéshez"
     },
     "template": {
       "done": "Mi készült el",

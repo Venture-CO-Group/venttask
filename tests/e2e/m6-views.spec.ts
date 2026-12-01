@@ -155,7 +155,9 @@ for (const locale of LOCALES) {
       await expect(dialog.locator('.sd__item')).toHaveCount(1)
       await expect(dialog.locator('.sd__item').first()).toContainText('Hero photos are late.')
       await shot(page, 'status-history', l, isMobile)
-      await dialog.getByTestId('status-delete').click()
+      // Figma 154:25838: Edit / Delete sit in the item's ··· menu.
+      await dialog.getByTestId('status-item-menu').first().click()
+      await page.getByRole('menuitem', { name: msg(l, 'status.dialog.delete') }).click()
       await expect(dialog).toContainText(msg(l, 'status.dialog.empty'))
       await expect(page.getByTestId('status-pill')).toContainText(msg(l, 'status.set'))
       await page.locator('.vt-toast').getByRole('button', { name: msg(l, 'actions.undo') }).click()

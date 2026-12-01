@@ -2118,7 +2118,12 @@
       "editOne": "Bericht vom {date} bearbeiten",
       "deleteOne": "Bericht vom {date} löschen",
       "edited": "Bearbeitet",
-      "adminsOnly": "Nur Projekt-Admins können Statusberichte posten"
+      "adminsOnly": "Nur Projekt-Admins können Statusberichte posten",
+      "useTemplateShort": "Vorlage verwenden",
+      "clear": "Leeren",
+      "editWindow": "Bearbeiten (15-Minuten-Fenster)",
+      "delete": "Löschen",
+      "itemMenu": "Aktionen für den Bericht vom {date}"
     },
     "template": {
       "done": "Was erledigt ist",
