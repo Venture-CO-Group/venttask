@@ -112,3 +112,40 @@ it('answers 404 on every form, file-pin and pin route of a private project to an
         }
     }
 });
+
+/*
+ * M6.10 (extra 1): a file on a private project's post — every route with a {file} id answers 404
+ * to a member and a guest who were not added, before and after the upload arrived (rule 2).
+ */
+it('answers 404 on every file route for a private project post\'s file to an outsider', function () {
+    $storage = new FakeFileStorage;
+    app()->instance(FileStorage::class, $storage);
+    $t = Api::team();
+    $ws = $t['ws'];
+    $this->actingAs(Api::user($t['member2']));
+    $project = $this->postJson(Api::url($ws, 'projects'), ['name' => 'Secret', 'visibility' => 'private'], Api::key())->json('data');
+    $words = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Inside']]]]];
+    $post = $this->postJson(Api::url($ws, "projects/{$project['id']}/posts"), ['body' => $words], Api::key())->assertCreated()->json('data.id');
+    $pending = $this->postJson(Api::url($ws, "posts/{$post}/files"), ['name' => 'brief.pdf', 'mime' => 'application/pdf', 'bytes' => 10], Api::key())->assertCreated()->json('data.id');
+    $done = $this->postJson(Api::url($ws, "posts/{$post}/files"), ['name' => 'hero.png', 'mime' => 'image/png', 'bytes' => 10], Api::key())->assertCreated()->json('data.id');
+    $storage->arrive(Api::inScope($ws, $t['member2'], fn () => (string) DB::table('files')->where('id', $done)->value('storage_key'), 'member'), 'ten bytes!');
+    $this->postJson(Api::url($ws, "files/{$done}/complete"))->assertOk();
+
+    $routes = collect(Route::getRoutes()->getRoutes())
+        ->filter(fn ($route) => str_starts_with($route->uri(), 'api/v1/w/{slug}') && preg_match('/\{file\}/', $route->uri()) === 1
+            && preg_match_all('/\{(\w+)\}/', $route->uri()) === 2); // {slug} and {file} only (an import's files are not post files)
+    expect($routes->count())->toBeGreaterThanOrEqual(5);
+
+    foreach (['member', 'guest'] as $outsider) {
+        $this->actingAs(Api::user($t[$outsider]));
+        foreach ([$pending, $done] as $file) {
+            foreach ($routes as $route) {
+                $uri = preg_replace_callback('/\{(\w+)\}/', fn ($m) => $m[1] === 'slug' ? $ws['slug'] : $file, $route->uri());
+                foreach (array_diff($route->methods(), ['HEAD']) as $method) {
+                    $this->json($method, '/'.$uri, ['x' => 0.5, 'y' => 0.5], ['If-Match' => '"1"', 'Idempotency-Key' => (string) Str::uuid()])
+                        ->assertStatus(404, "{$method} /{$uri} as {$outsider}");
+                }
+            }
+        }
+    }
+});

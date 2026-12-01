@@ -145,9 +145,12 @@ describe('posts — E1', function () {
         $this->actingAs(Api::user($this->t['member2']));
         $this->putJson(Api::url($this->ws, "posts/{$post['id']}/reactions"), ['emoji' => '👍'])->assertOk();
         $this->putJson(Api::url($this->ws, "posts/{$post['id']}/reactions"), ['emoji' => '💩'])->assertNotFound();
-        expect(pmFeed($this)['data'][0]['reactions'])->toBe([['emoji' => '👍', 'count' => 2, 'mine' => true]]);
+        // M6.10: `people` (who reacted, for the tooltip) came along — a /v1 extension.
+        $without = fn (array $rs): array => array_map(fn (array $r): array => array_diff_key($r, ['people' => 1]), $rs);
+        $reactions = pmFeed($this)['data'][0]['reactions'];
+        expect($without($reactions))->toBe([['emoji' => '👍', 'count' => 2, 'mine' => true]])->and($reactions[0]['people'])->toHaveCount(2);
         $this->deleteJson(Api::url($this->ws, "posts/{$post['id']}/reactions"), ['emoji' => '👍'])->assertOk();
-        expect(pmFeed($this)['data'][0]['reactions'])->toBe([['emoji' => '👍', 'count' => 1, 'mine' => false]]);
+        expect($without(pmFeed($this)['data'][0]['reactions']))->toBe([['emoji' => '👍', 'count' => 1, 'mine' => false]]);
     });
 
     it('replies one level deep: in the comments table with post_id, edit with If-Match, delete with Undo', function () {

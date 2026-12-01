@@ -51,9 +51,10 @@ const ExportProjectDialog = defineAsyncComponent(() => import('@/project/ops/Exp
 // M6.3 N8, N9: the Workload and the Dashboard — their own chunks, loaded with their tab.
 const WorkloadGrid = defineAsyncComponent(() => import('@/workload/WorkloadGrid.vue'))
 const DashboardView = defineAsyncComponent(() => import('@/dashboard/DashboardView.vue'))
-// M6.6 E1, E2: Messages and Docs — their own chunks, loaded with their tab.
-const MessagesView = defineAsyncComponent(() => import('@/messages/MessagesView.vue'))
-const DocsView = defineAsyncComponent(() => import('@/docs/DocsView.vue'))
+// M6.6 E1, E2: Messages and Docs — their own chunks, loaded with their tab (M6.10: with their words, msgdocs).
+const withMsgdocs = <T,>(load: () => Promise<T>) => () => Promise.all([load(), loadNamespace('msgdocs').catch(() => undefined)]).then(([m]) => m)
+const MessagesView = defineAsyncComponent(withMsgdocs(() => import('@/messages/MessagesView.vue')))
+const DocsView = defineAsyncComponent(withMsgdocs(() => import('@/docs/DocsView.vue')))
 // M6.6 E3: the project's public forms (project ··· menu) — its own chunk.
 const FormsView = defineAsyncComponent(() => import('@/forms/FormsView.vue'))
 

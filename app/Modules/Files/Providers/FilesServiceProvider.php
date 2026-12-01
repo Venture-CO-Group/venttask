@@ -7,6 +7,7 @@ namespace App\Modules\Files\Providers;
 use App\Modules\Accounts\Domain\Events\AccountErased;
 use App\Modules\Files\Application\Actions\ForgetCloudDrive;
 use App\Modules\Files\Application\Queries\CloudDriveData;
+use App\Modules\Files\Application\Queries\FileData;
 use App\Modules\Files\Console\CheckFilesCommand;
 use App\Modules\Files\Console\PurgeFilesCommand;
 use App\Modules\Files\Console\RescanFilesCommand;
@@ -53,7 +54,7 @@ class FilesServiceProvider extends ServiceProvider
         $this->app->singleton(CloudDriveLinker::class, fn ($app): CloudDriveLinker => config('venttask.drivers.cloud_drive') === 'google'
             ? new GoogleDriveLinker($app->make(Factory::class), (array) config('venttask.google_drive'))
             : new NullCloudDriveLinker);
-        $this->app->tag([CloudDriveData::class], 'personal-data');
+        $this->app->tag([CloudDriveData::class, FileData::class], 'personal-data');
         $this->app->singleton(MalwareScanner::class, function (): MalwareScanner {
             return match (config('venttask.drivers.malware_scanner')) {
                 'null' => new NullMalwareScanner,

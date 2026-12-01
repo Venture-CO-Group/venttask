@@ -66,9 +66,20 @@ final class DocController
         $pages->visible($context, $doc);
         $input = $request->validate(DocRequest::move());
         $parent = $input['parent_id'] ?? null;
-        $docs->move($context, $doc, is_string($parent) ? $parent : null, (int) $input['position']);
+        // M6.10: If-Match is optional here (the /v1 move took none) — when sent, a stale one is 409.
+        $ifMatch = $request->header('If-Match');
+        $docs->move($context, $doc, is_string($parent) ? $parent : null, (int) $input['position'], is_string($ifMatch) && $ifMatch !== '' ? IfMatchRequired::versionFrom($ifMatch) : null);
 
         return new JsonResponse(['data' => ['id' => $doc]]);
+    }
+
+    /** M6.10 (extra 8): a copy of the page (with its subpages) right after it. */
+    public function duplicate(Request $request, string $slug, string $doc, WorkspaceContext $context, DocPages $pages, ProjectDocs $docs): JsonResponse
+    {
+        $pages->visible($context, $doc);
+        $input = $request->validate(DocRequest::duplicate());
+
+        return new JsonResponse(['data' => $docs->duplicate($context, $doc, trim((string) $input['title']))], 201);
     }
 
     public function destroy(string $slug, string $doc, WorkspaceContext $context, ProjectDocs $docs): JsonResponse

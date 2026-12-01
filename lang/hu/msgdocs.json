@@ -1,0 +1,100 @@
+{
+  "files": {
+    "failed": "Nem csatoltuk",
+    "checking": "{size} · ellenőrzés…",
+    "uploading": "feltöltés {percent}…",
+    "download": "{name} letöltése",
+    "tooLarge": "„{name}” nagyobb 50 MB-nál.",
+    "tooMany": "{count, plural, one {Egy üzenethez legfeljebb # fájl csatolható.} other {Egy üzenethez legfeljebb # fájl csatolható.}}",
+    "notScanned": "{size} · még nincs ellenőrizve"
+  },
+  "post": {
+    "editing": "szerkesztés",
+    "edited": "(szerkesztve)",
+    "editedAt": "Szerkesztve: {time}",
+    "editHint": "Esc: mégse · ⌘↵: mentés"
+  },
+  "toast": {
+    "linkCopied": "Link másolva",
+    "linkFailed": "Nem sikerült a linket másolni.",
+    "renameConflict": "Közben valaki módosította az oldalt — a legfrissebb cím van vissza.",
+    "duplicated": "Oldal duplikálva",
+    "moved": "„{title}” áthelyezve ide: {where}",
+    "moveConflict": "Közben valaki módosította az oldalt — az oldalfa újra naprakész."
+  },
+  "reactions": {
+    "who": "{more, plural, =0 {{names} reagált: {emoji}} one {{names} és még # fő reagált: {emoji}} other {{names} és még # fő reagált: {emoji}}}"
+  },
+  "menu": {
+    "copyLink": "Link másolása"
+  },
+  "composer": {
+    "attach": "{count, plural, one {Fájl csatolása (legfeljebb #, egyenként 50 MB)} other {Fájlok csatolása (legfeljebb #, egyenként 50 MB)}}",
+    "emoji": "Emoji beszúrása",
+    "insertEmoji": "{emoji} beszúrása"
+  },
+  "empty": {
+    "messages": "Ossz meg egy hírt, döntést vagy kérdést az egész projekttel.",
+    "writeFirst": "Első üzenet megírása",
+    "docsTitle": "Még nincs doksi",
+    "docs": "Tartsd a briefeket, jegyzeteket és specifikációkat a feladatok mellett.",
+    "newPage": "Új oldal"
+  },
+  "blocks": {
+    "label": "Blokkok",
+    "none": "Nincs ilyen blokk.",
+    "paragraph": "Szöveg",
+    "heading2": "Címsor 2",
+    "heading3": "Címsor 3",
+    "bullet": "Felsorolás",
+    "ordered": "Számozott lista",
+    "checklist": "Ellenőrzőlista",
+    "codeBlock": "Kódblokk",
+    "quote": "Idézet",
+    "taskCard": "Feladatkártya"
+  },
+  "marks": {
+    "bold": "Félkövér",
+    "italic": "Dőlt",
+    "strike": "Áthúzott",
+    "bubble": "A kijelölés formázása"
+  },
+  "tree": {
+    "addSub": "Aloldal hozzáadása",
+    "rename": "Átnevezés",
+    "duplicate": "Duplikálás",
+    "moveTo": "Áthelyezés…",
+    "delete": "Oldal törlése",
+    "copyOf": "{title} (másolat)"
+  },
+  "move": {
+    "title": "„{title}” áthelyezése",
+    "legend": "Hová kerüljön az oldal?",
+    "topLevel": "Legfelső szint",
+    "under": "„{title}” alá",
+    "hasSubpages": "Ennek az oldalnak vannak aloldalai, ezért a legfelső szinten marad (az oldalak legfeljebb két szint mélyek).",
+    "confirm": "Áthelyezés"
+  },
+  "delete": {
+    "title": "Törlöd: „{title}”?",
+    "body": "{count, plural, one {A(z) # aloldala is törlődik. Utána rögtön visszavonhatod.} other {A(z) # aloldala is törlődik. Utána rögtön visszavonhatod.}}"
+  },
+  "compare": {
+    "title": "Két verzió összevetése",
+    "removed": "Törölve:",
+    "added": "Hozzáadva:",
+    "empty": "Üres oldal",
+    "current": "{time} · {name} (jelenlegi)",
+    "close": "Bezárás"
+  },
+  "history": {
+    "when": "{time} · {name}",
+    "created": "{time} · létrehozva",
+    "previewTitle": "{title} · {time}",
+    "restore": "Visszaállítás",
+    "restoreFrom": "Visszaállítás: {time}"
+  },
+  "page": {
+    "placeholder": "Írd az oldalt… / blokkok, @ említés, # feladat linkelése"
+  }
+}

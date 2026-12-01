@@ -41,6 +41,7 @@ Route::prefix('/api/v1/w/{slug}')
         Route::post('/projects/{project}/docs', [DocController::class, 'store'])->middleware('idempotent')->name('docs.store');
         Route::get('/docs/{doc}', [DocController::class, 'show'])->name('docs.show');
         Route::patch('/docs/{doc}', [DocController::class, 'update'])->name('docs.update');
+        Route::post('/docs/{doc}/duplicate', [DocController::class, 'duplicate'])->middleware('idempotent')->name('docs.duplicate');
         Route::post('/docs/{doc}/move', [DocController::class, 'move'])->name('docs.move');
         Route::delete('/docs/{doc}', [DocController::class, 'destroy'])->name('docs.destroy');
         Route::get('/docs/{doc}/versions', [DocController::class, 'versions'])->name('docs.versions');

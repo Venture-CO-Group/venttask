@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Collaboration\Application\Queries;
 
 use App\Modules\Accounts\Application\Queries\ProfileNames;
-use App\Modules\Collaboration\Application\Actions\Comments;
+use App\Modules\Collaboration\Application\Actions\ProjectPosts;
+use App\Modules\Files\Application\Queries\PostFiles;
 use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Projects\Application\Queries\StatusHistory;
@@ -30,6 +31,7 @@ final class PostFeed
         private readonly ProjectAccess $access,
         private readonly ProfileNames $names,
         private readonly StatusHistory $status,
+        private readonly PostFiles $files,
     ) {}
 
     /** @return array{data: list<array<string, mixed>>, meta: array{can_post: bool, can_pin: bool, followers: int, next_cursor: string|null}} */
@@ -55,7 +57,11 @@ final class PostFeed
             ...$posts->pluck('author_sub')->all(), ...$replies->flatten(1)->pluck('author_sub')->all(),
         ])));
         $reactions = $this->reactions($ids, (string) $context->sub);
-        $shape = fn (object $p): array => $this->post($p, $role, $context, $names, $reactions[(string) $p->id] ?? [], $replies->get((string) $p->id, collect()));
+        $files = $this->files->forPosts($ids, (string) $context->sub, $role);
+        $shape = fn (object $p): array => [
+            ...$this->post($p, $role, $context, $names, $reactions[(string) $p->id] ?? [], $replies->get((string) $p->id, collect())),
+            'files' => $files[(string) $p->id] ?? [],
+        ];
 
         // The newest status update leads, pinned until the next one; older ones fall in by date.
         $latest = ($statuses[0]['pinned'] ?? false) ? array_shift($statuses) : null;
@@ -126,6 +132,7 @@ final class PostFeed
             'body' => json_decode((string) $p->body, true),
             'created_at' => self::iso($p->created_at),
             'edited' => $p->edited_at !== null,
+            'edited_at' => $p->edited_at === null ? null : self::iso($p->edited_at),
             'pinned' => $p->pinned_at !== null,
             'version' => (int) $p->version,
             'reactions' => $reactions,
@@ -135,6 +142,7 @@ final class PostFeed
                 'body' => json_decode((string) $r->body, true),
                 'created_at' => self::iso($r->created_at),
                 'edited' => $r->edited_at !== null,
+                'edited_at' => $r->edited_at === null ? null : self::iso($r->edited_at),
                 'version' => (int) $r->version,
                 'can' => ['edit' => $r->author_sub === $context->sub && $role->canComment(), 'delete' => ($r->author_sub === $context->sub && $role->canComment()) || $role->canManage()],
             ])->values()->all(),
@@ -150,7 +158,7 @@ final class PostFeed
 
     /**
      * @param  list<string>  $postIds
-     * @return array<string, list<array{emoji: string, count: int, mine: bool}>>
+     * @return array<string, list<array{emoji: string, count: int, mine: bool, people: list<string>}>>
      */
     private function reactions(array $postIds, string $me): array
     {
@@ -159,11 +167,21 @@ final class PostFeed
         }
         $out = [];
         $rows = $this->db->table('post_reactions')->whereIn('post_id', $postIds)
-            ->selectRaw('post_id, emoji, count(*) as n, bool_or(sub = ?) as mine, min(created_at) as first', [$me])
+            ->selectRaw('post_id, emoji, count(*) as n, bool_or(sub = ?) as mine, min(created_at) as first, string_agg(sub, chr(10) order by created_at) as subs', [$me])
             ->groupBy('post_id', 'emoji')->orderBy('first')->get();
+        $subs = [];
         foreach ($rows as $r) {
-            if (in_array($r->emoji, Comments::EMOJI, true)) {
-                $out[(string) $r->post_id][] = ['emoji' => (string) $r->emoji, 'count' => (int) $r->n, 'mine' => (bool) $r->mine];
+            $r->subs = array_slice(explode("\n", (string) $r->subs), 0, 10);
+            array_push($subs, ...$r->subs);
+        }
+        // Figma 157:26146: the tooltip lists who reacted (the first ten).
+        $names = $this->names->of(array_values(array_unique($subs)));
+        foreach ($rows as $r) {
+            if (in_array($r->emoji, [...ProjectPosts::EMOJI, ...ProjectPosts::LEGACY_EMOJI], true)) {
+                $out[(string) $r->post_id][] = [
+                    'emoji' => (string) $r->emoji, 'count' => (int) $r->n, 'mine' => (bool) $r->mine,
+                    'people' => array_values(array_filter(array_map(fn (string $s): string => $names[$s] ?? '', $r->subs))),
+                ];
             }
         }
 

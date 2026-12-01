@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Modules\Files\Application\Actions\CloudDriveConnections;
 use App\Modules\Files\Domain\Contracts\CloudDriveLinker;
+use App\Modules\Files\Domain\Contracts\FileStorage;
+use App\Modules\Files\Infrastructure\FakeFileStorage;
 use App\Modules\Platform\Domain\Contracts\SecretSealer;
 use App\Modules\Platform\Domain\Secret;
 use App\Modules\Tasks\Domain\Contracts\ClaudeAssistant;
@@ -283,12 +285,21 @@ $projectMatrix = [
     'post.pin' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
     'post.react' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
     'post.reply' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    // M6.10 (extra 1, Figma 157:26224): a post's files — its author attaches (commenter and up); nobody
+    // attaches to someone else's post; the uploader or the project admin removes; everyone who sees it downloads (clean).
+    'post.attach_own' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    'post.attach_other' => ['admin' => false, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    'post.file_remove_other' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    'post.file_download' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
     // M6.6 E2: docs — editors and up create, save, move, delete and restore a version; everyone reads.
     'doc.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
     'doc.create' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'doc.edit' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'doc.delete' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'doc.restore' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    // M6.10 (extra 8, Figma 157:26356): duplicate and "Move to…" are writing the tree, editors and up.
+    'doc.duplicate' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'doc.move' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     // M6.6 E3: public forms — the project admin (and workspace owner / admin) only; the link is theirs to hand out.
     'form.manage' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
     'form.read' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
@@ -411,6 +422,23 @@ foreach ($projectRoles as $projectRole) {
                 'post.pin' => $this->putJson(Api::url($ws, 'posts/'.rmOthersPost($this, $t, $ws, $project['id']).'/pin')),
                 'post.react' => $this->putJson(Api::url($ws, 'posts/'.rmOthersPost($this, $t, $ws, $project['id']).'/reactions'), ['emoji' => '👍']),
                 'post.reply' => $this->postJson(Api::url($ws, 'posts/'.rmOthersPost($this, $t, $ws, $project['id']).'/replies'), ['body' => rmWords()], Api::key()),
+                'post.attach_own' => (function () use ($ws, $project) {
+                    $post = $this->postJson(Api::url($ws, "projects/{$project['id']}/posts"), ['body' => rmWords()], Api::key());
+
+                    return $post->isSuccessful() ? $this->postJson(Api::url($ws, 'posts/'.$post->json('data.id').'/files'), ['name' => 'a.txt', 'mime' => 'text/plain', 'bytes' => 3], Api::key()) : $post;
+                })(),
+                'post.attach_other' => $this->postJson(Api::url($ws, 'posts/'.rmOthersPost($this, $t, $ws, $project['id']).'/files'), ['name' => 'a.txt', 'mime' => 'text/plain', 'bytes' => 3], Api::key()),
+                'post.file_remove_other' => $this->deleteJson(Api::url($ws, 'files/'.rmPostFile($t, $ws, rmOthersPost($this, $t, $ws, $project['id'])))),
+                'post.file_download' => (function () use ($ws, $t, $project) {
+                    app()->instance(FileStorage::class, $storage = new FakeFileStorage);
+                    $post = rmOthersPost($this, $t, $ws, $project['id']);
+                    $file = rmPostFile($t, $ws, $post);
+                    $storage->put("{$ws['id']}/posts/{$post}/{$file}/final", 'ten bytes!', 'application/pdf');
+
+                    return $this->getJson(Api::url($ws, "files/{$file}/download"));
+                })(),
+                'doc.duplicate' => $this->postJson(Api::url($ws, 'docs/'.rmOthersDoc($this, $t, $ws, $project['id']).'/duplicate'), ['title' => 'Copy'], Api::key()),
+                'doc.move' => $this->postJson(Api::url($ws, 'docs/'.rmOthersDoc($this, $t, $ws, $project['id']).'/move'), ['parent_id' => null, 'position' => 0], Api::ifMatch(1)),
                 'doc.read' => $this->getJson(Api::url($ws, 'docs/'.rmOthersDoc($this, $t, $ws, $project['id']))),
                 'doc.create' => $this->postJson(Api::url($ws, "projects/{$project['id']}/docs"), ['title' => 'Page'], Api::key()),
                 'doc.edit' => $this->patchJson(Api::url($ws, 'docs/'.rmOthersDoc($this, $t, $ws, $project['id'])), ['body' => rmWords('Edited')], Api::ifMatch(1)),
@@ -475,6 +503,18 @@ function rmCleanImage(array $t, array $ws, string $taskId): string
         'id' => $id, 'workspace_id' => $ws['id'], 'task_id' => $taskId, 'uploaded_by' => $t['member2'], 'name' => 'hero.png', 'mime' => 'image/png', 'bytes' => 10,
         'storage_key' => "{$ws['id']}/{$taskId}/{$id}/final", 'upload_status' => 'complete', 'scan_status' => 'clean', 'thumbnail_key' => "{$ws['id']}/{$taskId}/{$id}/final.thumb.jpg",
         'created_at' => now(), 'updated_at' => now(),
+    ]));
+
+    return $id;
+}
+
+/** M6.10: a clean file on a post by the project's owner (member2). */
+function rmPostFile(array $t, array $ws, string $postId): string
+{
+    $id = (string) Str::ulid();
+    Api::inScope($ws, $t['owner'], fn () => DB::table('files')->insert([
+        'id' => $id, 'workspace_id' => $ws['id'], 'task_id' => null, 'post_id' => $postId, 'uploaded_by' => $t['member2'], 'name' => 'brief.pdf', 'mime' => 'application/pdf', 'bytes' => 10,
+        'storage_key' => "{$ws['id']}/posts/{$postId}/{$id}/final", 'upload_status' => 'complete', 'scan_status' => 'clean', 'created_at' => now(), 'updated_at' => now(),
     ]));
 
     return $id;

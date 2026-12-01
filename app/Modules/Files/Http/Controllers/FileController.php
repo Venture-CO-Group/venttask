@@ -37,6 +37,17 @@ final class FileController
         ], 201);
     }
 
+    /** M6.10 (extra 1): a file for the person's own project post. */
+    public function storeForPost(StartUploadRequest $request, string $slug, string $post, WorkspaceContext $context, Attachments $attachments): JsonResponse
+    {
+        [$id, $upload] = $attachments->startForPost($context, $post, $request->upload());
+
+        return new JsonResponse([
+            'data' => ['id' => $id],
+            'upload' => ['url' => $upload->url, 'method' => 'PUT', 'headers' => $upload->headers, 'expires_at' => $upload->expiresAt->format(DATE_ATOM)],
+        ], 201);
+    }
+
     public function complete(string $slug, string $file, WorkspaceContext $context, Attachments $attachments, ProfileNames $names): JsonResponse
     {
         $row = $attachments->complete($context, $file);

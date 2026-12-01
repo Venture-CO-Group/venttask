@@ -1,6 +1,7 @@
 import { idempotencyKey, requestJson } from '@/http'
 import type { RichDoc } from '@/richtext/types'
 import type { ProjectStatus } from '@/project/types'
+import type { StartedUpload, TaskFile } from '@/files/api'
 
 /** M6.6 E1 (spec 23.6, Figma 144:23287): a project's Messages — posts, replies, reactions, pins. */
 export interface Person {
@@ -12,7 +13,19 @@ export interface Reaction {
   emoji: string
   count: number
   mine: boolean
+  /** M6.10 (Figma 157:26146): who reacted (the first ten) — the tooltip. */
+  people?: string[]
 }
+
+/** M6.10 (Figma 157:26146, dev note 1): the eight quick reactions of a post. */
+export const POST_EMOJI = ['👍', '❤️', '🎉', '😂', '👀', '🙏', '✅', '🔥'] as const
+
+/** M6.10 (extra 1, Figma 157:26224): a post takes at most 10 files of 50 MB. */
+export const POST_MAX_FILES = 10
+export const POST_MAX_BYTES = 50 * 1024 * 1024
+
+/** A file on a post — the Files module's shape (TaskFiles::view). */
+export type PostFile = TaskFile
 
 export interface Reply {
   id: string
@@ -20,6 +33,7 @@ export interface Reply {
   body: RichDoc | null
   created_at: string
   edited: boolean
+  edited_at?: string | null
   version: number
   can: { edit: boolean; delete: boolean }
 }
@@ -31,10 +45,12 @@ export interface PostItem {
   body: RichDoc | null
   created_at: string
   edited: boolean
+  edited_at?: string | null
   pinned: boolean
   version: number
   reactions: Reaction[]
   replies: Reply[]
+  files?: PostFile[]
   can: { edit: boolean; delete: boolean; pin: boolean; react: boolean; reply: boolean }
 }
 
@@ -72,6 +88,9 @@ export function messagesApi(slug: string) {
     reply: (postId: string, body: RichDoc) => requestJson<{ data: { id: string } }>('POST', `${base}/posts/${postId}/replies`, { body }, idempotencyKey()),
     editReply: (id: string, version: number, body: RichDoc) => requestJson<{ data: { id: string; version: number } }>('PATCH', `${base}/replies/${id}`, { body }, { 'If-Match': `"${version}"` }),
     removeReply: (id: string) => requestJson<{ undo_token: string }>('DELETE', `${base}/replies/${id}`),
+    /** M6.10: a file for my own post — then the Files module's PUT, complete, download, delete. */
+    startFile: (postId: string, file: { name: string; mime: string; bytes: number }) =>
+      requestJson<StartedUpload>('POST', `${base}/posts/${postId}/files`, file, idempotencyKey()),
   }
 }
 export type MessagesApi = ReturnType<typeof messagesApi>

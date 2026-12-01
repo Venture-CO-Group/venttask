@@ -43,7 +43,7 @@ final class BroadcastChange
             } elseif ($event instanceof CommentChanged) {
                 // The task's timeline changed: the same audience as the task, the comment never on the wire.
                 $this->task(new TaskChanged('comment_'.$event->kind, $event->workspaceId, $event->taskId, $event->actorSub));
-            } elseif ($event instanceof FileChanged) {
+            } elseif ($event instanceof FileChanged && $event->taskId !== '') {
                 // The task's files changed: the same audience as the task; never the file itself.
                 $this->task(new TaskChanged('file_'.$event->kind, $event->workspaceId, $event->taskId, $event->actorSub));
             } elseif ($event instanceof TaskFieldsChanged) {

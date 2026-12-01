@@ -25,6 +25,12 @@ final class DocRequest
         return ['title' => ['sometimes', 'string', 'min:1', 'max:200'], 'body' => ['sometimes', 'array']];
     }
 
+    /** @return array<string, list<mixed>> M6.10 (extra 8): the copy's title, in the person's language */
+    public static function duplicate(): array
+    {
+        return ['title' => ['required', 'string', 'min:1', 'max:200']];
+    }
+
     /** @return array<string, list<mixed>> */
     public static function move(): array
     {

@@ -1,0 +1,100 @@
+{
+  "files": {
+    "failed": "Not attached",
+    "checking": "{size} · checking…",
+    "uploading": "uploading {percent}…",
+    "download": "Download {name}",
+    "tooLarge": "“{name}” is larger than 50 MB.",
+    "tooMany": "{count, plural, one {A message takes at most # file.} other {A message takes at most # files.}}",
+    "notScanned": "{size} · not scanned yet"
+  },
+  "post": {
+    "editing": "editing",
+    "edited": "(edited)",
+    "editedAt": "Edited {time}",
+    "editHint": "Esc to cancel · ⌘↵ to save"
+  },
+  "toast": {
+    "linkCopied": "Link copied",
+    "linkFailed": "Could not copy the link.",
+    "renameConflict": "Someone changed this page meanwhile — the newest title is back.",
+    "duplicated": "Page duplicated",
+    "moved": "“{title}” moved to {where}",
+    "moveConflict": "Someone changed this page meanwhile — the tree is up to date again."
+  },
+  "reactions": {
+    "who": "{more, plural, =0 {{names} reacted with {emoji}} one {{names} and # more reacted with {emoji}} other {{names} and # more reacted with {emoji}}}"
+  },
+  "menu": {
+    "copyLink": "Copy link"
+  },
+  "composer": {
+    "attach": "{count, plural, one {Attach a file (up to # file, 50 MB each)} other {Attach files (up to #, 50 MB each)}}",
+    "emoji": "Insert an emoji",
+    "insertEmoji": "Insert {emoji}"
+  },
+  "empty": {
+    "messages": "Share an update, a decision or a question with the whole project.",
+    "writeFirst": "Write first message",
+    "docsTitle": "No docs yet",
+    "docs": "Keep briefs, notes and specs next to the tasks.",
+    "newPage": "New page"
+  },
+  "blocks": {
+    "label": "Blocks",
+    "none": "No block matches.",
+    "paragraph": "Text",
+    "heading2": "Heading 2",
+    "heading3": "Heading 3",
+    "bullet": "Bulleted list",
+    "ordered": "Numbered list",
+    "checklist": "Checklist",
+    "codeBlock": "Code block",
+    "quote": "Quote",
+    "taskCard": "Task card"
+  },
+  "marks": {
+    "bold": "Bold",
+    "italic": "Italic",
+    "strike": "Strikethrough",
+    "bubble": "Format the selection"
+  },
+  "tree": {
+    "addSub": "Add sub-page",
+    "rename": "Rename",
+    "duplicate": "Duplicate",
+    "moveTo": "Move to…",
+    "delete": "Delete page",
+    "copyOf": "Copy of {title}"
+  },
+  "move": {
+    "title": "Move “{title}”",
+    "legend": "Where should the page go?",
+    "topLevel": "Top level",
+    "under": "Under “{title}”",
+    "hasSubpages": "This page has sub-pages, so it stays on the top level (pages go two levels deep).",
+    "confirm": "Move"
+  },
+  "delete": {
+    "title": "Delete “{title}”?",
+    "body": "{count, plural, one {Its # sub-page is deleted too. You can undo it right after.} other {Its # sub-pages are deleted too. You can undo it right after.}}"
+  },
+  "compare": {
+    "title": "Compare two versions",
+    "removed": "Removed:",
+    "added": "Added:",
+    "empty": "Empty page",
+    "current": "{time} · {name} (current)",
+    "close": "Close"
+  },
+  "history": {
+    "when": "{time} · {name}",
+    "created": "{time} · created",
+    "previewTitle": "{title} · {time}",
+    "restore": "Restore",
+    "restoreFrom": "Restore {time}"
+  },
+  "page": {
+    "placeholder": "Write the page… / for blocks, @ to mention, # to link a task"
+  }
+}
