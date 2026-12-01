@@ -56,8 +56,6 @@ function render(projects: SidebarProject[], state: Partial<SidebarState> = {}) {
       state: { favorites: [], folders: [], collapsed: [], can_manage_folders: true, ...state },
       isRail: false,
       canCreate: true,
-      tip: () => {},
-      hideTip: () => {},
     },
     global: { provide: { [I18N_KEY as symbol]: createI18n('en') }, stubs: { Link: RouterLinkStub } },
   })

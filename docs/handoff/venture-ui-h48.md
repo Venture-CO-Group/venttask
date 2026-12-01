@@ -45,6 +45,14 @@ the existing placements (bottom-start/-end, top-start), flips bottom↔top, clam
 on resize/scroll; outside-click and Escape cover the panel; Tab past the end closes and moves focus after the
 trigger. ventTask's workspace switcher can then move back from `VtDropdown` to `VtPopover`.
 
+## 5. Follow-up 2.5.1 — `VtTooltip` that does not describe
+ventTask review (2026-12-01): `VtTooltip` always merges its id into the trigger's `aria-describedby`. On an
+icon-only rail item the tooltip repeats the accessible name, so NVDA / VoiceOver read it twice ("Launch · 4
+open, link, Launch · 4 open"). Add `describe?: boolean` (default true); with `false` the bubble stays visual
+only (no `aria-describedby`; the bubble keeps `role="tooltip"` but is not referenced). Unit test: with
+`describe=false` the trigger has no `aria-describedby`, including after `disabled` toggles. Patch release
+2.5.1, tag `v2.5.1`.
+
 ## After the release
 ventTask: bump `@venture-co-group/ui` to 2.5.0, replace the local tooltip, ContextMenu and the z-index
 override, close H48.

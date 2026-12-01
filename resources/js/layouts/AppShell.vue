@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Link, router, usePage } from '@inertiajs/vue3'
-import { VtAppIcon, VtAvatar, VtButton, VtDrawer, VtGlowLine, VtIcon, VtModal, VtToast, useToast } from '@venture-co-group/ui'
+import { VtAppIcon, VtAvatar, VtButton, VtDrawer, VtGlowLine, VtIcon, VtModal, VtToast, VtTooltip, useToast } from '@venture-co-group/ui'
 import { useI18n, PSEUDO_LOCALE, SUPPORTED_LOCALES, type Locale } from '@/i18n'
 import QuickAdd from '@/myday/QuickAdd.vue'
 import CommandPalette from '@/search/CommandPalette.vue'
@@ -123,14 +123,6 @@ function toggleSidebar() {
   }
 }
 
-// Rail tooltips (label + count) on hover and focus: one fixed bubble, outside the clipped sidebar.
-const tip = ref<{ text: string; top: number; left: number } | null>(null)
-function showTip(event: Event, text: string) {
-  if (!isRail.value) return
-  const box = (event.currentTarget as HTMLElement).getBoundingClientRect()
-  tip.value = { text, top: box.top + box.height / 2, left: box.right + 8 }
-}
-const hideTip = () => (tip.value = null)
 /** A main-nav item's name in the rail: the Inbox says how many are unread. */
 const navLabel = (key: string) => (key === 'inbox' && unreadTotal.value > 0 ? t('shell.rail.unread', { label: t(`nav.${key}`), count: unreadTotal.value }) : t(`nav.${key}`))
 
@@ -364,10 +356,12 @@ function signOut() {
 
     <aside v-if="!isPhone" class="shell__sidebar">
       <!-- B11: the mark and the name are one link to My Day. -->
-      <Link :href="`/w/${workspace.slug}`" class="shell__app" :aria-label="isRail ? t('shell.home') : undefined" @pointerenter="showTip($event, t('nav.myDay'))" @pointerleave="hideTip" @focus="showTip($event, t('nav.myDay'))" @blur="hideTip">
-        <VtAppIcon app="task" :size="28" />
-        <span v-if="!isRail" class="shell__app-name">{{ t('app.name') }}</span>
-      </Link>
+      <VtTooltip class="rail-tip" placement="right" :text="t('nav.myDay')" :disabled="!isRail">
+        <Link :href="`/w/${workspace.slug}`" class="shell__app" :aria-label="isRail ? t('shell.home') : undefined">
+          <VtAppIcon app="task" :size="28" />
+          <span v-if="!isRail" class="shell__app-name">{{ t('app.name') }}</span>
+        </Link>
+      </VtTooltip>
 
       <WorkspaceSwitcher
         v-model:open="switcherOpen"
@@ -381,25 +375,24 @@ function signOut() {
       <nav class="shell__nav" :aria-label="t('shell.nav.main')">
         <ul class="shell__list">
           <li v-for="item in main" :key="item.key">
-            <Link
-              v-if="item.href"
-              :href="item.href"
-              class="shell__item"
-              :aria-current="active === item.key ? 'page' : undefined"
-              :aria-label="isRail ? navLabel(item.key) : undefined"
-              @pointerenter="showTip($event, navLabel(item.key))"
-              @pointerleave="hideTip"
-              @focus="showTip($event, navLabel(item.key))"
-              @blur="hideTip"
-            >
-              <VtIcon :name="item.icon" :size="isRail ? 24 : 18" />
-              <span class="shell__label">{{ t(`nav.${item.key}`) }}</span>
-              <span v-if="item.key === 'inbox' && unreadTotal > 0" class="shell__badge" :aria-label="t('inbox.unreadCount', { count: unreadTotal })">{{ unreadTotal > 99 ? '99+' : unreadTotal }}</span>
-            </Link>
-            <button v-else-if="item.key === 'search'" type="button" class="shell__item shell__item--button" aria-keyshortcuts="Meta+K Control+K" @click="paletteOpen = true" @pointerenter="showTip($event, t(`nav.${item.key}`))" @pointerleave="hideTip" @focus="showTip($event, t(`nav.${item.key}`))" @blur="hideTip">
-              <VtIcon :name="item.icon" :size="isRail ? 24 : 18" />
-              <span class="shell__label">{{ t(`nav.${item.key}`) }}</span>
-            </button>
+            <VtTooltip v-if="item.href" class="rail-tip" placement="right" :text="navLabel(item.key)" :describe="false" :disabled="!isRail">
+              <Link
+                :href="item.href"
+                class="shell__item"
+                :aria-current="active === item.key ? 'page' : undefined"
+                :aria-label="isRail ? navLabel(item.key) : undefined"
+              >
+                <VtIcon :name="item.icon" :size="isRail ? 24 : 18" />
+                <span class="shell__label">{{ t(`nav.${item.key}`) }}</span>
+                <span v-if="item.key === 'inbox' && unreadTotal > 0" class="shell__badge" :aria-label="t('inbox.unreadCount', { count: unreadTotal })">{{ unreadTotal > 99 ? '99+' : unreadTotal }}</span>
+              </Link>
+            </VtTooltip>
+            <VtTooltip v-else-if="item.key === 'search'" class="rail-tip" placement="right" :text="t(`nav.${item.key}`)" :describe="false" :disabled="!isRail">
+              <button type="button" class="shell__item shell__item--button" aria-keyshortcuts="Meta+K Control+K" @click="paletteOpen = true">
+                <VtIcon :name="item.icon" :size="isRail ? 24 : 18" />
+                <span class="shell__label">{{ t(`nav.${item.key}`) }}</span>
+              </button>
+            </VtTooltip>
           </li>
         </ul>
 
@@ -411,8 +404,6 @@ function signOut() {
           :active-project="activeProject"
           :is-rail="isRail"
           :can-create="!isGuest"
-          :tip="showTip"
-          :hide-tip="hideTip"
           @new-project="(folderId?: string) => openNewProject(folderId ?? null)"
         />
 
@@ -421,24 +412,23 @@ function signOut() {
           <ul class="shell__list">
             <li v-for="item in workspaceNav" :key="item.key">
               <!-- B7: real links. A member sees Import unavailable, with the reason. -->
-              <Link
-                v-if="item.href"
-                :href="item.href"
-                class="shell__item"
-                :aria-current="active === item.key ? 'page' : undefined"
-                :aria-label="isRail ? t(`nav.${item.key}`) : undefined"
-                @pointerenter="showTip($event, t(`nav.${item.key}`))"
-                @pointerleave="hideTip"
-                @focus="showTip($event, t(`nav.${item.key}`))"
-                @blur="hideTip"
-              >
-                <VtIcon :name="item.icon" :size="isRail ? 24 : 18" />
-                <span class="shell__label">{{ t(`nav.${item.key}`) }}</span>
-              </Link>
-              <span v-else class="shell__item is-unavailable" role="link" aria-disabled="true" tabindex="0" :title="t('shell.nav.importAdminsOnly')" @pointerenter="showTip($event, t('shell.nav.importAdminsOnly'))" @pointerleave="hideTip" @focus="showTip($event, t('shell.nav.importAdminsOnly'))" @blur="hideTip">
-                <VtIcon :name="item.icon" :size="isRail ? 24 : 18" />
-                <span class="shell__label">{{ t(`nav.${item.key}`) }}</span>
-              </span>
+              <VtTooltip v-if="item.href" class="rail-tip" placement="right" :text="t(`nav.${item.key}`)" :describe="false" :disabled="!isRail">
+                <Link
+                  :href="item.href"
+                  class="shell__item"
+                  :aria-current="active === item.key ? 'page' : undefined"
+                  :aria-label="isRail ? t(`nav.${item.key}`) : undefined"
+                >
+                  <VtIcon :name="item.icon" :size="isRail ? 24 : 18" />
+                  <span class="shell__label">{{ t(`nav.${item.key}`) }}</span>
+                </Link>
+              </VtTooltip>
+              <VtTooltip v-else class="rail-tip" placement="right" :text="t('shell.nav.importAdminsOnly')" :disabled="!isRail">
+                <span class="shell__item is-unavailable" role="link" aria-disabled="true" tabindex="0" :title="isRail ? undefined : t('shell.nav.importAdminsOnly')">
+                  <VtIcon :name="item.icon" :size="isRail ? 24 : 18" />
+                  <span class="shell__label">{{ t(`nav.${item.key}`) }}</span>
+                </span>
+              </VtTooltip>
             </li>
           </ul>
         </template>
@@ -467,22 +457,19 @@ function signOut() {
         </button>
       </footer>
       <!-- B12: collapse / expand (also [). -->
-      <button
-        type="button"
-        class="shell__collapse"
-        data-testid="sidebar-toggle"
-        :aria-label="isRail ? t('shell.sidebar.expand') : t('shell.sidebar.collapse')"
-        :aria-expanded="isRail ? 'false' : 'true'"
-        aria-keyshortcuts="["
-        @click="toggleSidebar"
-        @pointerenter="showTip($event, t('shell.sidebar.expand'))"
-        @pointerleave="hideTip"
-        @focus="showTip($event, t('shell.sidebar.expand'))"
-        @click.capture="hideTip"
-        @blur="hideTip"
-      >
-        <VtIcon name="chevron-right" :size="16" :class="{ 'shell__collapse-icon--back': !isRail }" />
-      </button>
+      <VtTooltip class="shell__collapse-tip" placement="right" :text="t('shell.sidebar.expand')" :describe="false" :disabled="!isRail">
+        <button
+          type="button"
+          class="shell__collapse"
+          data-testid="sidebar-toggle"
+          :aria-label="isRail ? t('shell.sidebar.expand') : t('shell.sidebar.collapse')"
+          :aria-expanded="isRail ? 'false' : 'true'"
+          aria-keyshortcuts="["
+          @click="toggleSidebar"
+        >
+          <VtIcon name="chevron-right" :size="16" :class="{ 'shell__collapse-icon--back': !isRail }" />
+        </button>
+      </VtTooltip>
     </aside>
 
     <header class="shell__topbar">
@@ -582,8 +569,6 @@ function signOut() {
     <ContextMenu />
     <SettingsModal v-if="settingsModal.open" :workspace="workspace" :sso-base="ssoBase" />
 
-    <div v-if="tip" class="shell__tip" role="tooltip" :style="{ top: `${tip.top}px`, left: `${tip.left}px` }">{{ tip.text }}</div>
-
     <VtToast
       :position="isPhone ? 'bottom-center' : 'bottom-right'"
       :max="3"
@@ -679,7 +664,6 @@ function signOut() {
   all: unset;
   display: inline-grid;
   place-items: center;
-  align-self: flex-start;
   width: var(--vt-space-8);
   height: var(--vt-space-8);
   border: 1px solid var(--vt-border-subtle);
@@ -687,7 +671,10 @@ function signOut() {
   color: var(--vt-text-secondary);
   cursor: pointer;
 }
-.is-rail .shell__collapse {
+.shell__collapse-tip {
+  align-self: flex-start;
+}
+.is-rail .shell__collapse-tip {
   align-self: center;
 }
 .shell__collapse-icon--back {
@@ -750,20 +737,6 @@ function signOut() {
 }
 .is-rail .shell__user-button {
   flex: none;
-}
-.shell__tip {
-  position: fixed;
-  z-index: var(--vt-z-overlay);
-  padding: var(--vt-space-1) var(--vt-space-2);
-  border: 1px solid var(--vt-border);
-  border-radius: var(--vt-radius-sm);
-  background: var(--vt-surface-3);
-  box-shadow: var(--vt-elevation-popover);
-  color: var(--vt-text-primary);
-  font: var(--vt-type-caption);
-  white-space: nowrap;
-  pointer-events: none;
-  transform: translateY(-50%);
 }
 .shell__app-name {
   font: var(--vt-type-heading-h3);
