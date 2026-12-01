@@ -14,7 +14,7 @@ const image: TaskFile = {
   uploaded_by: { sub: 'tv', name: 'Tamás' }, created_at: '2026-11-30T10:00:00+00:00', can: { download: true, preview: true, remove: true },
 }
 const pin = (number: number, over: Partial<ProofPin> = {}): ProofPin => ({
-  id: `01JPIN00000000000000000AA${number}`, number, x: 0.25, y: 0.5, resolved: false, created_by: { sub: 'tv', name: 'Tamás' },
+  id: `01JPIN00000000000000000AA${number}`, number, x: 0.25, y: 0.5, resolved: false, kind: 'note', created_by: { sub: 'tv', name: 'Tamás' },
   created_at: '2026-11-30T10:00:00+00:00', subtask: null,
   comments: [{ id: `c${number}`, author: { sub: 'tv', name: 'Tamás' }, body: doc(`Note ${number}`), created_at: '2026-11-30T10:00:00+00:00' }],
   can: { reply: true, resolve: true, subtask: true, delete: true }, ...over,
@@ -81,7 +81,7 @@ describe('ProofingLightbox — E4 (Figma 145:24140)', () => {
     expect(first.resolved).toBe(true)
     await pending
     expect(first.resolved).toBe(false)
-    expect(useToast().toasts.some((x) => x.title === 'The comment could not be saved')).toBe(true)
+    expect(useToast().toasts.some((x) => x.title === 'The pin could not be updated')).toBe(true)
   })
 
   it('paints each pin by its state with a dark number: accent open, success resolved (Figma 159:26541)', async () => {
@@ -141,5 +141,55 @@ describe('ProofingLightbox — E4 (Figma 145:24140)', () => {
     expect(sheet?.textContent).toContain('Tap image to drop a new pin')
     expect(document.querySelector('[data-testid="pin-delete-1"]')).not.toBeNull()
     expect(document.querySelector('.pl__threads')).toBeNull()
+  })
+
+  it('paints a pin by its kind — danger changes needed, info question — and resolved wins (H66 1, Figma 159:26541)', async () => {
+    pins = [pin(1, { kind: 'changes' }), pin(2, { kind: 'question' }), pin(3, { kind: 'changes', resolved: true })]
+    const w = render()
+    await flushPromises()
+    ;(w.vm as unknown as { $: { setupState: { showResolved: boolean } } }).$.setupState.showResolved = true
+    await flushPromises()
+    expect(['pin-1', 'pin-2', 'pin-3'].map((id) => document.querySelector(`[data-testid="${id}"]`)?.getAttribute('data-tone'))).toEqual(['danger', 'info', 'success'])
+    expect(document.querySelector('[data-testid="thread-1"]')?.textContent).toContain('Needs change')
+    expect(document.querySelector('[data-testid="thread-2"]')?.textContent).toContain('Question')
+  })
+
+  it('marks a pin from its ··· menu at once and sends the kind (H66 1)', async () => {
+    render()
+    await flushPromises()
+    ;(document.querySelector('[data-testid="pin-menu-1"]') as HTMLElement).click()
+    await flushPromises()
+    const item = [...document.querySelectorAll('[role="menuitem"]')].find((x) => x.textContent?.includes('Mark as changes needed')) as HTMLElement
+    expect(item).toBeTruthy()
+    item.click()
+    await flushPromises()
+    expect(calls.find((c) => c.method === 'PUT')).toMatchObject({ url: '/api/v1/w/alpha/pins/01JPIN00000000000000000AA1/kind', body: { kind: 'changes' } })
+    expect(document.querySelector('[data-testid="pin-1"]')?.getAttribute('data-tone')).toBe('danger')
+  })
+
+  it('rolls a refused mark back with an error toast (rule 6)', async () => {
+    render()
+    await flushPromises()
+    let release: (() => void) | null = null
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      await new Promise<void>((r) => (release = r))
+      return new Response('{}', { status: 500 })
+    }))
+    ;(document.querySelector('[data-testid="pin-menu-1"]') as HTMLElement).click()
+    await flushPromises()
+    ;([...document.querySelectorAll('[role="menuitem"]')].find((x) => x.textContent?.includes('Mark as question')) as HTMLElement).click()
+    await flushPromises()
+    expect(document.querySelector('[data-testid="pin-1"]')?.getAttribute('data-tone')).toBe('info')
+    release!()
+    await flushPromises()
+    expect(document.querySelector('[data-testid="pin-1"]')?.getAttribute('data-tone')).toBe('accent')
+    expect(useToast().toasts.some((x) => x.title === 'The pin could not be updated')).toBe(true)
+  })
+
+  it('offers no ··· marking to someone who may not resolve the pin', async () => {
+    pins = [pin(1, { can: { reply: true, resolve: false, subtask: false, delete: false } })]
+    render()
+    await flushPromises()
+    expect(document.querySelector('[data-testid="pin-menu-1"]')).toBeNull()
   })
 })

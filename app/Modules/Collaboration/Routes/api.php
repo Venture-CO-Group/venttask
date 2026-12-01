@@ -54,6 +54,8 @@ Route::prefix('/api/v1/w/{slug}')
         Route::post('/pins/{pin}/comments', [PinController::class, 'reply'])->middleware('idempotent')->name('pins.reply');
         Route::put('/pins/{pin}/resolve', [PinController::class, 'resolve'])->name('pins.resolve');
         Route::delete('/pins/{pin}/resolve', [PinController::class, 'resolve'])->name('pins.reopen');
+        // H66 (1): a pin's kind (note / changes needed / question).
+        Route::put('/pins/{pin}/kind', [PinController::class, 'kind'])->name('pins.kind');
         Route::post('/pins/{pin}/subtask', [PinController::class, 'subtask'])->name('pins.subtask');
         Route::delete('/pins/{pin}', [PinController::class, 'destroy'])->name('pins.destroy');
     });

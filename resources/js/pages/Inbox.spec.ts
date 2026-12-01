@@ -104,3 +104,22 @@ describe('Inbox (Figma 112:2959)', () => {
     expect(calls).toContainEqual(['POST', '/api/v1/me/inbox/read-all'])
   })
 })
+
+describe('Inbox — infected files (H65 3)', () => {
+  it('names the infected file, and a post file\'s line opens the post', async () => {
+    const { router } = await import('@inertiajs/vue3')
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      const json = (b: unknown) => new Response(JSON.stringify(b), { status: 200 })
+      if (url.startsWith('/api/v1/me/inbox?')) return json({ items: [
+        line('N1', { kind: 'post_file_infected', task: null, actor: null, file: 'eicar.zip', project: { id: 'P1', name: 'Launch' }, link: '/w/alpha/p/P1/messages?post=X1' }),
+        line('N2', { kind: 'file_infected', actor: null, file: 'virus.exe' }),
+      ], unread: 2, next_cursor: null, workspaces: [{ id: 'W1', slug: 'alpha', name: 'Alpha' }] })
+      return json({ data: {} })
+    }))
+    const w = render()
+    await flushPromises()
+    expect(w.findAll('.line__text').map((x) => x.text())).toEqual(['Infected file removed: eicar.zip in a message in Launch', 'Infected file removed: virus.exe on Hero copy'])
+    await w.findAll('.line__main')[0]!.trigger('click')
+    expect(router.visit).toHaveBeenCalledWith('/w/alpha/p/P1/messages?post=X1')
+  })
+})

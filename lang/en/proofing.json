@@ -31,5 +31,16 @@
   "phoneHint": "Tap image to drop a new pin · swipe ← → for prev / next",
   "deleteTitle": "Delete pin {number}?",
   "deleteBody": "{count, plural, one {Its # reply is deleted too.} other {Its # replies are deleted too.}}",
-  "deleteYes": "Delete"
+  "deleteYes": "Delete",
+  "pinMenu": "More actions for pin {number}",
+  "markAs": {
+    "changes": "Mark as changes needed",
+    "question": "Mark as question",
+    "note": "Mark as note"
+  },
+  "kind": {
+    "changes": "Needs change",
+    "question": "Question"
+  },
+  "pinFailed": "The pin could not be updated"
 }

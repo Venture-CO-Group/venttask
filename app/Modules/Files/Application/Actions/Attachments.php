@@ -21,6 +21,7 @@ use App\Modules\Platform\Domain\Contracts\Outbox;
 use App\Modules\Platform\Domain\Contracts\UndoTokens;
 use App\Modules\Platform\Domain\Forbidden;
 use App\Modules\Platform\Domain\IssuedUndo;
+use App\Modules\Platform\Domain\OneLine;
 use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Projects\Domain\ProjectRole;
@@ -30,6 +31,7 @@ use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Files on a task (spec 9). Commenters and up attach (spec 5.2); the uploader or an editor removes
@@ -85,7 +87,7 @@ final class Attachments
                 'mime' => ['required', 'string', 'max:127', 'regex:/^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/i'],
                 'bytes' => ['required', 'integer', 'min:1'],
             ])->validate();
-            $name = (string) $valid['name'];
+            $name = self::cleanName((string) $valid['name']);
             $mime = (string) $valid['mime'];
             $bytes = (int) $valid['bytes'];
             if (in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), (array) config('venttask.files.blocked_extensions'), true)) {
@@ -139,7 +141,7 @@ final class Attachments
                 'mime' => ['required', 'string', 'max:127', 'regex:/^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/i'],
                 'bytes' => ['required', 'integer', 'min:1'],
             ])->validate();
-            $name = (string) $valid['name'];
+            $name = self::cleanName((string) $valid['name']);
             $mime = (string) $valid['mime'];
             $bytes = (int) $valid['bytes'];
             $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
@@ -188,7 +190,7 @@ final class Attachments
                 'mime' => ['required', 'string', 'max:127'],
                 'bytes' => ['required', 'integer', 'min:1'],
             ])->validate();
-            $name = (string) $valid['name'];
+            $name = self::cleanName((string) $valid['name']);
             $mime = strtolower((string) $valid['mime']);
             $bytes = (int) $valid['bytes'];
             $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
@@ -412,5 +414,19 @@ final class Attachments
     private function roleOn(WorkspaceContext $context, string $taskId): ProjectRole
     {
         return $this->tasks->roleForId($context, $taskId) ?? throw new ResourceNotFound;
+    }
+
+    /**
+     * M6.11 review (security minor 2): a file's name is one plain line — control characters,
+     * separators and bidi overrides become spaces (it reaches e-mail subjects); nothing else left is a 422.
+     */
+    private static function cleanName(string $name): string
+    {
+        $clean = OneLine::of($name);
+        if ($clean === '') {
+            throw ValidationException::withMessages(['name' => [trans('validation.required', ['attribute' => 'name'])]]);
+        }
+
+        return $clean;
     }
 }

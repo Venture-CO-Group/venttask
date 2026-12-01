@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Collaboration\Application\Queries;
 
 use App\Modules\Accounts\Application\Queries\ProfileNames;
+use App\Modules\Collaboration\Application\Actions\ProofPins;
 use App\Modules\Files\Application\Queries\TaskFiles;
 use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Tasks\Application\Queries\TaskAccess;
@@ -46,6 +47,8 @@ final class FilePins
                 return [
                     'id' => $id, 'number' => (int) $p->number, 'x' => (float) $p->x, 'y' => (float) $p->y,
                     'resolved' => $p->resolved_at !== null,
+                    // H66 (1): note / changes / question — resolved stays its own state.
+                    'kind' => (string) $p->kind,
                     'created_by' => ['sub' => (string) $p->created_by, 'name' => $people[(string) $p->created_by] ?? ''],
                     'created_at' => (new \DateTimeImmutable((string) $p->created_at))->format(DATE_ATOM),
                     'subtask' => $p->subtask_id === null ? null : ($subtasks[trim((string) $p->subtask_id)] ?? ['id' => null, 'title' => null]),
@@ -56,8 +59,8 @@ final class FilePins
                         'created_at' => (new \DateTimeImmutable((string) $c->created_at))->format(DATE_ATOM),
                     ])->values()->all(),
                     'can' => [
-                        'reply' => $role->canComment(), 'resolve' => $mine || $role->canEditTasks(),
-                        'subtask' => $role->canEditTasks(), 'delete' => $mine || $role->canManage(),
+                        'reply' => $role->canComment(), 'resolve' => ProofPins::mayResolve($role, $mine),
+                        'subtask' => $role->canEditTasks(), 'delete' => ProofPins::mayDelete($role, $mine),
                     ],
                 ];
             })->values()->all(),

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Notifications\Application\Actions\Notify;
 use App\Modules\Notifications\Application\Actions\SendDigests;
 use App\Modules\Notifications\Application\Actions\SendNotificationEmails;
 use App\Modules\Notifications\Domain\Contracts\Mailer;
@@ -134,6 +135,35 @@ describe('notification e-mails — M2.4', function () {
         expect(sendMail($this))->toBe(0)
             ->and($this->mail->sent)->toBe([])
             ->and(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('notification_deliveries')->where('status', 'skipped')->count()))->toBe(1);
+    });
+});
+
+describe('infected files — H65 (3)', function () {
+    it('names the file, and a post file\'s e-mail opens the post', function () {
+        $post = '01KAAAAAAAAAAAAAAAAAAAAAAA';
+        Api::inScope($this->ws, $this->t['owner'], function () use ($post): void {
+            $notify = app(Notify::class);
+            $notify->people('E-POST', $this->ws['id'], 'post_file_infected', null, 'system:files', [$this->t['member']], [$this->project['id']], ['project_id' => $this->project['id'], 'post_id' => $post, 'file' => 'eicar.zip', 'title' => 'Launch']);
+            $notify->people('E-TASK', $this->ws['id'], 'file_infected', $this->task['id'], 'system:files', [$this->t['member']], [$this->project['id']], ['title' => 'Hero copy', 'file' => 'virus.exe']);
+        });
+
+        expect(sendMail($this))->toBe(2);
+        $byKind = collect($this->mail->sent)->keyBy(fn (array $m): string => str_contains($m['variables']['subject'], 'eicar') ? 'post' : 'task');
+        expect($byKind['post']['variables']['subject'])->toBe('Infected file removed: eicar.zip in a message in Launch')
+            ->and($byKind['post']['variables']['cta_url'])->toEndWith("/w/{$this->ws['slug']}/p/{$this->project['id']}/messages?post={$post}")
+            ->and($byKind['task']['variables']['subject'])->toBe('Infected file removed: virus.exe on Hero copy');
+    });
+});
+
+describe('one-line subjects — review, security minor 2', function () {
+    it('puts a stored file name with control characters into the subject as one clean line', function () {
+        Api::inScope($this->ws, $this->t['owner'], function (): void {
+            app(Notify::class)->people('E-CRLF', $this->ws['id'], 'file_infected', $this->task['id'], 'system:files', [$this->t['member']], [$this->project['id']], ['title' => 'Hero copy', 'file' => "evil\r\nBcc: x@example.test\t \u{202E}gpj.zip"]);
+        });
+
+        expect(sendMail($this))->toBe(1);
+        expect($this->mail->sent[0]['variables']['subject'])->toBe('Infected file removed: evil Bcc: x@example.test gpj.zip on Hero copy')
+            ->and($this->mail->sent[0]['variables']['heading'])->not->toMatch('/[\r\n\t]/');
     });
 });
 

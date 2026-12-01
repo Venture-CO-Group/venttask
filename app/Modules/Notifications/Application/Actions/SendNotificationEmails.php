@@ -14,6 +14,7 @@ use App\Modules\Notifications\Domain\Contracts\Mailer;
 use App\Modules\Notifications\Domain\DeliveryWindow;
 use App\Modules\Notifications\Domain\MailRejected;
 use App\Modules\Notifications\Domain\ProjectLine;
+use App\Modules\Platform\Domain\OneLine;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Tasks\Application\Queries\TaskAccess;
 use App\Modules\Tenancy\Application\Queries\AsMember;
@@ -106,7 +107,11 @@ final class SendNotificationEmails
         $data = json_decode((string) $row->data, true) ?: [];
         $workspace = collect($this->workspaces->handle($sub))->firstWhere('id', (string) $row->workspace_id);
         $actor = is_string($row->actor_sub) && ! str_starts_with($row->actor_sub, 'system:') ? ($this->names->of([$row->actor_sub])[$row->actor_sub] ?? '') : '';
-        $values = ['name' => $actor !== '' ? $actor : $this->messages->format($locale, 'realtime.someone'), 'task' => (string) ($data['title'] ?? ''), 'count' => $count, 'workspace' => (string) ($workspace['name'] ?? '')];
+        // M6.11 review (security minor 2): what people typed (a file's name, a title) goes into the subject as one plain line.
+        $values = [
+            'name' => OneLine::of($actor !== '' ? $actor : $this->messages->format($locale, 'realtime.someone')), 'task' => OneLine::of((string) ($data['title'] ?? '')),
+            'count' => $count, 'workspace' => OneLine::of((string) ($workspace['name'] ?? '')), 'file' => OneLine::of((string) ($data['file'] ?? '')),
+        ];
         $base = rtrim((string) config('app.url'), '/');
         $slug = (string) ($workspace['slug'] ?? '');
 

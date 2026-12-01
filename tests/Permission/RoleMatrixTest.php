@@ -312,6 +312,8 @@ $projectMatrix = [
     'pin.create' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
     'pin.reply' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
     'pin.resolve_other' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    // H66 (1): marking a pin (note / changes needed / question) — as resolving: its author or an editor.
+    'pin.kind_other' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'pin.subtask' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'pin.delete_other' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
 ];
@@ -468,6 +470,7 @@ foreach ($projectRoles as $projectRole) {
                 'pin.create' => $this->postJson(Api::url($ws, 'files/'.rmCleanImage($t, $ws, $other['id']).'/pins'), ['x' => 0.5, 'y' => 0.5, 'body' => rmWords()], Api::key()),
                 'pin.reply' => $this->postJson(Api::url($ws, 'pins/'.rmOthersPin($this, $t, $ws, $other['id']).'/comments'), ['body' => rmWords()], Api::key()),
                 'pin.resolve_other' => $this->putJson(Api::url($ws, 'pins/'.rmOthersPin($this, $t, $ws, $other['id']).'/resolve')),
+                'pin.kind_other' => $this->putJson(Api::url($ws, 'pins/'.rmOthersPin($this, $t, $ws, $other['id']).'/kind'), ['kind' => 'changes']),
                 'pin.subtask' => $this->postJson(Api::url($ws, 'pins/'.rmOthersPin($this, $t, $ws, $other['id']).'/subtask')),
                 'pin.delete_other' => $this->deleteJson(Api::url($ws, 'pins/'.rmOthersPin($this, $t, $ws, $other['id']))),
             };

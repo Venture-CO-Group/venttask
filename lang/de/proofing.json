@@ -31,5 +31,16 @@
   "phoneHint": "Tippe aufs Bild für einen neuen Pin · wische ← → für vorheriges / nächstes",
   "deleteTitle": "Pin {number} löschen?",
   "deleteBody": "{count, plural, one {Seine # Antwort wird auch gelöscht.} other {Seine # Antworten werden auch gelöscht.}}",
-  "deleteYes": "Löschen"
+  "deleteYes": "Löschen",
+  "pinMenu": "Weitere Aktionen für Pin {number}",
+  "markAs": {
+    "changes": "Als Änderung nötig markieren",
+    "question": "Als Frage markieren",
+    "note": "Als Notiz markieren"
+  },
+  "kind": {
+    "changes": "Änderung nötig",
+    "question": "Frage"
+  },
+  "pinFailed": "Der Pin konnte nicht geändert werden"
 }

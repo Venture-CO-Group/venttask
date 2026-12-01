@@ -5,8 +5,10 @@ declare(strict_types=1);
 use App\Modules\Files\Application\Actions\PurgeFiles;
 use App\Modules\Files\Domain\Contracts\FileStorage;
 use App\Modules\Files\Domain\Contracts\MalwareScanner;
+use App\Modules\Files\Domain\Events\FileChanged;
 use App\Modules\Files\Domain\ScanStatus;
 use App\Modules\Files\Infrastructure\FakeFileStorage;
+use App\Modules\Notifications\Application\Actions\NotifyOnInfectedFile;
 use App\Modules\Platform\Application\Actions\DrainOutbox;
 use App\Modules\Tasks\Application\Actions\PurgeTrash;
 use Illuminate\Database\QueryException;
@@ -223,6 +225,75 @@ describe('post attachments — extra 1', function () {
         $this->travel(31)->days();
         app(PurgeTrash::class)->workspace($this->ws['id'], now()->subDays(30));
         expect($this->storage->exists($second))->toBeFalse();
+    });
+
+    it('tells the uploader and the workspace admins when a post file is infected — the line opens the post (H65 3)', function () {
+        $this->scanResult = ScanStatus::Infected;
+        $id = paAttach($this, 'X5O!P%@AP', 'eicar.zip', 'application/zip');
+        app(DrainOutbox::class)->handle(500);
+        app(DrainOutbox::class)->handle(500); // a second pass never tells anyone twice
+
+        $rows = Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('notifications')->where('kind', 'post_file_infected')->get());
+        expect($rows->pluck('sub')->sort()->values()->all())->toBe(collect([$this->t['member'], $this->t['owner'], $this->t['admin']])->sort()->values()->all())
+            ->and($rows->pluck('task_id')->filter()->all())->toBe([]);
+        expect(json_decode((string) $rows->first()->data, true))->toMatchArray(['project_id' => $this->project['id'], 'post_id' => $this->post['id'], 'file' => 'eicar.zip', 'title' => 'Launch']);
+        // The task variant is not written for a post's file.
+        expect(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('notifications')->where('kind', 'file_infected')->count()))->toBe(0);
+
+        $this->actingAs(Api::user($this->t['member']));
+        $line = collect($this->getJson('/api/v1/me/inbox')->assertOk()->json('items'))->firstWhere('kind', 'post_file_infected');
+        expect($line)->toMatchArray([
+            'link' => "/w/{$this->ws['slug']}/p/{$this->project['id']}/messages?post={$this->post['id']}",
+            'project' => ['id' => $this->project['id'], 'name' => 'Launch'], 'file' => 'eicar.zip', 'task' => null,
+        ]);
+        expect($id)->not->toBe('');
+    });
+
+    it('never tells someone who cannot see the private project about its infected post file (rule 2)', function () {
+        $this->scanResult = ScanStatus::Infected;
+        paAttach($this, 'X5O!P%@AP', 'eicar.zip', 'application/zip');
+        // The uploader leaves the private project before the news goes out.
+        Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('project_members')->where('project_id', $this->project['id'])->where('sub', $this->t['member'])->delete());
+        app(DrainOutbox::class)->handle(500);
+
+        $told = Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('notifications')->where('kind', 'post_file_infected')->pluck('sub')->sort()->values()->all());
+        expect($told)->toBe(collect([$this->t['owner'], $this->t['admin']])->sort()->values()->all());
+        $this->actingAs(Api::user($this->t['member']));
+        expect(collect($this->getJson('/api/v1/me/inbox')->assertOk()->json('items'))->where('kind', 'post_file_infected')->all())->toBe([]);
+    });
+
+    it('still tells them when the post was deleted before the verdict — the line opens the project\'s messages (review S2)', function () {
+        $this->scanResult = ScanStatus::Infected;
+        paAttach($this, 'X5O!P%@AP', 'eicar.zip', 'application/zip');
+        $this->deleteJson(Api::url($this->ws, "posts/{$this->post['id']}"))->assertOk();
+        app(DrainOutbox::class)->handle(500);
+
+        $told = Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('notifications')->where('kind', 'post_file_infected')->pluck('sub')->sort()->values()->all());
+        expect($told)->toBe(collect([$this->t['member'], $this->t['owner'], $this->t['admin']])->sort()->values()->all());
+        $line = collect($this->getJson('/api/v1/me/inbox')->assertOk()->json('items'))->firstWhere('kind', 'post_file_infected');
+        expect($line['project'])->toBe(['id' => $this->project['id'], 'name' => 'Launch'])
+            ->and($line['link'])->toStartWith("/w/{$this->ws['slug']}/p/{$this->project['id']}/messages");
+        // Rule 2 still holds at read time: someone who can no longer see the project loses the line.
+        Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('project_members')->where('project_id', $this->project['id'])->where('sub', $this->t['member'])->delete());
+        expect(collect($this->getJson('/api/v1/me/inbox')->assertOk()->json('items'))->where('kind', 'post_file_infected')->all())->toBe([]);
+    });
+
+    it('writes one line per person and file, however many verdict events arrive (review S3)', function () {
+        $this->scanResult = ScanStatus::Infected;
+        $id = paAttach($this, 'X5O!P%@AP', 'eicar.zip', 'application/zip');
+        app(DrainOutbox::class)->handle(500);
+        foreach (['01KEVENT0000000000000000A1', '01KEVENT0000000000000000A2'] as $eventId) {
+            app(NotifyOnInfectedFile::class)->handle(new FileChanged('scanned_infected', $this->ws['id'], '', $id, 'system:files', $eventId, $this->post['id']));
+        }
+
+        $counts = Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('notifications')->where('kind', 'post_file_infected')->selectRaw('sub, count(*) as n')->groupBy('sub')->pluck('n', 'sub')->map(fn ($n): int => (int) $n)->all());
+        expect($counts)->toHaveCount(3)->and(array_unique(array_values($counts)))->toBe([1]);
+    });
+
+    it('cleans control characters out of an uploaded file\'s name, and refuses a name of nothing else (review, security minor 2)', function () {
+        $id = paStart($this, "brief\r\nBcc: x@example.test\t\u{202E}fdp.png", 'image/png', 10)->assertCreated()->json('data.id');
+        expect(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('files')->where('id', $id)->value('name')))->toBe('brief Bcc: x@example.test fdp.png');
+        paStart($this, "\r\n\t", 'image/png', 10)->assertStatus(422)->assertJsonValidationErrors('name');
     });
 
     it('lists the person\'s uploaded files in the personal data export', function () {
