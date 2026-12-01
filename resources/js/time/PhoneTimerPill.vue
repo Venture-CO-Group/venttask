@@ -203,4 +203,9 @@ async function done() {
   font-size: var(--vt-type-caption-size);
   font-variant-numeric: tabular-nums;
 }
+/* The app's yellow reads on the dark surface only (2.6:1 on white): the light theme writes the time in text colour. */
+:root[data-theme='light'] .ppill__clock,
+:root[data-theme='light'] .ppill__time {
+  color: var(--vt-text-primary);
+}
 </style>

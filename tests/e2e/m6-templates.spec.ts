@@ -55,7 +55,7 @@ for (const locale of LOCALES) {
 
       await page.goto(`/w/${ws.slug}/p/${src.project.id}`)
       await page.getByTestId('project-header-menu').click()
-      await page.getByRole('menuitem', { name: msg(l, 'templates.projectMenu.saveAsTemplate') }).click()
+      await page.getByTestId('header-menu-template').click()
       await expect(page.getByTestId('save-template')).toBeVisible()
       await expect(page.getByTestId('save-template')).toContainText(msg(l, 'templates.save.tasksCount', { sections: 2, tasks: 1 }))
       await expect(page.getByTestId('save-template')).toContainText(msg(l, 'templates.save.neverNote'))
@@ -112,7 +112,9 @@ for (const locale of LOCALES) {
       await page.goto(`/w/${ws.slug}/p/${target.id}`)
       await page.getByTestId('project-new-task-more').click()
       const menu = page.getByTestId('context-menu')
-      await expect(menu).toContainText(msg(l, 'templates.menu.heading').toLocaleUpperCase(l), { ignoreCase: true })
+      // M6.10 (Figma 156:25999): Blank task, the templates, "Manage task templates…".
+      await expect(menu.getByTestId('new-task-blank')).toBeVisible()
+      await expect(menu.getByTestId('new-task-manage')).toBeVisible()
       await expect(page.getByTestId(`new-task-template-${tpl.json.data.id}`)).toContainText(msg(l, 'templates.menu.subtasks', { count: 1 }))
       await shot(page, 'new-task-menu', l, isMobile)
       await page.getByTestId(`new-task-template-${tpl.json.data.id}`).click()
@@ -156,7 +158,7 @@ for (const locale of LOCALES) {
           await check('new-task-menu')
           await page.keyboard.press('Escape')
           await page.getByTestId('project-header-menu').click()
-          await page.getByRole('menuitem', { name: msg(l, 'templates.projectMenu.saveAsTemplate') }).click()
+          await page.getByTestId('header-menu-template').click()
           await expect(page.getByTestId('save-template')).toBeVisible()
           await check('save-dialog')
           await page.keyboard.press('Escape')
