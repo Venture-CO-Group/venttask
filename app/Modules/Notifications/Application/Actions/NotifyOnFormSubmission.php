@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Notifications\Application\Actions;
 
+use App\Modules\Notifications\Application\Queries\NotificationSettings;
 use App\Modules\Platform\Domain\Contracts\ProcessedEvents;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Projects\Application\Queries\StatusHistory;
@@ -30,7 +31,14 @@ final class NotifyOnFormSubmission
         private readonly MembershipRole $members,
         private readonly TaskFacts $facts,
         private readonly Notify $notify,
+        private readonly NotificationSettings $settings,
     ) {}
+
+    /** M6.10 extra 6: whether this person follows the projects they create (on by default). */
+    private function followsOwn(string $sub): bool
+    {
+        return $this->settings->of($sub)['more']['follow_own_projects'];
+    }
 
     public function handle(FormSubmitted $event): void
     {
@@ -44,7 +52,7 @@ final class NotifyOnFormSubmission
                     return;
                 }
                 $context = app(WorkspaceContext::class);
-                $people = array_values(array_filter($this->followers->followers($context, $event->projectId), function (string $sub) use ($event): bool {
+                $people = array_values(array_filter($this->followers->followers($context, $event->projectId, $this->followsOwn(...)), function (string $sub) use ($event): bool {
                     $role = $this->members->of($sub, $event->workspaceId);
 
                     return $role !== null && $this->access->roleFor(WorkspaceContext::scoped($sub, $event->workspaceId, $role), $event->projectId) !== null;

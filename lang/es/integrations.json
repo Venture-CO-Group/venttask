@@ -6,10 +6,7 @@
   "regenerate": "Regenerar",
   "turnOff": "Desactivar",
   "calendar": {
-    "title": "Feed de calendario (ICS)",
-    "body": "Tus tareas con fecha límite en Google Calendar, Apple Calendar u Outlook. Solo lectura, se actualiza cada ~15 min.",
-    "create": "Crear enlace del feed",
-    "empty": "Aún no hay enlace del feed. Créalo y suscríbete desde tu app de calendario.",
+    "title": "Feed de calendario",
     "urlLabel": "URL del feed de calendario (secreta)",
     "include": "Incluir:",
     "assigned": "Asignadas a mí",
@@ -18,7 +15,17 @@
     "removeProject": "Quitar {project}",
     "projectIn": "{project} · {workspace}",
     "regenerated": "Nuevo enlace del feed: el anterior dejó de funcionar",
-    "turnedOff": "Feed de calendario desactivado"
+    "turnedOff": "Feed de calendario desactivado",
+    "off": "Desactivado · tus tareas con fecha en cualquier app de calendario",
+    "turnOn": "Activar",
+    "on": "Activo",
+    "onFetched": "{count, plural, one {Activo · # tarea · última consulta {when}} other {Activo · # tareas · última consulta {when}}}",
+    "onNever": "{count, plural, one {Activo · # tarea · aún sin consultar} other {Activo · # tareas · aún sin consultar}}",
+    "regenerate": "Regenerar enlace",
+    "confirmRegenerateTitle": "¿Regenerar el enlace del feed?",
+    "confirmRegenerateText": "El enlace actual deja de funcionar al instante: los calendarios que lo usan no reciben nada hasta que te suscribas al nuevo.",
+    "confirmOffTitle": "¿Desactivar el feed de calendario?",
+    "confirmOffText": "El enlace deja de funcionar al instante y tus calendarios dejan de actualizarse. Puedes activarlo de nuevo más tarde con un enlace nuevo."
   },
   "email": {
     "title": "Correo a tarea",
@@ -49,7 +56,7 @@
   "drive": {
     "folder": "Carpeta de Google Drive · enlazada por {name}",
     "file": "{type} · enlazado por {name}",
-    "plain": "Enlace · enlazado por {name}",
+    "plain": "Enlace normal · sin vista previa",
     "type": {
       "document": "Documentos de Google",
       "spreadsheet": "Hojas de cálculo de Google",
@@ -81,12 +88,12 @@
       "label": "Opciones para adjuntar",
       "upload": "Subir desde el ordenador",
       "drive": "Enlazar desde Google Drive"
-    }
+    },
+    "openPlain": "Abrir el enlace en una pestaña nueva"
   },
   "admin": {
     "title": "Integraciones",
     "subtitle": "Conexiones de todo el espacio de trabajo. Solo propietarios y administradores pueden cambiarlas.",
-    "readOnly": "Solo propietarios y administradores pueden cambiarlas.",
     "loadFailed": "No se pudieron cargar las integraciones de este espacio de trabajo.",
     "ready": "Listo",
     "drive": {
@@ -122,12 +129,32 @@
       "notReady": "La importación con token necesita VENTTASK_TOKEN_KEK; la importación CSV funciona.",
       "waiting": "Esperando la clave"
     },
-    "ai": {
-      "title": "Asistente de IA Claude",
-      "body": "Crea y cambia tareas y proyectos con una petición (⌘J). Funciona con Anthropic Claude; las peticiones no se usan para entrenar. No se guarda nada hasta que alguien aplica un plan.",
-      "toggle": "Asistente de IA Claude para este espacio de trabajo",
-      "usage": "{used, number} / {quota, number} peticiones este mes",
-      "waiting": "Esperando la clave de la API de Claude"
+    "google": {
+      "title": "Google Workspace",
+      "offBody": "Sin conectar · enlaces de Drive para los miembros",
+      "pendingBody": "{domain} · esperando la aprobación del administrador de Google",
+      "onBody": "Conectado por {name} · {domains}",
+      "onPlain": "Conectado · {domains}",
+      "off": "Desactivado",
+      "pending": "Pendiente",
+      "on": "Activo",
+      "lock": "Solo los administradores del espacio pueden cambiar esto.",
+      "domain": "Dominio permitido",
+      "domainInvalid": "Escribe un dominio como empresa.com, sin https:// y sin @.",
+      "connect": "Conectar Google",
+      "requested": "Solicitado {date}",
+      "pendingText": "Tu administrador de Google debe permitir la app ventTask (Consola de administración → Seguridad → Controles de API). Lo comprobamos cada 15 minutos.",
+      "checkNow": "Comprobar ahora",
+      "copy": "Copiar instrucciones para el administrador",
+      "cancel": "Cancelar",
+      "turnOff": "Desactivar",
+      "confirmed": "Google Workspace está conectado.",
+      "stillWaiting": "Seguimos esperando a tu administrador de Google.",
+      "instructions": "En la Consola de administración de Google de {domain}: Seguridad → Control de acceso y datos → Controles de API → Gestionar el acceso de apps de terceros → Configurar app nueva; busca el ID de cliente OAuth {client} (ventTask) y márcalo como De confianza o Limitada. La app solo pide el ámbito drive.file (archivos que elige el usuario).",
+      "noClient": "(el soporte de ventTask te dará el ID de cliente)",
+      "mine": "Mi cuenta de Google",
+      "notLinked": "Sin vincular: hace falta para adjuntar archivos de Drive",
+      "link": "Vincular"
     }
   }
 }

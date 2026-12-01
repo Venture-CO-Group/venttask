@@ -84,6 +84,19 @@ it('counts a concurrent request\'s committed reservation against the quota', fun
     expect($this->ai->requests)->toHaveCount(0);
 });
 
+it('counts a concurrent request\'s committed reservation against the daily quota too (extra 7)', function () {
+    config(['venttask.ai.daily_requests' => 1, 'venttask.ai.monthly_requests' => 500]);
+    $this->owner->table('ai_requests')->insert([
+        'id' => (string) Str::ulid(), 'workspace_id' => $this->ws['id'], 'sub' => $this->t['member'], 'status' => 'pending',
+        'tool_names' => '[]', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $this->ai->willPlan(ledgerCalls());
+
+    ledgerPlan($this)->assertStatus(429)->assertJsonPath('code', 'ai_daily_quota')->assertHeader('Retry-After');
+    expect($this->ai->requests)->toHaveCount(0)
+        ->and(ledgerLocked($this))->toBeFalse();
+});
+
 it('answers 429 ai_busy at once while another session holds the workspace\'s reservation lock', function () {
     $this->ai->willPlan(ledgerCalls());
     $this->owner->beginTransaction();

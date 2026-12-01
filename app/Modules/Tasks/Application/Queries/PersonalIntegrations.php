@@ -28,6 +28,7 @@ final class PersonalIntegrations
         private readonly MyWorkspaces $workspaces,
         private readonly ProjectAccess $projects,
         private readonly InboundMail $inbound,
+        private readonly CalendarFeed $feeds,
     ) {}
 
     /**
@@ -43,7 +44,9 @@ final class PersonalIntegrations
         $address = $mailIn ? $this->db->table('inbound_addresses')->where('sub', $sub)->whereNull('revoked_at')->first() : null;
 
         return [
-            'calendar' => $feed === null ? null : self::calendar($feed),
+            // M6.10 (Figma 161:26408): "On · 34 tasks · last fetched 12 min ago".
+            'calendar' => $feed === null ? null : [...self::calendar($feed), 'tasks' => $this->feeds->count($feed),
+                'last_fetched_at' => $feed->last_fetched_at === null ? null : (new \DateTimeImmutable((string) $feed->last_fetched_at))->format(DATE_ATOM)],
             'email_enabled' => $mailIn,
             'email' => $address === null ? null : $this->email($address),
             'email_live' => $mailIn && $this->inbound->accepting(),

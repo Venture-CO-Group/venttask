@@ -3,8 +3,7 @@
   "planning": "Claude erstellt einen Plan…",
   "prompt": {
     "label": "Was soll ventTask tun?",
-    "placeholder": "Zum Beispiel: Lege ein Projekt für die Veranstaltung am 11. Dezember an, mit Ort, Einladungen und Presse — der Ort an Anna, eine Woche vorher.",
-    "hint": "{mod}J öffnen · {mod}↵ senden · Esc schließen",
+    "placeholder": "Beschreibe, was du brauchst…",
     "send": "Senden"
   },
   "overline": "{count, plural, one {Plan · # Änderung · noch nichts gespeichert} other {Plan · # Änderungen · noch nichts gespeichert}}",
@@ -23,7 +22,6 @@
     "under": "unter „{title}“"
   },
   "problem": {
-    "person": "Kein Mitglied namens {name} — bitte auswählen",
     "project": "Kein Projekt namens {name} — wird nicht angelegt",
     "forbidden": "Du kannst diesem Projekt nichts hinzufügen",
     "depends": "Hängt von einer Zeile ab, die nicht angewendet werden kann"
@@ -59,7 +57,6 @@
   "nothing": "Claude hat nichts zu ändern gefunden. Formuliere es anders.",
   "refine": "Prompt anpassen",
   "apply": "Anwenden",
-  "applyCount": "{count, plural, =0 {Anwenden} one {# Änderung anwenden} other {# Änderungen anwenden}}",
   "applied": "{count, plural, one {ventTask AI hat # Änderung vorgenommen} other {ventTask AI hat # Änderungen vorgenommen}}",
   "error": {
     "ai_disabled": "Der KI-Assistent ist in diesem Workspace ausgeschaltet.",
@@ -71,8 +68,65 @@
     "ai_plan_invalid": "Dieser Plan kann nicht mehr angewendet werden. Sende den Prompt erneut.",
     "ai_failed": "Claude konnte keinen Plan erstellen. Versuche es erneut.",
     "conflict": "Eine Aufgabe wurde seit der Vorschau geändert — nichts wurde angewendet. Sende den Prompt erneut.",
-    "generic": "Etwas ist schiefgelaufen — nichts wurde geändert."
+    "generic": "Etwas ist schiefgelaufen — nichts wurde geändert.",
+    "timeout": "Claude hat zu lange gebraucht. In deinem Workspace wurde nichts geändert. Deine Eingabe bleibt erhalten.",
+    "ai_daily_quota": "Dieser Workspace hat seine KI-Anfragen für heute aufgebraucht."
   },
   "changeOf": "{field} von „{title}“",
-  "title": "ventTask fragen"
+  "title": "ventTask fragen",
+  "stop": "Stopp",
+  "failed": {
+    "title": "Claude konnte den Plan nicht fertigstellen",
+    "body": "In deinem Workspace wurde nichts geändert. Deine Eingabe bleibt erhalten.",
+    "retry": "Erneut versuchen"
+  },
+  "limit": {
+    "daily": {
+      "title": "Tägliches KI-Limit erreicht",
+      "body": "Wird um {time} ({zone}) zurückgesetzt. Bitte einen Workspace-Admin, das Limit zu erhöhen."
+    },
+    "monthly": {
+      "title": "Monatliches KI-Limit erreicht",
+      "body": "Wird am {date} zurückgesetzt. Frag einen Workspace-Admin nach dem Limit."
+    }
+  },
+  "off": {
+    "title": "KI ist in diesem Workspace ausgeschaltet",
+    "admin": "Admins können sie unter Workspace-Einstellungen → KI einschalten.",
+    "member": "Admins können sie unter Workspace-Einstellungen → KI einschalten."
+  },
+  "empty": {
+    "helper": "Sag Claude, was erstellt oder geändert werden soll. Du prüfst jeden Schritt, bevor etwas gespeichert wird.",
+    "example": {
+      "milestones": "Teile ein Projekt in wöchentliche Meilensteine auf",
+      "overdue": "Verschiebe alle meine überfälligen Aufgaben auf nächsten Montag",
+      "checklist": "Erstelle eine Launch-Checkliste mit Unteraufgaben und Fälligkeiten"
+    }
+  },
+  "pick": {
+    "step": "„{title}“ an „{name}“ zuweisen — {count, plural, =0 {kein Treffer} one {# Treffer} other {# Treffer}}",
+    "search": "Mitglieder suchen",
+    "notInProject": "nicht im Projekt",
+    "none": "Kein Mitglied gefunden"
+  },
+  "unresolved": "Anwenden ist erst möglich, wenn jede Person ausgewählt ist.",
+  "applyOf": "{count} von {total} anwenden",
+  "discard": "Verwerfen",
+  "refinePlaceholder": "Plan verfeinern…",
+  "step": "{title} · {before} → {after}",
+  "settings": {
+    "subtitle": "Der Claude-KI-Assistent dieses Workspace: an oder aus, und wie viel seiner Limits verbraucht ist.",
+    "title": "Claude-KI-Assistent",
+    "body": "Mitglieder erstellen und ändern Arbeit per Eingabe (⌘J). Nichts wird gespeichert, bevor sie den Plan anwenden.",
+    "toggle": "Claude-KI-Assistent an",
+    "readOnly": "Nur Workspace-Admins können das ändern.",
+    "waiting": "Wartet auf den KI-Schlüssel",
+    "month": "Diesen Monat",
+    "day": "Heute",
+    "used": "{used} von {quota} Anfragen",
+    "resetsDay": "Zurückgesetzt um {time} ({zone})",
+    "resetsMonth": "Zurückgesetzt am {date}",
+    "limits": "Die Limits gelten für diesen Server; für Änderungen wende dich an das ventTask-Team.",
+    "loadFailed": "Die KI-Einstellungen konnten nicht geladen werden."
+  }
 }

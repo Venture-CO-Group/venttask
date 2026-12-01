@@ -9,6 +9,9 @@ export interface CalendarFeed {
   url: string | null
   project_ids: string[]
   include_description: boolean
+  /** M6.10 (Figma 161:26408): how many tasks it carries now, and when a calendar last fetched it. */
+  tasks?: number
+  last_fetched_at?: string | null
 }
 
 export interface EmailAddress {

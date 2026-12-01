@@ -1,10 +1,9 @@
 {
   "claude": "Claude",
-  "planning": "Claude is drafting a plan…",
+  "planning": "Claude is preparing a plan…",
   "prompt": {
     "label": "What should ventTask do?",
-    "placeholder": "For example: create a project for the Dec 11 event with venue, invitations and press — venue to Anna a week before.",
-    "hint": "{mod}J to open · {mod}↵ to send · Esc to close",
+    "placeholder": "Describe what you need…",
     "send": "Send"
   },
   "overline": "{count, plural, one {Plan · # change · nothing is saved yet} other {Plan · # changes · nothing is saved yet}}",
@@ -23,7 +22,6 @@
     "under": "under “{title}”"
   },
   "problem": {
-    "person": "No member called {name} — pick one",
     "project": "No project called {name} — not created",
     "forbidden": "You can’t add to this project",
     "depends": "Depends on a line that can’t be applied"
@@ -59,7 +57,6 @@
   "nothing": "Claude found nothing to change. Try saying it differently.",
   "refine": "Refine prompt",
   "apply": "Apply",
-  "applyCount": "{count, plural, =0 {Apply} one {Apply # change} other {Apply # changes}}",
   "applied": "{count, plural, one {ventTask AI made # change} other {ventTask AI made # changes}}",
   "error": {
     "ai_disabled": "The AI assistant is turned off for this workspace.",
@@ -71,8 +68,65 @@
     "ai_plan_invalid": "This plan can no longer be applied. Send the prompt again.",
     "ai_failed": "Claude couldn’t make a plan. Try again.",
     "conflict": "A task changed since the preview — nothing was applied. Send the prompt again.",
-    "generic": "Something went wrong — nothing was changed."
+    "generic": "Something went wrong — nothing was changed.",
+    "timeout": "Claude took too long. Nothing was changed in your workspace. Your prompt is kept.",
+    "ai_daily_quota": "This workspace has used its AI requests for today."
   },
   "changeOf": "{field} of “{title}”",
-  "title": "Ask ventTask"
+  "title": "Ask ventTask",
+  "stop": "Stop",
+  "failed": {
+    "title": "Claude couldn’t finish the plan",
+    "body": "Nothing was changed in your workspace. Your prompt is kept.",
+    "retry": "Try again"
+  },
+  "limit": {
+    "daily": {
+      "title": "Daily AI limit reached",
+      "body": "Resets at {time} ({zone}). Ask a workspace admin to raise the limit."
+    },
+    "monthly": {
+      "title": "Monthly AI limit reached",
+      "body": "Resets on {date}. Ask a workspace admin about the limit."
+    }
+  },
+  "off": {
+    "title": "AI is turned off in this workspace",
+    "admin": "Admins can enable it in Workspace settings → AI.",
+    "member": "Admins can enable it in Workspace settings → AI."
+  },
+  "empty": {
+    "helper": "Tell Claude what to create or change. You review every step before anything is saved.",
+    "example": {
+      "milestones": "Break a project into weekly milestones",
+      "overdue": "Move all my overdue tasks to next Monday",
+      "checklist": "Create a launch checklist with subtasks and due dates"
+    }
+  },
+  "pick": {
+    "step": "Assign “{title}” to “{name}” — {count, plural, =0 {no match} one {# match} other {# matches}}",
+    "search": "Search members",
+    "notInProject": "not in project",
+    "none": "No member found"
+  },
+  "unresolved": "Apply is disabled until every person is resolved.",
+  "applyOf": "Apply {count} of {total}",
+  "discard": "Discard",
+  "refinePlaceholder": "Refine the plan…",
+  "step": "{title} · {before} → {after}",
+  "settings": {
+    "subtitle": "The Claude AI assistant of this workspace: on or off, and how much of its limits is used.",
+    "title": "Claude AI assistant",
+    "body": "Members create and change work from a prompt (⌘J). Nothing is saved until they apply the plan.",
+    "toggle": "Claude AI assistant on",
+    "readOnly": "Only workspace admins can change this.",
+    "waiting": "Waiting for the AI key",
+    "month": "This month",
+    "day": "Today",
+    "used": "{used} of {quota} requests",
+    "resetsDay": "Resets at {time} ({zone})",
+    "resetsMonth": "Resets on {date}",
+    "limits": "The limits are set for this server; ask the ventTask team to change them.",
+    "loadFailed": "Couldn’t load the AI settings."
+  }
 }

@@ -32,10 +32,12 @@
       "due": "{weekly, select, yes {Due this week · {count}} other {Due today · {count}}}",
       "assigned": "Assigned to you · {count}",
       "mentions": "Mentions · {count}",
-      "status": "Status updates · {count}"
+      "status": "Status updates · {count}",
+      "updates": "Other updates · {count}"
     },
     "schedule_daily": "Daily · {time} · change it in Settings → Notifications",
-    "schedule_weekly": "Weekly · {day, date, ::EEEE} {time} · change it in Settings → Notifications"
+    "schedule_weekly": "Weekly · {day, date, ::EEEE} {time} · change it in Settings → Notifications",
+    "preview": "{count, plural, =0 {A preview of your summary e-mail — nothing new right now.} one {A preview of your summary e-mail — # item right now.} other {A preview of your summary e-mail — # items right now.}}"
   },
   "inbound": {
     "no_subject": "(no subject)"

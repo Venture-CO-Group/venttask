@@ -556,7 +556,7 @@ function signOut() {
     />
 
     <CommandPalette v-model:open="paletteOpen" :workspace="workspace" :locale="quickLocale" :ai="shell?.ai" @new-task="newTaskFrom" @switch-workspace="switcherOpen = true" @shortcuts="sheetOpen = true" @ask="(q: string) => (ask = q)" />
-    <AssistantDialog v-if="ask !== null" :workspace="workspace" :locale="quickLocale" :initial-prompt="ask" @close="ask = null" />
+    <AssistantDialog v-if="ask !== null" :workspace="workspace" :locale="quickLocale" :time-zone="shellTimeZone" :initial-prompt="ask" @close="ask = null" />
     <ShortcutSheet v-model:open="sheetOpen" />
     <NewProjectModal v-if="newProjectDialog.open" :workspace="workspace" :time-zone="shellTimeZone" />
     <SaveTemplateDialog v-if="saveTemplateDialog.open && saveTemplateDialog.kind === 'project'" :workspace="workspace" />

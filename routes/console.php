@@ -26,9 +26,9 @@ Schedule::command('assistant:prune')->dailyAt('03:48')->onOneServer(); // M6.9: 
 Schedule::command('exports:expire')->dailyAt('03:50')->onOneServer();
 Schedule::command('imports:prune')->dailyAt('03:55')->onOneServer(); // GDPR: sources, logs, idle drafts
 Schedule::command('imports:forget-tokens')->hourly()->onOneServer(); // ADR-0010: no token waits more than a day
-// spec 10: notification e-mails through ventMail every minute; daily digests at the top of each hour.
+// spec 10: notification e-mails through ventMail every minute; the summaries every half hour (M6.10: 30-minute send times).
 Schedule::command('notifications:send')->everyMinute()->withoutOverlapping()->onOneServer();
-Schedule::command('notifications:send --digests')->hourly()->withoutOverlapping()->onOneServer();
+Schedule::command('notifications:send --digests')->everyThirtyMinutes()->withoutOverlapping()->onOneServer();
 // spec 10: due tomorrow / today / overdue, for assignees.
 Schedule::command('notifications:due')->hourly()->withoutOverlapping()->onOneServer(); // each assignee's own morning
 // spec 23.2 T8: task reminders (and the automatic ones before the due date) every minute.
@@ -46,3 +46,5 @@ Schedule::command('accounts:erase-pending')->everyMinute()->withoutOverlapping()
 Schedule::command('activities:prune')->dailyAt('04:05')->onOneServer(); // spec 18: 24 months
 // ADR-0004: lists whose position keys grew too long are renumbered, order kept (M3.8).
 Schedule::command('positions:rekey')->weeklyOn(0, '04:30')->withoutOverlapping()->onOneServer();
+// M6.10 (Figma 161:26638): Google Drive waiting for a Google Workspace admin — checked every 15 minutes.
+Schedule::command('integrations:check-google')->everyFifteenMinutes()->withoutOverlapping()->onOneServer();

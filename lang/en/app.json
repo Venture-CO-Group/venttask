@@ -762,7 +762,8 @@
       "importExport": "Import & export",
       "myData": "My data",
       "profile": "Profile and settings",
-      "workspaceIntegrations": "Integrations"
+      "workspaceIntegrations": "Integrations",
+      "ai": "AI"
     },
     "account": {
       "title": "My data",
@@ -873,7 +874,7 @@
       "delegate": "Who covers for you (optional)",
       "nobody": "Nobody",
       "pauseDigest": "Pause my summary e-mail",
-      "inboxOnly": "Send new notifications to my Inbox only (no e-mail)",
+      "inboxOnly": "Send new notifications to my Inbox only (no browser notifications)",
       "preview": "Preview · when someone assigns you"
     }
   },

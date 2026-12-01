@@ -3,8 +3,7 @@
   "planning": "Claude tervet készít…",
   "prompt": {
     "label": "Mit tegyen a ventTask?",
-    "placeholder": "Például: hozz létre projektet a december 11-i rendezvényhez helyszínnel, meghívókkal és sajtóval — a helyszín Annáé, egy héttel előtte.",
-    "hint": "{mod}J: megnyitás · {mod}↵: küldés · Esc: bezárás",
+    "placeholder": "Írd le, mire van szükséged…",
     "send": "Küldés"
   },
   "overline": "{count, plural, one {Terv · # változás · még semmi nincs mentve} other {Terv · # változás · még semmi nincs mentve}}",
@@ -23,7 +22,6 @@
     "under": "a(z) „{title}” alatt"
   },
   "problem": {
-    "person": "Nincs {name} nevű tag — válassz valakit",
     "project": "Nincs {name} nevű projekt — nem jön létre",
     "forbidden": "Ebbe a projektbe nem vehetsz fel",
     "depends": "Olyan soron múlik, ami nem alkalmazható"
@@ -59,7 +57,6 @@
   "nothing": "Claude nem talált mit módosítani. Próbáld másképp megfogalmazni.",
   "refine": "Prompt pontosítása",
   "apply": "Alkalmaz",
-  "applyCount": "{count, plural, =0 {Alkalmaz} one {# változás alkalmazása} other {# változás alkalmazása}}",
   "applied": "{count, plural, one {A ventTask AI # változást végzett el} other {A ventTask AI # változást végzett el}}",
   "error": {
     "ai_disabled": "Ebben a workspace-ben ki van kapcsolva az AI-asszisztens.",
@@ -71,8 +68,65 @@
     "ai_plan_invalid": "Ez a terv már nem alkalmazható. Küldd el újra a promptot.",
     "ai_failed": "Claude nem tudott tervet készíteni. Próbáld újra.",
     "conflict": "Egy task megváltozott az előnézet óta — semmi nem módosult. Küldd el újra a promptot.",
-    "generic": "Valami hiba történt — semmi nem változott."
+    "generic": "Valami hiba történt — semmi nem változott.",
+    "timeout": "Claude túl sokáig dolgozott. A workspace-ben semmi nem változott. A kérésed megmaradt.",
+    "ai_daily_quota": "Ez a workspace elhasználta a mai AI-kéréseit."
   },
   "changeOf": "„{title}”: {field}",
-  "title": "Kérdezd a ventTaskot"
+  "title": "Kérdezd a ventTaskot",
+  "stop": "Leállítás",
+  "failed": {
+    "title": "Claude nem tudta befejezni a tervet",
+    "body": "A workspace-ben semmi nem változott. A kérésed megmaradt.",
+    "retry": "Újra"
+  },
+  "limit": {
+    "daily": {
+      "title": "Elérted a napi AI-keretet",
+      "body": "Újraindul: {time} ({zone}). A keret emeléséhez kérd egy workspace-admin segítségét."
+    },
+    "monthly": {
+      "title": "Elérted a havi AI-keretet",
+      "body": "Újraindul: {date}. A keretről egy workspace-admin tud többet."
+    }
+  },
+  "off": {
+    "title": "Az AI ki van kapcsolva ebben a workspace-ben",
+    "admin": "Az adminok a Workspace-beállítások → AI alatt kapcsolhatják be.",
+    "member": "Az adminok a Workspace-beállítások → AI alatt kapcsolhatják be."
+  },
+  "empty": {
+    "helper": "Írd le Claude-nak, mit hozzon létre vagy módosítson. Minden lépést átnézel, mielőtt bármi mentődne.",
+    "example": {
+      "milestones": "Bontsd egy projektet heti mérföldkövekre",
+      "overdue": "Tedd át az összes lejárt taskomat jövő hétfőre",
+      "checklist": "Készíts indulási ellenőrzőlistát részfeladatokkal és határidőkkel"
+    }
+  },
+  "pick": {
+    "step": "„{title}” kiosztása neki: „{name}” — {count, plural, =0 {nincs találat} one {# találat} other {# találat}}",
+    "search": "Tagok keresése",
+    "notInProject": "nem tagja a projektnek",
+    "none": "Nincs ilyen tag"
+  },
+  "unresolved": "Az Alkalmazás addig nem érhető el, amíg minden személy nincs kiválasztva.",
+  "applyOf": "Alkalmaz: {count} / {total}",
+  "discard": "Elvetés",
+  "refinePlaceholder": "A terv finomítása…",
+  "step": "{title} · {before} → {after}",
+  "settings": {
+    "subtitle": "A workspace Claude AI-asszisztense: be- vagy kikapcsolva, és mennyit használt a keretéből.",
+    "title": "Claude AI-asszisztens",
+    "body": "A tagok egy kéréssel hozhatnak létre és módosíthatnak munkát (⌘J). Semmi nem mentődik, amíg nem alkalmazzák a tervet.",
+    "toggle": "Claude AI-asszisztens bekapcsolva",
+    "readOnly": "Ezt csak a workspace adminjai módosíthatják.",
+    "waiting": "Az AI-kulcsra vár",
+    "month": "Ebben a hónapban",
+    "day": "Ma",
+    "used": "{used} / {quota} kérés",
+    "resetsDay": "Újraindul: {time} ({zone})",
+    "resetsMonth": "Újraindul: {date}",
+    "limits": "A keretek erre a szerverre vannak beállítva; a módosításhoz fordulj a ventTask csapatához.",
+    "loadFailed": "Nem sikerült betölteni az AI-beállításokat."
+  }
 }

@@ -102,6 +102,8 @@ final class Inbox
                 'pin' => is_array($data['pin'] ?? null) ? ['file' => (string) ($data['pin']['file'] ?? ''), 'number' => (int) ($data['pin']['number'] ?? 0)] : null,
                 'due_on' => $data['due_on'] ?? null,
                 'due_at' => $data['due_at'] ?? null,
+                // M6.10 extra 6: written while its project was muted (Inbox only — the summary leaves it out).
+                'muted' => (bool) ($data['muted'] ?? false),
                 'read' => $n->read_at !== null,
                 'archived' => $n->archived_at !== null,
                 'created_at' => (new \DateTimeImmutable((string) $n->created_at))->format(DATE_ATOM),

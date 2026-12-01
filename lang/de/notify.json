@@ -32,10 +32,12 @@
       "due": "{weekly, select, yes {Diese Woche fällig · {count}} other {Heute fällig · {count}}}",
       "assigned": "Dir zugewiesen · {count}",
       "mentions": "Erwähnungen · {count}",
-      "status": "Statusberichte · {count}"
+      "status": "Statusberichte · {count}",
+      "updates": "Weitere Neuigkeiten · {count}"
     },
     "schedule_daily": "Täglich · {time} · ändern unter Einstellungen → Benachrichtigungen",
-    "schedule_weekly": "Wöchentlich · {day, date, ::EEEE} {time} · ändern unter Einstellungen → Benachrichtigungen"
+    "schedule_weekly": "Wöchentlich · {day, date, ::EEEE} {time} · ändern unter Einstellungen → Benachrichtigungen",
+    "preview": "{count, plural, =0 {Eine Vorschau deiner Zusammenfassung — gerade gibt es nichts Neues.} one {Eine Vorschau deiner Zusammenfassung — gerade # Eintrag.} other {Eine Vorschau deiner Zusammenfassung — gerade # Einträge.}}"
   },
   "inbound": {
     "no_subject": "(kein Betreff)"

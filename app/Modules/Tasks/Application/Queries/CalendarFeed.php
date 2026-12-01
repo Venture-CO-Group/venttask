@@ -46,6 +46,12 @@ final class CalendarFeed
             ->first(['f.id', 'f.sub', 'f.project_ids', 'f.include_description', 'f.last_fetched_at']);
     }
 
+    /** M6.10 (Figma 161:26408 "On · 34 tasks"): how many tasks the feed carries now. */
+    public function count(object $feed): int
+    {
+        return count($this->events((string) $feed->sub, (array) json_decode((string) $feed->project_ids, true), false));
+    }
+
     /** The calendar (CRLF lines, RFC 5545). */
     public function render(object $feed): string
     {

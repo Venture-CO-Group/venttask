@@ -5,7 +5,8 @@ import { call, errorToast, LOCALES, msgIn, refuseNext, useLocale, workspace, typ
 
 /**
  * M6.7 (spec 23.7) — browser notifications (E5) and the summary e-mail settings (I4): Settings →
- * Notifications (Figma 136:16693) and the My Day opt-in card (146:25502) in en, hu, de, ru and es, on a
+ * Notifications (M6.10: Figma 160:26327 — the device toggle, the blocked banner, quiet hours, the
+ * matrix, the digest's time and weekday, "More") and the My Day opt-in card (146:25502) in en, hu, de, ru and es, on a
  * desktop (1440×900) and a phone (390×844). No browser push service runs in tests: a test double for
  * the Push API (Notification, PushManager, the service worker registration) stands in for the
  * browser, the server runs its Null push driver, and the lines a woken worker would fetch are read
@@ -72,7 +73,7 @@ for (const locale of LOCALES) {
       await call(page, 'DELETE', '/api/v1/me/push/subscription', { endpoint })
     })
 
-    test('allow on click, the device subscribes, a test arrives as a content-free line', async ({ page, isMobile }) => {
+    test('the device toggle subscribes on click; Send test reaches this device and mails a digest preview', async ({ page, isMobile }) => {
       await fakePush(page, endpoint, 'default')
       const ws = await workspace(page)
       await page.goto(settingsUrl(ws.slug))
@@ -81,11 +82,10 @@ for (const locale of LOCALES) {
       await expect(card).toContainText(ns(l, 'push.title'))
       await shot(page, 'settings-default', l, isMobile)
 
-      await page.getByTestId('push-allow').click()
+      await page.getByTestId('push-toggle').getByRole('switch').click()
       await expect(card).toHaveAttribute('data-state', 'on')
-      await expect(page.getByTestId('push-allowed')).toHaveText(ns(l, 'push.allowed'))
-      await page.getByTestId('push-test').click()
-      await expect(page.locator('.vt-toast').filter({ hasText: ns(l, 'push.testSent') })).toBeVisible()
+      await page.getByTestId('more-test').click()
+      await expect(page.locator('.vt-toast').filter({ hasText: ns(l, 'more.test.sent') })).toBeVisible()
       await shot(page, 'settings-on', l, isMobile)
 
       // What the woken service worker would fetch: the test line in the account's language, once.
@@ -94,15 +94,20 @@ for (const locale of LOCALES) {
       expect(lines.status).toBe(200)
       expect(lines.json.data).toEqual([expect.objectContaining({ title: msgIn('notify', l, 'push.test'), tag: 'vt-test' })])
       expect((await call<{ data: unknown[] }>(page, 'GET', '/api/v1/me/push/lines', undefined, { 'X-Push-Device': device })).json.data).toEqual([])
+
+      // Off again: this device unsubscribes (the server forgets it).
+      await page.getByTestId('push-toggle').getByRole('switch').click()
+      await expect(card).toHaveAttribute('data-state', 'default')
+      await expect.poll(async () => (await call(page, 'GET', '/api/v1/me/push/lines', undefined, { 'X-Push-Device': device })).status).toBe(404)
     })
 
-    test('blocked by the browser: says so and how to unblock', async ({ page, isMobile }) => {
+    test('blocked by the browser: the toggle stays off and a warning says how to allow it (160:26652)', async ({ page, isMobile }) => {
       await fakePush(page, endpoint, 'denied')
       const ws = await workspace(page)
       await page.goto(settingsUrl(ws.slug))
-      await expect(page.getByTestId('push-blocked')).toHaveText(ns(l, 'push.blocked'))
-      await page.getByText(ns(l, 'push.unblock')).click()
-      await expect(page.getByText(ns(l, 'push.unblockText'))).toBeVisible()
+      await expect(page.getByTestId('push-blocked')).toContainText(ns(l, 'push.deniedTitle'))
+      await expect(page.getByTestId('push-blocked')).toContainText(ns(l, 'push.deniedText'))
+      await expect(page.getByTestId('push-toggle').getByRole('switch')).toBeDisabled()
       await shot(page, 'settings-blocked', l, isMobile)
     })
 
@@ -112,13 +117,16 @@ for (const locale of LOCALES) {
       const before = (await call<{ data: { workdays: number[]; digest: Record<string, unknown>; events: Record<string, Record<string, boolean>> } }>(page, 'GET', '/api/v1/me/notification-settings')).json.data
       try {
         await page.goto(settingsUrl(ws.slug))
-        // The Inbox cannot be switched off for mentions.
-        await expect(page.getByTestId('notify-mentioned-app')).toBeDisabled()
+        // The Inbox is locked on for every event (160:26332).
+        await expect(page.getByTestId('notify-followed-app').getByRole('checkbox')).toBeDisabled()
+        await expect(page.getByTestId('notification-matrix')).toContainText(ns(l, 'sections.projects'))
         const browser = page.getByRole('checkbox', { name: ns(l, 'toggle', { event: ns(l, 'events.commented'), channel: ns(l, 'browser') }) })
-        await browser.check()
+        await page.getByTestId('notify-commented-push').click()
+        await expect(browser).toBeChecked()
         await page.getByTestId('workday-6').click()
         await expect(page.getByTestId('workday-6')).toHaveAttribute('aria-pressed', 'true')
-        await page.getByTestId('summary-choice').getByRole('radio').nth(2).or(page.getByTestId('summary-choice').getByRole('button').nth(2)).click()
+        await page.getByTestId('summary-weekly').click()
+        await expect(page.getByTestId('summary-weekday')).toBeVisible()
         await page.waitForTimeout(500)
         await page.reload()
         await expect(browser).toBeChecked()
@@ -127,6 +135,10 @@ for (const locale of LOCALES) {
         expect(saved.digest).toMatchObject({ enabled: true, frequency: 'weekly' })
         await page.getByTestId('summary-choice').scrollIntoViewIfNeeded()
         await shot(page, 'settings-when', l, isMobile)
+        await page.getByTestId('more-mute').scrollIntoViewIfNeeded()
+        await page.getByTestId('more-mute').click()
+        await expect(page.getByTestId('mute-picker')).toBeVisible()
+        await shot(page, 'settings-more', l, isMobile)
 
         await refuseNext(page, 'PUT', /notification-settings/)
         await page.getByTestId('workday-6').click()
@@ -177,8 +189,8 @@ for (const locale of LOCALES) {
           await expect(page.getByTestId('push-card')).toHaveAttribute('data-state', 'default')
           expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme)
           await check('settings')
-          await page.getByTestId('push-allow').click()
-          await expect(page.getByTestId('push-allowed')).toBeVisible()
+          await page.getByTestId('push-toggle').getByRole('switch').click()
+          await expect(page.getByTestId('push-card')).toHaveAttribute('data-state', 'on')
           await check('settings-on')
           await call(page, 'DELETE', '/api/v1/me/push/subscription', { endpoint })
           await page.evaluate(() => {

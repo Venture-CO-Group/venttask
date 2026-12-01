@@ -13,6 +13,8 @@ export class HttpError extends Error {
     public readonly status: number,
     public readonly code: string | null,
     public readonly body: Record<string, unknown> | null = null,
+    /** Seconds from the Retry-After header (a 429), when the server sent one. */
+    public readonly retryAfter: number | null = null,
   ) {
     super(`HTTP ${status}${code ? ` (${code})` : ''}`)
   }
@@ -34,6 +36,8 @@ export function useSocketId(get: () => string | undefined): void {
 /** Extra fetch options: `keepalive` lets a small write outlive the page (sent while leaving it). */
 export interface RequestOptions {
   keepalive?: boolean
+  /** Cancels the request (an AbortError is thrown; the connection is not treated as lost). */
+  signal?: AbortSignal
 }
 
 /**
@@ -62,8 +66,10 @@ export async function requestJson<T = unknown>(method: Method, url: string, body
     },
     body: body === undefined ? undefined : JSON.stringify(body),
     ...(options?.keepalive ? { keepalive: true } : {}),
+    ...(options?.signal ? { signal: options.signal } : {}),
     })
   } catch (error) {
+    if (options?.signal?.aborted) throw error // cancelled here, not offline
     // No answer at all: the network is gone (fetch only rejects then).
     setOnline(false)
     if (queue && method !== 'GET') throw toQueue()
@@ -74,7 +80,8 @@ export async function requestJson<T = unknown>(method: Method, url: string, body
   const payload = response.status === 204 ? null : await response.json().catch(() => null)
   if (!response.ok) {
     const record = payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : null
-    throw new HttpError(response.status, typeof record?.code === 'string' ? record.code : null, record)
+    const retry = Number(response.headers?.get?.('Retry-After') ?? '')
+    throw new HttpError(response.status, typeof record?.code === 'string' ? record.code : null, record, Number.isFinite(retry) && retry > 0 ? retry : null)
   }
   return payload as T
 }

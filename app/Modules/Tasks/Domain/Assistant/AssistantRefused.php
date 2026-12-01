@@ -34,6 +34,15 @@ final class AssistantRefused extends HttpException implements HasErrorCode
         return new self(429, 'ai_quota_exceeded', 'This workspace has used its AI requests for this month.');
     }
 
+    /**
+     * Extra 7 (owner, 2026-11-30): the workspace's daily request quota is used up — it resets at the
+     * next UTC midnight (Retry-After, in seconds).
+     */
+    public static function dailyQuota(int $retryAfter): self
+    {
+        return new self(429, 'ai_daily_quota', 'This workspace has used its AI requests for today; the limit resets at midnight UTC.', ['Retry-After' => (string) max(1, $retryAfter)]);
+    }
+
     /** Too many requests from this person or this workspace right now. */
     public static function rateLimited(int $retryAfter): self
     {

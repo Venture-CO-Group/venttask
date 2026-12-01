@@ -40,6 +40,7 @@ const fixtures: Record<string, Record<string, unknown>> = {
   'Settings/Labels': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
   'Settings/Trash': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
   'Settings/Integrations': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
+  'Settings/Ai': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
   'Settings/ImportExport': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
   'Onboarding/Welcome': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
   'Errors/Status': { status: 500, reference: '01J' },

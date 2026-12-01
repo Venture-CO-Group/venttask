@@ -3,8 +3,7 @@
   "planning": "Claude está preparando un plan…",
   "prompt": {
     "label": "¿Qué debe hacer ventTask?",
-    "placeholder": "Por ejemplo: crea un proyecto para el evento del 11 de diciembre con lugar, invitaciones y prensa; el lugar para Anna, una semana antes.",
-    "hint": "{mod}J abrir · {mod}↵ enviar · Esc cerrar",
+    "placeholder": "Describe lo que necesitas…",
     "send": "Enviar"
   },
   "overline": "{count, plural, one {Plan · # cambio · aún no se ha guardado nada} other {Plan · # cambios · aún no se ha guardado nada}}",
@@ -23,7 +22,6 @@
     "under": "dentro de «{title}»"
   },
   "problem": {
-    "person": "Nadie se llama {name} — elige un miembro",
     "project": "No hay ningún proyecto {name} — no se crea",
     "forbidden": "No puedes añadir a este proyecto",
     "depends": "Depende de una línea que no se puede aplicar"
@@ -59,7 +57,6 @@
   "nothing": "Claude no encontró nada que cambiar. Prueba a decirlo de otra forma.",
   "refine": "Ajustar la petición",
   "apply": "Aplicar",
-  "applyCount": "{count, plural, =0 {Aplicar} one {Aplicar # cambio} other {Aplicar # cambios}}",
   "applied": "{count, plural, one {ventTask AI hizo # cambio} other {ventTask AI hizo # cambios}}",
   "error": {
     "ai_disabled": "El asistente de IA está desactivado en este espacio de trabajo.",
@@ -71,8 +68,65 @@
     "ai_plan_invalid": "Este plan ya no se puede aplicar. Envía la petición de nuevo.",
     "ai_failed": "Claude no pudo preparar un plan. Inténtalo de nuevo.",
     "conflict": "Una tarea cambió desde la vista previa; no se aplicó nada. Envía la petición de nuevo.",
-    "generic": "Algo salió mal; no se cambió nada."
+    "generic": "Algo salió mal; no se cambió nada.",
+    "timeout": "Claude tardó demasiado. No se cambió nada en tu espacio de trabajo. Tu petición se conserva.",
+    "ai_daily_quota": "Este espacio de trabajo ha usado sus peticiones de IA de hoy."
   },
   "changeOf": "{field} de «{title}»",
-  "title": "Preguntar a ventTask"
+  "title": "Preguntar a ventTask",
+  "stop": "Detener",
+  "failed": {
+    "title": "Claude no pudo terminar el plan",
+    "body": "No se cambió nada en tu espacio de trabajo. Tu petición se conserva.",
+    "retry": "Reintentar"
+  },
+  "limit": {
+    "daily": {
+      "title": "Límite diario de IA alcanzado",
+      "body": "Se reinicia a las {time} ({zone}). Pide a un administrador que amplíe el límite."
+    },
+    "monthly": {
+      "title": "Límite mensual de IA alcanzado",
+      "body": "Se reinicia el {date}. Consulta el límite con un administrador."
+    }
+  },
+  "off": {
+    "title": "La IA está desactivada en este espacio de trabajo",
+    "admin": "Los administradores pueden activarla en Ajustes del espacio de trabajo → IA.",
+    "member": "Los administradores pueden activarla en Ajustes del espacio de trabajo → IA."
+  },
+  "empty": {
+    "helper": "Dile a Claude qué crear o cambiar. Revisas cada paso antes de que se guarde nada.",
+    "example": {
+      "milestones": "Divide un proyecto en hitos semanales",
+      "overdue": "Mueve todas mis tareas vencidas al próximo lunes",
+      "checklist": "Crea una lista de lanzamiento con subtareas y fechas límite"
+    }
+  },
+  "pick": {
+    "step": "Asignar «{title}» a «{name}» — {count, plural, =0 {ninguna coincidencia} one {# coincidencia} other {# coincidencias}}",
+    "search": "Buscar miembros",
+    "notInProject": "no está en el proyecto",
+    "none": "No se encontró ningún miembro"
+  },
+  "unresolved": "Aplicar no estará disponible hasta que cada persona esté elegida.",
+  "applyOf": "Aplicar {count} de {total}",
+  "discard": "Descartar",
+  "refinePlaceholder": "Afinar el plan…",
+  "step": "{title} · {before} → {after}",
+  "settings": {
+    "subtitle": "El asistente de IA Claude de este espacio de trabajo: activado o no, y cuánto de sus límites se ha usado.",
+    "title": "Asistente de IA Claude",
+    "body": "Los miembros crean y cambian trabajo con una petición (⌘J). No se guarda nada hasta que aplican el plan.",
+    "toggle": "Asistente de IA Claude activado",
+    "readOnly": "Solo los administradores del espacio de trabajo pueden cambiar esto.",
+    "waiting": "Esperando la clave de IA",
+    "month": "Este mes",
+    "day": "Hoy",
+    "used": "{used} de {quota} peticiones",
+    "resetsDay": "Se reinicia a las {time} ({zone})",
+    "resetsMonth": "Se reinicia el {date}",
+    "limits": "Los límites están fijados para este servidor; para cambiarlos, contacta con el equipo de ventTask.",
+    "loadFailed": "No se pudieron cargar los ajustes de IA."
+  }
 }

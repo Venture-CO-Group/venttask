@@ -257,6 +257,8 @@ return [
         // One planning call — every turn and retry together — never takes longer than this.
         'deadline_seconds' => (int) env('CLAUDE_DEADLINE_SECONDS', 90),
         'monthly_requests' => (int) env('VENTTASK_AI_MONTHLY_REQUESTS', 500),
+        // Extra 7 (owner, 2026-11-30): requests per workspace per UTC day, beside the monthly quota.
+        'daily_requests' => (int) env('VENTTASK_AI_DAILY_REQUESTS', 100),
         'per_user_per_minute' => (int) env('VENTTASK_AI_PER_USER_PER_MINUTE', 6),
         'per_workspace_per_minute' => (int) env('VENTTASK_AI_PER_WORKSPACE_PER_MINUTE', 30),
         'max_changes' => 50,

@@ -7,7 +7,7 @@ namespace App\Modules\Notifications\Application\Queries;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * An account's notification settings (spec 10, Figma 117:8741; M6.7 Figma 136:16693): per kind of
+ * An account's notification settings (spec 10, Figma 117:8741; M6.7 Figma 136:16693; M6.10 Figma 160:26327): per kind of
  * event in-app, e-mail and browser push (and the legacy digest flag); the summary e-mail's
  * frequency (off / daily / weekly) and hour; quiet hours and work days (no e-mail, no push — the
  * Inbox still collects). Defaults as designed.
@@ -30,45 +30,74 @@ final class NotificationSettings
         'invited' => 'invited', 'file_infected' => 'files', 'import_finished' => 'import', 'import_failed' => 'import', 'export_ready' => 'import', 'export_failed' => 'import', 'project_export_ready' => 'import', 'project_export_failed' => 'import',
     ];
 
-    /** Figma 136:16693 dev note 2: the Inbox cannot be switched off for mentions and assignments. */
-    public const INBOX_ALWAYS = ['mentioned', 'assigned'];
+    /**
+     * M6.10 (Figma 160:26332 dev note 1): the settings' two groups, in the order the matrix shows them.
+     * The Figma's twelve rows follow the code's event list ("the code wins").
+     */
+    public const SECTIONS = [
+        'tasks' => ['assigned', 'mentioned', 'commented', 'followed', 'due', 'reminders'],
+        'projects' => ['approvals', 'status', 'messages', 'invited', 'files', 'import'],
+    ];
+
+    /**
+     * M6.10 (Figma 160:26332): the Inbox is always on — it is the source of truth — for every event
+     * (before: only mentions and assignments, Figma 136:16693).
+     */
+    public const INBOX_ALWAYS = self::GROUPS;
 
     public const FREQUENCIES = ['daily', 'weekly'];
 
     public function __construct(private readonly ConnectionInterface $db) {}
 
-    /** @return array{events: array<string, array{app: bool, email: bool, digest: bool, push: bool}>, digest: array{enabled: bool, time: string, days: list<int>, frequency: string}, quiet: array{enabled: bool, from: string, to: string}, reminders: array{day_before: bool, on_due: bool}, workdays: list<int>} */
+    /**
+     * M6.10 (Figma 160:26327): three channels — the Inbox (always), this person's browsers (push) and
+     * the summary e-mail — digest: the event's lines go into it. There is no e-mail per event any more:
+     * `email` stays in the stored shape (the /v1 contract) and always reads false.
+     *
+     * @return array{events: array<string, array{app: bool, email: bool, digest: bool, push: bool}>, digest: array{enabled: bool, time: string, days: list<int>, frequency: string, weekday: int|null}, quiet: array{enabled: bool, from: string, to: string}, reminders: array{day_before: bool, on_due: bool}, workdays: list<int>, more: array{follow_own_projects: bool, own_actions: bool}}
+     */
     public static function defaults(): array
     {
-        // M6.7 E5: the browser push is on for what needs me now (Figma 136:16693): mentions, assignments, approvals, reminders.
-        $on = fn (bool $email, bool $digest = false, bool $push = false): array => ['app' => true, 'email' => $email, 'digest' => $digest, 'push' => $push];
+        // Figma 160:26332's defaults: push for what needs me now, the digest for what can wait.
+        $on = fn (bool $push, bool $digest): array => ['app' => true, 'email' => false, 'digest' => $digest, 'push' => $push];
 
         return [
             'events' => [
-                'assigned' => $on(true, push: true), 'mentioned' => $on(true, push: true), 'commented' => $on(true), 'followed' => $on(false),
-                'due' => $on(false, true), 'invited' => $on(true), 'files' => $on(true), 'import' => $on(true),
-                // M6.2: a decision on my approval request; my own reminders (e-mail is opt-in).
-                'approvals' => $on(true, push: true), 'reminders' => $on(false, push: true),
-                // M6.3 N6: status updates of the projects I follow, and the weekly reminder to post one.
-                'status' => $on(true),
-                // M6.6 E1: new posts in the projects I follow and replies in my threads.
-                'messages' => $on(true),
+                'assigned' => $on(true, true), 'mentioned' => $on(true, true), 'commented' => $on(false, true), 'followed' => $on(false, false),
+                'due' => $on(true, true), 'reminders' => $on(true, false),
+                // M6.2: an approval asked of me and the decision on mine; M6.3 N6: status updates of the projects I follow.
+                'approvals' => $on(true, true), 'status' => $on(false, true),
+                // M6.6 E1 / E3: posts and replies in the projects I follow, new form responses.
+                'messages' => $on(false, true),
+                'invited' => $on(false, false), 'files' => $on(true, false), 'import' => $on(false, false),
             ],
             // M6.2 T8 (Figma 138:19620): automatic reminders on tasks assigned to me, at 09:00 my time. Off unless chosen.
             'reminders' => ['day_before' => false, 'on_due' => false],
-            // M6.7 I4: daily or weekly (on the first work day of the week). `days` is kept for the /v1 contract only.
-            'digest' => ['enabled' => true, 'time' => '08:00', 'days' => [1, 2, 3, 4, 5], 'frequency' => 'daily'],
+            // M6.7 I4: daily or weekly. `days` is kept for the /v1 contract only. M6.10 (Figma 160:26564):
+            // the time in 30-minute steps; the weekly one on `weekday` (ISO; null = the first work day).
+            'digest' => ['enabled' => true, 'time' => '08:00', 'days' => [1, 2, 3, 4, 5], 'frequency' => 'daily', 'weekday' => null],
             'quiet' => ['enabled' => true, 'from' => '20:00', 'to' => '07:00'],
-            // M6.7 E5: ISO days (1 = Monday). Outside them e-mail and push wait; the daily summary comes on these days.
+            // M6.7 E5: ISO days (1 = Monday). Outside them the push waits (quiet all day); the daily summary comes on these days.
             'workdays' => [1, 2, 3, 4, 5],
+            // M6.10 extra 6 (Figma 160:26609): the projects I create count as followed; my own actions tell me nothing.
+            'more' => ['follow_own_projects' => true, 'own_actions' => false],
         ];
     }
 
-    /** @return array{events: array<string, array{app: bool, email: bool, digest: bool, push: bool}>, digest: array{enabled: bool, time: string, days: list<int>, frequency: string}, quiet: array{enabled: bool, from: string, to: string}, reminders: array{day_before: bool, on_due: bool}, workdays: list<int>} */
+    /** @return array{events: array<string, array{app: bool, email: bool, digest: bool, push: bool}>, digest: array{enabled: bool, time: string, days: list<int>, frequency: string, weekday: int|null}, quiet: array{enabled: bool, from: string, to: string}, reminders: array{day_before: bool, on_due: bool}, workdays: list<int>, more: array{follow_own_projects: bool, own_actions: bool}} */
     public function of(string $sub): array
     {
         $saved = $this->db->table('notification_preferences')->where('sub', $sub)->value('settings');
         $settings = is_string($saved) ? (json_decode($saved, true) ?: []) : [];
+        // Before M6.10 the digest column was never shown: a stored per-event `digest` is a leftover, not a choice.
+        if (($settings['matrix'] ?? 1) < 2 && is_array($settings['events'] ?? null)) {
+            foreach ($settings['events'] as $group => $channels) {
+                if (is_array($channels)) {
+                    unset($settings['events'][$group]['digest']);
+                }
+            }
+        }
+        unset($settings['matrix']);
         // Before M6.7 the digest's days were the only "days": they become the work days until chosen.
         if (! isset($settings['workdays']) && is_array($settings['digest']['days'] ?? null) && $settings['digest']['days'] !== []) {
             $settings['workdays'] = array_values(array_map('intval', $settings['digest']['days']));
@@ -76,6 +105,7 @@ final class NotificationSettings
         $merged = self::merge(self::defaults(), $settings);
         foreach (self::INBOX_ALWAYS as $group) {
             $merged['events'][$group]['app'] = true;
+            $merged['events'][$group]['email'] = false; // M6.10: e-mail only as the summary
         }
 
         return $merged;

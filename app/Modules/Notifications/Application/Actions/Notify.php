@@ -14,10 +14,12 @@ use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Str;
 
 /**
- * Writes Inbox lines (spec 10) — call inside the workspace's scope and a transaction. Never to the
- * one who acted; never to someone who left, cannot see the task, or muted its project; once per
- * event, person and kind (notify:{event}:{user}:{kind}). E-mail: a delivery row that SendNotificationEmails sends through ventMail;
- * browser push (M6.7): a delivery row that SendPushes sends.
+ * Writes Inbox lines (spec 10) — call inside the workspace's scope and a transaction. Never to
+ * someone who left or cannot see the task; once per event, person and kind
+ * (notify:{event}:{user}:{kind}). Browser push (M6.7): a delivery row that SendPushes sends.
+ * M6.10 (Figma 160:26327): the Inbox always has the line; e-mail comes only as the summary
+ * (SendDigests), so no per-event e-mail is queued any more; a muted project reaches the Inbox only;
+ * the one who acted is told only if they asked for it ("Notify me about my own actions", off by default).
  */
 final class Notify
 {
@@ -39,8 +41,11 @@ final class Notify
     {
         $done = [];
         foreach (array_unique($recipients) as $sub) {
-            if ($sub === '' || $sub === $actor || str_starts_with($sub, 'system:')) {
-                continue; // never about one's own action
+            if ($sub === '' || str_starts_with($sub, 'system:')) {
+                continue;
+            }
+            if ($sub === $actor && ! $this->settings->of($sub)['more']['own_actions']) {
+                continue; // not about one's own action, unless asked for (M6.10 extra 6)
             }
             $role = $this->members->of($sub, $workspaceId);
             if ($role === null) {
@@ -49,22 +54,22 @@ final class Notify
             if ($taskId !== null && $this->tasks->roleForId(WorkspaceContext::scoped($sub, $workspaceId, $role), $taskId) === null) {
                 continue; // cannot see it (a private task or project): not even its title
             }
-            if ($projectIds !== [] && $this->db->table('notification_mutes')->where('sub', $sub)->whereIn('project_id', $projectIds)->exists()) {
-                continue;
-            }
+            // A muted project reaches the Inbox only (Figma 160:26609).
+            $muted = $projectIds !== [] && $this->db->table('notification_mutes')->where('sub', $sub)->whereIn('project_id', $projectIds)->exists();
             $wants = $this->settings->forKind($sub, $kind);
-            $wants['email'] = $wants['email'] && $email; // an event that sends its own letter (the import report) is Inbox-only
+            $wants['email'] = $wants['email'] && $email && ! $muted; // always false since M6.10 (the summary carries e-mail)
             // M6.7 E5: a browser push only for someone with a browser that takes one (SendPushes sends it).
-            $wants['push'] = ($wants['push'] ?? false) && $email && $this->db->table('push_subscriptions')->where('sub', $sub)->exists();
+            $wants['push'] = ($wants['push'] ?? false) && $email && ! $muted && $this->db->table('push_subscriptions')->where('sub', $sub)->exists();
             if (! $wants['app'] && ! $wants['email'] && ! $wants['push']) {
                 continue;
             }
             $id = (string) Str::ulid();
+            $line = $muted ? [...$data, 'muted' => true] : $data; // the summary leaves it out
             $inserted = $this->db->affectingStatement(
                 'insert into notifications (id, workspace_id, sub, kind, task_id, actor_sub, data, dedupe_key, read_at, archived_at, created_at)
                  values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, now()) on conflict (dedupe_key) do nothing',
                 // E-mail only: the line exists (the e-mail points at it) but never shows in the Inbox.
-                [$id, $workspaceId, $sub, $kind, $taskId, $actor, json_encode($data, JSON_THROW_ON_ERROR), "notify:{$eventId}:{$sub}:{$kind}", $wants['app'] ? null : now(), $wants['app'] ? null : now()],
+                [$id, $workspaceId, $sub, $kind, $taskId, $actor, json_encode($line, JSON_THROW_ON_ERROR), "notify:{$eventId}:{$sub}:{$kind}", $wants['app'] ? null : now(), $wants['app'] ? null : now()],
             );
             if ($inserted === 0) {
                 continue; // this event was already told to this person

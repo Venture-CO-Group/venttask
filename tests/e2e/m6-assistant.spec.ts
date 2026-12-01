@@ -3,11 +3,14 @@ import { audit } from './support/a11y'
 import { call, cleanUp, errorToast, LOCALES, msg, msgIn, mySub, refuseNext, useLocale, workspace, type Locale } from './support/app'
 
 /**
- * M6.9 — the Claude AI assistant (ADR-0016; Figma 148:24987, 148:25288, 146:24278 + dev notes) in en,
- * hu, de, ru and es, on a desktop (1440×900) and a phone (390×844), dark and light:
- *  - Settings · Integrations: the AI switch (off by default), "Waiting for the Claude API key" under
- *    the Null driver (H44), a refusal jumps back — against the real server; once on, ✨ is in the
- *    topbar, ⌘J and ⌘K "Ask ventTask…" open the dialog (its own chunk);
+ * M6.9 — the Claude AI assistant (ADR-0016; Figma 148:24987, 148:25288, the states of 162:26520 + dev
+ * notes) in en, hu, de, ru and es, on a desktop (1440×900) and a phone (390×844), dark and light:
+ *  - Workspace settings → AI (extra 7): the switch (off by default), this month's and today's requests,
+ *    "Waiting for the AI key" under the Null driver (H44), a refusal jumps back — against the real
+ *    server; once on, ✨ is in the topbar, ⌘J and ⌘K "Ask ventTask…" open the dialog (its own chunk);
+ *    the Null driver answers with the in-place "AI is turned off" card (admins: a settings link);
+ *  - the states: first open (three examples fill the input), loading (skeleton steps, Stop), the
+ *    daily limit (429 ai_daily_quota, the reset time), a failure with Try again;
  *  - the FAKE assistant: the plan and Apply endpoints answer with recorded plans at the network edge
  *    (the server's Null driver cannot plan; the server rules — validation, permissions, If-Match,
  *    one transaction, Undo, quota — are in Pest). The real server answers "not set up" otherwise;
@@ -24,7 +27,6 @@ async function shot(page: Page, name: string, locale: Locale, mobile: boolean, t
 }
 
 const as = (l: Locale, key: string, values: Record<string, string | number> = {}) => msgIn('assistant', l, key, values)
-const ig = (l: Locale, key: string, values: Record<string, string | number> = {}) => msgIn('integrations', l, key, values)
 const setAi = (page: Page, slug: string, enabled: boolean) => call(page, 'PATCH', `/api/v1/w/${slug}/workspace-integrations/ai`, { enabled })
 
 /** Recorded plans, in the prompt's language (the model writes the texts in it). */
@@ -107,11 +109,12 @@ for (const locale of LOCALES) {
     test('the workspace switch: off by default, waiting for the key, on brings ✨, a refusal jumps back', async ({ page, isMobile }) => {
       await page.goto(`/w/${slug}`)
       await expect(page.getByTestId('ask-button')).toHaveCount(0)
-      await page.goto(`/w/${slug}/settings/workspace-integrations`)
-      const card = page.locator('[data-integration="ai"]')
-      await expect(card.getByRole('heading', { name: ig(l, 'admin.ai.title') })).toBeVisible()
-      await expect(page.getByTestId('wi-ai-waiting')).toHaveText(ig(l, 'admin.ai.waiting')) // the Null driver (H44)
-      const toggle = page.getByTestId('wi-ai-toggle').getByRole('switch')
+      await page.goto(`/w/${slug}/settings/ai`)
+      await expect(page.getByRole('heading', { name: as(l, 'settings.title') })).toBeVisible()
+      await expect(page.getByTestId('ai-settings-waiting')).toHaveText(as(l, 'settings.waiting')) // the Null driver (H44)
+      await expect(page.getByTestId('ai-usage-month')).toContainText(as(l, 'settings.month'))
+      await expect(page.getByTestId('ai-usage-day')).toContainText(as(l, 'settings.day'))
+      const toggle = page.getByTestId('ai-settings-toggle').getByRole('switch')
       await expect(toggle).toHaveAttribute('aria-checked', 'false')
       await toggle.click()
       await expect(toggle).toHaveAttribute('aria-checked', 'true')
@@ -125,11 +128,15 @@ for (const locale of LOCALES) {
 
       await page.goto(`/w/${slug}`)
       await expect(page.getByTestId('ask-button')).toBeVisible()
-      // The real server, Null driver: "not set up" — an error toast, never a silent failure.
+      // The real server, Null driver: the same in-place card as an off switch (162:26570), never silent.
       await openAssistant(page, isMobile)
       await page.getByTestId('assistant-prompt').fill('Plan the December event')
       await page.getByTestId('assistant-send').click()
-      await expect(errorToast(page).getByText(as(l, 'error.ai_unavailable'))).toBeVisible()
+      const card = page.getByTestId('assistant-error')
+      await expect(card).toHaveAttribute('data-kind', 'off')
+      await expect(card).toContainText(as(l, 'off.title'))
+      await expect(page.getByTestId('assistant-settings-link')).toHaveAttribute('href', `/w/${slug}/settings/ai`) // the creator is the owner
+      await expect(page.getByTestId('assistant-prompt')).toHaveValue('Plan the December event')
     })
 
     test('prompt → plan: a checklist, nothing saved until Apply, the unknown person picked, one Undo', async ({ page, isMobile }) => {
@@ -149,17 +156,26 @@ for (const locale of LOCALES) {
       await expect(rows).toHaveCount(5)
       await expect(rows.first()).toContainText(as(l, 'line.project', { name: WORDS[l].project }))
       await expect(rows.nth(3)).toContainText(WORDS[l].book)
-      await expect(rows.nth(4)).toContainText(as(l, 'problem.person', { name: 'Dóra' }))
+      await expect(rows.nth(4)).toContainText(as(l, 'pick.step', { title: WORDS[l].release, name: 'Dóra', count: 0 }))
       await expect(page.getByTestId('assistant-note')).toContainText(as(l, 'skipped.unusable', { count: 1 }))
-      await expect(page.getByTestId('assistant-apply')).toHaveText(as(l, 'applyCount', { count: 4 }))
+      // 162:26644: Apply waits until every ticked person is resolved, and counts the ticked steps.
+      await expect(page.getByTestId('assistant-apply')).toHaveText(as(l, 'applyOf', { count: 4, total: 5 }))
+      await expect(page.getByTestId('assistant-apply')).toBeDisabled()
+      await expect(page.getByTestId('assistant-unresolved')).toHaveText(as(l, 'unresolved'))
       await shot(page, 'plan', l, isMobile)
 
-      // The unknown person: pick a member in the row; it becomes applicable and ticked.
-      await page.getByTestId('assistant-pick').selectOption({ label: 'E2E' })
-      await expect(page.getByTestId('assistant-apply')).toHaveText(as(l, 'applyCount', { count: 5 }))
+      // The unknown person: "Pick a member" — a searchable list of members (no e-mail addresses).
+      await page.getByTestId('assistant-pick').click()
+      await page.locator('input[data-testid="assistant-pick-search"]').fill('E2E')
+      await expect(page.getByTestId('assistant-pick-option')).toHaveCount(1)
+      await shot(page, 'pick', l, isMobile)
+      await page.getByTestId('assistant-pick-option').click()
+      await expect(page.getByTestId('assistant-pick')).toContainText('E2E')
+      await expect(page.getByTestId('assistant-apply')).toHaveText(as(l, 'applyOf', { count: 5, total: 5 }))
+      await expect(page.getByTestId('assistant-apply')).toBeEnabled()
       // Unticking the Press section takes its task with it.
       await rows.nth(2).locator('label.vt-check').click()
-      await expect(page.getByTestId('assistant-apply')).toHaveText(as(l, 'applyCount', { count: 3 }))
+      await expect(page.getByTestId('assistant-apply')).toHaveText(as(l, 'applyOf', { count: 3, total: 5 }))
 
       await page.getByTestId('assistant-apply').click()
       await expect(page.getByTestId('assistant')).toHaveCount(0)
@@ -196,9 +212,50 @@ for (const locale of LOCALES) {
       await expect(page.getByText('Locked')).toHaveCount(0)
       await shot(page, 'changes', l, isMobile)
 
+      if (isMobile) await expect(page.getByTestId('assistant-asked')).toHaveText('Move it all to next Monday') // the request as a bubble (162:26713)
       await page.getByTestId('assistant-apply').click()
       await expect(errorToast(page).getByText(as(l, 'error.conflict'))).toBeVisible()
       await expect(page.getByTestId('assistant')).toBeVisible() // nothing changed; the plan stays to refine
+    })
+
+    test('states (162:26520): first open with examples, loading with Stop, the daily limit, a failure with Try again', async ({ page, isMobile }) => {
+      await setAi(page, slug, true)
+      let answer: 'hold' | 'daily' | 'failed' = 'hold'
+      await page.route(new RegExp(`/api/v1/w/${slug}/assistant/plan$`), async (route: Route) => {
+        if (answer === 'hold') return // never answers: Stop cancels it
+        if (answer === 'daily') return route.fulfill({ status: 429, headers: { 'Retry-After': '3600' }, json: { message: 'daily', errors: {}, code: 'ai_daily_quota' } })
+        return route.fulfill({ status: 502, json: { message: 'upstream overloaded', errors: {}, code: 'ai_failed' } })
+      })
+      await page.goto(`/w/${slug}`)
+      await openAssistant(page, isMobile)
+      await page.getByTestId('assistant-prompt').fill('')
+      await expect(page.getByTestId('assistant-empty')).toContainText(as(l, 'empty.helper'))
+      await expect(page.getByTestId('assistant-example')).toHaveCount(3)
+      await shot(page, 'empty', l, isMobile)
+      await page.getByTestId('assistant-example').nth(1).click()
+      await expect(page.getByTestId('assistant-prompt')).toHaveValue(as(l, 'empty.example.overdue'))
+
+      await page.getByTestId('assistant-send').click()
+      await expect(page.getByTestId('assistant-busy')).toHaveText(as(l, 'planning'))
+      await expect(page.getByTestId('assistant-skeleton')).toHaveCount(4)
+      await shot(page, 'loading', l, isMobile)
+      await page.getByTestId('assistant-stop').click()
+      await expect(page.getByTestId('assistant-busy')).toHaveCount(0)
+      await expect(page.getByTestId('assistant-error')).toHaveCount(0)
+
+      answer = 'daily'
+      await page.getByTestId('assistant-send').click()
+      await expect(page.getByTestId('assistant-error')).toHaveAttribute('data-kind', 'daily')
+      await expect(page.getByTestId('assistant-error')).toContainText(as(l, 'limit.daily.title'))
+      await shot(page, 'daily', l, isMobile)
+
+      answer = 'failed'
+      await page.getByTestId('assistant-send').click()
+      await expect(page.getByTestId('assistant-error')).toContainText(as(l, 'failed.body'))
+      await expect(page.getByTestId('assistant-error')).not.toContainText('overloaded')
+      await expect(page.getByTestId('assistant-prompt')).toHaveValue(as(l, 'empty.example.overdue'))
+      await expect(page.getByTestId('assistant-retry')).toBeVisible()
+      await shot(page, 'failed', l, isMobile)
     })
 
     for (const theme of ['dark', 'light'] as const) {
@@ -218,8 +275,8 @@ for (const locale of LOCALES) {
             await shot(page, `audit-${name}`, l, isMobile, theme)
           }
           await setAi(page, slug, true)
-          await page.goto(`/w/${slug}/settings/workspace-integrations`)
-          await expect(page.getByTestId('wi-ai-toggle')).toBeVisible()
+          await page.goto(`/w/${slug}/settings/ai`)
+          await expect(page.getByTestId('ai-settings-toggle')).toBeVisible()
           expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme)
           await check('settings')
 
@@ -227,15 +284,23 @@ for (const locale of LOCALES) {
           await fakeAssistant(page, slug, createPlan(l, me))
           await page.goto(`/w/${slug}`)
           await openAssistant(page, isMobile)
+          await page.getByTestId('assistant-prompt').fill('')
+          await check('empty')
           await page.getByTestId('assistant-prompt').fill(WORDS[l].project)
           await page.getByTestId('assistant-send').click()
           await expect(page.getByTestId('assistant-line')).toHaveCount(5)
+          await page.getByTestId('assistant-pick').click()
           await check('plan')
 
           await page.unroute(new RegExp(`/api/v1/w/${slug}/assistant/plan$`))
           await fakeAssistant(page, slug, changePlan)
-          await page.getByTestId('assistant-refine').click()
-          await page.getByTestId('assistant-send').click()
+          if (isMobile) {
+            await page.getByTestId('assistant-refine-input').fill('Only the redirects')
+            await page.getByTestId('assistant-refine-send').click()
+          } else {
+            await page.getByTestId('assistant-refine').click()
+            await page.getByTestId('assistant-send').click()
+          }
           await expect(page.getByTestId('assistant-change')).toHaveCount(3)
           await check('changes')
           expect(found, found.join('\n')).toEqual([])

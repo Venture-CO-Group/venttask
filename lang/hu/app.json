@@ -762,7 +762,8 @@
       "importExport": "Import és export",
       "myData": "Saját adataim",
       "profile": "Profil és beállítások",
-      "workspaceIntegrations": "Integrációk"
+      "workspaceIntegrations": "Integrációk",
+      "ai": "AI"
     },
     "account": {
       "title": "Saját adataim",
@@ -873,7 +874,7 @@
       "delegate": "Ki helyettesít (nem kötelező)",
       "nobody": "Senki",
       "pauseDigest": "Szüneteltesd az összefoglaló e-mailt",
-      "inboxOnly": "Az új értesítések csak az Inboxba menjenek (e-mail nélkül)",
+      "inboxOnly": "Az új értesítések csak az Inboxomba menjenek (böngésző-értesítés nélkül)",
       "preview": "Előnézet · amikor valaki feladatot ad neked"
     }
   },

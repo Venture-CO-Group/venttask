@@ -762,7 +762,8 @@
       "importExport": "Import & Export",
       "myData": "Meine Daten",
       "profile": "Profil und Einstellungen",
-      "workspaceIntegrations": "Integrationen"
+      "workspaceIntegrations": "Integrationen",
+      "ai": "KI"
     },
     "account": {
       "title": "Meine Daten",
@@ -873,7 +874,7 @@
       "delegate": "Wer dich vertritt (optional)",
       "nobody": "Niemand",
       "pauseDigest": "Zusammenfassungs-E-Mail pausieren",
-      "inboxOnly": "Neue Benachrichtigungen nur in den Posteingang (keine E-Mail)",
+      "inboxOnly": "Neue Benachrichtigungen nur in meinen Posteingang (keine Browser-Benachrichtigungen)",
       "preview": "Vorschau · wenn dir jemand etwas zuweist"
     }
   },

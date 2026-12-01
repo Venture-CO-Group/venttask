@@ -1,8 +1,6 @@
 {
   "loadFailed": "Could not load your settings.",
   "event": "Event",
-  "email": "Email",
-  "batched": "batched every 15 min",
   "toggle": "{event}: {channel}",
   "events": {
     "assigned": "A task is assigned to me",
@@ -18,50 +16,78 @@
     "status": "Status updates of projects I follow, and my weekly reminder",
     "messages": "New messages in projects I follow, and replies to my messages"
   },
-  "ownTitle": "Never notify me about my own actions",
-  "ownText": "Always on.",
   "inbox": "Inbox",
   "browser": "Browser",
-  "alwaysInbox": "The Inbox always gets mentions and assignments.",
   "push": {
-    "title": "Browser notifications on this device",
-    "text": "Mentions, assignments, approvals and reminders — even when ventTask is in a background tab.",
-    "allow": "Allow",
-    "allowed": "Allowed",
-    "test": "Send test",
-    "testSent": "Test notification sent to this device.",
-    "testFailed": "The test notification could not be sent.",
-    "blocked": "Blocked by the browser",
-    "unblock": "How to unblock",
-    "unblockText": "Open the site settings next to the address bar, allow notifications for this site, then reload the page.",
+    "title": "Browser notifications",
     "unsupported": "Not supported in this browser",
     "unavailable": "Not available yet",
-    "failed": "Browser notifications could not be switched on."
+    "failed": "Browser notifications could not be switched on.",
+    "device": "This device · {browser} on {os}",
+    "thisDevice": "This device",
+    "toggle": "Browser notifications on this device",
+    "deniedTitle": "Notifications are blocked in this browser",
+    "deniedText": "Allow them in the browser’s site settings, then come back. The toggle stays off until then."
   },
   "quiet": {
     "title": "Quiet hours",
     "from": "From",
-    "to": "Until",
-    "text": "No e-mail or browser pop-ups; Inbox still collects everything.",
+    "to": "to",
+    "text": "No browser pop-ups; Inbox still collects everything.",
     "toggle": "Quiet hours on"
   },
   "workdays": {
-    "title": "Work days",
-    "text": "Outside your work days e-mail and browser notifications wait."
+    "title": "Working days (outside = quiet all day)"
   },
   "summary": {
-    "title": "Summary e-mail (ventMail)",
+    "title": "E-mail digest",
     "off": "Off",
-    "daily": "Daily · {time}",
-    "weekly": "Weekly · {day} {time}",
-    "text": "Today, overdue, assigned to me, mentions and status updates from projects you follow.",
-    "sendAt": "Send at"
+    "daily": "Daily",
+    "weekly": "Weekly",
+    "text": "Time in your profile time zone ({zone}). Skipped while Out of office is on.",
+    "sendAt": "Send at",
+    "weeklyOn": "Weekly on"
   },
-  "more": "More",
   "optIn": {
     "title": "Get mentions and reminders on this device",
     "text": "Your browser will ask for permission.",
     "later": "Not now",
     "allow": "Allow"
+  },
+  "browserTitle": "Browser notifications · quiet hours",
+  "matrixTitle": "Events",
+  "digest": "Digest",
+  "inboxLocked": "The Inbox always gets everything — it is the source of truth.",
+  "matrixNote": "The Inbox is always on. The summary e-mail carries the events ticked under Digest.",
+  "sections": {
+    "tasks": "About my tasks",
+    "projects": "Approvals & projects"
+  },
+  "more": {
+    "title": "More",
+    "follow": {
+      "title": "Follow projects I create automatically",
+      "text": "New projects you create are followed by default."
+    },
+    "own": {
+      "title": "Notify me about my own actions",
+      "text": "Off: you never get a notification for something you did."
+    },
+    "mute": {
+      "title": "Mute a project…",
+      "text": "Muted projects only reach the Inbox, nothing else.",
+      "choose": "Choose",
+      "done": "Done",
+      "search": "Search projects",
+      "none": "No projects found."
+    },
+    "test": {
+      "title": "Send test notification",
+      "text": "Checks this device and your digest address.",
+      "button": "Send test",
+      "sent": "Test sent to this device, and a digest preview to your e-mail address.",
+      "sentMail": "A digest preview was sent to your e-mail address.",
+      "failed": "The test could not be sent."
+    }
   }
 }

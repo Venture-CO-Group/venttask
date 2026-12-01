@@ -72,10 +72,13 @@ describe('settings · integrations — M6.8', () => {
     expect(written).toEqual([URL])
   })
 
-  it('regenerates with an Undo toast', async () => {
+  it('regenerates after a confirm (M6.10, Figma 161:26408), with an Undo toast', async () => {
     const w = render()
     await flushPromises()
     await w.get('[data-testid="ics-regenerate"]').trigger('click')
+    await flushPromises()
+    expect(calls.some(([m]) => m === 'POST')).toBe(false)
+    ;(document.querySelector('[data-testid="ics-confirm-yes"]') as HTMLButtonElement).click()
     await flushPromises()
     expect(calls.find(([m]) => m === 'POST')![1]).toBe('/api/v1/w/alpha/me/integrations/calendar')
     expect(useToast().toasts.at(-1)?.title).toBe('New feed link — the old one stopped working')

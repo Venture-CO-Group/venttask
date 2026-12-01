@@ -1,8 +1,6 @@
 {
   "loadFailed": "Nem sikerült betölteni a beállításokat.",
   "event": "Esemény",
-  "email": "E-mail",
-  "batched": "15 percenként összevonva",
   "toggle": "{event}: {channel}",
   "events": {
     "assigned": "Rám osztanak egy taskot",
@@ -18,50 +16,78 @@
     "status": "A követett projektek státuszjelentései és a heti emlékeztetőm",
     "messages": "Új üzenet az általam követett projektekben, és válasz az üzeneteimre"
   },
-  "ownTitle": "Saját műveletemről soha ne kapjak értesítést",
-  "ownText": "Mindig bekapcsolva.",
   "inbox": "Inbox",
   "browser": "Böngésző",
-  "alwaysInbox": "Az említések és a kiosztások mindig az Inboxba kerülnek.",
   "push": {
-    "title": "Böngésző-értesítés ezen az eszközön",
-    "text": "Említések, kiosztások, jóváhagyások és emlékeztetők — akkor is, ha a ventTask egy háttérben lévő lapon fut.",
-    "allow": "Engedélyezés",
-    "allowed": "Engedélyezve",
-    "test": "Próba küldése",
-    "testSent": "Próbaértesítés elküldve erre az eszközre.",
-    "testFailed": "Nem sikerült elküldeni a próbaértesítést.",
-    "blocked": "A böngésző letiltotta",
-    "unblock": "Hogyan oldható fel",
-    "unblockText": "Nyisd meg a címsor melletti webhely-beállításokat, engedélyezd az értesítéseket ennél a webhelynél, majd töltsd újra az oldalt.",
+    "title": "Böngésző-értesítések",
     "unsupported": "Ez a böngésző nem támogatja",
     "unavailable": "Még nem érhető el",
-    "failed": "Nem sikerült bekapcsolni a böngésző-értesítést."
+    "failed": "Nem sikerült bekapcsolni a böngésző-értesítést.",
+    "device": "Ez az eszköz · {browser}, {os}",
+    "thisDevice": "Ez az eszköz",
+    "toggle": "Böngésző-értesítések ezen az eszközön",
+    "deniedTitle": "Ebben a böngészőben le vannak tiltva az értesítések",
+    "deniedText": "Engedélyezd őket a böngésző webhely-beállításaiban, majd gyere vissza. Addig a kapcsoló kikapcsolva marad."
   },
   "quiet": {
     "title": "Csendes órák",
     "from": "Ettől",
-    "to": "Eddig",
-    "text": "Ilyenkor nincs e-mail és böngésző-értesítés; az Inbox mindent összegyűjt.",
+    "to": "eddig",
+    "text": "Nincs böngésző-értesítés; az Inbox ilyenkor is mindent gyűjt.",
     "toggle": "Csendes órák bekapcsolva"
   },
   "workdays": {
-    "title": "Munkanapok",
-    "text": "A munkanapjaidon kívül az e-mail és a böngésző-értesítés vár."
+    "title": "Munkanapok (azokon kívül egész nap csend)"
   },
   "summary": {
-    "title": "Összefoglaló e-mail (ventMail)",
+    "title": "Összefoglaló e-mail",
     "off": "Ki",
-    "daily": "Naponta · {time}",
-    "weekly": "Hetente · {day} {time}",
-    "text": "Ma esedékes, lejárt, nekem kiosztott, említések és a követett projektek státuszjelentései.",
-    "sendAt": "Küldés ideje"
+    "daily": "Napi",
+    "weekly": "Heti",
+    "text": "Az idő a profilod időzónájában ({zone}). Távollét alatt kimarad.",
+    "sendAt": "Küldés ideje",
+    "weeklyOn": "Hetente ezen a napon"
   },
-  "more": "Továbbiak",
   "optIn": {
     "title": "Kapd meg az említéseket és emlékeztetőket ezen az eszközön",
     "text": "A böngésző engedélyt fog kérni.",
     "later": "Most nem",
     "allow": "Engedélyezés"
+  },
+  "browserTitle": "Böngésző-értesítések · csendes órák",
+  "matrixTitle": "Események",
+  "digest": "Összefoglaló",
+  "inboxLocked": "Az Inbox mindig mindent megkap — ez az igazság forrása.",
+  "matrixNote": "Az Inbox mindig be van kapcsolva. Az összefoglaló e-mail az Összefoglaló oszlopban bejelölt eseményeket hozza.",
+  "sections": {
+    "tasks": "A taskjaimról",
+    "projects": "Jóváhagyások és projektek"
+  },
+  "more": {
+    "title": "Továbbiak",
+    "follow": {
+      "title": "Az általam létrehozott projektek automatikus követése",
+      "text": "Az új projektjeidet alapból követed."
+    },
+    "own": {
+      "title": "Értesítés a saját műveleteimről",
+      "text": "Kikapcsolva: arról, amit te csináltál, sosem kapsz értesítést."
+    },
+    "mute": {
+      "title": "Projekt némítása…",
+      "text": "A némított projektek csak az Inboxba jutnak el, máshová nem.",
+      "choose": "Kiválasztás",
+      "done": "Kész",
+      "search": "Projektek keresése",
+      "none": "Nincs ilyen projekt."
+    },
+    "test": {
+      "title": "Próbaértesítés küldése",
+      "text": "Ellenőrzi ezt az eszközt és az összefoglaló e-mail címedet.",
+      "button": "Próba küldése",
+      "sent": "Próbaértesítés elküldve erre az eszközre, az összefoglaló előnézete pedig az e-mail címedre.",
+      "sentMail": "Az összefoglaló előnézetét elküldtük az e-mail címedre.",
+      "failed": "Nem sikerült elküldeni a próbát."
+    }
   }
 }

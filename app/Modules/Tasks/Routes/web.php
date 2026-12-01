@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Tasks\Http\Controllers\AiSettingsController;
 use App\Modules\Tasks\Http\Controllers\CalendarFeedController;
 use App\Modules\Tasks\Http\Controllers\DashboardController;
 use App\Modules\Tasks\Http\Controllers\FocusPageController;
@@ -17,6 +18,8 @@ Route::prefix('/w/{slug}')
     ->middleware(['web', 'auth', 'workspace.scoped'])
     ->group(function (): void {
         Route::get('/settings/trash', [TrashController::class, 'page'])->name('trash.page');
+        // Extra 7: Workspace settings → AI (the assistant's switch and its quotas).
+        Route::get('/settings/ai', [AiSettingsController::class, 'page'])->name('ai-settings.page');
         // M6.3 N8, N9: workspace-level Workload and Dashboard (with a project filter).
         Route::get('/workload', [WorkloadController::class, 'page'])->name('workload.page');
         Route::get('/dashboard', [DashboardController::class, 'page'])->name('dashboard.page');

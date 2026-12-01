@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { dismissOptIn, dropPush, enablePush, optInDismissed, pushState } from './device'
+import { deviceName, dismissOptIn, dropPush, enablePush, optInDismissed, pushState } from './device'
 
 /*
  * M6.7 E5: the browser side of push — a test double for the Push API (no browser push service in
@@ -88,5 +88,14 @@ describe('push on this device — M6.7 E5', () => {
     expect(optInDismissed(now + 31 * 86_400_000)).toBe(false)
     dismissOptIn(true, now)
     expect(optInDismissed(now + 365 * 86_400_000)).toBe(true)
+  })
+})
+
+describe('deviceName — M6.10 (Figma 160:26506 "This device · Chrome on macOS")', () => {
+  it('names the browser and the system, or nothing when it cannot tell', () => {
+    expect(deviceName('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36')).toEqual({ browser: 'Chrome', os: 'macOS' })
+    expect(deviceName('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0')).toEqual({ browser: 'Edge', os: 'Windows' })
+    expect(deviceName('Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1')).toEqual({ browser: 'Safari', os: 'iOS' })
+    expect(deviceName('curl/8.0')).toBeNull()
   })
 })

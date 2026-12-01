@@ -108,6 +108,24 @@ describe('switch, roles, driver (146:24278 dev note 2)', function () {
         $this->actingAs(Api::user($this->t['guest']))->get('/w/'.$this->ws['slug'])->assertInertia(fn ($page) => $page->where('shell.ai', false));
     });
 
+    it('shows Workspace settings → AI: the switch, this month\'s and today\'s requests against both quotas (extra 7)', function () {
+        config(['venttask.ai.daily_requests' => 40, 'venttask.ai.monthly_requests' => 500]);
+        $this->travelTo(new DateTimeImmutable('2026-12-01 22:00:00', new DateTimeZone('UTC')));
+        $this->ai->willPlan(aiEventPlan($this));
+        aiPlan($this)->assertOk();
+
+        $this->get('/w/'.$this->ws['slug'].'/settings/ai')->assertOk()->assertInertia(fn ($page) => $page->component('Settings/Ai'));
+        $this->getJson(Api::url($this->ws, 'assistant/settings'))->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+            ->assertJsonPath('data', [
+                'can_manage' => true, 'enabled' => true, 'available' => true,
+                'month' => ['used' => 1, 'quota' => 500, 'resets_at' => '2027-01-01T00:00:00+00:00'],
+                'day' => ['used' => 1, 'quota' => 40, 'resets_at' => '2026-12-02T00:00:00+00:00'],
+            ]);
+        $this->actingAs(Api::user($this->t['member']))->getJson(Api::url($this->ws, 'assistant/settings'))->assertOk()->assertJsonPath('data.can_manage', false);
+        $this->actingAs(Api::user($this->t['guest']))->getJson(Api::url($this->ws, 'assistant/settings'))->assertNotFound();
+        $this->get('/w/'.$this->ws['slug'].'/settings/ai')->assertNotFound();
+    });
+
     it('is not for guests', function () {
         aiPlan($this, as: $this->t['guest'])->assertForbidden();
     });
@@ -134,6 +152,22 @@ describe('prompt → plan (148:24987)', function () {
             ->and($plan->json('data.lines.3.parent'))->toBe(1)
             ->and($plan->json('data.lines.6.parent'))->toBe(3)
             ->and($plan->json('data.people'))->toHaveKey($this->t['member']);
+    });
+
+    it('tells the "Pick a member" list who is in the line\'s project — subs only, no e-mail (162:26644)', function () {
+        $this->ai->willPlan([
+            ['name' => 'assign', 'input' => ['task_id' => $this->hero['id'], 'unknown_assignee' => 'Anna']],
+            ['name' => 'create_task', 'input' => ['ref' => 't1', 'project_id' => $this->project['id'], 'title' => 'Translate the DE site', 'unknown_assignee' => 'Anna']],
+        ]);
+
+        $lines = aiPlan($this)->assertOk()->json('data.lines');
+
+        expect(array_column($lines, 'status'))->toBe(['unknown_person', 'unknown_person']);
+        foreach ($lines as $line) {
+            expect($line['view']['project'])->toBe('Website relaunch')
+                ->and($line['view']['in_project'])->toContain($this->t['member'], $this->t['member2'])
+                ->and(json_encode($line))->not->toContain('@');
+        }
     });
 
     it('applies the kept lines in one go, with one Undo and one timeline line per task', function () {
@@ -312,6 +346,34 @@ describe('limits', function () {
         aiPlan($this)->assertOk();
         aiPlan($this)->assertStatus(429)->assertJsonPath('code', 'ai_quota_exceeded');
         expect($this->ai->requests)->toHaveCount(1);
+    });
+
+    it('stops at the daily quota too (429 ai_daily_quota, Retry-After to the next UTC midnight); the refusal does not count', function () {
+        config(['venttask.ai.daily_requests' => 1, 'venttask.ai.monthly_requests' => 500]);
+        $this->ai->willPlan(aiEventPlan($this))->willPlan(aiEventPlan($this));
+        $this->travelTo(new DateTimeImmutable('2026-12-01 22:00:00', new DateTimeZone('UTC')));
+
+        aiPlan($this)->assertOk();
+        $refused = aiPlan($this)->assertStatus(429)->assertJsonPath('code', 'ai_daily_quota')->assertHeader('Retry-After', '7200');
+        expect($refused->json('message'))->toContain('today')
+            ->and($this->ai->requests)->toHaveCount(1)
+            ->and(aiDb($this, fn () => DB::table('ai_requests')->count()))->toBe(1);
+
+        // Yesterday's requests do not count: the next UTC day plans again.
+        $this->travelTo(new DateTimeImmutable('2026-12-02 00:00:01', new DateTimeZone('UTC')));
+        aiPlan($this)->assertOk();
+    });
+
+    it('counts another request still in flight (pending) against the daily quota', function () {
+        config(['venttask.ai.daily_requests' => 1]);
+        aiDb($this, fn () => DB::table('ai_requests')->insert([
+            'id' => (string) Str::ulid(), 'workspace_id' => $this->ws['id'], 'sub' => $this->t['member'], 'status' => 'pending',
+            'tool_names' => '[]', 'created_at' => now(), 'updated_at' => now(),
+        ]));
+        $this->ai->willPlan(aiEventPlan($this));
+
+        aiPlan($this)->assertStatus(429)->assertJsonPath('code', 'ai_daily_quota');
+        expect($this->ai->requests)->toHaveCount(0);
     });
 
     it('reserves the quota before the model is called: this request\'s pending row already counts', function () {

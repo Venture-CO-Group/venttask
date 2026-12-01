@@ -55,7 +55,7 @@ for (const locale of LOCALES) {
       await cleanUp(page)
     })
 
-    test('calendar feed: create, masked and copied, the feed answers, Regenerate with Undo, Descriptions jump back on a refusal', async ({ page, isMobile }) => {
+    test('calendar feed (Figma 161:26408): Turn on, masked and copied, the feed answers and counts, Regenerate and Turn off after a confirm, Descriptions jump back on a refusal', async ({ page, isMobile }) => {
       await fakeClipboard(page)
       const project = await newProject(page, slug)
       const title = unique('Feed task')
@@ -64,7 +64,10 @@ for (const locale of LOCALES) {
       await page.goto(url(slug))
       const card = page.locator('[data-integration="calendar"]')
       await expect(card.getByRole('heading', { name: ig(l, 'calendar.title') })).toBeVisible()
+      await expect(card.getByTestId('ics-state')).toHaveText(ig(l, 'calendar.off'))
+      await shot(page, 'calendar-off', l, isMobile)
       await card.getByTestId('ics-create').click()
+      await expect(card.getByTestId('ics-on')).toHaveText(ig(l, 'calendar.on'))
       await expect(card.getByTestId('ics-url')).toContainText('…')
       const first = (await call<View>(page, 'GET', `/api/v1/w/${slug}/me/integrations`)).json.data.calendar!.url!
       // Only the ends of the secret are on screen.
@@ -78,10 +81,17 @@ for (const locale of LOCALES) {
       expect(ics.status()).toBe(200)
       expect(ics.headers()['content-type']).toContain('text/calendar')
       expect(await ics.text()).toContain(`SUMMARY:${title}`)
+      await page.reload()
+      const count = (await call<View>(page, 'GET', `/api/v1/w/${slug}/me/integrations`)).json.data.calendar as unknown as { tasks: number }
+      expect(count.tasks).toBeGreaterThan(0)
+      await expect(card.getByTestId('ics-state')).toContainText(String(count.tasks))
       await shot(page, 'calendar', l, isMobile)
 
-      // Regenerate: the old link stops at once; Undo brings it back.
+      // Regenerate (after a confirm): the old link stops at once; Undo brings it back.
       await card.getByTestId('ics-regenerate').click()
+      await expect(page.getByTestId('ics-confirm')).toHaveText(ig(l, 'calendar.confirmRegenerateText'))
+      await shot(page, 'calendar-confirm', l, isMobile)
+      await page.getByTestId('ics-confirm-yes').click()
       await expect(page.locator('.vt-toast').getByText(ig(l, 'calendar.regenerated'))).toBeVisible()
       expect((await page.request.get(new URL(first).pathname)).status()).toBe(404)
       await page.locator('.vt-toast').getByRole('button', { name: msg(l, 'actions.undo') }).click()
@@ -97,6 +107,13 @@ for (const locale of LOCALES) {
       await descriptions.click()
       await expect(errorToast(page)).toBeVisible()
       await expect(descriptions).toHaveAttribute('aria-pressed', 'true')
+
+      // Turn off (after a confirm): the link is 404 at once; the card is off again.
+      await card.getByTestId('ics-turn-off').click()
+      await expect(page.getByTestId('ics-confirm')).toHaveText(ig(l, 'calendar.confirmOffText'))
+      await page.getByTestId('ics-confirm-yes').click()
+      await expect(card.getByTestId('ics-state')).toHaveText(ig(l, 'calendar.off'))
+      expect((await page.request.get(new URL(first).pathname)).status()).toBe(404)
     })
 
     test('e-mail to task switched off: no card, the address API and the webhook are 404', async ({ page, isMobile }) => {

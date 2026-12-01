@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Notifications\Http\Controllers;
 
 use App\Modules\Notifications\Application\Actions\InboxMarks;
+use App\Modules\Notifications\Application\Actions\SendDigests;
 use App\Modules\Notifications\Application\Queries\Inbox;
 use App\Modules\Notifications\Application\Queries\NotificationSettings;
 use App\Modules\Notifications\Http\Requests\NotificationSettingsRequest;
@@ -65,6 +66,18 @@ final class InboxController
         $marks->saveSettings($context->sub, NotificationSettings::merge($settings->of($context->sub), $request->settings()));
 
         return new JsonResponse(['data' => $settings->of($context->sub)]);
+    }
+
+    /** M6.10 extra 6 (Figma 160:26609): a preview of my summary e-mail, now, to my own address. */
+    public function testDigest(WorkspaceContext $context, SendDigests $digests): JsonResponse
+    {
+        return new JsonResponse(['data' => ['sent' => $digests->preview($context->sub, now()->toDateTimeImmutable())]], 202);
+    }
+
+    /** M6.10 extra 6: the projects of this workspace I muted ("Mute a project…"). */
+    public function mutes(WorkspaceContext $context, InboxMarks $marks): JsonResponse
+    {
+        return new JsonResponse(['data' => $marks->mutedProjects($context)]);
     }
 
     public function muted(string $slug, string $project, WorkspaceContext $context, InboxMarks $marks): JsonResponse

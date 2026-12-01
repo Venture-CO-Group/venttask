@@ -119,6 +119,18 @@ describe('I1 — calendar feed', function () {
         $this->getJson(Api::url($this->ws, 'me/integrations'))->assertOk()->assertJsonPath('data.calendar', null);
     });
 
+    it('says how many tasks the feed carries and when a calendar last fetched it (M6.10, Figma 161:26408)', function () {
+        igTask($this, 'Ship the beta', ['due_on' => '2026-12-05']);
+        igTask($this, 'No date');
+        $res = igFeed($this);
+        expect($res['data']['calendar']['tasks'])->toBe(1)
+            ->and($res['data']['calendar']['last_fetched_at'])->toBeNull();
+        $this->get('/ics/u/'.igToken($res['data']['calendar']['url']).'.ics')->assertOk();
+        $this->getJson(Api::url($this->ws, 'me/integrations'))->assertOk()
+            ->assertJsonPath('data.calendar.tasks', 1)
+            ->assertJson(fn ($json) => $json->whereType('data.calendar.last_fetched_at', 'string')->etc());
+    });
+
     it('lists only open, dated tasks assigned to me that I can see now — with the headers that keep the token in', function () {
         $mine = igTask($this, 'Ship the beta', ['due_on' => '2026-12-05']);
         $private = igTask($this, 'Merger memo', ['due_on' => '2026-12-06', 'project_id' => $this->secret['id']]);

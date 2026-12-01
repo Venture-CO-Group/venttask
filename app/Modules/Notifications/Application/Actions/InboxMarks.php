@@ -51,7 +51,8 @@ final class InboxMarks
         $this->db->statement(
             'insert into notification_preferences (sub, settings, updated_at) values (?, ?, now())
              on conflict (sub) do update set settings = excluded.settings, updated_at = now()',
-            [$sub, json_encode(NotificationSettings::merge(NotificationSettings::defaults(), $settings), JSON_THROW_ON_ERROR)],
+            // matrix 2 (M6.10): the per-event digest column is the person's own choice from now on.
+            [$sub, json_encode([...NotificationSettings::merge(NotificationSettings::defaults(), $settings), 'matrix' => 2], JSON_THROW_ON_ERROR)],
         );
     }
 
@@ -62,6 +63,20 @@ final class InboxMarks
         }
 
         return $this->db->table('notification_mutes')->where('sub', $context->sub)->where('project_id', $projectId)->exists();
+    }
+
+    /**
+     * M6.10 extra 6 (Figma 160:26609 "Mute a project…"): the projects of this workspace I muted and
+     * still see.
+     *
+     * @return list<string>
+     */
+    public function mutedProjects(WorkspaceContext $context): array
+    {
+        $ids = $this->db->table('notification_mutes')->where('sub', $context->sub)->where('workspace_id', $context->workspaceId)
+            ->orderBy('project_id')->pluck('project_id')->map(fn ($id): string => trim((string) $id))->all();
+
+        return array_values(array_filter($ids, fn (string $id): bool => $this->projects->roleFor($context, $id) !== null));
     }
 
     public function mute(WorkspaceContext $context, string $projectId, bool $on): void
