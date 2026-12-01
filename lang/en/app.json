@@ -2190,7 +2190,8 @@
       "hours": "{load} h / {capacity} h",
       "count": "{count, plural, one {# task} other {# tasks}}",
       "aria": "{name}, {week}: {value}, {state}",
-      "ariaAway": "{name}, {week}: out of office"
+      "ariaAway": "{name}, {week}: out of office",
+      "countOf": "{count} / {limit, plural, one {# task} other {# tasks}}"
     },
     "level": {
       "ok": "within capacity",
@@ -2241,7 +2242,11 @@
       "saved": "Capacity of {name}: {hours} h / week",
       "header": "{name} · capacity",
       "days": "Working days",
-      "noDays": "Choose at least one working day."
+      "noDays": "Choose at least one working day.",
+      "limitLabel": "Task limit per week",
+      "limitNone": "No limit",
+      "limitHint": "Above the limit, the week shows as overloaded in task count. Empty: no limit.",
+      "limitInvalid": "Enter a whole number of tasks between 1 and 999, or leave it empty."
     },
     "allProjects": "All projects",
     "projectFilter": "Project",

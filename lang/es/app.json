@@ -2190,7 +2190,8 @@
       "hours": "{load} h / {capacity} h",
       "count": "{count, plural, one {# tarea} other {# tareas}}",
       "aria": "{name}, {week}: {value}, {state}",
-      "ariaAway": "{name}, {week}: fuera de la oficina"
+      "ariaAway": "{name}, {week}: fuera de la oficina",
+      "countOf": "{count} / {limit, plural, one {# tarea} other {# tareas}}"
     },
     "level": {
       "ok": "dentro de la capacidad",
@@ -2241,7 +2242,11 @@
       "saved": "Capacidad de {name}: {hours} h / semana",
       "header": "{name} · capacidad",
       "days": "Días laborables",
-      "noDays": "Elige al menos un día laborable."
+      "noDays": "Elige al menos un día laborable.",
+      "limitLabel": "Límite de tareas por semana",
+      "limitNone": "Sin límite",
+      "limitHint": "Por encima del límite, la semana aparece sobrecargada en el recuento de tareas. Vacío: sin límite.",
+      "limitInvalid": "Introduce un número entero entre 1 y 999 o déjalo vacío."
     },
     "allProjects": "Todos los proyectos",
     "projectFilter": "Proyecto",

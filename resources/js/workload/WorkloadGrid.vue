@@ -6,7 +6,7 @@ import { useI18n } from '@/i18n'
 import { HttpError } from '@/http'
 import { shortDate } from '@/project/dates'
 import { workloadApi, type WorkloadCell, type WorkloadData, type WorkloadPerson, type WorkloadTask } from './api'
-import { barOf, daysBetween, dueDay, hours, level, recompute, shiftChanges, topTasks, weekLabel, type Mode } from './workload'
+import { barOf, cellLevelOf, daysBetween, dueDay, hours, recompute, shiftChanges, topTasks, weekLabel, type Mode } from './workload'
 
 /**
  * M6.3 N8 — the Workload (Figma 141:21436 + dev notes): people × weeks. Hours (estimates) or task
@@ -56,21 +56,21 @@ const maxCount = computed(() => Math.max(1, ...(data.value?.people ?? []).flatMa
 const weekNames = computed(() => (data.value?.weeks ?? []).map((w) => weekLabel(w.start, w.end, props.locale)))
 const personName = (p: WorkloadPerson) => (p.guest ? t('workload.guestName', { name: p.name }) : p.name)
 
-function cellLevel(cell: WorkloadCell) {
-  return mode.value === 'hours' ? level(cell.minutes, cell.capacity_minutes) : 'ok'
+// M6.13 (H54 (3)): in task-count mode the person's weekly task limit, when set, gives the same signal as hours.
+function cellLevel(cell: WorkloadCell, person: WorkloadPerson) {
+  return cellLevelOf(cell, mode.value, person.task_limit ?? null)
 }
-function cellText(cell: WorkloadCell): string {
-  return mode.value === 'hours'
-    ? t('workload.cell.hours', { load: hours(cell.minutes, props.locale), capacity: hours(cell.capacity_minutes, props.locale) })
-    : t('workload.cell.count', { count: cell.count })
+function cellText(cell: WorkloadCell, person: WorkloadPerson): string {
+  if (mode.value === 'hours') return t('workload.cell.hours', { load: hours(cell.minutes, props.locale), capacity: hours(cell.capacity_minutes, props.locale) })
+  return person.task_limit ? t('workload.cell.countOf', { count: cell.count, limit: person.task_limit }) : t('workload.cell.count', { count: cell.count })
 }
 function cellLabel(person: WorkloadPerson, week: number, cell: WorkloadCell): string {
   const base = { name: personName(person), week: weekNames.value[week] ?? '' }
   if (cell.away === 'full') return t('workload.cell.ariaAway', base)
-  const state = t(`workload.level.${cellLevel(cell)}`)
-  return t('workload.cell.aria', { ...base, value: cellText(cell), state })
+  const state = t(`workload.level.${cellLevel(cell, person)}`)
+  return t('workload.cell.aria', { ...base, value: cellText(cell, person), state })
 }
-const tone = (cell: WorkloadCell) => ({ ok: 'accent', warn: 'warning', over: 'danger' })[cellLevel(cell)] as 'accent' | 'warning' | 'danger'
+const tone = (cell: WorkloadCell, person: WorkloadPerson) => ({ ok: 'accent', warn: 'warning', over: 'danger' })[cellLevel(cell, person)] as 'accent' | 'warning' | 'danger'
 
 // ---- tooltip (hover / focus) --------------------------------------------------------------------
 const grid = ref<HTMLElement>()
@@ -196,6 +196,8 @@ async function moveBack(id: string, before: WorkloadTask) {
 // ---- capacity -------------------------------------------------------------------------------------
 const capacityOpen = ref<string | null>(null)
 const capacityDraft = ref('')
+/** M6.13 (H54 (3)): the weekly task limit; empty — no limit, no signal. */
+const limitDraft = ref('')
 const daysDraft = ref<number[]>([])
 // ISO weekdays in order, named in the person's language (30 Nov 2026 is a Monday).
 const weekdayNames = computed(() => [1, 2, 3, 4, 5, 6, 7].map((day) => ({
@@ -210,6 +212,7 @@ const canEditCapacity = (person: WorkloadPerson) => data.value?.capacity_edit ==
 function openCapacity(person: WorkloadPerson, open: boolean) {
   capacityOpen.value = open ? person.sub : null
   capacityDraft.value = String(person.hours_per_week)
+  limitDraft.value = person.task_limit ? String(person.task_limit) : ''
   daysDraft.value = [...(person.working_days ?? [1, 2, 3, 4, 5])]
 }
 async function saveCapacity(person: WorkloadPerson) {
@@ -222,6 +225,14 @@ async function saveCapacity(person: WorkloadPerson) {
     toast({ variant: 'error', title: t('workload.capacity.noDays') })
     return
   }
+  const limitText = limitDraft.value.trim()
+  const limit = limitText === '' ? null : Number(limitText)
+  if (limit !== null && (!Number.isInteger(limit) || limit < 1 || limit > 999)) {
+    toast({ variant: 'error', title: t('workload.capacity.limitInvalid') })
+    return
+  }
+  const beforeLimit = person.task_limit ?? null
+  person.task_limit = limit
   const days = [...daysDraft.value]
   const daysChanged = days.join() !== (person.working_days ?? [1, 2, 3, 4, 5]).join()
   const beforeDays = person.working_days
@@ -234,13 +245,14 @@ async function saveCapacity(person: WorkloadPerson) {
   // Shown at once: every week scales with the new hours (absences stay subtracted).
   if (ratio !== null) person.cells.forEach((c) => (c.capacity_minutes = Math.round(c.capacity_minutes * ratio)))
   try {
-    await api.value.setCapacity(person.sub, value, days)
+    await api.value.setCapacity(person.sub, value, days, limit)
     // Other working days move load and capacity between weeks: the server recounts them.
     if (ratio === null || daysChanged) void load()
     toast({ variant: 'success', title: t('workload.capacity.saved', { name: person.name, hours: value }) })
   } catch {
     person.hours_per_week = before
     person.working_days = beforeDays
+    person.task_limit = beforeLimit
     person.cells.forEach((c, i) => (c.capacity_minutes = cells[i] ?? c.capacity_minutes))
     toast({ variant: 'error', title: t('toast.saveFailed') })
   }
@@ -327,7 +339,12 @@ watch(() => selected.value?.sub + ':' + selected.value?.week, async () => {
                             >{{ d.short }}</VtChip>
                           </div>
                         </fieldset>
+                        <label class="wl__capacity-label">
+                          <span>{{ t('workload.capacity.limitLabel') }}</span>
+                          <VtInput v-model="limitDraft" type="number" min="1" max="999" step="1" :placeholder="t('workload.capacity.limitNone')" data-testid="capacity-limit" />
+                        </label>
                         <p class="wl__capacity-hint">{{ t('workload.capacity.hint') }}</p>
+                        <p class="wl__capacity-hint">{{ t('workload.capacity.limitHint') }}</p>
                         <div class="wl__capacity-actions">
                           <VtButton type="button" variant="ghost" size="sm" @click="capacityOpen = null">{{ t('actions.cancel') }}</VtButton>
                           <VtButton type="submit" size="sm" data-testid="capacity-save">{{ t('project.save') }}</VtButton>
@@ -350,7 +367,7 @@ watch(() => selected.value?.sub + ':' + selected.value?.week, async () => {
                     type="button"
                     class="wl__hit"
                     :data-cell="`${p}:${w}`"
-                    :data-level="cell.away === 'full' ? 'away' : cellLevel(cell)"
+                    :data-level="cell.away === 'full' ? 'away' : cellLevel(cell, person)"
                     :aria-label="cellLabel(person, w, cell)"
                     :aria-describedby="tip.open && tip.person === p && tip.week === w ? tipId : undefined"
                     @pointerenter="showTip($event, p, w)"
@@ -362,9 +379,9 @@ watch(() => selected.value?.sub + ':' + selected.value?.week, async () => {
                   >
                     <span v-if="cell.away === 'full'" class="wl__away"><VtIcon name="calendar" :size="12" />{{ t('workload.away') }}</span>
                     <template v-else>
-                      <VtProgressBar class="wl__meter" aria-hidden="true" :label="cellLabel(person, w, cell)" :value="barOf(cell, mode, maxCount).value" :max="barOf(cell, mode, maxCount).max" :tone="tone(cell)" />
-                      <span class="wl__value" :class="{ 'is-over': cellLevel(cell) === 'over' }">
-                        {{ cellText(cell) }}
+                      <VtProgressBar class="wl__meter" aria-hidden="true" :label="cellLabel(person, w, cell)" :value="barOf(cell, mode, maxCount, person.task_limit ?? null).value" :max="barOf(cell, mode, maxCount, person.task_limit ?? null).max" :tone="tone(cell, person)" />
+                      <span class="wl__value" :class="{ 'is-over': cellLevel(cell, person) === 'over' }">
+                        {{ cellText(cell, person) }}
                         <VtIcon v-if="cell.away === 'partial'" name="calendar" :size="12" class="wl__partial" :title="t('workload.partlyAway')" />
                       </span>
                     </template>

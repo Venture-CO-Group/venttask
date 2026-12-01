@@ -39,9 +39,11 @@ final class WorkloadController
         $hours = (int) $valid['hours_per_week'];
         $days = isset($valid['working_days']) ? array_map('intval', (array) $valid['working_days']) : null;
 
-        $saved = $set->handle($context, $sub, $hours, $days);
+        $limit = array_key_exists('task_limit', $valid) ? ($valid['task_limit'] === null ? null : (int) $valid['task_limit']) : false;
 
-        return new JsonResponse(['data' => ['sub' => $sub, 'hours_per_week' => $saved['hours_per_week'], 'working_days' => $saved['working_days']]]);
+        $saved = $set->handle($context, $sub, $hours, $days, $limit);
+
+        return new JsonResponse(['data' => ['sub' => $sub, 'hours_per_week' => $saved['hours_per_week'], 'working_days' => $saved['working_days'], 'task_limit' => $saved['task_limit']]]);
     }
 
     public function page(WorkspaceContext $context, WorkspaceSummary $summary): Response

@@ -2190,7 +2190,8 @@
       "hours": "{load} Std. / {capacity} Std.",
       "count": "{count, plural, one {# Aufgabe} other {# Aufgaben}}",
       "aria": "{name}, {week}: {value}, {state}",
-      "ariaAway": "{name}, {week}: abwesend"
+      "ariaAway": "{name}, {week}: abwesend",
+      "countOf": "{count} / {limit, plural, one {# Aufgabe} other {# Aufgaben}}"
     },
     "level": {
       "ok": "innerhalb der Kapazität",
@@ -2241,7 +2242,11 @@
       "saved": "Kapazität von {name}: {hours} Std. / Woche",
       "header": "{name} · Kapazität",
       "days": "Arbeitstage",
-      "noDays": "Wähle mindestens einen Arbeitstag."
+      "noDays": "Wähle mindestens einen Arbeitstag.",
+      "limitLabel": "Aufgabenlimit pro Woche",
+      "limitNone": "Kein Limit",
+      "limitHint": "Über dem Limit erscheint die Woche in der Aufgabenzählung als überlastet. Leer: kein Limit.",
+      "limitInvalid": "Gib eine ganze Zahl zwischen 1 und 999 ein oder lass das Feld leer."
     },
     "allProjects": "Alle Projekte",
     "projectFilter": "Projekt",

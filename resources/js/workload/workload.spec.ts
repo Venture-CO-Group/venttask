@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { barOf, daysBetween, dueDay, hours, level, recompute, shiftChanges, spread, topTasks, weekLabel } from './workload'
+import { barOf, cellLevelOf, daysBetween, dueDay, hours, level, recompute, shiftChanges, spread, topTasks, weekLabel } from './workload'
 import type { WorkloadCell, WorkloadData, WorkloadTask } from './api'
 
 const cell = (over: Partial<WorkloadCell> = {}): WorkloadCell => ({ minutes: 0, count: 0, unestimated: 0, capacity_minutes: 2400, away: null, tasks: [], ...over })
@@ -21,6 +21,16 @@ describe('workload — N8', () => {
   it('scales hours against the capacity and counts against the busiest cell', () => {
     expect(barOf(cell({ minutes: 3000 }), 'hours', 0)).toEqual({ value: 2400, max: 2400 })
     expect(barOf(cell({ count: 2 }), 'count', 8)).toEqual({ value: 2, max: 8 })
+    // M6.13 (H54 (3)): with a weekly task limit, counts against the limit.
+    expect(barOf(cell({ count: 7 }), 'count', 8, 5)).toEqual({ value: 5, max: 5 })
+  })
+
+  it('M6.13 (H54 (3)): task count signals only against a set limit, with the hours thresholds', () => {
+    expect(cellLevelOf(cell({ count: 9 }), 'count', null)).toBe('ok')
+    expect(cellLevelOf(cell({ count: 4 }), 'count', 5)).toBe('ok')
+    expect(cellLevelOf(cell({ count: 5 }), 'count', 5)).toBe('warn')
+    expect(cellLevelOf(cell({ count: 6 }), 'count', 5)).toBe('over')
+    expect(cellLevelOf(cell({ minutes: 3000, count: 0 }), 'hours', 5)).toBe('over')
   })
 
   it('prints hours to one decimal in the reader\'s language', () => {
@@ -69,8 +79,8 @@ describe('workload — N8', () => {
       from: '2026-11-30', weeks: [{ start: '2026-11-30', end: '2026-12-06' }, { start: '2026-12-07', end: '2026-12-13' }],
       default_mode: 'hours', default_hours: 40, capacity_edit: 'all', project_role: null,
       people: [
-        { sub: 'a', name: 'Anna', guest: false, hours_per_week: 40, working_days: [1, 2, 3, 4, 5], cells: [cell(), cell()] },
-        { sub: 'b', name: 'Bence', guest: false, hours_per_week: 40, working_days: [1, 2, 3, 4, 5], cells: [cell(), cell()] },
+        { sub: 'a', name: 'Anna', guest: false, hours_per_week: 40, working_days: [1, 2, 3, 4, 5], task_limit: null, cells: [cell(), cell()] },
+        { sub: 'b', name: 'Bence', guest: false, hours_per_week: 40, working_days: [1, 2, 3, 4, 5], task_limit: null, cells: [cell(), cell()] },
       ],
       tasks: [task({ id: 'X', assignee_sub: 'a', start_on: '2026-11-30', due_on: '2026-12-11', estimate_minutes: 600 })],
     }

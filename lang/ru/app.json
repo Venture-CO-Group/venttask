@@ -2190,7 +2190,8 @@
       "hours": "{load} ч / {capacity} ч",
       "count": "{count, plural, one {# задача} few {# задачи} many {# задач} other {# задачи}}",
       "aria": "{name}, {week}: {value}, {state}",
-      "ariaAway": "{name}, {week}: не в офисе"
+      "ariaAway": "{name}, {week}: не в офисе",
+      "countOf": "{count} / {limit, plural, one {# задача} few {# задачи} many {# задач} other {# задачи}}"
     },
     "level": {
       "ok": "в пределах нормы",
@@ -2241,7 +2242,11 @@
       "saved": "Норма {name}: {hours} ч в неделю",
       "header": "{name} · загрузка",
       "days": "Рабочие дни",
-      "noDays": "Выберите хотя бы один рабочий день."
+      "noDays": "Выберите хотя бы один рабочий день.",
+      "limitLabel": "Лимит задач в неделю",
+      "limitNone": "Без лимита",
+      "limitHint": "Выше лимита неделя показана как перегруженная в режиме количества задач. Пусто — без лимита.",
+      "limitInvalid": "Введите целое число от 1 до 999 или оставьте поле пустым."
     },
     "allProjects": "Все проекты",
     "projectFilter": "Проект",

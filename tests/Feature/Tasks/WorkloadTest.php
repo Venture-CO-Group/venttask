@@ -202,3 +202,27 @@ it('M6.10 (Figma 154:25930): spreads load and capacity over the person\'s own wo
     // Hours alone keep the days as they were.
     $this->putJson(Api::url($this->ws, "capacity/{$this->t['member']}"), ['hours_per_week' => 24])->assertOk()->assertJsonPath('data.working_days', [1, 2, 3, 4]);
 });
+
+it('M6.13 (H54 (3)): keeps an optional weekly task limit per person — empty means no signal', function () {
+    // No limit by default: the row says so, and today's behaviour stays.
+    expect(wlRow(wlGet($this), $this->t['member'])['task_limit'])->toBeNull();
+
+    $this->putJson(Api::url($this->ws, "capacity/{$this->t['member']}"), ['hours_per_week' => 40, 'task_limit' => 5])
+        ->assertOk()->assertJsonPath('data.task_limit', 5)->assertJsonPath('data.hours_per_week', 40);
+    expect(wlRow(wlGet($this), $this->t['member'])['task_limit'])->toBe(5)
+        ->and(wlRow(wlGet($this), $this->t['member2'])['task_limit'])->toBeNull();
+
+    // Absent: unchanged (as the working days); null: cleared.
+    $this->putJson(Api::url($this->ws, "capacity/{$this->t['member']}"), ['hours_per_week' => 32])->assertOk()->assertJsonPath('data.task_limit', 5);
+    $audit = Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('audit_logs')->where('action', 'member.capacity_set')->orderByDesc('created_at')->orderByDesc('id')->first());
+    expect(json_decode((string) $audit->after, true))->toMatchArray(['task_limit' => 5]);
+    $this->putJson(Api::url($this->ws, "capacity/{$this->t['member']}"), ['hours_per_week' => 32, 'task_limit' => null])->assertOk()->assertJsonPath('data.task_limit', null);
+    expect(wlRow(wlGet($this), $this->t['member'])['task_limit'])->toBeNull();
+
+    $this->putJson(Api::url($this->ws, "capacity/{$this->t['member']}"), ['hours_per_week' => 32, 'task_limit' => 0])->assertUnprocessable();
+    $this->putJson(Api::url($this->ws, "capacity/{$this->t['member']}"), ['hours_per_week' => 32, 'task_limit' => 1000])->assertUnprocessable();
+    $this->putJson(Api::url($this->ws, "capacity/{$this->t['member']}"), ['hours_per_week' => 32, 'task_limit' => 'many'])->assertUnprocessable();
+
+    // The same role rules as the hours: a member cannot set someone else's limit.
+    $this->putJson(Api::url($this->ws, "capacity/{$this->t['member2']}"), ['hours_per_week' => 40, 'task_limit' => 3])->assertForbidden();
+});
