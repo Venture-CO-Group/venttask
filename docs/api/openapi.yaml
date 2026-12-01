@@ -56,7 +56,7 @@ paths:
                 name: { type: string, maxLength: 120 }
                 visibility: { enum: [workspace, private] }
                 default_view: { enum: [list, board, calendar] }
-                color: { type: [string, "null"], enum: [task, pay, sso, mail, sec, docs, post, studio, url, support, null], description: "M6.10: the ten app colour tokens of the picker" }
+                color: { type: [string, "null"], maxLength: 32, pattern: "^[a-z0-9-]+$", description: "M6.10: stored and returned as one of the ten app colour tokens of the picker (task, pay, sso, mail, sec, docs, post, studio, url, support); an earlier value is still accepted and stored as the nearest token (hub → post, engh → sso, vault/pass → pay, sign → studio, cookie → support, os → docs, anything else → task)" }
                 icon: { type: [string, "null"] }
                 template: { enum: [blank, kanban, weekly, client, grant] }
       responses:

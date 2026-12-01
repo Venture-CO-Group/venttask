@@ -53,6 +53,12 @@ visszaállítás; (9) űrlapok: duplikálás, válaszok szüneteltetése.
 - **Biztonság #3** — duplikálás csak szerkesztő+ szereppel; privát forrás kommentjeit csak a projekt adminja
   másolja; privát forrás másolata privát marad (`projects.duplicated_from_private`, 422). RoleMatrix-sor módosítva.
 - **S4** — projekt-export: személyenként és projektenként egy sorban álló build, óránkénti korlát (429).
+- **/v1 változás (projekt `color`):** a régi értékeket is elfogadja, de a 10 token legközelebbijét tárolja és adja
+  vissza (leírás: `docs/api/openapi.yaml`, H68).
+- **Utólagos review (SHOULD):** a halott / időtúllépett exportfolyamat `queued` / `running` futását a következő kérés
+  nem adja vissza (élő csak a job timeoutja + 120 s-ig; a régi `failed` lesz), a job `failed()` hookja is `failed`-re
+  állítja (Inbox-sor); a 30 napnál régebben törölt bejegyzés mellékletei (sor + bájtok) is törlődnek — a visszavonási
+  ablakon belül nem.
 - **R7** — a sablonlista a mezőszámot SQL-ben számolja (payload nélkül), a válasz változatlan.
 - **R8** — `project_templates.project_id` FK `ON DELETE CASCADE` (NOT VALID → VALIDATE külön migrációban).
 - **R9** — a workspace-archívum a bejegyzések mellékleteit is listázza (`post_id`, `project_id`).
