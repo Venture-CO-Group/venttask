@@ -22,6 +22,8 @@ export interface InboxItem {
   file?: string | null
   /** M6.6 E4: a comment on a proofing pin — the image's name and the pin's number. */
   pin?: { file: string; number: number } | null
+  /** M6.13 (H57 4): the doc page a mention was written in. */
+  doc?: string | null
   due_on: string | null
   due_at: string | null
   read: boolean
