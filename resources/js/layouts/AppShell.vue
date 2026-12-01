@@ -375,7 +375,7 @@ function signOut() {
       <nav class="shell__nav" :aria-label="t('shell.nav.main')">
         <ul class="shell__list">
           <li v-for="item in main" :key="item.key">
-            <VtTooltip v-if="item.href" class="rail-tip" placement="right" :text="navLabel(item.key)" :disabled="!isRail">
+            <VtTooltip v-if="item.href" class="rail-tip" placement="right" :text="navLabel(item.key)" :describe="false" :disabled="!isRail">
               <Link
                 :href="item.href"
                 class="shell__item"
@@ -387,7 +387,7 @@ function signOut() {
                 <span v-if="item.key === 'inbox' && unreadTotal > 0" class="shell__badge" :aria-label="t('inbox.unreadCount', { count: unreadTotal })">{{ unreadTotal > 99 ? '99+' : unreadTotal }}</span>
               </Link>
             </VtTooltip>
-            <VtTooltip v-else-if="item.key === 'search'" class="rail-tip" placement="right" :text="t(`nav.${item.key}`)" :disabled="!isRail">
+            <VtTooltip v-else-if="item.key === 'search'" class="rail-tip" placement="right" :text="t(`nav.${item.key}`)" :describe="false" :disabled="!isRail">
               <button type="button" class="shell__item shell__item--button" aria-keyshortcuts="Meta+K Control+K" @click="paletteOpen = true">
                 <VtIcon :name="item.icon" :size="isRail ? 24 : 18" />
                 <span class="shell__label">{{ t(`nav.${item.key}`) }}</span>
@@ -412,7 +412,7 @@ function signOut() {
           <ul class="shell__list">
             <li v-for="item in workspaceNav" :key="item.key">
               <!-- B7: real links. A member sees Import unavailable, with the reason. -->
-              <VtTooltip v-if="item.href" class="rail-tip" placement="right" :text="t(`nav.${item.key}`)" :disabled="!isRail">
+              <VtTooltip v-if="item.href" class="rail-tip" placement="right" :text="t(`nav.${item.key}`)" :describe="false" :disabled="!isRail">
                 <Link
                   :href="item.href"
                   class="shell__item"
@@ -457,7 +457,7 @@ function signOut() {
         </button>
       </footer>
       <!-- B12: collapse / expand (also [). -->
-      <VtTooltip class="shell__collapse-tip" placement="right" :text="t('shell.sidebar.expand')" :disabled="!isRail">
+      <VtTooltip class="shell__collapse-tip" placement="right" :text="t('shell.sidebar.expand')" :describe="false" :disabled="!isRail">
         <button
           type="button"
           class="shell__collapse"

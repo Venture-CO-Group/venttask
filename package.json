@@ -36,7 +36,7 @@
         "@tiptap/suggestion": "3.33.1",
         "@tiptap/vue-3": "3.33.1",
         "@venture-co-group/design": "^2.5.0",
-        "@venture-co-group/ui": "^2.5.0",
+        "@venture-co-group/ui": "^2.5.1",
         "intl-messageformat": "^12.2.1",
         "laravel-echo": "^2.6.3",
         "pusher-js": "^8.6.0",

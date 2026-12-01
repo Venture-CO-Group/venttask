@@ -139,21 +139,22 @@ describe('AppShell (Figma 112:736)', () => {
     const w = render()
     const project = w.get('[data-project-row] a')
     expect(project.attributes('aria-label')).toBe('Launch · 4 open')
-    // VtTooltip: the bubble is the element the trigger's aria-describedby points at (shown, not display:none).
-    const bubbleOf = (el: Element) => document.getElementById(el.getAttribute('aria-describedby') ?? '') as HTMLElement
+    // VtTooltip (ui 2.5.1, describe=false): the bubble repeats the name, so it is visual only — no
+    // aria-describedby, or a screen reader reads the name twice. The bubble is found by its text.
+    const bubble = (text: string) => [...document.querySelectorAll<HTMLElement>('[role="tooltip"]')].find((el) => el.textContent === text)!
     // (jsdom has no :focus-visible, so the tip is opened through the component's own show()).
     const tips = w.findAllComponents(VtTooltip)
     const tipOf = (text: string) => tips.find((x) => x.props('text') === text)!
     const launch = tipOf('Launch · 4 open')
     expect(launch.props('disabled')).toBe(false)
-    expect(project.attributes('aria-describedby')).toBeTruthy()
+    expect(project.attributes('aria-describedby')).toBeUndefined()
     await (launch.vm as unknown as { show: () => Promise<void> }).show()
-    expect(bubbleOf(project.element).textContent).toBe('Launch · 4 open')
-    expect(bubbleOf(project.element).style.display).not.toBe('none')
+    expect(bubble('Launch · 4 open').style.display).not.toBe('none')
     await project.trigger('focusout')
-    expect(bubbleOf(project.element).style.display).toBe('none')
+    expect(bubble('Launch · 4 open').style.display).toBe('none')
     const inbox = w.get('a.shell__item[href="/w/alpha/inbox"]')
-    expect(bubbleOf(inbox.element).textContent).toBe('Inbox · 2 unread')
+    expect(inbox.attributes('aria-describedby')).toBeUndefined()
+    expect(bubble('Inbox · 2 unread')).toBeTruthy()
   })
 
   it('shows no rail tooltip while the sidebar is expanded (B12)', async () => {

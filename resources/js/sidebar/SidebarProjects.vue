@@ -467,7 +467,7 @@ const hinted = (zone: string, id: string) => (hint.value?.zone === zone && hint.
           @keydown="projectMenu(p).onKeydown($event); onReorderKey($event, 'favorites', p.id)"
           @contextmenu="projectMenu(p).onContextmenu($event)"
         >
-          <VtTooltip class="rail-tip" placement="right" :text="projectLabel(p)" :disabled="!isRail">
+          <VtTooltip class="rail-tip" placement="right" :text="projectLabel(p)" :describe="false" :disabled="!isRail">
             <Link
               :href="href(p)"
               class="sb__item"
@@ -495,7 +495,7 @@ const hinted = (zone: string, id: string) => (hint.value?.zone === zone && hint.
       <ul class="sb__list">
         <li v-for="g in grouped" :key="`folder-${g.folder.id}`" class="sb__folder" :data-folder-row="g.folder.id" :class="hinted('folder', g.folder.id)">
           <div class="sb__folder-line">
-          <VtTooltip class="rail-tip" placement="right" :text="g.folder.name" :disabled="!isRail">
+          <VtTooltip class="rail-tip" placement="right" :text="g.folder.name" :describe="false" :disabled="!isRail">
             <button
               type="button"
               class="sb__item sb__folder-row"
@@ -545,7 +545,7 @@ const hinted = (zone: string, id: string) => (hint.value?.zone === zone && hint.
               @contextmenu="projectMenu(p).onContextmenu($event)"
             >
               <input v-if="editing?.kind === 'project' && editing.id === p.id" ref="editInput" v-model="editing.value" class="sb__edit" maxlength="120" :aria-label="t('sidebar.menu.rename')" @keydown="onEditKey" @blur="commitEditing" />
-              <VtTooltip v-else class="rail-tip" placement="right" :text="projectLabel(p)" :disabled="!isRail">
+              <VtTooltip v-else class="rail-tip" placement="right" :text="projectLabel(p)" :describe="false" :disabled="!isRail">
                 <Link
                   :href="href(p)"
                   class="sb__item"
@@ -575,7 +575,7 @@ const hinted = (zone: string, id: string) => (hint.value?.zone === zone && hint.
           @contextmenu="projectMenu(p).onContextmenu($event)"
         >
           <input v-if="editing?.kind === 'project' && editing.id === p.id" ref="editInput" v-model="editing.value" class="sb__edit" maxlength="120" :aria-label="t('sidebar.menu.rename')" @keydown="onEditKey" @blur="commitEditing" />
-          <VtTooltip v-else class="rail-tip" placement="right" :text="projectLabel(p)" :disabled="!isRail">
+          <VtTooltip v-else class="rail-tip" placement="right" :text="projectLabel(p)" :describe="false" :disabled="!isRail">
             <Link
               :href="href(p)"
               class="sb__item"
