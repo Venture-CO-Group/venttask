@@ -33,6 +33,9 @@ final class ProjectExports
 {
     public const FORMATS = ['csv', 'json'];
 
+    /** Seconds after the job's timeout an open run is still taken as live (the queue's own slack). */
+    public const STALE_MARGIN = 120;
+
     public function __construct(
         private readonly ConnectionInterface $db,
         private readonly WorkspaceScope $scope,
@@ -59,9 +62,14 @@ final class ProjectExports
         // answered again), and at most `venttask.exports.queued_per_hour` new ones an hour per person.
         $this->db->statement('select pg_advisory_xact_lock(hashtext(?))', ["project-export:{$context->sub}:{$projectId}"]);
         $mine = fn () => $this->db->table('export_runs')->where('created_by', $context->sub)->whereNotNull('project_id');
-        $open = $mine()->where('project_id', $projectId)->whereIn('status', ['queued', 'running'])->orderBy('created_at')->value('id');
-        if ($open !== null) {
-            return ['mode' => 'queued', 'id' => trim((string) $open)];
+        // Closing re-review: an open run is live only while its worker can still be at it (the job's
+        // timeout + a margin); one a dead worker left behind is marked failed and a new build starts.
+        $live = now()->subSeconds(BuildProjectExport::TIMEOUT + self::STALE_MARGIN);
+        foreach ($mine()->where('project_id', $projectId)->whereIn('status', ['queued', 'running'])->orderBy('created_at')->get(['id', 'updated_at']) as $open) {
+            if (Carbon::parse((string) $open->updated_at)->greaterThan($live)) {
+                return ['mode' => 'queued', 'id' => trim((string) $open->id)];
+            }
+            $this->abandon((string) $context->workspaceId, trim((string) $open->id));
         }
         $hourAgo = now()->subHour();
         $recent = $mine()->where('created_at', '>', $hourAgo)->orderBy('created_at')->pluck('created_at')->all();
@@ -114,6 +122,21 @@ final class ProjectExports
             }
             $this->finish($context, $exportId, $projectId, 'failed', [], null);
         }
+    }
+
+    /**
+     * A build that will not finish (its worker failed, timed out or died): the run is failed and its
+     * requester told — unless it already finished. Called by the job's failed() hook, and for a run
+     * found stale by the next request.
+     */
+    public function abandon(string $workspaceId, string $exportId): void
+    {
+        $system = WorkspaceContext::scoped('system:export', $workspaceId, 'owner');
+        $run = $this->scope->run($system, fn () => $this->db->table('export_runs')->where('id', $exportId)->whereIn('status', ['queued', 'running'])->first(['created_by', 'project_id']));
+        if ($run === null || $run->project_id === null) {
+            return;
+        }
+        $this->finish(WorkspaceContext::scoped((string) $run->created_by, $workspaceId, 'member'), $exportId, trim((string) $run->project_id), 'failed', [], null);
     }
 
     /**

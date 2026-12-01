@@ -187,6 +187,19 @@ describe('post attachments — extra 1', function () {
             ->and(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('files')->whereIn('id', [$id, $pending])->count()))->toBe(0);
     });
 
+    it('purges the files of a post deleted 30 days ago — not while its Undo can still bring it back (closing re-review)', function () {
+        $id = paAttach($this);
+        $key = Api::inScope($this->ws, $this->t['owner'], fn () => (string) DB::table('files')->where('id', $id)->value('storage_key'));
+        $this->deleteJson(Api::url($this->ws, "posts/{$this->post['id']}"))->assertOk();
+        $purge = fn () => Api::inScope($this->ws, $this->t['owner'], fn () => app(PurgeFiles::class)->run(DB::connection(), now()->subDays(30), now()->subDay()));
+
+        $this->travel(29)->days();
+        expect($purge())->toBe(0)->and($this->storage->exists($key))->toBeTrue();
+        $this->travel(2)->days();
+        expect($purge())->toBe(1)->and($this->storage->exists($key))->toBeFalse()
+            ->and(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('files')->where('id', $id)->count()))->toBe(0);
+    });
+
     it('keeps a live post file through the purge', function () {
         $id = paAttach($this);
         $this->travel(31)->days();

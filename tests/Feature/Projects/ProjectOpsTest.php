@@ -320,6 +320,28 @@ describe('Export… — M6.10 extra 4 (Figma 156:26226)', function () {
         $ask()->assertStatus(202);
     });
 
+    it('does not answer with a run its dead worker left behind; the job\'s failure marks the run failed (closing re-review)', function () {
+        Bus::fake([BuildProjectExport::class]);
+        config()->set('venttask.exports.direct_max_tasks', 1);
+        $ask = fn () => $this->postJson(Api::url($this->ws, "projects/{$this->project['id']}/exports"), ['format' => 'csv'], Api::key());
+        $first = $ask()->assertStatus(202)->json('data.id');
+        $run = fn (string $id, Closure $do) => Api::inScope($this->ws, $this->t['owner'], fn () => $do(DB::table('export_runs')->where('id', $id)));
+        $run($first, fn ($q) => $q->update(['status' => 'running']));
+        // Within the job's timeout (+ margin) it is still live; past it, it is dead — a new build starts.
+        $this->travel(15)->minutes();
+        expect($ask()->assertStatus(202)->json('data.id'))->toBe($first);
+        $this->travel(3)->minutes();
+        $second = $ask()->assertStatus(202)->json('data.id');
+        expect($second)->not->toBe($first);
+        Bus::assertDispatchedTimes(BuildProjectExport::class, 2);
+
+        // A worker that dies or times out: the queue calls failed() — the run is failed, the requester told.
+        (new BuildProjectExport($this->ws['id'], $second))->failed(new RuntimeException('timed out'));
+        expect($run($second, fn ($q) => $q->value('status')))->toBe('failed');
+        app(DrainOutbox::class)->handle(500);
+        expect(collect($this->getJson('/api/v1/me/inbox')->json('items'))->pluck('kind')->all())->toContain('project_export_failed');
+    });
+
     it('answers 404 for a project one cannot see', function () {
         $private = $this->postJson(Api::url($this->ws, 'projects'), ['name' => 'Private', 'visibility' => 'private'], Api::key())->json('data');
         $this->actingAs(Api::user($this->t['member2']));
