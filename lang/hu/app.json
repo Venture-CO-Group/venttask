@@ -113,7 +113,8 @@
     "dependency_circle": "Ezek a feladatok körben várnának egymásra.",
     "guest_project_admin": "Vendég nem lehet projektadmin.",
     "doc_too_deep": "Az oldalak két szint mélyek: egy aloldalnak nem lehet aloldala.",
-    "folder_name_taken": "Már van ilyen nevű mappa"
+    "folder_name_taken": "Már van ilyen nevű mappa",
+    "workspace_name_mismatch": "A név nem egyezik a workspace nevével."
   },
   "shell": {
     "switcher": {
@@ -122,7 +123,8 @@
       "unread": "{count, plural, one {# olvasatlan} other {# olvasatlan}}",
       "invitations": "Függő meghívások",
       "pending": "Meghívás függőben",
-      "create": "Workspace létrehozása"
+      "create": "Workspace létrehozása",
+      "deleted": "Törölt workspace-ek"
     },
     "nav": {
       "main": "Fő navigáció",
@@ -764,7 +766,8 @@
       "myData": "Saját adataim",
       "profile": "Profil és beállítások",
       "workspaceIntegrations": "Integrációk",
-      "ai": "AI"
+      "ai": "AI",
+      "general": "Általános"
     },
     "account": {
       "title": "Saját adataim",
@@ -2547,5 +2550,49 @@
       "title": "Nem sikerült betölteni a számokat",
       "body": "A feladataid rendben vannak — csak ez a nézet nem töltött be."
     }
+  },
+  "workspaceGeneral": {
+    "title": "Workspace",
+    "subtitle": "Ezek a beállítások a(z) {name} minden tagjára vonatkoznak.",
+    "name": "Workspace neve",
+    "sso": {
+      "title": "ventSSO-szervezet kezeli",
+      "text": "A tagok és a szerepek a ventSSO „{name}” szervezetéből szinkronizálódnak."
+    },
+    "danger": {
+      "title": "Workspace törlése",
+      "text": "Csak a tulajdonos. {days} napos export-ablak, utána minden a tárhelyről is végleg törlődik.",
+      "transfer": "Tulajdon átadása",
+      "delete": "Workspace törlése…"
+    },
+    "dialog": {
+      "title": "Törlöd: {name}?",
+      "access": "Azonnal mindenki elveszíti a hozzáférést, te is: leállnak az oldalai, a keresés, az értesítések, a naptár-feedek, az űrlapok és a meghívó-linkek.",
+      "window": "{days} napig még letöltheted a teljes exportot, vagy visszaállíthatod a Törölt workspace-ek oldalon.",
+      "erase": "{days} nap után minden tartalma, a fájlokkal együtt, végleg törlődik.",
+      "confirm": "A megerősítéshez írd be: {name}",
+      "input": "Workspace neve",
+      "submit": "Workspace törlése",
+      "failed": "A workspace-t nem sikerült törölni.",
+      "mismatch": "A név nem egyezik.",
+      "done": "{name} törölve. {days} napig visszaállíthatod."
+    }
+  },
+  "deletedWorkspaces": {
+    "title": "Törölt workspace-ek",
+    "lead": "Ezeket csak te látod, tulajdonosként. Töltsd le az exportot, vagy állítsd vissza a workspace-t, mielőtt végleg törlődik.",
+    "empty": "Nincs törölt workspace-ed.",
+    "deletedOn": "Törölve: {date}",
+    "erasedOn": "Végleges törlés: {date}",
+    "export": "Export készítése",
+    "exporting": "Az export készül…",
+    "download": "Export letöltése",
+    "exportFailed": "Az exportot nem sikerült elkészíteni.",
+    "restore": "Visszaállítás",
+    "restored": "{name} visszaállítva.",
+    "restoreFailed": "{name} visszaállítása nem sikerült.",
+    "limit": "Már {max} ingyenes workspace-ed van. Törölj egyet, mielőtt ezt visszaállítod.",
+    "back": "Vissza a ventTaskba",
+    "loadFailed": "A törölt workspace-eket nem sikerült betölteni."
   }
 }

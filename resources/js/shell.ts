@@ -32,6 +32,8 @@ export interface ShellProps {
   ai?: boolean
   /** Unread count per workspace id (Inbox); absent until notifications exist. */
   unread?: Record<string, number>
+  /** M6.12: how many deleted workspaces I own that I can still export or restore (switcher link). */
+  deleted?: number
 }
 
 /** M6.1: a project in the sidebar — icon (emoji or glyph, U6), folder (N4), whether I manage it. */

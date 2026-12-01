@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { Link } from '@inertiajs/vue3'
+import { computed, onMounted, ref } from 'vue'
+import { Link, usePage } from '@inertiajs/vue3'
+import { VtIcon } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
-import type { InvitationItem, WorkspaceItem } from '@/shell'
+import type { InvitationItem, ShellProps, WorkspaceItem } from '@/shell'
 
 /**
  * The workspace list (Figma 112:1176): every membership with its role and unread count, pending
@@ -22,6 +23,9 @@ const emit = defineEmits<{ chosen: [] }>()
 const { t } = useI18n()
 
 const list = ref<HTMLElement>()
+// M6.12: my deleted workspaces (export / restore for 30 days) — a way back to them, only when there are any.
+const page = usePage()
+const deletedCount = computed(() => (page?.props?.shell as ShellProps | null | undefined)?.deleted ?? 0)
 const initial = (name: string) => Array.from(name.trim())[0]?.toUpperCase() ?? '?'
 const roleLabel = (role: string) => t(`workspace.role.${role}`)
 
@@ -92,6 +96,10 @@ function onKeydown(event: KeyboardEvent) {
     <Link href="/workspaces/new" class="switcher__item switcher__create" data-switcher-item @click="emit('chosen')">
       <span class="switcher__plus" aria-hidden="true">+</span>
       <span class="switcher__name">{{ t('shell.switcher.create') }}</span>
+    </Link>
+    <Link v-if="deletedCount > 0" href="/me/deleted-workspaces" class="switcher__item switcher__create" data-switcher-item data-testid="switcher-deleted" @click="emit('chosen')">
+      <span class="switcher__plus" aria-hidden="true"><VtIcon name="trash" :size="14" /></span>
+      <span class="switcher__name">{{ t('shell.switcher.deleted') }}</span>
     </Link>
   </div>
 </template>
