@@ -39,6 +39,9 @@ Route::prefix('/api/v1/w/{slug}')
         // M6.6 E2: project docs (wiki) — the tree, pages, versions.
         Route::get('/projects/{project}/docs', [DocController::class, 'index'])->name('docs.index');
         Route::post('/projects/{project}/docs', [DocController::class, 'store'])->middleware('idempotent')->name('docs.store');
+        // M6.13 (H57 7): the doc trash (30 days) and restoring a page from it.
+        Route::get('/projects/{project}/docs/trash', [DocController::class, 'trash'])->name('docs.trash');
+        Route::post('/docs/{doc}/restore', [DocController::class, 'untrash'])->name('docs.untrash');
         Route::get('/docs/{doc}', [DocController::class, 'show'])->name('docs.show');
         Route::patch('/docs/{doc}', [DocController::class, 'update'])->name('docs.update');
         Route::post('/docs/{doc}/duplicate', [DocController::class, 'duplicate'])->middleware('idempotent')->name('docs.duplicate');

@@ -29,6 +29,10 @@ use Illuminate\Validation\ValidationException;
  * carries If-Match (rule 7): a stale one is 409 with the current page (the client's compare view).
  * Every save is a version (the last 50 kept); restoring one is a new save, undoable; delete takes
  * the subpages too, with Undo (rule 4). No realtime co-editing (CRDT is M7).
+ *
+ * M6.13 (owner decisions 2026-12-01, H57): a save tells who is newly @-mentioned against the previous
+ * version (the Notifications module decides who may hear it — rule 2); a deleted page waits in the
+ * project's doc trash for 30 days and comes back from there with the subpages deleted with it.
  */
 final class ProjectDocs
 {
@@ -83,7 +87,7 @@ final class ProjectDocs
                 throw new VersionConflict($this->pages->page($row, $role), (int) $row->version);
             }
 
-            return $this->write($context, $row, $role, $changes['title'] ?? (string) $row->title, $changes['body'] ?? (array) json_decode((string) $row->body, true), 'doc.saved');
+            return $this->write($context, $row, $role, $changes['title'] ?? (string) $row->title, $changes['body'] ?? (array) json_decode((string) $row->body, true), 'doc.saved', tell: true);
         });
     }
 
@@ -211,12 +215,74 @@ final class ProjectDocs
     }
 
     /**
+     * H57 (7): a page back from the project's doc trash (within 30 days), with the subpages deleted
+     * together with it. A subpage whose page is still in the trash comes back at the top level.
+     *
+     * @return array<string, mixed> the restored page
+     */
+    public function restoreFromTrash(WorkspaceContext $context, string $docId): array
+    {
+        return $this->db->transaction(function () use ($context, $docId): array {
+            $row = $this->db->table('project_docs')->where('id', $docId)->whereNotNull('deleted_at')->lockForUpdate()->first();
+            $role = $row === null ? null : $this->access->roleFor($context, (string) $row->project_id);
+            if ($row === null || $role === null) {
+                throw new ResourceNotFound;
+            }
+            if (! $role->canEditTasks()) {
+                throw new Forbidden;
+            }
+            if (! DocPages::inTrash((string) $row->deleted_at)) {
+                throw new ResourceNotFound; // past the 30 days: gone for good, whatever the purge job says
+            }
+            $projectId = (string) $row->project_id;
+            $parentId = $row->parent_id === null ? null : (string) $row->parent_id;
+            if ($parentId !== null && ! $this->db->table('project_docs')->where('id', $parentId)->whereNull('deleted_at')->exists()) {
+                $parentId = null;
+            }
+            $ids = [$docId, ...$this->db->table('project_docs')->where('parent_id', $docId)->where('deleted_at', $row->deleted_at)
+                ->pluck('id')->map(fn ($id): string => (string) $id)->all()];
+            $this->db->table('project_docs')->where('id', $docId)->update([
+                'parent_id' => $parentId, 'position' => (int) $this->siblings($projectId, $parentId)->max('position') + 1, 'updated_at' => now(),
+            ]);
+            $this->db->table('project_docs')->whereIn('id', $ids)->update(['deleted_at' => null, 'deleted_by' => null]);
+            $this->audit->record('doc.restored', $context->workspaceId, 'project_doc', $docId, null, ['pages' => $ids, 'from' => 'trash'], $context->sub);
+            $this->outbox->record(new ProjectDocChanged('restored', (string) $context->workspaceId, $projectId, $ids, (string) $context->sub));
+
+            return $this->pages->page($this->db->table('project_docs')->where('id', $docId)->first() ?? throw new ResourceNotFound, $role);
+        });
+    }
+
+    /**
+     * The people a stored page mentions (its JSON was cleaned when it was saved).
+     *
+     * @param  array<mixed>  $node
+     * @return list<string>
+     */
+    private static function mentionsIn(array $node): array
+    {
+        $out = [];
+        if (($node['type'] ?? null) === 'mention' && is_array($node['attrs'] ?? null) && is_string($node['attrs']['id'] ?? null)) {
+            $out[] = $node['attrs']['id'];
+        }
+        foreach (is_array($node['content'] ?? null) ? $node['content'] : [] as $child) {
+            if (is_array($child)) {
+                $out = [...$out, ...self::mentionsIn($child)];
+            }
+        }
+
+        return array_values(array_unique($out));
+    }
+
+    /**
      * @param  array<mixed>  $body
      * @return array<string, mixed>
      */
-    private function write(WorkspaceContext $context, object $row, ProjectRole $role, string $title, array $body, string $event): array
+    private function write(WorkspaceContext $context, object $row, ProjectRole $role, string $title, array $body, string $event, bool $tell = false): array
     {
         $clean = RichText::clean($body, array_column($this->members->handle($context), 'sub'), true, $context->workspaceId, page: true);
+        // H57 (4): only an edit tells, and only whoever the previous version did not mention yet — a
+        // restored version or a copy is not someone writing a mention.
+        $mentioned = $tell ? array_values(array_diff($clean->mentions, self::mentionsIn((array) json_decode((string) $row->body, true)))) : [];
         $next = (int) $row->version + 1;
         $this->db->table('project_docs')->where('id', $row->id)->update([
             'title' => $title, 'body' => json_encode($clean->document, JSON_THROW_ON_ERROR), 'body_text' => $clean->text,
@@ -224,7 +290,7 @@ final class ProjectDocs
         ]);
         $this->snapshot($context, (string) $row->id, $next, $title, $clean->document);
         $this->audit->record($event, $context->workspaceId, 'project_doc', (string) $row->id, ['version' => (int) $row->version], ['version' => $next], $context->sub);
-        $this->outbox->record(new ProjectDocChanged('saved', (string) $context->workspaceId, (string) $row->project_id, [(string) $row->id], (string) $context->sub));
+        $this->outbox->record(new ProjectDocChanged('saved', (string) $context->workspaceId, (string) $row->project_id, [(string) $row->id], (string) $context->sub, mentions: $mentioned));
 
         return $this->pages->page($this->db->table('project_docs')->where('id', $row->id)->first() ?? throw new ResourceNotFound, $role);
     }

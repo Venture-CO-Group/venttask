@@ -9,6 +9,7 @@ use App\Modules\Collaboration\Application\Actions\RelabelErasedMentions;
 use App\Modules\Collaboration\Application\Queries\CommentData;
 use App\Modules\Collaboration\Console\PruneActivitiesCommand;
 use App\Modules\Collaboration\Console\PurgeDeletedCommentsCommand;
+use App\Modules\Collaboration\Console\PurgeDeletedDocsCommand;
 use App\Modules\Collaboration\Domain\Contracts\ActivityLog;
 use App\Modules\Collaboration\Domain\Contracts\CommentCopies;
 use App\Modules\Collaboration\Domain\Contracts\CommentImports;
@@ -38,7 +39,7 @@ class CollaborationServiceProvider extends ServiceProvider
             $this->loadRoutesFrom(__DIR__.'/../Routes/api.php');
         }
         if ($this->app->runningInConsole()) {
-            $this->commands([PurgeDeletedCommentsCommand::class, PruneActivitiesCommand::class]);
+            $this->commands([PurgeDeletedCommentsCommand::class, PurgeDeletedDocsCommand::class, PruneActivitiesCommand::class]);
         }
     }
 }

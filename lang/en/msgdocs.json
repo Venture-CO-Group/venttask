@@ -96,5 +96,23 @@
   },
   "page": {
     "placeholder": "Write the page… / for blocks, @ to mention, # to link a task"
+  },
+  "trash": {
+    "open": "Trash",
+    "title": "Deleted pages",
+    "subtitle": "{days, plural, one {Deleted pages stay here for # day, then they are removed for good with their history.} other {Deleted pages stay here for # days, then they are removed for good with their history.}}",
+    "columns": {
+      "page": "Page",
+      "deletedBy": "Deleted by",
+      "expires": "Removed"
+    },
+    "subpages": "{count, plural, one {with # subpage} other {with # subpages}}",
+    "restore": "Restore",
+    "restoreItem": "Restore “{title}”",
+    "none": "The trash is empty.",
+    "back": "Back to the pages",
+    "loadFailed": "Could not load the deleted pages.",
+    "restored": "“{title}” is back",
+    "restoreFailed": "Could not restore “{title}”."
   }
 }
