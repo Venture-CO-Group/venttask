@@ -100,6 +100,27 @@ for (const locale of LOCALES) {
       }
     })
 
+    test('workload: a weekly task limit flags the week in task count (M6.13, H54 (3))', async ({ page }) => {
+      const ws = await workspace(page)
+      const me = await mySub(page, ws.slug)
+      const project = await newProject(page, ws.slug, unique('Limit'))
+      await newTask(page, ws.slug, { title: unique('Banner'), project_id: project.id, assignee_sub: me, due_on: isoDay(0) })
+      await newTask(page, ws.slug, { title: unique('Footer'), project_id: project.id, assignee_sub: me, due_on: isoDay(0) })
+      try {
+        await page.goto(`/w/${ws.slug}/p/${project.id}/workload`)
+        const cell = cellOf(page, me, 0)
+        await expect(cell).toHaveAttribute('data-level', 'ok')
+        await page.locator(`tr[data-sub="${me}"] .wl__name--edit`).click()
+        await page.getByRole('spinbutton', { name: msg(l, 'workload.capacity.limitLabel') }).fill('1')
+        await page.getByRole('button', { name: msg(l, 'project.save'), exact: true }).click()
+        await expect(cell).toHaveAttribute('data-level', 'over')
+        await expect(cell).toContainText(msg(l, 'workload.cell.countOf', { count: 2, limit: 1 }))
+        await expect.poll(async () => (await call<{ data: { people: { sub: string; task_limit: number | null }[] } }>(page, 'GET', `/api/v1/w/${ws.slug}/workload`)).json.data.people.find((p) => p.sub === me)?.task_limit).toBe(1)
+      } finally {
+        await call(page, 'PUT', `/api/v1/w/${ws.slug}/capacity/${me}`, { hours_per_week: 40, task_limit: null })
+      }
+    })
+
     test('dashboard: KPIs, burn-up with its table, milestones; the workspace with a project filter', async ({ page, isMobile }) => {
       const ws = await workspace(page)
       const me = await mySub(page, ws.slug)
