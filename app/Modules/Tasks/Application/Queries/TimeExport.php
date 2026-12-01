@@ -22,11 +22,15 @@ use Illuminate\Database\ConnectionInterface;
  * M6.10 (Figma 155:26037, dev note 2 of 155:26242): a scope — this task (with its subtasks), this
  * project, or the workspace (owners and admins only) — and a day range. The Figma's columns come
  * first in a fixed order (date, person, project, task, minutes, note, source); the earlier ones
- * follow (the /v1 file is only ever extended). UTF-8 with a BOM; ";" between cells for hu.
+ * follow. UTF-8 with a BOM; ";" between cells for hu. This new format is only for a `scope` request:
+ * the earlier /v1 link (no scope — mine, or `?project=`) keeps its own column order and "," exactly.
  * Whose entries: a project admin or a workspace owner / admin reads everyone's; anyone else their own.
  */
 final class TimeExport
 {
+    /** The earlier /v1 file (a request without a scope) — unchanged. */
+    public const HEADER_V1 = ['Date', 'Start', 'End', 'Minutes', 'Hours', 'Person', 'Task', 'Project', 'Note', 'Source', 'Entry ID', 'Task ID'];
+
     public const HEADER = ['Date', 'Person', 'Project', 'Task', 'Minutes', 'Note', 'Source', 'Start', 'End', 'Hours', 'Entry ID', 'Task ID'];
 
     public const SCOPES = ['task', 'project', 'workspace'];
@@ -93,6 +97,16 @@ final class TimeExport
         $projectNames = $this->projectNames(array_values(array_unique(array_map(fn (object $r): string => trim((string) $r->root_id), $rows))));
         $zone = $this->clock->timeZone($context->sub);
         $local = fn (mixed $v): string => $v === null ? '' : CarbonImmutable::parse((string) $v)->setTimezone($zone)->format('Y-m-d H:i');
+
+        if ($scope === null) {
+            $csv = SpreadsheetCell::csv(self::HEADER_V1, array_map(fn (object $r): array => [
+                substr((string) $r->spent_on, 0, 10), $local($r->started_at), $local($r->ended_at), (int) $r->minutes,
+                number_format((int) $r->minutes / 60, 2, '.', ''), $people[(string) $r->sub] ?? '', (string) $r->title,
+                $projectNames[trim((string) $r->root_id)] ?? '', (string) ($r->note ?? ''), (string) $r->source, trim((string) $r->id), trim((string) $r->task_id),
+            ], $rows));
+
+            return ['name' => $name, 'csv' => $csv];
+        }
 
         $csv = SpreadsheetCell::csv(self::HEADER, array_map(fn (object $r): array => [
             substr((string) $r->spent_on, 0, 10), $people[(string) $r->sub] ?? '', $projectNames[trim((string) $r->root_id)] ?? '', (string) $r->title,

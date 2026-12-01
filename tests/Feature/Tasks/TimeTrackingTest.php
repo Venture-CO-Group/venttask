@@ -202,10 +202,10 @@ it('exports a project\'s time for its admin and my own for me, formula-safe', fu
     $this->actingAs(Api::user($this->t['owner']));
     $csv = $this->get(Api::url($this->ws, "time-entries/export?project={$this->project['id']}"))->assertOk()->getContent();
     $rows = array_map(fn (string $l) => str_getcsv($l, ',', '"', ''), array_values(array_filter(explode("\n", ltrim($csv, "\xEF\xBB\xBF")))));
-    expect($rows[0])->toBe(['Date', 'Person', 'Project', 'Task', 'Minutes', 'Note', 'Source', 'Start', 'End', 'Hours', 'Entry ID', 'Task ID'])
+    expect($rows[0])->toBe(['Date', 'Start', 'End', 'Minutes', 'Hours', 'Person', 'Task', 'Project', 'Note', 'Source', 'Entry ID', 'Task ID'])
         ->and(count($rows))->toBe(3)
-        ->and($rows[2][5])->toBe('\'=HYPERLINK("http://evil","x")')
-        ->and($rows[2][4])->toBe('100')->and($rows[2][9])->toBe('1.67');
+        ->and($rows[2][8])->toBe('\'=HYPERLINK("http://evil","x")')
+        ->and($rows[2][3])->toBe('100')->and($rows[2][4])->toBe('1.67');
     // Another workspace's project does not exist here.
     $beta = Api::team('Beta');
     $this->actingAs(Api::user($beta['owner']));
@@ -230,8 +230,8 @@ it('books a timer on the author\'s own calendar day and exports their local time
     expect(logTime($this, $this->other['id'], ['started_at' => (new DateTimeImmutable($start.' UTC'))->format(DATE_ATOM), 'ended_at' => (new DateTimeImmutable($start.' UTC'))->modify('+1 hour')->format(DATE_ATOM)])->json('data.spent_on'))->toBe($day);
 
     $rows = array_map(fn (string $l) => str_getcsv($l, ',', '"', ''), array_values(array_filter(explode("\n", ltrim($this->get(Api::url($this->ws, 'time-entries/export'))->assertOk()->getContent(), "\xEF\xBB\xBF")))));
-    $timer = collect($rows)->first(fn (array $r) => ($r[6] ?? '') === 'timer');
-    expect($timer[0])->toBe($day)->and($timer[7])->toBe($local)->and($timer[4])->toBe('30');
+    $timer = collect($rows)->first(fn (array $r) => ($r[9] ?? '') === 'timer');
+    expect($timer[0])->toBe($day)->and($timer[1])->toBe($local)->and($timer[3])->toBe('30');
 })->with('zones');
 
 it('fills the Dashboard\'s logged time with the task and its subtasks', function () {
