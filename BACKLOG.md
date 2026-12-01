@@ -68,7 +68,20 @@ válik, nem vész el.
 Lásd `PHASE.md`. A tulajdonos 2026-11-29-i döntése: az alábbi régi M6-backlog **M7** néven marad, kivéve
 a webes pusht (M6.7) és a Claude AI-asszisztenst (M6.9).
 
-### M7 (a régi M6-backlog, szintén backlog)
+### M7 — a tulajdonos döntése (2026-12-01): ezek épülnek, a többi backlog marad
+
+**Épül (M7, fázisterv jóváhagyásra a `PHASE.md`-ben):**
+- **Nézetek:** Timeline, Táblázat, mentett nézetek;
+- **Automatizáció és API:** automatizációk, API-tokenek, webhookok;
+- **Együttműködés:** nyilvános board-link, közös leírás-szerkesztés (CRDT);
+- **AI:** az asszisztensen túli AI (altask-bontás, összefoglaló — ADR-0016 keretében);
+- **Egyéb:** task másolása workspace-ek között, KEK-rotáció (ADR-0017), Claude Teams-projekt összekötése;
+- **Doksik:** doksi-sablon, kép és melléklet a doksiban, doksi a Jump back in / ⌘K listában.
+
+**Backlog marad (2026-12-01):** számlázás (M5.1, M5.2), Trello- és monday-import, e-mailből task (H40),
+mobil natív push, ventVault-driver, ventSupport / ventOS / ventPost integráció, v2 Vászon, v3 HR.
+
+### A régi M6-backlog (eredeti lista)
 Timeline · Táblázat · automatizációk · mentett nézetek · API-tokenek, webhookok · Trello- és
 monday-import · e-mailből task (lásd lent) · push · nyilvános board-link · közös leírás-szerkesztés (CRDT) · AI ·
 ventVault-driver · ventSupport / ventOS / ventPost integráció · task másolása workspace-ek között.
