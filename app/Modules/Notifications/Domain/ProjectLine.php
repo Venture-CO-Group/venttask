@@ -11,7 +11,8 @@ namespace App\Modules\Notifications\Domain;
  */
 final class ProjectLine
 {
-    private const POSTS = ['project_post', 'post_reply', 'post_mentioned'];
+    /** H65 (3): an infected file on a post opens the post, too. */
+    private const POSTS = ['project_post', 'post_reply', 'post_mentioned', 'post_file_infected'];
 
     /** M6.10 extra 4: a large project export is ready (or failed) — shown only while the project is. */
     public const EXPORTS = ['project_export_ready', 'project_export_failed'];

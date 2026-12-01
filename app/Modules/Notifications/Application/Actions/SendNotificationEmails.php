@@ -106,7 +106,7 @@ final class SendNotificationEmails
         $data = json_decode((string) $row->data, true) ?: [];
         $workspace = collect($this->workspaces->handle($sub))->firstWhere('id', (string) $row->workspace_id);
         $actor = is_string($row->actor_sub) && ! str_starts_with($row->actor_sub, 'system:') ? ($this->names->of([$row->actor_sub])[$row->actor_sub] ?? '') : '';
-        $values = ['name' => $actor !== '' ? $actor : $this->messages->format($locale, 'realtime.someone'), 'task' => (string) ($data['title'] ?? ''), 'count' => $count, 'workspace' => (string) ($workspace['name'] ?? '')];
+        $values = ['name' => $actor !== '' ? $actor : $this->messages->format($locale, 'realtime.someone'), 'task' => (string) ($data['title'] ?? ''), 'count' => $count, 'workspace' => (string) ($workspace['name'] ?? ''), 'file' => (string) ($data['file'] ?? '')];
         $base = rtrim((string) config('app.url'), '/');
         $slug = (string) ($workspace['slug'] ?? '');
 
