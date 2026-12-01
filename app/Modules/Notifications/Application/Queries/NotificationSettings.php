@@ -51,7 +51,7 @@ final class NotificationSettings
 
     /**
      * M6.10 (Figma 160:26327): the Inbox (always), this person's browsers (push) and the summary
-     * e-mail — digest: the event's lines go into it. Closing review I4 (owner decision pending, HUMAN-QUEUE
+     * e-mail — digest: the event's lines go into it. Closing review I4 (owner decision 2026-12-01: it stays; HUMAN-QUEUE
      * H67): the immediate e-mail per event stays as it was in production (`email`, the /v1 contract),
      * shown as its own column — a deviation from Figma 160:26327.
      *

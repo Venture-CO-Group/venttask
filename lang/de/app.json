@@ -874,7 +874,7 @@
       "delegate": "Wer dich vertritt (optional)",
       "nobody": "Niemand",
       "pauseDigest": "Zusammenfassungs-E-Mail pausieren",
-      "inboxOnly": "Neue Benachrichtigungen nur in meinen Posteingang (keine Browser-Benachrichtigungen)",
+      "inboxOnly": "Neue Benachrichtigungen nur in meinen Posteingang (keine E-Mail, keine Browser-Benachrichtigungen)",
       "preview": "Vorschau · wenn dir jemand etwas zuweist"
     }
   },

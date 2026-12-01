@@ -874,7 +874,7 @@
       "delegate": "Who covers for you (optional)",
       "nobody": "Nobody",
       "pauseDigest": "Pause my summary e-mail",
-      "inboxOnly": "Send new notifications to my Inbox only (no browser notifications)",
+      "inboxOnly": "Send new notifications to my Inbox only (no e-mail, no browser notifications)",
       "preview": "Preview · when someone assigns you"
     }
   },

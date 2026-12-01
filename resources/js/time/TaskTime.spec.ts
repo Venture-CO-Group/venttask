@@ -126,6 +126,34 @@ describe('the time section', () => {
     expect(useToast().toasts.at(-1)?.variant).toBe('error')
   })
 
+  it('keeps a deleted entry gone when an earlier edit\'s reload answers late (closing review: m6-time mobile flake)', async () => {
+    const { w, time } = render()
+    await vi.waitFor(() => expect(w.find('[data-testid=time-entry-more]').exists()).toBe(true))
+    // The edit's reload is slow: it answers only after the delete went through.
+    let answer!: () => void
+    const late = new Promise<void>((resolve) => (answer = resolve))
+    const fetchMock = globalThis.fetch as unknown as ReturnType<typeof vi.fn>
+    const original = fetchMock.getMockImplementation() as (url: string, init: RequestInit) => Promise<Response>
+    let slowed = false
+    fetchMock.mockImplementation(async (url: string, init: RequestInit) => {
+      if (!slowed && (init.method ?? 'GET') === 'GET' && url.includes('/time')) {
+        slowed = true
+        const res = await original(url, init)
+        await late
+        return res
+      }
+      return original(url, init)
+    })
+    const entryE1 = time().summary.value!.entries[0]!
+    const edited = time().update(entryE1, { minutes: 50 } as never, 50)
+    await flushPromises()
+    await time().remove(entryE1)
+    answer()
+    await edited
+    await flushPromises()
+    expect(time().summary.value?.entries.some((e) => e.id === 'E1')).toBe(false)
+  })
+
   it('shows the "running elsewhere" block with the workspace, and switches from it (M6.10, Figma 155:26137)', async () => {
     const { w } = render()
     await vi.waitFor(() => expect(document.querySelector('[data-testid=time-section]')).not.toBeNull())

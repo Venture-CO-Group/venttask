@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
  * someone who left or cannot see the task; once per event, person and kind
  * (notify:{event}:{user}:{kind}). Browser push (M6.7): a delivery row that SendPushes sends.
  * E-mail: a delivery row that SendNotificationEmails sends through ventMail (kept — closing review I4,
- * owner decision pending). M6.10 (Figma 160:26327): the Inbox always has the line; a muted project
+ * owner decision 2026-12-01: it stays). M6.10 (Figma 160:26327): the Inbox always has the line; a muted project
  * reaches the Inbox only (no e-mail, no push);
  * the one who acted is told only if they asked for it ("Notify me about my own actions", off by default).
  */

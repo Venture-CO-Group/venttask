@@ -17,14 +17,18 @@ export function useTaskTime(slug: () => string, taskId: Ref<string | null>) {
   const undo = useUndo()
   const summary = ref<TaskTimeSummary | null>(null)
   let asked = ''
+  // Closing review (m6-time mobile flake): every local change bumps this; a reload that started
+  // before the latest change is stale (an edit's reload answering after a delete brought it back).
+  let changes = 0
 
   async function load(): Promise<void> {
     const id = taskId.value
     if (!id) return void (summary.value = null)
     asked = id
+    const seen = changes
     try {
       const { data } = await timeApi.summary(slug(), id)
-      if (asked === id) summary.value = data
+      if (asked === id && seen === changes) summary.value = data
     } catch (error) {
       if (asked !== id) return
       summary.value = null
@@ -49,6 +53,7 @@ export function useTaskTime(slug: () => string, taskId: Ref<string | null>) {
   async function log(input: EntryInput, minutes: number): Promise<boolean> {
     const id = taskId.value
     if (!id || !summary.value) return false
+    changes++
     const temp: TimeEntry = { id: `tmp-${Date.now()}`, task_id: id, sub: '', name: '', mine: true, source: 'manual', spent_on: input.spent_on ?? '', started_at: input.started_at ?? null, ended_at: input.ended_at ?? null, minutes, running: false, note: input.note ?? null }
     summary.value.entries = [temp, ...summary.value.entries]
     applyTotals(minutes)
@@ -69,6 +74,7 @@ export function useTaskTime(slug: () => string, taskId: Ref<string | null>) {
   async function update(entry: TimeEntry, input: EntryInput, minutes: number | null): Promise<boolean> {
     const id = taskId.value
     if (!id || !summary.value) return false
+    changes++
     const before = { ...entry }
     const delta = minutes === null || entry.minutes === null ? 0 : minutes - entry.minutes
     Object.assign(entry, { ...input, minutes: minutes ?? entry.minutes })
@@ -88,6 +94,7 @@ export function useTaskTime(slug: () => string, taskId: Ref<string | null>) {
   async function remove(entry: TimeEntry): Promise<void> {
     const id = taskId.value
     if (!id || !summary.value) return
+    changes++
     const list = summary.value.entries
     summary.value.entries = list.filter((e) => e.id !== entry.id)
     applyTotals(-(entry.minutes ?? 0))

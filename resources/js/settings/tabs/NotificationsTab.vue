@@ -13,7 +13,7 @@ import type { ShellProps, WorkspaceItem } from '@/shell'
  * Figma-less M6.7 build): this device's browser notifications with quiet hours and working days (they
  * hold the browser push only, the Inbox collects everything; a blocked browser gets a warning); the
  * event matrix — the code's twelve events in two groups × Inbox (always on, the source of truth) /
- * E-mail (immediate, kept until the owner decides — H67) / Browser / Digest; the summary e-mail (off / daily / weekly, the time in 30-minute steps in the profile
+ * E-mail (immediate; kept by the owner's decision, H67) / Browser / Digest; the summary e-mail (off / daily / weekly, the time in 30-minute steps in the profile
  * time zone, the weekday only for weekly); and "More": follow the projects I create, notify me about my
  * own actions, mute a project (Inbox only), send a test (this device + a preview of the summary). Every
  * change is saved at once and jumps back with an error toast on a refusal (rule 6).
@@ -65,7 +65,7 @@ const SECTIONS = [
 ] as const
 const COLUMNS = [
   { key: 'app', label: 'notifsettings.inbox', icon: 'inbox' },
-  // Closing review I4 (HUMAN-QUEUE H67, owner decision pending): the immediate e-mail per event stays —
+  // Closing review I4 (owner decision 2026-12-01, HUMAN-QUEUE H67): the immediate e-mail per event stays —
   // a deviation from Figma 160:26327, which shows only Inbox / Browser / Digest.
   { key: 'email', label: 'notifsettings.email', icon: 'send' },
   { key: 'push', label: 'notifsettings.browser', icon: 'globe' },
@@ -185,6 +185,8 @@ async function sendTest() {
       <!-- The event matrix (160:26332) -->
       <section class="nt__card" aria-labelledby="nt-matrix">
         <h3 id="nt-matrix" class="nt__overline">{{ t('notifsettings.matrixTitle') }}</h3>
+        <!-- Four channels (E-mail kept, H67) do not fit a phone: the matrix scrolls inside its card. -->
+        <div class="mx-scroll">
         <table class="mx" data-testid="notification-matrix">
           <thead>
             <tr>
@@ -213,6 +215,7 @@ async function sendTest() {
             </tr>
           </tbody>
         </table>
+        </div>
         <p class="nt__hint">{{ t('notifsettings.matrixNote') }}</p>
       </section>
 
@@ -426,6 +429,10 @@ async function sendTest() {
   overflow: auto;
   list-style: none;
 }
+.mx-scroll {
+  min-width: 0;
+  overflow-x: auto;
+}
 .mx {
   width: 100%;
   border-collapse: separate;
@@ -484,6 +491,20 @@ async function sendTest() {
 .mx__cell :deep(.vt-check) {
   justify-content: center;
 }
+/* The (invisible) input lies over its box, so a pointer on the box hits the input itself — for an
+   assistive or test tool too; the shared component leaves it 1 px wide under the box. */
+.mx__cell :deep(.vt-check__input) {
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.mx__cell :deep(.vt-check.is-disabled .vt-check__input) {
+  cursor: default;
+}
 @media (max-width: 767.98px) {
   .mx th,
   .mx td {
@@ -491,7 +512,7 @@ async function sendTest() {
   }
   .mx__col,
   .mx__cell {
-    width: calc(var(--vt-space-14) * 1.1);
+    width: var(--vt-space-12);
   }
   .mx__head :deep(svg) {
     display: none;
