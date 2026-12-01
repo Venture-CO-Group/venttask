@@ -1,5 +1,16 @@
 # PHASE — M6 · v1.1
 
+## M6.11 — tulajdonosi döntések utómunkája (2026-12-01)
+
+Ág: `feat/m6.11-followups` (az `origin/main`-ről). A tulajdonos 2026-12-01-i döntései a HUMAN-QUEUE H65 (3)
+és H66 (1) pontjára: „kell”. Éles rendszer: csak bővítő migráció (NOT VALID → VALIDATE), `*_LIVE` flag nem
+változik, deploy a koordinátor dolga.
+
+| Tétel | Tartalom | Állapot |
+|---|---|---|
+| H65 (3) — fertőzött bejegyzés-fájl értesítése | Ha a ventSec egy projekt-bejegyzés mellékletét fertőzöttnek mondja, a feltöltő és a workspace adminjai új `post_file_infected` Inbox-sort kapnak (a „Fájlok” csoport beállításai szerint — Inbox / e-mail / push, mint a `file_infected`-nél; a némított projekt csak Inbox). Csak az kapja, aki a projektet most látja (2. szabály: privát projekt neve senki másnak nem jut el); a sor a bejegyzésre nyit (`/p/{projekt}/messages?post={bejegyzés}`), és csak addig látszik, amíg az olvasó látja a projektet. Fájlonként és személyenként egy sor (stabil dedupe-kulcs, újraszkennelés sem duplikál). Mellékjavítás: az Inbox-sor és az e-mail eddig nem kapta meg a fájl nevét (`{file}`) — a task-változat Inbox-sora `MISSING_VALUE` hibát dobott; most mindkettő a fájl nevét mutatja. Tesztek: Pest (PostAttachmentsTest: címzettek, dedupe, link, 2. szabály; EmailTest: tárgy és link), Vitest (Inbox.spec). | ✅ (2026-12-01) |
+| H66 (1) — a proofing-tű fajtája | `file_pins.kind` (`note` alapérték / `changes` / `question`, CHECK NOT VALID → VALIDATE). A tű ··· menüje (VtMenu, asztalon a szál fejlécében, telefonon a fejléc ··· menüjében): „Jelölés: javítandó / kérdés / megjegyzés”; szín: megjegyzés akcentus, javítandó danger, kérdés info, a megoldott (success) mindig nyer — a fajta a megoldás után is megmarad. A szál fejlécében jelvény („Javítandó” / „Kérdés”), hogy ne csak a szín mondja. API (csak bővítés): a listában új `kind` mező, a létrehozás elfogad `kind`-ot, új `PUT /pins/{pin}/kind` (422 ismeretlen fajtára; jog: a tű szerzője vagy szerkesztő — mint a megoldásnál; 404 / 403 a törzs vizsgálata előtt), audit `pin.marked`. A tűknek nincs verziója, If-Match nem kell (a megoldás mintája). Optimista felület visszaugrással és hibatoasttal. Tesztek: Pest (ProofingTest, RoleMatrix `pin.kind_other`, a bejárók az új útvonalat is járják), Vitest (ProofingLightbox.spec), Playwright (m6-forms proofing 5 nyelven asztalon és telefonon, a WCAG-audit tűje „javítandó”). | ✅ (2026-12-01) |
+
 ## M6.10 — Figma-igazítás (2026-11-30, ág: `feat/m6.10-figma`)
 
 **Cél:** az élesben futó M6 v1.1 felülete igazodjon a Figma új, 20. sorához („M6 gaps”, `152:25689`, a
