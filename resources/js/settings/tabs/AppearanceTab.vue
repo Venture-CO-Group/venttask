@@ -22,9 +22,9 @@ const { toast } = useToast()
 
 const themes = computed<Theme[]>(() => (appearance.lightTheme ? ['dark', 'light', 'system'] : ['dark', 'system']))
 
-const UI_KEY: Record<Exclude<keyof UiPreferences, 'pomodoro'>, keyof Appearance> = { theme: 'theme', density: 'density', date_format: 'dateFormat', toast_seconds: 'toastSeconds', reduce_motion: 'reduceMotion' }
+const UI_KEY: Record<Exclude<keyof UiPreferences, 'pomodoro' | 'duplicate'>, keyof Appearance> = { theme: 'theme', density: 'density', date_format: 'dateFormat', toast_seconds: 'toastSeconds', reduce_motion: 'reduceMotion' }
 
-async function save<K extends Exclude<keyof UiPreferences, 'pomodoro'>>(key: K, value: UiPreferences[K]) {
+async function save<K extends Exclude<keyof UiPreferences, 'pomodoro' | 'duplicate'>>(key: K, value: UiPreferences[K]) {
   const field = UI_KEY[key]
   const before = appearance[field]
   applyAppearance({ [field]: value } as Partial<Appearance>)
