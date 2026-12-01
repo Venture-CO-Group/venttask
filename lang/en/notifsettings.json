@@ -17,6 +17,7 @@
     "messages": "New messages in projects I follow, and replies to my messages"
   },
   "inbox": "Inbox",
+  "email": "Email",
   "browser": "Browser",
   "push": {
     "title": "Browser notifications",
@@ -58,7 +59,7 @@
   "matrixTitle": "Events",
   "digest": "Digest",
   "inboxLocked": "The Inbox always gets everything — it is the source of truth.",
-  "matrixNote": "The Inbox is always on. The summary e-mail carries the events ticked under Digest.",
+  "matrixNote": "The Inbox is always on. E-mail tells you about the event right away; the summary e-mail carries the events ticked under Digest.",
   "sections": {
     "tasks": "About my tasks",
     "projects": "Approvals & projects"

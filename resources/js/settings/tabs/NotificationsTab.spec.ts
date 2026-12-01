@@ -47,11 +47,12 @@ afterEach(() => vi.unstubAllGlobals())
 const render = () => mount(NotificationsTab, { props: { workspace: { id: 'A', slug: 'alpha', name: 'Alpha', role: 'owner' } }, global: { provide: { [I18N_KEY as symbol]: createI18n('en') } } })
 
 describe('settings · notifications — M6.10', () => {
-  it('shows the twelve events in two groups × Inbox (locked on), Browser and Digest', async () => {
+  it('shows the twelve events in two groups × Inbox (locked on), E-mail (kept, H67), Browser and Digest', async () => {
     const w = render()
     await flushPromises()
     const head = w.get('[data-testid="notification-matrix"] thead').text()
     expect(head).toContain('Inbox')
+    expect(head).toContain('Email')
     expect(head).toContain('Browser')
     expect(head).toContain('Digest')
     expect(w.get('[data-testid="notification-matrix"]').text()).toContain('About my tasks')
@@ -65,6 +66,9 @@ describe('settings · notifications — M6.10', () => {
     await w.get('[data-testid="notify-followed-digest"] input').setValue(true)
     await flushPromises()
     expect(calls.filter(([m]) => m === 'PUT').at(-1)![2]).toEqual({ events: { followed: { digest: true } } })
+    await w.get('[data-testid="notify-commented-email"] input').setValue(true)
+    await flushPromises()
+    expect(calls.filter(([m]) => m === 'PUT').at(-1)![2]).toEqual({ events: { commented: { email: true } } })
   })
 
   it('saves the working days, and the weekly summary with its weekday (only shown for weekly)', async () => {

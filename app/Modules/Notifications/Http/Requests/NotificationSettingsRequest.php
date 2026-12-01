@@ -17,8 +17,8 @@ final class NotificationSettingsRequest extends FormRequest
         $rules = [
             'events' => ['sometimes', 'array'],
             'digest.enabled' => ['sometimes', 'boolean'],
-            // M6.10 (Figma 160:26564): 30-minute steps.
-            'digest.time' => ['sometimes', 'date_format:H:i', 'regex:/^\d{2}:(00|30)$/'],
+            // M6.10 (Figma 160:26564): 30-minute steps — any H:i is still taken (/v1) and stored floored to its half hour (closing review I3).
+            'digest.time' => ['sometimes', 'date_format:H:i'],
             'digest.weekday' => ['sometimes', 'nullable', 'integer', Rule::in([1, 2, 3, 4, 5, 6, 7])],
             'digest.days' => ['sometimes', 'array', 'max:7'],
             'digest.days.*' => ['integer', Rule::in([1, 2, 3, 4, 5, 6, 7])],
@@ -56,9 +56,14 @@ final class NotificationSettingsRequest extends FormRequest
             }
         }
 
+        $digest = array_intersect_key($valid['digest'] ?? [], array_flip(['enabled', 'time', 'days', 'frequency', 'weekday']));
+        if (isset($digest['time'])) {
+            $digest['time'] = NotificationSettings::halfHour((string) $digest['time']);
+        }
+
         return array_filter([
             'events' => $events,
-            'digest' => array_intersect_key($valid['digest'] ?? [], array_flip(['enabled', 'time', 'days', 'frequency', 'weekday'])),
+            'digest' => $digest,
             'quiet' => array_intersect_key($valid['quiet'] ?? [], array_flip(['enabled', 'from', 'to'])),
             'workdays' => isset($valid['workdays']) ? self::days($valid['workdays']) : null,
             'reminders' => array_map('boolval', array_intersect_key($valid['reminders'] ?? [], array_flip(['day_before', 'on_due']))),

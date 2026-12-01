@@ -42,7 +42,7 @@ export interface Channels {
   push: boolean
 }
 /** M6.10 (Figma 160:26332): the matrix's channels — the Inbox (always on), the browser, the summary e-mail. */
-export type Channel = 'app' | 'push' | 'digest'
+export type Channel = 'app' | 'email' | 'push' | 'digest'
 
 export interface NotificationSettings {
   events: Record<string, Channels>

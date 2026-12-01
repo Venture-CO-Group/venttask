@@ -50,26 +50,28 @@ final class NotificationSettings
     public function __construct(private readonly ConnectionInterface $db) {}
 
     /**
-     * M6.10 (Figma 160:26327): three channels — the Inbox (always), this person's browsers (push) and
-     * the summary e-mail — digest: the event's lines go into it. There is no e-mail per event any more:
-     * `email` stays in the stored shape (the /v1 contract) and always reads false.
+     * M6.10 (Figma 160:26327): the Inbox (always), this person's browsers (push) and the summary
+     * e-mail — digest: the event's lines go into it. Closing review I4 (owner decision pending, HUMAN-QUEUE
+     * H67): the immediate e-mail per event stays as it was in production (`email`, the /v1 contract),
+     * shown as its own column — a deviation from Figma 160:26327.
      *
      * @return array{events: array<string, array{app: bool, email: bool, digest: bool, push: bool}>, digest: array{enabled: bool, time: string, days: list<int>, frequency: string, weekday: int|null}, quiet: array{enabled: bool, from: string, to: string}, reminders: array{day_before: bool, on_due: bool}, workdays: list<int>, more: array{follow_own_projects: bool, own_actions: bool}}
      */
     public static function defaults(): array
     {
-        // Figma 160:26332's defaults: push for what needs me now, the digest for what can wait.
-        $on = fn (bool $push, bool $digest): array => ['app' => true, 'email' => false, 'digest' => $digest, 'push' => $push];
+        // Figma 160:26332's defaults: push for what needs me now, the digest for what can wait; the
+        // immediate e-mail keeps its production defaults (M2.4 / M6.7, closing review I4).
+        $on = fn (bool $email, bool $push, bool $digest): array => ['app' => true, 'email' => $email, 'digest' => $digest, 'push' => $push];
 
         return [
             'events' => [
-                'assigned' => $on(true, true), 'mentioned' => $on(true, true), 'commented' => $on(false, true), 'followed' => $on(false, false),
-                'due' => $on(true, true), 'reminders' => $on(true, false),
+                'assigned' => $on(true, true, true), 'mentioned' => $on(true, true, true), 'commented' => $on(true, false, true), 'followed' => $on(false, false, false),
+                'due' => $on(false, true, true), 'reminders' => $on(false, true, false),
                 // M6.2: an approval asked of me and the decision on mine; M6.3 N6: status updates of the projects I follow.
-                'approvals' => $on(true, true), 'status' => $on(false, true),
+                'approvals' => $on(true, true, true), 'status' => $on(true, false, true),
                 // M6.6 E1 / E3: posts and replies in the projects I follow, new form responses.
-                'messages' => $on(false, true),
-                'invited' => $on(false, false), 'files' => $on(true, false), 'import' => $on(false, false),
+                'messages' => $on(true, false, true),
+                'invited' => $on(true, false, false), 'files' => $on(true, true, false), 'import' => $on(true, false, false),
             ],
             // M6.2 T8 (Figma 138:19620): automatic reminders on tasks assigned to me, at 09:00 my time. Off unless chosen.
             'reminders' => ['day_before' => false, 'on_due' => false],
@@ -103,12 +105,26 @@ final class NotificationSettings
             $settings['workdays'] = array_values(array_map('intval', $settings['digest']['days']));
         }
         $merged = self::merge(self::defaults(), $settings);
+        // Closing review I1: a time saved before the 30-minute grid (e.g. 08:15) reads as its half hour (08:00).
+        $merged['digest']['time'] = self::halfHour((string) $merged['digest']['time']);
         foreach (self::INBOX_ALWAYS as $group) {
             $merged['events'][$group]['app'] = true;
-            $merged['events'][$group]['email'] = false; // M6.10: e-mail only as the summary
         }
 
         return $merged;
+    }
+
+    /**
+     * An "H:i" time floored to its half hour ("08:15" → "08:00", "08:45" → "08:30"); the summary is
+     * sent on the 30-minute grid (M6.10, Figma 160:26564). Anything unreadable reads as the default.
+     */
+    public static function halfHour(string $time): string
+    {
+        if (preg_match('/^([01]\d|2[0-3]):([0-5]\d)/', $time, $m) !== 1) {
+            return self::defaults()['digest']['time'];
+        }
+
+        return $m[1].':'.((int) $m[2] >= 30 ? '30' : '00');
     }
 
     /** @return array{app: bool, email: bool, digest: bool, push: bool} */

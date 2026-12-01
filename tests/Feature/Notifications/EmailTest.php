@@ -9,15 +9,14 @@ use App\Modules\Notifications\Domain\MailRejected;
 use App\Modules\Platform\Application\Actions\DrainOutbox;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Tests\Support\Api;
 
 uses(DatabaseTransactions::class);
 
 /*
- * M2.4 (spec 10): e-mail goes only through ventMail (the Mailer), in the recipient's language; the
- * summary at the person's own time and days. M6.10 (Figma 160:26327): no e-mail per event any more —
- * the Inbox always, the browser push, and the summary e-mail are the three channels.
+ * M2.4 (spec 10): e-mail goes only through ventMail (the Mailer), in the recipient's language,
+ * never in their quiet hours, comments on one task together, each once; the daily digest at the
+ * person's own hour and days.
  */
 final class CapturingMailer implements Mailer
 {
@@ -63,39 +62,95 @@ function commentOn(object $test, string $as, string $text): void
     app(DrainOutbox::class)->handle(500);
 }
 
-describe('no e-mail per event — M6.10 (Figma 160:26327: e-mail comes only as the summary)', function () {
-    it('queues no e-mail for an event, whatever was stored before — the Inbox has the line', function () {
-        $this->actingAs(Api::user($this->t['member']));
-        // An old client still sending the e-mail column changes nothing.
-        $this->putJson('/api/v1/me/notification-settings', ['events' => ['assigned' => ['email' => true]]])->assertOk()
-            ->assertJsonPath('data.events.assigned.email', false)
-            ->assertJsonPath('data.events.assigned.app', true);
+describe('notification e-mails — M2.4', function () {
+    it('sends an assignment in the recipient\'s language, once', function () {
+        DB::table('user_profiles')->where('sub', $this->t['member'])->update(['locale' => 'hu']);
         assignTo($this, $this->t['member']);
-        commentOn($this, $this->t['member2'], 'First');
 
-        expect(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('notification_deliveries')->where('channel', 'email')->count()))->toBe(0)
+        expect(sendMail($this))->toBe(1)
             ->and(sendMail($this))->toBe(0)
-            ->and($this->mail->sent)->toBe([])
-            ->and(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('notifications')->where('sub', $this->t['member'])->where('kind', 'assigned')->whereNull('archived_at')->count()))->toBe(1);
+            ->and($this->mail->sent)->toHaveCount(1);
+        $mail = $this->mail->sent[0];
+        expect($mail)->toMatchArray(['template' => 'venttask_notification', 'to' => $this->t['member'].'@example.test', 'locale' => 'hu'])
+            ->and($mail['variables']['subject'])->toBe('Test '.$this->t['owner'].' hozzád rendelte: Hero copy')
+            ->and($mail['variables']['cta_url'])->toEndWith("/w/{$this->ws['slug']}?task={$this->task['id']}")
+            ->and($mail['key'])->toStartWith('mail:');
     });
 
-    it('skips an e-mail queued before the change instead of sending it', function () {
+    it('waits until the quiet hours end, in the person\'s own time zone', function () {
+        DB::table('user_profiles')->where('sub', $this->t['member'])->update(['timezone' => 'Europe/Budapest']);
+        $this->actingAs(Api::user($this->t['member']));
+        $this->putJson('/api/v1/me/notification-settings', ['quiet' => ['enabled' => true, 'from' => '20:00', 'to' => '08:00']])->assertOk();
         assignTo($this, $this->t['member']);
-        Api::inScope($this->ws, $this->t['owner'], function () {
-            $line = DB::table('notifications')->where('sub', $this->t['member'])->where('kind', 'assigned')->value('id');
-            DB::table('notification_deliveries')->insert([
-                'id' => (string) Str::ulid(), 'workspace_id' => $this->ws['id'], 'notification_id' => $line, 'sub' => $this->t['member'], 'channel' => 'email',
-                'dedupe_key' => 'legacy:'.$line, 'available_at' => now(), 'created_at' => now(),
-            ]);
-        });
+
+        expect(sendMail($this, '2026-11-26 21:30:00 UTC'))->toBe(0) // 22:30 in Budapest
+            ->and(sendMail($this, '2026-11-27 06:30:00 UTC'))->toBe(0) // still 07:30 there
+            ->and(sendMail($this, '2026-11-27 07:00:00 UTC'))->toBe(1); // 08:00 there
+    });
+
+    it('holds the e-mail while the person focuses (M6.4 U7) — the Inbox still has it', function () {
+        $this->actingAs(Api::user($this->t['member']));
+        // A 25-minute focus phase starts at 10:00 (the server stamps the moment).
+        $this->putJson('/api/v1/me/focus', ['phase' => 'focus', 'round' => 1, 'running' => true, 'left_seconds' => 1500])->assertOk()
+            ->assertJsonPath('data.at', '2026-11-26T10:00:00Z');
+        assignTo($this, $this->t['member']);
+
+        expect(sendMail($this, '2026-11-26 10:10:00 UTC'))->toBe(0)
+            ->and(sendMail($this, '2026-11-26 10:24:00 UTC'))->toBe(0)
+            ->and(sendMail($this, '2026-11-26 10:25:00 UTC'))->toBe(1);
+        // The Inbox line was there all along (only the e-mail waited).
+        expect(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('notifications')->where('sub', $this->t['member'])->where('kind', 'assigned')->count()))->toBe(1);
+    });
+
+    it('does not hold the e-mail during a break or a paused focus (M6.4 U7)', function () {
+        $this->actingAs(Api::user($this->t['member']));
+        $this->putJson('/api/v1/me/focus', ['phase' => 'focus', 'round' => 1, 'running' => false, 'left_seconds' => 1500])->assertOk();
+        assignTo($this, $this->t['member']);
+        expect(sendMail($this, '2026-11-26 10:01:00 UTC'))->toBe(1);
+    });
+
+    it('waits 15 minutes with comments and sends them in one e-mail', function () {
+        assignTo($this, $this->t['member']);
+        sendMail($this);
+        $this->mail->sent = [];
+        commentOn($this, $this->t['member2'], 'First');
+        commentOn($this, $this->t['admin'], 'Second'); // the member hears all three
+        commentOn($this, $this->t['member2'], 'Third');
+
+        expect(sendMail($this, '2026-11-26 10:05:00 UTC'))->toBe(0)
+            ->and(sendMail($this, '2026-11-26 10:16:00 UTC'))->toBeGreaterThan(0);
+        $toMember = collect($this->mail->sent)->where('to', $this->t['member'].'@example.test')->values();
+        expect($toMember)->toHaveCount(1)
+            ->and($toMember[0]['variables']['subject'])->toBe('3 new comments on Hero copy');
+    });
+
+    it('sends nothing to someone who turned e-mail off, or who no longer sees the task', function () {
+        $this->actingAs(Api::user($this->t['member']));
+        $this->putJson('/api/v1/me/notification-settings', ['events' => ['assigned' => ['app' => true, 'email' => false]]])->assertOk();
+        assignTo($this, $this->t['member']);
+        assignTo($this, $this->t['member2']);
+        Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('projects')->where('id', $this->project['id'])->update(['visibility' => 'private']));
 
         expect(sendMail($this))->toBe(0)
             ->and($this->mail->sent)->toBe([])
-            ->and(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('notification_deliveries')->where('channel', 'email')->value('status')))->toBe('skipped');
+            ->and(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('notification_deliveries')->where('status', 'skipped')->count()))->toBe(1);
     });
 });
 
 describe('review fixes — M2', function () {
+    it('queues one e-mail per line when one change tells one person two things', function () {
+        assignTo($this, $this->t['member']); // the member follows now
+        $this->actingAs(Api::user($this->t['member']));
+        $this->putJson('/api/v1/me/notification-settings', ['events' => ['followed' => ['app' => true, 'email' => true]]])->assertOk();
+        $this->actingAs(Api::user($this->t['owner']));
+        $version = Api::inScope($this->ws, $this->t['owner'], fn () => (int) DB::table('tasks')->where('id', $this->task['id'])->value('version'));
+        $this->patchJson(Api::url($this->ws, "tasks/{$this->task['id']}"), ['assignee_sub' => $this->t['member2'], 'due_on' => '2026-12-01'], Api::ifMatch($version))->assertOk();
+        app(DrainOutbox::class)->handle(500);
+
+        expect(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('outbox')->whereNotNull('last_error')->count()))->toBe(0)
+            ->and(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('notification_deliveries')->where('sub', $this->t['member2'])->count()))->toBe(1);
+    });
+
     it('keeps the digest for later when ventMail fails, and still sends the others', function () {
         $this->actingAs(Api::user($this->t['owner']));
         foreach ([$this->t['member'], $this->t['owner']] as $sub) {
@@ -185,6 +240,22 @@ describe('out of office — M6.1', function () {
     $away = function (object $test, bool $inboxOnly = true, bool $pauseDigest = true): void {
         DB::table('user_out_of_office')->insert(['sub' => $test->t['member'], 'starts_on' => '2026-11-25', 'ends_on' => '2026-11-27', 'inbox_only' => $inboxOnly, 'pause_digest' => $pauseDigest, 'created_at' => now(), 'updated_at' => now()]);
     };
+
+    it('sends nothing by e-mail while away with "Inbox only" — the Inbox still has it', function () use ($away) {
+        $away($this);
+        assignTo($this, $this->t['member']);
+
+        expect(sendMail($this))->toBe(0)
+            ->and($this->mail->sent)->toBe([])
+            ->and(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('notifications')->where('sub', $this->t['member'])->where('kind', 'assigned')->exists()))->toBeTrue();
+    });
+
+    it('still e-mails when the person chose to keep e-mail while away', function () use ($away) {
+        $away($this, inboxOnly: false);
+        assignTo($this, $this->t['member']);
+
+        expect(sendMail($this))->toBe(1);
+    });
 
     it('skips the digest while away', function () use ($away) {
         assignTo($this, $this->t['member']);

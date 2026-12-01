@@ -147,9 +147,11 @@ it('keeps the old digest days as work days until the person chooses', function (
 });
 
 describe('M6.10 — Figma 160:26327 (digest column, send time, weekday, test, auto-follow)', function () {
-    it('sends at a half hour and on the chosen weekday, and refuses times off the 30-minute grid', function () {
+    it('sends at a half hour and on the chosen weekday, and floors a time off the 30-minute grid', function () {
         DB::table('user_profiles')->where('sub', $this->t['member'])->update(['timezone' => 'Europe/Budapest']);
-        $this->putJson('/api/v1/me/notification-settings', ['digest' => ['time' => '07:15']])->assertUnprocessable();
+        // Any H:i is still taken (/v1, closing review I3) and kept on its half hour.
+        $this->putJson('/api/v1/me/notification-settings', ['digest' => ['time' => '07:15']])->assertOk()->assertJsonPath('data.digest.time', '07:00');
+        $this->putJson('/api/v1/me/notification-settings', ['digest' => ['time' => '7:15']])->assertUnprocessable();
         $this->putJson('/api/v1/me/notification-settings', ['digest' => ['weekday' => 9]])->assertUnprocessable();
         $this->putJson('/api/v1/me/notification-settings', ['digest' => ['enabled' => true, 'time' => '07:30', 'frequency' => 'weekly', 'weekday' => 3]])->assertOk()
             ->assertJsonPath('data.digest.weekday', 3);
@@ -207,4 +209,12 @@ describe('M6.10 — Figma 160:26327 (digest column, send time, weekday, test, au
         $post();
         expect($count())->toBe(1);
     });
+});
+
+it('still sends the summary to someone who saved 08:15 before the 30-minute grid (closing review I1)', function () {
+    DB::table('notification_preferences')->updateOrInsert(['sub' => $this->t['member']], ['settings' => json_encode(['digest' => ['enabled' => true, 'time' => '08:15', 'frequency' => 'daily']]), 'updated_at' => now()]);
+    $this->actingAs(Api::user($this->t['member']));
+    $this->getJson('/api/v1/me/notification-settings')->assertOk()->assertJsonPath('data.digest.time', '08:00');
+    runDigests($this, '2026-11-30 08:00:00 UTC');
+    expect(memberDigests($this))->toHaveCount(1);
 });

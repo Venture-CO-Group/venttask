@@ -17,6 +17,7 @@
     "messages": "Neue Nachrichten in Projekten, denen ich folge, und Antworten auf meine Nachrichten"
   },
   "inbox": "Inbox",
+  "email": "E-Mail",
   "browser": "Browser",
   "push": {
     "title": "Browser-Benachrichtigungen",
@@ -58,7 +59,7 @@
   "matrixTitle": "Ereignisse",
   "digest": "Zusammenfassung",
   "inboxLocked": "Der Posteingang bekommt immer alles — er ist die Quelle der Wahrheit.",
-  "matrixNote": "Der Posteingang ist immer an. Die Zusammenfassung per E-Mail enthält die Ereignisse, die unter Zusammenfassung angehakt sind.",
+  "matrixNote": "Der Posteingang ist immer an. E-Mail benachrichtigt dich sofort über das Ereignis; die Zusammenfassung per E-Mail enthält die Ereignisse, die unter Zusammenfassung angehakt sind.",
   "sections": {
     "tasks": "Zu meinen Aufgaben",
     "projects": "Freigaben und Projekte"

@@ -232,10 +232,13 @@ describe('notifications — E1', function () {
 
         // member2 turned "Project messages" off: since M6.10 (Figma 160:26332) the Inbox is always on —
         // a new post still reaches their Inbox, but no other channel.
+        // (The first post, before the change, was e-mailed — the immediate e-mail stays, closing review I4.)
+        $deliveries = fn (): int => Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('notification_deliveries')->where('sub', $this->t['member2'])->count());
+        $before = $deliveries();
         $this->actingAs(Api::user($this->t['member']));
         pmPost($this, 'Another.')->assertCreated();
         expect(array_filter(pmInbox($this, $this->t['member2']), fn ($n) => $n['kind'] === 'project_post'))->toHaveCount(2)
-            ->and(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('notification_deliveries')->where('sub', $this->t['member2'])->count()))->toBe(0);
+            ->and($deliveries())->toBe($before);
     });
 
     it('drops the line once the project is no longer visible to the reader', function () {

@@ -17,8 +17,9 @@ use Illuminate\Support\Str;
  * Writes Inbox lines (spec 10) — call inside the workspace's scope and a transaction. Never to
  * someone who left or cannot see the task; once per event, person and kind
  * (notify:{event}:{user}:{kind}). Browser push (M6.7): a delivery row that SendPushes sends.
- * M6.10 (Figma 160:26327): the Inbox always has the line; e-mail comes only as the summary
- * (SendDigests), so no per-event e-mail is queued any more; a muted project reaches the Inbox only;
+ * E-mail: a delivery row that SendNotificationEmails sends through ventMail (kept — closing review I4,
+ * owner decision pending). M6.10 (Figma 160:26327): the Inbox always has the line; a muted project
+ * reaches the Inbox only (no e-mail, no push);
  * the one who acted is told only if they asked for it ("Notify me about my own actions", off by default).
  */
 final class Notify
@@ -57,7 +58,7 @@ final class Notify
             // A muted project reaches the Inbox only (Figma 160:26609).
             $muted = $projectIds !== [] && $this->db->table('notification_mutes')->where('sub', $sub)->whereIn('project_id', $projectIds)->exists();
             $wants = $this->settings->forKind($sub, $kind);
-            $wants['email'] = $wants['email'] && $email && ! $muted; // always false since M6.10 (the summary carries e-mail)
+            $wants['email'] = $wants['email'] && $email && ! $muted; // an event that sends its own letter (the import report) is Inbox-only
             // M6.7 E5: a browser push only for someone with a browser that takes one (SendPushes sends it).
             $wants['push'] = ($wants['push'] ?? false) && $email && ! $muted && $this->db->table('push_subscriptions')->where('sub', $sub)->exists();
             if (! $wants['app'] && ! $wants['email'] && ! $wants['push']) {

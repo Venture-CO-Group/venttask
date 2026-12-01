@@ -17,6 +17,7 @@
     "messages": "Mensajes nuevos en los proyectos que sigo y respuestas a mis mensajes"
   },
   "inbox": "Inbox",
+  "email": "Correo",
   "browser": "Navegador",
   "push": {
     "title": "Notificaciones del navegador",
@@ -58,7 +59,7 @@
   "matrixTitle": "Eventos",
   "digest": "Resumen",
   "inboxLocked": "La bandeja de entrada siempre lo recibe todo: es la fuente de verdad.",
-  "matrixNote": "La bandeja de entrada siempre está activa. El correo de resumen incluye los eventos marcados en Resumen.",
+  "matrixNote": "La bandeja de entrada siempre está activa. El correo te avisa del evento al momento; el correo de resumen incluye los eventos marcados en Resumen.",
   "sections": {
     "tasks": "Sobre mis tareas",
     "projects": "Aprobaciones y proyectos"

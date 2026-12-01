@@ -17,6 +17,7 @@
     "messages": "Új üzenet az általam követett projektekben, és válasz az üzeneteimre"
   },
   "inbox": "Inbox",
+  "email": "E-mail",
   "browser": "Böngésző",
   "push": {
     "title": "Böngésző-értesítések",
@@ -58,7 +59,7 @@
   "matrixTitle": "Események",
   "digest": "Összefoglaló",
   "inboxLocked": "Az Inbox mindig mindent megkap — ez az igazság forrása.",
-  "matrixNote": "Az Inbox mindig be van kapcsolva. Az összefoglaló e-mail az Összefoglaló oszlopban bejelölt eseményeket hozza.",
+  "matrixNote": "Az Inbox mindig be van kapcsolva. Az E-mail azonnal szól az eseményről; az összefoglaló e-mail az Összefoglaló oszlopban bejelölt eseményeket hozza.",
   "sections": {
     "tasks": "A taskjaimról",
     "projects": "Jóváhagyások és projektek"

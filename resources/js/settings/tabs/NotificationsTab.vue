@@ -13,7 +13,7 @@ import type { ShellProps, WorkspaceItem } from '@/shell'
  * Figma-less M6.7 build): this device's browser notifications with quiet hours and working days (they
  * hold the browser push only, the Inbox collects everything; a blocked browser gets a warning); the
  * event matrix — the code's twelve events in two groups × Inbox (always on, the source of truth) /
- * Browser / Digest; the summary e-mail (off / daily / weekly, the time in 30-minute steps in the profile
+ * E-mail (immediate, kept until the owner decides — H67) / Browser / Digest; the summary e-mail (off / daily / weekly, the time in 30-minute steps in the profile
  * time zone, the weekday only for weekly); and "More": follow the projects I create, notify me about my
  * own actions, mute a project (Inbox only), send a test (this device + a preview of the summary). Every
  * change is saved at once and jumps back with an error toast on a refusal (rule 6).
@@ -65,6 +65,9 @@ const SECTIONS = [
 ] as const
 const COLUMNS = [
   { key: 'app', label: 'notifsettings.inbox', icon: 'inbox' },
+  // Closing review I4 (HUMAN-QUEUE H67, owner decision pending): the immediate e-mail per event stays —
+  // a deviation from Figma 160:26327, which shows only Inbox / Browser / Digest.
+  { key: 'email', label: 'notifsettings.email', icon: 'send' },
   { key: 'push', label: 'notifsettings.browser', icon: 'globe' },
   { key: 'digest', label: 'notifsettings.digest', icon: 'mail' },
 ] as const
@@ -193,7 +196,7 @@ async function sendTest() {
           </thead>
           <tbody v-for="section in SECTIONS" :key="section.key">
             <tr>
-              <th scope="colgroup" colspan="4" class="mx__group">{{ t(`notifsettings.sections.${section.key}`) }}</th>
+              <th scope="colgroup" :colspan="COLUMNS.length + 1" class="mx__group">{{ t(`notifsettings.sections.${section.key}`) }}</th>
             </tr>
             <tr v-for="group in section.rows" :key="group" class="mx__row">
               <th scope="row" class="mx__name">{{ t(`notifsettings.events.${group}`) }}</th>
