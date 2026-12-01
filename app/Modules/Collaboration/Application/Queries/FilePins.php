@@ -46,6 +46,8 @@ final class FilePins
                 return [
                     'id' => $id, 'number' => (int) $p->number, 'x' => (float) $p->x, 'y' => (float) $p->y,
                     'resolved' => $p->resolved_at !== null,
+                    // H66 (1): note / changes / question — resolved stays its own state.
+                    'kind' => (string) $p->kind,
                     'created_by' => ['sub' => (string) $p->created_by, 'name' => $people[(string) $p->created_by] ?? ''],
                     'created_at' => (new \DateTimeImmutable((string) $p->created_at))->format(DATE_ATOM),
                     'subtask' => $p->subtask_id === null ? null : ($subtasks[trim((string) $p->subtask_id)] ?? ['id' => null, 'title' => null]),

@@ -30,9 +30,14 @@ use Illuminate\Support\Str;
  * of comments (pin_id): mentions, followers, notifications and the activity line work as for any
  * comment on the task. Commenters and up pin and reply; the pin's author or an editor resolves it;
  * an editor turns it into a subtask; its author or a project admin deletes it (Undo).
+ * H66 (1), M6.11: a pin is a note, changes needed or a question (Figma 159:26541) — set when it is
+ * dropped or later by whoever may resolve it; resolved stays a state of its own.
  */
 final class ProofPins
 {
+    /** The kinds a pin may be (file_pins_kind); a new pin is a note. */
+    public const KINDS = ['note', 'changes', 'question'];
+
     public function __construct(
         private readonly ConnectionInterface $db,
         private readonly TaskAccess $tasks,
@@ -50,9 +55,9 @@ final class ProofPins
      * @param  array<mixed>  $body
      * @return array{id: string, number: int, comment_id: string}
      */
-    public function pin(WorkspaceContext $context, string $fileId, float $x, float $y, array $body): array
+    public function pin(WorkspaceContext $context, string $fileId, float $x, float $y, array $body, string $kind = 'note'): array
     {
-        return $this->db->transaction(function () use ($context, $fileId, $x, $y, $body): array {
+        return $this->db->transaction(function () use ($context, $fileId, $x, $y, $body, $kind): array {
             [$file, $role] = $this->file($context, $fileId);
             if (! $role->canComment()) {
                 throw new Forbidden;
@@ -69,7 +74,7 @@ final class ProofPins
             $id = (string) Str::ulid();
             $this->db->table('file_pins')->insert([
                 'id' => $id, 'workspace_id' => $context->workspaceId, 'file_id' => $fileId, 'number' => $number,
-                'x' => round($x, 6), 'y' => round($y, 6), 'created_by' => $context->sub, 'created_at' => now(), 'updated_at' => now(),
+                'x' => round($x, 6), 'y' => round($y, 6), 'kind' => in_array($kind, self::KINDS, true) ? $kind : 'note', 'created_by' => $context->sub, 'created_at' => now(), 'updated_at' => now(),
             ]);
             $comment = $this->comment($context, $id, $file, $number, $body);
             $this->audit->record('pin.created', $context->workspaceId, 'file_pin', $id, null, ['file_id' => $fileId, 'number' => $number], $context->sub);
@@ -108,6 +113,40 @@ final class ProofPins
             $this->audit->record($on ? 'pin.resolved' : 'pin.reopened', $context->workspaceId, 'file_pin', $pinId, null, null, $context->sub);
             $this->outbox->record(new CommentChanged($on ? 'pin_resolved' : 'pin_reopened', (string) $context->workspaceId, $file['task_id'], $pinId, $context->sub));
         });
+    }
+
+    /** H66 (1): marks the pin as a note, changes needed or a question — its author or an editor, as resolving. */
+    public function mark(WorkspaceContext $context, string $pinId, string $kind): void
+    {
+        $this->db->transaction(function () use ($context, $pinId, $kind): void {
+            [$pin, $file] = $this->markable($context, $pinId);
+            if (! in_array($kind, self::KINDS, true)) {
+                throw new \InvalidArgumentException('Unknown pin kind.');
+            }
+            if ($pin->kind === $kind) {
+                return;
+            }
+            $this->db->table('file_pins')->where('id', $pinId)->update(['kind' => $kind, 'updated_at' => now()]);
+            $this->audit->record('pin.marked', $context->workspaceId, 'file_pin', $pinId, ['kind' => (string) $pin->kind], ['kind' => $kind], $context->sub);
+            $this->outbox->record(new CommentChanged('pin_marked', (string) $context->workspaceId, $file['task_id'], $pinId, $context->sub));
+        });
+    }
+
+    /** H66 (1): 404 for a pin out of sight, 403 for one this person may not mark — before its input is judged. */
+    public function mayMark(WorkspaceContext $context, string $pinId): void
+    {
+        $this->db->transaction(fn () => $this->markable($context, $pinId));
+    }
+
+    /** @return array{0: object, 1: array{task_id: string, name: string, proofable: bool}} */
+    private function markable(WorkspaceContext $context, string $pinId): array
+    {
+        [$pin, $file, $role] = $this->find($context, $pinId);
+        if ($pin->created_by !== $context->sub && ! $role->canEditTasks()) {
+            throw new Forbidden;
+        }
+
+        return [$pin, $file];
     }
 
     /** @return array{id: string, title: string} the new subtask (or the one made before) */

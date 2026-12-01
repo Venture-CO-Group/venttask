@@ -10,6 +10,7 @@ use App\Modules\Platform\Domain\InvalidRichText;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /**
  * M6.6 E4 (Figma 145:24140): proofing pins on an image and their threads. Thin — the rules live in
@@ -25,9 +26,9 @@ final class PinController
     public function store(Request $request, string $slug, string $file, WorkspaceContext $context, FilePins $pins, ProofPins $proof): JsonResponse
     {
         $pins->handle($context, $file);
-        $input = $request->validate(['x' => ['required', 'numeric', 'between:0,1'], 'y' => ['required', 'numeric', 'between:0,1'], 'body' => ['required', 'array']]);
+        $input = $request->validate(['x' => ['required', 'numeric', 'between:0,1'], 'y' => ['required', 'numeric', 'between:0,1'], 'body' => ['required', 'array'], 'kind' => ['sometimes', 'string', Rule::in(ProofPins::KINDS)]]);
         try {
-            $made = $proof->pin($context, $file, (float) $input['x'], (float) $input['y'], (array) $request->input('body'));
+            $made = $proof->pin($context, $file, (float) $input['x'], (float) $input['y'], (array) $request->input('body'), (string) ($input['kind'] ?? 'note'));
         } catch (InvalidRichText $e) {
             throw $e->toValidation('body');
         }
@@ -53,6 +54,16 @@ final class PinController
         $proof->resolve($context, $pin, $request->isMethod('PUT'));
 
         return new JsonResponse(['data' => ['id' => $pin, 'resolved' => $request->isMethod('PUT')]]);
+    }
+
+    /** H66 (1): note / changes needed / question. The pin is found (404) and the right checked (403) before the body (422). */
+    public function kind(Request $request, string $slug, string $pin, WorkspaceContext $context, ProofPins $proof): JsonResponse
+    {
+        $proof->mayMark($context, $pin);
+        $input = $request->validate(['kind' => ['required', 'string', Rule::in(ProofPins::KINDS)]]);
+        $proof->mark($context, $pin, (string) $input['kind']);
+
+        return new JsonResponse(['data' => ['id' => $pin, 'kind' => $input['kind']]]);
     }
 
     public function subtask(string $slug, string $pin, WorkspaceContext $context, ProofPins $proof): JsonResponse

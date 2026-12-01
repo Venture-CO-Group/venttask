@@ -135,6 +135,43 @@ describe('pins — E4', function () {
         expect(prPins($this)['data'][0]['resolved'])->toBeFalse();
     });
 
+    it('marks a pin as a note, changes needed or a question — on creation or later; resolved stays its own state (H66 1)', function () {
+        $pin = prPin($this)->json('data.id');
+        expect(prPins($this)['data'][0]['kind'])->toBe('note');
+
+        $this->putJson(Api::url($this->ws, "pins/{$pin}/kind"), ['kind' => 'changes'])->assertOk()->assertJsonPath('data.kind', 'changes');
+        $this->putJson(Api::url($this->ws, "pins/{$pin}/resolve"))->assertOk();
+        expect(prPins($this)['data'][0])->toMatchArray(['kind' => 'changes', 'resolved' => true]);
+        $this->deleteJson(Api::url($this->ws, "pins/{$pin}/resolve"))->assertOk();
+        expect(prPins($this)['data'][0])->toMatchArray(['kind' => 'changes', 'resolved' => false]);
+
+        $this->putJson(Api::url($this->ws, "pins/{$pin}/kind"), ['kind' => 'urgent'])->assertStatus(422)->assertJsonValidationErrors('kind');
+        $this->putJson(Api::url($this->ws, "pins/{$pin}/kind"), [])->assertStatus(422);
+        $this->putJson(Api::url($this->ws, "pins/{$pin}/kind"), ['kind' => 'question'])->assertOk();
+        expect(prPins($this)['data'][0]['kind'])->toBe('question');
+
+        $made = $this->postJson(Api::url($this->ws, "files/{$this->image}/pins"), ['x' => 0.1, 'y' => 0.1, 'body' => prDoc('Why blue?'), 'kind' => 'question'], Api::key())->assertCreated();
+        expect(collect(prPins($this)['data'])->firstWhere('id', $made->json('data.id'))['kind'])->toBe('question');
+        $this->postJson(Api::url($this->ws, "files/{$this->image}/pins"), ['x' => 0.1, 'y' => 0.1, 'body' => prDoc('x'), 'kind' => 'resolved'], Api::key())->assertStatus(422);
+
+        $audit = Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('audit_logs')->where('action', 'pin.marked')->where('subject_id', $pin)->count());
+        expect($audit)->toBe(2);
+    });
+
+    it('lets the pin\'s author or an editor mark it — not another commenter (H66 1)', function () {
+        $pin = prPin($this)->json('data.id');
+        $this->actingAs(Api::user($this->t['member']));
+        $this->putJson(Api::url($this->ws, "pins/{$pin}/kind"), ['kind' => 'changes'])->assertForbidden();
+        $mine = prPin($this, text: 'Mine')->json('data.id');
+        $this->putJson(Api::url($this->ws, "pins/{$mine}/kind"), ['kind' => 'question'])->assertOk();
+        $this->actingAs(Api::user($this->t['member2']));
+        $this->putJson(Api::url($this->ws, "pins/{$pin}/kind"), ['kind' => 'changes'])->assertOk();
+        $this->actingAs(Api::user($this->t['guest']));
+        $this->putJson(Api::url($this->ws, "pins/{$pin}/kind"), ['kind' => 'note'])->assertForbidden();
+        $this->actingAs(Api::user(Api::team('Beta')['owner']));
+        $this->putJson(Api::url($this->ws, "pins/{$pin}/kind"), ['kind' => 'note'])->assertNotFound();
+    });
+
     it('turns a pin into a subtask of the image\'s task with the comment as its description, once', function () {
         $pin = prPin($this, text: 'Headline overlaps the face on mobile crop.')->json('data.id');
         $made = $this->postJson(Api::url($this->ws, "pins/{$pin}/subtask"))->assertCreated()->json('data');
