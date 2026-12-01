@@ -542,7 +542,8 @@
       "cancel": "Cancel",
       "save": "Save",
       "imported": "Imported from Asana",
-      "external": "External author"
+      "external": "External author",
+      "copied": "Copied"
     },
     "reaction": {
       "toggle": "Reaction {emoji}, {count}",
@@ -739,7 +740,9 @@
       "post_mentioned": "{name} mentioned you in a message in {task}",
       "form_submitted": "New form response: {task}",
       "pin_commented": "{name} commented on {file} #{number} in {task}",
-      "pin_mentioned": "{name} mentioned you on {file} #{number} in {task}"
+      "pin_mentioned": "{name} mentioned you on {file} #{number} in {task}",
+      "project_export_ready": "Export of {task} is ready — the link works for 24 h",
+      "project_export_failed": "Export of {task} could not be prepared"
     },
     "toast": {
       "loadFailed": "Could not load your Inbox.",
@@ -896,7 +899,9 @@
       "project_post": "{name} posted a message in {task}",
       "post_reply": "{name} replied to a message in {task}",
       "post_mentioned": "{name} mentioned you in a message in {task}",
-      "form_submitted": "New form response: {task}"
+      "form_submitted": "New form response: {task}",
+      "project_export_ready": "Your project export is ready — the link works for 24 h",
+      "project_export_failed": "Your project export could not be prepared"
     },
     "context": "In the {workspace} workspace",
     "open": "Open in ventTask",

@@ -17,7 +17,7 @@ final class ExportFiles
         'Start Date', 'Due Date', 'Tags', 'Notes', 'Projects', 'Parent task', 'Blocked By (Dependencies)', 'Blocking (Dependencies)'];
 
     /** @param  array{project: array{id: string, name: string}, tasks: list<array<string, mixed>>, fields: list<array<string, mixed>>}  $export */
-    public static function csv(array $export): string
+    public static function csv(array $export, bool $comments = false): string
     {
         $stream = fopen('php://temp', 'r+');
         if ($stream === false) {
@@ -25,7 +25,8 @@ final class ExportFiles
         }
         $fieldNames = array_map(fn (array $f): string => (string) $f['name'], $export['fields']);
         // Field names are typed by project editors: the header is neutralised like every cell.
-        fputcsv($stream, array_map(self::cell(...), [...self::CSV_COLUMNS, ...$fieldNames]), ',', '"', '');
+        // M6.10 (Figma 156:26226): "Comments" ticked adds one column at the end (the file only grows).
+        fputcsv($stream, array_map(self::cell(...), [...self::CSV_COLUMNS, ...$fieldNames, ...($comments ? ['Comments'] : [])]), ',', '"', '');
         foreach ($export['tasks'] as $t) {
             $row = [
                 $t['id'], substr((string) $t['created_at'], 0, 10), $t['completed_at'] === null ? '' : substr((string) $t['completed_at'], 0, 10), substr((string) $t['updated_at'], 0, 10),
@@ -36,6 +37,9 @@ final class ExportFiles
             ];
             foreach ($export['fields'] as $field) {
                 $row[] = (string) ($t['values'][$field['id']] ?? '');
+            }
+            if ($comments) {
+                $row[] = implode("\n", array_map(fn (array $c): string => $c['author'].': '.$c['text'], $t['comments']));
             }
             fputcsv($stream, array_map(self::cell(...), $row), ',', '"', '');
         }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Notifications\Application\Queries;
 
 use App\Modules\Accounts\Application\Queries\ProfileNames;
+use App\Modules\Export\Application\Queries\ExportLinks;
 use App\Modules\Notifications\Domain\ProjectLine;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Projects\Application\Queries\ProjectNames;
@@ -38,6 +39,7 @@ final class Inbox
         private readonly ProjectAccess $access,
         private readonly ProjectNames $projectNames,
         private readonly WorkspaceScope $scope,
+        private readonly ExportLinks $exportLinks,
     ) {}
 
     /**
@@ -87,6 +89,10 @@ final class Inbox
                 'link' => $ws === null ? null : match ((string) $n->kind) {
                     'import_finished', 'import_failed' => is_string($data['run_id'] ?? null) ? "/w/{$ws['slug']}/import/{$data['run_id']}" : null,
                     'export_ready', 'export_failed' => "/w/{$ws['slug']}/settings/import-export",
+                    // M6.10 extra 4: the file itself, by a signed link that dies with it (24 h); the failure opens the project.
+                    'project_export_ready' => $project !== null && is_string($data['export_id'] ?? null) && is_string($data['expires_at'] ?? null) && strtotime($data['expires_at']) > time()
+                        ? $this->exportLinks->signed($ws['slug'], $data['export_id'], new \DateTimeImmutable($data['expires_at'])) : null,
+                    'project_export_failed' => $project !== null ? "/w/{$ws['slug']}/p/{$project['id']}" : null,
                     default => ProjectLine::is((string) $n->kind) && $project !== null ? ProjectLine::path((string) $n->kind, $ws['slug'], $project['id'], $data) : null,
                 },
                 'project' => $project,

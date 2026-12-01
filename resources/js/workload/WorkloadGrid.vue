@@ -696,7 +696,7 @@ watch(() => selected.value?.sub + ':' + selected.value?.week, async () => {
   align-items: center;
   gap: var(--vt-space-2);
   padding: calc(var(--vt-space-4) + var(--vt-space-1));
-  border: 1px dashed var(--vt-border-default);
+  border: 1px dashed var(--vt-border);
   border-radius: var(--vt-radius-md);
   text-align: center;
 }

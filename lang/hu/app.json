@@ -542,7 +542,8 @@
       "cancel": "Mégse",
       "save": "Mentés",
       "imported": "Asanából importálva",
-      "external": "Külső szerző"
+      "external": "Külső szerző",
+      "copied": "Másolat"
     },
     "reaction": {
       "toggle": "{emoji} reakció, {count}",
@@ -739,7 +740,9 @@
       "post_mentioned": "{name} megemlített egy üzenetben: {task}",
       "form_submitted": "Új űrlapválasz: {task}",
       "pin_commented": "{name} megjegyzést írt: {file} #{number} – {task}",
-      "pin_mentioned": "{name} megemlített: {file} #{number} – {task}"
+      "pin_mentioned": "{name} megemlített: {file} #{number} – {task}",
+      "project_export_ready": "A(z) {task} exportja elkészült — a link 24 óráig él",
+      "project_export_failed": "A(z) {task} exportja nem készült el"
     },
     "toast": {
       "loadFailed": "Nem sikerült betölteni az Inboxot.",
@@ -896,7 +899,9 @@
       "project_post": "{name} üzenetet írt: {task}",
       "post_reply": "{name} válaszolt egy üzenetre: {task}",
       "post_mentioned": "{name} megemlített egy üzenetben: {task}",
-      "form_submitted": "Új űrlapválasz: {task}"
+      "form_submitted": "Új űrlapválasz: {task}",
+      "project_export_ready": "Elkészült a projektexportod — a link 24 óráig él",
+      "project_export_failed": "A projektexportod nem készült el"
     },
     "context": "Workspace: {workspace}",
     "open": "Megnyitás a ventTaskban",

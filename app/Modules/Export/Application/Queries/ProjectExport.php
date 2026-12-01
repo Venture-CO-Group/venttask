@@ -30,8 +30,12 @@ final class ProjectExport
         private readonly AccountSettings $accounts,
     ) {}
 
-    /** @return array{project: array{id: string, name: string}, tasks: list<array<string, mixed>>, fields: list<array<string, mixed>>} */
-    public function read(WorkspaceContext $context, string $projectId, bool $withComments): array
+    /**
+     * M6.10 (Figma 156:26226): the Export dialog's options — completed tasks, subtasks as rows, comments.
+     *
+     * @return array{project: array{id: string, name: string}, tasks: list<array<string, mixed>>, fields: list<array<string, mixed>>}
+     */
+    public function read(WorkspaceContext $context, string $projectId, bool $withComments, bool $completed = true, bool $subtasks = true): array
     {
         if ($this->access->roleFor($context, $projectId) === null) {
             throw new ResourceNotFound;
@@ -39,12 +43,13 @@ final class ProjectExport
         $project = $this->db->table('projects')->where('id', $projectId)->first(['id', 'name']) ?? throw new ResourceNotFound;
         $top = $this->db->table('project_tasks as pt')->join('tasks as t', 't.id', '=', 'pt.task_id')->leftJoin('sections as s', 's.id', '=', 'pt.section_id')
             ->where('pt.project_id', $projectId)->whereNull('t.deleted_at')
+            ->when(! $completed, fn ($q) => $q->whereNull('t.completed_at'))
             ->orderByRaw('s.position nulls first')->orderBy('pt.position')->limit(self::MAX_TASKS)
             ->get(['t.*', 's.name as section_name', 's.id as section_ref']);
         $tasks = $top->all();
         $parents = $top->pluck('id')->map(fn ($id): string => trim((string) $id))->all();
-        while ($parents !== [] && count($tasks) < self::MAX_TASKS) {
-            $children = $this->db->table('tasks')->whereIn('parent_id', $parents)->whereNull('deleted_at')->orderBy('position')->get();
+        while ($subtasks && $parents !== [] && count($tasks) < self::MAX_TASKS) {
+            $children = $this->db->table('tasks')->whereIn('parent_id', $parents)->whereNull('deleted_at')->when(! $completed, fn ($q) => $q->whereNull('completed_at'))->orderBy('position')->get();
             $tasks = [...$tasks, ...$children->all()];
             $parents = $children->pluck('id')->map(fn ($id): string => trim((string) $id))->all();
         }
@@ -88,6 +93,24 @@ final class ProjectExport
                 ];
             }, $tasks),
         ];
+    }
+
+    /** How many live tasks (with subtasks) the project has — a large export goes to the background. */
+    public function size(WorkspaceContext $context, string $projectId): int
+    {
+        if ($this->access->roleFor($context, $projectId) === null) {
+            throw new ResourceNotFound;
+        }
+        $row = $this->db->selectOne(
+            'with recursive tree as (
+                select t.id from tasks t join project_tasks pt on pt.task_id = t.id where pt.project_id = ? and t.deleted_at is null
+                union all
+                select c.id from tasks c join tree on c.parent_id = tree.id where c.deleted_at is null
+            ) select count(*) as n from tree',
+            [$projectId],
+        );
+
+        return (int) ($row->n ?? 0);
     }
 
     /**

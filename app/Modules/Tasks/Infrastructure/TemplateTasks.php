@@ -10,6 +10,7 @@ use App\Modules\Platform\Domain\InvalidRichText;
 use App\Modules\Platform\Domain\RichText;
 use App\Modules\Projects\Domain\Contracts\SectionContents;
 use App\Modules\Projects\Domain\Contracts\TemplateTaskWriter;
+use App\Modules\Tasks\Application\Actions\CreateTask;
 use App\Modules\Tasks\Application\Queries\TaskAccess;
 use App\Modules\Tasks\Domain\Models\ProjectTask;
 use App\Modules\Tasks\Domain\Models\Task;
@@ -17,6 +18,7 @@ use App\Modules\Tasks\Domain\TaskType;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
  * The Tasks side of the Projects contracts: templates (M6.5 T6 — read a tree, write one in bulk,
@@ -29,7 +31,13 @@ final class TemplateTasks implements SectionContents, TemplateTaskWriter
         private readonly ConnectionInterface $db,
         private readonly TaskAccess $access,
         private readonly AuditLog $audit,
+        private readonly CreateTask $create,
     ) {}
+
+    /** @var array<string, bool> sub → may be assigned in the project being written */
+    private array $assignable = [];
+
+    private string $projectId = '';
 
     public function project(string $projectId): array
     {
@@ -73,6 +81,8 @@ final class TemplateTasks implements SectionContents, TemplateTaskWriter
         $now = now();
         $projectPosition = null;
         $this->db->select('select pg_advisory_xact_lock(hashtext(?))', ['venttask:list:project:'.$projectId]);
+        $this->assignable = [];
+        $this->projectId = $projectId;
         foreach ($bySection as $sectionId => $roots) {
             $sectionId = $sectionId === '' ? null : (string) $sectionId;
             $query = $this->db->table('project_tasks')->where('project_id', $projectId)->where('section_id', $sectionId);
@@ -186,6 +196,8 @@ final class TemplateTasks implements SectionContents, TemplateTaskWriter
                 'due_on' => $row->due_on === null ? null : substr((string) $row->due_on, 0, 10),
                 'due_at' => $row->due_at === null ? null : (string) $row->due_at,
                 'estimate_minutes' => $row->estimate_minutes === null ? null : (int) $row->estimate_minutes,
+                'assignee_sub' => $row->assignee_sub === null ? null : (string) $row->assignee_sub,
+                'completed' => $row->completed_at !== null,
                 'subtasks' => $depth >= 6 ? [] : array_map(fn (string $c): array => $node($c, $depth + 1), $children[$id] ?? []),
             ];
         };
@@ -221,6 +233,7 @@ final class TemplateTasks implements SectionContents, TemplateTaskWriter
             'due_on' => ($node['due_at'] ?? null) === null ? ($node['due_on'] ?? null) : null, // one of the two (spec 8.1)
             'due_at' => $node['due_at'] ?? null,
             'estimate_minutes' => $node['estimate_minutes'] ?? null,
+            'assignee_sub' => $this->assignee($context, $node['assignee_sub'] ?? null),
             'position' => $position,
             'created_by' => $context->sub,
             'version' => 1,
@@ -234,6 +247,27 @@ final class TemplateTasks implements SectionContents, TemplateTaskWriter
         }
 
         return $id;
+    }
+
+    /**
+     * M6.10: a template's (or a duplicate's) assignee — kept only for a member who may be assigned
+     * in this project (CreateTask's rule: a member who sees it); anyone else, quietly no one.
+     */
+    private function assignee(WorkspaceContext $context, mixed $sub): ?string
+    {
+        if (! is_string($sub) || $sub === '') {
+            return null;
+        }
+        if (! array_key_exists($sub, $this->assignable)) {
+            try {
+                $this->create->checkAssignee($context, $sub, [$this->projectId]);
+                $this->assignable[$sub] = true;
+            } catch (HttpException) {
+                $this->assignable[$sub] = false;
+            }
+        }
+
+        return $this->assignable[$sub] ? $sub : null;
     }
 
     /** @return array{0: array<string, mixed>|null, 1: string|null} */

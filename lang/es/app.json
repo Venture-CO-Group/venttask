@@ -542,7 +542,8 @@
       "cancel": "Cancelar",
       "save": "Guardar",
       "imported": "Importado de Asana",
-      "external": "Autor externo"
+      "external": "Autor externo",
+      "copied": "Copiado"
     },
     "reaction": {
       "toggle": "Reacción {emoji}, {count}",
@@ -739,7 +740,9 @@
       "post_mentioned": "{name} te mencionó en un mensaje en {task}",
       "form_submitted": "Nueva respuesta de formulario: {task}",
       "pin_commented": "{name} comentó {file} #{number} en {task}",
-      "pin_mentioned": "{name} te mencionó en {file} #{number} de {task}"
+      "pin_mentioned": "{name} te mencionó en {file} #{number} de {task}",
+      "project_export_ready": "La exportación de {task} está lista: el enlace funciona 24 h",
+      "project_export_failed": "No se pudo preparar la exportación de {task}"
     },
     "toast": {
       "loadFailed": "No se pudo cargar la bandeja.",
@@ -896,7 +899,9 @@
       "project_post": "{name} publicó un mensaje en {task}",
       "post_reply": "{name} respondió a un mensaje en {task}",
       "post_mentioned": "{name} te mencionó en un mensaje en {task}",
-      "form_submitted": "Nueva respuesta de formulario: {task}"
+      "form_submitted": "Nueva respuesta de formulario: {task}",
+      "project_export_ready": "Tu exportación del proyecto está lista: el enlace funciona 24 h",
+      "project_export_failed": "No se pudo preparar tu exportación del proyecto"
     },
     "context": "En el espacio de trabajo {workspace}",
     "open": "Abrir en ventTask",

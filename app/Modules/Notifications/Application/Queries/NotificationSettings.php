@@ -27,7 +27,7 @@ final class NotificationSettings
         'project_post' => 'messages', 'post_reply' => 'messages', 'post_mentioned' => 'mentioned',
         // M6.6 E3: a new response to one of the project's public forms.
         'form_submitted' => 'messages',
-        'invited' => 'invited', 'file_infected' => 'files', 'import_finished' => 'import', 'import_failed' => 'import', 'export_ready' => 'import', 'export_failed' => 'import',
+        'invited' => 'invited', 'file_infected' => 'files', 'import_finished' => 'import', 'import_failed' => 'import', 'export_ready' => 'import', 'export_failed' => 'import', 'project_export_ready' => 'import', 'project_export_failed' => 'import',
     ];
 
     /** Figma 136:16693 dev note 2: the Inbox cannot be switched off for mentions and assignments. */

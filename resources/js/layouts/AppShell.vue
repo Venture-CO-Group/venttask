@@ -7,7 +7,7 @@ import QuickAdd from '@/myday/QuickAdd.vue'
 import CommandPalette from '@/search/CommandPalette.vue'
 import ShortcutSheet from '@/components/ShortcutSheet.vue'
 import SidebarProjects from '@/sidebar/SidebarProjects.vue'
-import { newProjectDialog, openNewProject, saveTemplateDialog } from '@/templates/dialogs'
+import { newProjectDialog, openNewProject, saveTemplateDialog, templateManager } from '@/templates/dialogs'
 import { todayIn } from '@/project/dates'
 import type { TaskPayload } from '@/project/api'
 import { useShortcuts } from '@/composables/useHotkeys'
@@ -218,6 +218,9 @@ const projects = computed(() => shell.value?.projects ?? [])
 const PhoneTimerPill = defineAsyncComponent(() => import('@/time/PhoneTimerPill.vue'))
 const NewProjectModal = defineAsyncComponent(() => import('@/sidebar/NewProjectModal.vue'))
 const SaveTemplateDialog = defineAsyncComponent(() => import('@/templates/SaveTemplateDialog.vue'))
+// M6.10 (Figma 156:26299, 156:26037): a task's "Save as template" and the template manager.
+const SaveTaskTemplateDialog = defineAsyncComponent(() => import('@/templates/SaveTaskTemplateDialog.vue'))
+const TemplateManager = defineAsyncComponent(() => import('@/templates/TemplateManager.vue'))
 // M6.9 "Ask ventTask" (Figma 148:24987): its own chunk and messages, loaded on ⌘J / ✨ / ⌘K only — and
 // only where the workspace turned the assistant on (never for a guest; the server says so).
 // The settings modal is its own chunk too (opened from the avatar menu or ⌘,) — the budget for ✨ above.
@@ -556,7 +559,9 @@ function signOut() {
     <AssistantDialog v-if="ask !== null" :workspace="workspace" :locale="quickLocale" :initial-prompt="ask" @close="ask = null" />
     <ShortcutSheet v-model:open="sheetOpen" />
     <NewProjectModal v-if="newProjectDialog.open" :workspace="workspace" :time-zone="shellTimeZone" />
-    <SaveTemplateDialog v-if="saveTemplateDialog.open" :workspace="workspace" />
+    <SaveTemplateDialog v-if="saveTemplateDialog.open && saveTemplateDialog.kind === 'project'" :workspace="workspace" />
+    <SaveTaskTemplateDialog v-if="saveTemplateDialog.open && saveTemplateDialog.kind === 'task'" :key="saveTemplateDialog.id" :workspace="workspace" />
+    <TemplateManager v-if="templateManager.open" :key="`${templateManager.projectId}:${templateManager.tab}`" :workspace="workspace" />
 
     <VtModal :open="sessionExpired" :title="t('states.session.title')" :close-label="t('shell.dismiss')" @update:open="(v) => (sessionExpired = v)">
       <p class="shell__session">{{ t('states.session.body') }}</p>

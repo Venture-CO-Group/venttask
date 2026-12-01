@@ -333,7 +333,8 @@ describe('task templates — M6.5', function () {
         $board = tplBoard($this, $target['id']);
         $inSection = collect($board['data'])->where('section_id', $section)->pluck('title')->values()->all();
         expect($inSection)->toBe(['Sitemap', 'Already here'])
-            ->and(collect($board['data'])->firstWhere('id', $taskId))->toMatchArray(['start_on' => '2026-12-01', 'due_on' => '2026-12-03', 'assignee_sub' => null]);
+            // M6.10 (Figma 156:26299 dev note 4): the dates are day offsets from the day it was saved.
+            ->and(collect($board['data'])->firstWhere('id', $taskId))->toMatchArray(['start_on' => '2026-11-10', 'due_on' => '2026-11-12', 'assignee_sub' => null]);
         $extras = $this->getJson(Api::url($this->ws, "tasks/{$taskId}/extras"))->assertOk()->json('data');
         expect(json_encode($extras))->toContain('Web');
 

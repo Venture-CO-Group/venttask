@@ -13,7 +13,6 @@ import { useUndo } from '@/composables/useUndo'
 import { onChanges } from '@/realtime/channels'
 import { QueuedOffline } from '@/offline/queue'
 import { taskWrite } from '@/offline/labels'
-import TaskPanel from '@/project/TaskPanel.vue'
 import { myDayApi, type DayItem, type MyDayAnswer } from '@/myday/api'
 import { projectApi, type TaskPayload } from '@/project/api'
 import { shortDate, todayIn } from '@/project/dates'
@@ -25,6 +24,8 @@ import { isTyping } from '@/composables/useHotkeys'
 import { HttpError } from '@/http'
 import BulkBar from '@/project/BulkBar.vue'
 import { longPress, useTaskMenu, type PanelIntent } from '@/project/useTaskMenu'
+// The list, the board and the task panel are their own chunks: a first visit loads only what it shows (the bundle budget).
+const TaskPanel = defineAsyncComponent(() => import('@/project/TaskPanel.vue'))
 
 /**
  * My Day (spec 6, UI/UX 5.1; Figma 112:736): across all my workspaces (or one), in four blocks —

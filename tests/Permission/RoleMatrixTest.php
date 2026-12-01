@@ -266,6 +266,13 @@ $projectMatrix = [
     'template.apply_task' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'template.save_task' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
     'template.save_project' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    // M6.10 (Figma 156:26299, 156:26037): a "This project" task template is saved where tasks are made; one
+    // made by someone else is managed by the project admin (and its author); duplicating and exporting the
+    // project is for whoever sees it (a member of the workspace creates the copy).
+    'template.save_task_project' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'template.manage_project_other' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    'project.duplicate' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    'project.export' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
     // M6.6 E1: messages — commenters and up post, reply and react; the author edits their own; the author
     // or the project admin deletes; the project admin pins. Everyone who sees the project reads.
     'post.create' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
@@ -382,6 +389,16 @@ foreach ($projectRoles as $projectRole) {
                 })(),
                 'template.save_task' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/templates"), ['name' => 'T', 'scope' => 'personal'], Api::key()),
                 'template.save_project' => $this->postJson(Api::url($ws, "projects/{$project['id']}/templates"), ['name' => 'T', 'scope' => 'personal'], Api::key()),
+                'template.save_task_project' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/templates"), ['name' => 'T', 'scope' => 'project', 'project_id' => $project['id']], Api::key()),
+                'template.manage_project_other' => (function () use ($ws, $t, $other, $project) {
+                    $this->actingAs(Api::user($t['member2']));
+                    $id = $this->postJson(Api::url($ws, "tasks/{$other['id']}/templates"), ['name' => 'Owner\'s', 'scope' => 'project', 'project_id' => $project['id']], Api::key())->assertCreated()->json('data.id');
+                    $this->actingAs(Api::user($t['member']));
+
+                    return $this->patchJson(Api::url($ws, "project-templates/{$id}"), ['name' => 'Renamed']);
+                })(),
+                'project.duplicate' => $this->postJson(Api::url($ws, "projects/{$project['id']}/duplicate"), ['name' => 'Copy'], Api::key()),
+                'project.export' => $this->postJson(Api::url($ws, "projects/{$project['id']}/exports"), ['format' => 'csv'], Api::key()),
                 'post.create' => $this->postJson(Api::url($ws, "projects/{$project['id']}/posts"), ['body' => rmWords()], Api::key()),
                 'post.read' => $this->getJson(Api::url($ws, "projects/{$project['id']}/posts")),
                 'post.edit_own' => (function () use ($ws, $project) {

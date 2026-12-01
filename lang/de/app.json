@@ -542,7 +542,8 @@
       "cancel": "Abbrechen",
       "save": "Speichern",
       "imported": "Aus Asana importiert",
-      "external": "Externe Person"
+      "external": "Externe Person",
+      "copied": "Kopiert"
     },
     "reaction": {
       "toggle": "Reaktion {emoji}, {count}",
@@ -739,7 +740,9 @@
       "post_mentioned": "{name} hat dich in einer Nachricht in {task} erwähnt",
       "form_submitted": "Neue Formularantwort: {task}",
       "pin_commented": "{name} hat {file} #{number} in {task} kommentiert",
-      "pin_mentioned": "{name} hat dich bei {file} #{number} in {task} erwähnt"
+      "pin_mentioned": "{name} hat dich bei {file} #{number} in {task} erwähnt",
+      "project_export_ready": "Der Export von {task} ist fertig — der Link gilt 24 h",
+      "project_export_failed": "Der Export von {task} konnte nicht vorbereitet werden"
     },
     "toast": {
       "loadFailed": "Der Posteingang konnte nicht geladen werden.",
@@ -896,7 +899,9 @@
       "project_post": "{name} hat eine Nachricht in {task} gepostet",
       "post_reply": "{name} hat auf eine Nachricht in {task} geantwortet",
       "post_mentioned": "{name} hat dich in einer Nachricht in {task} erwähnt",
-      "form_submitted": "Neue Formularantwort: {task}"
+      "form_submitted": "Neue Formularantwort: {task}",
+      "project_export_ready": "Dein Projektexport ist fertig — der Link gilt 24 h",
+      "project_export_failed": "Dein Projektexport konnte nicht vorbereitet werden"
     },
     "context": "Im Workspace {workspace}",
     "open": "In ventTask öffnen",

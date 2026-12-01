@@ -5,10 +5,22 @@ import { reactive } from 'vue'
  * header's project menu ("Save as template…"), a task's menu ("Save as task template…"), the
  * sidebar's + and the Projects page's + (the New project gallery).
  */
-export const saveTemplateDialog = reactive<{ open: boolean; kind: 'project' | 'task'; id: string; name: string }>({ open: false, kind: 'project', id: '', name: '' })
+export const saveTemplateDialog = reactive<{ open: boolean; kind: 'project' | 'task'; id: string; name: string; projectId: string | null; projectName: string | null; due: string | null }>({
+  open: false, kind: 'project', id: '', name: '', projectId: null, projectName: null, due: null,
+})
 
-export function openSaveTemplate(kind: 'project' | 'task', id: string, name: string): void {
-  Object.assign(saveTemplateDialog, { open: true, kind, id, name })
+/** M6.10 (Figma 156:26299): a task's dialog knows its project ("Available in: This project") and its due day (the "+N days"). */
+export function openSaveTemplate(kind: 'project' | 'task', id: string, name: string, extra: { projectId?: string | null; projectName?: string | null; due?: string | null } = {}): void {
+  Object.assign(saveTemplateDialog, { open: true, kind, id, name, projectId: extra.projectId ?? null, projectName: extra.projectName ?? null, due: extra.due ?? null })
+}
+
+/** M6.10 (Figma 156:26037): the template manager — opened from "New task ▾" (task templates of this project). */
+export const templateManager = reactive<{ open: boolean; projectId: string | null; projectName: string; tab: 'task' | 'project'; focus: string | null }>({
+  open: false, projectId: null, projectName: '', tab: 'task', focus: null,
+})
+
+export function openTemplateManager(projectId: string | null, projectName: string, tab: 'task' | 'project' = 'task', focus: string | null = null): void {
+  Object.assign(templateManager, { open: true, projectId, projectName, tab, focus })
 }
 
 /** `folderId`: "New project in folder" (M6.10, Figma 152:25801) — the new project lands in that folder. */

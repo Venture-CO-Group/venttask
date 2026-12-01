@@ -6,13 +6,14 @@ import { VtAvatar, VtButton, VtIcon, VtMenu, useToast, type VtMenuItem } from '@
 import { useI18n, PSEUDO_LOCALE } from '@/i18n'
 import ListSkeleton from '@/components/ListSkeleton.vue'
 import AppShell from '@/layouts/AppShell.vue'
-import TaskPanel from '@/project/TaskPanel.vue'
 import { projectApi } from '@/project/api'
 import { todayIn } from '@/project/dates'
 import type { Member } from '@/project/types'
 import { onChanges } from '@/realtime/channels'
 import { inboxApi, type InboxFilter, type InboxItem, type InboxPage } from '@/inbox/api'
 import type { ShellProps, WorkspaceItem } from '@/shell'
+// The list, the board and the task panel are their own chunks: a first visit loads only what it shows (the bundle budget).
+const TaskPanel = defineAsyncComponent(() => import('@/project/TaskPanel.vue'))
 // M6.10 (Figma 153:25744): an approval asked of me is decided right in its line — own chunk and words.
 const InboxApproval = defineAsyncComponent(() => import('@/tasklevel/InboxApproval.vue'))
 
@@ -157,6 +158,12 @@ const open = ref<InboxItem | null>(null)
 const members = ref<Member[]>([])
 async function openItem(item: InboxItem): Promise<void> {
   if (!item.task && item.link) {
+    // M6.10 extra 4: a project export's signed link is the file itself (an attachment download), not a page.
+    if (item.kind === 'project_export_ready') {
+      void mark(item, 'read')
+      window.location.assign(item.link)
+      return
+    }
     router.visit(item.link)
     return
   }

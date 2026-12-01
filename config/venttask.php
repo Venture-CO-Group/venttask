@@ -310,6 +310,13 @@ return [
 
     'free_workspaces_per_account' => 3,
 
+    // M6.10 extra 4 (Figma 156:26226): a project export above this many tasks is built in the
+    // background and arrives as an Inbox line with a personal signed link valid for this long.
+    'exports' => [
+        'direct_max_tasks' => 1000,
+        'link_hours' => 24,
+    ],
+
     // Files (spec 9, ADR-0006): Wasabi EU in production; locally an S3 stand-in behind Caddy.
     'files' => [
         // M6.0 B10: one env family, FILES_S3_*; the old WASABI_* names are deprecated aliases (a warning

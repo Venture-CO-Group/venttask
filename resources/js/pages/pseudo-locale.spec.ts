@@ -54,6 +54,8 @@ const fixtures: Record<string, Record<string, unknown>> = {
     project: { id: '01P', name: 'Alpha', description: null, color: null, icon: null, visibility: 'workspace', default_view: 'list', member_default_role: 'editor', archived: false, role: 'admin', version: 1 },
   },
   'Invite/Join': { token: 'x', workspace: { name: 'Alpha', slug: 'alpha' } },
+  // M6.10 extra 4: the printable project (its words load with the projectops namespace).
+  'Project/Print': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' }, project: { id: '01P', name: 'Alpha' }, tasks: [] },
   'Project/Show': {
     workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' },
     project: { id: '01P', name: 'Alpha', color: null, icon: null, visibility: 'workspace', default_view: 'list', archived: false, role: 'admin', version: 1 },

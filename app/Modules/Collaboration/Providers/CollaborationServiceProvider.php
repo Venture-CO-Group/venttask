@@ -10,8 +10,10 @@ use App\Modules\Collaboration\Application\Queries\CommentData;
 use App\Modules\Collaboration\Console\PruneActivitiesCommand;
 use App\Modules\Collaboration\Console\PurgeDeletedCommentsCommand;
 use App\Modules\Collaboration\Domain\Contracts\ActivityLog;
+use App\Modules\Collaboration\Domain\Contracts\CommentCopies;
 use App\Modules\Collaboration\Domain\Contracts\CommentImports;
 use App\Modules\Collaboration\Infrastructure\DatabaseActivityLog;
+use App\Modules\Collaboration\Infrastructure\DatabaseCommentCopies;
 use App\Modules\Collaboration\Infrastructure\DatabaseCommentImports;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -23,6 +25,7 @@ class CollaborationServiceProvider extends ServiceProvider
         // spec 18 (H33): this module's share of the personal data export.
         $this->app->tag([CommentData::class], 'personal-data');
         $this->app->bind(CommentImports::class, DatabaseCommentImports::class);
+        $this->app->bind(CommentCopies::class, DatabaseCommentCopies::class);
         $this->app->bind(ActivityLog::class, DatabaseActivityLog::class);
     }
 

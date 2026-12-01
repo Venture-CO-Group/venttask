@@ -87,8 +87,16 @@ final class SaveTemplate
         });
     }
 
+    /** M6.10 (Figma 156:26299): what a task template takes — the dialog's boxes. */
+    public const TASK_INCLUDE = ['description' => true, 'subtasks' => true, 'values' => true, 'assignee' => false, 'due' => true];
+
     /**
-     * @param  array{name: string, description?: string|null, scope: string}  $input
+     * A task with its subtasks. M6.10 (Figma 156:26299 + dev note 4 of 156:26360): "Available in"
+     * this project (whoever may make tasks there; seen by whoever sees the project) or the whole
+     * workspace (owners and admins); the include boxes; the due date as a day offset from today
+     * ("Relative due date (+3 days)").
+     *
+     * @param  array{name: string, description?: string|null, scope: string, project_id?: string|null, include?: array<string, bool>}  $input
      */
     public function task(WorkspaceContext $context, string $taskId, array $input): ProjectTemplate
     {
@@ -97,19 +105,56 @@ final class SaveTemplate
             if (! Templates::canUse($context)) {
                 throw new Forbidden;
             }
-            $this->checkScope($context, $input['scope'], in_array('workspace', $found['projects'], true));
-            $projectId = array_key_first($found['projects']);
+            $projectId = null;
+            if ($input['scope'] === 'project') {
+                $projectId = (string) ($input['project_id'] ?? '');
+                $role = isset($found['projects'][$projectId]) ? $this->access->roleFor($context, $projectId) : null;
+                if ($role === null) {
+                    throw new ResourceNotFound;
+                }
+                if (! $role->canEditTasks()) {
+                    throw new Forbidden;
+                }
+            } else {
+                $this->checkScope($context, $input['scope'], in_array('workspace', $found['projects'], true));
+            }
+            $include = array_merge(self::TASK_INCLUDE, array_intersect_key(array_map(fn ($v): bool => (bool) $v, $input['include'] ?? []), self::TASK_INCLUDE));
+            $fieldsProject = $projectId ?? array_key_first($found['projects']);
             $nodes = TemplatePayload::flatten([$found['node']]);
-            $fields = $this->fields->snapshot($projectId === null ? null : (string) $projectId, array_column($nodes, 'id'));
-            $anchor = $this->anchor($context->sub, $nodes);
+            $fields = $include['values'] ? $this->fields->snapshot($fieldsProject === null ? null : (string) $fieldsProject, array_column($nodes, 'id')) : ['fields' => [], 'labels' => [], 'tasks' => []];
+            $zone = $this->zone($context->sub);
+            $anchor = $include['due'] ? CarbonImmutable::now($zone)->startOfDay() : null;
+            $node = $this->node($found['node'], $fields['tasks'], $anchor, $zone, ['fields' => $include['values'], 'descriptions' => $include['description'], 'subtasks' => $include['subtasks']]);
+            if ($include['assignee'] && is_string($found['node']['assignee_sub'] ?? null)) {
+                $node['assignee'] = $found['node']['assignee_sub'];
+            }
             $payload = TemplatePayload::normalize('task', [
                 'labels' => $fields['labels'],
                 'fields' => $this->fieldsOf($fields),
-                'task' => $this->node($found['node'], $fields['tasks'], $anchor, $this->zone($context->sub), array_fill_keys(self::INCLUDE, true)),
+                'task' => $node,
             ], $context->workspaceId);
 
-            return $this->store($context, 'task', $input, $payload, null);
+            return $this->store($context, 'task', $input, $payload, null, $projectId);
         });
+    }
+
+    /**
+     * A project's snapshot as a payload (normalized) — for "Duplicate project…" (M6.10 extra 3):
+     * the same shape as a template, with the assignees when asked; and the ids of the source
+     * tasks in the order the writer will give back the new ones (comments follow them).
+     *
+     * @param  array<string, bool>  $include  tasks, subtasks, fields, dates, assignees
+     * @return array{payload: array<string, mixed>, sources: list<string>, anchor: string|null}
+     */
+    public function duplicateSnapshot(WorkspaceContext $context, Project $project, array $include): array
+    {
+        $raw = $this->snapshotWithSources($context, $project, [
+            'tasks' => $include['tasks'] ?? true, 'subtasks' => $include['subtasks'] ?? true, 'dates' => $include['dates'] ?? true,
+            'fields' => $include['fields'] ?? true, 'card' => true, 'descriptions' => true,
+        ], ($include['assignees'] ?? false) === true);
+        $payload = TemplatePayload::normalize('project', $raw['payload'], $context->workspaceId);
+
+        return ['payload' => $payload, 'sources' => $raw['sources'], 'anchor' => $raw['anchor']];
     }
 
     private function visibleProject(WorkspaceContext $context, string $projectId): Project
@@ -144,12 +189,21 @@ final class SaveTemplate
      */
     private function snapshot(WorkspaceContext $context, Project $project, array $include): array
     {
+        return $this->snapshotWithSources($context, $project, $include, false)['payload'];
+    }
+
+    /**
+     * @param  array<string, bool>  $include
+     * @return array{payload: array<string, mixed>, sources: list<string>, anchor: string|null}
+     */
+    private function snapshotWithSources(WorkspaceContext $context, Project $project, array $include, bool $assignees): array
+    {
         $trees = $include['tasks'] ? $this->tasks->project($project->id) : [];
         $all = TemplatePayload::flatten(array_merge(...array_values($trees ?: [[]])));
         $fields = $include['fields'] ? $this->fields->snapshot($project->id, array_column($all, 'id')) : ['fields' => [], 'labels' => [], 'tasks' => []];
         $anchor = $include['dates'] ? $this->anchor($context->sub, $all) : null;
         $zone = $this->zone($context->sub);
-        $nodes = fn (array $list): array => array_map(fn (array $n): array => $this->node($n, $fields['tasks'], $anchor, $zone, $include), $list);
+        $nodes = fn (array $list): array => array_map(fn (array $n): array => $this->node($n, $fields['tasks'], $anchor, $zone, $include, $assignees), $list);
 
         $sections = Section::query()->where('project_id', $project->id)->orderBy('position')->orderBy('id')->get()
             ->map(fn (Section $s): array => ['name' => $s->name, 'done' => $s->is_done_column, 'wip_limit' => $s->wip_limit, 'tasks' => $nodes($trees[$s->id] ?? [])])->all();
@@ -168,8 +222,15 @@ final class SaveTemplate
                 $payload['card_defaults'] = $card;
             }
         }
+        // The source tasks in the writer's order: sections in order, then the loose ones, depth-first.
+        $sources = [];
+        foreach ([...Section::query()->where('project_id', $project->id)->orderBy('position')->orderBy('id')->pluck('id')->all(), ''] as $sectionId) {
+            foreach (TemplatePayload::flatten($include['subtasks'] ? ($trees[(string) $sectionId] ?? []) : array_map(fn (array $n): array => [...$n, 'subtasks' => []], $trees[(string) $sectionId] ?? [])) as $n) {
+                $sources[] = (string) $n['id'];
+            }
+        }
 
-        return $payload;
+        return ['payload' => $payload, 'sources' => $sources, 'anchor' => $anchor?->toDateString()];
     }
 
     /**
@@ -187,7 +248,7 @@ final class SaveTemplate
      * @param  array<string, bool>  $include
      * @return array<string, mixed> a raw payload node
      */
-    private function node(array $node, array $extras, ?CarbonImmutable $anchor, DateTimeZone $zone, array $include): array
+    private function node(array $node, array $extras, ?CarbonImmutable $anchor, DateTimeZone $zone, array $include, bool $assignees = false): array
     {
         $offset = fn (?string $date): ?int => $anchor === null || $date === null ? null : (int) $anchor->diffInDays(CarbonImmutable::createFromFormat('!Y-m-d', $date, $zone), false);
         $dueAt = $node['due_at'] === null ? null : CarbonImmutable::parse($node['due_at'])->setTimezone($zone);
@@ -204,7 +265,8 @@ final class SaveTemplate
             'estimate' => $node['estimate_minutes'],
             'labels' => $extra['labels'],
             'values' => array_map(fn (array $v): array => isset($v['date']) ? [...$v, 'date' => $offset($v['date'])] : $v, $extra['values']),
-            'subtasks' => $include['subtasks'] ? array_map(fn (array $c): array => $this->node($c, $extras, $anchor, $zone, $include), $node['subtasks']) : [],
+            'subtasks' => $include['subtasks'] ? array_map(fn (array $c): array => $this->node($c, $extras, $anchor, $zone, $include, $assignees), $node['subtasks']) : [],
+            ...($assignees && is_string($node['assignee_sub'] ?? null) ? ['assignee' => $node['assignee_sub']] : []),
         ];
     }
 
@@ -235,14 +297,15 @@ final class SaveTemplate
      * @param  array{name: string, description?: string|null, scope: string}  $input
      * @param  array<string, mixed>  $payload  normalized
      */
-    private function store(WorkspaceContext $context, string $kind, array $input, array $payload, ?string $color): ProjectTemplate
+    private function store(WorkspaceContext $context, string $kind, array $input, array $payload, ?string $color, ?string $projectId = null): ProjectTemplate
     {
         $summary = TemplatePayload::summary($kind, $payload);
         $description = trim((string) ($input['description'] ?? ''));
         $template = ProjectTemplate::query()->create([
             'workspace_id' => $context->workspaceId,
             'kind' => $kind,
-            'scope' => $input['scope'] === 'workspace' ? 'workspace' : 'personal',
+            'scope' => $projectId !== null ? 'project' : ($input['scope'] === 'workspace' ? 'workspace' : 'personal'),
+            'project_id' => $projectId,
             'owner_sub' => $context->sub,
             'name' => mb_substr(trim($input['name']), 0, 120),
             'description' => $description === '' ? null : mb_substr($description, 0, 500),

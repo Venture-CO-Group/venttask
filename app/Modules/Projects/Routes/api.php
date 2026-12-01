@@ -23,6 +23,11 @@ Route::prefix('/api/v1/w/{slug}')
         Route::get('/project-templates', [ProjectTemplateController::class, 'index'])->name('project-templates.index');
         Route::patch('/project-templates/{template}', [ProjectTemplateController::class, 'update'])->name('project-templates.update');
         Route::delete('/project-templates/{template}', [ProjectTemplateController::class, 'destroy'])->name('project-templates.destroy');
+        // M6.10 (Figma 156:26037; extras 3, 5): the manager's Duplicate and Edit content; "Duplicate project…".
+        Route::post('/project-templates/{template}/duplicate', [ProjectTemplateController::class, 'duplicate'])->middleware('idempotent')->name('project-templates.duplicate');
+        Route::get('/project-templates/{template}/content', [ProjectTemplateController::class, 'content'])->name('project-templates.content');
+        Route::put('/project-templates/{template}/content', [ProjectTemplateController::class, 'updateContent'])->name('project-templates.content.update');
+        Route::post('/projects/{project}/duplicate', [ProjectTemplateController::class, 'duplicateProject'])->middleware('idempotent')->name('projects.duplicate');
         Route::post('/projects/from-template', [ProjectTemplateController::class, 'newProject'])->middleware('idempotent')->name('project-templates.new-project');
         Route::get('/projects/{project}/template-summary', [ProjectTemplateController::class, 'summary'])->name('project-templates.summary');
         Route::post('/projects/{project}/templates', [ProjectTemplateController::class, 'saveProject'])->middleware('idempotent')->name('project-templates.save-project');

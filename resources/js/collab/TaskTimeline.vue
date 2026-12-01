@@ -281,7 +281,7 @@ defineExpose({ reload: load })
               <strong>{{ item.author.name }}</strong> <time :datetime="item.created_at">{{ when(item.created_at) }}</time>
               <span v-if="item.edited && !item.deleted" class="comment__edited">· {{ t('collab.comment.edited') }}</span>
               <span v-if="item.pinned" class="comment__badge">{{ t('collab.comment.pinned') }}</span>
-              <span v-if="item.imported" class="comment__badge">{{ t('collab.comment.imported') }}</span>
+              <span v-if="item.imported" class="comment__badge">{{ item.imported.from === 'duplicate' ? t('collab.comment.copied') : t('collab.comment.imported') }}</span>
               <span v-if="item.imported?.external" class="comment__badge">{{ t('collab.comment.external') }}</span>
               <span class="comment__spacer" />
               <VtMenu v-if="menuFor(item).length" :items="menuFor(item)" :label="t('collab.comment.actions')" align="end" @select="(m) => onMenu(item, m.key)">

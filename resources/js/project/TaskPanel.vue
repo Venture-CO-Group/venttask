@@ -24,6 +24,7 @@ import { useTaskLevel } from '@/tasklevel/useTaskLevel'
 import { rangeLabel, reminderLabel, type Decision } from '@/tasklevel/kinds'
 import { hasContent, type RichDoc } from '@/richtext/types'
 import TaskTimeRows from '@/time/TaskTimeRows.vue'
+import { openSaveTemplate } from '@/templates/dialogs'
 import TaskTimeSection from '@/time/TaskTimeSection.vue'
 import { useTaskTime } from '@/time/useTaskTime'
 import { timer, useTimer } from '@/time/timer'
@@ -222,9 +223,13 @@ const convertItems = computed<VtMenuItem[]>(() => {
     { key: 'convert:subtask', label: t('tasklevel.convert.to.subtask') },
   ]
 })
+const isGuest = computed(() => props.members.find((m) => m.sub === props.me)?.role === 'guest')
 const menuItems = computed<VtMenuItem[]>(() => [
   { key: 'copy', label: t('project.panel.copyLink') },
-  ...(canEdit.value ? [{ key: 'duplicate', label: t('tasklevel.duplicate.menu'), description: '⌘D' }, { key: 'followUp', label: t('tasklevel.followUp.menu') }] : []),
+  ...(canEdit.value ? [{ key: 'duplicate', label: t('tasklevel.duplicate.menu'), description: '⌘D' }] : []),
+  // M6.10 (Figma 156:26272): "Save as template…" — anyone but a guest.
+  ...(isGuest.value ? [] : [{ key: 'template', label: t('templates.taskMenu.saveAsTemplate') }]),
+  ...(canEdit.value ? [{ key: 'followUp', label: t('tasklevel.followUp.menu') }] : []),
   ...convertItems.value,
   // Moving between sections only for a task of this project (not a subtask, not one opened from a link elsewhere).
   ...(canEdit.value && inThisProject.value ? props.sections.filter((s) => s.id !== here.value?.section_id).map((s) => ({ key: `move:${s.id}`, label: t('project.panel.moveTo', { section: s.name }) })) : []),
@@ -313,6 +318,8 @@ async function onMenu(item: VtMenuItem) {
     if (await detail.remove()) emit('close')
   } else if (item.key === 'duplicate') {
     duplicateOpen.value = true
+  } else if (item.key === 'template' && task.value) {
+    openSaveTemplate('task', task.value.id, task.value.title, { projectId: inThisProject.value ? props.projectId : null, projectName: props.projects.find((p) => p.id === props.projectId)?.name ?? null, due: task.value.due_on ?? null })
   } else if (item.key === 'followUp') {
     followUpOpen.value = true
   } else if (item.key === 'convert:subtask') {

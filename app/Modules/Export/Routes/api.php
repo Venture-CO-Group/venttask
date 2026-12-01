@@ -11,6 +11,8 @@ Route::prefix('/api/v1/w/{slug}')
     ->middleware(['web', 'auth', 'throttle:600,1,api', 'workspace.scoped'])
     ->group(function (): void {
         Route::get('/projects/{project}/export', [ExportController::class, 'project'])->middleware('throttle:30,1,project-export')->name('projects.export');
+        // M6.10 extra 4 (Figma 156:26226): "Export…" — now, or queued with an Inbox line.
+        Route::post('/projects/{project}/exports', [ExportController::class, 'requestProject'])->middleware(['idempotent', 'throttle:30,1,project-export'])->name('projects.exports.store');
         Route::get('/exports', [ExportController::class, 'index'])->name('exports.index');
         Route::post('/exports', [ExportController::class, 'request'])->middleware(['idempotent', 'throttle:60,60,workspace-export'])->name('exports.store');
         Route::get('/exports/{export}/download', [ExportController::class, 'download'])->name('exports.download');

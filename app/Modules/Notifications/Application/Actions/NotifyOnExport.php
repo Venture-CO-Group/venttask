@@ -22,10 +22,10 @@ final class NotifyOnExport
 
     public function handle(ExportFinished $event): void
     {
-        $kind = $event->kind === 'ready' ? 'export_ready' : 'export_failed';
+        $kind = ($event->projectId !== null ? 'project_' : '').($event->kind === 'ready' ? 'export_ready' : 'export_failed');
         $this->processed->once('notifications', $event->eventId, function () use ($event, $kind): void {
             $this->scope->run(WorkspaceContext::scoped(self::ACTOR, $event->workspaceId, 'owner'), function () use ($event, $kind): void {
-                $this->notify->people($event->eventId, $event->workspaceId, $kind, null, self::ACTOR, [$event->sub], [], ['export_id' => $event->exportId]);
+                $this->notify->people($event->eventId, $event->workspaceId, $kind, null, self::ACTOR, [$event->sub], [], ['export_id' => $event->exportId, ...($event->projectId !== null ? ['project_id' => $event->projectId, 'expires_at' => $event->expiresAt] : [])]);
             });
         });
     }

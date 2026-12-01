@@ -238,6 +238,10 @@ final class TemplatePayload
         if ($node['due'] === null) {
             $node['due_time'] = null;
         }
+        $assignee = $raw['assignee'] ?? null;
+        if (is_string($assignee) && preg_match('/^[A-Za-z0-9:._@|-]{1,255}$/', $assignee) === 1 && ! str_starts_with($assignee, 'external:')) {
+            $node['assignee'] = $assignee;
+        }
         if ($node['start'] !== null && $node['due'] !== null && $node['start'] > $node['due']) {
             $node['start'] = null; // a backwards range keeps its due date (T4)
         }
