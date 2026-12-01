@@ -1,0 +1,89 @@
+{
+  "logged": "Registrado: {logged}",
+  "loggedOf": "Registrado: {logged} · estimado {estimate}",
+  "addTime": "Añadir tiempo",
+  "csv": "CSV",
+  "csvLabel": "Exportar tiempo como CSV",
+  "more": "Más acciones para esta entrada",
+  "editEntry": "Editar entrada",
+  "deleteEntry": "Eliminar entrada",
+  "source": {
+    "timer": "temporizador",
+    "manual": "manual",
+    "pomodoro": "pomodoro",
+    "import": "importación"
+  },
+  "meta": "{day} · {source}",
+  "deleted": "Entrada de tiempo eliminada ({time})",
+  "form": {
+    "addTitle": "Añadir tiempo",
+    "editTitle": "Editar entrada de tiempo",
+    "date": "Fecha",
+    "duration": "Duración",
+    "start": "Inicio (opcional)",
+    "end": "Fin (opcional)",
+    "note": "Nota",
+    "future": "No se puede registrar tiempo en un día futuro.",
+    "rangeMismatch": "El inicio y el fin dan {time}; la duración dice otra cosa.",
+    "save": "Guardar",
+    "cancel": "Cancelar"
+  },
+  "export": {
+    "title": "Exportar tiempo como CSV",
+    "scope": "Alcance",
+    "task": "Esta tarea",
+    "project": "Este proyecto",
+    "workspace": "Espacio de trabajo (admin)",
+    "from": "Desde",
+    "to": "Hasta",
+    "columns": "Columnas: fecha, persona, proyecto, tarea, minutos, nota, origen. UTF-8, separador «;» en húngaro.",
+    "download": "Descargar CSV",
+    "badRange": "El fin no puede ser anterior al inicio."
+  },
+  "elsewhere": {
+    "title": "Temporizador activo en «{workspace}» · {time}",
+    "titleUnknown": "Temporizador activo en otro espacio de trabajo · {time}",
+    "text": "{title}: solo puede haber un temporizador activo entre todos tus espacios de trabajo.",
+    "stopAndStart": "Detener e iniciar aquí",
+    "open": "Abrir",
+    "switched": "Detenido {time} en {workspace} · iniciado aquí"
+  },
+  "pomodoro": {
+    "title": "Pomodoro",
+    "open": "Ajustes de Pomodoro",
+    "focus": "Enfoque",
+    "short": "Pausa corta",
+    "long": "Pausa larga",
+    "rounds": "Pausa larga tras",
+    "min": "{count} min",
+    "roundsValue": "{count, plural, one {# ronda} other {# rondas}}",
+    "decrease": "Menos: {label}",
+    "increase": "Más: {label}",
+    "log": "Registrar las rondas de enfoque en la tarea",
+    "sound": "Sonido al final de la ronda",
+    "autoStart": "Iniciar la siguiente ronda automáticamente",
+    "saveFailed": "No se guardaron los ajustes de Pomodoro.",
+    "loggedFailed": "No se registró la ronda de enfoque."
+  },
+  "focus": {
+    "emptyTitle": "Nada en lo que enfocarse",
+    "emptyText": "Fija hasta 3 tareas de hoy para empezar una sesión de enfoque.",
+    "pick": "Elegir tareas",
+    "pickTitle": "Elige hasta 3 tareas",
+    "pickHint": "Tus tareas abiertas en este espacio de trabajo.",
+    "pickNone": "Aquí no tienes tareas abiertas.",
+    "pickCount": "{count} de 3",
+    "pickSave": "Enfocarme en estas",
+    "pinned": "Fijada para el enfoque"
+  },
+  "pill": {
+    "open": "Abrir {title}",
+    "pause": "Pausar el temporizador",
+    "resume": "Reanudar el temporizador",
+    "done": "Detener y registrar",
+    "collapse": "Minimizar el temporizador",
+    "expand": "Mostrar el temporizador · {time}",
+    "paused": "En pausa",
+    "elsewhere": "Activo en otro espacio de trabajo"
+  }
+}

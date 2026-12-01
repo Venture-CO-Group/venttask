@@ -7,6 +7,7 @@ namespace App\Modules\Tasks\Application\Queries;
 use App\Modules\Accounts\Application\Queries\ProfileNames;
 use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Projects\Domain\ProjectRole;
+use App\Modules\Tenancy\Application\Queries\AsMember;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
@@ -24,6 +25,7 @@ final class TaskTime
         private readonly ConnectionInterface $db,
         private readonly TaskAccess $access,
         private readonly ProfileNames $people,
+        private readonly AsMember $asMember,
     ) {}
 
     /** @return array<string, mixed> */
@@ -31,7 +33,9 @@ final class TaskTime
     {
         $role = $this->access->roleForId($context, $taskId) ?? throw new ResourceNotFound;
         $task = $this->db->table('tasks')->where('id', $taskId)->first(['id', 'estimate_minutes']) ?? throw new ResourceNotFound;
-        $seesAll = $role === ProjectRole::Admin;
+        // M6.10 (dev note 1 of 155:26242): a workspace owner or admin reads — and edits — everyone's too.
+        $wsAdmin = in_array($context->role, ['owner', 'admin'], true);
+        $seesAll = $role === ProjectRole::Admin || $wsAdmin;
 
         // The task and every live subtask below it (dev note 1).
         $totals = $this->db->selectOne(
@@ -67,8 +71,13 @@ final class TaskTime
             'my_minutes' => (int) $totals->mine,
             'can_log' => $role->canComment(),
             'sees_all' => $seesAll,
+            'workspace_admin' => $wsAdmin,
             'running' => $running === null ? null : self::view($running, $names[(string) $running->sub] ?? '', $context->sub),
-            'entries' => array_map(fn (object $r): array => self::view($r, $names[(string) $r->sub] ?? '', $context->sub), $rows),
+            'entries' => array_map(fn (object $r): array => [
+                ...self::view($r, $names[(string) $r->sub] ?? '', $context->sub),
+                'can_edit' => (string) $r->sub === $context->sub || $wsAdmin,
+                'can_delete' => (string) $r->sub === $context->sub,
+            ], $rows),
         ];
     }
 
@@ -102,6 +111,33 @@ final class TaskTime
         }
 
         return ['id' => null, 'task_id' => null, 'title' => null, 'started_at' => $startedAt, 'elsewhere' => true];
+    }
+
+    /**
+     * M6.10 (Figma 155:26137): where my own timer runs, told to me — the workspace (when I am still
+     * its member) and the task (when I still see it), for "Timer running in …" and "Open it". Never
+     * anything of a workspace I have left.
+     *
+     * @return array{workspace: array{name: string, slug: string}|null, task_id: string|null, started_at: string}|null
+     */
+    public function mine(string $sub): ?array
+    {
+        $where = $this->db->selectOne('select * from venttask_running_timer(?)', [$sub]);
+        if ($where === null) {
+            return null;
+        }
+        $startedAt = CarbonImmutable::parse((string) $where->started_at)->utc()->toIso8601ZuluString();
+        $found = $this->asMember->run($sub, trim((string) $where->workspace_id), function (WorkspaceContext $there) use ($where): array {
+            $ws = $this->db->table('workspaces')->where('id', $there->workspaceId)->first(['name', 'slug']);
+            $taskId = trim((string) $where->task_id);
+
+            return [
+                'workspace' => $ws === null ? null : ['name' => (string) $ws->name, 'slug' => (string) $ws->slug],
+                'task_id' => $this->access->roleForId($there, $taskId) !== null ? $taskId : null,
+            ];
+        });
+
+        return ['workspace' => $found['workspace'] ?? null, 'task_id' => $found['task_id'] ?? null, 'started_at' => $startedAt];
     }
 
     /** @return array<string, mixed> */

@@ -2,16 +2,20 @@ import type { FocusPhase } from '@/time/api'
 
 /**
  * M6.4 U7 (Figma 142:22586, dev note 2): the Pomodoro — focus 25 / break 5, a long break (15) after
- * every N focus rounds (4); all adjustable in Appearance. Pure: the page feeds it the clock.
+ * every N focus rounds (4); all adjustable in the timer's popover (M6.10). Pure: the page feeds it the clock.
  */
 export interface PomodoroSettings {
   focus: number
   short: number
   long: number
   rounds: number
+  /** M6.10 (Figma 155:26096): book focus rounds to the task, a sound at a round's end, auto-start. */
+  log?: boolean
+  sound?: boolean
+  auto_start?: boolean
 }
 
-export const DEFAULT_POMODORO: PomodoroSettings = { focus: 25, short: 5, long: 15, rounds: 4 }
+export const DEFAULT_POMODORO: PomodoroSettings = { focus: 25, short: 5, long: 15, rounds: 4, log: true, sound: true, auto_start: false }
 
 export interface PomodoroState {
   phase: FocusPhase

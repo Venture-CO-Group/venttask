@@ -33,7 +33,7 @@ import { forgetCachedApp } from '@/pwa'
 import type { NavItem, ShellProps, WorkspaceItem } from '@/shell'
 import { onTaskRefFailure, setWorkspaces } from '@/richtext/taskRefs'
 import TimerPill from '@/time/TimerPill.vue'
-import { setTimer } from '@/time/timer'
+import { setTimer, timer } from '@/time/timer'
 
 /**
  * The app shell (UI/UX plan §4, Figma 112:736): 248 px sidebar + 60 px topbar + content with the
@@ -215,6 +215,7 @@ if (shell.value?.user.sub) {
 
 const projects = computed(() => shell.value?.projects ?? [])
 // M6.5 T6: the New project gallery and "Save as template" — their own chunks, loaded when first opened.
+const PhoneTimerPill = defineAsyncComponent(() => import('@/time/PhoneTimerPill.vue'))
 const NewProjectModal = defineAsyncComponent(() => import('@/sidebar/NewProjectModal.vue'))
 const SaveTemplateDialog = defineAsyncComponent(() => import('@/templates/SaveTemplateDialog.vue'))
 // M6.9 "Ask ventTask" (Figma 148:24987): its own chunk and messages, loaded on ⌘J / ✨ / ⌘K only — and
@@ -487,7 +488,7 @@ function signOut() {
         <span class="shell__sr">{{ t('shell.switcher.label', { name: workspace.name }) }}</span>
       </button>
       <h1 class="shell__title">{{ title }}</h1>
-      <TimerPill :slug="workspace.slug" :compact="isPhone" />
+      <TimerPill v-if="!isPhone" :slug="workspace.slug" />
       <div class="shell__actions"><slot name="actions" /></div>
       <button v-if="shell?.ai" type="button" class="shell__search is-icon" :aria-label="t('search.cmd.ask')" :title="t('search.cmd.ask')" aria-keyshortcuts="Meta+J Control+J" data-testid="ask-button" @click="ask = ''"><VtIcon name="sparkle" :size="16" /></button>
       <button type="button" class="shell__search" :class="{ 'is-icon': isPhone }" :aria-label="t('search.button')" aria-keyshortcuts="Meta+K Control+K" @click="paletteOpen = true">
@@ -538,6 +539,8 @@ function signOut() {
       />
     </VtDrawer>
 
+    <!-- M6.10 (Figma 155:26239): on phones the timer floats above the tab bar. -->
+    <PhoneTimerPill v-if="isPhone && (timer.current || timer.paused)" :slug="workspace.slug" />
     <MobileTabBar
       v-if="isPhone"
       ref="tabbar"

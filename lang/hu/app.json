@@ -856,16 +856,6 @@
       "motion": {
         "label": "Kevesebb mozgás",
         "hint": "A rendszer beállítását követi, hacsak itt be nem kapcsolod."
-      },
-      "pomodoro": {
-        "label": "Pomodoro (fókuszmód)",
-        "hint": "Fókusz alatt az idő a task stopperére kerül, az e-mail-értesítések várnak.",
-        "focus": "Fókusz",
-        "short": "Rövid szünet",
-        "long": "Hosszú szünet",
-        "rounds": "Hosszú szünet ennyi kör után",
-        "minutes": "{count} perc",
-        "roundsValue": "{count} kör"
       }
     },
     "ooo": {

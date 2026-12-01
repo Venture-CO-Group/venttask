@@ -259,6 +259,9 @@ $projectMatrix = [
     'time.edit_other' => ['admin' => false, 'editor' => false, 'commenter' => false, 'viewer' => false],
     'time.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
     'time.read_all' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    // M6.10 (Figma 155:26137, 155:26037): "Stop it & start here" is a start; the scoped CSV is everyone's own (the admin's: everyone's).
+    'time.take_over' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    'time.export_scoped' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
     // M6.5 T6: a task template goes in where tasks are made; anyone who sees a task saves it for themselves.
     'template.apply_task' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'template.save_task' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
@@ -370,6 +373,8 @@ foreach ($projectRoles as $projectRole) {
                 })(),
                 'time.read' => $this->getJson(Api::url($ws, "tasks/{$other['id']}/time")),
                 'time.read_all' => $this->get(Api::url($ws, "time-entries/export?project={$project['id']}")),
+                'time.take_over' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/timer/take-over"), [], Api::key()),
+                'time.export_scoped' => $this->get(Api::url($ws, "time-entries/export?scope=task&task={$other['id']}")),
                 'template.apply_task' => (function () use ($ws, $other, $project, $sections) {
                     $template = $this->postJson(Api::url($ws, "tasks/{$other['id']}/templates"), ['name' => 'T', 'scope' => 'personal'], Api::key())->assertCreated()->json('data.id');
 

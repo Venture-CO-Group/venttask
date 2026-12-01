@@ -36,7 +36,7 @@ describe('useTimer', () => {
     expect(calls).toEqual(['POST /api/v1/w/alpha/tasks/T1/timer'])
   })
 
-  it('jumps back and says only "running elsewhere" — with a stop that then starts here', async () => {
+  it('jumps back and says only "running elsewhere" — "Stop it & start here" switches in one call (M6.10)', async () => {
     setTimer({ id: null, task_id: null, title: null, started_at: '2026-11-30T09:00:00Z', elsewhere: true })
     answer = (url) => (url.endsWith('/timer') ? json({ message: 'A timer is running elsewhere.', code: 'timer_running_elsewhere' }, 409) : json({ data: { stopped: true } }))
     const timers = api()
@@ -44,11 +44,15 @@ describe('useTimer', () => {
     expect(timer.current?.elsewhere).toBe(true)
     const toast = useToast().toasts.at(-1)
     expect(toast?.title).toBe('A timer is running elsewhere.')
-    answer = (url) => (url.endsWith('/stop') ? json({ data: { stopped: true } }) : json({ data: { id: 'E2', started_at: '2026-11-30T10:00:00Z' } }, 201))
+    expect(timer.conflict).toMatchObject({ taskId: 'T1', slug: 'alpha' })
+    answer = () => json({ data: { id: 'E2', task_id: 'T1', started_at: '2026-11-30T10:00:00Z' }, stopped: { minutes: 72, workspace: 'Venture Co' }, undo_token: 'U1' }, 201)
     toast?.action?.onAction()
     await flushPromises()
-    expect(calls.slice(-2)).toEqual(['POST /api/v1/me/timer/stop', 'POST /api/v1/w/alpha/tasks/T1/timer'])
+    expect(calls.at(-1)).toBe('POST /api/v1/w/alpha/tasks/T1/timer/take-over')
     expect(timer.current?.task_id).toBe('T1')
+    expect(timer.conflict).toBeNull()
+    // The toast says how long and where, with an Undo.
+    await vi.waitFor(() => expect(useToast().toasts.at(-1)?.variant).toBe('undo'))
   })
 
   it('stops at once and comes back when the stop is refused', async () => {

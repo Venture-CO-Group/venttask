@@ -27,8 +27,8 @@ export interface UiPreferences {
   date_format: DateFormat
   toast_seconds: number
   reduce_motion: boolean | null
-  /** M6.4 U7: the Pomodoro's lengths (minutes) and focus rounds before a long break. */
-  pomodoro: { focus: number; short: number; long: number; rounds: number }
+  /** M6.4 U7 + M6.10 (Figma 155:26096): the Pomodoro's lengths, rounds and switches — set in the timer's popover. */
+  pomodoro: { focus: number; short: number; long: number; rounds: number; log?: boolean; sound?: boolean; auto_start?: boolean }
 }
 
 export interface Away {

@@ -1,0 +1,89 @@
+{
+  "logged": "Erfasst: {logged}",
+  "loggedOf": "Erfasst: {logged} · Schätzung {estimate}",
+  "addTime": "Zeit hinzufügen",
+  "csv": "CSV",
+  "csvLabel": "Zeit als CSV exportieren",
+  "more": "Weitere Aktionen für diesen Eintrag",
+  "editEntry": "Eintrag bearbeiten",
+  "deleteEntry": "Eintrag löschen",
+  "source": {
+    "timer": "Timer",
+    "manual": "manuell",
+    "pomodoro": "Pomodoro",
+    "import": "Import"
+  },
+  "meta": "{day} · {source}",
+  "deleted": "Zeiteintrag gelöscht ({time})",
+  "form": {
+    "addTitle": "Zeit hinzufügen",
+    "editTitle": "Zeiteintrag bearbeiten",
+    "date": "Datum",
+    "duration": "Dauer",
+    "start": "Beginn (optional)",
+    "end": "Ende (optional)",
+    "note": "Notiz",
+    "future": "Für einen künftigen Tag lässt sich keine Zeit erfassen.",
+    "rangeMismatch": "Beginn und Ende ergeben {time} — die Dauer sagt etwas anderes.",
+    "save": "Speichern",
+    "cancel": "Abbrechen"
+  },
+  "export": {
+    "title": "Zeit als CSV exportieren",
+    "scope": "Umfang",
+    "task": "Diese Aufgabe",
+    "project": "Dieses Projekt",
+    "workspace": "Arbeitsbereich (Admin)",
+    "from": "Von",
+    "to": "Bis",
+    "columns": "Spalten: Datum, Person, Projekt, Aufgabe, Minuten, Notiz, Quelle. UTF-8, „;“ als Trennzeichen bei Ungarisch.",
+    "download": "CSV herunterladen",
+    "badRange": "Das Ende darf nicht vor dem Beginn liegen."
+  },
+  "elsewhere": {
+    "title": "Timer läuft in „{workspace}“ · {time}",
+    "titleUnknown": "Timer läuft in einem anderen Arbeitsbereich · {time}",
+    "text": "{title} — in all deinen Arbeitsbereichen läuft immer nur ein Timer.",
+    "stopAndStart": "Stoppen & hier starten",
+    "open": "Öffnen",
+    "switched": "{time} in {workspace} gestoppt · hier gestartet"
+  },
+  "pomodoro": {
+    "title": "Pomodoro",
+    "open": "Pomodoro-Einstellungen",
+    "focus": "Fokus",
+    "short": "Kurze Pause",
+    "long": "Lange Pause",
+    "rounds": "Lange Pause nach",
+    "min": "{count} Min.",
+    "roundsValue": "{count, plural, one {# Runde} other {# Runden}}",
+    "decrease": "Weniger: {label}",
+    "increase": "Mehr: {label}",
+    "log": "Fokusrunden auf der Aufgabe erfassen",
+    "sound": "Ton am Rundenende",
+    "autoStart": "Nächste Runde automatisch starten",
+    "saveFailed": "Die Pomodoro-Einstellungen wurden nicht gespeichert.",
+    "loggedFailed": "Die Fokusrunde wurde nicht erfasst."
+  },
+  "focus": {
+    "emptyTitle": "Nichts zum Fokussieren",
+    "emptyText": "Hefte bis zu 3 Aufgaben für heute an, um eine Fokussitzung zu starten.",
+    "pick": "Aufgaben wählen",
+    "pickTitle": "Wähle bis zu 3 Aufgaben",
+    "pickHint": "Deine offenen Aufgaben in diesem Arbeitsbereich.",
+    "pickNone": "Hier hast du keine offenen Aufgaben.",
+    "pickCount": "{count} von 3",
+    "pickSave": "Darauf fokussieren",
+    "pinned": "Für den Fokus angeheftet"
+  },
+  "pill": {
+    "open": "{title} öffnen",
+    "pause": "Timer pausieren",
+    "resume": "Timer fortsetzen",
+    "done": "Stoppen und erfassen",
+    "collapse": "Timer minimieren",
+    "expand": "Timer anzeigen · {time}",
+    "paused": "Pausiert",
+    "elsewhere": "Läuft in einem anderen Arbeitsbereich"
+  }
+}

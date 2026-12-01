@@ -23,7 +23,10 @@ final class UpdateUiPreferencesRequest extends FormRequest
             'toast_seconds' => ['sometimes', 'integer', Rule::in(AccountSettings::TOAST_SECONDS)],
             'reduce_motion' => ['sometimes', 'nullable', 'boolean'],
             // M6.4 U7: the Pomodoro (all four together).
-            'pomodoro' => ['sometimes', 'array:focus,short,long,rounds'],
+            'pomodoro' => ['sometimes', 'array:focus,short,long,rounds,log,sound,auto_start'],
+            'pomodoro.log' => ['sometimes', 'boolean'],
+            'pomodoro.sound' => ['sometimes', 'boolean'],
+            'pomodoro.auto_start' => ['sometimes', 'boolean'],
             ...array_merge(...array_map(fn (string $key, array $range): array => ["pomodoro.{$key}" => ['required_with:pomodoro', 'integer', 'min:'.$range[0], 'max:'.$range[1]]],
                 array_keys(AccountSettings::POMODORO_RANGES), AccountSettings::POMODORO_RANGES)),
         ];

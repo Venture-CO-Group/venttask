@@ -856,16 +856,6 @@
       "motion": {
         "label": "Bewegung reduzieren",
         "hint": "Folgt der Systemeinstellung, außer du schaltest es hier ein."
-      },
-      "pomodoro": {
-        "label": "Pomodoro (Fokusmodus)",
-        "hint": "Während du dich fokussierst, läuft der Timer der Aufgabe und E-Mail-Benachrichtigungen warten.",
-        "focus": "Fokus",
-        "short": "Kurze Pause",
-        "long": "Lange Pause",
-        "rounds": "Lange Pause nach",
-        "minutes": "{count, plural, one {# Minute} other {# Minuten}}",
-        "roundsValue": "{count, plural, one {# Runde} other {# Runden}}"
       }
     },
     "ooo": {

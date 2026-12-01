@@ -18,10 +18,18 @@ use Illuminate\Database\ConnectionInterface;
  * M6.4 T5 (dev note 2): the time entries as CSV — a project's, everyone's, for its project admin;
  * otherwise the person's own in the workspace (on the tasks they still see). Times in the
  * exporter's time zone; every cell formula-safe (M5.6 S7). Only finished entries count.
+ *
+ * M6.10 (Figma 155:26037, dev note 2 of 155:26242): a scope — this task (with its subtasks), this
+ * project, or the workspace (owners and admins only) — and a day range. The Figma's columns come
+ * first in a fixed order (date, person, project, task, minutes, note, source); the earlier ones
+ * follow (the /v1 file is only ever extended). UTF-8 with a BOM; ";" between cells for hu.
+ * Whose entries: a project admin or a workspace owner / admin reads everyone's; anyone else their own.
  */
 final class TimeExport
 {
-    public const HEADER = ['Date', 'Start', 'End', 'Minutes', 'Hours', 'Person', 'Task', 'Project', 'Note', 'Source', 'Entry ID', 'Task ID'];
+    public const HEADER = ['Date', 'Person', 'Project', 'Task', 'Minutes', 'Note', 'Source', 'Start', 'End', 'Hours', 'Entry ID', 'Task ID'];
+
+    public const SCOPES = ['task', 'project', 'workspace'];
 
     private const MAX_ROWS = 50000;
 
@@ -34,20 +42,42 @@ final class TimeExport
     ) {}
 
     /** @return array{name: string, csv: string} */
-    public function handle(WorkspaceContext $context, ?string $projectId, ?string $from, ?string $to): array
+    public function handle(WorkspaceContext $context, ?string $scope, ?string $taskId, ?string $projectId, ?string $from, ?string $to, string $locale = 'en'): array
     {
         $query = $this->db->table('time_entries as e')->join('tasks as t', 't.id', '=', 'e.task_id')
             ->whereNotNull('e.minutes')->whereNull('t.deleted_at');
+        $wsAdmin = in_array($context->role, ['owner', 'admin'], true);
+        [$visible, $bindings] = $this->access->visibleSql($context, 't');
         $name = 'time';
-        if ($projectId !== null) {
+        if ($scope === 'task') {
+            $role = $taskId === null ? null : $this->access->roleForId($context, $taskId);
+            if ($role === null) {
+                throw new ResourceNotFound;
+            }
+            $tree = 'with recursive tree as (select id from tasks where id = ? union all select c.id from tasks c join tree on c.parent_id = tree.id where c.deleted_at is null) select id from tree';
+            $query->whereRaw("e.task_id in ({$tree})", [$taskId]);
+            if ($role !== ProjectRole::Admin && ! $wsAdmin) {
+                $query->where('e.sub', $context->sub);
+            }
+            $name = (string) ($this->db->table('tasks')->where('id', $taskId)->value('title') ?? 'time');
+        } elseif ($projectId !== null) {
             $role = $this->projects->roleFor($context, $projectId) ?? throw new ResourceNotFound;
-            if ($role !== ProjectRole::Admin) {
-                throw new Forbidden; // spec 23.4: the project admin reads everyone's time
+            $everyone = $role === ProjectRole::Admin || ($scope === 'project' && $wsAdmin);
+            if (! $everyone && $scope === null) {
+                throw new Forbidden; // the earlier link: the project's time is its admin's
             }
             $query->whereIn('t.root_id', fn ($q) => $q->select('task_id')->from('project_tasks')->where('project_id', $projectId));
+            if (! $everyone) {
+                $query->where('e.sub', $context->sub);
+            }
             $name = (string) ($this->db->table('projects')->where('id', $projectId)->value('name') ?? 'time');
+        } elseif ($scope === 'workspace') {
+            if (! $wsAdmin) {
+                throw new Forbidden;
+            }
+            $query->whereRaw($visible, $bindings);
+            $name = (string) ($this->db->table('workspaces')->where('id', $context->workspaceId)->value('name') ?? 'time');
         } else {
-            [$visible, $bindings] = $this->access->visibleSql($context, 't');
             $query->where('e.sub', $context->sub)->whereRaw($visible, $bindings);
         }
         if ($from !== null) {
@@ -65,10 +95,10 @@ final class TimeExport
         $local = fn (mixed $v): string => $v === null ? '' : CarbonImmutable::parse((string) $v)->setTimezone($zone)->format('Y-m-d H:i');
 
         $csv = SpreadsheetCell::csv(self::HEADER, array_map(fn (object $r): array => [
-            substr((string) $r->spent_on, 0, 10), $local($r->started_at), $local($r->ended_at), (int) $r->minutes,
-            number_format((int) $r->minutes / 60, 2, '.', ''), $people[(string) $r->sub] ?? '', (string) $r->title,
-            $projectNames[trim((string) $r->root_id)] ?? '', (string) ($r->note ?? ''), (string) $r->source, trim((string) $r->id), trim((string) $r->task_id),
-        ], $rows));
+            substr((string) $r->spent_on, 0, 10), $people[(string) $r->sub] ?? '', $projectNames[trim((string) $r->root_id)] ?? '', (string) $r->title,
+            (int) $r->minutes, (string) ($r->note ?? ''), (string) $r->source,
+            $local($r->started_at), $local($r->ended_at), number_format((int) $r->minutes / 60, 2, '.', ''), trim((string) $r->id), trim((string) $r->task_id),
+        ], $rows), $locale === 'hu' ? ';' : ',');
 
         return ['name' => $name, 'csv' => $csv];
     }

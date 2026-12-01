@@ -15,6 +15,9 @@ final class AccountSettings
     /** M6.4 U7: the Pomodoro's lengths in minutes and the focus rounds before a long break (Appearance). */
     public const POMODORO = ['focus' => 25, 'short' => 5, 'long' => 15, 'rounds' => 4];
 
+    /** M6.10 (Figma 155:26096): the popover's switches — book focus rounds to the task, a sound, auto-start. */
+    public const POMODORO_SWITCHES = ['log' => true, 'sound' => true, 'auto_start' => false];
+
     /** @var array<string, array{0: int, 1: int}> each length's allowed range */
     public const POMODORO_RANGES = ['focus' => [5, 90], 'short' => [1, 30], 'long' => [5, 60], 'rounds' => [2, 8]];
 
@@ -40,7 +43,7 @@ final class AccountSettings
         return is_string($id) ? $id : null;
     }
 
-    /** @return array{weekStart: int|null, timezone: string, theme: string, density: string, dateFormat: string, toastSeconds: int, reduceMotion: bool|null, lightTheme: bool, pomodoro: array{focus: int, short: int, long: int, rounds: int}} */
+    /** @return array{weekStart: int|null, timezone: string, theme: string, density: string, dateFormat: string, toastSeconds: int, reduceMotion: bool|null, lightTheme: bool, pomodoro: array{focus: int, short: int, long: int, rounds: int, log: bool, sound: bool, auto_start: bool}} */
     public function preferences(string $sub): array
     {
         $row = $this->profile($sub);
@@ -83,7 +86,7 @@ final class AccountSettings
      * The appearance settings with their defaults; a stored "light" reads as dark while the light
      * theme is switched off (the choice comes back when it is on again).
      *
-     * @return array{theme: string, density: string, date_format: string, toast_seconds: int, reduce_motion: bool|null, pomodoro: array{focus: int, short: int, long: int, rounds: int}}
+     * @return array{theme: string, density: string, date_format: string, toast_seconds: int, reduce_motion: bool|null, pomodoro: array{focus: int, short: int, long: int, rounds: int, log: bool, sound: bool, auto_start: bool}}
      */
     public function ui(string $sub): array
     {
@@ -102,10 +105,16 @@ final class AccountSettings
         ];
     }
 
-    /** @return array{focus: int, short: int, long: int, rounds: int} the stored lengths, each in its range, else the default */
+    /** @return array{focus: int, short: int, long: int, rounds: int, log: bool, sound: bool, auto_start: bool} the stored lengths, each in its range, else the default; the switches */
     public static function pomodoro(mixed $stored): array
     {
-        $out = self::POMODORO;
+        $out = [...self::POMODORO, ...self::POMODORO_SWITCHES];
+        foreach (self::POMODORO_SWITCHES as $key => $default) {
+            $value = is_array($stored) ? ($stored[$key] ?? null) : null;
+            if (is_bool($value)) {
+                $out[$key] = $value;
+            }
+        }
         foreach (self::POMODORO_RANGES as $key => [$min, $max]) {
             $value = is_array($stored) ? ($stored[$key] ?? null) : null;
             if (is_int($value) && $value >= $min && $value <= $max) {

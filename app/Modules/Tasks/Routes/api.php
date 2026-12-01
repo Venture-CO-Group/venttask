@@ -83,6 +83,7 @@ Route::prefix('/api/v1/w/{slug}')
         Route::patch('/tasks/{task}/time-entries/{entry}', [TimeController::class, 'update'])->name('tasks.time.update');
         Route::delete('/tasks/{task}/time-entries/{entry}', [TimeController::class, 'destroy'])->name('tasks.time.destroy');
         Route::post('/tasks/{task}/timer', [TimeController::class, 'start'])->middleware('idempotent')->name('tasks.timer.start');
+        Route::post('/tasks/{task}/timer/take-over', [TimeController::class, 'takeOver'])->middleware('idempotent')->name('tasks.timer.take-over');
         Route::get('/timer', [TimeController::class, 'running'])->name('timer.show');
         Route::get('/time-entries/export', [TimeController::class, 'export'])->name('time.export');
 
@@ -101,6 +102,8 @@ Route::middleware(['web', 'auth', 'throttle:600,1,api', 'workspace.personal'])->
     Route::put('/api/v1/me/day/order', [MyDayController::class, 'order'])->name('me.day.order');
     // M6.4 T5: stop my timer wherever it runs (the topbar's ■, "a timer is running elsewhere").
     Route::post('/api/v1/me/timer/stop', [TimeController::class, 'stop'])->name('me.timer.stop');
+    // M6.10 (Figma 155:26137): where my own timer runs — for "Timer running in …" and "Open it".
+    Route::get('/api/v1/me/timer', [TimeController::class, 'mine'])->name('me.timer.show');
 });
 
 // spec 17 internal API, for ventHub (M5.7): a ventSSO service token with venttask.internal.read.

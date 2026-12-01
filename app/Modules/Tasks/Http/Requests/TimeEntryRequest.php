@@ -37,10 +37,12 @@ final class TimeEntryRequest extends FormRequest
             'ended_at' => ['sometimes', 'nullable', 'required_with:started_at', self::INSTANT],
             'spent_on' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'note' => ['sometimes', 'nullable', 'string', 'max:500'],
+            // M6.10 (dev note 3 of 155:26242): a finished Pomodoro round; anything else is manual.
+            'source' => $create ? ['sometimes', 'string', 'in:manual,pomodoro'] : ['prohibited'],
         ];
     }
 
-    /** @return array{minutes?: int|null, spent_on?: string|null, started_at?: \DateTimeInterface|null, ended_at?: \DateTimeInterface|null, note?: string|null} */
+    /** @return array{minutes?: int|null, spent_on?: string|null, started_at?: \DateTimeInterface|null, ended_at?: \DateTimeInterface|null, note?: string|null, source?: string} */
     public function entry(): array
     {
         $data = $this->validated();
@@ -53,7 +55,7 @@ final class TimeEntryRequest extends FormRequest
             $data['minutes'] = (int) $data['minutes'];
         }
 
-        /** @var array{minutes?: int|null, spent_on?: string|null, started_at?: \DateTimeInterface|null, ended_at?: \DateTimeInterface|null, note?: string|null} */
+        /** @var array{minutes?: int|null, spent_on?: string|null, started_at?: \DateTimeInterface|null, ended_at?: \DateTimeInterface|null, note?: string|null, source?: string} */
         return array_filter($data, fn ($v, $k) => $v !== null || $k === 'note', ARRAY_FILTER_USE_BOTH);
     }
 }

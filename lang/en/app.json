@@ -856,16 +856,6 @@
       "motion": {
         "label": "Reduce motion",
         "hint": "Follows the system setting unless you turn it on here."
-      },
-      "pomodoro": {
-        "label": "Pomodoro (focus mode)",
-        "hint": "While you focus, your time goes to the task's timer and e-mail notifications wait.",
-        "focus": "Focus",
-        "short": "Short break",
-        "long": "Long break",
-        "rounds": "Long break after",
-        "minutes": "{count, plural, one {# minute} other {# minutes}}",
-        "roundsValue": "{count, plural, one {# round} other {# rounds}}"
       }
     },
     "ooo": {

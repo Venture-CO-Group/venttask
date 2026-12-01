@@ -4,6 +4,7 @@ import { useI18n } from '@/i18n'
 import { HttpError } from '@/http'
 import { useUndo } from '@/composables/useUndo'
 import { onTimerChanged } from './timer'
+import { formatDuration } from './duration'
 import { timeApi, type EntryInput, type TaskTimeSummary, type TimeEntry } from './api'
 
 /**
@@ -33,6 +34,11 @@ export function useTaskTime(slug: () => string, taskId: Ref<string | null>) {
   watch(taskId, () => void load(), { immediate: true })
   onBeforeUnmount(onTimerChanged(() => void load()))
 
+  /** A future day is said plainly (422 future_date); anything else is the general failure. */
+  function refusal(error: unknown): string {
+    return error instanceof HttpError && error.code === 'future_date' ? t('timetrack.form.future') : t('toast.saveFailed')
+  }
+
   function applyTotals(delta: number): void {
     if (!summary.value) return
     summary.value.total_minutes += delta
@@ -50,12 +56,12 @@ export function useTaskTime(slug: () => string, taskId: Ref<string | null>) {
       await timeApi.log(slug(), id, input)
       await load()
       return true
-    } catch {
+    } catch (error) {
       if (summary.value) {
         summary.value.entries = summary.value.entries.filter((e) => e.id !== temp.id)
         applyTotals(-minutes)
       }
-      toast({ variant: 'error', title: t('toast.saveFailed') })
+      toast({ variant: 'error', title: refusal(error) })
       return false
     }
   }
@@ -71,10 +77,10 @@ export function useTaskTime(slug: () => string, taskId: Ref<string | null>) {
       await timeApi.update(slug(), id, entry.id, input)
       await load()
       return true
-    } catch {
+    } catch (error) {
       Object.assign(entry, before)
       applyTotals(-delta)
-      toast({ variant: 'error', title: t('toast.saveFailed') })
+      toast({ variant: 'error', title: refusal(error) })
       return false
     }
   }
@@ -87,7 +93,8 @@ export function useTaskTime(slug: () => string, taskId: Ref<string | null>) {
     applyTotals(-(entry.minutes ?? 0))
     try {
       const { undo_token } = await timeApi.remove(slug(), id, entry.id)
-      undo.offer({ token: undo_token, title: t('time.toast.deleted'), onUndone: () => void load() })
+      // M6.10 (Figma 155:26037, dev note 1 of 155:26242): "Time entry deleted (4 h 00 m)", Undo for 10 s.
+      undo.offer({ token: undo_token, title: t('timetrack.deleted', { time: formatDuration(entry.minutes ?? 0, t) }), duration: 10_000, onUndone: () => void load() })
       if (entry.running) await load()
     } catch {
       if (summary.value) {
