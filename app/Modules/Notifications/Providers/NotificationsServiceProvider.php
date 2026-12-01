@@ -6,6 +6,7 @@ namespace App\Modules\Notifications\Providers;
 
 use App\Modules\Accounts\Domain\Events\AccountErased;
 use App\Modules\Collaboration\Domain\Events\CommentChanged;
+use App\Modules\Collaboration\Domain\Events\ProjectDocChanged;
 use App\Modules\Collaboration\Domain\Events\ProjectPostChanged;
 use App\Modules\Export\Domain\Events\ExportFinished;
 use App\Modules\Files\Domain\Events\FileChanged;
@@ -13,6 +14,7 @@ use App\Modules\Import\Domain\Events\ImportProgressed;
 use App\Modules\Notifications\Application\Actions\ForgetErasedNotifications;
 use App\Modules\Notifications\Application\Actions\ForgetSignedOutDevices;
 use App\Modules\Notifications\Application\Actions\NotifyOnComment;
+use App\Modules\Notifications\Application\Actions\NotifyOnDocMention;
 use App\Modules\Notifications\Application\Actions\NotifyOnExport;
 use App\Modules\Notifications\Application\Actions\NotifyOnFormSubmission;
 use App\Modules\Notifications\Application\Actions\NotifyOnImport;
@@ -108,6 +110,7 @@ class NotificationsServiceProvider extends ServiceProvider
         Event::listen(ExportFinished::class, [NotifyOnExport::class, 'handle']);
         Event::listen(ProjectStatusPosted::class, [NotifyOnStatusUpdate::class, 'handle']);
         Event::listen(ProjectPostChanged::class, [NotifyOnProjectPost::class, 'handle']); // M6.6 E1
+        Event::listen(ProjectDocChanged::class, [NotifyOnDocMention::class, 'handle']); // M6.13 (H57 4)
         Event::listen(FormSubmitted::class, [NotifyOnFormSubmission::class, 'handle']); // M6.6 E3
         Event::listen(ReminderFired::class, [SendPushes::class, 'handle']); // M6.7 E5: the reminder's push at once
     }

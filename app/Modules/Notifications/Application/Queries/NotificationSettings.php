@@ -25,6 +25,8 @@ final class NotificationSettings
         'status_update' => 'status', 'status_reminder' => 'status',
         // M6.6 E1: a project's messages (a mention in one is a mention).
         'project_post' => 'messages', 'post_reply' => 'messages', 'post_mentioned' => 'mentioned',
+        // M6.13 (H57 4): a mention in a project doc is a mention, too.
+        'doc_mentioned' => 'mentioned',
         // M6.6 E3: a new response to one of the project's public forms.
         'form_submitted' => 'messages',
         'invited' => 'invited', 'file_infected' => 'files', 'post_file_infected' => 'files', 'import_finished' => 'import', 'import_failed' => 'import', 'export_ready' => 'import', 'export_failed' => 'import', 'project_export_ready' => 'import', 'project_export_failed' => 'import',

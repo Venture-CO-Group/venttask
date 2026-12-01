@@ -739,6 +739,7 @@
       "project_post": "{name} написал(а) сообщение в {task}",
       "post_reply": "{name} ответил(а) на сообщение в {task}",
       "post_mentioned": "{name} упомянул(а) вас в сообщении в {task}",
+      "doc_mentioned": "{name} упомянул(а) вас в документе «{doc}» в {task}",
       "form_submitted": "Новый ответ на форму: {task}",
       "pin_commented": "{name} прокомментировал(а) {file} #{number} в задаче {task}",
       "pin_mentioned": "{name} упомянул(а) вас: {file} #{number} в задаче {task}",
@@ -902,6 +903,7 @@
       "project_post": "{name} написал(а) сообщение в {task}",
       "post_reply": "{name} ответил(а) на сообщение в {task}",
       "post_mentioned": "{name} упомянул(а) вас в сообщении в {task}",
+      "doc_mentioned": "{name} упомянул(а) вас в документе «{doc}» в {task}",
       "form_submitted": "Новый ответ на форму: {task}",
       "project_export_ready": "Ваш экспорт проекта готов — ссылка действует 24 ч",
       "project_export_failed": "Не удалось подготовить ваш экспорт проекта"

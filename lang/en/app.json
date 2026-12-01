@@ -739,6 +739,7 @@
       "project_post": "{name} posted a message in {task}",
       "post_reply": "{name} replied to a message in {task}",
       "post_mentioned": "{name} mentioned you in a message in {task}",
+      "doc_mentioned": "{name} mentioned you in the doc “{doc}” in {task}",
       "form_submitted": "New form response: {task}",
       "pin_commented": "{name} commented on {file} #{number} in {task}",
       "pin_mentioned": "{name} mentioned you on {file} #{number} in {task}",
@@ -902,6 +903,7 @@
       "project_post": "{name} posted a message in {task}",
       "post_reply": "{name} replied to a message in {task}",
       "post_mentioned": "{name} mentioned you in a message in {task}",
+      "doc_mentioned": "{name} mentioned you in the doc “{doc}” in {task}",
       "form_submitted": "New form response: {task}",
       "project_export_ready": "Your project export is ready — the link works for 24 h",
       "project_export_failed": "Your project export could not be prepared"

@@ -739,6 +739,7 @@
       "project_post": "{name} üzenetet írt: {task}",
       "post_reply": "{name} válaszolt egy üzenetre: {task}",
       "post_mentioned": "{name} megemlített egy üzenetben: {task}",
+      "doc_mentioned": "{name} megemlített a(z) „{doc}” oldalon: {task}",
       "form_submitted": "Új űrlapválasz: {task}",
       "pin_commented": "{name} megjegyzést írt: {file} #{number} – {task}",
       "pin_mentioned": "{name} megemlített: {file} #{number} – {task}",
@@ -902,6 +903,7 @@
       "project_post": "{name} üzenetet írt: {task}",
       "post_reply": "{name} válaszolt egy üzenetre: {task}",
       "post_mentioned": "{name} megemlített egy üzenetben: {task}",
+      "doc_mentioned": "{name} megemlített a(z) „{doc}” oldalon: {task}",
       "form_submitted": "Új űrlapválasz: {task}",
       "project_export_ready": "Elkészült a projektexportod — a link 24 óráig él",
       "project_export_failed": "A projektexportod nem készült el"

@@ -739,6 +739,7 @@
       "project_post": "{name} publicó un mensaje en {task}",
       "post_reply": "{name} respondió a un mensaje en {task}",
       "post_mentioned": "{name} te mencionó en un mensaje en {task}",
+      "doc_mentioned": "{name} te mencionó en el documento «{doc}» en {task}",
       "form_submitted": "Nueva respuesta de formulario: {task}",
       "pin_commented": "{name} comentó {file} #{number} en {task}",
       "pin_mentioned": "{name} te mencionó en {file} #{number} de {task}",
@@ -902,6 +903,7 @@
       "project_post": "{name} publicó un mensaje en {task}",
       "post_reply": "{name} respondió a un mensaje en {task}",
       "post_mentioned": "{name} te mencionó en un mensaje en {task}",
+      "doc_mentioned": "{name} te mencionó en el documento «{doc}» en {task}",
       "form_submitted": "Nueva respuesta de formulario: {task}",
       "project_export_ready": "Tu exportación del proyecto está lista: el enlace funciona 24 h",
       "project_export_failed": "No se pudo preparar tu exportación del proyecto"
