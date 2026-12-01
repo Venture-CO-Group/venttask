@@ -47,6 +47,9 @@ export interface ImportFileReport {
   linked: number
   subtasks: number
   fields_skipped: number
+  /** M6.13 (H55 (5)): the Asana CSV "Actual time" totals logged in the importer's name (absent: none). */
+  actual_time?: number
+  actual_minutes?: number
 }
 
 export interface ImportRun {
