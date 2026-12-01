@@ -2298,7 +2298,9 @@
     "overdueByAssignee": "Überfällig nach Zuständigen",
     "nothingOverdue": "Nichts überfällig.",
     "estimateVsLogged": "Geschätzt und erfasst",
-    "timeEmpty": "Erscheint hier, sobald auf Aufgaben Zeit erfasst wird."
+    "timeEmpty": "Erscheint hier, sobald auf Aufgaben Zeit erfasst wird.",
+    "timeRow": "{estimate} h geschätzt · {logged} h erfasst",
+    "timeRowNoEstimate": "{logged} h erfasst · keine Schätzung"
   },
   "time": {
     "duration": {

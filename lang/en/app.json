@@ -2298,7 +2298,9 @@
     "overdueByAssignee": "Overdue by assignee",
     "nothingOverdue": "Nothing overdue.",
     "estimateVsLogged": "Estimated vs logged",
-    "timeEmpty": "Shows here once time is logged on tasks."
+    "timeEmpty": "Shows here once time is logged on tasks.",
+    "timeRow": "{estimate} h est · {logged} h logged",
+    "timeRowNoEstimate": "{logged} h logged · no estimate"
   },
   "time": {
     "duration": {

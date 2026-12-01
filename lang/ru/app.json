@@ -2298,7 +2298,9 @@
     "overdueByAssignee": "Просроченные по исполнителям",
     "nothingOverdue": "Просроченных нет.",
     "estimateVsLogged": "Оценка и учтённое время",
-    "timeEmpty": "Появится здесь, когда по задачам начнут учитывать время."
+    "timeEmpty": "Появится здесь, когда по задачам начнут учитывать время.",
+    "timeRow": "{estimate} ч по оценке · {logged} ч учтено",
+    "timeRowNoEstimate": "{logged} ч учтено · без оценки"
   },
   "time": {
     "duration": {

@@ -2298,7 +2298,9 @@
     "overdueByAssignee": "Vencidas por responsable",
     "nothingOverdue": "Nada vencido.",
     "estimateVsLogged": "Estimado y registrado",
-    "timeEmpty": "Aparece aquí en cuanto se registre tiempo en las tareas."
+    "timeEmpty": "Aparece aquí en cuanto se registre tiempo en las tareas.",
+    "timeRow": "{estimate} h estimadas · {logged} h registradas",
+    "timeRowNoEstimate": "{logged} h registradas · sin estimación"
   },
   "time": {
     "duration": {

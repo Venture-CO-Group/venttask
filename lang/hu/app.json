@@ -2298,7 +2298,9 @@
     "overdueByAssignee": "Lejárt felelősönként",
     "nothingOverdue": "Nincs lejárt task.",
     "estimateVsLogged": "Becsült és rögzített idő",
-    "timeEmpty": "Itt jelenik meg, amint a taskokon időt rögzítenek."
+    "timeEmpty": "Itt jelenik meg, amint a taskokon időt rögzítenek.",
+    "timeRow": "{estimate} ó becsült · {logged} ó rögzített",
+    "timeRowNoEstimate": "{logged} ó rögzített · nincs becslés"
   },
   "time": {
     "duration": {
