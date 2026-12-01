@@ -1957,7 +1957,8 @@
         "projects": "Projects it is in"
       },
       "submit": "Duplicate",
-      "done": "Task duplicated"
+      "done": "Task duplicated",
+      "choicesFailed": "Your copy options were not saved."
     },
     "followUp": {
       "menu": "Create follow-up task…",

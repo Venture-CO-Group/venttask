@@ -22,6 +22,9 @@ final class PreferencesController
                 $changes['pomodoro'][$key] = array_key_exists($key, AccountSettings::POMODORO_SWITCHES) ? filter_var($value, FILTER_VALIDATE_BOOLEAN) : (int) $value;
             }
         }
+        if (isset($changes['duplicate']) && is_array($changes['duplicate'])) {
+            $changes['duplicate'] = array_map(fn (mixed $value): bool => filter_var($value, FILTER_VALIDATE_BOOLEAN), $changes['duplicate']);
+        }
         foreach (['toast_seconds' => 'int', 'reduce_motion' => 'bool'] as $key => $type) {
             if (array_key_exists($key, $changes) && $changes[$key] !== null) {
                 $changes[$key] = $type === 'int' ? (int) $changes[$key] : (bool) $changes[$key];

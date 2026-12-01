@@ -1957,7 +1957,8 @@
         "projects": "Az összes projektje"
       },
       "submit": "Duplikálás",
-      "done": "Feladat duplikálva"
+      "done": "Feladat duplikálva",
+      "choicesFailed": "A másolási beállításaidat nem sikerült menteni."
     },
     "followUp": {
       "menu": "Follow-up feladat…",

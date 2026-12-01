@@ -1957,7 +1957,8 @@
         "projects": "Alle ihre Projekte"
       },
       "submit": "Duplizieren",
-      "done": "Aufgabe dupliziert"
+      "done": "Aufgabe dupliziert",
+      "choicesFailed": "Deine Kopieroptionen wurden nicht gespeichert."
     },
     "followUp": {
       "menu": "Folgeaufgabe erstellen…",

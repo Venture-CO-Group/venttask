@@ -1957,7 +1957,8 @@
         "projects": "Todos sus proyectos"
       },
       "submit": "Duplicar",
-      "done": "Tarea duplicada"
+      "done": "Tarea duplicada",
+      "choicesFailed": "No se guardaron tus opciones de copia."
     },
     "followUp": {
       "menu": "Crear tarea de seguimiento…",
