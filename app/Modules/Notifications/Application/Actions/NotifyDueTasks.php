@@ -6,6 +6,7 @@ namespace App\Modules\Notifications\Application\Actions;
 
 use App\Modules\Tasks\Application\Queries\DueTasks;
 use App\Modules\Tasks\Application\Queries\UserClock;
+use App\Modules\Tenancy\Application\Queries\DeletedWorkspaces;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use DateTimeImmutable;
@@ -28,6 +29,7 @@ final class NotifyDueTasks
         private readonly WorkspaceScope $scope,
         private readonly Notify $notify,
         private readonly DueTasks $due,
+        private readonly DeletedWorkspaces $deleted,
         private readonly UserClock $clock,
     ) {}
 
@@ -39,7 +41,11 @@ final class NotifyDueTasks
     {
         $zones = [];
         $byWorkspace = [];
+        $deleted = array_flip($this->deleted->ids($db)); // M6.12: a deleted workspace tells nobody anything
         foreach ($this->due->around($db, $now) as $task) {
+            if (isset($deleted[$task['workspace_id']])) {
+                continue;
+            }
             $zone = $zones[$task['assignee_sub']] ??= $this->clock->timeZone($task['assignee_sub']);
             $local = $now->setTimezone($zone);
             if ((int) $local->format('G') < $fromHour) {

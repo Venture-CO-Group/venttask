@@ -6,6 +6,7 @@ namespace App\Modules\Files\Infrastructure;
 
 use App\Modules\Files\Domain\Contracts\FileStorage;
 use App\Modules\Files\Domain\PresignedUpload;
+use App\Modules\Files\Domain\WorkspacePrefix;
 use Aws\S3\Exception\S3Exception;
 use Aws\S3\S3Client;
 use DateTimeImmutable;
@@ -98,6 +99,12 @@ final class WasabiS3Storage implements FileStorage
     public function delete(string $key): void
     {
         $this->client->deleteObject(['Bucket' => $this->bucket, 'Key' => $key]);
+    }
+
+    public function deleteWorkspace(string $workspaceId): void
+    {
+        // Lists the prefix and deletes in batches of 1000 (S3 DeleteObjects); an empty prefix is a no-op.
+        $this->client->deleteMatchingObjects($this->bucket, WorkspacePrefix::of($workspaceId));
     }
 
     public function copy(string $fromKey, string $toKey): void

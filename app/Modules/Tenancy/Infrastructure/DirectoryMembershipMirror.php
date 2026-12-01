@@ -52,6 +52,14 @@ final class DirectoryMembershipMirror implements MembershipMirror
             $known = $this->workspacesFor(array_keys($organisations));
         }
 
+        // M6.12: a deleted workspace's organisation stays in ventSSO (owner decision 2026-12-01) and may
+        // still list this person. Its row (or tombstone, after the purge) keeps it from being created
+        // again above; here it is left out entirely — no membership, no role or name update — so a
+        // sign-in or a resync never brings it back. Its membership rows wait for a restore or the purge.
+        foreach ($this->deletedOrgs(array_keys($organisations)) as $orgId) {
+            unset($organisations[$orgId]);
+        }
+
         $memberships = [];
         foreach ($organisations as $orgId => $organisation) {
             $workspace = $known[$orgId];
@@ -135,6 +143,22 @@ final class DirectoryMembershipMirror implements MembershipMirror
         }
 
         return $known;
+    }
+
+    /**
+     * @param  list<string|int>  $orgIds
+     * @return list<string>
+     */
+    private function deletedOrgs(array $orgIds): array
+    {
+        if ($orgIds === []) {
+            return [];
+        }
+
+        return array_map(
+            fn (object $row): string => (string) $row->org_id,
+            $this->db->select('select org_id from venttask_deleted_org_ids(?::text[])', [self::pgArray(array_map('strval', $orgIds))]),
+        );
     }
 
     /** @param array<string|int, array{org_id: string, name: string, role: string}> $organisations */
