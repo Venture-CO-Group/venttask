@@ -192,14 +192,15 @@ const workspaceNav = computed<NavItem[]>(() =>
   isGuest.value
     ? []
     : [
-        // M6.3 N8, N9: the workspace-level Workload and Dashboard (with a project filter).
-        { key: 'workload', icon: 'activity', href: `/w/${props.workspace.slug}/workload` },
-        { key: 'dashboard', icon: 'chart', href: `/w/${props.workspace.slug}/dashboard` },
+        // M6.10 (Figma 154:26029): Members · Workload · Dashboard · Import · Settings, with these glyphs.
         { key: 'members', icon: 'users', href: `/w/${props.workspace.slug}/settings/members` },
+        // M6.3 N8, N9: the workspace-level Workload and Dashboard (with a project filter).
+        { key: 'workload', icon: 'gauge', href: `/w/${props.workspace.slug}/workload` },
+        { key: 'dashboard', icon: 'chart', href: `/w/${props.workspace.slug}/dashboard` },
         // Import is for owners and admins (spec 5.3); a member sees it unavailable, with the reason (B7).
-        { key: 'import', icon: 'upload', href: props.workspace.role === 'owner' || props.workspace.role === 'admin' ? `/w/${props.workspace.slug}/import` : null },
+        { key: 'import', icon: 'layout', href: props.workspace.role === 'owner' || props.workspace.role === 'admin' ? `/w/${props.workspace.slug}/import` : null },
         // M6.1: the workspace's settings; my own (notifications …) moved into the settings modal.
-        { key: 'settings', icon: 'sliders', href: `/w/${props.workspace.slug}/settings/labels` },
+        { key: 'settings', icon: 'edit', href: `/w/${props.workspace.slug}/settings/labels` },
       ],
 )
 
