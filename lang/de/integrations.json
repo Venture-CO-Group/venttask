@@ -6,10 +6,7 @@
   "regenerate": "Neu erzeugen",
   "turnOff": "Ausschalten",
   "calendar": {
-    "title": "Kalender-Feed (ICS)",
-    "body": "Deine Aufgaben mit Fälligkeit in Google Kalender, Apple Kalender oder Outlook. Nur lesbar, Aktualisierung etwa alle 15 Min.",
-    "create": "Feed-Link erstellen",
-    "empty": "Noch kein Feed-Link. Erstelle einen und abonniere ihn in deiner Kalender-App.",
+    "title": "Kalender-Feed",
     "urlLabel": "Kalender-Feed-URL (geheim)",
     "include": "Enthält:",
     "assigned": "Mir zugewiesen",
@@ -18,7 +15,17 @@
     "removeProject": "{project} entfernen",
     "projectIn": "{project} · {workspace}",
     "regenerated": "Neuer Feed-Link — der alte funktioniert nicht mehr",
-    "turnedOff": "Kalender-Feed ausgeschaltet"
+    "turnedOff": "Kalender-Feed ausgeschaltet",
+    "off": "Aus · deine Aufgaben mit Fälligkeit in jeder Kalender-App",
+    "turnOn": "Einschalten",
+    "on": "An",
+    "onFetched": "{count, plural, one {An · # Aufgabe · zuletzt abgerufen {when}} other {An · # Aufgaben · zuletzt abgerufen {when}}}",
+    "onNever": "{count, plural, one {An · # Aufgabe · noch nicht abgerufen} other {An · # Aufgaben · noch nicht abgerufen}}",
+    "regenerate": "Link neu erstellen",
+    "confirmRegenerateTitle": "Feed-Link neu erstellen?",
+    "confirmRegenerateText": "Der jetzige Link funktioniert sofort nicht mehr — Kalender, die ihn nutzen, bekommen nichts, bis du den neuen abonnierst.",
+    "confirmOffTitle": "Kalender-Feed ausschalten?",
+    "confirmOffText": "Der Link funktioniert sofort nicht mehr und deine Kalender werden nicht mehr aktualisiert. Du kannst ihn später mit einem neuen Link wieder einschalten."
   },
   "email": {
     "title": "E-Mail zu Aufgabe",
@@ -49,7 +56,7 @@
   "drive": {
     "folder": "Google-Drive-Ordner · verlinkt von {name}",
     "file": "{type} · verlinkt von {name}",
-    "plain": "Link · verlinkt von {name}",
+    "plain": "Einfacher Link · keine Vorschau",
     "type": {
       "document": "Google Docs",
       "spreadsheet": "Google Tabellen",
@@ -81,12 +88,12 @@
       "label": "Anhängen-Optionen",
       "upload": "Vom Computer hochladen",
       "drive": "Aus Google Drive verlinken"
-    }
+    },
+    "openPlain": "Link in neuem Tab öffnen"
   },
   "admin": {
     "title": "Integrationen",
     "subtitle": "Verbindungen für den ganzen Workspace. Nur Inhaber und Admins können sie ändern.",
-    "readOnly": "Nur Inhaber und Admins können sie ändern.",
     "loadFailed": "Die Integrationen dieses Workspace konnten nicht geladen werden.",
     "ready": "Bereit",
     "drive": {
@@ -122,12 +129,32 @@
       "notReady": "Der tokenbasierte Import braucht VENTTASK_TOKEN_KEK; der CSV-Import funktioniert.",
       "waiting": "Wartet auf den Schlüssel"
     },
-    "ai": {
-      "title": "Claude-KI-Assistent",
-      "body": "Aufgaben und Projekte per Prompt anlegen und ändern (⌘J). Läuft auf Anthropic Claude; Prompts werden nicht zum Training verwendet. Nichts wird gespeichert, bevor jemand einen Plan anwendet.",
-      "toggle": "Claude-KI-Assistent für diesen Workspace",
-      "usage": "{used, number} / {quota, number} Anfragen in diesem Monat",
-      "waiting": "Wartet auf den Claude-API-Schlüssel"
+    "google": {
+      "title": "Google Workspace",
+      "offBody": "Nicht verbunden · Drive-Links für Mitglieder",
+      "pendingBody": "{domain} · wartet auf die Freigabe durch den Google-Admin",
+      "onBody": "Verbunden von {name} · {domains}",
+      "onPlain": "Verbunden · {domains}",
+      "off": "Aus",
+      "pending": "Ausstehend",
+      "on": "An",
+      "lock": "Nur Workspace-Admins können das ändern.",
+      "domain": "Erlaubte Domain",
+      "domainInvalid": "Gib eine Domain wie firma.de ein — ohne https:// und ohne @.",
+      "connect": "Google verbinden",
+      "requested": "Angefragt {date}",
+      "pendingText": "Dein Google-Admin muss die ventTask-App erlauben (Admin-Konsole → Sicherheit → API-Steuerung). Wir prüfen alle 15 Minuten.",
+      "checkNow": "Jetzt prüfen",
+      "copy": "Anleitung für den Admin kopieren",
+      "cancel": "Abbrechen",
+      "turnOff": "Ausschalten",
+      "confirmed": "Google Workspace ist verbunden.",
+      "stillWaiting": "Wir warten noch auf deinen Google-Admin.",
+      "instructions": "In der Google-Admin-Konsole für {domain}: Sicherheit → Zugriffs- und Datenkontrolle → API-Steuerung → Zugriff durch Drittanbieter-Apps verwalten → Neue App konfigurieren, nach der OAuth-Client-ID {client} (ventTask) suchen und auf „Vertrauenswürdig“ oder „Eingeschränkt“ setzen. Die App fragt nur den Bereich drive.file an (vom Nutzer gewählte Dateien).",
+      "noClient": "(die Client-ID nennt dir der ventTask-Support)",
+      "mine": "Mein Google-Konto",
+      "notLinked": "Nicht verknüpft — nötig, um Drive-Dateien anzuhängen",
+      "link": "Verknüpfen"
     }
   }
 }

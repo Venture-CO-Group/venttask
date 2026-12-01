@@ -1,23 +1,29 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref } from 'vue'
-import { VtAvatar, VtButton, VtIcon, VtMenu, VtPopover, useToast, type VtMenuItem } from '@venture-co-group/ui'
+import { VtAvatar, VtButton, VtIcon, VtPopover, useToast } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 import { HttpError } from '@/http'
 import { useUndo } from '@/composables/useUndo'
 import RichTextView from '@/richtext/RichTextView.vue'
 import { hasContent, type RichDoc } from '@/richtext/types'
 import type { MentionCandidate } from '@/richtext/MentionList.vue'
-import { EMOJI } from '@/collab/api'
 import { STATUS_TONE } from '@/status/api'
-import type { FeedItem, MessagesApi, PostItem, Reply } from './api'
+import { useContextMenu, type ContextMenuItem } from '@/composables/useContextMenu'
+import { filesApi } from '@/files/api'
+import FileChip from './FileChip.vue'
+import { POST_EMOJI, type FeedItem, type MessagesApi, type PostFile, type PostItem, type Reply } from './api'
 
 const RichTextEditor = defineAsyncComponent(() => import('@/richtext/RichTextEditor.vue'))
 
 /**
  * One item of a project's Messages (Figma 144:23287 + dev note 1): the author and time, the pinned
- * badge, a status update's pill, the Tiptap body, reactions and the replies (one level) with the
- * "Reply…" box. Every change shows at once and jumps back with an error toast if the server
- * refuses (rule 6); a delete offers Undo (rule 4). A status update is read-only here.
+ * badge, a status update's pill, the Tiptap body, the files, reactions and the replies (one level)
+ * with the "Reply…" box. Every change shows at once and jumps back with an error toast if the
+ * server refuses (rule 6); a delete offers Undo (rule 4). A status update is read-only here.
+ * M6.10 (Figma 157:26112, 157:26146, 157:26224 + dev notes 1, 2): the edit state in place ("editing",
+ * Esc cancels, ⌘↵ saves), "(edited)" with the edit time on hover; ··· on posts and replies — Edit /
+ * Copy link / Delete for one's own, Copy link for others'; the eight quick reactions, the tooltip
+ * lists who reacted; the file chips (open when clean, × for the uploader or a project admin, Undo).
  */
 const props = defineProps<{
   item: FeedItem
@@ -27,12 +33,18 @@ const props = defineProps<{
   people: MentionCandidate[]
   when: (iso: string) => string
   highlighted?: boolean
+  locale: string
+  /** Uploads of a post just sent (the feed's): name, size and progress per chip. */
+  uploads?: { key: string; name: string; bytes: number; mime: string; progress: number | null; failed: boolean }[]
 }>()
 // A delete is the feed's (this card is gone before the server answers, its Undo must outlive it).
 const emit = defineEmits<{ changed: []; remove: [id: string] }>()
 const { t } = useI18n()
 const { toast } = useToast()
 const undo = useUndo()
+const contextMenu = useContextMenu()
+const files = computed(() => filesApi(props.slug))
+const editedTitle = (iso?: string | null) => (iso ? t('msgdocs.post.editedAt', { time: props.when(iso) }) : undefined)
 
 const post = computed(() => (props.item.type === 'post' ? (props.item as PostItem) : null))
 const failed = (error: unknown) =>
@@ -45,20 +57,35 @@ const conflict = () => {
 // ---- the post itself ------------------------------------------------------------------------------
 const editing = ref(false)
 const editDraft = ref<RichDoc | null>(null)
+const myName = computed(() => props.people.find((x) => x.id === props.me)?.label ?? '')
 async function saveEdit(current?: RichDoc): Promise<void> {
   const p = post.value
   const body = current ?? editDraft.value
   if (!p || !body || !hasContent(body)) return
   const before = { body: p.body, edited: p.edited, version: p.version }
-  Object.assign(p, { body, edited: true })
+  const beforeAt = p.edited_at
+  Object.assign(p, { body, edited: true, edited_at: new Date().toISOString() })
   editing.value = false
   try {
     const { data } = await props.api.edit(p.id, before.version, body)
     p.version = data.version
   } catch (error) {
-    Object.assign(p, before)
+    Object.assign(p, before, { edited_at: beforeAt })
     if (error instanceof HttpError && error.status === 409) conflict()
     else failed(error)
+  }
+}
+
+/** Copy link: the project's Messages with this post marked (`?post=`). */
+async function copyLink(postId: string): Promise<void> {
+  const url = new URL(window.location.href)
+  url.searchParams.set('post', postId)
+  url.hash = ''
+  try {
+    await navigator.clipboard.writeText(url.toString())
+    toast({ variant: 'success', title: t('msgdocs.toast.linkCopied') })
+  } catch {
+    toast({ variant: 'error', title: t('msgdocs.toast.linkFailed') })
   }
 }
 
@@ -84,9 +111,10 @@ async function react(emoji: string): Promise<void> {
   if (existing) {
     existing.count += on ? 1 : -1
     existing.mine = on
+    existing.people = on ? [...(existing.people ?? []), myName.value].filter(Boolean) : (existing.people ?? []).filter((n) => n !== myName.value)
     if (existing.count === 0) p.reactions = p.reactions.filter((r) => r !== existing)
   } else {
-    p.reactions = [...p.reactions, { emoji, count: 1, mine: true }]
+    p.reactions = [...p.reactions, { emoji, count: 1, mine: true, people: [myName.value].filter(Boolean) }]
   }
   try {
     await props.api.react(p.id, emoji, on)
@@ -96,21 +124,52 @@ async function react(emoji: string): Promise<void> {
   }
 }
 
-const menu = computed<VtMenuItem[]>(() => {
+const reactionTitle = (r: { emoji: string; people?: string[]; count: number }) =>
+  r.people?.length ? t('msgdocs.reactions.who', { emoji: r.emoji, names: new Intl.ListFormat(props.locale, { type: 'conjunction' }).format(r.people), more: Math.max(0, r.count - r.people.length) }) : t('collab.reaction.toggle', { emoji: r.emoji, count: r.count })
+
+/** ··· (Figma 157:26146): own — Edit / Copy link / Delete; others' — Copy link (and Pin / Delete for a project admin). */
+function openPostMenu(event: MouseEvent): void {
   const p = post.value
-  if (!p) return []
-  return [
-    ...(p.can.edit ? [{ key: 'edit', label: t('messages.post.edit') }] : []),
-    ...(p.can.pin ? [{ key: p.pinned ? 'unpin' : 'pin', label: t(p.pinned ? 'messages.post.unpin' : 'messages.post.pin') }] : []),
-    ...(p.can.delete ? [{ key: 'delete', label: t('messages.post.delete'), danger: true }] : []),
+  if (!p) return
+  const button = event.currentTarget as HTMLElement
+  const box = button.getBoundingClientRect()
+  const items: ContextMenuItem[] = [
+    ...(p.can.edit ? [{ key: 'edit', label: t('messages.post.edit'), icon: 'edit' as const, testid: 'post-edit' }] : []),
+    { key: 'link', label: t('msgdocs.menu.copyLink'), icon: 'link', testid: 'post-copy-link' },
+    ...(p.can.pin ? [{ key: p.pinned ? 'unpin' : 'pin', label: t(p.pinned ? 'messages.post.unpin' : 'messages.post.pin'), icon: 'flag' as const }] : []),
+    ...(p.can.delete ? [{ key: 'delete', label: t('messages.post.delete'), icon: 'trash' as const, danger: true, divider: true, testid: 'post-delete' }] : []),
   ]
-})
-function onMenu(key: string) {
-  if (key === 'edit') {
-    editDraft.value = post.value?.body ?? null
-    editing.value = true
-  } else if (key === 'pin' || key === 'unpin') void pin(key === 'pin')
-  else if (key === 'delete' && post.value) emit('remove', post.value.id)
+  contextMenu.openAt(box.right, box.bottom + 4, items, (item) => {
+    if (item.key === 'edit') {
+      editDraft.value = p.body
+      editing.value = true
+    } else if (item.key === 'link') void copyLink(p.id)
+    else if (item.key === 'pin' || item.key === 'unpin') void pin(item.key === 'pin')
+    else if (item.key === 'delete') emit('remove', p.id)
+  }, button, { align: 'end', label: t('messages.post.actions') })
+}
+
+// ---- files (extra 1) ---------------------------------------------------------------------------------
+async function openFile(f: PostFile): Promise<void> {
+  try {
+    const { url } = await files.value.download(f.id)
+    window.location.assign(url) // an attachment: the page stays where it is
+  } catch (error) {
+    toast({ variant: 'error', title: error instanceof HttpError && error.code === 'file_infected' ? t('files.infected') : t('files.toast.downloadFailed') })
+  }
+}
+async function removeFile(f: PostFile): Promise<void> {
+  const p = post.value
+  if (!p) return
+  const before = p.files ?? []
+  p.files = before.filter((x) => x.id !== f.id)
+  try {
+    const { undo_token } = await files.value.remove(f.id)
+    undo.offer({ token: undo_token, title: t('files.toast.removed', { name: f.name }), duration: 10_000, onUndone: () => emit('changed') })
+  } catch {
+    p.files = before
+    toast({ variant: 'error', title: t('toast.saveFailed') })
+  }
 }
 
 // ---- replies (one level) -----------------------------------------------------------------------------
@@ -166,62 +225,90 @@ async function removeReply(r: Reply): Promise<void> {
   p.replies = p.replies.filter((x) => x.id !== r.id)
   try {
     const { undo_token } = await props.api.removeReply(r.id)
-    undo.offer({ token: undo_token, title: t('messages.toast.replyDeleted'), onUndone: () => emit('changed') })
+    undo.offer({ token: undo_token, title: t('messages.toast.replyDeleted'), duration: 10_000, onUndone: () => emit('changed') })
   } catch {
     p.replies = before
     toast({ variant: 'error', title: t('toast.saveFailed') })
   }
 }
-const replyMenu = (r: Reply): VtMenuItem[] => [
-  ...(r.can.edit ? [{ key: 'edit', label: t('messages.post.edit') }] : []),
-  ...(r.can.delete ? [{ key: 'delete', label: t('messages.post.delete'), danger: true }] : []),
-]
-function onReplyMenu(r: Reply, key: string) {
-  if (key === 'edit') {
-    replyEditDraft.value = r.body
-    editingReply.value = r.id
-  } else if (key === 'delete') void removeReply(r)
+function openReplyMenu(event: MouseEvent, r: Reply): void {
+  const p = post.value
+  if (!p) return
+  const button = event.currentTarget as HTMLElement
+  const box = button.getBoundingClientRect()
+  const items: ContextMenuItem[] = [
+    ...(r.can.edit ? [{ key: 'edit', label: t('messages.post.edit'), icon: 'edit' as const, testid: 'reply-edit' }] : []),
+    { key: 'link', label: t('msgdocs.menu.copyLink'), icon: 'link', testid: 'reply-copy-link' },
+    ...(r.can.delete ? [{ key: 'delete', label: t('messages.post.delete'), icon: 'trash' as const, danger: true, divider: true, testid: 'reply-delete' }] : []),
+  ]
+  contextMenu.openAt(box.right, box.bottom + 4, items, (item) => {
+    if (item.key === 'edit') {
+      replyEditDraft.value = r.body
+      editingReply.value = r.id
+    } else if (item.key === 'link') void copyLink(p.id)
+    else if (item.key === 'delete') void removeReply(r)
+  }, button, { align: 'end', label: t('messages.post.actions') })
 }
 </script>
 
 <template>
   <article
     class="post"
-    :class="{ 'is-pinned': item.pinned, 'is-pending': item.id.startsWith('tmp-'), 'is-highlighted': highlighted }"
+    :class="{ 'is-pinned': item.pinned, 'is-pending': item.id.startsWith('tmp-'), 'is-highlighted': highlighted, 'is-editing': editing }"
     :data-testid="item.type === 'status' ? 'feed-status' : 'feed-post'"
     :data-post="item.id"
     :aria-label="t('messages.post.label', { name: item.author.name || t('realtime.someone') })"
+    @keydown.esc="editing = false; editingReply = null"
   >
     <header class="post__head">
       <VtAvatar :name="item.author.name" size="sm" alt="" />
       <strong class="post__author">{{ item.author.name || t('realtime.someone') }}</strong>
-      <time class="post__time" :datetime="item.created_at">{{ item.type === 'status' ? t('messages.post.statusAt', { time: when(item.created_at) }) : when(item.created_at) }}</time>
-      <span v-if="item.edited" class="post__edited">· {{ t('collab.comment.edited') }}</span>
+      <span v-if="editing" class="post__time" data-testid="post-editing">{{ t('msgdocs.post.editing') }}</span>
+      <template v-else>
+        <time class="post__time" :datetime="item.created_at">{{ item.type === 'status' ? t('messages.post.statusAt', { time: when(item.created_at) }) : when(item.created_at) }}</time>
+        <span v-if="item.edited" class="post__edited" :title="editedTitle(post?.edited_at)" data-testid="post-edited">{{ t('msgdocs.post.edited') }}</span>
+      </template>
       <span class="post__spacer" />
       <span v-if="item.pinned" class="post__pinned" data-testid="post-pinned"><span class="post__dot" aria-hidden="true" />{{ t('messages.post.pinned') }}</span>
-      <VtMenu v-if="menu.length" :items="menu" :label="t('messages.post.actions')" align="end" @select="(m) => onMenu(m.key)">
-        <template #trigger="slot"><button type="button" class="icon" v-bind="slot" :aria-label="t('messages.post.actions')" data-testid="post-menu"><VtIcon name="more" :size="16" /></button></template>
-      </VtMenu>
+      <button v-if="post && !editing && !post.id.startsWith('tmp-')" type="button" class="icon" aria-haspopup="menu" :aria-label="t('messages.post.actions')" :title="t('messages.post.actions')" data-testid="post-menu" @click="openPostMenu"><VtIcon name="more" :size="16" /></button>
     </header>
 
     <span v-if="item.type === 'status'" class="post__status" :style="{ '--tone': STATUS_TONE[item.status] }"><span class="post__statusdot" aria-hidden="true" />{{ t(`status.value.${item.status}`) }}</span>
 
-    <RichTextEditor v-if="editing" v-model="editDraft" :people="people" :workspace="slug" :placeholder="t('messages.composer.placeholder')" :label="t('messages.post.editLabel')" autofocus compact @submit="(doc) => saveEdit(doc)">
-      <template #actions>
-        <span class="post__actions">
-          <VtButton variant="ghost" size="sm" @click="editing = false">{{ t('collab.comment.cancel') }}</VtButton>
-          <VtButton size="sm" @click="saveEdit()">{{ t('collab.comment.save') }}</VtButton>
-        </span>
-      </template>
-    </RichTextEditor>
+    <div v-if="editing" class="post__editbox">
+      <RichTextEditor v-model="editDraft" :people="people" :workspace="slug" :placeholder="t('messages.composer.placeholder')" :label="t('messages.post.editLabel')" autofocus compact bare @submit="(doc) => saveEdit(doc)" />
+      <div class="post__editbar">
+        <span class="post__hint">{{ t('msgdocs.post.editHint') }}</span>
+        <span class="post__spacer" />
+        <VtButton variant="ghost" size="sm" data-testid="post-edit-cancel" @click="editing = false">{{ t('collab.comment.cancel') }}</VtButton>
+        <VtButton size="sm" data-testid="post-edit-save" @click="saveEdit()">{{ t('collab.comment.save') }}</VtButton>
+      </div>
+    </div>
     <RichTextView v-else :doc="item.body" class="post__body" />
 
+    <div v-if="(post?.files?.length || uploads?.length) && !editing" class="post__files" :aria-label="t('files.label')">
+      <FileChip
+        v-for="f in post?.files ?? []"
+        :key="f.id"
+        :name="f.name"
+        :bytes="f.bytes"
+        :mime="f.mime"
+        :locale="locale"
+        :status="f.scan_status"
+        :can-open="f.can.download"
+        :can-remove="f.can.remove"
+        @open="openFile(f)"
+        @remove="removeFile(f)"
+      />
+      <FileChip v-for="u in uploads ?? []" :key="u.key" :name="u.name" :bytes="u.bytes" :mime="u.mime" :locale="locale" :progress="u.failed ? null : u.progress" :failed="u.failed" />
+    </div>
+
     <div v-if="post && (post.reactions.length || post.can.react)" class="reactions">
-      <button v-for="r in post.reactions" :key="r.emoji" type="button" class="reaction" :aria-pressed="r.mine" :aria-label="t('collab.reaction.toggle', { emoji: r.emoji, count: r.count })" :disabled="!post.can.react" @click="react(r.emoji)">{{ r.emoji }} {{ r.count }}</button>
+      <button v-for="r in post.reactions" :key="r.emoji" type="button" class="reaction" :aria-pressed="r.mine" :aria-label="t('collab.reaction.toggle', { emoji: r.emoji, count: r.count })" :title="reactionTitle(r)" :disabled="!post.can.react" data-testid="post-reaction" @click="react(r.emoji)">{{ r.emoji }} {{ r.count }}</button>
       <VtPopover v-if="post.can.react" :label="t('collab.reaction.add')" placement="bottom-start">
-        <template #trigger><span class="reaction reaction--add" :title="t('collab.reaction.add')"><VtIcon name="smile" :size="14" /><span class="sr">{{ t('collab.reaction.add') }}</span></span></template>
-        <div class="emoji">
-          <button v-for="e in EMOJI" :key="e" type="button" class="emoji__item" :aria-label="t('collab.reaction.react', { emoji: e })" @click="react(e)">{{ e }}</button>
+        <template #trigger><span class="reaction reaction--add" :title="t('collab.reaction.add')" data-testid="reaction-add"><VtIcon name="smile" :size="14" /><span class="sr">{{ t('collab.reaction.add') }}</span></span></template>
+        <div class="emoji" role="group" :aria-label="t('collab.reaction.add')" data-testid="reaction-picker">
+          <button v-for="e in POST_EMOJI" :key="e" type="button" class="emoji__item" :aria-pressed="post.reactions.some((r) => r.emoji === e && r.mine)" :aria-label="t('collab.reaction.react', { emoji: e })" @click="react(e)">{{ e }}</button>
         </div>
       </VtPopover>
     </div>
@@ -232,21 +319,23 @@ function onReplyMenu(r: Reply, key: string) {
         <div class="reply__main">
           <p class="reply__meta">
             <strong>{{ r.author.name || t('realtime.someone') }}</strong>
-            <time :datetime="r.created_at">{{ when(r.created_at) }}</time>
-            <span v-if="r.edited">· {{ t('collab.comment.edited') }}</span>
-            <span class="post__spacer" />
-            <VtMenu v-if="replyMenu(r).length" :items="replyMenu(r)" :label="t('messages.post.actions')" align="end" @select="(m) => onReplyMenu(r, m.key)">
-              <template #trigger="slot"><button type="button" class="icon" v-bind="slot" :aria-label="t('messages.post.actions')"><VtIcon name="more" :size="14" /></button></template>
-            </VtMenu>
-          </p>
-          <RichTextEditor v-if="editingReply === r.id" v-model="replyEditDraft" :people="people" :workspace="slug" :placeholder="t('messages.replies.placeholder')" :label="t('messages.replies.editLabel')" autofocus compact @submit="(doc) => saveReply(r, doc)">
-            <template #actions>
-              <span class="post__actions">
-                <VtButton variant="ghost" size="sm" @click="editingReply = null">{{ t('collab.comment.cancel') }}</VtButton>
-                <VtButton size="sm" @click="saveReply(r)">{{ t('collab.comment.save') }}</VtButton>
-              </span>
+            <span v-if="editingReply === r.id">{{ t('msgdocs.post.editing') }}</span>
+            <template v-else>
+              <time :datetime="r.created_at">{{ when(r.created_at) }}</time>
+              <span v-if="r.edited" :title="editedTitle(r.edited_at)">{{ t('msgdocs.post.edited') }}</span>
             </template>
-          </RichTextEditor>
+            <span class="post__spacer" />
+            <button v-if="editingReply !== r.id && !r.id.startsWith('tmp-')" type="button" class="icon" aria-haspopup="menu" :aria-label="t('messages.post.actions')" :title="t('messages.post.actions')" data-testid="reply-menu" @click="openReplyMenu($event, r)"><VtIcon name="more" :size="14" /></button>
+          </p>
+          <div v-if="editingReply === r.id" class="post__editbox">
+            <RichTextEditor v-model="replyEditDraft" :people="people" :workspace="slug" :placeholder="t('messages.replies.placeholder')" :label="t('messages.replies.editLabel')" autofocus compact bare @submit="(doc) => saveReply(r, doc)" />
+            <div class="post__editbar">
+              <span class="post__hint">{{ t('msgdocs.post.editHint') }}</span>
+              <span class="post__spacer" />
+              <VtButton variant="ghost" size="sm" @click="editingReply = null">{{ t('collab.comment.cancel') }}</VtButton>
+              <VtButton size="sm" data-testid="reply-edit-save" @click="saveReply(r)">{{ t('collab.comment.save') }}</VtButton>
+            </div>
+          </div>
           <RichTextView v-else :doc="r.body" class="reply__body" />
         </div>
       </li>
@@ -277,6 +366,29 @@ function onReplyMenu(r: Reply, key: string) {
 }
 .post.is-pinned {
   border-color: var(--vt-app-task);
+}
+/* Figma 157:26112: the post being edited is outlined in the accent. */
+.post.is-editing {
+  border-color: var(--vt-accent);
+}
+.post__editbox {
+  display: grid;
+  gap: var(--vt-space-2);
+}
+.post__editbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vt-space-2);
+  align-items: center;
+}
+.post__hint {
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-caption);
+}
+.post__files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vt-space-2);
 }
 .post.is-highlighted {
   box-shadow: 0 0 0 2px var(--vt-accent-line);
@@ -412,16 +524,25 @@ function onReplyMenu(r: Reply, key: string) {
 .reaction--add {
   color: var(--vt-text-secondary);
 }
+/* Figma 157:26146: the eight quick reactions, four to a row. */
 .emoji {
-  display: flex;
-  gap: var(--vt-space-1);
+  display: grid;
+  grid-template-columns: repeat(4, var(--vt-space-8));
+  gap: var(--vt-space-2);
   padding: var(--vt-space-2);
 }
 .emoji__item {
   all: unset;
-  padding: var(--vt-space-1);
+  display: grid;
+  place-items: center;
+  height: var(--vt-space-8);
   border-radius: var(--vt-radius-sm);
+  background: var(--vt-surface-2);
   cursor: pointer;
+}
+.emoji__item[aria-pressed='true'] {
+  background: var(--vt-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--vt-accent-line);
 }
 .emoji__item:hover,
 .emoji__item:focus-visible {

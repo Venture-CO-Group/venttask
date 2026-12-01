@@ -18,7 +18,7 @@ final class UpdateUiPreferences
     public function __construct(private readonly AccountSettings $settings) {}
 
     /**
-     * @param  array{theme?: string, density?: string, date_format?: string, toast_seconds?: int, reduce_motion?: bool|null, pomodoro?: array<string, int>}  $changes
+     * @param  array{theme?: string, density?: string, date_format?: string, toast_seconds?: int, reduce_motion?: bool|null, pomodoro?: array<string, int|bool>}  $changes
      * @return array<string, mixed> AccountSettings::ui
      */
     public function handle(string $sub, array $changes): array
@@ -27,6 +27,9 @@ final class UpdateUiPreferences
             $profile = UserProfile::query()->lockForUpdate()->findOrFail($sub);
             /** @var array<string, mixed> $prefs */
             $prefs = is_array($profile->getAttribute('ui_prefs')) ? $profile->getAttribute('ui_prefs') : [];
+            if (isset($changes['pomodoro']) && is_array($prefs['pomodoro'] ?? null)) {
+                $changes['pomodoro'] = [...$prefs['pomodoro'], ...$changes['pomodoro']]; // M6.10: the switches stay when only the lengths come
+            }
             $profile->forceFill(['ui_prefs' => [...$prefs, ...array_intersect_key($changes, array_flip(AccountSettings::UI_KEYS))]])->save();
         });
 

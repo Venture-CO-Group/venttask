@@ -1,0 +1,89 @@
+{
+  "logged": "Rögzítve: {logged}",
+  "loggedOf": "Rögzítve: {logged} · becslés: {estimate}",
+  "addTime": "Idő hozzáadása",
+  "csv": "CSV",
+  "csvLabel": "Idő exportálása CSV-be",
+  "more": "További műveletek a bejegyzéssel",
+  "editEntry": "Bejegyzés szerkesztése",
+  "deleteEntry": "Bejegyzés törlése",
+  "source": {
+    "timer": "stopper",
+    "manual": "kézi",
+    "pomodoro": "pomodoro",
+    "import": "import"
+  },
+  "meta": "{day} · {source}",
+  "deleted": "Időbejegyzés törölve ({time})",
+  "form": {
+    "addTitle": "Idő hozzáadása",
+    "editTitle": "Időbejegyzés szerkesztése",
+    "date": "Dátum",
+    "duration": "Időtartam",
+    "start": "Kezdés (nem kötelező)",
+    "end": "Befejezés (nem kötelező)",
+    "note": "Megjegyzés",
+    "future": "Jövőbeli napra nem rögzíthetsz időt.",
+    "rangeMismatch": "A kezdés és a befejezés {time} — az időtartam mást mond.",
+    "save": "Mentés",
+    "cancel": "Mégse"
+  },
+  "export": {
+    "title": "Idő exportálása CSV-be",
+    "scope": "Hatókör",
+    "task": "Ez a feladat",
+    "project": "Ez a projekt",
+    "workspace": "Munkaterület (admin)",
+    "from": "Ettől",
+    "to": "Eddig",
+    "columns": "Oszlopok: dátum, személy, projekt, feladat, perc, megjegyzés, forrás. UTF-8, magyar nyelven „;” elválasztó.",
+    "download": "CSV letöltése",
+    "badRange": "A záró nap nem lehet a kezdő előtt."
+  },
+  "elsewhere": {
+    "title": "Stopper fut itt: „{workspace}” · {time}",
+    "titleUnknown": "Stopper fut egy másik munkaterületen · {time}",
+    "text": "{title} — egyszerre csak egy stopper futhat a munkaterületeiden.",
+    "stopAndStart": "Leállítás és indítás itt",
+    "open": "Megnyitás",
+    "switched": "{time} leállítva itt: {workspace} · elindítva itt"
+  },
+  "pomodoro": {
+    "title": "Pomodoro",
+    "open": "Pomodoro-beállítások",
+    "focus": "Fókusz",
+    "short": "Rövid szünet",
+    "long": "Hosszú szünet",
+    "rounds": "Hosszú szünet ennyi után",
+    "min": "{count} perc",
+    "roundsValue": "{count, plural, one {# kör} other {# kör}}",
+    "decrease": "Kevesebb: {label}",
+    "increase": "Több: {label}",
+    "log": "Fókuszkörök rögzítése a feladaton",
+    "sound": "Hangjelzés a kör végén",
+    "autoStart": "Következő kör automatikus indítása",
+    "saveFailed": "A Pomodoro-beállítás nem mentődött el.",
+    "loggedFailed": "A fókuszkör nem rögzült."
+  },
+  "focus": {
+    "emptyTitle": "Nincs mire fókuszálni",
+    "emptyText": "Tűzz ki legfeljebb 3 mai feladatot a fókuszhoz.",
+    "pick": "Feladatok kiválasztása",
+    "pickTitle": "Válassz legfeljebb 3 feladatot",
+    "pickHint": "A nyitott feladataid ezen a munkaterületen.",
+    "pickNone": "Itt nincs nyitott feladatod.",
+    "pickCount": "{count} / 3",
+    "pickSave": "Fókusz ezekre",
+    "pinned": "Kitűzve a fókuszhoz"
+  },
+  "pill": {
+    "open": "{title} megnyitása",
+    "pause": "Stopper szüneteltetése",
+    "resume": "Stopper folytatása",
+    "done": "Leállítás és rögzítés",
+    "collapse": "Stopper kicsinyítése",
+    "expand": "Stopper megjelenítése · {time}",
+    "paused": "Szünetel",
+    "elsewhere": "Másik munkaterületen fut"
+  }
+}

@@ -7,7 +7,8 @@ import { HttpError } from '@/http'
 import AppShell from '@/layouts/AppShell.vue'
 import { useUndo } from '@/composables/useUndo'
 import FieldsEditor from '@/fields/FieldsEditor.vue'
-import IconPicker from '@/sidebar/IconPicker.vue'
+import IconColourButton from '@/projects/mark/IconColourButton.vue'
+import CardDefaultsSettings from '@/project/CardDefaultsSettings.vue'
 import { sidebarChanged } from '@/sidebar/api'
 import { projectSettingsApi, type ProjectInvitation, type ProjectMember, type SettingsSection } from '@/project/settingsApi'
 import type { ProjectSummary } from '@/project/types'
@@ -60,7 +61,8 @@ function save(changes: Partial<ProjectSummary> & { archived?: boolean }): Promis
   return queue
 }
 const views = computed(() => ['list', 'board', 'calendar'].map((v) => ({ value: v, label: t(`project.views.${v}`) })))
-const visibilities = computed(() => ['workspace', 'private'].map((v) => ({ value: v, label: t(`projectSettings.visibility.${v}`, { workspace: props.workspace.name }) })))
+// Closing review (security #3): a copy of a private project offers only "Private" (the API refuses the other).
+const visibilities = computed(() => (project.value.stays_private ? ['private'] : ['workspace', 'private']).map((v) => ({ value: v, label: t(`projectSettings.visibility.${v}`, { workspace: props.workspace.name }) })))
 const joinRoles = computed(() => ['editor', 'commenter', 'viewer'].map((r) => ({ value: r, label: t(`members.projectRole.${r}`) })))
 const projectRoles = computed(() => ['admin', 'editor', 'commenter', 'viewer'].map((r) => ({ value: r, label: t(`members.projectRole.${r}`) })))
 
@@ -213,7 +215,7 @@ onMounted(() => {
         </div>
         <div class="field">
           <span>{{ t('projectSettings.general.icon') }}</span>
-          <IconPicker :model-value="project.icon" :label="t('projectSettings.general.icon')" @update:model-value="(v) => save({ icon: v }).then(sidebarChanged)" />
+          <IconColourButton :icon="project.icon" :color="project.color" @update:icon="(v) => save({ icon: v }).then(sidebarChanged)" @update:color="(v) => save({ color: v }).then(sidebarChanged)" />
         </div>
         <label class="field"><span>{{ t('projectSettings.general.description') }}</span>
           <VtInput :model-value="project.description ?? ''" @change="(e: Event) => save({ description: (e.target as HTMLInputElement).value.trim() || null })" />
@@ -221,6 +223,7 @@ onMounted(() => {
         <div class="card__row">
           <label class="field"><span>{{ t('projectSettings.general.visibility') }}</span>
             <VtSelect :model-value="project.visibility" :options="visibilities" @update:model-value="(v) => save({ visibility: v as 'workspace' | 'private' })" />
+            <span v-if="project.stays_private" class="ps__hint" data-testid="visibility-copy-private">{{ t('projectSettings.general.visibilityCopy') }}</span>
           </label>
           <label class="field"><span>{{ t('projectSettings.general.joinRole') }}</span>
             <VtSelect :model-value="project.member_default_role ?? 'editor'" :options="joinRoles" @update:model-value="(v) => save({ member_default_role: v as 'editor' })" />
@@ -234,6 +237,10 @@ onMounted(() => {
           </div>
           <VtToggle :model-value="project.status_reminders !== false" :label="t('projectSettings.general.statusReminders')" data-testid="status-reminders" @update:model-value="(v: boolean) => save({ status_reminders: v })" />
         </div>
+      </div>
+      <!-- M6.10 (Figma 154:25786): the card appearance default for everyone in the project. -->
+      <div class="card">
+        <CardDefaultsSettings :slug="workspace.slug" :project-id="project.id" :defaults="project.card_defaults" @save="(card) => save({ card_defaults: card })" />
       </div>
       <p class="ps__saved" aria-live="polite">{{ saved ? t('projectSettings.general.saved') : t('projectSettings.general.autosave') }}</p>
     </section>

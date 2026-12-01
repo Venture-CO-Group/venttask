@@ -15,6 +15,8 @@ use App\Modules\Projects\Application\Queries\Sidebar;
 use App\Modules\Projects\Domain\Events\ProjectChanged;
 use App\Modules\Projects\Domain\Models\Project;
 use App\Modules\Projects\Domain\Models\ProjectFolder;
+use App\Modules\Projects\Domain\ProjectColor;
+use App\Modules\Projects\Domain\ProjectCopyRefused;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Validation\ValidationException;
@@ -55,6 +57,13 @@ final class UpdateProject
                 }
             }
 
+            // Closing review (security #3): a copy of a private project stays private.
+            if (($changes['visibility'] ?? null) === 'workspace' && $project->visibility !== 'workspace' && (bool) $project->duplicated_from_private) {
+                throw ProjectCopyRefused::staysPrivate();
+            }
+            if (array_key_exists('color', $changes)) {
+                $changes['color'] = ProjectColor::normalise($changes['color']); // closing review I3: /v1 values → the ten tokens
+            }
             $before = $project->only(array_keys($changes));
             if (array_key_exists('archived', $changes)) {
                 $project->archived_at = $changes['archived'] ? ($project->archived_at ?? now()) : null;

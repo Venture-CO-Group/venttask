@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Tasks\Http\Controllers\AiSettingsController;
 use App\Modules\Tasks\Http\Controllers\AssistantController;
 use App\Modules\Tasks\Http\Controllers\BoardController;
 use App\Modules\Tasks\Http\Controllers\DashboardController;
@@ -25,6 +26,8 @@ Route::prefix('/api/v1/w/{slug}')
     ->group(function (): void {
         // M6.9 (ADR-0016): "Ask ventTask" — a plan to preview, then Apply (rate limits and quota in the Action).
         Route::post('/assistant/plan', [AssistantController::class, 'plan'])->middleware(['idempotent:secret', 'throttle:30,1,assistant'])->name('assistant.plan');
+        // Extra 7: Workspace settings → AI (usage against the monthly and daily quotas).
+        Route::get('/assistant/settings', [AiSettingsController::class, 'show'])->name('assistant.settings');
         Route::post('/assistant/requests/{aiRequest}/apply', [AssistantController::class, 'apply'])->where('aiRequest', '[0-9A-HJKMNP-TV-Z]{26}')->middleware(['idempotent:secret', 'throttle:30,1,assistant'])->name('assistant.apply');
         // M6.8 I1 / I2: my own calendar feed and e-mail-to-task address (Settings · Integrations). Personal
         // (keyed by me, every workspace), but under the open workspace so Regenerate / Turn off carry an Undo.
@@ -38,6 +41,7 @@ Route::prefix('/api/v1/w/{slug}')
         Route::post('/projects/{project}/forms', [FormController::class, 'store'])->middleware('idempotent')->name('forms.store');
         Route::get('/forms/{form}', [FormController::class, 'show'])->name('forms.show');
         Route::patch('/forms/{form}', [FormController::class, 'update'])->name('forms.update');
+        Route::post('/forms/{form}/duplicate', [FormController::class, 'duplicate'])->middleware('idempotent')->name('forms.duplicate');
         Route::post('/forms/{form}/link', [FormController::class, 'regenerate'])->name('forms.regenerate');
         Route::delete('/forms/{form}', [FormController::class, 'destroy'])->name('forms.destroy');
         Route::get('/projects/{project}/tasks', BoardController::class)->name('projects.board');
@@ -69,6 +73,7 @@ Route::prefix('/api/v1/w/{slug}')
         // M6.2 part A (spec 23.2): convert, approval decision, duplicate, follow-up, personal reminders.
         Route::post('/tasks/{task}/convert', [TaskLevelController::class, 'convert'])->name('tasks.convert');
         Route::post('/tasks/{task}/approval', [TaskLevelController::class, 'approval'])->name('tasks.approval');
+        Route::post('/tasks/{task}/approval/ask-again', [TaskLevelController::class, 'askAgain'])->name('tasks.approval.ask-again');
         Route::post('/tasks/{task}/duplicate', [TaskLevelController::class, 'duplicate'])->middleware('idempotent')->name('tasks.duplicate');
         Route::post('/tasks/{task}/follow-up', [TaskLevelController::class, 'followUp'])->middleware('idempotent')->name('tasks.follow-up');
         Route::get('/tasks/{task}/reminders', [TaskLevelController::class, 'reminders'])->name('tasks.reminders');
@@ -82,6 +87,7 @@ Route::prefix('/api/v1/w/{slug}')
         Route::patch('/tasks/{task}/time-entries/{entry}', [TimeController::class, 'update'])->name('tasks.time.update');
         Route::delete('/tasks/{task}/time-entries/{entry}', [TimeController::class, 'destroy'])->name('tasks.time.destroy');
         Route::post('/tasks/{task}/timer', [TimeController::class, 'start'])->middleware('idempotent')->name('tasks.timer.start');
+        Route::post('/tasks/{task}/timer/take-over', [TimeController::class, 'takeOver'])->middleware('idempotent')->name('tasks.timer.take-over');
         Route::get('/timer', [TimeController::class, 'running'])->name('timer.show');
         Route::get('/time-entries/export', [TimeController::class, 'export'])->name('time.export');
 
@@ -100,6 +106,8 @@ Route::middleware(['web', 'auth', 'throttle:600,1,api', 'workspace.personal'])->
     Route::put('/api/v1/me/day/order', [MyDayController::class, 'order'])->name('me.day.order');
     // M6.4 T5: stop my timer wherever it runs (the topbar's ■, "a timer is running elsewhere").
     Route::post('/api/v1/me/timer/stop', [TimeController::class, 'stop'])->name('me.timer.stop');
+    // M6.10 (Figma 155:26137): where my own timer runs — for "Timer running in …" and "Open it".
+    Route::get('/api/v1/me/timer', [TimeController::class, 'mine'])->name('me.timer.show');
 });
 
 // spec 17 internal API, for ventHub (M5.7): a ventSSO service token with venttask.internal.read.

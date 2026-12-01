@@ -34,6 +34,9 @@ final class Dashboard
 
     private const MAX_MILESTONES = 8;
 
+    /** M6.10: the estimate-vs-logged card shows at most this many tasks. */
+    public const MAX_TIME_TASKS = 8;
+
     public function __construct(
         private readonly ConnectionInterface $db,
         private readonly ProjectAccess $projects,
@@ -185,12 +188,26 @@ final class Dashboard
         // T5 (M6.4): logged time, only once it exists; the cards keep their empty state until then.
         $loggedByTask = $this->logged->enabled() ? $this->logged->minutesFor($context, array_map('strval', array_keys($done))) : null;
         $loggedBySub = null;
+        $timeByTask = null;
         if ($loggedByTask !== null) {
             $loggedBySub = [];
-            foreach ($this->db->select("{$scope} select s.id, s.assignee_sub from scope s", $base) as $r) {
+            $timeByTask = [];
+            foreach ($this->db->select("{$scope} select s.id, s.title, s.assignee_sub, s.estimate_minutes from scope s", $base) as $r) {
+                $id = trim((string) $r->id);
                 $sub = $r->assignee_sub === null ? '' : (string) $r->assignee_sub;
-                $loggedBySub[$sub] = ($loggedBySub[$sub] ?? 0) + ($loggedByTask[trim((string) $r->id)] ?? 0);
+                $loggedBySub[$sub] = ($loggedBySub[$sub] ?? 0) + ($loggedByTask[$id] ?? 0);
+                $logged = $loggedByTask[$id] ?? 0;
+                if ($r->estimate_minutes !== null || $logged > 0) {
+                    $timeByTask[] = ['id' => $id, 'title' => (string) $r->title, 'estimate_minutes' => $r->estimate_minutes === null ? null : (int) $r->estimate_minutes, 'logged_minutes' => $logged];
+                }
             }
+            // M6.10 (Figma 154:26144): over-runs first (by how much), then the biggest; at most eight.
+            usort($timeByTask, function (array $a, array $b): int {
+                $over = fn (array $r): int => $r['estimate_minutes'] === null ? 0 : max(0, $r['logged_minutes'] - $r['estimate_minutes']);
+
+                return [$over($b), max($b['estimate_minutes'] ?? 0, $b['logged_minutes'])] <=> [$over($a), max($a['estimate_minutes'] ?? 0, $a['logged_minutes'])];
+            });
+            $timeByTask = array_slice($timeByTask, 0, self::MAX_TIME_TASKS);
         }
 
         $subs = array_values(array_filter(array_map(fn (object $r): ?string => $r->sub === null ? null : (string) $r->sub, $byAssignee)));
@@ -229,6 +246,7 @@ final class Dashboard
                 'estimate_minutes' => (int) ($r->estimate ?? 0),
                 'logged_minutes' => $loggedBySub[$r->sub === null ? '' : (string) $r->sub] ?? 0,
             ], array_filter($byAssignee, fn (object $r): bool => $r->estimate !== null || ($loggedBySub[$r->sub === null ? '' : (string) $r->sub] ?? 0) > 0))),
+            'time_by_task' => $timeByTask,
             'burnup' => array_map(fn (object $r): array => ['day' => substr((string) $r->day, 0, 10), 'scope' => (int) $r->scope, 'done' => (int) $r->done], $burnup),
             'milestones' => array_map(fn (object $r): array => [
                 'id' => trim((string) $r->id),

@@ -1,26 +1,31 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { VtAvatar, VtBadge, VtButton, VtIcon, VtToggle, useFocusTrap, useToast } from '@venture-co-group/ui'
+import { VtAvatar, VtBadge, VtButton, VtIcon, VtModal, VtToggle, useFocusTrap, useToast } from '@venture-co-group/ui'
 import { loadNamespace, useI18n } from '@/i18n'
 import { useUndo } from '@/composables/useUndo'
+import { useContextMenu, type ContextMenuItem } from '@/composables/useContextMenu'
 import RichTextView from '@/richtext/RichTextView.vue'
 import { filesApi, type TaskFile } from './api'
-import { pinsApi, plainDoc, type ProofPin } from './pins'
+import { pinsApi, plainDoc, pinTone, type ProofPin } from './pins'
 
 /**
- * M6.6 E4 — proofing on an image attachment (spec 23.6, Figma 145:24140 + dev notes). A lightbox
- * over the task: the clean image (its re-encoded preview, rule 9) with numbered pins, and the
- * threads on the right. A click on the image drops a pin there (x / y as a share of its size) and
- * opens its first comment; N drops one in the centre and the arrow keys move it. Hovering a thread
- * lights its pin and the other way round. Resolve hides a pin (Show resolved brings it back); Make
- * subtask turns it into a subtask of this task. Every change shows at once; a refusal rolls back
- * with an error toast. Its own chunk.
+ * M6.6 E4 — proofing on an image attachment (spec 23.6, Figma 145:24140), aligned with Figma
+ * 159:26491 / 159:26541 in M6.10. A lightbox over the task: the clean image (its re-encoded
+ * preview, rule 9) with numbered pins — accent open, success resolved, numbers always in dark text
+ * (bg/base; white fails AA, dev note 5) — and ‹ › on the image for the previous / next image (also
+ * ← → and a swipe). A click / tap drops a dashed pin there until its first comment is saved; N
+ * drops one in the centre and the arrow keys move it. Desktop: the threads on the right. Phone
+ * (≤ 767 px): full screen, "file · 2 / 5", ··· (resolve, subtask, download, show resolved), the
+ * chosen pin's thread in a bottom sheet with Reply and its trash. Deleting a pin asks first
+ * ("Its 1 reply is deleted too"), then offers Undo. Every change shows at once; a refusal rolls
+ * back with an error toast. Its own chunk.
  */
 const props = defineProps<{ slug: string; files: TaskFile[]; previews: Record<string, string>; startId: string; locale: string; timeZone?: string }>()
 const emit = defineEmits<{ close: [] }>()
 const { t } = useI18n()
 const { toast } = useToast()
 const undo = useUndo()
+const contextMenu = useContextMenu()
 const pins = computed(() => pinsApi(props.slug))
 const fileApi = computed(() => filesApi(props.slug))
 
@@ -37,20 +42,26 @@ const list = ref<ProofPin[]>([])
 const canPin = ref(false)
 const showResolved = ref(false)
 const active = ref<string | null>(null)
+/** The pin whose thread the phone's bottom sheet shows. */
+const selected = ref<string | null>(null)
 const draft = ref<{ x: number; y: number } | null>(null)
 const draftText = ref('')
 const replies = ref<Record<string, string>>({})
 const busy = ref(false)
 const composer = ref<HTMLTextAreaElement | null>(null)
+const confirming = ref<ProofPin | null>(null)
 /** The preview's width / height: the frame takes the image's shape, so a pin's share is the image's. */
 const ratio = ref(4 / 3)
-const frameWidth = computed(() => `min(100%, calc(70vh * ${ratio.value}))`)
+const phone = ref(false)
+const frameWidth = computed(() => `min(100%, calc(${phone.value ? '52vh' : '70vh'} * ${ratio.value}))`)
 function measured(event: Event) {
   const img = event.target as HTMLImageElement
   if (img.naturalWidth && img.naturalHeight) ratio.value = img.naturalWidth / img.naturalHeight
 }
 
 const shown = computed(() => list.value.filter((p) => showResolved.value || !p.resolved))
+const sheetPin = computed(() => shown.value.find((p) => p.id === selected.value) ?? shown.value[0] ?? null)
+const repliesOf = (p: ProofPin) => Math.max(0, p.comments.length - 1)
 const stamp = (iso: string) => new Intl.DateTimeFormat(props.locale, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: props.timeZone }).format(new Date(iso))
 
 async function load(): Promise<void> {
@@ -66,8 +77,27 @@ async function load(): Promise<void> {
 watch(file, () => {
   draft.value = null
   active.value = null
+  selected.value = null
   void load()
 }, { immediate: true })
+
+// ---- previous / next (‹ › on the image, ← →, a swipe) --------------------------------------------
+function go(step: -1 | 1) {
+  const next = index.value + step
+  if (next < 0 || next >= props.files.length) return
+  index.value = next
+}
+let touchX: number | null = null
+function touchStart(event: TouchEvent) {
+  touchX = event.touches[0]?.clientX ?? null
+}
+function touchEnd(event: TouchEvent) {
+  const end = event.changedTouches[0]?.clientX
+  if (touchX === null || end === undefined) return
+  const dx = end - touchX
+  touchX = null
+  if (Math.abs(dx) > 48) go(dx < 0 ? 1 : -1)
+}
 
 // ---- dropping a pin -----------------------------------------------------------------------------
 function place(event: MouseEvent) {
@@ -75,7 +105,12 @@ function place(event: MouseEvent) {
   const box = (event.currentTarget as HTMLElement).getBoundingClientRect()
   const clamp = (v: number) => Math.min(1, Math.max(0, v))
   draft.value = { x: clamp((event.clientX - box.left) / box.width), y: clamp((event.clientY - box.top) / box.height) }
-  void nextTick(() => composer.value?.focus())
+  void nextTick(() => composer.value?.focus({ preventScroll: true }))
+}
+function choose(pin: ProofPin) {
+  active.value = pin.id
+  selected.value = pin.id
+  draft.value = null
 }
 
 function onKey(event: KeyboardEvent) {
@@ -83,12 +118,13 @@ function onKey(event: KeyboardEvent) {
     // The lightbox owns Escape while it is open (the task panel under it stays open).
     event.stopPropagation()
     event.preventDefault()
-    if (draft.value) draft.value = null
+    if (confirming.value) confirming.value = null
+    else if (draft.value) draft.value = null
     else emit('close')
     return
   }
   const typing = event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement
-  if (typing) return
+  if (typing || confirming.value) return
   if ((event.key === 'n' || event.key === 'N') && canPin.value && !event.metaKey && !event.ctrlKey) {
     event.preventDefault()
     draft.value = { x: 0.5, y: 0.5 }
@@ -103,13 +139,28 @@ function onKey(event: KeyboardEvent) {
     if (event.key === 'ArrowUp') d.y = Math.max(0, d.y - step)
     if (event.key === 'ArrowDown') d.y = Math.min(1, d.y + step)
     draft.value = d
+    return
+  }
+  if (!draft.value && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+    event.preventDefault()
+    go(event.key === 'ArrowLeft' ? -1 : 1)
   }
 }
+let media: MediaQueryList | null = null
+const onMedia = () => (phone.value = media?.matches ?? false)
 onMounted(() => {
   document.addEventListener('keydown', onKey, true)
-  watch(ready, (on) => on && void nextTick(() => root.value?.focus()), { immediate: true })
+  if (typeof window.matchMedia === 'function') {
+    media = window.matchMedia('(max-width: 767.98px)')
+    onMedia()
+    media.addEventListener?.('change', onMedia)
+  }
+  watch(ready, (on) => on && void nextTick(() => root.value?.focus({ preventScroll: true })), { immediate: true })
 })
-onBeforeUnmount(() => document.removeEventListener('keydown', onKey, true))
+onBeforeUnmount(() => {
+  document.removeEventListener('keydown', onKey, true)
+  media?.removeEventListener?.('change', onMedia)
+})
 
 async function post(): Promise<void> {
   if (!file.value || !draft.value || !draftText.value.trim() || busy.value) return
@@ -124,11 +175,13 @@ async function post(): Promise<void> {
     can: { reply: false, resolve: false, subtask: false, delete: false },
   }
   list.value = [...list.value, temp]
+  selected.value = temp.id
   draft.value = null
   draftText.value = ''
   try {
-    await pins.value.create(file.value.id, at.x, at.y, plainDoc(text))
+    const { data } = await pins.value.create(file.value.id, at.x, at.y, plainDoc(text))
     await load()
+    selected.value = data.id
   } catch {
     list.value = list.value.filter((p) => p.id !== temp.id)
     draft.value = at
@@ -176,7 +229,11 @@ async function subtask(pin: ProofPin): Promise<void> {
   }
 }
 
-async function remove(pin: ProofPin): Promise<void> {
+/** Figma 159:26541: trash → "Delete pin 2? Its 1 reply is deleted too." → gone, with Undo. */
+async function remove(): Promise<void> {
+  const pin = confirming.value
+  confirming.value = null
+  if (!pin) return
   const before = list.value
   list.value = list.value.filter((p) => p.id !== pin.id)
   try {
@@ -198,25 +255,47 @@ async function download(): Promise<void> {
   }
 }
 
+/** The phone header's ··· (not drawn separately: the desktop's own actions, in one menu). */
+function phoneMenu(event: MouseEvent) {
+  const pin = sheetPin.value
+  const items: ContextMenuItem[] = [
+    ...(pin?.can.resolve ? [{ key: 'resolve', label: t(pin.resolved ? 'proofing.reopen' : 'proofing.resolve'), icon: (pin.resolved ? 'refresh' : 'check') as 'refresh' | 'check' }] : []),
+    ...(pin?.can.subtask && !pin.subtask?.id ? [{ key: 'subtask', label: t('proofing.makeSubtask'), icon: 'branch' as const }] : []),
+    { key: 'resolved', label: t('proofing.showResolved'), icon: 'eye', checked: showResolved.value },
+    ...(file.value?.can.download ? [{ key: 'download', label: t('proofing.download'), icon: 'download' as const }] : []),
+  ]
+  const button = event.currentTarget as HTMLElement
+  const box = button.getBoundingClientRect()
+  contextMenu.openAt(box.right, box.bottom + 4, items, (item) => {
+    if (item.key === 'resolve' && pin) void resolve(pin)
+    if (item.key === 'subtask' && pin) void subtask(pin)
+    if (item.key === 'resolved') showResolved.value = !showResolved.value
+    if (item.key === 'download') void download()
+  }, button, { align: 'end', label: t('proofing.more') })
+}
 </script>
 
 <template>
   <Teleport to="body">
-    <div v-if="ready" class="pl" role="dialog" aria-modal="true" :aria-label="file ? t('proofing.title', { name: file.name, index: index + 1, count: files.length }) : t('proof.open')" data-testid="proofing">
+    <div v-if="ready" class="pl" :class="{ 'is-phone': phone }" role="dialog" aria-modal="true" :aria-label="file ? t('proofing.title', { name: file.name, index: index + 1, count: files.length }) : t('proof.open')" data-testid="proofing">
       <div ref="root" class="pl__in" tabindex="-1">
         <header class="pl__head">
-          <VtIcon name="image" :size="16" />
+          <VtButton v-if="phone" variant="ghost" size="sm" icon="x" :aria-label="t('proofing.close')" :title="t('proofing.close')" data-testid="proofing-close" @click="emit('close')" />
+          <VtIcon v-else name="image" :size="16" />
           <h2 class="pl__name">{{ file ? t('proofing.title', { name: file.name, index: index + 1, count: files.length }) : '' }}</h2>
-          <span class="pl__spacer" />
-          <VtBadge v-if="canPin" tone="info" dot>{{ t('proofing.hint') }}</VtBadge>
-          <VtButton v-if="files.length > 1" variant="ghost" size="sm" icon="chevron-right" class="pl__prev" :aria-label="t('proofing.previous')" :title="t('proofing.previous')" :disabled="index === 0" @click="index--" />
-          <VtButton v-if="files.length > 1" variant="ghost" size="sm" icon="chevron-right" :aria-label="t('proofing.next')" :title="t('proofing.next')" :disabled="index === files.length - 1" @click="index++" />
-          <VtButton v-if="file?.can.download" variant="ghost" size="sm" icon="download" @click="download">{{ t('proofing.download') }}</VtButton>
-          <VtButton variant="ghost" size="sm" icon="x" :aria-label="t('proofing.close')" :title="t('proofing.close')" data-testid="proofing-close" @click="emit('close')" />
+          <template v-if="phone">
+            <button type="button" class="pl__more" aria-haspopup="menu" :aria-label="t('proofing.more')" data-testid="proofing-more" @click="phoneMenu"><VtIcon name="more" :size="18" /></button>
+          </template>
+          <template v-else>
+            <span class="pl__spacer" />
+            <VtBadge v-if="canPin" tone="info" dot>{{ t('proofing.hint') }}</VtBadge>
+            <VtButton v-if="file?.can.download" variant="ghost" size="sm" icon="download" @click="download">{{ t('proofing.download') }}</VtButton>
+            <VtButton variant="ghost" size="sm" icon="x" :aria-label="t('proofing.close')" :title="t('proofing.close')" data-testid="proofing-close" @click="emit('close')" />
+          </template>
         </header>
 
         <div class="pl__body">
-          <div class="pl__stage">
+          <div class="pl__stage" @touchstart.passive="touchStart" @touchend="touchEnd">
             <!-- The image takes clicks (a mouse drops a pin); N and the arrows do the same from the keyboard. -->
             <div class="pl__frame" :class="{ 'can-pin': canPin }" :style="{ width: frameWidth }" data-testid="proofing-image" @click="place">
               <img v-if="file && previews[file.id]" :src="previews[file.id]" :alt="t('proofing.image')" class="pl__img" draggable="false" @load="measured" />
@@ -225,20 +304,55 @@ async function download(): Promise<void> {
                 :key="p.id"
                 type="button"
                 class="pl__pin"
-                :class="{ 'is-active': active === p.id, 'is-resolved': p.resolved }"
+                :class="{ 'is-active': active === p.id || (phone && sheetPin?.id === p.id) }"
+                :data-tone="pinTone(p)"
                 :style="{ left: `${p.x * 100}%`, top: `${p.y * 100}%` }"
                 :aria-label="t('proofing.pinLabel', { number: p.number })"
                 :data-testid="`pin-${p.number}`"
-                @click.stop="active = p.id"
+                @click.stop="choose(p)"
                 @mouseenter="active = p.id"
                 @mouseleave="active = null"
               >{{ p.number }}</button>
-              <span v-if="draft" class="pl__pin is-draft" :style="{ left: `${draft.x * 100}%`, top: `${draft.y * 100}%` }" aria-hidden="true"><VtIcon name="plus" :size="12" /></span>
+              <span v-if="draft" class="pl__pin is-draft" :style="{ left: `${draft.x * 100}%`, top: `${draft.y * 100}%` }" aria-hidden="true" data-testid="proofing-draft"><VtIcon name="plus" :size="14" /></span>
+              <button v-if="files.length > 1" type="button" class="pl__nav is-prev" :aria-label="t('proofing.previous')" :title="t('proofing.previous')" :disabled="index === 0" data-testid="proofing-prev" @click.stop="go(-1)"><VtIcon name="chevron-right" :size="18" /></button>
+              <button v-if="files.length > 1" type="button" class="pl__nav is-next" :aria-label="t('proofing.next')" :title="t('proofing.next')" :disabled="index === files.length - 1" data-testid="proofing-next" @click.stop="go(1)"><VtIcon name="chevron-right" :size="18" /></button>
             </div>
-            <p v-if="canPin" class="pl__keys">{{ t('proofing.keyboard') }}</p>
+            <p v-if="canPin && !phone" class="pl__keys">{{ t('proofing.keyboard') }}</p>
           </div>
 
-          <aside class="pl__threads" :aria-label="t('proofing.threads', { count: shown.length })">
+          <!-- Phone (Figma 159:26491): the chosen pin's thread in a bottom sheet. -->
+          <section v-if="phone" class="pl__sheet" :aria-label="t('proofing.threads', { count: shown.length })" data-testid="proofing-sheet">
+            <form v-if="draft" class="pl__sheet-new" data-testid="proofing-new" @submit.prevent="post">
+              <label class="pl__label" for="pl-new">{{ t('proofing.newPin') }}</label>
+              <div class="pl__replyform">
+                <textarea id="pl-new" ref="composer" v-model="draftText" class="pl__input" rows="1" maxlength="5000" :placeholder="t('proofing.placeholder')" />
+                <button type="submit" class="pl__send" :disabled="!draftText.trim() || busy" :aria-label="t('proofing.post')" data-testid="proofing-post"><VtIcon name="send" :size="18" /></button>
+              </div>
+              <VtButton variant="ghost" size="sm" type="button" class="pl__sheet-cancel" @click="draft = null">{{ t('proofing.cancel') }}</VtButton>
+            </form>
+            <div v-else-if="sheetPin" class="pl__sheet-pin" :data-testid="`thread-${sheetPin.number}`">
+              <div class="pl__sheet-top">
+                <span class="pl__num" :data-tone="pinTone(sheetPin)" aria-hidden="true">{{ sheetPin.number }}</span>
+                <div class="pl__sheet-text"><RichTextView v-if="sheetPin.comments[0]" :doc="sheetPin.comments[0].body" /></div>
+                <button v-if="sheetPin.can.delete" type="button" class="pl__trash" :aria-label="t('proofing.delete')" :title="t('proofing.delete')" :data-testid="`pin-delete-${sheetPin.number}`" @click="confirming = sheetPin"><VtIcon name="trash" :size="16" /></button>
+              </div>
+              <p class="pl__meta">{{ t('proofing.byReplies', { name: sheetPin.comments[0]?.author.name || sheetPin.created_by.name, count: repliesOf(sheetPin) }) }}</p>
+              <div v-for="c in sheetPin.comments.slice(1)" :key="c.id" class="pl__comment">
+                <span class="pl__reply-who"><span>{{ c.author.name }}</span><time :datetime="c.created_at">{{ stamp(c.created_at) }}</time></span>
+                <RichTextView :doc="c.body" />
+              </div>
+              <a v-if="sheetPin.subtask?.id" class="pl__subtask" :href="`/w/${slug}?task=${sheetPin.subtask.id}`"><VtIcon name="branch" :size="14" />{{ sheetPin.subtask.title }}</a>
+              <form v-if="sheetPin.can.reply" class="pl__replyform" @submit.prevent="reply(sheetPin)">
+                <label class="pl__sr" :for="`pl-reply-${sheetPin.id}`">{{ t('proofing.reply') }}</label>
+                <input :id="`pl-reply-${sheetPin.id}`" v-model="replies[sheetPin.id]" class="pl__input" maxlength="5000" :placeholder="t('proofing.replyPlaceholder')" />
+                <button type="submit" class="pl__send" :disabled="!replies[sheetPin.id]?.trim()" :aria-label="t('proofing.reply')"><VtIcon name="send" :size="18" /></button>
+              </form>
+            </div>
+            <p v-else class="pl__empty">{{ t('proofing.empty') }}</p>
+            <p v-if="canPin" class="pl__meta">{{ t('proofing.phoneHint') }}</p>
+          </section>
+
+          <aside v-else class="pl__threads" :aria-label="t('proofing.threads', { count: shown.length })">
             <div class="pl__threads-head">
               <p class="pl__over">{{ t('proofing.threads', { count: shown.length }) }}</p>
               <VtToggle v-model="showResolved" :label="t('proofing.showResolved')" />
@@ -266,7 +380,7 @@ async function download(): Promise<void> {
                 @focusin="active = p.id"
               >
                 <div class="pl__who">
-                  <span class="pl__num" :class="{ 'is-resolved': p.resolved }" aria-hidden="true">{{ p.number }}</span>
+                  <span class="pl__num" :data-tone="pinTone(p)" aria-hidden="true">{{ p.number }}</span>
                   <VtAvatar :name="p.comments[0]?.author.name || p.created_by.name" size="xs" alt="" />
                   <span class="pl__author">{{ p.comments[0]?.author.name || p.created_by.name }}</span>
                   <span class="pl__spacer" />
@@ -280,7 +394,7 @@ async function download(): Promise<void> {
                 <div v-if="active === p.id || p.can.reply" class="pl__actions">
                   <VtButton v-if="p.can.resolve" variant="secondary" size="sm" :icon="p.resolved ? 'refresh' : 'check'" :data-testid="`pin-resolve-${p.number}`" @click="resolve(p)">{{ t(p.resolved ? 'proofing.reopen' : 'proofing.resolve') }}</VtButton>
                   <VtButton v-if="p.can.subtask && !p.subtask?.id" variant="ghost" size="sm" icon="branch" :data-testid="`pin-subtask-${p.number}`" @click="subtask(p)">{{ t('proofing.makeSubtask') }}</VtButton>
-                  <VtButton v-if="p.can.delete" variant="ghost" size="sm" icon="trash" :aria-label="t('proofing.delete')" :title="t('proofing.delete')" @click="remove(p)" />
+                  <VtButton v-if="p.can.delete" variant="ghost" size="sm" icon="trash" :aria-label="t('proofing.delete')" :title="t('proofing.delete')" :data-testid="`pin-delete-${p.number}`" @click="confirming = p" />
                 </div>
                 <form v-if="p.can.reply" class="pl__replyform" @submit.prevent="reply(p)">
                   <label class="pl__sr" :for="`pl-reply-${p.id}`">{{ t('proofing.reply') }}</label>
@@ -292,6 +406,14 @@ async function download(): Promise<void> {
           </aside>
         </div>
       </div>
+
+      <VtModal :open="confirming !== null" :title="t('proofing.deleteTitle', { number: confirming?.number ?? 0 })" :close-label="t('proofing.cancel')" @update:open="(v: boolean) => { if (!v) confirming = null }">
+        <p v-if="confirming && repliesOf(confirming) > 0" class="pl__confirm" data-testid="pin-delete-confirm">{{ t('proofing.deleteBody', { count: repliesOf(confirming) }) }}</p>
+        <div class="pl__confirm-actions">
+          <VtButton variant="ghost" size="sm" @click="confirming = null">{{ t('proofing.cancel') }}</VtButton>
+          <VtButton variant="danger" size="sm" icon="trash" data-testid="pin-delete-yes" @click="remove">{{ t('proofing.deleteYes') }}</VtButton>
+        </div>
+      </VtModal>
     </div>
   </Teleport>
 </template>
@@ -327,9 +449,6 @@ async function download(): Promise<void> {
 .pl__spacer {
   flex: 1;
 }
-.pl__prev :deep(.vt-icon) {
-  transform: rotate(180deg);
-}
 .pl__body {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(min(100%, calc(var(--vt-space-14) * 6)), 1fr);
@@ -360,19 +479,37 @@ async function download(): Promise<void> {
   image-rendering: auto;
   user-select: none;
 }
-.pl__pin {
-  position: absolute;
+.pl__stage {
+  position: relative;
+}
+/* Figma 159:26541: the fill says the state; the number is always dark (bg/base, ≥ 5.4:1). */
+.pl__pin,
+.pl__num {
+  --pin: var(--vt-accent);
   display: inline-grid;
   place-items: center;
-  width: calc(var(--vt-space-6) + var(--vt-space-1));
-  height: calc(var(--vt-space-6) + var(--vt-space-1));
   padding: 0;
-  border: 2px solid var(--vt-text-on-accent);
   border-radius: var(--vt-radius-full);
-  background: var(--vt-accent);
-  color: var(--vt-text-on-accent);
-  font: var(--vt-type-body-s-medium);
+  background: var(--pin);
+  color: var(--vt-bg-base);
+  font: var(--vt-type-caption);
+  font-weight: 600;
   line-height: 1;
+}
+[data-tone='danger'] {
+  --pin: var(--vt-status-danger);
+}
+[data-tone='info'] {
+  --pin: var(--vt-status-info);
+}
+[data-tone='success'] {
+  --pin: var(--vt-status-success);
+}
+.pl__pin {
+  position: absolute;
+  width: calc(var(--vt-space-6) + var(--vt-space-1) / 2);
+  height: calc(var(--vt-space-6) + var(--vt-space-1) / 2);
+  border: 2px solid var(--vt-bg-base);
   transform: translate(-50%, -50%);
   cursor: pointer;
 }
@@ -381,13 +518,44 @@ async function download(): Promise<void> {
   outline: 3px solid var(--vt-text-primary);
   outline-offset: 1px;
 }
-.pl__pin.is-resolved {
-  border-color: var(--vt-status-success);
-  background: var(--vt-surface-1);
-  color: var(--vt-text-primary);
-}
 .pl__pin.is-draft {
+  border: 2px dashed var(--vt-accent);
+  background: var(--vt-accent-soft);
+  color: var(--vt-accent);
   pointer-events: none;
+}
+/* ‹ › over the image (Figma 159:26491), on desktop too. */
+.pl__nav {
+  position: absolute;
+  top: 50%;
+  display: inline-grid;
+  place-items: center;
+  width: calc(var(--vt-space-8) + var(--vt-space-1));
+  height: calc(var(--vt-space-8) + var(--vt-space-1));
+  padding: 0;
+  border: 0;
+  border-radius: var(--vt-radius-full);
+  background: var(--vt-bg-base);
+  color: var(--vt-text-primary);
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+.pl__nav.is-prev {
+  left: var(--vt-space-2);
+}
+.pl__nav.is-prev .vt-icon {
+  transform: rotate(180deg);
+}
+.pl__nav.is-next {
+  right: var(--vt-space-2);
+}
+.pl__nav:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.pl__nav:focus-visible {
+  outline: 2px solid var(--vt-accent);
+  outline-offset: 2px;
 }
 .pl__keys {
   margin: 0;
@@ -447,19 +615,9 @@ async function download(): Promise<void> {
   gap: var(--vt-space-2);
 }
 .pl__num {
-  display: inline-grid;
-  place-items: center;
+  flex: none;
   width: var(--vt-space-5);
   height: var(--vt-space-5);
-  border-radius: var(--vt-radius-full);
-  background: var(--vt-accent);
-  color: var(--vt-text-on-accent);
-  font: var(--vt-type-caption);
-}
-.pl__num.is-resolved {
-  border: 1px solid var(--vt-status-success);
-  background: var(--vt-surface-1);
-  color: var(--vt-text-primary);
 }
 .pl__author {
   font: var(--vt-type-body-s-medium);
@@ -521,6 +679,121 @@ async function download(): Promise<void> {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+.pl__more,
+.pl__trash,
+.pl__send {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--vt-space-8);
+  height: var(--vt-space-8);
+  padding: 0;
+  border: 0;
+  border-radius: var(--vt-radius-sm);
+  background: transparent;
+  color: var(--vt-text-secondary);
+  cursor: pointer;
+}
+.pl__trash {
+  color: var(--vt-status-danger);
+}
+.pl__send {
+  width: var(--vt-space-10);
+  height: var(--vt-space-10);
+  color: var(--vt-accent-hover);
+}
+.pl__send:disabled {
+  color: var(--vt-text-secondary);
+  cursor: default;
+}
+.pl__more:hover,
+.pl__trash:hover,
+.pl__send:not(:disabled):hover {
+  background: var(--vt-surface-hover);
+}
+.pl__confirm {
+  margin: 0 0 var(--vt-space-4);
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-body-s);
+}
+.pl__confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--vt-space-2);
+}
+/* Phone (Figma 159:26491): full screen — the image, then the bottom sheet. */
+.pl.is-phone {
+  background: var(--vt-bg-base);
+}
+.is-phone .pl__in {
+  grid-template-rows: auto auto 1fr;
+  gap: calc(var(--vt-space-2) + var(--vt-space-1) / 2);
+  padding: calc(var(--vt-space-3) + var(--vt-space-1) / 2) 0 0;
+}
+.is-phone .pl__head {
+  flex-wrap: nowrap;
+  padding: 0 var(--vt-space-2);
+}
+.is-phone .pl__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.is-phone .pl__body {
+  display: contents;
+}
+.is-phone .pl__stage {
+  display: grid;
+  place-items: center;
+  min-height: calc(var(--vt-space-14) * 6);
+  padding: var(--vt-space-4) var(--vt-space-12);
+  background: var(--vt-surface-2);
+}
+.is-phone .pl__frame {
+  justify-self: center;
+}
+.pl__sheet {
+  display: grid;
+  align-content: start;
+  gap: var(--vt-space-2);
+  padding: var(--vt-space-3) var(--vt-space-4) var(--vt-space-6);
+  border-radius: var(--vt-radius-xl) var(--vt-radius-xl) 0 0;
+  background: var(--vt-surface-1);
+}
+.pl__sheet-pin,
+.pl__sheet-new {
+  display: grid;
+  gap: var(--vt-space-2);
+}
+.pl__sheet-top {
+  display: flex;
+  align-items: center;
+  gap: var(--vt-space-2);
+}
+.pl__sheet-text {
+  flex: 1;
+  min-width: 0;
+  font: var(--vt-type-body-s-medium);
+}
+.pl__sheet-text :deep(p) {
+  margin: 0;
+}
+.pl__sheet-cancel {
+  justify-self: start;
+}
+.pl__meta {
+  margin: 0;
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-caption);
+}
+.is-phone .pl__replyform {
+  align-items: center;
+}
+.is-phone .pl__input {
+  min-height: var(--vt-space-10);
 }
 @media (max-width: 900px) {
   .pl__in {

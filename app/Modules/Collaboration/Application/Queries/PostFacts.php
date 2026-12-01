@@ -34,4 +34,10 @@ final class PostFacts
 
         return ['project_id' => (string) $post->project_id, 'author_sub' => (string) $post->author_sub, 'text' => $text, 'participants' => $participants];
     }
+
+    /** M6.10: takes the post row's lock for the rest of the transaction (its files' count, Files). */
+    public function lock(string $postId): void
+    {
+        $this->db->table('project_posts')->where('id', $postId)->lockForUpdate()->value('id');
+    }
 }

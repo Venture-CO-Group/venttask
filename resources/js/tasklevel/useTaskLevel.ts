@@ -5,6 +5,7 @@ import { useUndo } from '@/composables/useUndo'
 import type { ProjectApi, TaskPayload } from '@/project/api'
 import type { TaskDetail } from '@/project/useTaskDetail'
 import type { Decision, Reminder, TaskType } from './kinds'
+import { dropUndo, keepUndo } from './approvalUndo'
 
 /**
  * M6.2 part A actions of the open task (spec 23.2): convert, the approval decision, duplicate,
@@ -61,18 +62,45 @@ export function useTaskLevel(api: ProjectApi, detail: TaskDetail, hooks: { reloa
     const task = detail.task.value
     if (!task) return false
     const before = task
-    detail.task.value = { ...task, approval_status: decision, completed: decision === 'approved' }
+    detail.task.value = { ...task, approval_status: decision, completed: decision === 'approved', approval_decided_by: task.assignee_sub ?? null, approval_decided_at: new Date().toISOString(), approval_comment: comment || null }
     try {
-      await api.decideApproval(task.id, task.version, decision, comment)
+      const { undo_token } = await api.decideApproval(task.id, task.version, decision, comment)
       await settle(task.id)
       hooks.reload()
-      toast({ variant: 'success', title: t(`tasklevel.approval.decided.${decision}`) })
+      // M6.10 (Figma 153:25790): Undo in the toast, and on the decision line for the server's 60 s.
+      keepUndo(task.id, undo_token)
+      undo.offer({ token: undo_token, title: t(`tasklevel.approval.decided.${decision}`), onUndone: () => { dropUndo(task.id); void detail.open(task.id).then(hooks.reload) } })
       return true
     } catch (error) {
       detail.task.value = before
       failed(error)
       await settle(task.id, error)
       return false
+    }
+  }
+
+  /** M6.10: the decision line's Undo (the token kept for the server's 60 s window). */
+  async function takeBack(token: string): Promise<void> {
+    const task = detail.task.value
+    if (!task) return
+    dropUndo(task.id)
+    await undo.redeem(token, () => void detail.open(task.id).then(hooks.reload))
+  }
+
+  /** M6.10 (Figma 153:25790): the requester asks for the decision again. */
+  async function askAgain(): Promise<void> {
+    const task = detail.task.value
+    if (!task) return
+    const before = task
+    detail.task.value = { ...task, approval_status: 'pending', approval_decided_by: null, approval_decided_at: null, approval_comment: null }
+    try {
+      await api.askApprovalAgain(task.id, task.version)
+      await settle(task.id)
+      hooks.reload()
+    } catch (error) {
+      detail.task.value = before
+      failed(error)
+      await settle(task.id, error)
     }
   }
 
@@ -139,7 +167,7 @@ export function useTaskLevel(api: ProjectApi, detail: TaskDetail, hooks: { reloa
     }
   }
 
-  return { convert, decide, duplicate, followUp, remind, forget }
+  return { convert, decide, takeBack, askAgain, duplicate, followUp, remind, forget }
 }
 
 export type TaskLevel = ReturnType<typeof useTaskLevel>

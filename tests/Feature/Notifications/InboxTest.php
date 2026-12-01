@@ -7,6 +7,7 @@ use App\Modules\Notifications\Application\Actions\NotifyDueTasks;
 use App\Modules\Platform\Application\Actions\DrainOutbox;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\Support\Api;
 use Tests\Support\Tenancy;
 
@@ -124,27 +125,57 @@ describe('who hears about what — M2.3', function () {
         expect(inbox($this, $this->t['member'])['items'])->toHaveCount(1);
     });
 
-    it('stays silent about a muted project, and follows the person\'s settings', function () {
+    it('keeps a muted project to the Inbox only, and keeps the Inbox on for every event (M6.10, Figma 160:26609)', function () {
         $this->actingAs(Api::user($this->t['member']));
+        Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('push_subscriptions')->insert([
+            'id' => (string) Str::ulid(), 'sub' => $this->t['member'], 'endpoint_hash' => str_repeat('a', 64),
+            'endpoint_encrypted' => 'x', 'keys_encrypted' => 'x', 'created_at' => now(),
+        ]));
         $this->putJson(Api::url($this->ws, "projects/{$this->project['id']}/mute"))->assertOk();
+        $this->getJson(Api::url($this->ws, 'me/notification-mutes'))->assertOk()->assertJsonPath('data', [$this->project['id']]);
         $this->actingAs(Api::user($this->t['owner']));
         patchTask($this, ['assignee_sub' => $this->t['member']]);
         deliver();
-        expect(inbox($this, $this->t['member'])['items'])->toBe([]);
+        $items = inbox($this, $this->t['member'])['items'];
+        expect(collect($items)->pluck('kind')->all())->toBe(['assigned'])
+            ->and($items[0]['muted'])->toBeTrue()
+            ->and(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('notification_deliveries')->where('sub', $this->t['member'])->count()))->toBe(0);
 
-        // M6.7 (Figma 136:16693 dev note 2): the Inbox cannot be switched off for assignments — the
-        // e-mail can. Other kinds may still be e-mail only (no Inbox line).
+        // The Inbox cannot be switched off for any event any more (it is the source of truth).
         $this->actingAs(Api::user($this->t['member']));
-        $this->putJson('/api/v1/me/notification-settings', ['events' => ['assigned' => ['app' => false, 'email' => true], 'followed' => ['app' => false, 'email' => true]]])->assertOk()
-            ->assertJsonPath('data.events.assigned', ['app' => true, 'email' => true, 'digest' => false, 'push' => true])
-            ->assertJsonPath('data.events.followed.app', false);
+        $this->putJson('/api/v1/me/notification-settings', ['events' => ['followed' => ['app' => false, 'push' => true, 'digest' => true]]])->assertOk()
+            ->assertJsonPath('data.events.followed', ['app' => true, 'email' => false, 'digest' => true, 'push' => true]);
         $this->deleteJson(Api::url($this->ws, "projects/{$this->project['id']}/mute"))->assertOk();
+        $this->getJson(Api::url($this->ws, 'me/notification-mutes'))->assertOk()->assertJsonPath('data', []);
         $this->actingAs(Api::user($this->t['owner']));
         patchTask($this, ['assignee_sub' => $this->t['member2']]);
         patchTask($this, ['assignee_sub' => $this->t['member']]);
         deliver();
-        expect(collect(inbox($this, $this->t['member'])['items'])->pluck('kind')->all())->toBe(['assigned'])
-            ->and(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('notification_deliveries')->where('sub', $this->t['member'])->count()))->toBe(1);
+        expect(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('notification_deliveries')->where('sub', $this->t['member'])->where('channel', 'push')->count()))->toBe(1);
+    });
+
+    it('tells me about my own actions only when I ask for it (M6.10 extra 6, off by default)', function () {
+        $this->actingAs(Api::user($this->t['owner']));
+        $this->getJson('/api/v1/me/notification-settings')->assertOk()
+            ->assertJsonPath('data.more', ['follow_own_projects' => true, 'own_actions' => false]);
+        patchTask($this, ['assignee_sub' => $this->t['owner']]);
+        deliver();
+        expect(inbox($this, $this->t['owner'])['items'])->toBe([]);
+
+        $this->putJson('/api/v1/me/notification-settings', ['more' => ['own_actions' => true]])->assertOk()->assertJsonPath('data.more.own_actions', true);
+        patchTask($this, ['assignee_sub' => null]);
+        patchTask($this, ['assignee_sub' => $this->t['owner']]);
+        deliver();
+        expect(collect(inbox($this, $this->t['owner'])['items'])->pluck('kind')->all())->toBe(['assigned']);
+    });
+
+    it('lets me see only my own mutes, and 404s another workspace\'s', function () {
+        $this->actingAs(Api::user($this->t['member']));
+        $this->putJson(Api::url($this->ws, "projects/{$this->project['id']}/mute"))->assertOk();
+        $this->actingAs(Api::user($this->t['member2']));
+        $this->getJson(Api::url($this->ws, 'me/notification-mutes'))->assertOk()->assertJsonPath('data', []);
+        $other = Tenancy::workspace('Elsewhere', [Tenancy::sub() => 'owner']);
+        $this->getJson("/api/v1/w/{$other['slug']}/me/notification-mutes")->assertNotFound();
     });
 
     it('tells what each change did, even when several are delivered together', function () {

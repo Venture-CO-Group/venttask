@@ -3,7 +3,7 @@ import { computed, nextTick, ref } from 'vue'
 import { VtButton, VtIcon, VtSegmented } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 import { addDaysIso } from './dates'
-import { barPart, byDay, daysOf, dueDay, moveTo, shift } from './calendar'
+import { barPart, byDay, daysOf, dueDay, moveTo, shift, weekSegments } from './calendar'
 import type { BoardTask } from './types'
 import { longPress, type TaskMenuBinding } from './useTaskMenu'
 
@@ -24,6 +24,8 @@ const props = defineProps<{
   menu?: TaskMenuBinding<BoardTask>
   /** M6.2 U3: a task's real link. */
   hrefOf?: (id: string) => string
+  /** M6.10 (Figma 153:25888): sub → name; a range bar ends with its assignee's first name. */
+  names?: Record<string, string>
 }>()
 const emit = defineEmits<{ open: [id: string]; update: [id: string, changes: Record<string, unknown>]; create: [day: string, title: string] }>()
 const { t } = useI18n()
@@ -68,6 +70,30 @@ const barHidesTitle = (task: BoardTask, day: string) => {
   return part === 'middle' || part === 'end'
 }
 const map = computed(() => byDay(props.tasks, days.value, props.timeZone))
+// M6.10 (Figma 153:25888, dev note 3): the month is six week rows; a range is ONE bar over its days
+// (wrapping into the next row with a ▸ continuation), a milestone a diamond pill, the rest pills.
+const weeks = computed(() => Array.from({ length: days.value.length / 7 }, (_, w) => {
+  const week = days.value.slice(w * 7, w * 7 + 7)
+  const segments = weekSegments(props.tasks, week, props.timeZone)
+  const shownSegs = segments.filter((seg) => seg.lane < LIMIT)
+  const more = week.map((_, col) => segments.filter((seg) => seg.lane >= LIMIT && seg.start <= col && col < seg.start + seg.span).length)
+  return { week, segments: shownSegs, lanes: Math.min(LIMIT, Math.max(0, ...segments.map((seg) => seg.lane + 1))), more }
+}))
+const firstName = (sub: string | null | undefined) => (sub ? (props.names?.[sub] ?? '').split(' ')[0] : '') ?? ''
+function label(task: BoardTask, ranged: boolean): string {
+  const name = ranged ? firstName(task.assignee_sub) : ''
+  return name ? t('calendar.withAssignee', { title: task.title, name }) : task.title
+}
+/** The day under the pointer in a week row (a drop on a bar lands on the day beneath it). */
+function dayAt(event: DragEvent, week: string[]): string {
+  const row = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  const col = Math.min(6, Math.max(0, Math.floor(((event.clientX - row.left) / Math.max(1, row.width)) * 7)))
+  return week[document.dir === 'rtl' ? 6 - col : col]!
+}
+function onWeekDrop(event: DragEvent, week: string[]) {
+  over.value = dayAt(event, week)
+  onDrop(over.value)
+}
 const unscheduled = computed(() => props.tasks.filter((task) => dueDay(task, props.timeZone) === null && !task.completed))
 const modes = computed(() => [{ value: 'month', label: t('calendar.month') }, { value: 'week', label: t('calendar.week') }])
 
@@ -147,7 +173,71 @@ function commit() {
         <div class="cal__weekdays" role="row">
           <span v-for="(name, i) in weekdays" :key="i" role="columnheader" class="cal__weekday">{{ name }}<template v-if="mode === 'week'"> {{ Number(days[i]!.slice(8)) }}</template></span>
         </div>
-        <div class="cal__days">
+        <div v-if="mode === 'month'" class="cal__weeks">
+          <div
+            v-for="(row, w) in weeks"
+            :key="w"
+            class="cal__week"
+            :style="{ '--lanes': row.lanes }"
+            @dragover.prevent="over = dayAt($event, row.week)"
+            @dragleave.self="over = null"
+            @drop.prevent="onWeekDrop($event, row.week)"
+          >
+            <div
+              v-for="(day, col) in row.week"
+              :key="day"
+              role="gridcell"
+              class="cal__day"
+              :class="{ 'is-today': day === today, 'is-outside': outside(day), 'is-over': over === day }"
+              :style="{ gridColumn: col + 1 }"
+              :aria-label="longDay(day)"
+              :data-day="day"
+              @click.self="startAdding(day)"
+            >
+              <span class="cal__num" :aria-current="day === today ? 'date' : undefined" @click="startAdding(day)">{{ dayNumber(day) }}</span>
+            </div>
+            <a
+              v-for="seg in row.segments"
+              :key="seg.task.id"
+              :href="hrefOf ? hrefOf(seg.task.id) : '#'"
+              class="cal__task cal__seg"
+              :class="{ 'is-done': seg.task.completed, 'is-dragging': dragging === seg.task.id, 'is-milestone': seg.task.type === 'milestone', 'is-range': seg.span > 1 || seg.continues || seg.carries, 'is-cont': seg.continues, 'is-carry': seg.carries, 'is-context': menu?.isContext(seg.task.id) }"
+              :style="{ gridColumn: `${seg.start + 1} / span ${seg.span}`, gridRow: seg.lane + 2 }"
+              :draggable="canEdit ? 'true' : 'false'"
+              :data-cal-task="seg.task.id"
+              :data-from="row.week[seg.start]"
+              data-testid="task-link"
+              :aria-keyshortcuts="canEdit ? 'Meta+ArrowLeft Meta+ArrowRight Control+ArrowLeft Control+ArrowRight' : undefined"
+              @dragstart="onDragStart($event, seg.task)"
+              @dragend="dragging = null; over = null"
+              @click="onPillClick($event, seg.task)"
+              @click.capture="press(seg.task).onClickCapture($event)"
+              @keydown="pillMenu(seg.task).onKeydown($event); onKey($event, seg.task)"
+              @contextmenu="pillMenu(seg.task).onContextmenu($event)"
+              @pointerdown="press(seg.task).onPointerdown($event)"
+              @pointermove="press(seg.task).onPointermove($event)"
+              @pointerup="press(seg.task).onPointerup()"
+              @pointercancel="press(seg.task).onPointercancel()"
+            ><VtIcon v-if="seg.continues" name="chevron-right" :size="12" class="cal__contmark" /><span v-if="seg.task.type === 'milestone'" class="cal__diamond" aria-hidden="true" /><span class="cal__label">{{ label(seg.task, seg.span > 1 || seg.continues || seg.carries) }}</span></a>
+            <template v-for="(day, col) in row.week" :key="`x-${day}`">
+              <button v-if="row.more[col]! > 0" type="button" class="cal__more" :style="{ gridColumn: col + 1, gridRow: row.lanes + 2 }" @click="mode = 'week'; cursor = day">{{ t('calendar.more', { count: row.more[col]! }) }}</button>
+              <input
+                v-else-if="adding === day"
+                v-model="draft"
+                v-focus
+                class="cal__input"
+                :style="{ gridColumn: col + 1, gridRow: row.lanes + 2 }"
+                type="text"
+                :placeholder="t('calendar.newTask')"
+                :aria-label="t('calendar.newTaskOn', { day: longDay(day) })"
+                @keydown.enter.prevent="commit"
+                @keydown.esc.stop.prevent="adding = null"
+                @blur="commit"
+              />
+            </template>
+          </div>
+        </div>
+        <div v-else class="cal__days">
           <div
             v-for="day in days"
             :key="day"
@@ -161,7 +251,6 @@ function commit() {
             @drop.prevent="onDrop(day)"
             @click.self="startAdding(day)"
           >
-            <span v-if="mode === 'month'" class="cal__num" :aria-current="day === today ? 'date' : undefined" @click="startAdding(day)">{{ dayNumber(day) }}</span>
             <a
               v-for="task in shown(day)"
               :key="task.id"
@@ -274,9 +363,87 @@ function commit() {
   background: var(--vt-surface-1);
 }
 .cal__weekdays,
-.cal__days {
+.cal__days,
+.cal__week {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+/* M6.10 (Figma 153:25888): a week row — the days are its background, the bars lie over them in lanes;
+   the last track holds "+n more" or the day's new-task field. */
+.cal__week {
+  /* the first track is the day number's (the day cells span every track behind the bars) */
+  grid-template-rows: var(--vt-space-8) repeat(var(--lanes, 0), auto) minmax(var(--vt-space-6), 1fr);
+  row-gap: var(--vt-space-1);
+  min-height: calc(var(--vt-space-14) * 1.75);
+  padding-bottom: var(--vt-space-1);
+  border-bottom: 1px solid var(--vt-border-subtle);
+}
+.cal__week:last-child {
+  border-bottom: 0;
+}
+.cal__week > .cal__day {
+  grid-row: 1 / -1;
+  min-height: 0;
+  border-bottom: 0;
+}
+.cal__week > .cal__day:nth-child(7) {
+  border-right: 0;
+}
+.cal__seg,
+.cal__week > .cal__more,
+.cal__week > .cal__input {
+  z-index: 1;
+  min-width: 0;
+  margin: 0 var(--vt-space-1);
+}
+.cal__seg {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--vt-space-1) * 1.5);
+  height: var(--vt-space-6);
+  box-sizing: border-box;
+  padding: 0 var(--vt-space-2);
+  border-radius: calc(var(--vt-radius-sm) - var(--vt-space-1) / 2);
+  background: var(--vt-surface-2);
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-caption);
+  font-weight: var(--vt-weight-medium);
+}
+.cal__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cal__seg.is-range {
+  padding: 0 calc(var(--vt-space-2) + var(--vt-space-1) / 2);
+  border: 1px solid var(--vt-accent);
+  background: var(--vt-accent-soft);
+  color: var(--vt-text-primary);
+}
+.cal__seg.is-cont {
+  margin-left: 0;
+  border-left: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.cal__seg.is-carry {
+  margin-right: 0;
+  border-right: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.cal__contmark {
+  flex: none;
+  color: var(--vt-accent);
+}
+.cal__seg.is-milestone {
+  border: 0;
+  background: var(--vt-status-warning-soft);
+  color: var(--vt-text-primary);
+}
+.cal__seg .cal__diamond {
+  flex: none;
+  margin-right: 0;
 }
 .cal__weekday {
   padding: var(--vt-space-2) var(--vt-space-3);

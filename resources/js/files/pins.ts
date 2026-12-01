@@ -16,6 +16,16 @@ export interface ProofPin {
   can: { reply: boolean; resolve: boolean; subtask: boolean; delete: boolean }
 }
 
+/**
+ * M6.10 (Figma 159:26541, dev note 5): a pin's fill — accent open, danger needs change, info a
+ * question, success resolved; the number on it is always dark (bg/base). A pin is open or
+ * resolved today; "needs change" and "question" have no control yet (HUMAN-QUEUE H66).
+ */
+export type PinTone = 'accent' | 'danger' | 'info' | 'success'
+export function pinTone(pin: Pick<ProofPin, 'resolved'>): PinTone {
+  return pin.resolved ? 'success' : 'accent'
+}
+
 /** M6.6 E4 (Figma 145:24140): proofing pins on an image and their threads. */
 export function pinsApi(slug: string) {
   const base = `/api/v1/w/${encodeURIComponent(slug)}`

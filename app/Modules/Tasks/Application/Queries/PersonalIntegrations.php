@@ -6,6 +6,7 @@ namespace App\Modules\Tasks\Application\Queries;
 
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Tasks\Domain\Contracts\InboundMail;
+use App\Modules\Tasks\Domain\MailIn;
 use App\Modules\Tenancy\Application\Queries\AsPerson;
 use App\Modules\Tenancy\Application\Queries\MyWorkspaces;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
@@ -27,18 +28,28 @@ final class PersonalIntegrations
         private readonly MyWorkspaces $workspaces,
         private readonly ProjectAccess $projects,
         private readonly InboundMail $inbound,
+        private readonly CalendarFeed $feeds,
     ) {}
 
-    /** @return array{calendar: array<string, mixed>|null, email: array<string, mixed>|null, email_live: bool, workspaces: list<array<string, mixed>>} */
+    /**
+     * E-mail to task switched off (backlog M7): `email_enabled` false and no address — one made while it
+     * was on is kept, not shown.
+     *
+     * @return array{calendar: array<string, mixed>|null, email_enabled: bool, email: array<string, mixed>|null, email_live: bool, workspaces: list<array<string, mixed>>}
+     */
     public function for(string $sub): array
     {
         $feed = $this->db->table('calendar_feeds')->where('sub', $sub)->whereNull('revoked_at')->first();
-        $address = $this->db->table('inbound_addresses')->where('sub', $sub)->whereNull('revoked_at')->first();
+        $mailIn = MailIn::enabled();
+        $address = $mailIn ? $this->db->table('inbound_addresses')->where('sub', $sub)->whereNull('revoked_at')->first() : null;
 
         return [
-            'calendar' => $feed === null ? null : self::calendar($feed),
+            // M6.10 (Figma 161:26408): "On · 34 tasks · last fetched 12 min ago".
+            'calendar' => $feed === null ? null : [...self::calendar($feed), 'tasks' => $this->feeds->count($feed),
+                'last_fetched_at' => $feed->last_fetched_at === null ? null : (new \DateTimeImmutable((string) $feed->last_fetched_at))->format(DATE_ATOM)],
+            'email_enabled' => $mailIn,
             'email' => $address === null ? null : $this->email($address),
-            'email_live' => $this->inbound->accepting(),
+            'email_live' => $mailIn && $this->inbound->accepting(),
             'workspaces' => $this->choices($sub),
         ];
     }

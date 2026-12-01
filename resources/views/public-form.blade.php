@@ -12,7 +12,8 @@
                 'remove' => $t('files.remove'),
                 'uploadFailed' => $t('files.failed'),
                 'doneTitle' => $t('done.title'),
-                'doneBody' => $t('done.body', ['reference' => '{reference}']),
+                'doneBody' => $t('done.body'),
+                'doneReference' => $t('done.reference', ['reference' => '{reference}']),
                 'doneFilesFailed' => $t('done.filesFailed'),
                 'labels' => collect($form['questions'])->mapWithKeys(fn ($q) => [$q['key'] => $q['label']])->all(),
             ];
@@ -54,26 +55,44 @@
 
 <main id="main" class="pf-main">
     <div class="pf-card" data-state="{{ $state }}">
+        {{-- M6.10 (Figma 159:26384): one state card per outcome — icon on its soft tone, title, one line. --}}
         @if ($state === 'missing')
-            <h1 class="pf-title">{{ $t('missing.title') }}</h1>
-            <p class="pf-intro">{{ $t('missing.body') }}</p>
+            <div class="pf-state" data-tone="neutral">
+                <span class="pf-state__icon" aria-hidden="true">{{ $i('ban', 20) }}</span>
+                <h1 class="pf-state__title">{{ $t('missing.title') }}</h1>
+                <p class="pf-state__body">{{ $t('missing.body') }}</p>
+            </div>
         @elseif ($state === 'paused')
-            <h1 class="pf-title">{{ $form['name'] }}</h1>
-            <p class="pf-note" role="status">{{ $i('alert', 16) }}<span>{{ $t('paused') }}</span></p>
+            <div class="pf-state" data-tone="warning" role="status">
+                <span class="pf-state__icon" aria-hidden="true">{{ $i('pause', 20) }}</span>
+                <h1 class="pf-state__title">{{ $t('paused.title') }}</h1>
+                <p class="pf-state__body">{{ $t('paused.body') }}</p>
+            </div>
         @elseif ($state === 'limited')
-            <h1 class="pf-title">{{ $form['name'] ?? $t('meta.title') }}</h1>
-            <p class="pf-note" role="alert">{{ $i('alert', 16) }}<span>{{ $t('limited') }}</span></p>
+            <div class="pf-state" data-tone="warning" role="alert">
+                <span class="pf-state__icon" aria-hidden="true">{{ $i('clock', 20) }}</span>
+                <h1 class="pf-state__title">{{ $t('limited.title') }}</h1>
+                <p class="pf-state__body">{{ $t('limited.body') }}</p>
+            </div>
         @elseif ($state === 'done')
-            <div class="pf-done" role="status" tabindex="-1" data-done>
-                <span class="pf-done__icon" aria-hidden="true">{{ $i('check', 20) }}</span>
-                <h1 class="pf-title">{{ $t('done.title') }}</h1>
-                <p class="pf-intro">{{ $t('done.body', ['reference' => $reference]) }}</p>
+            <div class="pf-state pf-done" data-tone="success" role="status" tabindex="-1" data-done>
+                <span class="pf-state__icon" aria-hidden="true">{{ $i('check', 20) }}</span>
+                <h1 class="pf-state__title">{{ $t('done.title') }}</h1>
+                <p class="pf-state__body">{{ $t('done.body') }}</p>
+                <p class="pf-state__ref">{{ $t('done.reference', ['reference' => $reference]) }}</p>
             </div>
         @else
             <h1 class="pf-title">{{ $form['name'] }}</h1>
             @if ($form['intro'] !== '')
                 <p class="pf-intro">{{ $form['intro'] }}</p>
             @endif
+
+            {{-- Server error / no connection (Figma 159:26384): the answers stay in the form below. --}}
+            <div class="pf-state" data-tone="danger" role="alert" tabindex="-1" data-failed hidden>
+                <span class="pf-state__icon" aria-hidden="true">{{ $i('alert', 20) }}</span>
+                <p class="pf-state__title">{{ $t('error.title') }}</p>
+                <p class="pf-state__body">{{ $t('error.body') }}</p>
+            </div>
 
             {{-- Error summary on top (dev note 2); the script fills it the same way after a JSON answer. --}}
             <div class="pf-summary" role="alert" tabindex="-1" data-summary @if ($errors === []) hidden @endif>
@@ -110,7 +129,7 @@
                                 @if ($q['help'] !== '')<p class="pf-help" id="{{ $id }}-help">{{ $q['help'] }}</p>@endif
                                 <div class="pf-chips">
                                     @foreach ($q['options'] as $o)
-                                        <label class="pf-chip">
+                                        <label class="pf-chip" data-kind="{{ $q['kind'] === 'select' ? 'one' : 'many' }}">
                                             <input type="{{ $q['kind'] === 'select' ? 'radio' : 'checkbox' }}" name="{{ $q['kind'] === 'select' ? $name : $name.'[]' }}" value="{{ $o['id'] }}" @checked(is_array($value) ? in_array($o['id'], $value, true) : $value === $o['id']) @if ($firstInvalid && $firstInvalid['key'] === $q['key'] && $loop->first) autofocus @endif>
                                             <span>{{ $o['name'] }}</span>
                                         </label>
@@ -165,6 +184,7 @@
                 <p class="pf-progress" data-progress aria-live="polite" hidden></p>
             </form>
 
+            <template id="pf-done-icon">{{ $i('check', 20) }}</template>
             {{-- The page's texts for its script (data, never executed). --}}
             <script type="application/json" id="pf-messages">@json($scriptMessages)</script>
         @endif

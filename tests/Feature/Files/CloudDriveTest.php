@@ -10,6 +10,7 @@ use App\Modules\Files\Application\Queries\CloudDriveData;
 use App\Modules\Files\Domain\CloudDrive\CloudDriveItem;
 use App\Modules\Files\Domain\Contracts\CloudDriveLinker;
 use App\Modules\Platform\Domain\Contracts\SecretSealer;
+use App\Modules\Tenancy\Application\Actions\CheckGoogleAccess;
 use App\Modules\Tenancy\Domain\Events\MemberLeft;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -95,6 +96,34 @@ describe('workspace switch (dev note 1)', function () {
 
         $audit = Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('audit_logs')->where('action', 'workspace_integration.google_drive_updated')->count());
         expect($audit)->toBe(2);
+    });
+
+    it('waits for the Google admin after Connect for a domain, until a member of it links (M6.10, Figma 161:26638)', function () {
+        drvSettings($this, ['enabled' => true, 'allowed_domains' => ['ventureco.group']])->assertOk();
+        $state = fn (string $as) => $this->actingAs(Api::user($as))->getJson(Api::url($this->ws, 'workspace-integrations'))->assertOk()->json('data.google_drive');
+        $owner = $state($this->t['owner']);
+        expect($owner['status'])->toBe('pending')
+            ->and($owner['requested_at'])->toBeString()
+            ->and($owner['enabled_by'])->toBeString();
+        expect($state($this->t['member'])['client_id'])->toBeNull();
+
+        // Check now: nobody linked yet → still waiting; a member only reads (never checks).
+        $this->actingAs(Api::user($this->t['member']));
+        $this->postJson(Api::url($this->ws, 'workspace-integrations/google_drive/check'))->assertForbidden();
+        $this->actingAs(Api::user($this->t['owner']));
+        $this->postJson(Api::url($this->ws, 'workspace-integrations/google_drive/check'))->assertOk()->assertJsonPath('data.status', 'pending');
+
+        // A member's account of the domain links: the 15-minute run confirms it.
+        drvConnect($this, $this->t['member'])->assertRedirect();
+        // (the command runs this on the owner connection; the test's transaction is on the default one)
+        expect(Api::inScope($this->ws, $this->t['owner'], fn () => app(CheckGoogleAccess::class)->all(DB::connection())))->toBe(1);
+        expect($state($this->t['owner'])['status'])->toBe('on');
+
+        // Off, then on for any account: on at once, nothing to wait for.
+        drvSettings($this, ['enabled' => false])->assertOk();
+        expect($state($this->t['owner'])['status'])->toBe('off');
+        drvSettings($this, ['enabled' => true, 'allowed_domains' => []])->assertOk();
+        expect($state($this->t['owner'])['status'])->toBe('on');
     });
 
     it('refuses a malformed domain, too many domains and an unknown kind', function () {

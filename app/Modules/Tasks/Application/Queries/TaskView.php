@@ -73,20 +73,36 @@ final class TaskView
             // Allowlisted Tiptap JSON (RichText); the client renders it node by node, never as HTML.
             'description' => $task->description,
             // M6.6 E3: the public-form response this task came from — who sent it, to reply to them.
-            'submission' => $this->submission($task->id),
+            'submission' => $this->submission($context, $task->id),
             'role' => $role?->value,
         ];
     }
 
-    /** @return array{form: string, reference: string, name: string|null, email: string|null, created_at: string}|null */
-    private function submission(string $taskId): ?array
+    /**
+     * M6.10 (Figma 159:26464, dev note 4): "Source · Submitted via form · <form>". The form's id (the
+     * link to it) only for who manages its project and only while it exists; a deleted form is its
+     * name as plain text. The submitter's name and e-mail to members only — never to a guest.
+     *
+     * @return array{form: string, form_id: string|null, project_id: string, deleted: bool, reference: string, name: string|null, email: string|null, erased: bool, created_at: string}|null
+     */
+    private function submission(WorkspaceContext $context, string $taskId): ?array
     {
         $row = $this->db->table('form_submissions as s')->join('forms as f', 'f.id', '=', 's.form_id')->where('s.task_id', $taskId)
-            ->first(['f.name as form', 's.reference', 's.submitter_name', 's.submitter_email', 's.created_at']);
+            ->first(['f.id as form_id', 'f.project_id', 'f.deleted_at', 'f.name as form', 's.reference', 's.submitter_name', 's.submitter_email', 's.created_at']);
+        if ($row === null) {
+            return null;
+        }
+        $projectId = trim((string) $row->project_id);
+        $deleted = $row->deleted_at !== null;
+        $manages = ! $deleted && ($this->access->rolesFor($context, [$projectId])[$projectId] ?? null)?->canManage() === true;
+        $member = $context->role !== 'guest';
 
-        return $row === null ? null : [
-            'form' => (string) $row->form, 'reference' => (string) $row->reference,
-            'name' => $row->submitter_name, 'email' => $row->submitter_email,
+        return [
+            'form' => (string) $row->form, 'form_id' => $manages ? trim((string) $row->form_id) : null,
+            'project_id' => $projectId, 'deleted' => $deleted, 'reference' => (string) $row->reference,
+            'name' => $member ? $row->submitter_name : null, 'email' => $member ? $row->submitter_email : null,
+            // Cleared after the retention period (forms:prune) — said to members; a guest is told nothing.
+            'erased' => $member && $row->submitter_email === null && $row->submitter_name === null,
             'created_at' => (new \DateTimeImmutable((string) $row->created_at))->format(DATE_ATOM),
         ];
     }
@@ -118,6 +134,10 @@ final class TaskView
             'title' => $task->title,
             'type' => $task->type ?? 'task',
             'approval_status' => $task->approval_status,
+            // M6.10 (Figma 153:25790): the decision's who, when and why (null while waiting).
+            'approval_decided_by' => $task->approval_decided_by,
+            'approval_decided_at' => $task->approval_decided_at?->utc()->toIso8601ZuluString(),
+            'approval_comment' => $task->approval_comment,
             'follow_up_of' => $task->follow_up_of,
             'cover_file_id' => $task->cover_file_id,
             'assignee_sub' => $task->assignee_sub,

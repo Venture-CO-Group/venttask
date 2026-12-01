@@ -6,10 +6,7 @@
   "regenerate": "Regenerate",
   "turnOff": "Turn off",
   "calendar": {
-    "title": "Calendar feed (ICS)",
-    "body": "Your tasks with due dates in Google Calendar, Apple Calendar or Outlook. Read-only, updates every ~15 min.",
-    "create": "Create feed link",
-    "empty": "No feed link yet. Create one, then subscribe to it in your calendar app.",
+    "title": "Calendar feed",
     "urlLabel": "Calendar feed URL (secret)",
     "include": "Include:",
     "assigned": "Assigned to me",
@@ -18,7 +15,17 @@
     "removeProject": "Remove {project}",
     "projectIn": "{project} · {workspace}",
     "regenerated": "New feed link — the old one stopped working",
-    "turnedOff": "Calendar feed turned off"
+    "turnedOff": "Calendar feed turned off",
+    "off": "Off · your tasks with due dates in any calendar app",
+    "turnOn": "Turn on",
+    "on": "On",
+    "onFetched": "{count, plural, one {On · # task · last fetched {when}} other {On · # tasks · last fetched {when}}}",
+    "onNever": "{count, plural, one {On · # task · not fetched yet} other {On · # tasks · not fetched yet}}",
+    "regenerate": "Regenerate link",
+    "confirmRegenerateTitle": "Regenerate the feed link?",
+    "confirmRegenerateText": "The current link stops working at once — calendars that use it get nothing until you subscribe to the new one.",
+    "confirmOffTitle": "Turn off the calendar feed?",
+    "confirmOffText": "The link stops working at once and your calendars stop updating. You can turn it on again later with a new link."
   },
   "email": {
     "title": "E-mail to task",
@@ -49,7 +56,7 @@
   "drive": {
     "folder": "Google Drive folder · linked by {name}",
     "file": "{type} · linked by {name}",
-    "plain": "Link · linked by {name}",
+    "plain": "Plain link · preview unavailable",
     "type": {
       "document": "Google Docs",
       "spreadsheet": "Google Sheets",
@@ -81,12 +88,12 @@
       "label": "Attach options",
       "upload": "Upload from computer",
       "drive": "Link from Google Drive"
-    }
+    },
+    "openPlain": "Open the link in a new tab"
   },
   "admin": {
     "title": "Integrations",
     "subtitle": "Workspace-wide connections. Only owners and admins can change these.",
-    "readOnly": "Only owners and admins can change these.",
     "loadFailed": "Could not load the integrations of this workspace.",
     "ready": "Ready",
     "drive": {
@@ -122,12 +129,32 @@
       "notReady": "Token-based import needs VENTTASK_TOKEN_KEK; CSV import works.",
       "waiting": "Waiting for the key"
     },
-    "ai": {
-      "title": "Claude AI assistant",
-      "body": "Create and change tasks and projects from a prompt (⌘J). Runs on Anthropic Claude; prompts are not used for training. Nothing is saved until someone applies a plan.",
-      "toggle": "Claude AI assistant for this workspace",
-      "usage": "{used, number} / {quota, number} requests this month",
-      "waiting": "Waiting for the Claude API key"
+    "google": {
+      "title": "Google Workspace",
+      "offBody": "Not connected · Drive linking for members",
+      "pendingBody": "{domain} · waiting for Google admin approval",
+      "onBody": "Connected by {name} · {domains}",
+      "onPlain": "Connected · {domains}",
+      "off": "Off",
+      "pending": "Pending",
+      "on": "On",
+      "lock": "Only workspace admins can change this.",
+      "domain": "Allowed domain",
+      "domainInvalid": "Enter a domain like company.com — no https://, no @.",
+      "connect": "Connect Google",
+      "requested": "Requested {date}",
+      "pendingText": "Your Google admin must allow the ventTask app (Admin console → Security → API controls). We check every 15 minutes.",
+      "checkNow": "Check now",
+      "copy": "Copy admin instructions",
+      "cancel": "Cancel",
+      "turnOff": "Turn off",
+      "confirmed": "Google Workspace is connected.",
+      "stillWaiting": "Still waiting for your Google admin.",
+      "instructions": "In the Google Admin console for {domain}: Security → Access and data control → API controls → Manage third-party app access → Configure new app, search for the OAuth client ID {client} (ventTask) and set it to Trusted or Limited. The app asks only for the drive.file scope (files the user picks).",
+      "noClient": "(ask ventTask support for the client ID)",
+      "mine": "My Google account",
+      "notLinked": "Not linked — needed to attach Drive files",
+      "link": "Link"
     }
   }
 }

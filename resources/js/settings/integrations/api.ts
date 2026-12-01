@@ -9,6 +9,9 @@ export interface CalendarFeed {
   url: string | null
   project_ids: string[]
   include_description: boolean
+  /** M6.10 (Figma 161:26408): how many tasks it carries now, and when a calendar last fetched it. */
+  tasks?: number
+  last_fetched_at?: string | null
 }
 
 export interface EmailAddress {
@@ -26,6 +29,8 @@ export interface ChoiceWorkspace {
 
 export interface Integrations {
   calendar: CalendarFeed | null
+  /** e-mail to task switched on (venttask.features.mail_in; off: backlog M7 — no card, no address) */
+  email_enabled: boolean
   email: EmailAddress | null
   /** ventMail routes the inbound domain (false: the Null driver — "Waiting for ventMail inbound") */
   email_live: boolean

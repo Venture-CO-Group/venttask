@@ -149,9 +149,11 @@ it('lets the author edit and delete their own entry with an Undo, nobody else', 
     $this->patchJson(Api::url($this->ws, "tasks/{$this->task['id']}/time-entries/{$entry['id']}"), ['minutes' => 45, 'note' => '=HYPERLINK("x")'])
         ->assertOk()->assertJsonPath('data.minutes', 45);
 
-    // The project admin reads it but does not change it.
-    $this->actingAs(Api::user($this->t['owner']));
+    // Another member does not change it; the workspace owner may edit (M6.10), never delete it.
+    $this->actingAs(Api::user($this->t['member2']));
     $this->patchJson(Api::url($this->ws, "tasks/{$this->task['id']}/time-entries/{$entry['id']}"), ['minutes' => 5])->assertForbidden();
+    $this->deleteJson(Api::url($this->ws, "tasks/{$this->task['id']}/time-entries/{$entry['id']}"))->assertForbidden();
+    $this->actingAs(Api::user($this->t['owner']));
     $this->deleteJson(Api::url($this->ws, "tasks/{$this->task['id']}/time-entries/{$entry['id']}"))->assertForbidden();
     // On another task's path it does not exist.
     $this->actingAs(Api::user($this->t['member']));

@@ -6,7 +6,8 @@ import { createI18n, I18N_KEY } from '@/i18n'
 import TaskTimeRows from './TaskTimeRows.vue'
 import TaskTimeSection from './TaskTimeSection.vue'
 import { useTaskTime } from './useTaskTime'
-import { setTimer } from './timer'
+import { setTimer, timer } from './timer'
+import { useContextMenu } from '@/composables/useContextMenu'
 import type { TaskTimeSummary } from './api'
 
 enableAutoUnmount(afterEach)
@@ -27,10 +28,13 @@ beforeEach(() => {
   deleteStatus = 200
   useToast().clear()
   setTimer(null)
+  timer.conflict = null
   vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
     calls.push(`${init.method ?? 'GET'} ${url}`)
     const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s })
     if (init.method === 'DELETE') return deleteStatus === 200 ? json({ undo_token: 'x'.repeat(43) }) : json({ message: 'no' }, deleteStatus)
+    if (url === '/api/v1/me/timer') return json({ data: { workspace: { name: 'Venture Co', slug: 'venture-co' }, task_id: 'T9', started_at: '2026-11-30T09:00:00Z' } })
+    if (url.endsWith('/take-over')) return json({ data: entry({ id: 'E9', running: true }), stopped: { minutes: 72, workspace: 'Venture Co' }, undo_token: 'U1' }, 201)
     return json({ data: summary() })
   }))
 })
@@ -83,32 +87,84 @@ describe('the time section', () => {
     return { w, time: () => time }
   }
 
-  it('says logged of the estimate, lists the entries, and offers edit and delete only on mine', async () => {
+  /** The ··· menu of an entry row (Figma 155:25889): what it offers. */
+  async function menuOf(row: { get: (s: string) => { trigger: (e: string) => Promise<void> } }) {
+    await row.get('[data-testid=time-entry-more]').trigger('click')
+    const { state } = useContextMenu()
+    return state.items.map((i) => i.key)
+  }
+
+  it('says "Logged … · est …", lists entries with date · source, and a ··· menu only where I may act (M6.10)', async () => {
     const { w } = render()
-    await flushPromises()
-    expect(w.get('.time__title').text()).toBe('TIME · 4 h 20 m of 6 h')
+    await vi.waitFor(() => expect(w.find('[data-testid=time-heading]').exists()).toBe(true))
+    expect(w.get('[data-testid=time-heading]').text()).toBe('Logged 4 h 20 m · est 6 h')
     const rows = w.findAll('[data-testid=time-entry]')
-    expect(rows.map((r) => r.get('.entry__label').text())).toEqual(['Today 8:30 AM–10:10 AM · Copy variants A/B', 'Yesterday · DE / RU length check'])
-    expect(rows[0]!.find('[data-testid=time-entry-delete]').exists()).toBe(true)
-    expect(rows[1]!.find('[data-testid=time-entry-delete]').exists()).toBe(false)
-    expect(w.get('[data-testid=time-export]').attributes('href')).toBe('/api/v1/w/alpha/time-entries/export')
+    expect(rows.map((r) => r.get('.entry__title').text())).toEqual(['Copy variants A/B', 'DE / RU length check'])
+    expect(rows.map((r) => r.get('.entry__meta').text())).toEqual(['Today · manual', 'Yesterday · manual'])
+    expect(await menuOf(rows[0]!)).toEqual(['edit', 'delete'])
+    expect(rows[1]!.find('[data-testid=time-entry-more]').exists()).toBe(false)
   })
 
-  it('deletes my entry at once with an Undo — and puts it back when refused', async () => {
+  it('deletes my entry at once with a 10 s Undo naming its time — and puts it back when refused', async () => {
     const { w, time } = render()
-    await flushPromises()
-    await w.get('[data-testid=time-entry-delete]').trigger('click')
+    await vi.waitFor(() => expect(w.find('[data-testid=time-entry-more]').exists()).toBe(true))
+    await w.get('[data-testid=time-entry-more]').trigger('click')
+    const { state } = useContextMenu()
+    state.onSelect?.(state.items.find((i) => i.key === 'delete')!)
     expect(time().summary.value?.total_minutes).toBe(160)
     await flushPromises()
-    expect(useToast().toasts.at(-1)).toMatchObject({ variant: 'undo', title: 'Time entry deleted' })
+    expect(useToast().toasts.at(-1)).toMatchObject({ variant: 'undo', title: 'Time entry deleted (1 h 40 m)', duration: 10_000 })
 
     deleteStatus = 500
     const again = render()
-    await flushPromises()
-    await again.w.get('[data-testid=time-entry-delete]').trigger('click')
+    await vi.waitFor(() => expect(again.w.find('[data-testid=time-entry-more]').exists()).toBe(true))
+    await again.w.get('[data-testid=time-entry-more]').trigger('click')
+    state.onSelect?.(state.items.find((i) => i.key === 'delete')!)
     await flushPromises()
     expect(again.time().summary.value?.entries.some((e) => e.id === 'E1')).toBe(true)
     expect(again.time().summary.value?.total_minutes).toBe(260)
     expect(useToast().toasts.at(-1)?.variant).toBe('error')
+  })
+
+  it('keeps a deleted entry gone when an earlier edit\'s reload answers late (closing review: m6-time mobile flake)', async () => {
+    const { w, time } = render()
+    await vi.waitFor(() => expect(w.find('[data-testid=time-entry-more]').exists()).toBe(true))
+    // The edit's reload is slow: it answers only after the delete went through.
+    let answer!: () => void
+    const late = new Promise<void>((resolve) => (answer = resolve))
+    const fetchMock = globalThis.fetch as unknown as ReturnType<typeof vi.fn>
+    const original = fetchMock.getMockImplementation() as (url: string, init: RequestInit) => Promise<Response>
+    let slowed = false
+    fetchMock.mockImplementation(async (url: string, init: RequestInit) => {
+      if (!slowed && (init.method ?? 'GET') === 'GET' && url.includes('/time')) {
+        slowed = true
+        const res = await original(url, init)
+        await late
+        return res
+      }
+      return original(url, init)
+    })
+    const entryE1 = time().summary.value!.entries[0]!
+    const edited = time().update(entryE1, { minutes: 50 } as never, 50)
+    await flushPromises()
+    await time().remove(entryE1)
+    answer()
+    await edited
+    await flushPromises()
+    expect(time().summary.value?.entries.some((e) => e.id === 'E1')).toBe(false)
+  })
+
+  it('shows the "running elsewhere" block with the workspace, and switches from it (M6.10, Figma 155:26137)', async () => {
+    const { w } = render()
+    await vi.waitFor(() => expect(document.querySelector('[data-testid=time-section]')).not.toBeNull())
+    timer.conflict = { taskId: 'T1', title: 'Hero', slug: 'alpha' }
+    await vi.waitFor(() => expect(w.find('[data-testid=timer-elsewhere]').text()).toContain('Venture Co'))
+    const block = w.get('[data-testid=timer-elsewhere]')
+    expect(block.text()).toContain('Timer running in “Venture Co”')
+    expect(block.text()).toContain('Hero — only one timer can run at a time across your workspaces.')
+    expect(block.get('[data-testid=timer-elsewhere-open]').attributes('href')).toBe('/w/venture-co?task=T9')
+    await block.get('[data-testid=timer-take-over]').trigger('click')
+    await flushPromises()
+    expect(calls).toContain('POST /api/v1/w/alpha/tasks/T1/timer/take-over')
   })
 })

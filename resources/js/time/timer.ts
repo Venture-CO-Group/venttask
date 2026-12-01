@@ -1,6 +1,8 @@
 import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useToast } from '@venture-co-group/ui'
-import { useI18n } from '@/i18n'
+import { loadNamespace, useI18n } from '@/i18n'
+import { useUndo } from '@/composables/useUndo'
+import { formatDuration } from './duration'
 import { HttpError } from '@/http'
 import { timeApi, type RunningTimer } from './api'
 
@@ -10,7 +12,13 @@ import { timeApi, type RunningTimer } from './api'
  * after a reload or on another device), so it keeps running across page changes. Every change is
  * shown at once and jumps back with an error toast when refused (rule 6).
  */
-export const timer = reactive<{ current: RunningTimer | null }>({ current: null })
+export const timer = reactive<{
+  current: RunningTimer | null
+  /** M6.10 (Figma 155:26137): a start refused because my timer runs in another workspace — the panel shows the warning block for this task. */
+  conflict: { taskId: string; title: string; slug: string } | null
+  /** M6.10 (Figma 155:26239): the phone pill's pause — the time is booked, the pill stays to resume. */
+  paused: { taskId: string; title: string; slug: string } | null
+}>({ current: null, conflict: null, paused: null })
 
 /** The shell gives the timer on every page load. */
 export function setTimer(value: RunningTimer | null): void {
@@ -56,10 +64,16 @@ export function elapsedSeconds(startedAt: string, nowMs: number): number {
 export function useTimer() {
   const { t } = useI18n()
   const { toast } = useToast()
+  const undo = useUndo()
 
-  /** Starts my timer on a task of this workspace (the one running here stops: dev note 2). */
-  async function start(slug: string, task: { id: string; title: string }): Promise<boolean> {
+  /**
+   * Starts my timer on a task of this workspace (the one running here stops: dev note 2). `inline`:
+   * the caller shows the "running elsewhere" block itself (the panel), so no toast.
+   */
+  async function start(slug: string, task: { id: string; title: string }, inline = false): Promise<boolean> {
     const before = timer.current
+    timer.conflict = null
+    timer.paused = null
     timer.current = { id: null, task_id: task.id, title: task.title, started_at: new Date().toISOString(), elsewhere: false }
     try {
       const { data } = await timeApi.start(slug, task.id)
@@ -69,15 +83,49 @@ export function useTimer() {
     } catch (error) {
       timer.current = before
       if (error instanceof HttpError && error.code === 'timer_running_elsewhere') {
-        // Never which task or where: only that it runs, and a way to stop it.
-        toast({
-          variant: 'error',
-          title: t('time.timer.elsewhere'),
-          action: { label: t('time.timer.stopAndStart'), onAction: () => void stop().then((ok) => ok && start(slug, task)) },
-        })
+        timer.conflict = { taskId: task.id, title: task.title, slug }
+        // The refusal says nothing of where; the block (or this toast) offers to switch.
+        if (!inline) {
+          toast({
+            variant: 'error',
+            title: t('time.timer.elsewhere'),
+            action: { label: t('time.timer.stopAndStart'), onAction: () => void takeOver(slug, task) },
+          })
+        }
       } else {
         toast({ variant: 'error', title: t('time.timer.startFailed') })
       }
+      return false
+    }
+  }
+
+  /**
+   * "Stop it & start here" (M6.10, Figma 155:26137): one call stops my timer in my other workspace
+   * and starts it on this task; the toast says how long it ran and where, with an Undo.
+   */
+  async function takeOver(slug: string, task: { id: string; title: string }): Promise<boolean> {
+    const before = timer.current
+    timer.current = { id: null, task_id: task.id, title: task.title, started_at: new Date().toISOString(), elsewhere: false }
+    try {
+      const res = await timeApi.takeOver(slug, task.id)
+      timer.current = { id: res.data.id, task_id: task.id, title: task.title, started_at: res.data.started_at ?? timer.current.started_at, elsewhere: false }
+      timer.conflict = null
+      changed()
+      if (res.stopped && res.undo_token) {
+        await loadNamespace('timetrack').catch(() => undefined)
+        undo.offer({
+          token: res.undo_token,
+          title: t('timetrack.elsewhere.switched', { time: formatDuration(res.stopped.minutes, t), workspace: res.stopped.workspace }),
+          onUndone: () => {
+            timer.current = before
+            changed()
+          },
+        })
+      }
+      return true
+    } catch {
+      timer.current = before
+      toast({ variant: 'error', title: t('time.timer.startFailed') })
       return false
     }
   }
@@ -102,5 +150,5 @@ export function useTimer() {
     return timer.current?.task_id === task.id ? stop() : start(slug, task)
   }
 
-  return { start, stop, toggle }
+  return { start, stop, toggle, takeOver }
 }

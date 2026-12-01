@@ -52,6 +52,8 @@ export interface ProjectSummary {
   color: string | null
   icon: string | null
   visibility: 'workspace' | 'private'
+  /** Closing review (security #3): a copy of a private project stays private. */
+  stays_private?: boolean
   default_view: string
   archived: boolean
   role: ProjectRole | null

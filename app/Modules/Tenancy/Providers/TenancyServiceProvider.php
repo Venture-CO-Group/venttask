@@ -7,6 +7,7 @@ namespace App\Modules\Tenancy\Providers;
 use App\Modules\Accounts\Domain\Events\AccountErased;
 use App\Modules\Tenancy\Application\Actions\ForgetErasedMember;
 use App\Modules\Tenancy\Application\Queries\MembershipData;
+use App\Modules\Tenancy\Console\CheckGoogleAccessCommand;
 use App\Modules\Tenancy\Database\Rls;
 use App\Modules\Tenancy\Domain\Contracts\MemberInvitations;
 use App\Modules\Tenancy\Domain\Contracts\MembershipMirror;
@@ -45,6 +46,9 @@ class TenancyServiceProvider extends ServiceProvider
 
         if (! $this->app->routesAreCached()) {
             $this->loadRoutesFrom(__DIR__.'/../Routes/web.php');
+        }
+        if ($this->app->runningInConsole()) {
+            $this->commands([CheckGoogleAccessCommand::class]);
         }
 
         /*

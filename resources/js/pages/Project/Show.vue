@@ -3,7 +3,7 @@ import { timer } from '@/time/timer'
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import { VtAvatar, VtButton, VtChip, VtIcon, VtInput, VtMenu, VtModal, VtPopover, VtSelect, useToast, type VtMenuItem } from '@venture-co-group/ui'
-import { useI18n, PSEUDO_LOCALE } from '@/i18n'
+import { loadNamespace, useI18n, PSEUDO_LOCALE } from '@/i18n'
 import { defaultWeekStart } from '@/i18n/format'
 import { HttpError } from '@/http'
 import { useUndo } from '@/composables/useUndo'
@@ -12,15 +12,14 @@ import { onOpenTask } from '@/richtext/taskRefs'
 import { isTyping } from '@/composables/useHotkeys'
 import { useContextMenu, type ContextMenuItem } from '@/composables/useContextMenu'
 import { templatesApi, type TemplateCard } from '@/templates/api'
-import { openSaveTemplate, TEMPLATES_CHANGED } from '@/templates/dialogs'
+import { openSaveTemplate, openTemplateManager, TEMPLATES_CHANGED } from '@/templates/dialogs'
 import { useMediaQuery } from '@/composables/useMediaQuery'
 import { onChanges, usePresence } from '@/realtime/channels'
 import { inboxApi } from '@/inbox/api'
 import ListSkeleton from '@/components/ListSkeleton.vue'
 import AppShell from '@/layouts/AppShell.vue'
-import TaskList from '@/project/TaskList.vue'
-import TaskBoard from '@/project/TaskBoard.vue'
-import TaskPanel from '@/project/TaskPanel.vue'
+import type TaskListType from '@/project/TaskList.vue'
+import type TaskBoardType from '@/project/TaskBoard.vue'
 import BulkBar from '@/project/BulkBar.vue'
 import CardAppearance from '@/project/CardAppearance.vue'
 import StatusPill from '@/status/StatusPill.vue'
@@ -37,17 +36,25 @@ import { useTaskMenu, type PanelIntent } from '@/project/useTaskMenu'
 import { filterTasks, groupTasks, newTaskTarget, sortTasks, type TaskGroup } from '@/project/view'
 import { canEdit as roleCanEdit, type BoardTask, type LaneBy, type Member, type ProjectStatus, type ProjectSummary, type ViewPreferences } from '@/project/types'
 import type { ShellProps, WorkspaceItem } from '@/shell'
+// The list, the board and the task panel are their own chunks: a first visit loads only what it shows (the bundle budget).
+const TaskList = defineAsyncComponent(() => import('@/project/TaskList.vue'))
+const TaskBoard = defineAsyncComponent(() => import('@/project/TaskBoard.vue'))
+const TaskPanel = defineAsyncComponent(() => import('@/project/TaskPanel.vue'))
 
 // The calendar only on its view: its own chunk (spec 19 first-visit budget).
 const TaskCalendar = defineAsyncComponent(() => import('@/project/TaskCalendar.vue'))
 // M6.3 N6: the status dialog carries the rich-text editor — loaded when it first opens.
 const StatusDialog = defineAsyncComponent(() => import('@/status/StatusDialog.vue'))
+// M6.10 (Figma 156:26171, 156:26226): Duplicate project… and Export… from the header ···.
+const DuplicateProjectDialog = defineAsyncComponent(() => import('@/project/ops/DuplicateProjectDialog.vue'))
+const ExportProjectDialog = defineAsyncComponent(() => import('@/project/ops/ExportProjectDialog.vue'))
 // M6.3 N8, N9: the Workload and the Dashboard — their own chunks, loaded with their tab.
 const WorkloadGrid = defineAsyncComponent(() => import('@/workload/WorkloadGrid.vue'))
 const DashboardView = defineAsyncComponent(() => import('@/dashboard/DashboardView.vue'))
-// M6.6 E1, E2: Messages and Docs — their own chunks, loaded with their tab.
-const MessagesView = defineAsyncComponent(() => import('@/messages/MessagesView.vue'))
-const DocsView = defineAsyncComponent(() => import('@/docs/DocsView.vue'))
+// M6.6 E1, E2: Messages and Docs — their own chunks, loaded with their tab (M6.10: with their words, msgdocs).
+const withMsgdocs = <T,>(load: () => Promise<T>) => () => Promise.all([load(), loadNamespace('msgdocs').catch(() => undefined)]).then(([m]) => m)
+const MessagesView = defineAsyncComponent(withMsgdocs(() => import('@/messages/MessagesView.vue')))
+const DocsView = defineAsyncComponent(withMsgdocs(() => import('@/docs/DocsView.vue')))
 // M6.6 E3: the project's public forms (project ··· menu) — its own chunk.
 const FormsView = defineAsyncComponent(() => import('@/forms/FormsView.vue'))
 
@@ -564,6 +571,7 @@ const taskMenu = useTaskMenu<BoardTask>(
     reload: () => void board.load(true),
     clearSelection: () => (selected.value = []),
     slug: () => props.workspace.slug,
+    project: () => ({ id: props.project.id, name: props.project.name }),
   },
 )
 
@@ -583,8 +591,8 @@ async function runBulk(action: string, value?: Record<string, unknown>) {
 
 // ---- moves (drag and keyboard) ---------------------------------------------------------------
 const announcement = ref('')
-const listRef = ref<InstanceType<typeof TaskList>>()
-const boardRef = ref<InstanceType<typeof TaskBoard>>()
+const listRef = ref<InstanceType<typeof TaskListType>>()
+const boardRef = ref<InstanceType<typeof TaskBoardType>>()
 // Closing the panel (Esc, ×, Back) hands focus back to the task's row or card (UI/UX 5.3).
 watch(openTask, (now) => presence.look(now), { immediate: true }) // others see which task I have open
 watch(openTask, (now, before) => {
@@ -714,7 +722,7 @@ const contextMenu = useContextMenu()
 const taskTemplates = ref<TemplateCard[] | null>(null)
 const canUseTemplates = computed(() => props.workspace.role !== 'guest')
 async function loadTaskTemplates(): Promise<TemplateCard[]> {
-  if (taskTemplates.value === null) taskTemplates.value = (await templatesApi(props.workspace.slug).list('task')).data
+  if (taskTemplates.value === null) taskTemplates.value = (await templatesApi(props.workspace.slug).list('task', props.project.id)).data
   return taskTemplates.value
 }
 const forgetTaskTemplates = () => (taskTemplates.value = null)
@@ -724,12 +732,13 @@ async function openNewTaskMenu(event: MouseEvent) {
   const button = event.currentTarget as HTMLElement
   let list: TemplateCard[] = []
   try {
-    list = await loadTaskTemplates()
+    ;[list] = await Promise.all([loadTaskTemplates(), loadOps()])
   } catch {
     toast({ variant: 'error', title: t('templates.gallery.loadFailed') })
   }
+  // M6.10 (Figma 156:25999): Blank task (N), the templates, then "Manage task templates…".
   const items: ContextMenuItem[] = [
-    { key: 'blank', label: t('templates.menu.blank'), icon: 'plus', section: t('templates.menu.newTask'), testid: 'new-task-blank' },
+    { key: 'blank', label: t('templates.menu.blank'), icon: 'plus', shortcut: 'N', section: t('templates.menu.newTask'), testid: 'new-task-blank' },
     ...(list.length
       ? list.map((tpl, i): ContextMenuItem => ({
           key: `template:${tpl.id}`,
@@ -737,14 +746,15 @@ async function openNewTaskMenu(event: MouseEvent) {
           icon: 'clipboard',
           meta: tpl.type && tpl.type !== 'task' ? t(`taskMenu.type.${tpl.type}`) : tpl.subtasks > 0 ? t('templates.menu.subtasks', { count: tpl.subtasks }) : undefined,
           divider: i === 0,
-          section: i === 0 ? t('templates.menu.heading') : undefined,
           testid: `new-task-template-${tpl.id}`,
         }))
-      : [{ key: 'none', label: t('templates.menu.empty'), disabled: true, divider: true, section: t('templates.menu.heading') }]),
+      : [{ key: 'none', label: t('templates.menu.empty'), disabled: true, divider: true }]),
+    { key: 'manage', label: opsReady.value ? t('projectops.menu.manage') : '…', icon: 'sliders', divider: true, testid: 'new-task-manage' },
   ]
   const box = button.getBoundingClientRect()
   contextMenu.openAt(box.right, box.bottom + 4, items, (item) => {
     if (item.key === 'blank') return void newTask()
+    if (item.key === 'manage') return openTemplateManager(props.project.id, props.project.name, 'task')
     const tpl = list.find((x) => `template:${x.id}` === item.key)
     if (tpl) void applyTaskTemplate(tpl)
   }, button, { align: 'end', label: t('templates.menu.more') })
@@ -763,28 +773,75 @@ async function applyTaskTemplate(tpl: TemplateCard) {
   freshTimer = setTimeout(() => (freshTask.value = null), 1200)
   showTask(id)
 }
-function openProjectMenu(event: MouseEvent) {
+// M6.10 (Figma 156:26128, dev note 3 of 156:26360): the header ··· — Rename project, Add to
+// favourites, Duplicate project…, Save as project template, Export…, Archive, Delete project. Renaming,
+// archiving and deleting are the project admin's; duplicating is for whoever creates projects.
+const opsReady = ref(false)
+function loadOps(): Promise<void> {
+  return loadNamespace('projectops').then(() => void (opsReady.value = true)).catch(() => undefined)
+}
+const opsDialog = ref<'duplicate' | 'export' | 'rename' | null>(null)
+async function openProjectMenu(event: MouseEvent) {
   const button = event.currentTarget as HTMLElement
+  await loadOps()
+  const guest = props.workspace.role === 'guest'
   const items: ContextMenuItem[] = [
+    ...(props.projectAdmin ? [{ key: 'rename', label: t('projectops.header.rename'), icon: 'edit' as const, testid: 'header-menu-rename' }] : []),
     { key: 'favorite', label: starred.value ? t('sidebar.menu.unfavorite') : t('sidebar.menu.favorite'), icon: 'star', testid: 'header-menu-favorite' },
-    ...(canUseTemplates.value ? [{ key: 'template', label: t('templates.projectMenu.saveAsTemplate'), icon: 'layers' as const, testid: 'header-menu-template' }] : []),
-    { key: 'copy', label: t('sidebar.menu.copyLink'), icon: 'link', testid: 'header-menu-copy' },
-    ...(props.projectAdmin ? [{ key: 'forms', label: t('forms.menuItem'), icon: 'list' as const, testid: 'header-menu-forms' }] : []),
-    ...(props.projectAdmin ? [{ key: 'settings', label: t('sidebar.menu.settings'), icon: 'sliders' as const, testid: 'header-menu-settings' }] : []),
+    // Closing review (security #3): duplicating copies the content — editors and up.
+    ...(!guest && editable.value ? [{ key: 'duplicate', label: t('projectops.header.duplicate'), icon: 'copy' as const, divider: true, testid: 'header-menu-duplicate' }] : []),
+    ...(canUseTemplates.value ? [{ key: 'template', label: t('projectops.header.saveTemplate'), icon: 'layers' as const, testid: 'header-menu-template' }] : []),
+    { key: 'export', label: t('projectops.header.export'), icon: 'download', testid: 'header-menu-export' },
+    // M6.6 E3: the forms are reached from here (lost from the menu in part 4; M6.10 part 6 puts it back).
+    ...(props.projectAdmin ? [{ key: 'forms', label: t('forms.menuItem'), icon: 'clipboard' as const, testid: 'header-menu-forms' }] : []),
+    ...(props.projectAdmin && !props.project.archived ? [{ key: 'archive', label: t('projectops.header.archive'), icon: 'archive' as const, divider: true, testid: 'header-menu-archive' }] : []),
+    ...(props.projectAdmin ? [{ key: 'delete', label: t('projectops.header.delete'), icon: 'trash' as const, danger: true, divider: !!props.project.archived, testid: 'header-menu-delete' }] : []),
   ]
   const box = button.getBoundingClientRect()
-  contextMenu.openAt(box.left, box.bottom + 4, items, async (item) => {
+  contextMenu.openAt(box.left, box.bottom + 4, items, (item) => {
     if (item.key === 'favorite') return void toggleStar()
     if (item.key === 'template') return openSaveTemplate('project', props.project.id, props.project.name)
-    if (item.key === 'settings') return void router.visit(`/w/${props.workspace.slug}/p/${props.project.id}/settings`)
+    if (item.key === 'rename' || item.key === 'duplicate' || item.key === 'export') return void (opsDialog.value = item.key)
+    if (item.key === 'archive') return void archiveProject()
+    if (item.key === 'delete') return void deleteProject()
     if (item.key === 'forms') return void router.visit(`/w/${props.workspace.slug}/p/${props.project.id}/forms`)
-    try {
-      await navigator.clipboard.writeText(new URL(`/w/${props.workspace.slug}/p/${props.project.id}`, window.location.origin).toString())
-      toast({ variant: 'success', title: t('project.panel.linkCopied') })
-    } catch {
-      toast({ variant: 'error', title: t('project.panel.linkNotCopied') })
-    }
-  }, button, { label: t('templates.projectMenu.label') })
+  }, button, { label: t('projectops.header.label') })
+}
+async function archiveProject() {
+  try {
+    const res = await sidebarApi(props.workspace.slug).archive(props.project.id)
+    undo.offer({ token: res.undo_token, title: t('projectops.header.archived', { name: props.project.name }), onUndone: () => router.reload() })
+    sidebarChanged()
+    router.reload()
+  } catch {
+    toast({ variant: 'error', title: t('toast.saveFailed') })
+  }
+}
+async function deleteProject() {
+  try {
+    const res = await projectSettingsApi(props.workspace.slug, props.project.id).remove()
+    const { slug } = props.workspace
+    const id = props.project.id
+    undo.offer({ token: res.undo_token, title: t('projectops.header.deleted', { name: props.project.name }), onUndone: () => { sidebarChanged(); router.visit(`/w/${slug}/p/${id}`) } })
+    sidebarChanged()
+    router.visit(`/w/${slug}`)
+  } catch {
+    toast({ variant: 'error', title: t('toast.saveFailed') })
+  }
+}
+const renameValue = ref('')
+watch(opsDialog, (d) => d === 'rename' && (renameValue.value = props.project.name))
+async function renameProject() {
+  const name = renameValue.value.trim()
+  opsDialog.value = null
+  if (name === '' || name === props.project.name) return
+  try {
+    await projectSettingsApi(props.workspace.slug, props.project.id).update(props.project.version, { name })
+    sidebarChanged()
+    router.reload()
+  } catch (error) {
+    toast({ variant: 'error', title: error instanceof HttpError && error.status === 409 ? t('projectSettings.conflict') : t('toast.saveFailed') })
+  }
 }
 </script>
 
@@ -816,7 +873,7 @@ function openProjectMenu(event: MouseEvent) {
           <button type="button" class="head__star" aria-haspopup="menu" :aria-label="t('templates.projectMenu.label')" :title="t('templates.projectMenu.label')" data-testid="project-header-menu" @click="openProjectMenu">
             <VtIcon name="chevron-down" :size="18" />
           </button>
-          <StatusPill v-if="!isPhone && (projectState.status || editable)" :status="projectState.status" @open="statusOpen = true" />
+          <StatusPill v-if="!isPhone && (projectState.status || projectAdmin)" :status="projectState.status" @open="statusOpen = true" />
         </div>
         <p class="head__meta"><template v-if="project.description">{{ project.description }} · </template>{{ t('project.progress', { done: doneCount, total: board.tasks.value.length }) }}</p>
       </div>
@@ -832,7 +889,7 @@ function openProjectMenu(event: MouseEvent) {
     </header>
 
     <!-- Phone: the title row has no room — the status pill gets its own line under it. -->
-    <div v-if="isPhone && (projectState.status || editable)" class="head__statusline"><StatusPill :status="projectState.status" @open="statusOpen = true" /></div>
+    <div v-if="isPhone && (projectState.status || projectAdmin)" class="head__statusline"><StatusPill :status="projectState.status" @open="statusOpen = true" /></div>
 
     <div class="bar">
       <nav class="tabs" :aria-label="t('project.views.label')">
@@ -951,6 +1008,7 @@ function openProjectMenu(event: MouseEvent) {
       :can-edit="editable"
       :menu="taskMenu"
       :href-of="taskHref"
+      :names="peopleNames"
       @open="showTask"
       @update="(id, changes) => board.update(id, changes)"
       @create="(day, title) => board.create(board.sections.value[0]?.id ?? null, title, { due_on: day })"
@@ -1020,6 +1078,17 @@ function openProjectMenu(event: MouseEvent) {
 
     <p class="sr" aria-live="polite">{{ announcement }}</p>
 
+    <DuplicateProjectDialog v-if="opsDialog === 'duplicate'" :slug="workspace.slug" :project="{ id: project.id, name: project.name }" :today="today" :comments-allowed="project.visibility !== 'private' || projectAdmin" @close="opsDialog = null" />
+    <ExportProjectDialog v-if="opsDialog === 'export'" :slug="workspace.slug" :project="{ id: project.id, name: project.name }" :today="today" :workspace-admin="workspace.role === 'owner' || workspace.role === 'admin'" @close="opsDialog = null" />
+    <VtModal :open="opsDialog === 'rename'" :title="opsReady ? t('projectops.header.renameTitle') : ''" :close-label="t('shell.dismiss')" @update:open="(v: boolean) => !v && (opsDialog = null)">
+      <form data-testid="rename-project" @submit.prevent="renameProject">
+        <VtInput v-model="renameValue" maxlength="120" autofocus :aria-label="opsReady ? t('projectops.header.projectName') : ''" data-testid="rename-project-name" />
+      </form>
+      <template #footer>
+        <VtButton variant="ghost" @click="opsDialog = null">{{ t('actions.cancel') }}</VtButton>
+        <VtButton :disabled="renameValue.trim() === ''" data-testid="rename-project-save" @click="renameProject">{{ t('projectops.manager.save') }}</VtButton>
+      </template>
+    </VtModal>
     <StatusDialog v-if="statusOpen" v-model:open="statusOpen" :slug="workspace.slug" :project-id="project.id" :status="projectState.status" :people="mentionPeople" @status="onStatus" />
 
     <BulkBar

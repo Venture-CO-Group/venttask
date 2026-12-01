@@ -43,6 +43,12 @@ final class TimeRules extends HttpException implements HasErrorCode
         return new self(422, 'One entry is at most a day.', 'time_too_long');
     }
 
+    /** M6.10 (dev note 1 of 155:26242): no time on a day that has not come yet (the author's own calendar). */
+    public static function futureDate(): self
+    {
+        return new self(422, "Can't log time on a future day.", 'future_date');
+    }
+
     public function errorCode(): string
     {
         return $this->errorCode;

@@ -103,35 +103,53 @@ for (const locale of LOCALES) {
       await cleanUp(page)
     })
 
-    test('workspace settings: Drive on, allowed domains added and removed, a refusal jumps back', async ({ page, isMobile }) => {
+    test('workspace settings (Figma 161:26595 / 161:26638): domain checked inline, Connect → waiting for the Google admin, Cancel; on for any account with domains; a refusal jumps back', async ({ page, isMobile }) => {
       await page.goto(adminUrl(slug))
       const card = page.locator('[data-integration="google_drive"]')
-      await expect(card.getByRole('heading', { name: ig(l, 'admin.drive.title') })).toBeVisible()
+      const state = async () => (await call<{ data: { google_drive: { enabled: boolean; status: string; allowed_domains: string[] } } }>(page, 'GET', `/api/v1/w/${slug}/workspace-integrations`)).json.data.google_drive
+      await expect(card.getByRole('heading', { name: ig(l, 'admin.google.title') })).toBeVisible()
       await expect(page.getByTestId('wi-drive-waiting')).toHaveText(ig(l, 'admin.drive.waiting')) // the Null driver (H38)
-      await expect(page.locator('[data-integration="email"]')).toContainText(ig(l, 'admin.email.waiting'))
+      await expect(page.getByTestId('wi-google-badge')).toHaveText(ig(l, 'admin.google.off'))
+      // E-mail to task is switched off (venttask.features.mail_in, backlog M7): no card on the dev stack.
+      await expect(page.locator('[data-integration="calendar"]')).toBeVisible()
+      await expect(page.locator('[data-integration="email"]')).toHaveCount(0)
+      await expect(page.locator('[data-integration="ai"]')).toHaveCount(0) // moved to Settings → AI
 
-      const toggle = page.getByTestId('wi-drive-toggle').getByRole('switch')
-      await toggle.click()
-      await expect(toggle).toHaveAttribute('aria-checked', 'true')
-      await expect.poll(async () => (await call<{ data: { google_drive: { enabled: boolean } } }>(page, 'GET', `/api/v1/w/${slug}/workspace-integrations`)).json.data.google_drive.enabled).toBe(true)
+      await page.getByTestId('wi-domain-input').fill('https://ventureco.hu')
+      await page.getByTestId('wi-google-connect').click()
+      await expect(page.getByTestId('wi-domain-error')).toHaveText(ig(l, 'admin.google.domainInvalid'))
+      await shot(page, 'admin-error', l, isMobile)
+      await page.getByTestId('wi-domain-input').fill('VentureCo.hu')
+      await page.getByTestId('wi-google-connect').click()
+      await expect(page.getByTestId('wi-google-badge')).toHaveText(ig(l, 'admin.google.pending'))
+      await expect(page.getByTestId('wi-google-pending')).toContainText(ig(l, 'admin.google.pendingText'))
+      await expect.poll(async () => (await state()).status).toBe('pending')
+      await page.getByTestId('wi-google-check').click()
+      await expect(page.locator('.vt-toast').getByText(ig(l, 'admin.google.stillWaiting'))).toBeVisible()
+      await shot(page, 'admin-pending', l, isMobile)
+      await page.getByTestId('wi-google-cancel').click()
+      await expect(page.getByTestId('wi-google-badge')).toHaveText(ig(l, 'admin.google.off'))
 
+      // Any Google account: on at once; domains are edited on the card.
+      await page.getByTestId('wi-domain-input').fill('')
+      await page.getByTestId('wi-google-connect').click()
+      await expect(page.getByTestId('wi-google-badge')).toHaveText(ig(l, 'admin.google.on'))
       await page.getByTestId('wi-domain-add').click()
-      await page.getByTestId('wi-domain-input').fill('not a domain')
+      await page.getByTestId('wi-domain-add-input').fill('not a domain')
       await page.getByTestId('wi-domain-save').click()
-      await expect(page.getByRole('alert')).toHaveText(ig(l, 'admin.domains.invalid'))
-      await page.getByTestId('wi-domain-input').fill('@VentureCo.Group')
+      await expect(page.getByRole('alert')).toHaveText(ig(l, 'admin.google.domainInvalid'))
+      await page.getByTestId('wi-domain-add-input').fill('@VentureCo.Group')
       await page.getByTestId('wi-domain-save').click()
       await expect(page.getByTestId('wi-domain')).toHaveText('@ventureco.group')
-      await expect.poll(async () => (await call<{ data: { google_drive: { allowed_domains: string[] } } }>(page, 'GET', `/api/v1/w/${slug}/workspace-integrations`)).json.data.google_drive.allowed_domains).toEqual(['ventureco.group'])
+      await expect.poll(async () => (await state()).allowed_domains).toEqual(['ventureco.group'])
       await shot(page, 'admin', l, isMobile)
-
       await page.getByTestId('wi-domain').click() // the chip removes it
       await expect(page.getByTestId('wi-domain')).toHaveCount(0)
 
       await refuseNext(page, 'PATCH', /\/workspace-integrations\/google_drive$/)
-      await toggle.click()
+      await page.getByTestId('wi-google-off').click()
       await expect(errorToast(page)).toBeVisible()
-      await expect(toggle).toHaveAttribute('aria-checked', 'true')
+      await expect(page.getByTestId('wi-google-badge')).toHaveText(ig(l, 'admin.google.on'))
     })
 
     test('task panel: Attach files ▾ → Link from Google Drive (Picker mocked), rows open on Google, Remove with Undo', async ({ page, isMobile }) => {
@@ -164,6 +182,26 @@ for (const locale of LOCALES) {
       await expect(rows).toHaveCount(1)
       await expect(page.locator('.vt-toast').getByText(ig(l, 'drive.removed', { name: 'Copy deck v4' }))).toBeVisible()
       await expect(page.locator('.vt-toast').getByRole('button', { name: msg(l, 'actions.undo') })).toBeVisible()
+    })
+
+    test('Drive turned off by an admin: the links degrade to plain links (Figma 161:26568)', async ({ page, isMobile }) => {
+      const project = await newProject(page, slug)
+      const task = await newTask(page, slug, { title: unique('Plain'), project_id: project.id })
+      await page.route(new RegExp(`/api/v1/w/${slug}/tasks/${task.id}/files$`), async (route) => {
+        if (route.request().method() !== 'GET') return route.fallback()
+        const real = await route.fetch()
+        const json = await real.json()
+        await route.fulfill({ response: real, json: { ...json, drive_links: LINKS, meta: { ...json.meta, drive: { enabled: false, available: true, connected: true } } } })
+      })
+      await page.goto(`/w/${slug}/p/${project.id}?task=${task.id}`)
+      const rows = page.locator('.panel[role="dialog"]').getByTestId('drive-link')
+      await expect(rows).toHaveCount(2)
+      await expect(rows.first()).toContainText('drive.google.com/drive/folders/')
+      await expect(rows.first()).toContainText(ig(l, 'drive.plain'))
+      await expect(rows.first()).not.toContainText('Hero photos')
+      await expect(page.getByTestId('drive-link-menu')).toHaveCount(0)
+      await rows.first().scrollIntoViewIfNeeded()
+      await shot(page, 'plain', l, isMobile)
     })
 
     test('first use: off to connect the Google account and back — this server says Drive is not set up', async ({ page }) => {
@@ -205,10 +243,22 @@ for (const locale of LOCALES) {
             }
             await shot(page, `audit-${name}`, l, isMobile, theme)
           }
-          await setDrive(page, slug, { enabled: true, allowed_domains: ['ventureco.group', 'civilut.hu'] })
+          // Waiting for the Google admin (161:26638), then on with two domains.
+          await setDrive(page, slug, { enabled: true, allowed_domains: ['ventureco.group'] })
+          await page.goto(adminUrl(slug))
+          await expect(page.getByTestId('wi-google-pending')).toBeVisible()
+          expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme)
+          await check('admin-pending')
+          await setDrive(page, slug, { enabled: false })
+          await page.reload()
+          await page.getByTestId('wi-domain-input').fill('https://x')
+          await page.getByTestId('wi-google-connect').click()
+          await expect(page.getByTestId('wi-domain-error')).toBeVisible()
+          await check('admin-off')
+          await setDrive(page, slug, { enabled: true, allowed_domains: [] })
+          await setDrive(page, slug, { allowed_domains: ['ventureco.group', 'civilut.hu'] })
           await page.goto(adminUrl(slug))
           await expect(page.getByTestId('wi-domain')).toHaveCount(2)
-          expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme)
           await check('admin')
 
           const project = await newProject(page, slug)

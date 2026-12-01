@@ -18,7 +18,12 @@ final class FocusSession
 {
     public const PHASES = ['focus', 'short', 'long'];
 
-    /** @return array{phase: string, round: int, running: bool, left_seconds: int, at: string, task_id: string|null}|null */
+    /**
+     * `pinned`: M6.10 (Figma 155:26173) — up to 3 tasks picked for this focus session (ids only; the
+     * page shows those of them the person still sees).
+     *
+     * @return array{phase: string, round: int, running: bool, left_seconds: int, at: string, task_id: string|null, pinned: list<string>}|null
+     */
     public function of(string $sub): ?array
     {
         $raw = UserProfile::query()->whereKey($sub)->value('ui_prefs');
@@ -35,6 +40,7 @@ final class FocusSession
             'left_seconds' => max(0, (int) ($s['left_seconds'] ?? 0)),
             'at' => (string) $s['at'],
             'task_id' => is_string($s['task_id'] ?? null) ? $s['task_id'] : null,
+            'pinned' => array_values(array_slice(array_filter((array) ($s['pinned'] ?? []), fn ($id): bool => is_string($id) && preg_match('/^[0-9A-HJKMNP-TV-Z]{26}$/', $id) === 1), 0, 3)),
         ];
     }
 

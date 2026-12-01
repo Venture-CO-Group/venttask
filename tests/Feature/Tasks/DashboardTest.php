@@ -132,3 +132,20 @@ it('reads the time cards from the time entries (M6.4 LoggedTime): nothing logged
         ->and($data['kpi']['estimate_minutes'])->toBeNull()
         ->and($data['time_by_assignee'])->toBe([]);
 });
+
+it('M6.10 (Figma 154:26144): estimate vs logged per task, over-runs first, at most eight', function () {
+    $setEstimate = fn (string $id, int $minutes) => Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('tasks')->where('id', $id)->update(['estimate_minutes' => $minutes]));
+    $landing = dbTask($this, ['title' => 'Translate landing']);
+    $blog = dbTask($this, ['title' => 'Blog template']);
+    dbTask($this, ['title' => 'Nothing estimated or logged']);
+    $setEstimate($landing['id'], 960);
+    $setEstimate($blog['id'], 840);
+    $this->postJson(Api::url($this->ws, "tasks/{$landing['id']}/time-entries"), ['minutes' => 1080], Api::key())->assertCreated();
+    $this->postJson(Api::url($this->ws, "tasks/{$blog['id']}/time-entries"), ['minutes' => 540], Api::key())->assertCreated();
+
+    $rows = dbGet($this, $this->project['id'])['time_by_task'];
+
+    expect($rows)->toHaveCount(2)
+        ->and($rows[0])->toMatchArray(['id' => $landing['id'], 'title' => 'Translate landing', 'estimate_minutes' => 960, 'logged_minutes' => 1080])
+        ->and($rows[1])->toMatchArray(['id' => $blog['id'], 'estimate_minutes' => 840, 'logged_minutes' => 540]);
+});

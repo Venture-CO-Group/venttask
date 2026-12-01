@@ -46,7 +46,8 @@ export function sidebarApi(slug: string) {
       return requestJson<ProjectBody>('PATCH', `${base}/projects/${id}`, changes, { 'If-Match': `"${current.data.version}"` })
     },
     archive: (projectId: string) => requestJson<ProjectBody & { undo_token: string }>('POST', `${base}/projects/${projectId}/archive`),
-    createProject: (name: string, icon: string | null) => requestJson<ProjectBody>('POST', `${base}/projects`, icon ? { name, icon } : { name }, idempotencyKey()),
+    createProject: (name: string, icon: string | null, color: string | null = null) =>
+      requestJson<ProjectBody>('POST', `${base}/projects`, { name, ...(icon ? { icon } : {}), ...(color ? { color } : {}) }, idempotencyKey()),
     recent: (limit = 10) => requestJson<{ data: RecentItem[] }>('GET', `${base}/recent?limit=${limit}`),
     opened: (type: 'tasks' | 'projects', id: string) => requestJson<null>('PUT', `${base}/recent/${type}/${id}`),
   }
@@ -68,11 +69,5 @@ export function markOpened(slug: string, type: 'tasks' | 'projects', id: string)
   void sidebarApi(slug).opened(type, id).catch(() => undefined)
 }
 
-/** The icons offered in the pickers (U6): emoji, one each; the server takes any single emoji or glyph. */
-export const PROJECT_ICONS = ['🚀', '✅', '📣', '💡', '🎯', '📦', '🛠️', '📈', '🧭', '🎨', '📝', '💼', '🏁', '🌱', '🔥', '⭐'] as const
-
-/** A project's colour is an app identity hue name (spec 7.1); unknown names fall back to ventTask's. */
-export const APP_HUES = ['hub', 'pay', 'sso', 'sec', 'mail', 'cookie', 'vault', 'sign', 'support', 'url', 'docs', 'studio', 'pass', 'os', 'post', 'engh', 'task'] as const
-export const hueVar = (color: string | null | undefined) => `var(--vt-app-${color && (APP_HUES as readonly string[]).includes(color) ? color : 'task'})`
-/** A glyph name (Venture icon) vs. an emoji. */
-export const isEmojiIcon = (icon: string | null | undefined): icon is string => !!icon && !/^[a-z0-9-]+$/.test(icon)
+/** A project's colour (an app identity hue, spec 7.1) and icon helpers live with the picker (M6.10). */
+export { hueVar, isEmojiIcon } from '@/projects/mark/marks'

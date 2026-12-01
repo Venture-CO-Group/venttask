@@ -46,7 +46,7 @@ final class StatusHistory
                 'can_edit' => $r->author_sub === $context->sub && $role->canEditTasks() && self::editable($r, $now),
                 'can_delete' => ($r->author_sub === $context->sub && $role->canEditTasks()) || $role->canManage(),
             ])->values()->all(),
-            'meta' => ['followers' => count(array_diff($this->followers($context, $projectId), [$context->sub])), 'can_post' => $role->canEditTasks()],
+            'meta' => ['followers' => count(array_diff($this->followers($context, $projectId), [$context->sub])), 'can_post' => $role->canManage()],
         ];
     }
 
@@ -64,15 +64,25 @@ final class StatusHistory
 
     /**
      * Who hears a new update: explicit members and those who starred it, who still see the project.
-     * The caller drops the author and anyone who muted the project (Notify).
+     * The caller drops the author and anyone who muted the project (Notify). M6.10 extra 6 (Figma
+     * 160:26609): the one who created it is a member (its admin) — they follow it only while
+     * $followsOwn says they follow the projects they create (the Notifications setting, on by
+     * default), or when they starred it.
      *
+     * @param  (callable(string): bool)|null  $followsOwn
      * @return list<string>
      */
-    public function followers(WorkspaceContext $context, string $projectId): array
+    public function followers(WorkspaceContext $context, string $projectId, ?callable $followsOwn = null): array
     {
+        $starred = $this->db->table('favorites')->where('project_id', $projectId)->pluck('sub')->map(fn ($s): string => (string) $s)->all();
         $subs = $this->db->table('project_members')->where('project_id', $projectId)->pluck('sub')
-            ->merge($this->db->table('favorites')->where('project_id', $projectId)->pluck('sub'))
-            ->map(fn ($s): string => (string) $s)->unique()->values()->all();
+            ->map(fn ($s): string => (string) $s)->merge($starred)->unique()->values()->all();
+        if ($followsOwn !== null) {
+            $creator = $this->db->table('projects')->where('id', $projectId)->value('created_by');
+            if (is_string($creator) && ! in_array($creator, $starred, true) && ! $followsOwn($creator)) {
+                $subs = array_values(array_diff($subs, [$creator]));
+            }
+        }
         if ($subs === []) {
             return [];
         }

@@ -25,8 +25,9 @@ for (const locale of LOCALES) {
       await page.goto(`/w/${ws.slug}/p/${project.id}`)
       await page.getByRole('link', { name: msg(l, 'project.views.calendar') }).click()
       const cell = (day: string) => page.locator(`[data-day="${day}"]`)
+      // M6.10 (Figma 153:25888): the month's pills and bars lie over the week row, starting on their day.
       const pill = page.locator(`[data-cal-task="${dated.id}"]`)
-      await expect(cell(today).locator(pill)).toBeVisible()
+      await expect(page.locator(`[data-cal-task="${dated.id}"][data-from="${today}"]`)).toBeVisible()
       await expect(page.locator(`[data-cal-task="${loose.id}"]`)).toHaveCount(0)
 
       // one day on with the keyboard — the server has it, and the pill sits in the next cell
@@ -39,10 +40,11 @@ for (const locale of LOCALES) {
       // a click on a day adds a task due that day
       const added = unique('OnDay')
       await cell(today).click({ position: { x: 8, y: 60 } })
-      const field = cell(today).getByRole('textbox')
+      const field = page.locator('.cal__week').getByRole('textbox')
       await field.fill(added)
       await field.press('Enter')
-      await expect(cell(today).getByRole('link', { name: added })).toBeVisible() // U3: a real link
+      await expect(page.locator(`[data-from="${today}"]`).getByText(added)).toBeVisible()
+      await expect(page.getByRole('link', { name: added })).toBeVisible() // U3: a real link
 
       // unscheduled drawer lists the undated task
       await page.getByRole('button', { name: msg(l, 'calendar.unscheduled', { count: 1 }) }).click()

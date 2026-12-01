@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { VtAvatar, VtButton, VtIcon, VtModal, useToast } from '@venture-co-group/ui'
+import { VtAvatar, VtButton, VtIcon, VtModal, useToast, VtMenu, type VtMenuItem } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 import { HttpError } from '@/http'
 import { useFormat } from '@/composables/useFormat'
@@ -59,6 +59,10 @@ watch(() => props.open, (open) => {
 }, { immediate: true })
 
 const latest = () => history.value[0]?.status ?? null
+const itemMenu = (u: StatusUpdate): VtMenuItem[] => [
+  ...(u.can_edit ? [{ key: 'edit', label: t('status.dialog.editWindow') }] : []),
+  ...(u.can_delete ? [{ key: 'delete', label: t('status.dialog.delete'), danger: true }] : []),
+]
 function useTemplate() {
   draft.value = statusTemplate([t('status.template.done'), t('status.template.next'), t('status.template.risks')])
 }
@@ -165,9 +169,11 @@ const hasText = (doc: RichDoc | null) => JSON.stringify(doc ?? {}).includes('"te
           </button>
         </div>
         <RichTextEditor v-model="draft" class="sd__editor" :people="people" :workspace="slug" :placeholder="t('status.dialog.placeholder')" :label="t('status.dialog.textLabel')" @submit="submit" />
-        <button v-if="!hasText(draft)" type="button" class="sd__link" data-testid="status-template" @click="useTemplate">
-          <VtIcon name="clipboard" :size="14" />{{ t('status.dialog.useTemplate') }}
-        </button>
+        <!-- Figma 154:25838: "Use template" fills done / next / risks; Clear empties the text. -->
+        <div class="sd__tools">
+          <VtButton variant="secondary" size="sm" icon="clipboard" type="button" data-testid="status-template" @click="useTemplate">{{ t('status.dialog.useTemplateShort') }}</VtButton>
+          <VtButton variant="ghost" size="sm" type="button" :disabled="!hasText(draft)" data-testid="status-clear" @click="draft = null">{{ t('status.dialog.clear') }}</VtButton>
+        </div>
         <div class="sd__foot">
           <p class="sd__note">{{ t('status.dialog.notifies', { count: followers }) }}</p>
           <span class="sd__spacer" />
@@ -176,6 +182,8 @@ const hasText = (doc: RichDoc | null) => JSON.stringify(doc ?? {}).includes('"te
         </div>
       </form>
 
+      <!-- Figma 154:25884: someone who may not post reads the history, with the reason. -->
+      <p v-if="loaded && !canPost" class="sd__lock" data-testid="status-readonly-note"><VtIcon name="lock" :size="12" />{{ t('status.dialog.adminsOnly') }}</p>
       <section class="sd__history" :aria-label="t('status.dialog.historyLabel')">
         <h3 class="sd__overline">{{ t('status.dialog.historyHead') }}</h3>
         <p v-if="loaded && history.length === 0" class="sd__empty">{{ t('status.dialog.empty') }}</p>
@@ -187,8 +195,10 @@ const hasText = (doc: RichDoc | null) => JSON.stringify(doc ?? {}).includes('"te
               <span class="sd__spacer" />
               <VtAvatar v-if="u.author.name" :name="u.author.name" size="sm" :title="u.author.name" :alt="u.author.name" class="sd__avatar" />
               <time class="sd__date" :datetime="u.created_at">{{ when(u.created_at) }}</time>
-              <button v-if="u.can_edit" type="button" class="sd__icon" :aria-label="t('status.dialog.editOne', { date: when(u.created_at) })" @click="startEdit(u)"><VtIcon name="edit" :size="14" /></button>
-              <button v-if="u.can_delete" type="button" class="sd__icon" :aria-label="t('status.dialog.deleteOne', { date: when(u.created_at) })" data-testid="status-delete" @click="remove(u)"><VtIcon name="trash" :size="14" /></button>
+              <!-- Figma 154:25838: one ··· menu — Edit (within its 15 minutes), Delete (with Undo). -->
+              <VtMenu v-if="u.can_edit || u.can_delete" :items="itemMenu(u)" :label="t('status.dialog.itemMenu', { date: when(u.created_at) })" align="end" @select="(item) => (item.key === 'edit' ? startEdit(u) : remove(u))">
+                <template #trigger="slot"><button type="button" class="sd__icon" :aria-label="t('status.dialog.itemMenu', { date: when(u.created_at) })" data-testid="status-item-menu" v-bind="slot"><VtIcon name="more" :size="16" /></button></template>
+              </VtMenu>
             </div>
             <RichTextView v-if="u.body" class="sd__body" :doc="u.body" />
             <p v-if="u.edited_at" class="sd__edited">{{ t('status.dialog.edited') }}</p>
@@ -307,6 +317,18 @@ const hasText = (doc: RichDoc | null) => JSON.stringify(doc ?? {}).includes('"te
 }
 .sd__spacer {
   flex: 1;
+}
+.sd__tools {
+  display: flex;
+  gap: var(--vt-space-2);
+}
+.sd__lock {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--vt-space-1) + var(--vt-space-1) / 2);
+  margin: 0;
+  font: var(--vt-type-caption);
+  color: var(--vt-text-secondary);
 }
 .sd__history {
   display: flex;

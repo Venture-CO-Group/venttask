@@ -181,3 +181,24 @@ it('keeps an all-digit ventSSO sub a string (PHP would make it an integer key)',
         ->and($row['hours_per_week'])->toBe(20)
         ->and($row['cells'][0]['count'])->toBe(1);
 });
+
+it('M6.10 (Figma 154:25930): spreads load and capacity over the person\'s own working days', function () {
+    // Mon–Thu, 32 h: a Mon–Fri task lands on four days only, and a Friday off costs nothing.
+    $this->putJson(Api::url($this->ws, "capacity/{$this->t['member']}"), ['hours_per_week' => 32, 'working_days' => [1, 2, 3, 4]])
+        ->assertOk()->assertJsonPath('data.working_days', [1, 2, 3, 4]);
+    wlTask($this, ['title' => 'Four-day week', 'assignee_sub' => $this->t['member'], 'start_on' => '2026-11-30', 'due_on' => '2026-12-04'], 480);
+    DB::table('user_out_of_office')->insert(['sub' => $this->t['member'], 'starts_on' => '2026-12-11', 'ends_on' => '2026-12-11', 'created_at' => now(), 'updated_at' => now()]);
+
+    $row = wlRow(wlGet($this), $this->t['member']);
+
+    expect($row['working_days'])->toBe([1, 2, 3, 4])
+        ->and($row['cells'][0]['minutes'])->toBe(480)
+        ->and($row['cells'][0]['capacity_minutes'])->toBe(32 * 60)
+        ->and($row['cells'][1]['capacity_minutes'])->toBe(32 * 60)->and($row['cells'][1]['away'])->toBeNull()
+        ->and(wlRow(wlGet($this), $this->t['member2'])['working_days'])->toBe([1, 2, 3, 4, 5]);
+
+    $this->putJson(Api::url($this->ws, "capacity/{$this->t['member']}"), ['hours_per_week' => 32, 'working_days' => []])->assertUnprocessable();
+    $this->putJson(Api::url($this->ws, "capacity/{$this->t['member']}"), ['hours_per_week' => 32, 'working_days' => [0, 8]])->assertUnprocessable();
+    // Hours alone keep the days as they were.
+    $this->putJson(Api::url($this->ws, "capacity/{$this->t['member']}"), ['hours_per_week' => 24])->assertOk()->assertJsonPath('data.working_days', [1, 2, 3, 4]);
+});

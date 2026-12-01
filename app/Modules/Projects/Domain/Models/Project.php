@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $icon
  * @property string|null $folder_id
  * @property string $visibility
+ * @property bool $duplicated_from_private
  * @property string $default_view
  * @property string $member_default_role
  * @property string|null $template

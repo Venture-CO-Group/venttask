@@ -6,6 +6,7 @@ namespace App\Modules\Notifications\Application\Actions;
 
 use App\Modules\Collaboration\Application\Queries\PostFacts;
 use App\Modules\Collaboration\Domain\Events\ProjectPostChanged;
+use App\Modules\Notifications\Application\Queries\NotificationSettings;
 use App\Modules\Platform\Domain\Contracts\ProcessedEvents;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Projects\Application\Queries\ProjectNames;
@@ -33,7 +34,14 @@ final class NotifyOnProjectPost
         private readonly MembershipRole $members,
         private readonly ProjectNames $names,
         private readonly Notify $notify,
+        private readonly NotificationSettings $settings,
     ) {}
+
+    /** M6.10 extra 6: whether this person follows the projects they create (on by default). */
+    private function followsOwn(string $sub): bool
+    {
+        return $this->settings->of($sub)['more']['follow_own_projects'];
+    }
 
     public function handle(ProjectPostChanged $event): void
     {
@@ -56,7 +64,7 @@ final class NotifyOnProjectPost
                 $people = fn (array $subs): array => $this->seeing($context, $event->projectId, $subs);
                 $mentioned = $this->notify->people($event->eventId, $event->workspaceId, 'post_mentioned', null, $event->actorSub, $people($event->mentions), [$event->projectId], $data);
                 if ($event->kind === 'posted') {
-                    $others = array_values(array_diff($this->followers->followers($context, $event->projectId), $event->mentions, $mentioned));
+                    $others = array_values(array_diff($this->followers->followers($context, $event->projectId, $this->followsOwn(...)), $event->mentions, $mentioned));
                     $this->notify->people($event->eventId, $event->workspaceId, 'project_post', null, $event->actorSub, $others, [$event->projectId], $data);
                 } elseif ($event->kind === 'replied') {
                     $thread = array_values(array_diff([$post['author_sub'], ...$post['participants']], $event->mentions, $mentioned));

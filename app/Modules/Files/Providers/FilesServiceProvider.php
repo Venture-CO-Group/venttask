@@ -7,6 +7,7 @@ namespace App\Modules\Files\Providers;
 use App\Modules\Accounts\Domain\Events\AccountErased;
 use App\Modules\Files\Application\Actions\ForgetCloudDrive;
 use App\Modules\Files\Application\Queries\CloudDriveData;
+use App\Modules\Files\Application\Queries\FileData;
 use App\Modules\Files\Console\CheckFilesCommand;
 use App\Modules\Files\Console\PurgeFilesCommand;
 use App\Modules\Files\Console\RescanFilesCommand;
@@ -15,10 +16,12 @@ use App\Modules\Files\Domain\Contracts\FileImports;
 use App\Modules\Files\Domain\Contracts\FileStorage;
 use App\Modules\Files\Domain\Contracts\FormUploads;
 use App\Modules\Files\Domain\Contracts\MalwareScanner;
+use App\Modules\Files\Domain\Contracts\PostFileBytes;
 use App\Modules\Files\Domain\Contracts\TaskFileBytes;
 use App\Modules\Files\Infrastructure\AttachmentFormUploads;
 use App\Modules\Files\Infrastructure\CloudDrive\GoogleDriveLinker;
 use App\Modules\Files\Infrastructure\CloudDrive\NullCloudDriveLinker;
+use App\Modules\Files\Infrastructure\DatabasePostFileBytes;
 use App\Modules\Files\Infrastructure\DatabaseTaskFileBytes;
 use App\Modules\Files\Infrastructure\FakeFileStorage;
 use App\Modules\Files\Infrastructure\NullMalwareScanner;
@@ -39,6 +42,7 @@ class FilesServiceProvider extends ServiceProvider
     {
         $this->app->bind(FileImports::class, StorageFileImports::class);
         $this->app->bind(TaskFileBytes::class, DatabaseTaskFileBytes::class);
+        $this->app->bind(PostFileBytes::class, DatabasePostFileBytes::class);
         $this->app->bind(FormUploads::class, AttachmentFormUploads::class); // M6.6 E3
         $this->app->singleton(FileStorage::class, function (): FileStorage {
             return match (config('venttask.drivers.file_storage')) {
@@ -53,7 +57,7 @@ class FilesServiceProvider extends ServiceProvider
         $this->app->singleton(CloudDriveLinker::class, fn ($app): CloudDriveLinker => config('venttask.drivers.cloud_drive') === 'google'
             ? new GoogleDriveLinker($app->make(Factory::class), (array) config('venttask.google_drive'))
             : new NullCloudDriveLinker);
-        $this->app->tag([CloudDriveData::class], 'personal-data');
+        $this->app->tag([CloudDriveData::class, FileData::class], 'personal-data');
         $this->app->singleton(MalwareScanner::class, function (): MalwareScanner {
             return match (config('venttask.drivers.malware_scanner')) {
                 'null' => new NullMalwareScanner,

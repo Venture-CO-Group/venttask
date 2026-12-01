@@ -118,7 +118,6 @@ async function submit() {
           <span class="st__value">{{ t('templates.save.neverNote') }}</span>
         </div>
       </fieldset>
-      <p v-else class="st__note">{{ t('templates.save.taskIncludes') }}</p>
       <div class="st__scope" role="group" :aria-label="t('templates.save.availableTo')">
         <span class="st__label">{{ t('templates.save.availableTo') }}</span>
         <VtChip :selected="scope === 'workspace'" :disabled="!canShare" data-testid="save-template-workspace" @update:selected="(on: boolean) => on && (scope = 'workspace')">{{ t('templates.save.everyone', { workspace: workspace.name }) }}</VtChip>

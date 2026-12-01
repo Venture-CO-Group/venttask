@@ -63,8 +63,8 @@ describe('status updates — N6', function () {
         $this->getJson(Api::url($this->ws, "projects/{$this->project['id']}"))->assertJsonPath('data.status', null);
     });
 
-    it('lets admins and editors post; commenters and viewers read the history only (403)', function () {
-        foreach (['editor' => 201, 'commenter' => 403, 'viewer' => 403] as $role => $status) {
+    it('lets only project admins post (Figma 154:26167 dev note 2); editors, commenters and viewers read the history (403)', function () {
+        foreach (['admin' => 201, 'editor' => 403, 'commenter' => 403, 'viewer' => 403] as $role => $status) {
             Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('project_members')->where('project_id', $this->project['id'])->where('sub', $this->t['member2'])->delete());
             Api::addToProject($this->ws, $this->t['owner'], $this->project['id'], $this->t['member2'], $role);
             $this->actingAs(Api::user($this->t['member2']));
@@ -113,7 +113,7 @@ describe('status updates — N6', function () {
         $this->getJson(Api::url($this->ws, "projects/{$this->project['id']}"))->assertJsonPath('data.status', 'off_track');
     });
 
-    it('lets a project admin delete anyone\'s update, an editor only their own', function () {
+    it('lets a project admin delete anyone\'s update; an editor none', function () {
         Api::addToProject($this->ws, $this->t['owner'], $this->project['id'], $this->t['member2'], 'editor');
         $mine = stPost($this)->json('data');
         $this->actingAs(Api::user($this->t['member2']));

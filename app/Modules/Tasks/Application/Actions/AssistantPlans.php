@@ -252,7 +252,7 @@ final class AssistantPlans
             }
             $view['parent_title'] = $task->title;
             $status = $role->canEditTasks() ? 'ready' : 'forbidden';
-            $project = $this->firstProject($task->root_id);
+            $project = $this->firstProject($context, $task->root_id);
         } elseif (isset($a['project_id']) || isset($a['project_ref'])) {
             [$status, $project, $parent, $projectView] = $this->projectOf($context, $a, $refs, admin: false);
             $view += $projectView;
@@ -268,6 +268,9 @@ final class AssistantPlans
             if ($status === 'ready') {
                 $status = $personStatus;
             }
+        }
+        if ($status === 'unknown_person') {
+            $view += $this->membersIn($project);
         }
         $view['_project'] = $project;
 
@@ -330,7 +333,9 @@ final class AssistantPlans
         if ($field === 'assignee_sub') {
             $view['before'] = $task->assignee_sub;
             if ($value === null && isset($a['unknown_assignee'])) {
-                return ['unknown_person', [...$view, 'unknown_assignee' => $a['unknown_assignee']], null, null];
+                $project = $this->firstProject($context, $task->root_id);
+
+                return ['unknown_person', [...$view, 'unknown_assignee' => $a['unknown_assignee'], ...($project === null ? [] : ['project' => (string) $this->db->table('projects')->where('id', $project)->value('name')]), ...$this->membersIn($project)], null, null];
             }
             if ($value !== null && $this->members->of((string) $value, (string) $context->workspaceId) === null) {
                 throw new InvalidToolCall('invalid_arguments');
@@ -423,6 +428,22 @@ final class AssistantPlans
         return ['ready', ['section' => $this->sectionName($section['id'])], null];
     }
 
+    /**
+     * Figma 162:26644 dev note 4: for the "Pick a member" list, who of the workspace is a member of the
+     * line's (existing) project — subs only, the names come with the plan's people. A project the plan
+     * creates has nobody yet: no key.
+     *
+     * @return array{in_project?: list<string>}
+     */
+    private function membersIn(?string $project): array
+    {
+        if ($project === null || str_starts_with($project, 'ref:')) {
+            return [];
+        }
+
+        return ['in_project' => $this->db->table('project_members')->where('project_id', $project)->orderBy('sub')->pluck('sub')->map(fn ($s): string => (string) $s)->values()->all()];
+    }
+
     /** @return array{0: string, 1: array<string, mixed>} */
     private function person(WorkspaceContext $context, mixed $sub, mixed $unknown): array
     {
@@ -492,11 +513,19 @@ final class AssistantPlans
         return $target;
     }
 
-    private function firstProject(string $rootId): ?string
+    /**
+     * The first of the task's projects this person can see (closing review, security #2): a task in a
+     * public and a private project never names or lists the private one to someone outside it.
+     */
+    private function firstProject(WorkspaceContext $context, string $rootId): ?string
     {
-        $id = $this->db->table('project_tasks')->where('task_id', $rootId)->orderBy('project_id')->value('project_id');
+        foreach ($this->db->table('project_tasks')->where('task_id', $rootId)->orderBy('project_id')->pluck('project_id') as $id) {
+            if ($this->access->roleFor($context, trim((string) $id)) !== null) {
+                return trim((string) $id);
+            }
+        }
 
-        return $id === null ? null : (string) $id;
+        return null;
     }
 
     private function sectionName(string $id): ?string

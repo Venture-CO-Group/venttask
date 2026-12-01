@@ -25,5 +25,11 @@
   "keyboard": "N pone una marca en el centro; las flechas la mueven",
   "previous": "Imagen anterior",
   "next": "Imagen siguiente",
-  "image": "Imagen con marcas de comentario"
+  "image": "Imagen con marcas de comentario",
+  "more": "Más acciones",
+  "byReplies": "{name} · {count, plural, =0 {sin respuestas} one {# respuesta} other {# respuestas}}",
+  "phoneHint": "Toca la imagen para añadir un pin · desliza ← → para la anterior / siguiente",
+  "deleteTitle": "¿Eliminar el pin {number}?",
+  "deleteBody": "{count, plural, one {También se elimina su # respuesta.} other {También se eliminan sus # respuestas.}}",
+  "deleteYes": "Eliminar"
 }

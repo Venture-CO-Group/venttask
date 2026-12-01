@@ -3,6 +3,9 @@ import { idempotencyKey, requestJson } from '@/http'
 /** M6.6 E3 (spec 23.6, Figma 145:23561): a project's public forms, for who may manage them. */
 export type QuestionTarget = 'name' | 'email' | 'title' | 'description' | 'due' | 'field' | 'text'
 
+/** M6.10 (Figma 159:26299): how a "text" question is asked; mapped questions take their field's shape (null). */
+export type TextKind = 'short' | 'long' | 'single' | 'multi'
+
 export interface FormQuestion {
   key: string
   label: string
@@ -10,6 +13,9 @@ export interface FormQuestion {
   required: boolean
   target: QuestionTarget
   field_id: string | null
+  kind?: TextKind | null
+  /** A choice question's own options (text questions only). */
+  options?: { id: string; name: string }[]
 }
 
 export interface ProjectForm {
@@ -52,6 +58,7 @@ export function formsApi(slug: string) {
     list: (projectId: string) => requestJson<{ data: ProjectForm[]; meta: FormsMeta }>('GET', `${base}/projects/${projectId}/forms`),
     create: (projectId: string, name: string) => requestJson<{ data: ProjectForm }>('POST', `${base}/projects/${projectId}/forms`, { name }, idempotencyKey()),
     update: (id: string, version: number, changes: FormChanges) => requestJson<{ data: ProjectForm }>('PATCH', `${base}/forms/${id}`, changes, { 'If-Match': `"${version}"` }),
+    duplicate: (id: string, name: string) => requestJson<{ data: ProjectForm }>('POST', `${base}/forms/${id}/duplicate`, { name }, idempotencyKey()),
     regenerate: (id: string) => requestJson<{ data: ProjectForm }>('POST', `${base}/forms/${id}/link`),
     remove: (id: string) => requestJson<{ undo_token: string }>('DELETE', `${base}/forms/${id}`),
   }

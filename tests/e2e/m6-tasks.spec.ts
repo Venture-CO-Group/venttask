@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { call, cleanUp, getTask, isoDay, LOCALES, msg, mySub, newProject, newTask, track, unique, useLocale, workspace, type Locale } from './support/app'
+import { call, cleanUp, getTask, isoDay, LOCALES, msg, msgIn, mySub, newProject, newTask, track, unique, useLocale, workspace, type Locale } from './support/app'
 
 /**
  * M6.2 part A (spec 23.2) — task types and the approval decision (Figma 138:18615, 138:18792), date
@@ -58,19 +58,28 @@ for (const locale of LOCALES) {
       await expect(panel(page).getByTestId('approval-badge')).toHaveText(msg(l, 'tasklevel.approval.status.changes_requested'))
       await expect.poll(async () => (await getTask(page, ws.slug, approval.id)).approval_status, { intervals: [300, 700, 1000] }).toBe('changes_requested')
       expect((await getTask(page, ws.slug, approval.id)).completed).toBe(false)
+      // M6.10 (Figma 153:25790): after the decision the result line — the reason and Undo (60 s) — instead of the bar.
+      const outcome = panel(page).getByTestId('approval-outcome')
+      await expect(outcome).toContainText(msgIn('approvals', l, 'mine.changes_requested.reason', { reason: 'Shorter, please.' }))
+      await expect(page.getByTestId('approval-bar')).toHaveCount(0)
+      await shot(page, 'approval-outcome', l, isMobile)
+      await outcome.getByTestId('approval-undo').click()
+      await expect.poll(async () => (await getTask(page, ws.slug, approval.id)).approval_status, { intervals: [300, 700, 1000] }).toBe('pending')
 
       await bar.getByTestId('approval-approve').click()
       await bar.getByTestId('approval-post').click()
       await expect.poll(async () => (await getTask(page, ws.slug, approval.id)).completed, { intervals: [300, 700, 1000] }).toBe(true)
       await expect(page.getByTestId('approval-bar')).toHaveCount(0)
       await expect(panel(page).getByTestId('approval-badge')).toHaveText(msg(l, 'tasklevel.approval.status.approved'))
+      await expect(panel(page).getByTestId('approval-outcome')).toBeVisible()
       await page.keyboard.press('Escape')
 
       // Convert the milestone back to a task, then Undo.
       await milestoneRow.locator('.row__text').click()
       await moreMenu(page, l, msg(l, 'tasklevel.convert.to.task'))
       await expect.poll(async () => (await getTask(page, ws.slug, milestone.id)).type, { intervals: [300, 700, 1000] }).toBe('task')
-      await page.locator('.vt-toast').getByRole('button', { name: msg(l, 'actions.undo') }).click()
+      // M6.10: the decisions above offer their own Undo toasts too — the newest is the conversion's.
+      await page.locator('.vt-toast').getByRole('button', { name: msg(l, 'actions.undo') }).last().click()
       await expect.poll(async () => (await getTask(page, ws.slug, milestone.id)).type, { intervals: [300, 700, 1000] }).toBe('milestone')
     })
 
@@ -88,13 +97,17 @@ for (const locale of LOCALES) {
       const start = shown.at(-1)!
       await page.locator(`.vt-datepicker__day[data-iso="${start}"]`).first().click()
       await expect.poll(async () => (await getTask(page, ws.slug, task.id)).start_on, { intervals: [300, 700, 1000] }).toBe(start)
+      // M6.10 (Figma 153:25953): the due day is a filled end of the range in the picker.
+      await expect(page.locator(`.vt-datepicker__day[data-iso="${isoDay(5)}"]`)).toHaveAttribute('data-range', 'end')
+      await shot(page, 'range-picker', l, isMobile)
       await page.keyboard.press('Escape')
       await page.keyboard.press('Escape')
       await expect(page.locator('.row', { hasText: task.title }).locator('.due')).toContainText('→')
       await shot(page, 'range-list', l, isMobile)
 
       await page.goto(`/w/${ws.slug}/p/${project.id}/calendar`)
-      await expect(page.locator(`[data-cal-task="${task.id}"].is-bar-start`).first()).toBeVisible()
+      // M6.10 (Figma 153:25888): one bar over the range's days.
+      await expect(page.locator(`[data-cal-task="${task.id}"].is-range`).first()).toBeVisible()
       await shot(page, 'range-calendar', l, isMobile)
 
       // Quick add reads the range in the person's language.

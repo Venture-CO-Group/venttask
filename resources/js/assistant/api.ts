@@ -18,6 +18,8 @@ export interface PlanView {
   assignee?: string
   unknown_assignee?: string
   unknown_project?: string
+  /** Figma 162:26644: for an unknown person, who of the workspace is in the line's (existing) project. */
+  in_project?: string[]
   field?: string
   before?: unknown
   after?: unknown
@@ -48,7 +50,8 @@ export interface Applied {
 export function assistantApi(slug: string) {
   const base = `/api/v1/w/${encodeURIComponent(slug)}/assistant`
   return {
-    plan: (prompt: string, locale: string) => requestJson<{ data: Plan }>('POST', `${base}/plan`, { prompt, locale }, idempotencyKey()).then((r) => r.data),
+    plan: (prompt: string, locale: string, signal?: AbortSignal) =>
+      requestJson<{ data: Plan }>('POST', `${base}/plan`, { prompt, locale }, idempotencyKey(), undefined, { signal }).then((r) => r.data),
     apply: (plan: Plan, selected: number[], picks: Record<number, string>, locale: string) =>
       requestJson<Applied>(
         'POST',
@@ -62,6 +65,16 @@ export function assistantApi(slug: string) {
 /** A line can be applied: ready, or an unknown person for whom a member was picked. */
 export function applicable(line: PlanLine, picks: Record<number, string>): boolean {
   return line.status === 'ready' || (line.status === 'unknown_person' && !!picks[line.i])
+}
+
+/** A line the person may tick: ready, or an unknown person still to be picked (Apply waits for the pick). */
+export function selectable(line: PlanLine): boolean {
+  return line.status === 'ready' || line.status === 'unknown_person'
+}
+
+/** Names compared without case and accents ("dora" finds "Dóra"). */
+export function fold(text: string): string {
+  return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase()
 }
 
 /** Unticking a line unticks every line that hangs on it (its sections, tasks, subtasks). */

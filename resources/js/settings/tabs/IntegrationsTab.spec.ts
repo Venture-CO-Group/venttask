@@ -14,6 +14,7 @@ const URL = 'https://task.ventureco.app/ics/u/9fK2abcdefghijklmnopqrstuvwxyzABCD
 const base = (): Integrations => ({
   calendar: { id: 'F1', url: URL, project_ids: [], include_description: false },
   email: { id: 'E1', address: 'k7q2mabcdefghijklmnopqrstuvwxyz2@in.task.ventureco.app', workspace_id: 'A', project_id: null },
+  email_enabled: true,
   email_live: false,
   workspaces: [{ id: 'A', name: 'Alpha', projects: [{ id: 'P1', name: 'Website relaunch', color: null, can_add: true }, { id: 'P2', name: 'Read only', color: null, can_add: false }] }],
 })
@@ -71,10 +72,13 @@ describe('settings · integrations — M6.8', () => {
     expect(written).toEqual([URL])
   })
 
-  it('regenerates with an Undo toast', async () => {
+  it('regenerates after a confirm (M6.10, Figma 161:26408), with an Undo toast', async () => {
     const w = render()
     await flushPromises()
     await w.get('[data-testid="ics-regenerate"]').trigger('click')
+    await flushPromises()
+    expect(calls.some(([m]) => m === 'POST')).toBe(false)
+    ;(document.querySelector('[data-testid="ics-confirm-yes"]') as HTMLButtonElement).click()
     await flushPromises()
     expect(calls.find(([m]) => m === 'POST')![1]).toBe('/api/v1/w/alpha/me/integrations/calendar')
     expect(useToast().toasts.at(-1)?.title).toBe('New feed link — the old one stopped working')
@@ -105,6 +109,17 @@ describe('settings · integrations — M6.8', () => {
     await w.get('select[data-testid="email-target"]').setValue('A:P1')
     await flushPromises()
     expect(calls.find(([m, u]) => m === 'PATCH' && u.endsWith('/email'))![2]).toEqual({ workspace_id: 'A', project_id: 'P1' })
+  })
+
+  it('shows no e-mail card at all while e-mail to task is switched off (backlog M7, owner 2026-11-30)', async () => {
+    state.email_enabled = false
+    state.email = null
+    const w = render()
+    await flushPromises()
+    expect(w.find('[data-integration="calendar"]').exists()).toBe(true)
+    expect(w.find('[data-integration="email"]').exists()).toBe(false)
+    expect(w.find('[data-testid="email-create"]').exists()).toBe(false)
+    expect(w.text()).not.toContain('ventMail')
   })
 
   it('offers to create the feed and the address when there are none', async () => {

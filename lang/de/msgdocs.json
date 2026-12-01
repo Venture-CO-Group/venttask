@@ -1,0 +1,100 @@
+{
+  "files": {
+    "failed": "Nicht angehängt",
+    "checking": "{size} · wird geprüft…",
+    "uploading": "wird hochgeladen {percent}…",
+    "download": "{name} herunterladen",
+    "tooLarge": "„{name}“ ist größer als 50 MB.",
+    "tooMany": "{count, plural, one {Eine Nachricht kann höchstens # Datei enthalten.} other {Eine Nachricht kann höchstens # Dateien enthalten.}}",
+    "notScanned": "{size} · noch nicht geprüft"
+  },
+  "post": {
+    "editing": "wird bearbeitet",
+    "edited": "(bearbeitet)",
+    "editedAt": "Bearbeitet {time}",
+    "editHint": "Esc zum Abbrechen · ⌘↵ zum Speichern"
+  },
+  "toast": {
+    "linkCopied": "Link kopiert",
+    "linkFailed": "Der Link konnte nicht kopiert werden.",
+    "renameConflict": "Jemand hat die Seite inzwischen geändert — der neueste Titel ist wieder da.",
+    "duplicated": "Seite dupliziert",
+    "moved": "„{title}“ verschoben nach {where}",
+    "moveConflict": "Jemand hat die Seite inzwischen geändert — der Seitenbaum ist wieder aktuell."
+  },
+  "reactions": {
+    "who": "{more, plural, =0 {{names} hat mit {emoji} reagiert} one {{names} und # weitere Person haben mit {emoji} reagiert} other {{names} und # weitere haben mit {emoji} reagiert}}"
+  },
+  "menu": {
+    "copyLink": "Link kopieren"
+  },
+  "composer": {
+    "attach": "{count, plural, one {Datei anhängen (höchstens #, je 50 MB)} other {Dateien anhängen (höchstens #, je 50 MB)}}",
+    "emoji": "Emoji einfügen",
+    "insertEmoji": "{emoji} einfügen"
+  },
+  "empty": {
+    "messages": "Teile ein Update, eine Entscheidung oder eine Frage mit dem ganzen Projekt.",
+    "writeFirst": "Erste Nachricht schreiben",
+    "docsTitle": "Noch keine Dokumente",
+    "docs": "Halte Briefings, Notizen und Spezifikationen neben den Aufgaben bereit.",
+    "newPage": "Neue Seite"
+  },
+  "blocks": {
+    "label": "Blöcke",
+    "none": "Kein passender Block.",
+    "paragraph": "Text",
+    "heading2": "Überschrift 2",
+    "heading3": "Überschrift 3",
+    "bullet": "Aufzählung",
+    "ordered": "Nummerierte Liste",
+    "checklist": "Checkliste",
+    "codeBlock": "Codeblock",
+    "quote": "Zitat",
+    "taskCard": "Aufgabenkarte"
+  },
+  "marks": {
+    "bold": "Fett",
+    "italic": "Kursiv",
+    "strike": "Durchgestrichen",
+    "bubble": "Auswahl formatieren"
+  },
+  "tree": {
+    "addSub": "Unterseite hinzufügen",
+    "rename": "Umbenennen",
+    "duplicate": "Duplizieren",
+    "moveTo": "Verschieben nach…",
+    "delete": "Seite löschen",
+    "copyOf": "Kopie von {title}"
+  },
+  "move": {
+    "title": "„{title}“ verschieben",
+    "legend": "Wohin soll die Seite?",
+    "topLevel": "Oberste Ebene",
+    "under": "Unter „{title}“",
+    "hasSubpages": "Diese Seite hat Unterseiten und bleibt deshalb auf der obersten Ebene (Seiten gehen zwei Ebenen tief).",
+    "confirm": "Verschieben"
+  },
+  "delete": {
+    "title": "„{title}“ löschen?",
+    "body": "{count, plural, one {Ihre # Unterseite wird ebenfalls gelöscht. Du kannst es direkt danach rückgängig machen.} other {Ihre # Unterseiten werden ebenfalls gelöscht. Du kannst es direkt danach rückgängig machen.}}"
+  },
+  "compare": {
+    "title": "Zwei Versionen vergleichen",
+    "removed": "Entfernt:",
+    "added": "Hinzugefügt:",
+    "empty": "Leere Seite",
+    "current": "{time} · {name} (aktuell)",
+    "close": "Schließen"
+  },
+  "history": {
+    "when": "{time} · {name}",
+    "created": "{time} · erstellt",
+    "previewTitle": "{title} · {time}",
+    "restore": "Wiederherstellen",
+    "restoreFrom": "{time} wiederherstellen"
+  },
+  "page": {
+    "placeholder": "Seite schreiben… / für Blöcke, @ zum Erwähnen, # für eine Aufgabe"
+  }
+}

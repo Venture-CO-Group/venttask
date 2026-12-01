@@ -10,10 +10,10 @@ use DateTimeImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
-/** Every minute: due notification e-mails; with --digests (hourly): the daily digests (spec 10). */
+/** Every minute: due notification e-mails; with --digests (every 30 minutes): the summaries (spec 10). */
 final class SendEmailsCommand extends Command
 {
-    protected $signature = 'notifications:send {--digests : send the digests due this hour instead}';
+    protected $signature = 'notifications:send {--digests : send the summaries due this half hour instead}';
 
     protected $description = 'Send due notification e-mails (and daily digests) through ventMail';
 

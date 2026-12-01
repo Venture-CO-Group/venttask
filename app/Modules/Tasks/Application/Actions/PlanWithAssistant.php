@@ -231,6 +231,10 @@ final class PlanWithAssistant
             if ($this->usage->thisMonth((string) $context->workspaceId, $db) >= $this->usage->quota()) {
                 throw AssistantRefused::quota();
             }
+            // Extra 7: the daily quota, in the same reservation (same lock, same count of pending rows).
+            if ($this->usage->today((string) $context->workspaceId, $db) >= $this->usage->dailyQuota()) {
+                throw AssistantRefused::dailyQuota($this->usage->secondsToDailyReset());
+            }
             $id = (string) Str::ulid();
             $db->table('ai_requests')->insert([
                 'id' => $id, 'workspace_id' => $context->workspaceId, 'sub' => $context->sub, 'status' => 'pending',

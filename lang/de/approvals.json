@@ -1,0 +1,48 @@
+{
+  "approve": "Genehmigen",
+  "changes": "Änderungen",
+  "requestChanges": "Änderungen anfordern",
+  "reject": "Ablehnen",
+  "decide": "Entscheiden",
+  "decideOn": "Entscheiden: „{title}“",
+  "open": "Öffnen",
+  "undo": "Rückgängig",
+  "askAgain": "Erneut anfragen",
+  "askedBy": "angefragt von {name}",
+  "due": "fällig {date}",
+  "inboxAsked": "{name} bittet dich, „{title}“ zu genehmigen",
+  "quote": "„{text}“",
+  "commentPlaceholder": "Kommentar (optional)",
+  "commentLabel": "Kommentar zu deiner Entscheidung",
+  "cancel": "Abbrechen",
+  "mine": {
+    "approved": {
+      "date": "Du hast genehmigt · {date}",
+      "reason": "Du hast genehmigt · „{reason}“"
+    },
+    "changes_requested": {
+      "date": "Du hast Änderungen angefordert · {date}",
+      "reason": "Du hast Änderungen angefordert · „{reason}“"
+    },
+    "rejected": {
+      "date": "Du hast abgelehnt · {date}",
+      "reason": "Du hast abgelehnt · „{reason}“"
+    }
+  },
+  "other": {
+    "approved": {
+      "date": "Genehmigt von {name} · {date}",
+      "reason": "Genehmigt von {name} · „{reason}“"
+    },
+    "changes_requested": {
+      "date": "{name} hat Änderungen angefordert · {date}",
+      "reason": "{name} hat Änderungen angefordert · „{reason}“"
+    },
+    "rejected": {
+      "date": "Abgelehnt von {name} · {date}",
+      "reason": "Abgelehnt von {name} · „{reason}“"
+    }
+  },
+  "undone": "Entscheidung zurückgenommen",
+  "askedAgain": "Entscheidung erneut angefragt"
+}

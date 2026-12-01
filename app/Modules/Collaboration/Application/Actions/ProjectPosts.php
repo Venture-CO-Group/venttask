@@ -29,6 +29,12 @@ use Illuminate\Support\Str;
  */
 final class ProjectPosts
 {
+    /** M6.10 (Figma 157:26146, dev note 1): the eight quick reactions of a post. */
+    public const EMOJI = ['👍', '❤️', '🎉', '😂', '👀', '🙏', '✅', '🔥'];
+
+    /** Reactions given before M6.10 with the comment set: still shown, and still taken back. */
+    public const LEGACY_EMOJI = Comments::EMOJI;
+
     public function __construct(
         private readonly ConnectionInterface $db,
         private readonly ProjectAccess $access,
@@ -136,7 +142,7 @@ final class ProjectPosts
     {
         $this->db->transaction(function () use ($context, $postId, $emoji, $on): void {
             $post = $this->find($context, $postId);
-            if (! in_array($emoji, Comments::EMOJI, true)) {
+            if (! in_array($emoji, $on ? self::EMOJI : [...self::EMOJI, ...self::LEGACY_EMOJI], true)) {
                 throw new ResourceNotFound;
             }
             if (! $this->role($context, (string) $post->project_id)->canComment()) {

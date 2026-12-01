@@ -42,6 +42,8 @@ export interface TaskMenuRun<Task extends MenuTask> {
   clearSelection?: () => void
   /** M6.4 T5: the workspace of the task (its timer starts there). */
   slug?: (task: Task) => string
+  /** M6.10 (Figma 156:26299): the project the menu was opened in — "Save as template" offers "This project". */
+  project?: () => { id: string; name: string } | null
 }
 
 export function useTaskMenu<Task extends MenuTask>(place: () => TaskMenuPlace, run: TaskMenuRun<Task>) {
@@ -99,7 +101,7 @@ export function useTaskMenu<Task extends MenuTask>(place: () => TaskMenuPlace, r
       case 'followUp':
         return run.intent?.(task, choice.kind)
       case 'template':
-        return openSaveTemplate('task', task.id, task.title)
+        return openSaveTemplate('task', task.id, task.title, { projectId: run.project?.()?.id ?? null, projectName: run.project?.()?.name ?? null, due: (current as { due_on?: string | null }).due_on ?? null })
       case 'convert': {
         if (choice.to === 'subtask') return run.intent?.(task, 'parent')
         if (choice.to === (current.type ?? 'task') && !current.parent_id) return

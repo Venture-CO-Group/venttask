@@ -19,6 +19,16 @@ body {
   background: var(--vt-bg-base);
 }
 
+/*
+ * M6.10: an open menu belongs above the sticky bars. The design tokens put dropdowns (1000) under
+ * sticky (1100), so on the phone a menu opening downwards slid under the fixed tab bar and could not
+ * be tapped. Raised to the overlay layer until venture-ui does it itself (HUMAN-QUEUE H48). The
+ * package's rule carries its scope attribute, so this one needs the extra weight of [class].
+ */
+.vt-dropdown__panel[class][class] {
+  z-index: var(--vt-z-overlay);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

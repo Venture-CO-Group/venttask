@@ -1,0 +1,9 @@
+{
+  "new": "New folder",
+  "create": "Create folder",
+  "save": "Save",
+  "helper": "Visible to everyone; private projects inside stay private.",
+  "name": "Folder name",
+  "rename": "Rename folder",
+  "nameTaken": "A folder with this name exists"
+}

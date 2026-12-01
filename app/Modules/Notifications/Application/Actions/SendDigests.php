@@ -65,10 +65,7 @@ final class SendDigests
             }
             $weekly = $settings['digest']['frequency'] === 'weekly';
             $local = $now->setTimezone($this->zone($sub));
-            $workdays = $settings['workdays'] !== [] ? $settings['workdays'] : [1, 2, 3, 4, 5, 6, 7];
-            $today = (int) $local->format('N');
-            $onDay = $weekly ? $today === min($workdays) : in_array($today, $workdays, true);
-            if ($local->format('H') !== substr($settings['digest']['time'], 0, 2) || ! $onDay) {
+            if (! self::due($settings, $local)) {
                 continue;
             }
             $email = $this->accounts->email($sub);
@@ -78,7 +75,7 @@ final class SendDigests
                 continue; // already done today (another worker), or nowhere to send it
             }
             $locale = $this->accounts->locale($sub);
-            $variables = $this->compose($sub, $locale, $local, $weekly, $settings['digest']['time']);
+            $variables = $this->compose($sub, $locale, $local, $weekly, $settings['digest']['time'], $settings['events']);
             $db->table('digest_runs')->where('sub', $sub)->where('local_date', $date)->update(['tasks' => min(32767, $variables === null ? 0 : (int) $variables['count'])]);
             if ($variables === null) {
                 continue; // nothing to say
@@ -103,32 +100,66 @@ final class SendDigests
     }
 
     /**
+     * M6.10 extra 6 (Figma 160:26609 "Send test notification"): a preview of this person's summary,
+     * now, to their own address through ventMail (the Null driver logs it) — whatever the schedule,
+     * frequency or away status; with nothing to say, a short preview that says so. Never recorded in
+     * digest_runs. False: no address, or ventMail refused it for good.
+     */
+    public function preview(string $sub, DateTimeImmutable $now): bool
+    {
+        $email = $this->accounts->email($sub);
+        if ($email === null) {
+            return false;
+        }
+        $settings = $this->settings->of($sub);
+        $weekly = $settings['digest']['frequency'] === 'weekly';
+        $local = $now->setTimezone($this->zone($sub));
+        $locale = $this->accounts->locale($sub);
+        $variables = $this->compose($sub, $locale, $local, $weekly, $settings['digest']['time'], $settings['events'], true);
+        unset($variables['count']);
+        $template = $weekly ? (string) config('venttask.digest.weekly_template', 'venttask_digest') : 'venttask_digest';
+        try {
+            $this->mailer->send($template, $email, $locale, $variables, 'digest-preview:'.$sub.':'.$now->format('YmdHi'));
+        } catch (MailRejected) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
      * The template's variables in the person's language, or null when there is nothing to say.
      *
-     * @return array<string, scalar|null>|null
+     * @param  array<string, array{app: bool, email: bool, digest: bool, push: bool}>  $events
+     * @return ($preview is true ? array<string, scalar|null> : array<string, scalar|null>|null)
      */
-    private function compose(string $sub, string $locale, DateTimeImmutable $local, bool $weekly, string $time): ?array
+    private function compose(string $sub, string $locale, DateTimeImmutable $local, bool $weekly, string $time, array $events, bool $preview = false): ?array
     {
+        // M6.10 (Figma 160:26332): only the events ticked in the Digest column; never a muted project's lines.
+        $in = fn (string $group): bool => (bool) ($events[$group]['digest'] ?? false);
         $memberships = $this->workspaces->handle($sub);
         [$blocks, $lines] = $this->person->run($sub, fn (): array => [
             $this->day->handle($sub, $memberships)['blocks'],
             $this->inbox->handle($sub, $memberships, null, 'all', null, 100)['items'],
         ]);
         $since = $local->modify($weekly ? '-7 days' : '-1 day');
-        $recent = array_values(array_filter($lines, fn (array $l): bool => new DateTimeImmutable((string) $l['created_at']) >= $since));
+        $recent = array_values(array_filter($lines, fn (array $l): bool => new DateTimeImmutable((string) $l['created_at']) >= $since && ! ($l['muted'] ?? false)));
 
-        $overdue = $blocks['overdue'];
-        $due = array_values(array_filter($blocks['today'], fn (array $t): bool => ! ($t['completed'] ?? false)));
-        if ($weekly) {
+        $overdue = $in('due') ? $blocks['overdue'] : [];
+        $due = $in('due') ? array_values(array_filter($blocks['today'], fn (array $t): bool => ! ($t['completed'] ?? false))) : [];
+        if ($weekly && $in('due')) {
             $due = [...$due, ...array_values(array_filter($blocks['next'] ?? [], fn (array $t): bool => ! ($t['completed'] ?? false)))];
         }
         // A task already listed as due or overdue is not listed again as newly assigned.
         $listed = array_flip(array_map(fn (array $t): string => (string) $t['id'], [...$overdue, ...$due]));
-        $assigned = array_values(array_filter($recent, fn (array $l): bool => $l['kind'] === 'assigned' && $l['task'] !== null && ! isset($listed[$l['task']['id']]) && ! $l['task']['completed']));
-        $mentions = array_values(array_filter($recent, fn (array $l): bool => in_array($l['kind'], ['mentioned', 'post_mentioned'], true)));
-        $status = array_values(array_filter($recent, fn (array $l): bool => $l['kind'] === 'status_update' && $l['project'] !== null));
-        $count = count($overdue) + count($due) + count($assigned) + count($mentions) + count($status);
-        if ($count === 0) {
+        $assigned = $in('assigned') ? array_values(array_filter($recent, fn (array $l): bool => $l['kind'] === 'assigned' && $l['task'] !== null && ! isset($listed[$l['task']['id']]) && ! $l['task']['completed'])) : [];
+        $mentions = $in('mentioned') ? array_values(array_filter($recent, fn (array $l): bool => in_array($l['kind'], ['mentioned', 'post_mentioned'], true))) : [];
+        $status = $in('status') ? array_values(array_filter($recent, fn (array $l): bool => $l['kind'] === 'status_update' && $l['project'] !== null)) : [];
+        // Every other ticked event (comments, approvals, messages, form responses, …): one line each, as its notification says it.
+        $own = ['assigned', 'mentioned', 'post_mentioned', 'status_update', 'due_today', 'due_tomorrow', 'overdue'];
+        $updates = array_values(array_filter($recent, fn (array $l): bool => ! in_array($l['kind'], $own, true) && $in(NotificationSettings::KIND_GROUP[$l['kind']] ?? 'followed')));
+        $count = count($overdue) + count($due) + count($assigned) + count($mentions) + count($status) + count($updates);
+        if ($count === 0 && ! $preview) {
             return null;
         }
 
@@ -143,6 +174,10 @@ final class SendDigests
                 'project' => (string) $l['project']['name'], 'status' => (string) ($l['status'] ?? ''), 'name' => (string) ($l['actor']['name'] ?? ''),
                 'date' => $day(substr((string) $l['created_at'], 0, 10)),
             ]), $status),
+            'updates' => array_map(fn (array $l): string => $m("mail.kind.{$l['kind']}", [
+                'name' => (string) ($l['actor']['name'] ?? $m('realtime.someone')), 'task' => (string) ($l['task']['title'] ?? $l['project']['name'] ?? ''),
+                'count' => 1, 'file' => (string) ($l['excerpt'] ?? ''),
+            ]), $updates),
         ];
         $variables = [];
         $legacy = [];
@@ -164,7 +199,7 @@ final class SendDigests
             // The first template's variables (H4), all still sent: `tasks` carries every section as plain lines.
             'subject' => $weekly ? $m('notify.digest.subject_weekly', ['start' => $day($start), 'end' => $day($local->modify('+6 days')->format('Y-m-d'))]) : $m('notify.digest.subject_daily', ['count' => $count]),
             'heading' => $weekly ? $m('notify.digest.heading_weekly', ['start' => $day($start), 'end' => $day($local->modify('+6 days')->format('Y-m-d'))]) : $m('mail.digest.heading'),
-            'summary' => $m($weekly ? 'notify.digest.greeting_weekly' : 'notify.digest.greeting_daily', ['name' => $name, 'workspaces' => $workspaces]),
+            'summary' => $preview ? $m('notify.digest.preview', ['count' => $count]) : $m($weekly ? 'notify.digest.greeting_weekly' : 'notify.digest.greeting_daily', ['name' => $name, 'workspaces' => $workspaces]),
             'tasks' => implode("\n", array_slice($legacy, 0, self::LIST)),
             'more' => count($legacy) > self::LIST ? $m('mail.digest.more', ['count' => count($legacy) - self::LIST]) : null,
             'cta_label' => $m('mail.digest.open'),
@@ -180,6 +215,24 @@ final class SendDigests
             ...$variables,
             'count' => $count,
         ];
+    }
+
+    /**
+     * Whether the summary is due in this half hour of the person's day (the scheduler runs every 30
+     * minutes; digest_runs makes it once a day): daily on the work days, weekly on the chosen weekday
+     * (none chosen: the first work day of the week). M6.10, Figma 160:26564.
+     *
+     * @param  array{digest: array{time: string, frequency: string, weekday?: int|null}, workdays: list<int>}  $settings
+     */
+    public static function due(array $settings, DateTimeImmutable $local): bool
+    {
+        $workdays = $settings['workdays'] !== [] ? $settings['workdays'] : [1, 2, 3, 4, 5, 6, 7];
+        $today = (int) $local->format('N');
+        $weekday = $settings['digest']['weekday'] ?? null;
+        $onDay = $settings['digest']['frequency'] === 'weekly' ? $today === (is_int($weekday) ? $weekday : min($workdays)) : in_array($today, $workdays, true);
+        $slot = $local->format('H').':'.((int) $local->format('i') >= 30 ? '30' : '00');
+
+        return $onDay && $slot === $settings['digest']['time'];
     }
 
     private function zone(string $sub): DateTimeZone

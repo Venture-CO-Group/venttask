@@ -179,6 +179,7 @@ describe('pages — E2', function () {
             $this->postJson(Api::url($this->ws, "docs/{$doc['id']}/versions/{$version}/restore"), [], Api::ifMatch(2))->assertNotFound();
             $this->postJson(Api::url($this->ws, "docs/{$doc['id']}/move"), ['parent_id' => null, 'position' => 0])->assertNotFound();
             $this->deleteJson(Api::url($this->ws, "docs/{$doc['id']}"))->assertNotFound();
+            $this->postJson(Api::url($this->ws, "docs/{$doc['id']}/duplicate"), ['title' => 'Copy'], Api::key())->assertNotFound();
         }
         $other = Api::team('Bravo');
         $this->actingAs(Api::user($other['owner']));
@@ -186,7 +187,62 @@ describe('pages — E2', function () {
     });
 });
 
+describe('page operations — M6.10 extra 8 (Figma 157:26356)', function () {
+    it('duplicates a top page with its subpages right after it, each copy at v1 with its own history', function () {
+        $brief = pdCreate($this, 'Project brief')->json('data');
+        $plan = pdCreate($this, 'Content plan')->json('data');
+        $de = pdCreate($this, 'DE copy', $plan['id'])->json('data');
+        pdSave($this, $de['id'], 1, ['body' => pdBody('Week 1: hero.')])->assertOk();
+        pdCreate($this, 'Launch checklist')->assertCreated();
+
+        $copy = $this->postJson(Api::url($this->ws, "docs/{$plan['id']}/duplicate"), ['title' => 'Copy of Content plan'], Api::key())->assertCreated()->json('data');
+        expect($copy)->toMatchArray(['title' => 'Copy of Content plan', 'parent_id' => null, 'version' => 1]);
+        $tree = pdTree($this)['data'];
+        expect(array_column($tree, 'title'))->toBe(['Project brief', 'Content plan', 'DE copy', 'Copy of Content plan', 'DE copy', 'Launch checklist']);
+        $childCopy = $tree[4];
+        expect($childCopy['parent_id'])->toBe($copy['id'])->and($childCopy['id'])->not->toBe($de['id']);
+        expect($this->getJson(Api::url($this->ws, "docs/{$childCopy['id']}"))->json('data.body.content.0.content.0.text'))->toBe('Week 1: hero.');
+        expect($this->getJson(Api::url($this->ws, "docs/{$childCopy['id']}/versions"))->json('data'))->toHaveCount(1);
+        expect($brief['id'])->not->toBeEmpty();
+    });
+
+    it('duplicates a subpage under the same parent; viewers may not (403); the title is required (422)', function () {
+        $plan = pdCreate($this, 'Content plan')->json('data');
+        $de = pdCreate($this, 'DE copy', $plan['id'])->json('data');
+        pdCreate($this, 'RU copy', $plan['id'])->json('data');
+        $this->postJson(Api::url($this->ws, "docs/{$de['id']}/duplicate"), ['title' => ''], Api::key())->assertStatus(422);
+        $this->postJson(Api::url($this->ws, "docs/{$de['id']}/duplicate"), ['title' => 'Copy of DE copy'], Api::key())->assertCreated()->assertJsonPath('data.parent_id', $plan['id']);
+        expect(array_column(pdTree($this)['data'], 'title'))->toBe(['Content plan', 'DE copy', 'Copy of DE copy', 'RU copy']);
+
+        Api::addToProject($this->ws, $this->t['member'], $this->project['id'], $this->t['member2'], 'viewer');
+        $this->actingAs(Api::user($this->t['member2']));
+        $this->postJson(Api::url($this->ws, "docs/{$de['id']}/duplicate"), ['title' => 'x'], Api::key())->assertForbidden();
+    });
+
+    it('moves to another parent or the top level with If-Match (409 when stale), keeping two levels; the tree gives each page its version', function () {
+        $brief = pdCreate($this, 'Project brief')->json('data');
+        $plan = pdCreate($this, 'Content plan')->json('data');
+        pdCreate($this, 'DE copy', $plan['id'])->assertCreated();
+        expect(pdTree($this)['data'][0]['version'])->toBe(1);
+
+        $this->postJson(Api::url($this->ws, "docs/{$plan['id']}/move"), ['parent_id' => $brief['id'], 'position' => 0], Api::ifMatch(1))->assertStatus(422);
+        pdSave($this, $brief['id'], 1, ['title' => 'Brief'])->assertOk();
+        $this->postJson(Api::url($this->ws, "docs/{$brief['id']}/move"), ['parent_id' => $plan['id'], 'position' => 9], Api::ifMatch(1))->assertStatus(409)->assertJsonPath('current.version', 2);
+        $this->postJson(Api::url($this->ws, "docs/{$brief['id']}/move"), ['parent_id' => $plan['id'], 'position' => 9], Api::ifMatch(2))->assertOk();
+        expect(array_column(pdTree($this)['data'], 'title'))->toBe(['Content plan', 'DE copy', 'Brief']);
+        $this->postJson(Api::url($this->ws, "docs/{$brief['id']}/move"), ['parent_id' => null, 'position' => 0], Api::ifMatch(2))->assertOk();
+        expect(array_column(pdTree($this)['data'], 'title'))->toBe(['Brief', 'Content plan', 'DE copy']);
+    });
+});
+
 describe('schema — E1/E2', function () {
+    it('lets a file belong to a task or a post — exactly one (M6.10 extra 1), validated', function () {
+        foreach (['files_one_owner', 'files_post_id_foreign'] as $name) {
+            expect(DB::selectOne('select convalidated from pg_constraint where conname = ?', [$name])->convalidated)->toBeTrue();
+        }
+        expect(DB::selectOne("select pg_get_constraintdef(oid) as def from pg_constraint where conname = 'files_one_owner'")->def)->toContain('num_nonnulls(task_id, post_id)');
+    });
+
     it('makes comments.task_id nullable with post_id (and, since M6.6 B, pin_id) and a CHECK that exactly one is set', function () {
         $check = DB::selectOne("select convalidated, pg_get_constraintdef(oid) as def from pg_constraint where conname = 'comments_one_anchor'");
         expect($check->convalidated)->toBeTrue()

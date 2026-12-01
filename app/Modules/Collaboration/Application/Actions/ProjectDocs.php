@@ -122,13 +122,48 @@ final class ProjectDocs
         });
     }
 
-    /** Moves a page among its siblings or under another top page (or to the top level). */
-    public function move(WorkspaceContext $context, string $docId, ?string $parentId, int $position): void
+    /**
+     * M6.10 (extra 8, Figma 157:26356): a copy of the page right after it, at its level — a top
+     * page with its subpages (still two levels). Each copy starts its own history at v1.
+     *
+     * @return array<string, mixed> the copy
+     */
+    public function duplicate(WorkspaceContext $context, string $docId, string $title): array
     {
-        $this->db->transaction(function () use ($context, $docId, $parentId, $position): void {
+        return $this->db->transaction(function () use ($context, $docId, $title): array {
             [$row, $role] = $this->pages->visible($context, $docId, lock: true);
             if (! $role->canEditTasks()) {
                 throw new Forbidden;
+            }
+            $projectId = (string) $row->project_id;
+            $parentId = $row->parent_id === null ? null : (string) $row->parent_id;
+            $copyId = $this->copy($context, $row, $parentId, $title);
+            $ids = $this->siblings($projectId, $parentId)->reject(fn (object $s): bool => (string) $s->id === $copyId)->pluck('id')->map(fn ($id): string => (string) $id)->all();
+            array_splice($ids, (int) array_search($docId, $ids, true) + 1, 0, [$copyId]);
+            $this->renumber($ids);
+            $copies = [$copyId];
+            if ($parentId === null) {
+                foreach ($this->db->table('project_docs')->where('parent_id', $docId)->whereNull('deleted_at')->orderBy('position')->orderBy('id')->get() as $child) {
+                    $copies[] = $this->copy($context, $child, $copyId, (string) $child->title);
+                }
+            }
+            $this->audit->record('doc.duplicated', $context->workspaceId, 'project_doc', $copyId, null, ['source' => $docId, 'pages' => $copies], $context->sub);
+            $this->outbox->record(new ProjectDocChanged('created', (string) $context->workspaceId, $projectId, $copies, (string) $context->sub));
+
+            return $this->pages->page($this->db->table('project_docs')->where('id', $copyId)->first() ?? throw new ResourceNotFound, $role);
+        });
+    }
+
+    /** Moves a page among its siblings or under another top page (or to the top level). M6.10: an If-Match version, when sent, must be the page's. */
+    public function move(WorkspaceContext $context, string $docId, ?string $parentId, int $position, ?int $version = null): void
+    {
+        $this->db->transaction(function () use ($context, $docId, $parentId, $position, $version): void {
+            [$row, $role] = $this->pages->visible($context, $docId, lock: true);
+            if (! $role->canEditTasks()) {
+                throw new Forbidden;
+            }
+            if ($version !== null && (int) $row->version !== $version) {
+                throw new VersionConflict($this->pages->page($row, $role), (int) $row->version);
             }
             $projectId = (string) $row->project_id;
             if ($parentId !== null) {
@@ -192,6 +227,22 @@ final class ProjectDocs
         $this->outbox->record(new ProjectDocChanged('saved', (string) $context->workspaceId, (string) $row->project_id, [(string) $row->id], (string) $context->sub));
 
         return $this->pages->page($this->db->table('project_docs')->where('id', $row->id)->first() ?? throw new ResourceNotFound, $role);
+    }
+
+    /** One page copied (its current title and body) as a new page at v1, placed last under $parentId. */
+    private function copy(WorkspaceContext $context, object $row, ?string $parentId, string $title): string
+    {
+        $id = (string) Str::ulid();
+        $body = (array) json_decode((string) $row->body, true);
+        $this->db->table('project_docs')->insert([
+            'id' => $id, 'workspace_id' => $context->workspaceId, 'project_id' => (string) $row->project_id, 'parent_id' => $parentId,
+            'title' => $title, 'body' => json_encode($body, JSON_THROW_ON_ERROR), 'body_text' => (string) $row->body_text,
+            'position' => (int) $this->siblings((string) $row->project_id, $parentId)->max('position') + 1,
+            'created_by' => $context->sub, 'updated_by' => $context->sub, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $this->snapshot($context, $id, 1, $title, $body);
+
+        return $id;
     }
 
     /** @param  array<mixed>  $body  one version, and only the last 50 stay */

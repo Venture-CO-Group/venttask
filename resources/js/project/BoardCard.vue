@@ -38,7 +38,7 @@ function onLinkClick(event: MouseEvent) {
 </script>
 
 <template>
-  <li class="card" tabindex="0" :data-card-id="task.id">
+  <li class="card" :class="{ 'is-milestone': task.type === 'milestone' }" tabindex="0" :data-card-id="task.id">
     <div v-if="card.cover && task.cover" class="card__cover">
       <img :src="task.cover.url" :alt="task.cover.name" loading="lazy" draggable="false" />
       <span class="card__covername"><VtIcon name="image" :size="12" />{{ task.cover.name }}</span>
@@ -49,6 +49,8 @@ function onLinkClick(event: MouseEvent) {
       <a class="card__link" :href="hrefOf ? hrefOf(task.id) : undefined" draggable="false" tabindex="-1" data-testid="task-link" @click="onLinkClick">{{ task.title }}</a>
     </p>
     <ApprovalBadge v-if="task.type === 'approval' && me" :task="task" :me="me" class="card__badge" />
+    <!-- M6.10 (Figma 153:25915): a milestone card — the diamond, a warning outline, its date in warning, a "Milestone" badge. -->
+    <span v-if="task.type === 'milestone'" class="card__badge card__milestone">{{ t('card.milestone') }}</span>
     <p v-if="chips.length > 0" class="card__chips">
       <span v-for="chip in chips" :key="chip.text" class="card__chip" :class="{ 'is-plain': !chip.color }" :style="chip.color ? { '--chip': chip.color } : undefined">{{ chip.text }}</span>
     </p>
@@ -198,10 +200,24 @@ function onLinkClick(event: MouseEvent) {
   margin-right: var(--vt-space-1);
   vertical-align: -1px;
 }
+.card.is-milestone {
+  border-color: var(--vt-status-warning);
+}
+.card.is-milestone :deep(.due:not([data-state='overdue'])) {
+  color: var(--vt-status-warning);
+}
+.card__milestone {
+  padding: calc(var(--vt-space-1) * 0.75) var(--vt-space-2);
+  border-radius: var(--vt-radius-full);
+  background: var(--vt-status-warning-soft);
+  color: var(--vt-status-warning);
+  font: var(--vt-type-caption);
+}
 .card__kind--milestone {
   box-sizing: border-box;
-  width: calc(var(--vt-space-3) - var(--vt-space-1) / 2);
-  height: calc(var(--vt-space-3) - var(--vt-space-1) / 2);
+  width: calc(var(--vt-space-3) - var(--vt-space-1) / 4);
+  height: calc(var(--vt-space-3) - var(--vt-space-1) / 4);
+  margin: 0 var(--vt-space-2) 0 calc(var(--vt-space-1) / 2);
   border: 1.5px solid var(--vt-status-warning);
   border-radius: calc(var(--vt-radius-sm) / 4);
   transform: rotate(45deg);

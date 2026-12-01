@@ -7,7 +7,7 @@ import QuickAdd from '@/myday/QuickAdd.vue'
 import CommandPalette from '@/search/CommandPalette.vue'
 import ShortcutSheet from '@/components/ShortcutSheet.vue'
 import SidebarProjects from '@/sidebar/SidebarProjects.vue'
-import { newProjectDialog, openNewProject, saveTemplateDialog } from '@/templates/dialogs'
+import { newProjectDialog, openNewProject, saveTemplateDialog, templateManager } from '@/templates/dialogs'
 import { todayIn } from '@/project/dates'
 import type { TaskPayload } from '@/project/api'
 import { useShortcuts } from '@/composables/useHotkeys'
@@ -33,7 +33,7 @@ import { forgetCachedApp } from '@/pwa'
 import type { NavItem, ShellProps, WorkspaceItem } from '@/shell'
 import { onTaskRefFailure, setWorkspaces } from '@/richtext/taskRefs'
 import TimerPill from '@/time/TimerPill.vue'
-import { setTimer } from '@/time/timer'
+import { setTimer, timer } from '@/time/timer'
 
 /**
  * The app shell (UI/UX plan §4, Figma 112:736): 248 px sidebar + 60 px topbar + content with the
@@ -192,14 +192,15 @@ const workspaceNav = computed<NavItem[]>(() =>
   isGuest.value
     ? []
     : [
-        // M6.3 N8, N9: the workspace-level Workload and Dashboard (with a project filter).
-        { key: 'workload', icon: 'activity', href: `/w/${props.workspace.slug}/workload` },
-        { key: 'dashboard', icon: 'chart', href: `/w/${props.workspace.slug}/dashboard` },
+        // M6.10 (Figma 154:26029): Members · Workload · Dashboard · Import · Settings, with these glyphs.
         { key: 'members', icon: 'users', href: `/w/${props.workspace.slug}/settings/members` },
+        // M6.3 N8, N9: the workspace-level Workload and Dashboard (with a project filter).
+        { key: 'workload', icon: 'gauge', href: `/w/${props.workspace.slug}/workload` },
+        { key: 'dashboard', icon: 'chart', href: `/w/${props.workspace.slug}/dashboard` },
         // Import is for owners and admins (spec 5.3); a member sees it unavailable, with the reason (B7).
-        { key: 'import', icon: 'upload', href: props.workspace.role === 'owner' || props.workspace.role === 'admin' ? `/w/${props.workspace.slug}/import` : null },
+        { key: 'import', icon: 'layout', href: props.workspace.role === 'owner' || props.workspace.role === 'admin' ? `/w/${props.workspace.slug}/import` : null },
         // M6.1: the workspace's settings; my own (notifications …) moved into the settings modal.
-        { key: 'settings', icon: 'sliders', href: `/w/${props.workspace.slug}/settings/labels` },
+        { key: 'settings', icon: 'edit', href: `/w/${props.workspace.slug}/settings/labels` },
       ],
 )
 
@@ -214,8 +215,12 @@ if (shell.value?.user.sub) {
 
 const projects = computed(() => shell.value?.projects ?? [])
 // M6.5 T6: the New project gallery and "Save as template" — their own chunks, loaded when first opened.
+const PhoneTimerPill = defineAsyncComponent(() => import('@/time/PhoneTimerPill.vue'))
 const NewProjectModal = defineAsyncComponent(() => import('@/sidebar/NewProjectModal.vue'))
 const SaveTemplateDialog = defineAsyncComponent(() => import('@/templates/SaveTemplateDialog.vue'))
+// M6.10 (Figma 156:26299, 156:26037): a task's "Save as template" and the template manager.
+const SaveTaskTemplateDialog = defineAsyncComponent(() => import('@/templates/SaveTaskTemplateDialog.vue'))
+const TemplateManager = defineAsyncComponent(() => import('@/templates/TemplateManager.vue'))
 // M6.9 "Ask ventTask" (Figma 148:24987): its own chunk and messages, loaded on ⌘J / ✨ / ⌘K only — and
 // only where the workspace turned the assistant on (never for a guest; the server says so).
 // The settings modal is its own chunk too (opened from the avatar menu or ⌘,) — the budget for ✨ above.
@@ -408,7 +413,7 @@ function signOut() {
           :can-create="!isGuest"
           :tip="showTip"
           :hide-tip="hideTip"
-          @new-project="openNewProject"
+          @new-project="(folderId?: string) => openNewProject(folderId ?? null)"
         />
 
         <template v-if="workspaceNav.length > 0">
@@ -486,7 +491,7 @@ function signOut() {
         <span class="shell__sr">{{ t('shell.switcher.label', { name: workspace.name }) }}</span>
       </button>
       <h1 class="shell__title">{{ title }}</h1>
-      <TimerPill :slug="workspace.slug" :compact="isPhone" />
+      <TimerPill v-if="!isPhone" :slug="workspace.slug" />
       <div class="shell__actions"><slot name="actions" /></div>
       <button v-if="shell?.ai" type="button" class="shell__search is-icon" :aria-label="t('search.cmd.ask')" :title="t('search.cmd.ask')" aria-keyshortcuts="Meta+J Control+J" data-testid="ask-button" @click="ask = ''"><VtIcon name="sparkle" :size="16" /></button>
       <button type="button" class="shell__search" :class="{ 'is-icon': isPhone }" :aria-label="t('search.button')" aria-keyshortcuts="Meta+K Control+K" @click="paletteOpen = true">
@@ -537,6 +542,8 @@ function signOut() {
       />
     </VtDrawer>
 
+    <!-- M6.10 (Figma 155:26239): on phones the timer floats above the tab bar. -->
+    <PhoneTimerPill v-if="isPhone && (timer.current || timer.paused)" :slug="workspace.slug" />
     <MobileTabBar
       v-if="isPhone"
       ref="tabbar"
@@ -549,10 +556,12 @@ function signOut() {
     />
 
     <CommandPalette v-model:open="paletteOpen" :workspace="workspace" :locale="quickLocale" :ai="shell?.ai" @new-task="newTaskFrom" @switch-workspace="switcherOpen = true" @shortcuts="sheetOpen = true" @ask="(q: string) => (ask = q)" />
-    <AssistantDialog v-if="ask !== null" :workspace="workspace" :locale="quickLocale" :initial-prompt="ask" @close="ask = null" />
+    <AssistantDialog v-if="ask !== null" :workspace="workspace" :locale="quickLocale" :time-zone="shellTimeZone" :initial-prompt="ask" @close="ask = null" />
     <ShortcutSheet v-model:open="sheetOpen" />
     <NewProjectModal v-if="newProjectDialog.open" :workspace="workspace" :time-zone="shellTimeZone" />
-    <SaveTemplateDialog v-if="saveTemplateDialog.open" :workspace="workspace" />
+    <SaveTemplateDialog v-if="saveTemplateDialog.open && saveTemplateDialog.kind === 'project'" :workspace="workspace" />
+    <SaveTaskTemplateDialog v-if="saveTemplateDialog.open && saveTemplateDialog.kind === 'task'" :key="saveTemplateDialog.id" :workspace="workspace" />
+    <TemplateManager v-if="templateManager.open" :key="`${templateManager.projectId}:${templateManager.tab}`" :workspace="workspace" />
 
     <VtModal :open="sessionExpired" :title="t('states.session.title')" :close-label="t('shell.dismiss')" @update:open="(v) => (sessionExpired = v)">
       <p class="shell__session">{{ t('states.session.body') }}</p>

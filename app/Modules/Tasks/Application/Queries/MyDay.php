@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Tasks\Application\Queries;
 
+use App\Modules\Accounts\Application\Queries\ProfileNames;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Projects\Application\Queries\ProjectNames;
 use App\Modules\Tasks\Domain\Models\Task;
@@ -16,6 +17,8 @@ use Illuminate\Database\ConnectionInterface;
  * ones I planned for a day, in four blocks — Overdue, Today (+ done today), Next 7 days, Later.
  * Runs in the personal scope (RLS: my workspaces only); inside each workspace the same visibility
  * as everywhere (TaskAccess with my role there): a guest sees only shared projects' tasks.
+ * M6.10 (Figma 153:25694 dev note 2): a rejected approval I asked for stays on my day with the
+ * reason; `people` names who asked and who decided the approvals listed.
  */
 final class MyDay
 {
@@ -25,11 +28,12 @@ final class MyDay
         private readonly ProjectAccess $projects,
         private readonly ProjectNames $names,
         private readonly UserClock $clock,
+        private readonly ProfileNames $people,
     ) {}
 
     /**
      * @param  list<array{id: string, slug: string, name: string, role: string}>  $memberships
-     * @return array{today: string, blocks: array<string, list<array<string, mixed>>>, summary: array{done: int, total: int}}
+     * @return array{today: string, blocks: array<string, list<array<string, mixed>>>, summary: array{done: int, total: int}, people: array<string, string>}
      */
     public function handle(string $sub, array $memberships, ?string $workspaceId = null): array
     {
@@ -42,7 +46,7 @@ final class MyDay
         $chosen = array_values(array_filter($memberships, fn (array $m): bool => $workspaceId === null || $m['id'] === $workspaceId));
         $blocks = ['overdue' => [], 'today' => [], 'done' => [], 'next' => [], 'later' => []];
         if ($chosen === []) {
-            return ['today' => $todayIso, 'blocks' => $blocks, 'summary' => ['done' => 0, 'total' => 0]];
+            return ['today' => $todayIso, 'blocks' => $blocks, 'summary' => ['done' => 0, 'total' => 0], 'people' => []];
         }
 
         [$visibleSql, $bindings, $contexts] = $this->visibility($sub, $chosen);
@@ -52,7 +56,8 @@ final class MyDay
             ->leftJoin('my_day_entries as e', function ($join) use ($sub): void {
                 $join->on('e.task_id', '=', 'tasks.id')->where('e.sub', '=', $sub);
             })
-            ->where(fn ($q) => $q->where('tasks.assignee_sub', $sub)->orWhereNotNull('e.id'))
+            ->where(fn ($q) => $q->where('tasks.assignee_sub', $sub)->orWhereNotNull('e.id')
+                ->orWhere(fn ($r) => $r->where('tasks.type', 'approval')->where('tasks.created_by', $sub)->where('tasks.approval_status', 'rejected')))
             ->where(fn ($q) => $q->whereNull('tasks.completed_at')->orWhere('tasks.completed_at', '>=', $dayStartUtc))
             ->whereRaw($visibleSql, $bindings)
             ->select('tasks.*', 'e.my_day_date as planned_on', 'e.position as day_position')
@@ -99,9 +104,18 @@ final class MyDay
             usort($blocks[$block], fn (array $a, array $b): int => [$a['day'] ?? $a['due_date'] ?? '9999', $a['id']] <=> [$b['day'] ?? $b['due_date'] ?? '9999', $b['id']]);
         }
 
+        $subs = [];
+        foreach ($rows as $task) {
+            if ($task->type === 'approval') {
+                $subs[] = $task->created_by;
+                $subs[] = $task->approval_decided_by;
+            }
+        }
+
         return [
             'today' => $todayIso,
             'blocks' => $blocks,
+            'people' => $this->people->of(array_values(array_unique(array_filter($subs, 'is_string')))),
             'summary' => ['done' => count($blocks['done']), 'total' => count($blocks['done']) + count($blocks['today'])],
         ];
     }

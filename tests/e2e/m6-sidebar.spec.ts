@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
-import { call, cleanUp, errorToast, LOCALES, msg, newProject, newTask, refuseNext, unique, useLocale, workspace, type Locale } from './support/app'
+import { audit } from './support/a11y'
+import { call, cleanUp, errorToast, LOCALES, msg, msgIn, newProject, newTask, refuseNext, unique, useLocale, workspace, type Locale } from './support/app'
 
 /**
  * M6.1 part B — the sidebar (Figma 136:17418: favourites, folders, icons, the project menu), the `?`
@@ -49,21 +50,47 @@ for (const locale of LOCALES) {
       await expect(favorites.getByText(msg(l, 'sidebar.favorites'))).toBeVisible()
       await expect(favorites.locator(`[data-fav-row="${rocket.id}"]`)).toBeVisible()
 
-      // 3 · an emoji replaces the colour dot.
+      // 3 · M6.10 icon & colour (Figma 152:25740): an emoji replaces the colour dot; a glyph takes the colour.
       await row(rocket.id).click({ button: 'right' })
       await menu.getByTestId('project-menu-icon').click()
-      await page.getByTestId('project-icon-🚀').click()
-      await expect(row(rocket.id).locator('.sb__emoji')).toHaveText('🚀')
+      const picker = page.getByTestId('floating-icon-picker')
+      await expect(picker.getByRole('tab', { name: msgIn('iconpicker', l, 'tabs.emoji') })).toHaveAttribute('aria-selected', 'true')
+      await picker.getByTestId('icp-search').fill(msgIn('iconpicker', l, 'emoji.rocket').split(',')[0])
+      const iconSaved = page.waitForResponse((r) => r.url().endsWith(`/projects/${rocket.id}`) && r.request().method() === 'PATCH')
+      await picker.getByTestId('icp-emoji-rocket').click()
+      expect((await iconSaved).status()).toBe(200)
+      await expect(row(rocket.id).locator('[data-mark="emoji"]')).toHaveText('🚀')
+      await picker.getByRole('tab', { name: msgIn('iconpicker', l, 'tabs.icons') }).click()
+      await picker.getByTestId('icp-glyph-briefcase').click()
+      const colourSaved = page.waitForResponse((r) => r.url().endsWith(`/projects/${rocket.id}`) && r.request().method() === 'PATCH')
+      await picker.getByRole('radio', { name: msgIn('iconpicker', l, 'colours.studio') }).click()
+      expect((await colourSaved).status()).toBe(200)
+      await expect(row(rocket.id).locator('[data-mark="glyph"]')).toBeVisible()
+      await shot(page, 'icon-picker', l, isMobile)
+      await page.keyboard.press('Escape')
+      await expect(picker).toHaveCount(0)
 
       // 2 · a new folder from "Move to folder", the project inside it; collapsed — and still after a reload.
       await row(grant.id).click({ button: 'right' })
       await menu.getByTestId('project-menu-folder').click()
       await page.getByTestId('project-folder-new').click()
+      // M6.10 (Figma 152:25801): a "New folder" dialog; a taken name is refused under the field.
+      const dialog = page.getByRole('dialog', { name: msgIn('folders', l, 'new') })
+      await expect(dialog.getByText(msgIn('folders', l, 'helper'))).toBeVisible()
       const folderName = unique('Clients')
-      await page.getByTestId('sidebar-new-folder').fill(folderName)
+      const taken = unique('Taken')
+      expect((await call(page, 'POST', `/api/v1/w/${ws.slug}/folders`, { name: taken })).status).toBe(201)
+      const takenId = (await call<{ data: { folders: { id: string; name: string }[] } }>(page, 'GET', `/api/v1/w/${ws.slug}/sidebar`)).json.data.folders.find((f) => f.name === taken)!.id
+      folders.push({ slug: ws.slug, id: takenId })
+      await page.getByTestId('folder-name').fill(taken.toUpperCase())
+      await page.getByTestId('folder-save').click()
+      await expect(dialog.getByText(msgIn('folders', l, 'nameTaken'))).toBeVisible()
+      await shot(page, 'folder-dialog', l, isMobile)
+      await page.getByTestId('folder-name').fill(folderName)
       const created = page.waitForResponse((r) => r.url().endsWith('/folders') && r.request().method() === 'POST')
-      await page.getByTestId('sidebar-new-folder').press('Enter')
+      await page.getByTestId('folder-save').click()
       const folderId = ((await (await created).json()) as { data: { id: string } }).data.id
+      await expect(dialog).toHaveCount(0)
       folders.push({ slug: ws.slug, id: folderId })
       const folder = sidebar.locator(`[data-folder-row="${folderId}"]`)
       await expect(folder.locator(`[data-project-row="${grant.id}"]`)).toBeVisible()
@@ -98,15 +125,78 @@ for (const locale of LOCALES) {
       await expect(errorToast(page)).toBeVisible()
       await expect(favorites.locator(`[data-fav-row="${grant.id}"]`)).toBeVisible()
 
-      // Deleting the folder is undoable: its project comes back into it.
+      // The folder's ··· menu (Figma 152:25801): Rename (dialog), New project in folder, Delete folder.
+      await folder.getByTestId('sidebar-folder').hover()
+      await folder.getByTestId('sidebar-folder-more').click()
+      for (const key of ['sidebar.menu.rename', 'sidebar.folder.newProject', 'sidebar.folder.delete']) {
+        await expect(menu.getByRole('menuitem', { name: msg(l, key) })).toBeVisible()
+      }
+      await menu.getByTestId('folder-menu-rename').click()
+      const renamed = `${folderName} 2`
+      await page.getByTestId('folder-name').fill(renamed)
+      await page.getByTestId('folder-save').click()
+      await expect(folder.getByTestId('sidebar-folder')).toContainText(renamed)
+
+      // Deleting the folder is undoable: its project goes to "No folder", and comes back into it.
       await folder.getByTestId('sidebar-folder').click({ button: 'right' })
       await menu.getByTestId('folder-menu-delete').click()
       await expect(folder).toHaveCount(0)
+      await expect(page.getByText(msg(l, 'sidebar.folder.movedOut', { count: 1 }))).toBeVisible()
       const undone = page.waitForResponse((r) => r.url().includes('/api/v1/undo/'))
       await page.getByRole('button', { name: msg(l, 'actions.undo') }).click()
       expect((await undone).status(), await (await undone).text()).toBeLessThan(300)
       await expect(sidebar.locator(`[data-folder-row="${folderId}"] [data-project-row="${grant.id}"]`)).toBeVisible()
     })
+
+    for (const theme of ['dark', 'light'] as const) {
+      test(`M6.10 Jump back in, the icon & colour picker and the folder dialog pass the WCAG audit (${theme})`, async ({ page, isMobile }) => {
+        test.setTimeout(90_000)
+        const ws = await workspace(page)
+        expect((await call(page, 'PATCH', '/api/v1/me/preferences', { theme })).status).toBe(200)
+        try {
+          const found: string[] = []
+          const check = async (name: string) => {
+            await page.mouse.move(0, 0)
+            await page.waitForTimeout(400)
+            for (const v of await audit(page)) {
+              const designPair = v.detail.includes('rgb(255, 255, 255) on rgb(91,124,255)') || (/^\w+[#.\w-]*\.vt-/.test(v.target) && v.detail.includes('rgb(98, 107, 125) on'))
+              if (v.rule === 'color-contrast' && designPair) continue // H34: the design package's pair
+              found.push(`${name}: [${v.rule}] ${v.target} — ${v.detail}`)
+            }
+            await page.screenshot({ path: `test-results/m6-sidebar/audit-${name}-${l}-${theme}-${isMobile ? 'mobile' : 'desktop'}.png` })
+          }
+          const project = await newProject(page, ws.slug, unique('Audit'))
+          const opened = page.waitForResponse((r) => r.url().includes(`/recent/projects/${project.id}`))
+          await page.goto(`/w/${ws.slug}/p/${project.id}`)
+          await opened
+          await page.goto(`/w/${ws.slug}`)
+          await expect(page.getByTestId('jump-back')).toBeVisible()
+          expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme)
+          await check('jump-back')
+
+          await page.goto(`/w/${ws.slug}/p/${project.id}/settings`)
+          await page.getByTestId('icon-colour-button').click()
+          await expect(page.getByTestId('icon-colour-picker')).toBeVisible()
+          await check('icon-picker')
+          await page.keyboard.press('Escape')
+
+          if (!isMobile) {
+            const folder = (await call<{ data: { id: string } }>(page, 'POST', `/api/v1/w/${ws.slug}/folders`, { name: unique('Audit folder') })).json.data
+            folders.push({ slug: ws.slug, id: folder.id })
+            await page.goto(`/w/${ws.slug}`)
+            const row = page.locator(`.shell__sidebar [data-folder-row="${folder.id}"]`)
+            await row.getByTestId('sidebar-folder').hover()
+            await row.getByTestId('sidebar-folder-more').click()
+            await page.getByTestId('folder-menu-rename').click()
+            await expect(page.getByTestId('folder-dialog')).toBeVisible()
+            await check('folder-dialog')
+          }
+          expect(found, found.join('\n')).toEqual([])
+        } finally {
+          await call(page, 'PATCH', '/api/v1/me/preferences', { theme: 'dark' })
+        }
+      })
+    }
 
     test('the star in the project header; archive from the menu is undoable', async ({ page, isMobile }) => {
       const ws = await workspace(page)
@@ -170,6 +260,14 @@ for (const locale of LOCALES) {
       await expect(jump.getByRole('heading', { name: msg(l, 'myDay.jumpBack') })).toBeVisible()
       await expect(jump.getByRole('link', { name: task.title })).toBeVisible()
       await expect(jump.getByRole('link', { name: project.name })).toBeVisible()
+      // M6.10 (Figma 152:25696): a 320 px card in the right column on a desktop; under the blocks on a phone.
+      const card = await jump.boundingBox()
+      const today = await page.locator('[data-block]').first().boundingBox()
+      if (isMobile) expect(card!.y).toBeGreaterThan(today!.y)
+      else {
+        expect(Math.round(card!.width)).toBe(320)
+        expect(card!.x).toBeGreaterThan(today!.x + today!.width)
+      }
 
       await page.getByRole('button', { name: msg(l, 'search.button') }).click()
       await expect(page.getByRole('group', { name: msg(l, 'search.groups.recent') })).toBeVisible()

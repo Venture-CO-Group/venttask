@@ -14,7 +14,8 @@ use App\Modules\Tenancy\Domain\WorkspaceContext;
  *
  * A tree node (read and write alike): {title, type, priority, description (Tiptap JSON|null),
  * start_on, due_on (Y-m-d|null), due_at (ISO-8601 UTC|null), estimate_minutes (int|null), subtasks[node]};
- * a read node also carries its `id`.
+ * a read node also carries its `id`, `assignee_sub` and `completed`; a written one may carry an
+ * `assignee_sub` (M6.10) — kept only for someone who may be assigned in that project.
  */
 interface TemplateTaskWriter
 {

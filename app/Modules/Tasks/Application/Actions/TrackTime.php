@@ -32,6 +32,10 @@ use Illuminate\Support\Str;
  *   another task here stops the first; one running in another workspace refuses the start with
  *   "a timer is running elsewhere" — never which task or where.
  * - The day of an entry is the author's own calendar day (UserClock), minutes are whole minutes.
+ * - M6.10 (Figma 155:25884, dev notes 155:26242): never on a future day (422 future_date); a
+ *   workspace owner or admin edits anyone's entry (audited as such) — deleting stays the author's;
+ *   a finished Pomodoro round is an entry with source "pomodoro"; "Stop it & start here" switches
+ *   the timer from another workspace in one step, with an Undo.
  */
 final class TrackTime implements Undoable
 {
@@ -108,7 +112,7 @@ final class TrackTime implements Undoable
      * A manual entry: `minutes` on `spent_on` (default: today for the author), or `started_at` –
      * `ended_at` (the day is the start's, in the author's zone, unless given).
      *
-     * @param  array{minutes?: int|null, spent_on?: string|null, started_at?: DateTimeInterface|null, ended_at?: DateTimeInterface|null, note?: string|null}  $data
+     * @param  array{minutes?: int|null, spent_on?: string|null, started_at?: DateTimeInterface|null, ended_at?: DateTimeInterface|null, note?: string|null, source?: string}  $data
      * @return array<string, mixed>
      */
     public function log(WorkspaceContext $context, string $taskId, array $data): array
@@ -118,7 +122,7 @@ final class TrackTime implements Undoable
             $now = CarbonImmutable::now();
             $id = (string) Str::ulid();
             $this->writes->db->table('time_entries')->insert([
-                'id' => $id, 'workspace_id' => $context->workspaceId, 'task_id' => $taskId, 'sub' => $context->sub, 'source' => 'manual',
+                'id' => $id, 'workspace_id' => $context->workspaceId, 'task_id' => $taskId, 'sub' => $context->sub, 'source' => ($data['source'] ?? 'manual') === 'pomodoro' ? 'pomodoro' : 'manual',
                 ...$this->amount($context, $data, null), 'note' => self::note($data['note'] ?? null), 'created_at' => $now, 'updated_at' => $now,
             ]);
             $row = $this->writes->db->table('time_entries')->where('id', $id)->first();
@@ -130,15 +134,17 @@ final class TrackTime implements Undoable
     }
 
     /**
-     * The author's own entry: its amount (not while the timer runs), day or note.
+     * The author's own entry — or, for a workspace owner or admin, anyone's (audited as theirs): its
+     * amount (not while the timer runs), day or note.
      *
-     * @param  array{minutes?: int|null, spent_on?: string|null, started_at?: DateTimeInterface|null, ended_at?: DateTimeInterface|null, note?: string|null}  $data
+     * @param  array{minutes?: int|null, spent_on?: string|null, started_at?: DateTimeInterface|null, ended_at?: DateTimeInterface|null, note?: string|null, source?: string}  $data
      * @return array<string, mixed>
      */
     public function update(WorkspaceContext $context, string $taskId, string $entryId, array $data): array
     {
         return $this->writes->db->transaction(function () use ($context, $taskId, $entryId, $data): array {
-            $row = $this->own($context, $taskId, $entryId);
+            $row = $this->own($context, $taskId, $entryId, adminMay: true);
+            $byAdmin = (string) $row->sub !== $context->sub;
             $running = $row->source === 'timer' && $row->ended_at === null;
             $amount = array_intersect_key($data, array_flip(['minutes', 'started_at', 'ended_at', 'spent_on']));
             if ($running && $amount !== []) {
@@ -147,13 +153,13 @@ final class TrackTime implements Undoable
             $set = ['updated_at' => CarbonImmutable::now()];
             if ($amount !== []) {
                 // A stopped timer's amount typed in by hand is a manual entry from now on.
-                $set += $this->amount($context, $amount, $row) + ['source' => $row->source === 'import' ? 'import' : 'manual'];
+                $set += $this->amount($context, $amount, $row, (string) $row->sub) + ['source' => $row->source === 'import' ? 'import' : 'manual'];
             }
             if (array_key_exists('note', $data)) {
                 $set['note'] = self::note($data['note']);
             }
             $this->writes->db->table('time_entries')->where('id', $entryId)->update($set);
-            $this->audit->record('time.edited', $context->workspaceId, 'task', $taskId, ['entry_id' => $entryId, 'minutes' => $row->minutes === null ? null : (int) $row->minutes], ['entry_id' => $entryId, 'minutes' => isset($set['minutes']) ? (int) $set['minutes'] : ($row->minutes === null ? null : (int) $row->minutes)], $context->sub);
+            $this->audit->record('time.edited', $context->workspaceId, 'task', $taskId, ['entry_id' => $entryId, 'minutes' => $row->minutes === null ? null : (int) $row->minutes], ['entry_id' => $entryId, 'minutes' => isset($set['minutes']) ? (int) $set['minutes'] : ($row->minutes === null ? null : (int) $row->minutes), ...($byAdmin ? ['by_admin' => true, 'author' => (string) $row->sub] : [])], $context->sub);
             $this->dashboard->invalidate((string) $context->workspaceId);
 
             return $this->time->entryView($context, $entryId);
@@ -194,6 +200,12 @@ final class TrackTime implements Undoable
         $this->dashboard->invalidate((string) $context->workspaceId);
     }
 
+    /** Owners and admins of the workspace edit anyone's entry (dev note 1 of 155:26242). */
+    public static function isWorkspaceAdmin(WorkspaceContext $context): bool
+    {
+        return in_array($context->role, ['owner', 'admin'], true);
+    }
+
     /** Whole minutes between two moments, at least one (a timer that ran is never "no time"). */
     public static function minutesBetween(CarbonImmutable $from, CarbonImmutable $to): int
     {
@@ -211,6 +223,15 @@ final class TrackTime implements Undoable
         return $minutes;
     }
 
+    /**
+     * Whether this person may log time on the task (commenter and up, not in the trash) — 404 / 403
+     * otherwise. Closing review I2: "Stop it & start here" asks this first, before it stops anything.
+     */
+    public function assertMayLog(WorkspaceContext $context, string $taskId): void
+    {
+        $this->mayLog($context, $taskId);
+    }
+
     private function mayLog(WorkspaceContext $context, string $taskId): ProjectRole
     {
         $role = $this->writes->access->roleForId($context, $taskId) ?? throw new ResourceNotFound;
@@ -225,13 +246,13 @@ final class TrackTime implements Undoable
     }
 
     /** The author's entry on this visible task; someone else's is 403 (it is there), none at all 404. */
-    private function own(WorkspaceContext $context, string $taskId, string $entryId): object
+    private function own(WorkspaceContext $context, string $taskId, string $entryId, bool $adminMay = false): object
     {
         if ($this->writes->access->roleForId($context, $taskId) === null) {
             throw new ResourceNotFound;
         }
         $row = $this->writes->db->table('time_entries')->where('id', $entryId)->where('task_id', $taskId)->lockForUpdate()->first() ?? throw new ResourceNotFound;
-        if ((string) $row->sub !== $context->sub) {
+        if ((string) $row->sub !== $context->sub && ! ($adminMay && self::isWorkspaceAdmin($context))) {
             throw new Forbidden;
         }
 
@@ -242,9 +263,9 @@ final class TrackTime implements Undoable
      * @param  array{minutes?: int|null, spent_on?: string|null, started_at?: DateTimeInterface|null, ended_at?: DateTimeInterface|null}  $data
      * @return array{spent_on: string, started_at: CarbonImmutable|null, ended_at: CarbonImmutable|null, minutes: int}
      */
-    private function amount(WorkspaceContext $context, array $data, ?object $before): array
+    private function amount(WorkspaceContext $context, array $data, ?object $before, ?string $author = null): array
     {
-        $zone = $this->clock->timeZone($context->sub);
+        $zone = $this->clock->timeZone($author ?? $context->sub);
         $from = isset($data['started_at']) ? CarbonImmutable::instance($data['started_at'])->utc() : null;
         $to = isset($data['ended_at']) ? CarbonImmutable::instance($data['ended_at'])->utc() : null;
         if ($from !== null && $to !== null) {
@@ -263,6 +284,11 @@ final class TrackTime implements Undoable
         }
         if ($minutes > TimeRules::MAX_MANUAL_MINUTES) {
             throw TimeRules::tooLong();
+        }
+        $now = CarbonImmutable::now();
+        $today = $now->setTimezone($zone)->format('Y-m-d');
+        if ((string) $day > $today || ($from !== null && $from->setTimezone($zone)->format('Y-m-d') > $today)) {
+            throw TimeRules::futureDate();
         }
 
         return ['spent_on' => (string) $day, 'started_at' => $from, 'ended_at' => $to, 'minutes' => $minutes];

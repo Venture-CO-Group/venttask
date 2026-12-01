@@ -17,7 +17,9 @@ final class NotificationSettingsRequest extends FormRequest
         $rules = [
             'events' => ['sometimes', 'array'],
             'digest.enabled' => ['sometimes', 'boolean'],
-            'digest.time' => $time,
+            // M6.10 (Figma 160:26564): 30-minute steps — any H:i is still taken (/v1) and stored floored to its half hour (closing review I3).
+            'digest.time' => ['sometimes', 'date_format:H:i'],
+            'digest.weekday' => ['sometimes', 'nullable', 'integer', Rule::in([1, 2, 3, 4, 5, 6, 7])],
             'digest.days' => ['sometimes', 'array', 'max:7'],
             'digest.days.*' => ['integer', Rule::in([1, 2, 3, 4, 5, 6, 7])],
             'digest.frequency' => ['sometimes', Rule::in(NotificationSettings::FREQUENCIES)],
@@ -28,6 +30,9 @@ final class NotificationSettingsRequest extends FormRequest
             'quiet.to' => $time,
             'reminders.day_before' => ['sometimes', 'boolean'],
             'reminders.on_due' => ['sometimes', 'boolean'],
+            // M6.10 extra 6 (Figma 160:26609).
+            'more.follow_own_projects' => ['sometimes', 'boolean'],
+            'more.own_actions' => ['sometimes', 'boolean'],
         ];
         foreach (NotificationSettings::GROUPS as $group) {
             foreach (['app', 'email', 'digest', 'push'] as $channel) {
@@ -51,12 +56,18 @@ final class NotificationSettingsRequest extends FormRequest
             }
         }
 
+        $digest = array_intersect_key($valid['digest'] ?? [], array_flip(['enabled', 'time', 'days', 'frequency', 'weekday']));
+        if (isset($digest['time'])) {
+            $digest['time'] = NotificationSettings::halfHour((string) $digest['time']);
+        }
+
         return array_filter([
             'events' => $events,
-            'digest' => array_intersect_key($valid['digest'] ?? [], array_flip(['enabled', 'time', 'days', 'frequency'])),
+            'digest' => $digest,
             'quiet' => array_intersect_key($valid['quiet'] ?? [], array_flip(['enabled', 'from', 'to'])),
             'workdays' => isset($valid['workdays']) ? self::days($valid['workdays']) : null,
             'reminders' => array_map('boolval', array_intersect_key($valid['reminders'] ?? [], array_flip(['day_before', 'on_due']))),
+            'more' => array_map('boolval', array_intersect_key($valid['more'] ?? [], array_flip(['follow_own_projects', 'own_actions']))),
         ]);
     }
 

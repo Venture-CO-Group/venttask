@@ -38,6 +38,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $follow_up_of
  * @property string|null $cover_file_id
  * @property int|null $estimate_minutes M6.4 T5, whole minutes
+ * @property string|null $approval_decided_by M6.10: who decided the approval (null while waiting)
+ * @property Carbon|null $approval_decided_at
+ * @property string|null $approval_comment the optional reason given with the decision
  */
 final class Task extends Model
 {
@@ -51,6 +54,7 @@ final class Task extends Model
         'due_on' => 'date:Y-m-d',
         'due_at' => 'datetime',
         'completed_at' => 'datetime',
+        'approval_decided_at' => 'datetime',
         'version' => 'integer',
         'estimate_minutes' => 'integer',
         'description' => 'array',

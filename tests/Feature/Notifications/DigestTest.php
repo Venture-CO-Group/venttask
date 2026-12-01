@@ -145,3 +145,76 @@ it('keeps the old digest days as work days until the person chooses', function (
     $this->putJson('/api/v1/me/notification-settings', ['workdays' => []])->assertUnprocessable();
     $this->putJson('/api/v1/me/notification-settings', ['digest' => ['frequency' => 'hourly']])->assertUnprocessable();
 });
+
+describe('M6.10 — Figma 160:26327 (digest column, send time, weekday, test, auto-follow)', function () {
+    it('sends at a half hour and on the chosen weekday, and floors a time off the 30-minute grid', function () {
+        DB::table('user_profiles')->where('sub', $this->t['member'])->update(['timezone' => 'Europe/Budapest']);
+        // Any H:i is still taken (/v1, closing review I3) and kept on its half hour.
+        $this->putJson('/api/v1/me/notification-settings', ['digest' => ['time' => '07:15']])->assertOk()->assertJsonPath('data.digest.time', '07:00');
+        $this->putJson('/api/v1/me/notification-settings', ['digest' => ['time' => '7:15']])->assertUnprocessable();
+        $this->putJson('/api/v1/me/notification-settings', ['digest' => ['weekday' => 9]])->assertUnprocessable();
+        $this->putJson('/api/v1/me/notification-settings', ['digest' => ['enabled' => true, 'time' => '07:30', 'frequency' => 'weekly', 'weekday' => 3]])->assertOk()
+            ->assertJsonPath('data.digest.weekday', 3);
+
+        runDigests($this, '2026-11-30 06:30:00 UTC'); // Monday 07:30 in Budapest: not the chosen day
+        runDigests($this, '2026-12-02 06:00:00 UTC'); // Wednesday 07:00 there: too early
+        expect(memberDigests($this))->toBe([]);
+        runDigests($this, '2026-12-02 06:30:00 UTC'); // Wednesday 07:30 there
+        expect(memberDigests($this))->toHaveCount(1)->and(memberDigests($this)[0]['variables']['period'])->toBe('weekly');
+    });
+
+    it('carries only the events ticked in the Digest column, other ticked events as "Other updates"', function () {
+        $this->putJson('/api/v1/me/notification-settings', ['digest' => ['enabled' => true, 'time' => '08:00', 'frequency' => 'daily'], 'events' => ['due' => ['digest' => false], 'followed' => ['digest' => true]]])->assertOk();
+        $this->travelTo(new DateTimeImmutable('2026-11-29 12:00:00 UTC'));
+        $this->actingAs(Api::user($this->t['owner']));
+        $task = $this->withHeaders(Api::key())->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Book the venue', 'project_id' => $this->project['id'], 'assignee_sub' => $this->t['member']])->assertCreated()->json('data');
+        app(DrainOutbox::class)->handle(500);
+        $this->patchJson(Api::url($this->ws, "tasks/{$task['id']}"), ['completed' => true], Api::ifMatch((int) $task['version']))->assertOk();
+        app(DrainOutbox::class)->handle(500);
+
+        runDigests($this, '2026-11-30 08:00:00 UTC');
+        $v = memberDigests($this)[0]['variables'];
+        expect($v['overdue_heading'])->toBeNull()
+            ->and($v['assigned_lines'])->toBe('')
+            ->and($v['updates_heading'])->toBe('Other updates · 1')
+            ->and($v['updates_lines'])->toContain('completed Book the venue');
+    });
+
+    it('mails a preview of my summary on request, to my own address only', function () {
+        $this->postJson('/api/v1/me/notification-settings/test-digest', [], Api::key())->assertStatus(202)->assertJsonPath('data.sent', true);
+        $mails = memberDigests($this);
+        expect($mails)->toHaveCount(1)
+            ->and($mails[0]['template'])->toBe('venttask_digest')
+            ->and($mails[0]['key'])->toStartWith('digest-preview:')
+            ->and($mails[0]['variables']['summary'])->toStartWith('A preview of your summary e-mail')
+            ->and(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('digest_runs')->count()))->toBe(0)
+            ->and(collect($this->mail->sent)->where('to', '!=', $this->t['member'].'@example.test')->all())->toBe([]);
+    });
+
+    it('tells the one who created a project about its status updates, unless they stopped following their own projects', function () {
+        // The admin creates a project and stays out of its members; the owner posts a status update.
+        $this->actingAs(Api::user($this->t['admin']));
+        $own = $this->withHeaders(Api::key())->postJson(Api::url($this->ws, 'projects'), ['name' => 'Admin side project'])->assertCreated()->json('data');
+        $post = function () use ($own): void {
+            $this->actingAs(Api::user($this->t['owner']));
+            $this->withHeaders(Api::key())->postJson(Api::url($this->ws, "projects/{$own['id']}/status-updates"), ['status' => 'on_track', 'body' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Fine']]]]]])->assertCreated();
+            app(DrainOutbox::class)->handle(500);
+        };
+        $count = fn (): int => Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('notifications')->where('sub', $this->t['admin'])->where('kind', 'status_update')->count());
+        $post();
+        expect($count())->toBe(1);
+
+        $this->actingAs(Api::user($this->t['admin']));
+        $this->putJson('/api/v1/me/notification-settings', ['more' => ['follow_own_projects' => false]])->assertOk();
+        $post();
+        expect($count())->toBe(1);
+    });
+});
+
+it('still sends the summary to someone who saved 08:15 before the 30-minute grid (closing review I1)', function () {
+    DB::table('notification_preferences')->updateOrInsert(['sub' => $this->t['member']], ['settings' => json_encode(['digest' => ['enabled' => true, 'time' => '08:15', 'frequency' => 'daily']]), 'updated_at' => now()]);
+    $this->actingAs(Api::user($this->t['member']));
+    $this->getJson('/api/v1/me/notification-settings')->assertOk()->assertJsonPath('data.digest.time', '08:00');
+    runDigests($this, '2026-11-30 08:00:00 UTC');
+    expect(memberDigests($this))->toHaveCount(1);
+});

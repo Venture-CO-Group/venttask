@@ -6,8 +6,9 @@ import { call, cleanUp, errorToast, isoDay, LOCALES, msg, msgIn, mySub, newProje
  * M6.8 part A (spec 23.8) — Settings · Integrations (Figma 136:17085 + dev notes 1–2) in en, hu, de, ru
  * and es, on a desktop (1440×900) and a phone (390×844): the calendar feed (create, the masked URL,
  * copy, the feed itself answering with my task, Regenerate with Undo, Descriptions saved and jumping
- * back on a refusal) and e-mail to task (the address, "Waiting for ventMail inbound" — the Null driver —
- * and where new tasks land). The ICS content itself is asserted in Pest (IntegrationsTest). The WCAG
+ * back on a refusal) and e-mail to task — switched off by the owner on 2026-11-30 (backlog M7,
+ * venttask.features.mail_in): no card, the address API and the webhook answer 404. With the flag on (not
+ * on the dev stack) the old flow runs: the address, "Waiting for ventMail inbound", where tasks land. The ICS content itself is asserted in Pest (IntegrationsTest). The WCAG
  * audit runs on both themes. Screenshots: test-results/m6-integrations/.
  */
 test.use({ actionTimeout: 10_000 })
@@ -21,7 +22,7 @@ const ig = (l: Locale, key: string, values: Record<string, string | number> = {}
 const url = (slug: string) => `/w/${slug}/settings/integrations`
 
 interface View {
-  data: { calendar: { url: string | null; include_description: boolean } | null; email: { address: string | null; project_id: string | null } | null; email_live: boolean }
+  data: { calendar: { url: string | null; include_description: boolean } | null; email_enabled: boolean; email: { address: string | null; project_id: string | null } | null; email_live: boolean }
 }
 
 /** Both off before and after: every flow starts from the empty cards. */
@@ -54,7 +55,7 @@ for (const locale of LOCALES) {
       await cleanUp(page)
     })
 
-    test('calendar feed: create, masked and copied, the feed answers, Regenerate with Undo, Descriptions jump back on a refusal', async ({ page, isMobile }) => {
+    test('calendar feed (Figma 161:26408): Turn on, masked and copied, the feed answers and counts, Regenerate and Turn off after a confirm, Descriptions jump back on a refusal', async ({ page, isMobile }) => {
       await fakeClipboard(page)
       const project = await newProject(page, slug)
       const title = unique('Feed task')
@@ -63,7 +64,10 @@ for (const locale of LOCALES) {
       await page.goto(url(slug))
       const card = page.locator('[data-integration="calendar"]')
       await expect(card.getByRole('heading', { name: ig(l, 'calendar.title') })).toBeVisible()
+      await expect(card.getByTestId('ics-state')).toHaveText(ig(l, 'calendar.off'))
+      await shot(page, 'calendar-off', l, isMobile)
       await card.getByTestId('ics-create').click()
+      await expect(card.getByTestId('ics-on')).toHaveText(ig(l, 'calendar.on'))
       await expect(card.getByTestId('ics-url')).toContainText('…')
       const first = (await call<View>(page, 'GET', `/api/v1/w/${slug}/me/integrations`)).json.data.calendar!.url!
       // Only the ends of the secret are on screen.
@@ -77,10 +81,17 @@ for (const locale of LOCALES) {
       expect(ics.status()).toBe(200)
       expect(ics.headers()['content-type']).toContain('text/calendar')
       expect(await ics.text()).toContain(`SUMMARY:${title}`)
+      await page.reload()
+      const count = (await call<View>(page, 'GET', `/api/v1/w/${slug}/me/integrations`)).json.data.calendar as unknown as { tasks: number }
+      expect(count.tasks).toBeGreaterThan(0)
+      await expect(card.getByTestId('ics-state')).toContainText(String(count.tasks))
       await shot(page, 'calendar', l, isMobile)
 
-      // Regenerate: the old link stops at once; Undo brings it back.
+      // Regenerate (after a confirm): the old link stops at once; Undo brings it back.
       await card.getByTestId('ics-regenerate').click()
+      await expect(page.getByTestId('ics-confirm')).toHaveText(ig(l, 'calendar.confirmRegenerateText'))
+      await shot(page, 'calendar-confirm', l, isMobile)
+      await page.getByTestId('ics-confirm-yes').click()
       await expect(page.locator('.vt-toast').getByText(ig(l, 'calendar.regenerated'))).toBeVisible()
       expect((await page.request.get(new URL(first).pathname)).status()).toBe(404)
       await page.locator('.vt-toast').getByRole('button', { name: msg(l, 'actions.undo') }).click()
@@ -96,9 +107,29 @@ for (const locale of LOCALES) {
       await descriptions.click()
       await expect(errorToast(page)).toBeVisible()
       await expect(descriptions).toHaveAttribute('aria-pressed', 'true')
+
+      // Turn off (after a confirm): the link is 404 at once; the card is off again.
+      await card.getByTestId('ics-turn-off').click()
+      await expect(page.getByTestId('ics-confirm')).toHaveText(ig(l, 'calendar.confirmOffText'))
+      await page.getByTestId('ics-confirm-yes').click()
+      await expect(card.getByTestId('ics-state')).toHaveText(ig(l, 'calendar.off'))
+      expect((await page.request.get(new URL(first).pathname)).status()).toBe(404)
+    })
+
+    test('e-mail to task switched off: no card, the address API and the webhook are 404', async ({ page, isMobile }) => {
+      const view = (await call<View>(page, 'GET', `/api/v1/w/${slug}/me/integrations`)).json.data
+      test.skip(view.email_enabled, 'VENTTASK_MAIL_IN is on in this environment')
+      expect(view.email).toBeNull()
+      await page.goto(url(slug))
+      await expect(page.getByTestId('ics-create')).toBeVisible()
+      await expect(page.locator('[data-integration="email"]')).toHaveCount(0)
+      expect((await call(page, 'POST', `/api/v1/w/${slug}/me/integrations/email`, {})).status).toBe(404)
+      expect((await page.request.post('/hooks/ventmail/inbound', { data: { format: 'venttask-inbound/1' } })).status()).toBe(404)
+      await shot(page, 'email-off', l, isMobile)
     })
 
     test('e-mail to task: my address, waiting for ventMail, where new tasks land', async ({ page, isMobile }) => {
+      test.skip(!(await call<View>(page, 'GET', `/api/v1/w/${slug}/me/integrations`)).json.data.email_enabled, 'e-mail to task is switched off (backlog M7)')
       const project = await newProject(page, slug)
       await page.goto(url(slug))
       const card = page.locator('[data-integration="email"]')
@@ -140,8 +171,10 @@ for (const locale of LOCALES) {
           expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme)
           await check('empty')
           await page.getByTestId('ics-create').click()
-          await page.getByTestId('email-create').click()
-          await expect(page.getByTestId('email-waiting')).toBeVisible()
+          if (await page.getByTestId('email-create').count()) {
+            await page.getByTestId('email-create').click()
+            await expect(page.getByTestId('email-waiting')).toBeVisible()
+          }
           await expect(page.getByTestId('ics-url')).toContainText('…')
           await check('on')
           expect(found, found.join('\n')).toEqual([])

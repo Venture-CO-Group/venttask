@@ -28,16 +28,17 @@ final class SpreadsheetCell
      *
      * @param  list<string>  $header
      * @param  iterable<list<mixed>>  $rows
+     * @param  string  $separator  "," — or ";" where the spreadsheet's locale wants it (hu)
      */
-    public static function csv(array $header, iterable $rows): string
+    public static function csv(array $header, iterable $rows, string $separator = ','): string
     {
         $stream = fopen('php://temp', 'r+');
         if ($stream === false) {
             return '';
         }
-        fputcsv($stream, array_map(self::safe(...), $header), ',', '"', '');
+        fputcsv($stream, array_map(self::safe(...), $header), $separator, '"', '');
         foreach ($rows as $row) {
-            fputcsv($stream, array_map(self::safe(...), $row), ',', '"', '');
+            fputcsv($stream, array_map(self::safe(...), $row), $separator, '"', '');
         }
         rewind($stream);
         $csv = (string) stream_get_contents($stream);

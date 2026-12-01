@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch, type Component } from 'vue'
+import { onBeforeUnmount, ref, shallowRef, watch, type Component } from 'vue'
 import type { SuggestionProps } from '@tiptap/suggestion'
 import { Editor, EditorContent, Extension, VueRenderer } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
@@ -19,6 +19,9 @@ import LinkPopover from './LinkPopover.vue'
 import type { Box } from './floating'
 import { placeNear } from './floating'
 import { filterPeople, safeHref, type RichDoc } from './types'
+import BlockList from './BlockList.vue'
+import { BLOCKS, SlashBlocks, applyBlock, currentBlock, type Block, type BlockKey } from './blocks'
+import { useContextMenu } from '@/composables/useContextMenu'
 
 /**
  * Formatted text (spec 8.1, 8.2): bold, italic, strike, lists, checklist, link, code, quote and
@@ -36,6 +39,8 @@ const props = defineProps<{
   workspace?: string
   /** M6.6 E2: a project doc — headings, numbered lists, code blocks, quotes and embedded task cards too; no height cap. */
   page?: boolean
+  /** M6.10 (Figma 157:26112): only the text — no frame, no tool row (a post edited in place). */
+  bare?: boolean
 }>()
 const emit = defineEmits<{ 'update:modelValue': [doc: RichDoc]; submit: [doc: RichDoc]; blur: [] }>()
 const { t } = useI18n()
@@ -161,10 +166,20 @@ const editor = new Editor({
       asCard: () => embedding,
       cardDone: () => (embedding = false),
     }),
-    ...(props.page ? [TaskCardBlock] : []),
+    ...(props.page
+      ? [
+          TaskCardBlock,
+          SlashBlocks.configure({ label: (key: BlockKey) => t(`msgdocs.blocks.${key}`), render: floatingList<Block>(BlockList), pick: (_e, key: BlockKey) => pickBlock(key) }),
+        ]
+      : []),
   ],
   onUpdate: ({ editor: e }) => emit('update:modelValue', e.getJSON() as RichDoc),
-  onBlur: () => emit('blur'),
+  onBlur: () => {
+    bubble.value = null
+    emit('blur')
+  },
+  onTransaction: () => refreshState(),
+  onSelectionUpdate: () => refreshState(),
 })
 
 // A new value from outside (sent, reset, someone else's description) replaces the content.
@@ -215,13 +230,6 @@ function embedTask() {
   embedding = true
   editor.chain().focus().insertContent('#').run()
 }
-const pageTools = [
-  { key: 'heading2', icon: 'type', run: () => editor.chain().focus().toggleHeading({ level: 2 }).run() },
-  { key: 'heading3', icon: 'type', run: () => editor.chain().focus().toggleHeading({ level: 3 }).run() },
-  { key: 'ordered', icon: 'list', run: () => editor.chain().focus().toggleOrderedList().run() },
-  { key: 'codeBlock', icon: 'code', run: () => editor.chain().focus().toggleCodeBlock().run() },
-  { key: 'taskCard', icon: 'layout', run: embedTask },
-] as const
 const baseTools = [
   { key: 'bold', icon: 'type', run: () => editor.chain().focus().toggleBold().run() },
   { key: 'list', icon: 'list', run: () => editor.chain().focus().toggleBulletList().run() },
@@ -230,22 +238,90 @@ const baseTools = [
   { key: 'link', icon: 'link', run: link },
   { key: 'mention', icon: 'user', run: () => editor.chain().focus().insertContent('@').run() },
 ] as const
-const tools = props.page ? [...baseTools, ...pageTools] : baseTools
+const tools = baseTools
 
-defineExpose({ focus: () => editor.commands.focus('end'), clear: () => editor.commands.setContent(empty(), { emitUpdate: true }), json: () => editor.getJSON() as RichDoc })
+// ---- M6.10 (Figma 157:26298 + dev note 3): a doc's sticky toolbar, the "/" menu and the selection bubble.
+const menu = useContextMenu()
+const block = ref<BlockKey>('paragraph')
+const marks = shallowRef({ bold: false, italic: false, strike: false, code: false, link: false })
+const bubble = ref<{ left: number; top: number } | null>(null)
+function refreshState() {
+  if (!props.page) return
+  block.value = currentBlock(editor)
+  marks.value = { bold: editor.isActive('bold'), italic: editor.isActive('italic'), strike: editor.isActive('strike'), code: editor.isActive('code'), link: editor.isActive('link') }
+  // A selection shows the compact B I S code link above it.
+  if (editor.state.selection.empty || !editor.isFocused || editor.isActive('codeBlock')) {
+    bubble.value = null
+    return
+  }
+  const box = selectionBox()
+  bubble.value = { left: box.left, top: Math.max(8, box.top - 44) }
+}
+function pickBlock(key: BlockKey) {
+  if (key === 'taskCard') embedTask()
+  else applyBlock(editor, key)
+}
+function openBlocks(event: MouseEvent) {
+  const button = event.currentTarget as HTMLElement
+  const box = button.getBoundingClientRect()
+  menu.openAt(box.left, box.bottom + 4, BLOCKS.map((b) => ({ key: b.key, label: t(`msgdocs.blocks.${b.key}`), icon: b.icon, checked: b.key === block.value ? true : undefined })), (item) => pickBlock(item.key as BlockKey), button, { label: t('msgdocs.blocks.label') })
+}
+const markTools = [
+  { key: 'bold', text: 'B', run: () => editor.chain().focus().toggleBold().run() },
+  { key: 'italic', text: 'I', run: () => editor.chain().focus().toggleItalic().run() },
+  { key: 'strike', text: 'S', run: () => editor.chain().focus().toggleStrike().run() },
+] as const
+const pageGroups = [
+  [{ key: 'list', icon: 'list', run: () => applyBlock(editor, currentBlock(editor) === 'bullet' ? 'paragraph' : 'bullet') }, { key: 'checklist', icon: 'check', run: () => applyBlock(editor, currentBlock(editor) === 'checklist' ? 'paragraph' : 'checklist') }, { key: 'taskCard', icon: 'hash', run: embedTask }],
+  [{ key: 'link', icon: 'link', run: link }],
+] as const
+
+defineExpose({
+  focus: () => editor.commands.focus('end'),
+  clear: () => editor.commands.setContent(empty(), { emitUpdate: true }),
+  json: () => editor.getJSON() as RichDoc,
+  /** M6.10: the composer's emoji button puts its pick at the cursor. */
+  insertText: (text: string) => editor.chain().focus().insertContent(text).run(),
+})
 </script>
 
 <template>
-  <div class="rte" :class="{ 'rte--compact': compact, 'rte--page': page }">
+  <div class="rte" :class="{ 'rte--compact': compact, 'rte--page': page, 'rte--bare': bare }">
+    <div v-if="page" class="rte__pagebar" role="toolbar" :aria-label="t('collab.editor.tools')" data-testid="doc-toolbar">
+      <button type="button" class="rte__block" aria-haspopup="menu" :title="t('msgdocs.blocks.label')" data-testid="doc-block-menu" @mousedown.prevent @click="openBlocks">
+        <VtIcon name="type" :size="14" />
+        <span>{{ t(`msgdocs.blocks.${block}`) }}</span>
+        <VtIcon name="chevron-down" :size="12" />
+      </button>
+      <button v-for="tool in markTools" :key="tool.key" type="button" class="rte__tool rte__tool--text" :class="`is-${tool.key}`" :aria-pressed="marks[tool.key]" :title="t(`msgdocs.marks.${tool.key}`)" :aria-label="t(`msgdocs.marks.${tool.key}`)" @mousedown.prevent @click="tool.run()">{{ tool.text }}</button>
+      <button type="button" class="rte__tool" :aria-pressed="marks.code" :title="t('collab.editor.code')" :aria-label="t('collab.editor.code')" @mousedown.prevent @click="editor.chain().focus().toggleCode().run()"><VtIcon name="code" :size="14" /></button>
+      <template v-for="(group, g) in pageGroups" :key="g">
+        <span class="rte__sep" aria-hidden="true" />
+        <button v-for="tool in group" :key="tool.key" type="button" class="rte__tool" :aria-pressed="tool.key === 'link' ? marks.link : tool.key === 'list' ? block === 'bullet' : tool.key === 'checklist' ? block === 'checklist' : undefined" :title="t(`collab.editor.${tool.key}`)" :aria-label="t(`collab.editor.${tool.key}`)" @mousedown.prevent @click="tool.run()">
+          <VtIcon :name="tool.icon" :size="14" />
+        </button>
+      </template>
+      <template v-if="$slots['toolbar-end']">
+        <span class="rte__sep" aria-hidden="true" />
+        <slot name="toolbar-end" />
+      </template>
+    </div>
     <EditorContent :editor="editor" />
-    <div class="rte__bar">
-      <div class="rte__tools" role="toolbar" :aria-label="t('collab.editor.tools')">
+    <div v-if="!bare" class="rte__bar">
+      <div v-if="!page" class="rte__tools" role="toolbar" :aria-label="t('collab.editor.tools')">
         <button v-for="tool in tools" :key="tool.key" type="button" class="rte__tool" :title="t(`collab.editor.${tool.key}`)" :aria-label="t(`collab.editor.${tool.key}`)" @mousedown.prevent @click="tool.run()">
           <VtIcon :name="tool.icon" :size="14" />
         </button>
       </div>
       <slot name="actions" />
     </div>
+    <Teleport to="body">
+      <div v-if="page && bubble" class="rte__bubble menu-surface" role="toolbar" :aria-label="t('msgdocs.marks.bubble')" :style="{ left: `${bubble.left}px`, top: `${bubble.top}px` }" data-testid="doc-bubble">
+        <button v-for="tool in markTools" :key="tool.key" type="button" class="rte__tool rte__tool--text" :class="`is-${tool.key}`" :aria-pressed="marks[tool.key]" :aria-label="t(`msgdocs.marks.${tool.key}`)" @mousedown.prevent @click="tool.run()">{{ tool.text }}</button>
+        <button type="button" class="rte__tool" :aria-pressed="marks.code" :aria-label="t('collab.editor.code')" @mousedown.prevent @click="editor.chain().focus().toggleCode().run()"><VtIcon name="code" :size="14" /></button>
+        <button type="button" class="rte__tool" :aria-pressed="marks.link" :aria-label="t('collab.editor.link')" @mousedown.prevent @click="link()"><VtIcon name="link" :size="14" /></button>
+      </div>
+    </Teleport>
     <LinkPopover v-if="linking" :href="linking.href" :anchor="linking.anchor" @apply="applyLink" @remove="removeLink" @close="closeLink" />
   </div>
 </template>
@@ -345,5 +421,69 @@ defineExpose({ focus: () => editor.commands.focus('end'), clear: () => editor.co
 .rte__tool:focus-visible {
   background: var(--vt-surface-hover);
   color: var(--vt-text-primary);
+}
+.rte__tool[aria-pressed='true'] {
+  background: var(--vt-accent-soft);
+  color: var(--vt-text-primary);
+}
+.rte__tool--text {
+  font: var(--vt-type-body-s-medium);
+}
+.rte__tool--text.is-italic {
+  font-style: italic;
+}
+.rte__tool--text.is-strike {
+  text-decoration: line-through;
+}
+/* M6.10 (Figma 157:26112): a post edited in place — just the text. */
+.rte--bare {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+/* M6.10 (Figma 157:26298): the doc's toolbar stays at the top of the page while it scrolls. */
+.rte__pagebar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vt-space-1);
+  align-items: center;
+  justify-self: start;
+  max-width: 100%;
+  padding: var(--vt-space-1) var(--vt-space-2);
+  border: 1px solid var(--vt-border-subtle);
+  border-radius: var(--vt-radius-md);
+  background: var(--vt-surface-1);
+}
+.rte__block {
+  all: unset;
+  display: inline-flex;
+  gap: var(--vt-space-1);
+  align-items: center;
+  height: var(--vt-space-6);
+  padding: 0 var(--vt-space-2);
+  border-radius: var(--vt-radius-sm);
+  color: var(--vt-text-primary);
+  font: var(--vt-type-body-s);
+  cursor: pointer;
+}
+.rte__block:hover,
+.rte__block:focus-visible {
+  background: var(--vt-surface-hover);
+}
+.rte__sep {
+  width: 1px;
+  height: var(--vt-space-4);
+  margin: 0 var(--vt-space-1);
+  background: var(--vt-border-subtle);
+}
+.rte__bubble {
+  position: fixed;
+  z-index: calc(var(--vt-z-modal) + 1);
+  display: flex;
+  gap: var(--vt-space-1);
+  padding: var(--vt-space-1);
 }
 </style>

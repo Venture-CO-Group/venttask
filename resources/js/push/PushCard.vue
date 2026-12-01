@@ -1,19 +1,22 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { VtBadge, VtButton, useToast } from '@venture-co-group/ui'
+import { computed, onMounted, ref } from 'vue'
+import { VtIcon, VtToggle, useToast } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
-import { enablePush, pushApi, pushState, pushSupported, testPush, type PushState, type PushStatus } from './device'
+import { deviceName, dropPush, enablePush, pushApi, pushState, pushSupported, type PushState, type PushStatus } from './device'
 
 /**
- * Settings → Notifications, the browser card (Figma 136:16693 pin 1 + dev note 1): Not set → "Allow"
- * (the browser asks only now), Allowed → "Send test", Blocked by the browser → how to unblock, Not
- * supported. The card is about this device; the channel matrix below is the account's.
+ * Settings → Notifications, this device's row (M6.10, Figma 160:26506 + 160:26652, dev note 2):
+ * "Browser notifications · This device · Chrome on macOS" with a toggle — on asks the browser (only
+ * after the click) and subscribes this device; off unsubscribes it (the server forgets it too). Blocked
+ * by the browser → the toggle stays off and a warning says how to allow it; not supported / not set
+ * up on this server → the toggle is off and disabled, the line says why. The test lives in "More".
  */
 const { t } = useI18n()
 const { toast } = useToast()
 const state = ref<PushState | null>(null)
 const status = ref<PushStatus | null>(null)
 const busy = ref(false)
+const device = deviceName(typeof navigator === 'undefined' ? '' : navigator.userAgent)
 
 onMounted(async () => {
   if (!pushSupported()) {
@@ -28,92 +31,100 @@ onMounted(async () => {
   }
 })
 
-async function allow(): Promise<void> {
-  if (!status.value?.public_key) return
+const sub = computed(() => {
+  if (state.value === 'unsupported') return t('notifsettings.push.unsupported')
+  if (state.value === 'unavailable') return t('notifsettings.push.unavailable')
+  return device ? t('notifsettings.push.device', device) : t('notifsettings.push.thisDevice')
+})
+const usable = computed(() => state.value === 'default' || state.value === 'on')
+
+async function toggle(on: boolean): Promise<void> {
+  if (busy.value || !usable.value) return
+  const before = state.value
   busy.value = true
+  state.value = on ? 'on' : 'default' // at once (rule 6)
   try {
-    state.value = await enablePush(status.value.public_key)
+    if (on) {
+      if (!status.value?.public_key) throw new Error('no key')
+      state.value = await enablePush(status.value.public_key)
+    } else {
+      await dropPush()
+    }
   } catch {
+    state.value = before
     toast({ variant: 'error', title: t('notifsettings.push.failed') })
   } finally {
     busy.value = false
   }
 }
 
-async function test(): Promise<void> {
-  busy.value = true
-  try {
-    const sent = await testPush()
-    toast(sent ? { variant: 'success', title: t('notifsettings.push.testSent') } : { variant: 'error', title: t('notifsettings.push.testFailed') })
-  } catch {
-    toast({ variant: 'error', title: t('notifsettings.push.testFailed') })
-  } finally {
-    busy.value = false
-  }
-}
+defineExpose({ state })
 </script>
 
 <template>
-  <section class="pc" aria-labelledby="pc-title" data-testid="push-card" :data-state="state ?? 'loading'">
-    <div class="pc__text">
-      <h3 id="pc-title" class="pc__title">{{ t('notifsettings.push.title') }}</h3>
-      <p class="pc__sub">{{ t('notifsettings.push.text') }}</p>
-      <details v-if="state === 'denied'" class="pc__help">
-        <summary>{{ t('notifsettings.push.unblock') }}</summary>
-        <p>{{ t('notifsettings.push.unblockText') }}</p>
-      </details>
+  <div class="pc" data-testid="push-card" :data-state="state ?? 'loading'">
+    <div class="pc__row">
+      <div class="pc__text">
+        <p id="pc-title" class="pc__title">{{ t('notifsettings.push.title') }}</p>
+        <p class="pc__sub" data-testid="push-device">{{ sub }}</p>
+      </div>
+      <VtToggle
+        :model-value="state === 'on'"
+        :disabled="!usable || busy"
+        :label="t('notifsettings.push.toggle')"
+        data-testid="push-toggle"
+        @update:model-value="toggle"
+      />
     </div>
-    <div class="pc__actions">
-      <VtButton v-if="state === 'default'" size="sm" :loading="busy" data-testid="push-allow" @click="allow">{{ t('notifsettings.push.allow') }}</VtButton>
-      <template v-else-if="state === 'on'">
-        <VtBadge tone="success" dot data-testid="push-allowed">{{ t('notifsettings.push.allowed') }}</VtBadge>
-        <VtButton variant="ghost" size="sm" :loading="busy" data-testid="push-test" @click="test">{{ t('notifsettings.push.test') }}</VtButton>
-      </template>
-      <VtBadge v-else-if="state === 'denied'" tone="warning" dot data-testid="push-blocked">{{ t('notifsettings.push.blocked') }}</VtBadge>
-      <VtBadge v-else-if="state === 'unsupported'" tone="neutral">{{ t('notifsettings.push.unsupported') }}</VtBadge>
-      <VtBadge v-else-if="state === 'unavailable'" tone="neutral">{{ t('notifsettings.push.unavailable') }}</VtBadge>
+    <div v-if="state === 'denied'" class="pc__denied" role="status" data-testid="push-blocked">
+      <p class="pc__denied-title"><VtIcon name="pause" :size="14" aria-hidden="true" />{{ t('notifsettings.push.deniedTitle') }}</p>
+      <p class="pc__denied-text">{{ t('notifsettings.push.deniedText') }}</p>
     </div>
-  </section>
+  </div>
 </template>
 
 <style scoped>
 .pc {
+  display: grid;
+  gap: var(--vt-space-3);
+}
+.pc__row {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--vt-space-3) var(--vt-space-4);
+  gap: calc(var(--vt-space-2) + var(--vt-space-1) / 2);
   align-items: center;
-  justify-content: space-between;
-  padding: var(--vt-space-3) var(--vt-space-4);
-  border-radius: var(--vt-radius-lg);
-  background: var(--vt-surface-1);
 }
 .pc__text {
-  flex: 1 1 calc(var(--vt-space-14) * 5);
+  flex: 1 1 auto;
   min-width: 0;
 }
 .pc__title {
   margin: 0;
-  font-size: var(--vt-type-body-m-size);
-  font-weight: var(--vt-weight-medium);
-}
-.pc__sub,
-.pc__help {
-  margin: var(--vt-space-1) 0 0;
-  color: var(--vt-text-secondary);
-  font-size: var(--vt-type-caption-size);
-}
-.pc__help summary {
-  min-height: var(--vt-space-6);
   color: var(--vt-text-primary);
-  text-decoration: underline;
-  cursor: pointer;
+  font: var(--vt-type-body-s-medium);
 }
-.pc__help p {
-  margin: var(--vt-space-1) 0 0;
+.pc__sub {
+  margin: 0;
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-caption);
 }
-.pc__actions {
+.pc__denied {
+  display: grid;
+  gap: var(--vt-space-2);
+  padding: calc(var(--vt-space-3) + var(--vt-space-1) / 2);
+  border-radius: var(--vt-radius-md);
+  background: var(--vt-status-warning-soft);
+}
+.pc__denied-title {
   display: flex;
-  gap: var(--vt-space-3);
+  gap: var(--vt-space-2);
   align-items: center;
+  margin: 0;
+  color: var(--vt-status-warning);
+  font: var(--vt-type-body-s-medium);
+}
+.pc__denied-text {
+  margin: 0;
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-caption);
 }
 </style>

@@ -1,8 +1,6 @@
 {
   "loadFailed": "No se pudieron cargar los ajustes.",
   "event": "Evento",
-  "email": "Correo",
-  "batched": "agrupado cada 15 min",
   "toggle": "{event}: {channel}",
   "events": {
     "assigned": "Me asignan una tarea",
@@ -18,50 +16,79 @@
     "status": "Actualizaciones de estado de los proyectos que sigo y mi recordatorio semanal",
     "messages": "Mensajes nuevos en los proyectos que sigo y respuestas a mis mensajes"
   },
-  "ownTitle": "Nunca notificarme mis propias acciones",
-  "ownText": "Siempre activado.",
   "inbox": "Inbox",
+  "email": "Correo",
   "browser": "Navegador",
-  "alwaysInbox": "Las menciones y las asignaciones siempre llegan al Inbox.",
   "push": {
-    "title": "Notificaciones del navegador en este dispositivo",
-    "text": "Menciones, asignaciones, aprobaciones y recordatorios, incluso con ventTask en una pestaña en segundo plano.",
-    "allow": "Permitir",
-    "allowed": "Permitidas",
-    "test": "Enviar prueba",
-    "testSent": "Notificación de prueba enviada a este dispositivo.",
-    "testFailed": "No se pudo enviar la notificación de prueba.",
-    "blocked": "Bloqueadas por el navegador",
-    "unblock": "Cómo desbloquearlas",
-    "unblockText": "Abre la configuración del sitio junto a la barra de direcciones, permite las notificaciones para este sitio y vuelve a cargar la página.",
+    "title": "Notificaciones del navegador",
     "unsupported": "No compatible con este navegador",
     "unavailable": "Aún no disponible",
-    "failed": "No se pudieron activar las notificaciones del navegador."
+    "failed": "No se pudieron activar las notificaciones del navegador.",
+    "device": "Este dispositivo · {browser} en {os}",
+    "thisDevice": "Este dispositivo",
+    "toggle": "Notificaciones del navegador en este dispositivo",
+    "deniedTitle": "Las notificaciones están bloqueadas en este navegador",
+    "deniedText": "Permítelas en la configuración del sitio del navegador y vuelve. Hasta entonces el interruptor sigue apagado."
   },
   "quiet": {
     "title": "Horas de silencio",
     "from": "Desde",
-    "to": "Hasta",
-    "text": "Sin correos ni avisos del navegador; el Inbox lo recoge todo igualmente.",
+    "to": "a",
+    "text": "Sin avisos del navegador; la bandeja de entrada lo sigue recogiendo todo.",
     "toggle": "Horas de silencio activadas"
   },
   "workdays": {
-    "title": "Días laborables",
-    "text": "Fuera de tus días laborables, los correos y las notificaciones del navegador esperan."
+    "title": "Días laborables (fuera de ellos, silencio todo el día)"
   },
   "summary": {
-    "title": "Correo de resumen (ventMail)",
+    "title": "Correo de resumen",
     "off": "No",
-    "daily": "Diario · {time}",
-    "weekly": "Semanal · {day} {time}",
-    "text": "Para hoy, vencidas, asignadas a mí, menciones e informes de estado de los proyectos que sigues.",
-    "sendAt": "Enviar a las"
+    "daily": "Diario",
+    "weekly": "Semanal",
+    "text": "Hora en la zona horaria de tu perfil ({zone}). No se envía mientras estás fuera de la oficina.",
+    "sendAt": "Enviar a las",
+    "weeklyOn": "Semanal, el"
   },
-  "more": "Más",
   "optIn": {
     "title": "Recibe menciones y recordatorios en este dispositivo",
     "text": "Tu navegador te pedirá permiso.",
     "later": "Ahora no",
     "allow": "Permitir"
+  },
+  "browserTitle": "Notificaciones del navegador · horas de silencio",
+  "matrixTitle": "Eventos",
+  "digest": "Resumen",
+  "inboxLocked": "La bandeja de entrada siempre lo recibe todo: es la fuente de verdad.",
+  "matrixNote": "La bandeja de entrada siempre está activa. El correo te avisa del evento al momento; el correo de resumen incluye los eventos marcados en Resumen.",
+  "sections": {
+    "tasks": "Sobre mis tareas",
+    "projects": "Aprobaciones y proyectos"
+  },
+  "more": {
+    "title": "Más",
+    "follow": {
+      "title": "Seguir automáticamente los proyectos que creo",
+      "text": "Sigues por defecto los proyectos nuevos que creas."
+    },
+    "own": {
+      "title": "Avisarme de mis propias acciones",
+      "text": "Desactivado: nunca recibes avisos de algo que hiciste tú."
+    },
+    "mute": {
+      "title": "Silenciar un proyecto…",
+      "text": "Los proyectos silenciados solo llegan a la bandeja de entrada.",
+      "choose": "Elegir",
+      "done": "Listo",
+      "search": "Buscar proyectos",
+      "none": "No se encontraron proyectos."
+    },
+    "test": {
+      "title": "Enviar notificación de prueba",
+      "text": "Comprueba este dispositivo y tu dirección de resumen.",
+      "button": "Enviar prueba",
+      "sent": "Prueba enviada a este dispositivo y una vista previa del resumen a tu correo.",
+      "sentMail": "Se envió una vista previa del resumen a tu correo.",
+      "failed": "No se pudo enviar la prueba."
+    }
   }
 }

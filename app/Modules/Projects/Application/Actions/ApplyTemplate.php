@@ -67,6 +67,7 @@ final class ApplyTemplate
             } else {
                 $row = $this->templates->find($context, $template, 'project');
                 $payload = TemplatePayload::normalize('project', $row->payload, $context->workspaceId);
+                $row->newQuery()->whereKey($row->id)->increment('use_count');
                 $name = $row->name;
                 $color = $row->color;
             }
@@ -105,7 +106,11 @@ final class ApplyTemplate
                 throw new ResourceNotFound;
             }
             $row = $this->templates->find($context, $templateId, 'task');
+            if ($row->scope === 'project' && $row->project_id !== $projectId) {
+                throw new ResourceNotFound; // a project's template goes into that project only
+            }
             $payload = TemplatePayload::normalize('task', $row->payload, $context->workspaceId);
+            $row->newQuery()->whereKey($row->id)->increment('use_count'); // "used N×" (M6.10)
             $written = $this->write->task($context, $projectId, $sectionId, $payload, $this->write->today($context->sub));
 
             $this->audit->record('template.applied', $context->workspaceId, 'project', $projectId, null, ['template' => $templateId, 'tasks' => count($written['tasks'])], $context->sub);

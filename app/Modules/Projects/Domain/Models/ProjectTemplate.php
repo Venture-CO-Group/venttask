@@ -14,7 +14,9 @@ use Illuminate\Support\Carbon;
  * @property string $id
  * @property string $workspace_id
  * @property string $kind project | task
- * @property string $scope workspace | personal
+ * @property string $scope workspace | personal | project (M6.10: one project's)
+ * @property string|null $project_id the project of a 'project' template
+ * @property int $use_count how often it was applied (M6.10: "used N×")
  * @property string $owner_sub
  * @property string $name
  * @property string|null $description
@@ -43,6 +45,7 @@ final class ProjectTemplate extends Model
         'section_count' => 'integer',
         'task_count' => 'integer',
         'subtask_count' => 'integer',
+        'use_count' => 'integer',
         'deleted_at' => 'datetime',
     ];
 }

@@ -9,7 +9,7 @@ import { todayIn } from '@/project/dates'
 import type { WorkspaceItem } from '@/shell'
 import { filterTemplates, templatesApi, type GallerySource, type TemplateCard } from '@/templates/api'
 import { newProjectDialog } from '@/templates/dialogs'
-import IconPicker from './IconPicker.vue'
+import IconColourButton from '@/projects/mark/IconColourButton.vue'
 import { sidebarApi, sidebarChanged } from './api'
 
 /**
@@ -29,6 +29,7 @@ type Source = 'blank' | GallerySource
 const source = ref<Source>('all')
 const name = ref('')
 const icon = ref<string | null>(null)
+const color = ref<string | null>(null)
 const busy = ref(false)
 const query = ref('')
 const cards = ref<TemplateCard[]>([])
@@ -46,6 +47,7 @@ watch(
     if (!open) return
     name.value = ''
     icon.value = null
+    color.value = null
     query.value = ''
     startOn.value = todayIn(props.timeZone)
     source.value = props.workspace.role === 'guest' ? 'blank' : 'all'
@@ -82,12 +84,25 @@ function close() {
   newProjectDialog.open = false
 }
 
+/** "New project in folder" (M6.10): the new project goes into that folder (owners / admins only). */
+async function intoFolder(projectId: string) {
+  const folderId = newProjectDialog.folderId
+  if (!folderId) return
+  try {
+    await sidebarApi(props.workspace.slug).updateProject(projectId, { folder_id: folderId })
+    sidebarChanged()
+  } catch {
+    toast({ variant: 'error', title: t('toast.saveFailed') }) // the project is made; only the folder failed
+  }
+}
 async function createBlank() {
   const value = name.value.trim()
   if (value === '' || busy.value) return
   busy.value = true
   try {
-    const { data } = await sidebarApi(props.workspace.slug).createProject(value, icon.value)
+    const api = sidebarApi(props.workspace.slug)
+    const { data } = await api.createProject(value, icon.value, color.value)
+    await intoFolder(data.id)
     close()
     router.visit(`/w/${props.workspace.slug}/p/${data.id}`)
   } catch {
@@ -103,6 +118,7 @@ async function applyTemplate() {
   busy.value = true
   try {
     const res = await templatesApi(props.workspace.slug).newProject({ template: card.id, start_on: startOn.value || null })
+    await intoFolder(res.data.id)
     close()
     sidebarChanged()
     undo.offer({
@@ -159,7 +175,7 @@ function onCardKey(event: KeyboardEvent, index: number) {
         </label>
         <div class="np__field">
           <span>{{ t('projectSettings.general.icon') }}</span>
-          <IconPicker v-model="icon" :label="t('projectSettings.general.icon')" />
+          <IconColourButton :icon="icon" :color="color" @update:icon="(v) => (icon = v)" @update:color="(v) => (color = v)" />
         </div>
         <div class="np__actions">
           <VtButton variant="ghost" @click="close">{{ t('actions.cancel') }}</VtButton>

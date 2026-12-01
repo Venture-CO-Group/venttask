@@ -12,6 +12,7 @@ use App\Modules\Projects\Application\Queries\StarterTemplates;
 use App\Modules\Projects\Domain\Events\ProjectChanged;
 use App\Modules\Projects\Domain\Models\Project;
 use App\Modules\Projects\Domain\Models\ProjectMember;
+use App\Modules\Projects\Domain\ProjectColor;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Database\ConnectionInterface;
 
@@ -59,7 +60,7 @@ final class CreateProject
                 'name' => $data['name'],
                 'visibility' => $data['visibility'] ?? 'workspace',
                 'default_view' => $data['default_view'] ?? ($template !== null && $template !== 'blank' ? 'board' : 'list'),
-                'color' => $data['color'] ?? null,
+                'color' => ProjectColor::normalise($data['color'] ?? null),
                 'icon' => $data['icon'] ?? null,
                 'template' => $template,
                 'created_by' => $context->sub,

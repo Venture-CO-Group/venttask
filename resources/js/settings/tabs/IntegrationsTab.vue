@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { VtBadge, VtButton, VtChip, VtIcon, VtSelect, useToast } from '@venture-co-group/ui'
-import { loadNamespace, useI18n } from '@/i18n'
+import { VtBadge, VtButton, VtChip, VtIcon, VtModal, VtSelect, useToast } from '@venture-co-group/ui'
+import { loadNamespace, useI18n, PSEUDO_LOCALE } from '@/i18n'
 import { useUndo } from '@/composables/useUndo'
 import type { WorkspaceItem } from '@/shell'
 import { integrationsApi, maskFeedUrl, type IntegrationKind, type Integrations } from '../integrations/api'
@@ -14,9 +14,12 @@ import { driveApi, type DriveAccount } from '@/files/drive/api'
  * inbound routing is not live). G1 (dev note 3): my Google account for the Drive picker — connected on
  * first use from a task; Disconnect stops it at once (Undo), linked items stay as links.
  * Choices are saved at once and jump back with an error toast on a refusal (rule 6).
+ * M6.10 (Figma 161:26408 + dev note 1): the feed card's states — off ("Turn on"), on ("On · 34 tasks ·
+ * last fetched 12 min ago", the URL with a copy button, Regenerate link and Turn off, both after a
+ * confirm; the old URL is 404 at once). The e-mail card (161:26479) stays hidden while mail-in is off.
  */
 const props = defineProps<{ workspace: WorkspaceItem }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { toast } = useToast()
 const undo = useUndo()
 const api = integrationsApi(props.workspace.slug)
@@ -154,6 +157,22 @@ async function turnOff(kind: IntegrationKind): Promise<void> {
   }
 }
 
+// M6.10 (161:26408): Regenerate and Turn off ask first.
+const confirming = ref<'regenerate' | 'off' | null>(null)
+async function confirmed() {
+  const what = confirming.value
+  confirming.value = null
+  if (what === 'regenerate') await issue('calendar')
+  else if (what === 'off') await turnOff('calendar')
+}
+const fetched = computed(() => {
+  const at = feed.value?.last_fetched_at
+  if (!at) return null
+  const minutes = Math.round((new Date(at).getTime() - Date.now()) / 60000)
+  const rtf = new Intl.RelativeTimeFormat(locale.value === PSEUDO_LOCALE ? 'en' : locale.value, { numeric: 'auto' })
+  return Math.abs(minutes) < 60 ? rtf.format(minutes, 'minute') : Math.abs(minutes) < 1440 ? rtf.format(Math.round(minutes / 60), 'hour') : rtf.format(Math.round(minutes / 1440), 'day')
+})
+
 async function copy(text: string | null | undefined): Promise<void> {
   try {
     if (!text) throw new Error('nothing to copy')
@@ -169,26 +188,29 @@ async function copy(text: string | null | undefined): Promise<void> {
   <div class="ig" data-testid="settings-integrations">
     <p v-if="!ready || !state" class="ig__state">{{ t('project.loading') }}</p>
     <template v-else>
-      <!-- I1 · calendar feed (dev note 1) -->
-      <section class="ig__card" data-integration="calendar" aria-labelledby="ig-calendar">
+      <!-- I1 · calendar feed (Figma 161:26408) -->
+      <section class="ig__card" data-integration="calendar" aria-labelledby="ig-calendar" :data-state="feed ? 'on' : 'off'">
         <div class="ig__head">
           <span class="ig__icon" aria-hidden="true"><VtIcon name="calendar" :size="16" /></span>
           <div class="ig__text">
             <h3 id="ig-calendar" class="ig__title">{{ t('integrations.calendar.title') }}</h3>
-            <p class="ig__body">{{ t('integrations.calendar.body') }}</p>
+            <p class="ig__body" data-testid="ics-state">
+              {{ feed ? (fetched ? t('integrations.calendar.onFetched', { count: feed.tasks ?? 0, when: fetched }) : t('integrations.calendar.onNever', { count: feed.tasks ?? 0 })) : t('integrations.calendar.off') }}
+            </p>
           </div>
+          <span v-if="feed" class="ig__pill"><VtBadge tone="success" dot data-testid="ics-on">{{ t('integrations.calendar.on') }}</VtBadge></span>
+          <VtButton v-else size="sm" :loading="busy === 'calendar'" data-testid="ics-create" @click="issue('calendar')">{{ t('integrations.calendar.turnOn') }}</VtButton>
         </div>
         <template v-if="feed">
-          <div class="ig__row">
+          <div class="ig__row ig__row--nowrap">
             <div class="ig__field" role="group" :aria-label="t('integrations.calendar.urlLabel')" data-testid="ics-url">
-              <VtIcon name="lock" :size="16" class="ig__lead" />
               <span class="ig__value">{{ feed.url ? maskFeedUrl(feed.url) : '—' }}</span>
             </div>
-            <div class="ig__actions">
-              <VtButton variant="secondary" size="sm" icon="copy" :disabled="!feed.url" data-testid="ics-copy" @click="copy(feed.url)">{{ t('integrations.copy') }}</VtButton>
-              <VtButton variant="ghost" size="sm" icon="refresh" :loading="busy === 'calendar'" data-testid="ics-regenerate" @click="issue('calendar')">{{ t('integrations.regenerate') }}</VtButton>
-              <VtButton variant="ghost" size="sm" :disabled="busy === 'calendar'" data-testid="ics-turn-off" @click="turnOff('calendar')">{{ t('integrations.turnOff') }}</VtButton>
-            </div>
+            <VtButton variant="ghost" size="sm" icon="copy" :disabled="!feed.url" :aria-label="t('integrations.copy')" :title="t('integrations.copy')" data-testid="ics-copy" @click="copy(feed.url)" />
+          </div>
+          <div class="ig__actions">
+            <VtButton variant="ghost" size="sm" icon="refresh" :loading="busy === 'calendar'" data-testid="ics-regenerate" @click="confirming = 'regenerate'">{{ t('integrations.calendar.regenerate') }}</VtButton>
+            <VtButton variant="ghost" size="sm" icon="ban" :disabled="busy === 'calendar'" data-testid="ics-turn-off" @click="confirming = 'off'">{{ t('integrations.turnOff') }}</VtButton>
           </div>
           <div class="ig__row ig__row--wrap" data-testid="ics-include">
             <span class="ig__label">{{ t('integrations.calendar.include') }}</span>
@@ -216,14 +238,23 @@ async function copy(text: string | null | undefined): Promise<void> {
             </div>
           </div>
         </template>
-        <div v-else class="ig__row ig__row--wrap">
-          <p class="ig__body ig__grow">{{ t('integrations.calendar.empty') }}</p>
-          <VtButton variant="secondary" size="sm" icon="link" :loading="busy === 'calendar'" data-testid="ics-create" @click="issue('calendar')">{{ t('integrations.calendar.create') }}</VtButton>
-        </div>
+        <VtModal
+          :open="confirming !== null"
+          :title="confirming === 'off' ? t('integrations.calendar.confirmOffTitle') : t('integrations.calendar.confirmRegenerateTitle')"
+          :close-label="t('integrations.admin.domains.cancel')"
+          @update:open="(v: boolean) => { if (!v) confirming = null }"
+        >
+          <p class="ig__body" data-testid="ics-confirm">{{ confirming === 'off' ? t('integrations.calendar.confirmOffText') : t('integrations.calendar.confirmRegenerateText') }}</p>
+          <template #footer>
+            <VtButton variant="ghost" @click="confirming = null">{{ t('integrations.admin.domains.cancel') }}</VtButton>
+            <VtButton :variant="confirming === 'off' ? 'danger' : 'primary'" data-testid="ics-confirm-yes" @click="confirmed">{{ confirming === 'off' ? t('integrations.turnOff') : t('integrations.calendar.regenerate') }}</VtButton>
+          </template>
+        </VtModal>
       </section>
 
       <!-- I2 · e-mail to task (dev note 2) -->
-      <section class="ig__card" data-integration="email" aria-labelledby="ig-email">
+      <!-- E-mail to task is behind a flag (venttask.features.mail_in, off: backlog M7) — no card at all then. -->
+      <section v-if="state.email_enabled" class="ig__card" data-integration="email" aria-labelledby="ig-email">
         <div class="ig__head">
           <span class="ig__icon" aria-hidden="true"><VtIcon name="mail" :size="16" /></span>
           <div class="ig__text">
@@ -296,10 +327,11 @@ async function copy(text: string | null | undefined): Promise<void> {
 }
 .ig__card {
   display: grid;
-  gap: var(--vt-space-3);
-  padding: var(--vt-space-4);
+  gap: calc(var(--vt-space-2) + var(--vt-space-1) / 2);
+  padding: calc(var(--vt-space-3) + var(--vt-space-1) / 2);
+  border: 1px solid var(--vt-border-subtle);
   border-radius: var(--vt-radius-lg);
-  background: var(--vt-surface-2);
+  background: var(--vt-surface-1);
 }
 .ig__head {
   display: flex;
@@ -313,12 +345,13 @@ async function copy(text: string | null | undefined): Promise<void> {
   justify-content: center;
   width: var(--vt-space-8);
   height: var(--vt-space-8);
-  border-radius: var(--vt-radius-md);
-  background: var(--vt-surface-3);
+  border-radius: var(--vt-radius-sm);
+  background: var(--vt-surface-2);
+  color: var(--vt-app-task);
 }
 .ig__text {
   display: grid;
-  gap: var(--vt-space-1);
+  flex: 1 1 auto;
   min-width: 0;
 }
 .ig__title {
@@ -340,6 +373,9 @@ async function copy(text: string | null | undefined): Promise<void> {
 }
 .ig__row--wrap {
   flex-wrap: wrap;
+}
+.ig__row--nowrap {
+  flex-wrap: nowrap;
 }
 .ig__grow {
   flex: 1 1 auto;

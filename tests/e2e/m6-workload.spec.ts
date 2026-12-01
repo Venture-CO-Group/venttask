@@ -40,9 +40,10 @@ for (const locale of LOCALES) {
       await expect(page.getByTestId('workload-count')).toHaveAttribute('aria-pressed', 'true')
       await expect(now).toContainText(msg(l, 'workload.cell.count', { count: 1 }))
       await expect(cellOf(page, me, 1)).toContainText(msg(l, 'workload.cell.count', { count: 1 }))
+      // M6.10 (Figma 154:26060): hours without any estimate → "No estimates yet", back to the task count.
       await page.getByTestId('workload-hours').click()
-      await expect(now).toContainText(msg(l, 'workload.cell.hours', { load: '0', capacity: '40' }).split(' / ')[0]!)
-      await page.getByTestId('workload-count').click()
+      await expect(page.getByTestId('workload-no-estimates')).toContainText(msg(l, 'workload.noEstimates.title'))
+      await page.getByTestId('workload-no-estimates').getByRole('button', { name: msg(l, 'workload.noEstimates.action') }).click()
 
       // Focus → the tooltip with the task; Enter → the side list.
       await now.focus()

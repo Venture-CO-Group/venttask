@@ -18,7 +18,7 @@ use Illuminate\Database\ConnectionInterface;
 /**
  * M6.3 N8 — the Workload (Figma 141:21436 + dev notes): people × weeks.
  *
- * - Load: the open tasks assigned to each person, spread evenly over the working days (Mon–Fri)
+ * - Load: the open tasks assigned to each person, spread evenly over their working days (M6.10: per person, default Mon–Fri)
  *   between start and due (a task with no start sits on its due day; a range of weekend days only,
  *   on the due day). Hours mode sums estimate_minutes (T5); count mode counts a task once in every
  *   week it touches. Tasks without a due date are not scheduled and do not count.
@@ -28,6 +28,26 @@ use Illuminate\Database\ConnectionInterface;
 final class Workload
 {
     public const DEFAULT_HOURS = 40;
+
+    /** Monday–Friday as a bit mask of ISO weekdays (Monday = 1 … Sunday = 64) — M6.10. */
+    public const DEFAULT_DAYS = 31;
+
+    /** @param  list<int>  $days  ISO weekdays 1–7 */
+    public static function maskOf(array $days): int
+    {
+        return array_reduce($days, fn (int $mask, int $day): int => $mask | (1 << ($day - 1)), 0);
+    }
+
+    /** @return list<int> ISO weekdays 1–7, in order */
+    public static function daysOf(int $mask): array
+    {
+        return array_values(array_filter(range(1, 7), fn (int $day): bool => ($mask & (1 << ($day - 1))) !== 0));
+    }
+
+    private static function works(int $mask, DateTimeImmutable $day): bool
+    {
+        return ($mask & (1 << ((int) $day->format('N') - 1))) !== 0;
+    }
 
     public const MAX_WEEKS = 12;
 
@@ -65,6 +85,7 @@ final class Workload
 
         $tasks = $this->tasks($context, $projectId, $subs, $first, $last, $zone);
         $capacity = $this->capacityOf($subs);
+        $daysOf = $this->workingDaysOf($subs);
         $away = $this->away->rangesFor($subs, $first, $last);
 
         $rows = [];
@@ -72,16 +93,17 @@ final class Workload
             $cells = [];
             for ($w = 0; $w < $weeks; $w++) {
                 $weekStart = $start->modify('+'.($w * 7).' days');
-                [$working, $off] = $this->workingDays($weekStart, $away[$sub] ?? null);
+                $mask = $daysOf[(string) $sub] ?? self::DEFAULT_DAYS;
+                [$working, $off] = $this->workingDays($weekStart, $away[$sub] ?? null, $mask);
                 $hours = $capacity[$sub] ?? self::DEFAULT_HOURS;
                 $cells[] = [
                     'minutes' => 0, 'count' => 0, 'unestimated' => 0,
-                    'capacity_minutes' => (int) round($hours * 60 * ($working - $off) / 5),
+                    'capacity_minutes' => $working === 0 ? 0 : (int) round($hours * 60 * ($working - $off) / $working),
                     'away' => $off === 0 ? null : ($off >= $working ? 'full' : 'partial'),
                     'tasks' => [],
                 ];
             }
-            $rows[$sub] = ['sub' => (string) $sub, 'name' => $person['name'], 'guest' => $person['guest'], 'hours_per_week' => $capacity[$sub] ?? self::DEFAULT_HOURS, 'cells' => $cells];
+            $rows[$sub] = ['sub' => (string) $sub, 'name' => $person['name'], 'guest' => $person['guest'], 'hours_per_week' => $capacity[$sub] ?? self::DEFAULT_HOURS, 'working_days' => self::daysOf($daysOf[(string) $sub] ?? self::DEFAULT_DAYS), 'cells' => $cells];
         }
 
         $estimated = false;
@@ -91,7 +113,7 @@ final class Workload
                 continue;
             }
             $estimated = $estimated || $task['estimate_minutes'] !== null;
-            foreach ($this->spread($task['start'], $task['due'], $start, $weeks) as $week => $share) {
+            foreach ($this->spread($task['start'], $task['due'], $start, $weeks, $daysOf[$sub] ?? self::DEFAULT_DAYS) as $week => $share) {
                 $cell = &$rows[$sub]['cells'][$week];
                 $cell['minutes'] += (int) round(($task['estimate_minutes'] ?? 0) * $share);
                 $cell['count']++;
@@ -280,18 +302,32 @@ final class Workload
     }
 
     /**
+     * @param  list<string>  $subs
+     * @return array<string, int> working-day masks of those with a saved row (others: Monday–Friday)
+     */
+    private function workingDaysOf(array $subs): array
+    {
+        if ($subs === []) {
+            return [];
+        }
+
+        return $this->db->table('member_capacity')->whereIn('sub', $subs)->pluck('working_days', 'sub')
+            ->mapWithKeys(fn ($m, $s): array => [(string) $s => (int) $m])->all();
+    }
+
+    /**
      * The working days of the week starting $weekStart, and how many of them the person is away.
      *
      * @param  array{starts_on: string, ends_on: string}|null  $away
      * @return array{0: int, 1: int}
      */
-    private function workingDays(DateTimeImmutable $weekStart, ?array $away): array
+    private function workingDays(DateTimeImmutable $weekStart, ?array $away, int $mask = self::DEFAULT_DAYS): array
     {
         $working = 0;
         $off = 0;
         for ($d = 0; $d < 7; $d++) {
             $day = $weekStart->modify("+{$d} days");
-            if ((int) $day->format('N') >= 6) {
+            if (! self::works($mask, $day)) {
                 continue;
             }
             $working++;
@@ -309,7 +345,7 @@ final class Workload
      *
      * @return array<int, float>
      */
-    public function spread(string $from, string $due, DateTimeImmutable $rangeStart, int $weeks): array
+    public function spread(string $from, string $due, DateTimeImmutable $rangeStart, int $weeks, int $mask = self::DEFAULT_DAYS): array
     {
         $zone = $rangeStart->getTimezone();
         $day = new DateTimeImmutable($from, $zone);
@@ -317,7 +353,7 @@ final class Workload
         $days = [];
         // Long ranges: at most a year of days is walked (anything longer still spreads evenly).
         for ($i = 0; $day <= $end && $i < 366; $i++, $day = $day->modify('+1 day')) {
-            if ((int) $day->format('N') < 6) {
+            if (self::works($mask, $day)) {
                 $days[] = $day;
             }
         }

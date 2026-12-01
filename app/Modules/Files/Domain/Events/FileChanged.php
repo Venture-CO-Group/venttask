@@ -6,7 +6,10 @@ namespace App\Modules\Files\Domain\Events;
 
 use App\Modules\Platform\Domain\Contracts\OutboxEvent;
 
-/** A file was attached, scanned, removed or restored (outbox → realtime, notifications). */
+/**
+ * A file was attached, scanned, removed or restored (outbox → realtime, notifications). M6.10: a
+ * post's file has an empty taskId and its postId set (a task's file: postId empty).
+ */
 final readonly class FileChanged implements OutboxEvent
 {
     public function __construct(
@@ -16,15 +19,16 @@ final readonly class FileChanged implements OutboxEvent
         public string $fileId,
         public string $actorSub,
         public string $eventId = '',
+        public string $postId = '',
     ) {}
 
     public function outboxPayload(): array
     {
-        return ['kind' => $this->kind, 'workspace_id' => $this->workspaceId, 'task_id' => $this->taskId, 'file_id' => $this->fileId, 'actor_sub' => $this->actorSub];
+        return ['kind' => $this->kind, 'workspace_id' => $this->workspaceId, 'task_id' => $this->taskId, 'file_id' => $this->fileId, 'actor_sub' => $this->actorSub, 'post_id' => $this->postId];
     }
 
     public static function fromOutbox(string $eventId, array $payload): static
     {
-        return new self((string) $payload['kind'], (string) $payload['workspace_id'], (string) $payload['task_id'], (string) $payload['file_id'], (string) $payload['actor_sub'], $eventId);
+        return new self((string) $payload['kind'], (string) $payload['workspace_id'], (string) $payload['task_id'], (string) $payload['file_id'], (string) $payload['actor_sub'], $eventId, (string) ($payload['post_id'] ?? ''));
     }
 }

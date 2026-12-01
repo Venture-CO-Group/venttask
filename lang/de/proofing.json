@@ -25,5 +25,11 @@
   "keyboard": "N setzt einen Pin in die Mitte; die Pfeiltasten verschieben ihn",
   "previous": "Vorheriges Bild",
   "next": "Nächstes Bild",
-  "image": "Bild mit Kommentar-Pins"
+  "image": "Bild mit Kommentar-Pins",
+  "more": "Weitere Aktionen",
+  "byReplies": "{name} · {count, plural, =0 {keine Antworten} one {# Antwort} other {# Antworten}}",
+  "phoneHint": "Tippe aufs Bild für einen neuen Pin · wische ← → für vorheriges / nächstes",
+  "deleteTitle": "Pin {number} löschen?",
+  "deleteBody": "{count, plural, one {Seine # Antwort wird auch gelöscht.} other {Seine # Antworten werden auch gelöscht.}}",
+  "deleteYes": "Löschen"
 }

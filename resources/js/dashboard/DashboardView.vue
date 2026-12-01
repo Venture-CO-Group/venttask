@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ViewLoadError from '@/components/ViewLoadError.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { VtBadge, VtButton, VtEmptyState, VtHorizontalBarChart, VtKpiCard, VtSkeleton, useToast, type VtHorizontalBarDatum } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
@@ -74,6 +75,21 @@ const groupBars = computed<VtHorizontalBarDatum[]>(() =>
     displayValue: t('dashboard.openDone', { open: number(g.open), done: number(g.done) }),
   })),
 )
+// M6.10 (Figma 154:26144): two bars per task on one scale — estimate (neutral) and logged
+// (danger when it ran over, with the numbers printed).
+const timeRows = computed(() => {
+  const rows = data.value?.time_by_task ?? []
+  const max = Math.max(1, ...rows.flatMap((r) => [r.estimate_minutes ?? 0, r.logged_minutes]))
+  return rows.map((r) => ({
+    ...r,
+    over: r.estimate_minutes !== null && r.logged_minutes > r.estimate_minutes,
+    estimatePct: ((r.estimate_minutes ?? 0) / max) * 100,
+    loggedPct: (r.logged_minutes / max) * 100,
+    caption: r.estimate_minutes === null
+      ? t('dashboard.timeRowNoEstimate', { logged: hours(r.logged_minutes, props.locale) })
+      : t('dashboard.timeRow', { estimate: hours(r.estimate_minutes, props.locale), logged: hours(r.logged_minutes, props.locale) }),
+  }))
+})
 const timeBars = computed<VtHorizontalBarDatum[]>(() =>
   (data.value?.time_by_assignee ?? []).map((r) => ({
     key: r.sub ?? '-',
@@ -104,9 +120,7 @@ const groupTitle = computed(() => (data.value?.scope === 'workspace' ? t('dashbo
     <div v-if="!data && !failed" class="db__kpis" aria-busy="true">
       <VtSkeleton v-for="i in 4" :key="i" shape="rect" class="db__skeleton" />
     </div>
-    <VtEmptyState v-else-if="failed" icon="alert" :title="t('dashboard.loadFailed')">
-      <VtButton variant="secondary" @click="load">{{ t('actions.retry') }}</VtButton>
-    </VtEmptyState>
+    <ViewLoadError v-else-if="failed" @retry="load" />
     <VtEmptyState v-else-if="data && kpi && kpi.total === 0" icon="chart" :title="t('dashboard.empty.title')" :text="t('dashboard.empty.body')" />
     <template v-else-if="data && kpi">
       <div class="db__kpis">
@@ -193,6 +207,15 @@ const groupTitle = computed(() => (data.value?.scope === 'workspace' ? t('dashbo
         <article class="db__card" data-testid="time-card">
           <h3 class="db__title">{{ t('dashboard.estimateVsLogged') }}</h3>
           <p v-if="data.time_by_assignee === null" class="db__empty">{{ t('dashboard.timeEmpty') }}</p>
+          <ul v-else-if="data.time_by_task" class="db__time" data-testid="time-by-task">
+            <li v-if="timeRows.length === 0" class="db__empty">{{ t('dashboard.nothingYet') }}</li>
+            <li v-for="r in timeRows" :key="r.id" class="db__time-row">
+              <span class="db__time-title">{{ r.title }}</span>
+              <span class="db__time-track" aria-hidden="true"><span class="db__time-bar db__time-bar--estimate" :style="{ width: `${r.estimatePct}%` }" /></span>
+              <span class="db__time-track" aria-hidden="true"><span class="db__time-bar" :class="r.over ? 'db__time-bar--over' : 'db__time-bar--logged'" :style="{ width: `${r.loggedPct}%` }" /></span>
+              <span class="db__time-caption" :class="{ 'is-over': r.over }">{{ r.caption }}</span>
+            </li>
+          </ul>
           <VtHorizontalBarChart v-else :series="timeBars" color="series-4" :label="t('dashboard.estimateVsLogged')" :empty-label="t('dashboard.nothingYet')" />
         </article>
       </div>
@@ -201,6 +224,49 @@ const groupTitle = computed(() => (data.value?.scope === 'workspace' ? t('dashbo
 </template>
 
 <style scoped>
+.db__time {
+  display: grid;
+  gap: var(--vt-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.db__time-row {
+  display: grid;
+  gap: var(--vt-space-1);
+}
+.db__time-title {
+  font: var(--vt-type-caption);
+  color: var(--vt-text-secondary);
+}
+.db__time-track {
+  display: block;
+  height: calc(var(--vt-space-1) + var(--vt-space-1) / 2);
+  border-radius: var(--vt-radius-full);
+  background: var(--vt-surface-3);
+  overflow: hidden;
+}
+.db__time-bar {
+  display: block;
+  height: 100%;
+  border-radius: var(--vt-radius-full);
+}
+.db__time-bar--estimate {
+  background: var(--vt-chart-neutral-2);
+}
+.db__time-bar--logged {
+  background: var(--vt-chart-series-2);
+}
+.db__time-bar--over {
+  background: var(--vt-status-danger);
+}
+.db__time-caption {
+  font: var(--vt-type-caption);
+  color: var(--vt-text-secondary);
+}
+.db__time-caption.is-over {
+  color: var(--vt-status-danger);
+}
 .db {
   display: grid;
   gap: var(--vt-space-4);

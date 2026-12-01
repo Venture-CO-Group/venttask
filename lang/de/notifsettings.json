@@ -1,8 +1,6 @@
 {
   "loadFailed": "Die Einstellungen konnten nicht geladen werden.",
   "event": "Ereignis",
-  "email": "E-Mail",
-  "batched": "alle 15 Min. gebündelt",
   "toggle": "{event}: {channel}",
   "events": {
     "assigned": "Mir wird eine Aufgabe zugewiesen",
@@ -18,50 +16,79 @@
     "status": "Statusberichte gefolgter Projekte und meine wöchentliche Erinnerung",
     "messages": "Neue Nachrichten in Projekten, denen ich folge, und Antworten auf meine Nachrichten"
   },
-  "ownTitle": "Nie über meine eigenen Aktionen benachrichtigen",
-  "ownText": "Immer an.",
   "inbox": "Inbox",
+  "email": "E-Mail",
   "browser": "Browser",
-  "alwaysInbox": "Erwähnungen und Zuweisungen landen immer in der Inbox.",
   "push": {
-    "title": "Browser-Benachrichtigungen auf diesem Gerät",
-    "text": "Erwähnungen, Zuweisungen, Freigaben und Erinnerungen — auch wenn ventTask in einem Hintergrund-Tab läuft.",
-    "allow": "Erlauben",
-    "allowed": "Erlaubt",
-    "test": "Test senden",
-    "testSent": "Testbenachrichtigung an dieses Gerät gesendet.",
-    "testFailed": "Die Testbenachrichtigung konnte nicht gesendet werden.",
-    "blocked": "Vom Browser blockiert",
-    "unblock": "So hebst du die Sperre auf",
-    "unblockText": "Öffne die Website-Einstellungen neben der Adressleiste, erlaube Benachrichtigungen für diese Website und lade die Seite neu.",
+    "title": "Browser-Benachrichtigungen",
     "unsupported": "In diesem Browser nicht unterstützt",
     "unavailable": "Noch nicht verfügbar",
-    "failed": "Browser-Benachrichtigungen konnten nicht eingeschaltet werden."
+    "failed": "Browser-Benachrichtigungen konnten nicht eingeschaltet werden.",
+    "device": "Dieses Gerät · {browser} auf {os}",
+    "thisDevice": "Dieses Gerät",
+    "toggle": "Browser-Benachrichtigungen auf diesem Gerät",
+    "deniedTitle": "Benachrichtigungen sind in diesem Browser blockiert",
+    "deniedText": "Erlaube sie in den Website-Einstellungen des Browsers und komm dann zurück. Bis dahin bleibt der Schalter aus."
   },
   "quiet": {
     "title": "Ruhezeiten",
     "from": "Von",
-    "to": "Bis",
-    "text": "Keine E-Mails und keine Browser-Benachrichtigungen; die Inbox sammelt trotzdem alles.",
+    "to": "bis",
+    "text": "Keine Browser-Benachrichtigungen; der Posteingang sammelt weiter alles.",
     "toggle": "Ruhezeiten an"
   },
   "workdays": {
-    "title": "Arbeitstage",
-    "text": "Außerhalb deiner Arbeitstage warten E-Mails und Browser-Benachrichtigungen."
+    "title": "Arbeitstage (sonst ganztägig Ruhe)"
   },
   "summary": {
-    "title": "Zusammenfassung per E-Mail (ventMail)",
+    "title": "Zusammenfassung per E-Mail",
     "off": "Aus",
-    "daily": "Täglich · {time}",
-    "weekly": "Wöchentlich · {day} {time}",
-    "text": "Heute fällig, überfällig, mir zugewiesen, Erwähnungen und Statusberichte gefolgter Projekte.",
-    "sendAt": "Senden um"
+    "daily": "Täglich",
+    "weekly": "Wöchentlich",
+    "text": "Zeit in der Zeitzone deines Profils ({zone}). Entfällt während der Abwesenheit.",
+    "sendAt": "Senden um",
+    "weeklyOn": "Wöchentlich am"
   },
-  "more": "Weiteres",
   "optIn": {
     "title": "Erwähnungen und Erinnerungen auf diesem Gerät erhalten",
     "text": "Dein Browser fragt nach der Erlaubnis.",
     "later": "Nicht jetzt",
     "allow": "Erlauben"
+  },
+  "browserTitle": "Browser-Benachrichtigungen · Ruhezeiten",
+  "matrixTitle": "Ereignisse",
+  "digest": "Zusammenfassung",
+  "inboxLocked": "Der Posteingang bekommt immer alles — er ist die Quelle der Wahrheit.",
+  "matrixNote": "Der Posteingang ist immer an. E-Mail benachrichtigt dich sofort über das Ereignis; die Zusammenfassung per E-Mail enthält die Ereignisse, die unter Zusammenfassung angehakt sind.",
+  "sections": {
+    "tasks": "Zu meinen Aufgaben",
+    "projects": "Freigaben und Projekte"
+  },
+  "more": {
+    "title": "Weiteres",
+    "follow": {
+      "title": "Projekten, die ich erstelle, automatisch folgen",
+      "text": "Neuen Projekten, die du erstellst, folgst du standardmäßig."
+    },
+    "own": {
+      "title": "Über meine eigenen Aktionen benachrichtigen",
+      "text": "Aus: Für etwas, das du selbst getan hast, bekommst du nie eine Benachrichtigung."
+    },
+    "mute": {
+      "title": "Projekt stummschalten…",
+      "text": "Stummgeschaltete Projekte erreichen nur den Posteingang, sonst nichts.",
+      "choose": "Auswählen",
+      "done": "Fertig",
+      "search": "Projekte suchen",
+      "none": "Keine Projekte gefunden."
+    },
+    "test": {
+      "title": "Testbenachrichtigung senden",
+      "text": "Prüft dieses Gerät und deine Adresse für die Zusammenfassung.",
+      "button": "Test senden",
+      "sent": "Test an dieses Gerät gesendet, eine Vorschau der Zusammenfassung an deine E-Mail-Adresse.",
+      "sentMail": "Eine Vorschau der Zusammenfassung wurde an deine E-Mail-Adresse gesendet.",
+      "failed": "Der Test konnte nicht gesendet werden."
+    }
   }
 }

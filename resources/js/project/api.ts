@@ -33,6 +33,10 @@ export interface TaskPayload {
   /** M6.2 (spec 23.2). */
   type?: 'task' | 'milestone' | 'approval'
   approval_status?: 'pending' | 'approved' | 'changes_requested' | 'rejected' | null
+  /** M6.10: who decided the approval, when and why (null while waiting). */
+  approval_decided_by?: string | null
+  approval_decided_at?: string | null
+  approval_comment?: string | null
   follow_up_of?: string | null
   /** The task this one follows up; both null when the viewer may not see it ("restricted task"). */
   follow_up?: { id: string | null; title: string | null } | null
@@ -44,7 +48,7 @@ export interface TaskPayload {
   cover?: { file_id: string; name: string; url: string } | null
   created_by?: string
   /** M6.6 E3: the public-form response this task came from (name / e-mail null after the retention period). */
-  submission?: { form: string; reference: string; name: string | null; email: string | null; created_at: string } | null
+  submission?: { form: string; form_id: string | null; project_id: string; deleted: boolean; reference: string; name: string | null; email: string | null; erased: boolean; created_at: string } | null
 }
 
 export interface TaskPlacement {
@@ -109,7 +113,9 @@ export function projectApi(slug: string) {
     convertTask: (id: string, version: number, to: 'task' | 'milestone' | 'approval' | 'subtask', parentId?: string) =>
       requestJson<{ data: TaskPayload } & UndoAnswer>('POST', `${base}/tasks/${id}/convert`, { to, ...(parentId ? { parent_id: parentId } : {}) }, { 'If-Match': `"${version}"` }),
     decideApproval: (id: string, version: number, decision: Decision, comment?: string) =>
-      requestJson<{ data: TaskPayload }>('POST', `${base}/tasks/${id}/approval`, { decision, ...(comment ? { comment } : {}) }, { 'If-Match': `"${version}"` }),
+      requestJson<{ data: TaskPayload } & UndoAnswer>('POST', `${base}/tasks/${id}/approval`, { decision, ...(comment ? { comment } : {}) }, { 'If-Match': `"${version}"` }),
+    /** M6.10 (Figma 153:25790): the requester asks for the decision again after changes or a rejection. */
+    askApprovalAgain: (id: string, version: number) => requestJson<{ data: TaskPayload }>('POST', `${base}/tasks/${id}/approval/ask-again`, {}, { 'If-Match': `"${version}"` }),
     duplicateTask: (id: string, title: string, include: Record<string, boolean>) =>
       requestJson<{ data: TaskPayload } & UndoAnswer>('POST', `${base}/tasks/${id}/duplicate`, { title, include }, idempotencyKey()),
     followUp: (id: string, body: Record<string, unknown>, originalVersion?: number) =>

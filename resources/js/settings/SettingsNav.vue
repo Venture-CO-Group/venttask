@@ -25,6 +25,8 @@ const sections = computed(() => {
           { key: 'trash', icon: 'trash', href: `${base}/trash` },
           // M6.8 G1 / M6.9: the workspace's own integrations (members read, owners and admins change).
           { key: 'workspaceIntegrations', icon: 'plug', href: `${base}/workspace-integrations` },
+          // Extra 7: Workspace settings → AI (the Claude assistant's switch and its limits).
+          { key: 'ai', icon: 'sparkle', href: `${base}/ai` },
         ]
   const account: { key: string; icon: VtIconName; href: string; tab?: SettingsTab }[] = [
     { key: 'profile', icon: 'user', href: `${base}/profile`, tab: 'profile' },

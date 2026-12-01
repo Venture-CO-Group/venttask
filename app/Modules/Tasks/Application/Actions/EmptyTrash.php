@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Tasks\Application\Actions;
 
+use App\Modules\Files\Domain\Contracts\PostFileBytes;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Platform\Domain\Contracts\Outbox;
 use App\Modules\Platform\Domain\Forbidden;
@@ -29,6 +30,7 @@ final class EmptyTrash
         private readonly AuditLog $audit,
         private readonly Outbox $outbox,
         private readonly HardDeleteTasks $hard,
+        private readonly PostFileBytes $postFiles,
     ) {}
 
     public function task(WorkspaceContext $context, string $taskId): void
@@ -104,6 +106,8 @@ final class EmptyTrash
              for update',
             [$list, $list],
         )));
+        // Closing review B2: the posts' files go with the projects (cascade) — their bytes too.
+        $this->postFiles->releaseProjects($projectIds);
         $this->db->table('projects')->whereIn('id', $projectIds)->whereNotNull('deleted_at')->delete();
 
         return $tasks;

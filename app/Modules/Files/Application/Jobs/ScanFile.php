@@ -64,7 +64,7 @@ final class ScanFile implements ShouldQueue
             }
             $db->table('files')->where('id', $this->fileId)->update($changes);
             $audit->record('file.scanned', $this->workspaceId, 'file', $this->fileId, null, ['status' => $status->value], self::ACTOR);
-            $outbox->record(new FileChanged('scanned_'.$status->value, $this->workspaceId, (string) $file->task_id, $this->fileId, self::ACTOR));
+            $outbox->record(new FileChanged('scanned_'.$status->value, $this->workspaceId, trim((string) ($file->task_id ?? '')), $this->fileId, self::ACTOR, postId: trim((string) ($file->post_id ?? ''))));
         });
     }
 

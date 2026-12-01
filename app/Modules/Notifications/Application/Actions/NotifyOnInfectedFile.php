@@ -28,7 +28,8 @@ final class NotifyOnInfectedFile
 
     public function handle(FileChanged $event): void
     {
-        if ($event->kind !== 'scanned_infected') {
+        // M6.10: a post's file has no task to point at — its chip shows "infected" to everyone instead.
+        if ($event->kind !== 'scanned_infected' || $event->taskId === '') {
             return;
         }
         $this->processed->once('notifications', $event->eventId, function () use ($event): void {

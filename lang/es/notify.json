@@ -32,10 +32,12 @@
       "due": "{weekly, select, yes {Vencen esta semana · {count}} other {Vencen hoy · {count}}}",
       "assigned": "Asignadas a ti · {count}",
       "mentions": "Menciones · {count}",
-      "status": "Informes de estado · {count}"
+      "status": "Informes de estado · {count}",
+      "updates": "Otras novedades · {count}"
     },
     "schedule_daily": "Diario · {time} · cámbialo en Ajustes → Notificaciones",
-    "schedule_weekly": "Semanal · {day, date, ::EEEE} {time} · cámbialo en Ajustes → Notificaciones"
+    "schedule_weekly": "Semanal · {day, date, ::EEEE} {time} · cámbialo en Ajustes → Notificaciones",
+    "preview": "{count, plural, =0 {Una vista previa de tu resumen: ahora no hay nada nuevo.} one {Una vista previa de tu resumen: ahora hay # elemento.} other {Una vista previa de tu resumen: ahora hay # elementos.}}"
   },
   "inbound": {
     "no_subject": "(sin asunto)"

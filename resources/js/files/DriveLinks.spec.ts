@@ -64,10 +64,12 @@ describe('drive links — M6.8 G1', () => {
     expect(w.text()).toContain('Hero photos')
   })
 
-  it('shows plain links when Drive is turned off for the workspace', async () => {
+  it('shows plain links when Drive is turned off for the workspace (M6.10, Figma 161:26568)', async () => {
     const w = render([link()], { enabled: false, available: true, connected: false })
     await flushPromises()
-    expect(w.text()).toContain('Link · linked by Tamás')
+    expect(w.text()).toContain('Plain link · preview unavailable')
+    expect(w.get('.dl__name').text()).toMatch(/^drive\.google\.com\//)
+    expect(w.find('[data-testid="drive-link-menu"]').exists()).toBe(false)
   })
 
   it('removes at once with an Undo, and jumps back with an error toast on a refusal', async () => {

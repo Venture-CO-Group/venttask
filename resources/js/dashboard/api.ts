@@ -30,6 +30,8 @@ export interface DashboardData {
   overdue_by_assignee: { rows: DashboardPersonCount[]; others: number }
   /** null until time can be logged (M6.4, T5). */
   time_by_assignee: { sub: string | null; name: string | null; estimate_minutes: number; logged_minutes: number }[] | null
+  /** M6.10 (Figma 154:26144): per task, over-runs first, at most eight; null until time can be logged. */
+  time_by_task?: { id: string; title: string; estimate_minutes: number | null; logged_minutes: number }[] | null
   burnup: { day: string; scope: number; done: number }[]
   milestones: { id: string; title: string; due_on: string | null; due_at: string | null; state: 'done' | 'overdue' | 'at_risk' | 'upcoming' }[]
 }

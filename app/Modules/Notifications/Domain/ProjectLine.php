@@ -13,9 +13,12 @@ final class ProjectLine
 {
     private const POSTS = ['project_post', 'post_reply', 'post_mentioned'];
 
+    /** M6.10 extra 4: a large project export is ready (or failed) — shown only while the project is. */
+    public const EXPORTS = ['project_export_ready', 'project_export_failed'];
+
     public static function is(string $kind): bool
     {
-        return str_starts_with($kind, 'status_') || in_array($kind, self::POSTS, true);
+        return str_starts_with($kind, 'status_') || in_array($kind, self::POSTS, true) || in_array($kind, self::EXPORTS, true);
     }
 
     /** @param  array<string, mixed>  $data  the line's data */

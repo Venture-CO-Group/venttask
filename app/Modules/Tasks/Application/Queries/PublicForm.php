@@ -6,6 +6,7 @@ namespace App\Modules\Tasks\Application\Queries;
 
 use App\Modules\Fields\Application\Queries\TaskExtras;
 use App\Modules\Tasks\Application\Actions\ManageForms;
+use App\Modules\Tasks\Domain\FormQuestions;
 use App\Modules\Tasks\Domain\FormRefused;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
@@ -71,6 +72,7 @@ final class PublicForm
                 if (! is_array($q)) {
                     continue;
                 }
+                $q = FormQuestions::read($q);
                 $field = $q['target'] === 'field' ? ($fields[(string) $q['field_id']] ?? null) : null;
                 if ($q['target'] === 'field' && $field === null) {
                     continue; // the field was deleted since: the question goes quietly
@@ -79,10 +81,14 @@ final class PublicForm
                     'key' => (string) $q['key'], 'label' => (string) $q['label'], 'help' => (string) ($q['help'] ?? ''), 'required' => (bool) $q['required'],
                     'target' => (string) $q['target'],
                     'kind' => $field === null ? match ($q['target']) {
-                        'email' => 'email', 'due' => 'date', 'description', 'text' => 'textarea', default => 'text',
+                        'email' => 'email', 'due' => 'date', 'description' => 'textarea',
+                        'text' => match ($q['kind']) {
+                            'short' => 'text', 'single' => 'select', 'multi' => 'multi_select', default => 'textarea'
+                        },
+                        default => 'text',
                     } : (string) $field['type'],
                     'field_id' => $field['id'] ?? null,
-                    'options' => $field === null ? [] : array_map(fn (array $o): array => ['id' => (string) $o['id'], 'name' => (string) $o['name']], (array) $field['options']),
+                    'options' => array_map(fn (array $o): array => ['id' => (string) $o['id'], 'name' => (string) $o['name']], $field === null ? $q['options'] : (array) $field['options']),
                 ];
             }
 

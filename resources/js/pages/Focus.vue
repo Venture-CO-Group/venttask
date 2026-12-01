@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Head, router, usePage } from '@inertiajs/vue3'
-import { VtButton, VtIcon, VtToast, useToast } from '@venture-co-group/ui'
-import { useI18n } from '@/i18n'
+import { VtButton, VtCheckbox, VtIcon, VtModal, VtPopover, VtToast, useToast } from '@venture-co-group/ui'
+import { loadNamespace, useI18n } from '@/i18n'
+import { settingsApi } from '@/settings/api'
 import { HttpError } from '@/http'
 import type { WorkspaceItem } from '@/shell'
 import { myDayApi, type DayItem } from '@/myday/api'
 import { projectApi } from '@/project/api'
 import { appearance } from '@/settings/appearance'
-import { focusApi, type FocusState } from '@/time/api'
+import { focusApi, timeApi, type FocusState } from '@/time/api'
 import { elapsedSeconds, setTimer, timer, useNow, useTimer } from '@/time/timer'
 import { formatClock, formatCountdown } from '@/time/duration'
 import { DEFAULT_POMODORO, initialState, nextPhase, phaseSeconds, remaining, toggleRunning, type PomodoroSettings, type PomodoroState } from '@/focus/pomodoro'
@@ -20,7 +21,13 @@ import { DEFAULT_POMODORO, initialState, nextPhase, phaseSeconds, remaining, tog
  * current task's timer (T5) and holds notifications meanwhile (the server waits with e-mail; the
  * Inbox still collects). Its state is the server's, so a reload continues it. Reduced motion: the
  * ring does not move — numbers only — and completing has no animation.
+ *
+ * M6.10 (Figma 155:26096, 155:26173; dev notes 3, 5 of 155:26242): the Pomodoro's settings are a
+ * popover on the timer (lengths, rounds; book focus rounds to the task — a time entry with source
+ * pomodoro, no longer the stopwatch; a sound; auto-start). Up to 3 picked ("pinned") tasks are the
+ * session's list; without them, today's. Nothing at all: "Nothing to focus on" — Pick tasks / Exit focus.
  */
+const PomodoroSettings = defineAsyncComponent(() => import('@/focus/PomodoroSettings.vue'))
 const props = defineProps<{ workspace: WorkspaceItem; session: FocusState | null; now: string }>()
 const { t, locale } = useI18n()
 const { toast } = useToast()
@@ -35,7 +42,23 @@ const serverNow = () => Date.now() + skew
 const shellTimer = (page.props as { shell?: { timer?: typeof timer.current } | null }).shell?.timer ?? null
 setTimer(shellTimer ?? null)
 
-const settings = computed<PomodoroSettings>(() => ({ ...DEFAULT_POMODORO, ...((page.props as { preferences?: { pomodoro?: Partial<PomodoroSettings> } | null }).preferences?.pomodoro ?? {}) }))
+const settings = ref<PomodoroSettings>({ ...DEFAULT_POMODORO, ...((page.props as { preferences?: { pomodoro?: Partial<PomodoroSettings> } | null }).preferences?.pomodoro ?? {}) })
+const ready = ref(false)
+onMounted(() => void loadNamespace('timetrack').catch(() => undefined).then(() => (ready.value = true)))
+const settingsOpen = ref(false)
+/** The popover's change: shown at once, saved for the person, back with a toast when refused (rule 6). */
+async function changeSettings(next: PomodoroSettings) {
+  const before = settings.value
+  settings.value = next
+  // A fresh phase that has not started yet takes the new length.
+  if (!state.value.running && state.value.leftSeconds === phaseSeconds(state.value.phase, before)) state.value = { ...state.value, leftSeconds: phaseSeconds(state.value.phase, next) }
+  try {
+    await settingsApi.savePreferences({ pomodoro: { focus: next.focus, short: next.short, long: next.long, rounds: next.rounds, log: next.log ?? true, sound: next.sound ?? true, auto_start: next.auto_start ?? false } })
+  } catch {
+    settings.value = before
+    toast({ variant: 'error', title: t('timetrack.pomodoro.saveFailed') })
+  }
+}
 const state = ref<PomodoroState>(
   props.session
     ? { phase: props.session.phase, round: props.session.round, running: props.session.running, leftSeconds: props.session.left_seconds, at: Date.parse(props.session.at) }
@@ -51,10 +74,15 @@ const left = computed(() => {
 const tasks = ref<DayItem[]>([])
 const loading = ref(true)
 const done = ref<string | null>(null)
+const pinned = ref<string[]>(props.session?.pinned ?? [])
+/** Every open task of mine here — the "Pick tasks" list. */
+const mine = ref<DayItem[]>([])
 async function load() {
   try {
     const { blocks } = await myDayApi.day(props.workspace.id)
-    const list = [...blocks.overdue, ...blocks.today].filter((x) => !x.completed && x.workspace.slug === props.workspace.slug)
+    mine.value = [...blocks.overdue, ...blocks.today, ...blocks.next, ...blocks.later].filter((x) => !x.completed && x.workspace.slug === props.workspace.slug)
+    const picked = pinned.value.map((id) => mine.value.find((x) => x.id === id)).filter((x): x is DayItem => !!x)
+    const list = picked.length > 0 ? picked : [...blocks.overdue, ...blocks.today].filter((x) => !x.completed && x.workspace.slug === props.workspace.slug)
     // The task the Pomodoro was on comes first again.
     const at = props.session?.task_id ? list.findIndex((x) => x.id === props.session?.task_id) : -1
     tasks.value = at > 0 ? [list[at]!, ...list.slice(0, at), ...list.slice(at + 1)] : list
@@ -65,30 +93,54 @@ async function load() {
   }
 }
 const current = computed(() => tasks.value[0] ?? null)
-/** The task the Pomodoro books to (known before today's list has loaded, after a reload). */
-const focusTask = computed(() => current.value?.id ?? props.session?.task_id ?? null)
 const upNext = computed(() => tasks.value.slice(1))
 
 // ---- the Pomodoro and the timer ---------------------------------------------------------------
 async function persist() {
   const s = state.value
   try {
-    await focusApi.save({ phase: s.phase, round: s.round, running: s.running, left_seconds: Math.round(remaining(s, serverNow())), task_id: current.value?.id ?? null })
+    await focusApi.save({ phase: s.phase, round: s.round, running: s.running, left_seconds: Math.round(remaining(s, serverNow())), task_id: current.value?.id ?? null, pinned: pinned.value })
   } catch {
     toast({ variant: 'error', title: t('toast.saveFailed') })
   }
 }
 const timerOnCurrent = computed(() => !!current.value && timer.current?.task_id === current.value.id && !timer.current.elsewhere)
-/** Focus running → the current task's timer runs; a pause or a break stops it (dev note 2). */
-async function syncTimer(mayStop = true) {
-  const focusing = state.value.running && state.value.phase === 'focus' && !!current.value
-  if (focusing && !timerOnCurrent.value) await stopwatch.start(props.workspace.slug, { id: current.value!.id, title: current.value!.title })
-  else if (mayStop && !focusing && timer.current && !timer.current.elsewhere && (timer.current.task_id === focusTask.value || tasks.value.some((x) => x.id === timer.current?.task_id))) await stopwatch.stop()
+/**
+ * M6.10 (dev note 3 of 155:26242): a finished focus round is booked to the current task — a time
+ * entry with source pomodoro — when "Log focus rounds to the task" is on (the default).
+ */
+async function logRound(minutes: number) {
+  const item = current.value
+  if (!item || settings.value.log === false || minutes < 1) return
+  try {
+    await timeApi.log(props.workspace.slug, item.id, { minutes: Math.min(1440, Math.round(minutes)), source: 'pomodoro' })
+  } catch {
+    toast({ variant: 'error', title: t('timetrack.pomodoro.loggedFailed') })
+  }
+}
+/** A short tone at a round's end (Web Audio, no file; quiet when off or not allowed). */
+function chime() {
+  if (settings.value.sound === false || typeof window === 'undefined') return
+  try {
+    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (!Ctx) return
+    const ctx = new Ctx()
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    osc.frequency.value = 880
+    gain.gain.setValueAtTime(0.08, ctx.currentTime)
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.6)
+    osc.connect(gain).connect(ctx.destination)
+    osc.start()
+    osc.stop(ctx.currentTime + 0.6)
+    osc.onended = () => void ctx.close()
+  } catch {
+    // no sound is no failure
+  }
 }
 function setState(next: PomodoroState) {
   state.value = next
   void persist()
-  void syncTimer()
 }
 function toggle() {
   setState(toggleRunning(state.value, serverNow()))
@@ -99,7 +151,10 @@ function skip() {
 }
 watch(left, (value) => {
   if (value <= 0 && state.value.running) {
-    setState(nextPhase(state.value, settings.value, serverNow(), skipBreak.value))
+    if (state.value.phase === 'focus') void logRound(settings.value.focus)
+    chime()
+    const next = nextPhase(state.value, settings.value, serverNow(), skipBreak.value)
+    setState(settings.value.auto_start === false ? { ...next, running: false } : next)
     skipBreak.value = false
   }
 })
@@ -115,8 +170,8 @@ async function complete() {
     if (wasTiming) await stopwatch.stop()
     await projectApi(item.workspace.slug).updateTask(item.id, item.version, { completed: true })
     tasks.value = tasks.value.filter((x) => x.id !== item.id)
+    pinned.value = pinned.value.filter((id) => id !== item.id)
     void persist()
-    void syncTimer()
   } catch (error) {
     tasks.value = before
     toast({ variant: error instanceof HttpError && error.status === 409 ? 'info' : 'error', title: t(error instanceof HttpError && error.status === 409 ? 'project.toast.conflict' : 'toast.saveFailed') })
@@ -127,9 +182,7 @@ async function complete() {
 }
 async function nextTask() {
   if (tasks.value.length < 2) return
-  const wasTiming = timerOnCurrent.value
   tasks.value = [...tasks.value.slice(1), tasks.value[0]!]
-  if (wasTiming) await syncTimer()
   void persist()
 }
 
@@ -152,10 +205,36 @@ function onKey(event: KeyboardEvent) {
 const column = ref<HTMLElement>()
 onMounted(() => {
   document.addEventListener('keydown', onKey)
-  void load().then(() => syncTimer(false)) // opening focus never stops a timer I started myself
+  void load()
   void nextTick(() => column.value?.querySelector<HTMLElement>('[data-testid="focus-toggle"]')?.focus())
 })
 onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
+
+// ---- picking tasks (Figma 155:26173) ----------------------------------------------------------
+const picking = ref(false)
+const chosen = ref<string[]>([])
+function openPick() {
+  chosen.value = [...pinned.value]
+  picking.value = true
+}
+function choose(id: string, on: boolean) {
+  chosen.value = on ? [...chosen.value.filter((x) => x !== id), id].slice(0, 3) : chosen.value.filter((x) => x !== id)
+}
+async function savePick() {
+  const before = pinned.value
+  pinned.value = [...chosen.value]
+  picking.value = false
+  const picked = pinned.value.map((id) => mine.value.find((x) => x.id === id)).filter((x): x is DayItem => !!x)
+  if (picked.length > 0) tasks.value = picked
+  try {
+    const s = state.value
+    await focusApi.save({ phase: s.phase, round: s.round, running: s.running, left_seconds: Math.round(remaining(s, serverNow())), task_id: picked[0]?.id ?? null, pinned: pinned.value })
+  } catch {
+    pinned.value = before
+    toast({ variant: 'error', title: t('toast.saveFailed') })
+    void load()
+  }
+}
 
 // ---- what is shown ----------------------------------------------------------------------------
 const reduced = ref(false)
@@ -229,6 +308,12 @@ const primaryLabel = computed(() => (state.value.running ? t('focus.pause') : le
 
       <div class="focus__controls">
         <VtButton variant="secondary" :icon="state.running ? 'pause' : 'timer'" data-testid="focus-toggle" @click="toggle">{{ primaryLabel }}</VtButton>
+        <VtPopover v-if="ready" v-model:open="settingsOpen" :label="t('timetrack.pomodoro.open')" placement="bottom-start">
+          <template #trigger
+            ><span class="focus__gear" :title="t('timetrack.pomodoro.open')" data-testid="pomodoro-open"><VtIcon name="sliders" :size="16" /><span class="focus__sr">{{ t('timetrack.pomodoro.open') }}</span></span></template
+          >
+          <PomodoroSettings v-if="settingsOpen" :settings="settings" @change="changeSettings" />
+        </VtPopover>
         <VtButton variant="ghost" data-testid="focus-skip" :aria-pressed="state.phase === 'focus' ? (skipBreak ? 'true' : 'false') : undefined" @click="skip">
           {{ state.phase === 'focus' && skipBreak ? t('focus.keepBreak') : t('focus.skipBreak') }}
         </VtButton>
@@ -246,7 +331,15 @@ const primaryLabel = computed(() => (state.value.running ? t('focus.pause') : le
           <VtButton variant="secondary" data-testid="focus-next" :disabled="upNext.length === 0" @click="nextTask">{{ t('focus.next') }}</VtButton>
         </div>
       </section>
-      <p v-else class="focus__state" data-testid="focus-empty">{{ t('focus.empty') }}</p>
+      <div v-else-if="ready" class="empty" data-testid="focus-empty">
+        <VtIcon name="target" :size="24" class="empty__icon" />
+        <h2 class="empty__title">{{ t('timetrack.focus.emptyTitle') }}</h2>
+        <p class="empty__text">{{ t('timetrack.focus.emptyText') }}</p>
+        <div class="empty__actions">
+          <VtButton icon="plus" data-testid="focus-pick" @click="openPick">{{ t('timetrack.focus.pick') }}</VtButton>
+          <VtButton variant="ghost" icon="x" @click="exit">{{ t('focus.exit') }}</VtButton>
+        </div>
+      </div>
 
       <section v-if="upNext.length > 0" class="next" :aria-labelledby="'focus-next-title'">
         <h2 id="focus-next-title" class="next__title">{{ t('focus.upNext') }}</h2>
@@ -258,11 +351,97 @@ const primaryLabel = computed(() => (state.value.running ? t('focus.pause') : le
         </ul>
       </section>
     </main>
+    <VtModal v-if="ready" :open="picking" :title="t('timetrack.focus.pickTitle')" :close-label="t('shell.dismiss')" @update:open="(v: boolean) => (picking = v)">
+      <div class="pick__head">
+        <p class="pick__hint">{{ t('timetrack.focus.pickHint') }}</p>
+        <span class="pick__count" aria-live="polite">{{ t('timetrack.focus.pickCount', { count: chosen.length }) }}</span>
+      </div>
+      <ul v-if="mine.length > 0" class="pick__list" data-testid="focus-pick-list">
+        <li v-for="item in mine" :key="item.id">
+          <VtCheckbox :model-value="chosen.includes(item.id)" :disabled="!chosen.includes(item.id) && chosen.length >= 3" :data-testid="`focus-pick-${item.id}`" @update:model-value="(v: boolean) => choose(item.id, v)">{{ item.title }}</VtCheckbox>
+        </li>
+      </ul>
+      <p v-else class="pick__hint">{{ t('timetrack.focus.pickNone') }}</p>
+      <template #footer>
+        <VtButton variant="ghost" @click="picking = false">{{ t('timetrack.form.cancel') }}</VtButton>
+        <VtButton :disabled="chosen.length === 0" data-testid="focus-pick-save" @click="savePick">{{ t('timetrack.focus.pickSave') }}</VtButton>
+      </template>
+    </VtModal>
     <VtToast position="bottom-center" :max="3" dismiss-on-escape :close-label="t('shell.dismiss')" :more-label="(count: number) => t('shell.toastMore', { count })" />
   </div>
 </template>
 
 <style scoped>
+.focus__gear {
+  display: inline-grid;
+  place-items: center;
+  width: var(--vt-space-8);
+  height: var(--vt-space-8);
+  border-radius: var(--vt-radius-md);
+  color: var(--vt-text-secondary);
+  cursor: pointer;
+}
+.focus__gear:hover {
+  background: var(--vt-surface-hover);
+  color: var(--vt-text-primary);
+}
+.focus__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--vt-space-2);
+  width: 100%;
+  padding: var(--vt-space-6) var(--vt-space-4);
+  border: 1px dashed var(--vt-border-strong);
+  border-radius: var(--vt-radius-lg);
+  text-align: center;
+}
+.empty__icon {
+  color: var(--vt-text-secondary);
+}
+.empty__title {
+  margin: 0;
+  font: var(--vt-type-heading-h3);
+}
+.empty__text {
+  margin: 0;
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-body-s);
+}
+.empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--vt-space-3);
+  margin-top: var(--vt-space-2);
+}
+.pick__head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--vt-space-3);
+}
+.pick__hint,
+.pick__count {
+  margin: 0;
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-caption);
+}
+.pick__list {
+  display: grid;
+  gap: var(--vt-space-2);
+  max-height: 50vh;
+  margin: var(--vt-space-3) 0 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
 .focus {
   box-sizing: border-box;
   display: flex;

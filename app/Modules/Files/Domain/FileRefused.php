@@ -30,6 +30,18 @@ final class FileRefused extends HttpException implements HasErrorCode
         return new self(402, 'file_too_large', 'This file is larger than your plan allows.');
     }
 
+    /** M6.10: a post takes files of at most 50 MB (Figma 157:26515 dev note 2), whatever the plan. */
+    public static function postTooLarge(int $mb): self
+    {
+        return new self(422, 'post_file_too_large', "A post takes files of at most {$mb} MB.");
+    }
+
+    /** M6.10: at most ten files on one post. */
+    public static function tooMany(int $max): self
+    {
+        return new self(422, 'post_files_limit', "A post takes at most {$max} files.");
+    }
+
     public static function overQuota(): self
     {
         return new self(402, 'storage_quota_exceeded', 'This workspace has no storage left for this file.');

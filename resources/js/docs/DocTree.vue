@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { VtIcon, VtMenu, type VtMenuItem } from '@venture-co-group/ui'
+import { computed, nextTick, ref } from 'vue'
+import { VtIcon } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
+import { useContextMenu, type ContextMenuItem } from '@/composables/useContextMenu'
 import type { DocNode } from './api'
 
 /**
- * M6.6 E2 (Figma 144:23628 pin 1 + dev note 1): the page tree, two levels. A page opens on click;
- * its menu adds a subpage, moves it up / down, into the page above or back out, and deletes it —
- * the keyboard twin of dragging (a page dropped on another goes before it, at that page's level).
+ * M6.6 E2 (Figma 144:23628 pin 1 + dev note 1): the page tree, two levels. A page opens on click.
+ * M6.10 (Figma 157:26356 + dev note 4): its ··· menu — Add sub-page, Rename (in place), Duplicate,
+ * Copy link, Move to…, Delete page. Dragging reorders (a page dropped on another goes before it, at
+ * that page's level); Alt+↑ / Alt+↓ on a page is the keyboard twin, Move to… changes its level.
  */
 const props = defineProps<{ nodes: DocNode[]; active: string | null; canEdit: boolean }>()
 const emit = defineEmits<{
@@ -15,40 +17,64 @@ const emit = defineEmits<{
   create: [parentId: string | null]
   move: [id: string, parentId: string | null, position: number]
   remove: [id: string]
+  rename: [id: string, title: string]
+  duplicate: [id: string]
+  copyLink: [id: string]
+  moveTo: [id: string]
 }>()
 const { t } = useI18n()
+const menu = useContextMenu()
 
 const tops = computed(() => props.nodes.filter((n) => n.parent_id === null))
 const childrenOf = (id: string) => props.nodes.filter((n) => n.parent_id === id)
 const siblingsOf = (n: DocNode) => (n.parent_id === null ? tops.value : childrenOf(n.parent_id))
 
-function menu(n: DocNode): VtMenuItem[] {
-  const siblings = siblingsOf(n)
-  const at = siblings.findIndex((s) => s.id === n.id)
-  const above = n.parent_id === null ? tops.value[at - 1] : undefined
-  return [
-    ...(n.parent_id === null ? [{ key: 'sub', label: t('docs.tree.addSub') }] : []),
-    ...(at > 0 ? [{ key: 'up', label: t('docs.tree.up') }] : []),
-    ...(at < siblings.length - 1 ? [{ key: 'down', label: t('docs.tree.down') }] : []),
-    // Two levels: only a page without subpages goes under the one above it.
-    ...(above && childrenOf(n.id).length === 0 ? [{ key: 'in', label: t('docs.tree.indent') }] : []),
-    ...(n.parent_id !== null ? [{ key: 'out', label: t('docs.tree.outdent') }] : []),
-    { key: 'delete', label: t('docs.tree.delete'), danger: true },
+function openMenu(event: MouseEvent, n: DocNode) {
+  const button = event.currentTarget as HTMLElement
+  const box = button.getBoundingClientRect()
+  const items: ContextMenuItem[] = [
+    ...(n.parent_id === null ? [{ key: 'sub', label: t('msgdocs.tree.addSub'), icon: 'plus' as const, testid: 'doc-menu-sub' }] : []),
+    { key: 'rename', label: t('msgdocs.tree.rename'), icon: 'edit', testid: 'doc-menu-rename' },
+    { key: 'duplicate', label: t('msgdocs.tree.duplicate'), icon: 'copy', testid: 'doc-menu-duplicate' },
+    { key: 'link', label: t('msgdocs.menu.copyLink'), icon: 'link', testid: 'doc-menu-link' },
+    { key: 'moveTo', label: t('msgdocs.tree.moveTo'), icon: 'folder', testid: 'doc-menu-move' },
+    { key: 'delete', label: t('msgdocs.tree.delete'), icon: 'trash', danger: true, divider: true, testid: 'doc-menu-delete' },
   ]
+  menu.openAt(box.right, box.bottom + 4, items, (item) => {
+    if (item.key === 'sub') emit('create', n.id)
+    else if (item.key === 'rename') void startRename(n)
+    else if (item.key === 'duplicate') emit('duplicate', n.id)
+    else if (item.key === 'link') emit('copyLink', n.id)
+    else if (item.key === 'moveTo') emit('moveTo', n.id)
+    else if (item.key === 'delete') emit('remove', n.id)
+  }, button, { align: 'end', label: t('docs.tree.actions', { title: n.title }) })
 }
-function onMenu(n: DocNode, key: string) {
+
+// ---- rename in place ----------------------------------------------------------------------------------
+const renaming = ref<string | null>(null)
+const draftTitle = ref('')
+const renameInput = ref<HTMLInputElement[]>()
+async function startRename(n: DocNode) {
+  renaming.value = n.id
+  draftTitle.value = n.title
+  await nextTick()
+  renameInput.value?.[0]?.select()
+}
+function commitRename(n: DocNode) {
+  if (renaming.value !== n.id) return
+  renaming.value = null
+  const title = draftTitle.value.trim()
+  if (title !== '' && title !== n.title) emit('rename', n.id, title)
+}
+
+// ---- keyboard twin of dragging: Alt+↑ / Alt+↓ among its siblings ------------------------------------------
+function nudge(n: DocNode, by: -1 | 1) {
+  if (!props.canEdit) return
   const siblings = siblingsOf(n)
   const at = siblings.findIndex((s) => s.id === n.id)
-  if (key === 'sub') emit('create', n.id)
-  else if (key === 'up') emit('move', n.id, n.parent_id, at - 1)
-  else if (key === 'down') emit('move', n.id, n.parent_id, at + 1)
-  else if (key === 'in') {
-    const above = tops.value[at - 1]
-    if (above) emit('move', n.id, above.id, childrenOf(above.id).length)
-  } else if (key === 'out') {
-    const parentAt = tops.value.findIndex((p) => p.id === n.parent_id)
-    emit('move', n.id, null, parentAt + 1)
-  } else if (key === 'delete') emit('remove', n.id)
+  const to = at + by
+  if (to < 0 || to >= siblings.length) return
+  emit('move', n.id, n.parent_id, to)
 }
 
 // ---- drag to reorder (dev note 1) -----------------------------------------------------------------
@@ -81,20 +107,40 @@ function drop(target: DocNode) {
         :key="n.id"
         class="tree__item"
         :class="{ 'is-child': n.parent_id !== null, 'is-active': n.id === active, 'is-over': over === n.id }"
-        :draggable="canEdit"
+        :draggable="canEdit && renaming !== n.id"
         @dragstart="dragging = n.id"
         @dragend="dragging = null; over = null"
         @dragover.prevent="over = n.id"
         @dragleave="over = over === n.id ? null : over"
         @drop.prevent="drop(n)"
       >
-        <button type="button" class="tree__open" :aria-current="n.id === active ? 'page' : undefined" data-testid="doc-node" @click="emit('open', n.id)">
-          <VtIcon name="file" :size="14" />
+        <input
+          v-if="renaming === n.id"
+          ref="renameInput"
+          v-model="draftTitle"
+          class="tree__rename"
+          maxlength="200"
+          :aria-label="t('docs.page.titleLabel')"
+          data-testid="doc-rename-input"
+          @keydown.enter.prevent="commitRename(n)"
+          @keydown.esc.prevent="renaming = null"
+          @blur="commitRename(n)"
+        />
+        <button
+          v-else
+          type="button"
+          class="tree__open"
+          :aria-current="n.id === active ? 'page' : undefined"
+          :aria-keyshortcuts="canEdit ? 'Alt+ArrowUp Alt+ArrowDown' : undefined"
+          data-testid="doc-node"
+          @click="emit('open', n.id)"
+          @keydown.alt.up.prevent="nudge(n, -1)"
+          @keydown.alt.down.prevent="nudge(n, 1)"
+        >
+          <VtIcon name="book" :size="14" />
           <span class="tree__name">{{ n.title }}</span>
         </button>
-        <VtMenu v-if="canEdit" :items="menu(n)" :label="t('docs.tree.actions', { title: n.title })" align="end" @select="(m) => onMenu(n, m.key)">
-          <template #trigger="slot"><button type="button" class="icon tree__more" v-bind="slot" :aria-label="t('docs.tree.actions', { title: n.title })"><VtIcon name="more" :size="14" /></button></template>
-        </VtMenu>
+        <button v-if="canEdit && renaming !== n.id" type="button" class="icon tree__more" aria-haspopup="menu" :aria-label="t('docs.tree.actions', { title: n.title })" :title="t('docs.tree.actions', { title: n.title })" data-testid="doc-node-menu" @click="openMenu($event, n)"><VtIcon name="more" :size="14" /></button>
       </li>
     </ul>
   </nav>
@@ -103,6 +149,7 @@ function drop(target: DocNode) {
 <style scoped>
 .tree {
   display: grid;
+  min-width: 0;
   gap: calc(var(--vt-space-1) / 2);
   align-content: start;
   padding: var(--vt-space-3);
@@ -130,6 +177,7 @@ function drop(target: DocNode) {
 }
 .tree__list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: calc(var(--vt-space-1) / 2);
   margin: 0;
   padding: 0;
@@ -168,6 +216,19 @@ function drop(target: DocNode) {
 }
 .tree__open:focus-visible {
   outline: 2px solid var(--vt-accent);
+}
+.tree__rename {
+  flex: 1;
+  min-width: 0;
+  height: var(--vt-space-7);
+  margin: calc(var(--vt-space-1) / 2) var(--vt-space-1);
+  padding: 0 var(--vt-space-2);
+  border: 1px solid var(--vt-accent);
+  border-radius: var(--vt-radius-sm);
+  background: var(--vt-surface-1);
+  color: var(--vt-text-primary);
+  font: var(--vt-type-body-s);
+  outline: none;
 }
 .tree__name {
   overflow: hidden;

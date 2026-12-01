@@ -14,6 +14,7 @@ use App\Modules\Platform\Domain\RichText;
 use App\Modules\Tasks\Application\Jobs\SendFormReceipt;
 use App\Modules\Tasks\Application\Queries\PublicForm;
 use App\Modules\Tasks\Domain\Events\FormSubmitted;
+use App\Modules\Tasks\Domain\FormQuestions;
 use App\Modules\Tasks\Domain\FormRefused;
 use App\Modules\Tasks\Domain\TaskRules;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
@@ -247,6 +248,16 @@ final class SubmitForm
                     array_unshift($blocks, ...self::paragraphs($text));
                     break;
                 case 'text':
+                    if ($q['options'] !== []) {
+                        // A choice among the question's own options: their names go into the description.
+                        $names = array_column($q['options'], 'name', 'id');
+                        $picked = $q['kind'] === 'multi_select' ? $list : [$text];
+                        if (array_diff($picked, array_keys($names)) !== [] || count($picked) > FormQuestions::MAX_OPTIONS) {
+                            $errors["answers.{$key}"] = ['form_answer_option'];
+                            break;
+                        }
+                        $text = implode(', ', array_map(fn (string $id): string => (string) $names[$id], $picked));
+                    }
                     $blocks[] = ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => (string) $q['label'], 'marks' => [['type' => 'bold']]]]];
                     array_push($blocks, ...self::paragraphs($text));
                     break;

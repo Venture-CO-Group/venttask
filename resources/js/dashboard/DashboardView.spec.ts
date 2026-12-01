@@ -84,4 +84,25 @@ describe('DashboardView — N9 (Figma 141:21924)', () => {
     expect(urls.at(-1)).toBe('/api/v1/w/alpha/dashboard')
     expect(ws.text()).toContain('By project')
   })
+
+  it('M6.10 (Figma 154:26144): estimate vs logged per task, an over-run in danger with the numbers', async () => {
+    answer = payload({
+      time_by_assignee: [],
+      time_by_task: [
+        { id: 'T1', title: 'Translate landing', estimate_minutes: 960, logged_minutes: 1080 },
+        { id: 'T2', title: 'Blog template', estimate_minutes: 840, logged_minutes: 540 },
+      ],
+    })
+    const w = render()
+    await flushPromises()
+    const rows = w.get('[data-testid="time-by-task"]').findAll('li')
+    expect(rows).toHaveLength(2)
+    expect(rows[0]!.text()).toContain('Translate landing')
+    expect(rows[0]!.text()).toContain('16 h est · 18 h logged')
+    expect(rows[0]!.find('.db__time-caption').classes()).toContain('is-over')
+    expect(rows[0]!.find('.db__time-bar--over').exists()).toBe(true)
+    expect(rows[1]!.find('.db__time-bar--logged').exists()).toBe(true)
+    expect(rows[1]!.find('.db__time-caption').classes()).not.toContain('is-over')
+  })
 })
+

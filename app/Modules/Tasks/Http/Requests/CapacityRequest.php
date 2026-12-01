@@ -9,7 +9,12 @@ use Illuminate\Foundation\Http\FormRequest;
 /** M6.3 N8: a person's capacity, whole hours per week. */
 final class CapacityRequest extends FormRequest
 {
-    public const RULES = ['hours_per_week' => ['required', 'integer', 'min:0', 'max:168']];
+    /** working_days: ISO weekdays (Monday = 1 … Sunday = 7), at least one; absent = unchanged (M6.10). */
+    public const RULES = [
+        'hours_per_week' => ['required', 'integer', 'min:0', 'max:168'],
+        'working_days' => ['sometimes', 'array', 'min:1', 'max:7'],
+        'working_days.*' => ['integer', 'distinct', 'between:1,7'],
+    ];
 
     /** @return array<string, mixed> */
     public function rules(): array

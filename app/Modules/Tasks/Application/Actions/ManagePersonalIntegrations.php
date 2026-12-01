@@ -10,6 +10,7 @@ use App\Modules\Platform\Domain\Forbidden;
 use App\Modules\Platform\Domain\IssuedUndo;
 use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
+use App\Modules\Tasks\Domain\MailIn;
 use App\Modules\Tenancy\Application\Queries\AsPerson;
 use App\Modules\Tenancy\Application\Queries\MyWorkspaces;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
@@ -124,6 +125,7 @@ final class ManagePersonalIntegrations
      */
     public function updateEmailTarget(WorkspaceContext $context, string $workspaceId, ?string $projectId): void
     {
+        self::table('email'); // 404 while e-mail to task is switched off
         $membership = collect($this->asPerson->run($context->sub, fn (): array => $this->workspaces->handle($context->sub)))->firstWhere('id', $workspaceId);
         if ($membership === null) {
             throw new ResourceNotFound;
@@ -175,6 +177,11 @@ final class ManagePersonalIntegrations
 
     public static function table(string $kind): string
     {
+        // E-mail to task is switched off (backlog M7): no address is made, regenerated, turned off or restored.
+        if ($kind === 'email' && ! MailIn::enabled()) {
+            throw new ResourceNotFound;
+        }
+
         return self::KINDS[$kind] ?? throw new InvalidArgumentException("Unknown integration {$kind}.");
     }
 

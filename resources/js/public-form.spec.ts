@@ -5,6 +5,7 @@ import { setup } from './public-form'
 const page = () => {
   document.body.innerHTML = `
     <main><div class="pf-card">
+      <div data-failed tabindex="-1" hidden>Something went wrong</div>
       <div data-summary hidden><ul data-summary-list></ul></div>
       <form data-form data-max-files="2" data-max-mb="1">
         <input type="hidden" name="client_key" value="key-0123456789abcdef">
@@ -17,7 +18,7 @@ const page = () => {
       <script type="application/json" id="pf-messages">${JSON.stringify({
         errors: { form_answer_email: 'Enter a valid e-mail address.', network: 'Something went wrong.' }, summary: 'Check', sending: 'Sending…',
         uploading: 'Uploading {name}…', remove: 'Remove', uploadFailed: 'Failed', doneTitle: 'Thanks — we got it',
-        doneBody: 'Your reference number is {reference}.', doneFilesFailed: 'Some files failed.', labels: { title: 'What do you need?', email: 'Your e-mail' },
+        doneBody: 'Your request is in.', doneReference: 'Reference: {reference}', doneFilesFailed: 'Some files failed.', labels: { title: 'What do you need?', email: 'Your e-mail' },
       })}</script>
     </div></main>`
   setup(document)
@@ -36,6 +37,22 @@ const submit = async () => {
 }
 
 describe('public form script — E3', () => {
+  it('shows the error card on a server error or a dropped connection, keeps the answers, and hides it on the next try (Figma 159:26384)', async () => {
+    page()
+    answer = new Response('oops', { status: 502 })
+    await submit()
+    const failed = document.querySelector<HTMLElement>('[data-failed]')!
+    expect(failed.hidden).toBe(false)
+    expect(document.activeElement).toBe(failed)
+    expect((document.getElementById('q-title') as HTMLInputElement).value).toBe('New page')
+    vi.mocked(fetch).mockRejectedValueOnce(new TypeError('offline'))
+    await submit()
+    expect(failed.hidden).toBe(false)
+    answer = new Response(JSON.stringify({ data: { reference: 'F-7Q2M9K01', uploads: [], ticket: null } }), { status: 201 })
+    await submit()
+    expect(document.querySelector('[data-done]')?.textContent).toContain('Your request is in.')
+  })
+
   it('sends the answers as JSON without cookies or referrer, and shows the reference', async () => {
     page()
     answer = new Response(JSON.stringify({ data: { reference: 'F-7Q2M9K01', uploads: [], ticket: null } }), { status: 201 })

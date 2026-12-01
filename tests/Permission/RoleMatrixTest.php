@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Modules\Files\Application\Actions\CloudDriveConnections;
 use App\Modules\Files\Domain\Contracts\CloudDriveLinker;
+use App\Modules\Files\Domain\Contracts\FileStorage;
+use App\Modules\Files\Infrastructure\FakeFileStorage;
 use App\Modules\Platform\Domain\Contracts\SecretSealer;
 use App\Modules\Platform\Domain\Secret;
 use App\Modules\Tasks\Domain\Contracts\ClaudeAssistant;
@@ -232,6 +234,8 @@ $projectMatrix = [
     // M6.2: the approval's assignee decides (like completing their own task); nobody decides for them.
     'approval.decide_own' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
     'approval.decide_other' => ['admin' => false, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    // M6.10: after a rejection an editor (or the requester, see TaskLevelTest) asks for the decision again.
+    'approval.ask_again' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'task.convert' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'task.duplicate' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'task.follow_up' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
@@ -240,7 +244,7 @@ $projectMatrix = [
     // M6.2 T9: reading a task link is seeing the task — every role that sees it gets the chip.
     'task.ref_read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
     // M6.3 N6: admins and editors post a status update; everyone who sees the project reads them.
-    'status.post' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'status.post' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false], // M6.10: admins only (Figma 154:26167)
     'status.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
     // M6.3 N2: the card appearance everyone starts from is the project admin's (a person overrides it for themselves).
     'card.defaults' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
@@ -257,10 +261,21 @@ $projectMatrix = [
     'time.edit_other' => ['admin' => false, 'editor' => false, 'commenter' => false, 'viewer' => false],
     'time.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
     'time.read_all' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    // M6.10 (Figma 155:26137, 155:26037): "Stop it & start here" is a start; the scoped CSV is everyone's own (the admin's: everyone's).
+    'time.take_over' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    'time.export_scoped' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
     // M6.5 T6: a task template goes in where tasks are made; anyone who sees a task saves it for themselves.
     'template.apply_task' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'template.save_task' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
     'template.save_project' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    // M6.10 (Figma 156:26299, 156:26037): a "This project" task template is saved where tasks are made; one
+    // made by someone else is managed by the project admin (and its author); duplicating and exporting the
+    // project is for whoever sees it (a member of the workspace creates the copy).
+    'template.save_task_project' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'template.manage_project_other' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    // Closing review (security #3): duplicating copies the project's content — editors and up.
+    'project.duplicate' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'project.export' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
     // M6.6 E1: messages — commenters and up post, reply and react; the author edits their own; the author
     // or the project admin deletes; the project admin pins. Everyone who sees the project reads.
     'post.create' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
@@ -271,15 +286,26 @@ $projectMatrix = [
     'post.pin' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
     'post.react' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
     'post.reply' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    // M6.10 (extra 1, Figma 157:26224): a post's files — its author attaches (commenter and up); nobody
+    // attaches to someone else's post; the uploader or the project admin removes; everyone who sees it downloads (clean).
+    'post.attach_own' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    'post.attach_other' => ['admin' => false, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    'post.file_remove_other' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    'post.file_download' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
     // M6.6 E2: docs — editors and up create, save, move, delete and restore a version; everyone reads.
     'doc.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
     'doc.create' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'doc.edit' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'doc.delete' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'doc.restore' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    // M6.10 (extra 8, Figma 157:26356): duplicate and "Move to…" are writing the tree, editors and up.
+    'doc.duplicate' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'doc.move' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     // M6.6 E3: public forms — the project admin (and workspace owner / admin) only; the link is theirs to hand out.
     'form.manage' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
     'form.read' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    // M6.10 extra 9: duplicating a form hands out a new public link — the form's managers only.
+    'form.duplicate' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
     // M6.6 E4: proofing — everyone who sees the task reads the pins; commenters and up pin and reply; the
     // pin's author or an editor resolves; an editor makes a subtask; the author or the project admin deletes.
     'pin.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
@@ -320,6 +346,13 @@ foreach ($projectRoles as $projectRole) {
                 'field.define' => $this->postJson(Api::url($ws, "projects/{$project['id']}/fields"), ['name' => 'F', 'type' => 'text'], Api::key()),
                 'approval.decide_own' => $this->postJson(Api::url($ws, "tasks/{$askMe['id']}/approval"), ['decision' => 'approved'], Api::ifMatch(1)),
                 'approval.decide_other' => $this->postJson(Api::url($ws, "tasks/{$askOther['id']}/approval"), ['decision' => 'approved'], Api::ifMatch(1)),
+                'approval.ask_again' => (function () use ($ws, $t, $askOther) {
+                    $this->actingAs(Api::user($t['member2']));
+                    $this->postJson(Api::url($ws, "tasks/{$askOther['id']}/approval"), ['decision' => 'rejected'], Api::ifMatch(1))->assertOk();
+                    $this->actingAs(Api::user($t['member']));
+
+                    return $this->postJson(Api::url($ws, "tasks/{$askOther['id']}/approval/ask-again"), [], Api::ifMatch(2));
+                })(),
                 'task.convert' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/convert"), ['to' => 'milestone'], Api::ifMatch(1)),
                 'task.duplicate' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/duplicate"), ['title' => 'Copy'], Api::key()),
                 'task.follow_up' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/follow-up"), ['title' => 'Next'], Api::key()),
@@ -361,6 +394,8 @@ foreach ($projectRoles as $projectRole) {
                 })(),
                 'time.read' => $this->getJson(Api::url($ws, "tasks/{$other['id']}/time")),
                 'time.read_all' => $this->get(Api::url($ws, "time-entries/export?project={$project['id']}")),
+                'time.take_over' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/timer/take-over"), [], Api::key()),
+                'time.export_scoped' => $this->get(Api::url($ws, "time-entries/export?scope=task&task={$other['id']}")),
                 'template.apply_task' => (function () use ($ws, $other, $project, $sections) {
                     $template = $this->postJson(Api::url($ws, "tasks/{$other['id']}/templates"), ['name' => 'T', 'scope' => 'personal'], Api::key())->assertCreated()->json('data.id');
 
@@ -368,6 +403,16 @@ foreach ($projectRoles as $projectRole) {
                 })(),
                 'template.save_task' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/templates"), ['name' => 'T', 'scope' => 'personal'], Api::key()),
                 'template.save_project' => $this->postJson(Api::url($ws, "projects/{$project['id']}/templates"), ['name' => 'T', 'scope' => 'personal'], Api::key()),
+                'template.save_task_project' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/templates"), ['name' => 'T', 'scope' => 'project', 'project_id' => $project['id']], Api::key()),
+                'template.manage_project_other' => (function () use ($ws, $t, $other, $project) {
+                    $this->actingAs(Api::user($t['member2']));
+                    $id = $this->postJson(Api::url($ws, "tasks/{$other['id']}/templates"), ['name' => 'Owner\'s', 'scope' => 'project', 'project_id' => $project['id']], Api::key())->assertCreated()->json('data.id');
+                    $this->actingAs(Api::user($t['member']));
+
+                    return $this->patchJson(Api::url($ws, "project-templates/{$id}"), ['name' => 'Renamed']);
+                })(),
+                'project.duplicate' => $this->postJson(Api::url($ws, "projects/{$project['id']}/duplicate"), ['name' => 'Copy'], Api::key()),
+                'project.export' => $this->postJson(Api::url($ws, "projects/{$project['id']}/exports"), ['format' => 'csv'], Api::key()),
                 'post.create' => $this->postJson(Api::url($ws, "projects/{$project['id']}/posts"), ['body' => rmWords()], Api::key()),
                 'post.read' => $this->getJson(Api::url($ws, "projects/{$project['id']}/posts")),
                 'post.edit_own' => (function () use ($ws, $project) {
@@ -380,6 +425,23 @@ foreach ($projectRoles as $projectRole) {
                 'post.pin' => $this->putJson(Api::url($ws, 'posts/'.rmOthersPost($this, $t, $ws, $project['id']).'/pin')),
                 'post.react' => $this->putJson(Api::url($ws, 'posts/'.rmOthersPost($this, $t, $ws, $project['id']).'/reactions'), ['emoji' => '👍']),
                 'post.reply' => $this->postJson(Api::url($ws, 'posts/'.rmOthersPost($this, $t, $ws, $project['id']).'/replies'), ['body' => rmWords()], Api::key()),
+                'post.attach_own' => (function () use ($ws, $project) {
+                    $post = $this->postJson(Api::url($ws, "projects/{$project['id']}/posts"), ['body' => rmWords()], Api::key());
+
+                    return $post->isSuccessful() ? $this->postJson(Api::url($ws, 'posts/'.$post->json('data.id').'/files'), ['name' => 'a.txt', 'mime' => 'text/plain', 'bytes' => 3], Api::key()) : $post;
+                })(),
+                'post.attach_other' => $this->postJson(Api::url($ws, 'posts/'.rmOthersPost($this, $t, $ws, $project['id']).'/files'), ['name' => 'a.txt', 'mime' => 'text/plain', 'bytes' => 3], Api::key()),
+                'post.file_remove_other' => $this->deleteJson(Api::url($ws, 'files/'.rmPostFile($t, $ws, rmOthersPost($this, $t, $ws, $project['id'])))),
+                'post.file_download' => (function () use ($ws, $t, $project) {
+                    app()->instance(FileStorage::class, $storage = new FakeFileStorage);
+                    $post = rmOthersPost($this, $t, $ws, $project['id']);
+                    $file = rmPostFile($t, $ws, $post);
+                    $storage->put("{$ws['id']}/posts/{$post}/{$file}/final", 'ten bytes!', 'application/pdf');
+
+                    return $this->getJson(Api::url($ws, "files/{$file}/download"));
+                })(),
+                'doc.duplicate' => $this->postJson(Api::url($ws, 'docs/'.rmOthersDoc($this, $t, $ws, $project['id']).'/duplicate'), ['title' => 'Copy'], Api::key()),
+                'doc.move' => $this->postJson(Api::url($ws, 'docs/'.rmOthersDoc($this, $t, $ws, $project['id']).'/move'), ['parent_id' => null, 'position' => 0], Api::ifMatch(1)),
                 'doc.read' => $this->getJson(Api::url($ws, 'docs/'.rmOthersDoc($this, $t, $ws, $project['id']))),
                 'doc.create' => $this->postJson(Api::url($ws, "projects/{$project['id']}/docs"), ['title' => 'Page'], Api::key()),
                 'doc.edit' => $this->patchJson(Api::url($ws, 'docs/'.rmOthersDoc($this, $t, $ws, $project['id'])), ['body' => rmWords('Edited')], Api::ifMatch(1)),
@@ -395,6 +457,13 @@ foreach ($projectRoles as $projectRole) {
                 })(),
                 'form.manage' => $this->postJson(Api::url($ws, "projects/{$project['id']}/forms"), ['name' => 'Intake'], Api::key()),
                 'form.read' => $this->getJson(Api::url($ws, "projects/{$project['id']}/forms")),
+                'form.duplicate' => (function () use ($ws, $t, $project) {
+                    $this->actingAs(Api::user($t['owner']));
+                    $form = $this->postJson(Api::url($ws, "projects/{$project['id']}/forms"), ['name' => 'Intake'], Api::key())->assertCreated()->json('data.id');
+                    $this->actingAs(Api::user($t['member']));
+
+                    return $this->postJson(Api::url($ws, "forms/{$form}/duplicate"), ['name' => 'Copy of Intake'], Api::key());
+                })(),
                 'pin.read' => $this->getJson(Api::url($ws, 'files/'.rmCleanImage($t, $ws, $other['id']).'/pins')),
                 'pin.create' => $this->postJson(Api::url($ws, 'files/'.rmCleanImage($t, $ws, $other['id']).'/pins'), ['x' => 0.5, 'y' => 0.5, 'body' => rmWords()], Api::key()),
                 'pin.reply' => $this->postJson(Api::url($ws, 'pins/'.rmOthersPin($this, $t, $ws, $other['id']).'/comments'), ['body' => rmWords()], Api::key()),
@@ -444,6 +513,18 @@ function rmCleanImage(array $t, array $ws, string $taskId): string
         'id' => $id, 'workspace_id' => $ws['id'], 'task_id' => $taskId, 'uploaded_by' => $t['member2'], 'name' => 'hero.png', 'mime' => 'image/png', 'bytes' => 10,
         'storage_key' => "{$ws['id']}/{$taskId}/{$id}/final", 'upload_status' => 'complete', 'scan_status' => 'clean', 'thumbnail_key' => "{$ws['id']}/{$taskId}/{$id}/final.thumb.jpg",
         'created_at' => now(), 'updated_at' => now(),
+    ]));
+
+    return $id;
+}
+
+/** M6.10: a clean file on a post by the project's owner (member2). */
+function rmPostFile(array $t, array $ws, string $postId): string
+{
+    $id = (string) Str::ulid();
+    Api::inScope($ws, $t['owner'], fn () => DB::table('files')->insert([
+        'id' => $id, 'workspace_id' => $ws['id'], 'task_id' => null, 'post_id' => $postId, 'uploaded_by' => $t['member2'], 'name' => 'brief.pdf', 'mime' => 'application/pdf', 'bytes' => 10,
+        'storage_key' => "{$ws['id']}/posts/{$postId}/{$id}/final", 'upload_status' => 'complete', 'scan_status' => 'clean', 'created_at' => now(), 'updated_at' => now(),
     ]));
 
     return $id;

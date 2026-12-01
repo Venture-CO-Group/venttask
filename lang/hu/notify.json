@@ -32,10 +32,12 @@
       "due": "{weekly, select, yes {Ezen a héten esedékes · {count}} other {Ma esedékes · {count}}}",
       "assigned": "Neked kiosztva · {count}",
       "mentions": "Említések · {count}",
-      "status": "Státuszjelentések · {count}"
+      "status": "Státuszjelentések · {count}",
+      "updates": "Egyéb frissítések · {count}"
     },
     "schedule_daily": "Naponta · {time} · módosítás: Beállítások → Értesítések",
-    "schedule_weekly": "Hetente · {day, date, ::EEEE} {time} · módosítás: Beállítások → Értesítések"
+    "schedule_weekly": "Hetente · {day, date, ::EEEE} {time} · módosítás: Beállítások → Értesítések",
+    "preview": "{count, plural, =0 {Az összefoglaló e-mail előnézete — most nincs újdonság.} other {Az összefoglaló e-mail előnézete — most # tétel.}}"
   },
   "inbound": {
     "no_subject": "(nincs tárgy)"

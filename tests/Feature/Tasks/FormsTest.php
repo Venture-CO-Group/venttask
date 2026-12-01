@@ -174,7 +174,7 @@ describe('the public page — E3', function () {
         $form = fmCreate($this);
         fmSave($this, $form, ['enabled' => false])->assertOk();
         auth()->logout();
-        $this->get('/f/'.fmToken($form))->assertOk()->assertSee('not accepting responses');
+        $this->get('/f/'.fmToken($form))->assertOk()->assertSee('Not accepting responses');
         fmSubmit($this, fmToken($form), ['email' => 'a@b.co', 'title' => 'X'])->assertStatus(409)->assertJsonPath('code', 'form_paused');
     });
 
@@ -506,5 +506,105 @@ describe('files with a response — E3, rule 9', function () {
             ->and($storage->exists($gone['storage_key']))->toBeFalse()
             ->and($storage->exists($late['storage_key']))->toBeTrue()
             ->and(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('files')->whereIn('id', [$gone['id'], $late['id']])->pluck('id')->all()))->toBe([$late['id']]);
+    });
+});
+
+/*
+ * M6.10 part 6 — M6.6b per Figma 159:26232 (Dev notes 159:26578) and extra 9: duplicate a form, pause
+ * its responses, choice questions with their own options, the task panel's "Submitted via form" row.
+ */
+describe('forms per Figma 159:26232 — M6.10', function () {
+    it('duplicates a form: a new form with a new link and none of the old responses; the old link keeps working', function () {
+        $form = fmCreate($this);
+        $form = fmSave($this, $form, ['intro' => 'Tell us.', 'section_id' => $this->sections[1], 'allow_files' => true])->json('data');
+        auth()->logout();
+        fmSubmit($this, fmToken($form), ['name' => 'A', 'email' => 'a@b.co', 'title' => 'First'])->assertCreated();
+        $this->actingAs(Api::user($this->t['owner']));
+
+        $copy = $this->postJson(Api::url($this->ws, "forms/{$form['id']}/duplicate"), ['name' => 'Copy of Request intake'], Api::key())->assertCreated()->json('data');
+
+        expect($copy['id'])->not->toBe($form['id'])
+            ->and($copy['name'])->toBe('Copy of Request intake')
+            ->and(fmToken($copy))->not->toBe(fmToken($form))
+            ->and($copy['responses'])->toBe(0)
+            ->and($copy['version'])->toBe(1)
+            ->and($copy['intro'])->toBe('Tell us.')
+            ->and($copy['section_id'])->toBe($this->sections[1])
+            ->and($copy['allow_files'])->toBeTrue()
+            ->and($copy['questions'])->toBe($form['questions']);
+        auth()->logout();
+        $this->get('/f/'.fmToken($form))->assertOk();
+        $this->get('/f/'.fmToken($copy))->assertOk()->assertSee('Copy of Request intake');
+
+        // only a manager; another workspace's or a hidden form is 404
+        $this->actingAs(Api::user($this->t['member']));
+        $this->postJson(Api::url($this->ws, "forms/{$form['id']}/duplicate"), ['name' => 'X'], Api::key())->assertForbidden();
+        $other = Api::team('Beta');
+        $this->actingAs(Api::user($other['owner']));
+        $this->postJson(Api::url($other['ws'], "forms/{$form['id']}/duplicate"), ['name' => 'X'], Api::key())->assertNotFound();
+    });
+
+    it('pauses and resumes responses: the current link shows the paused page (200), submissions are refused; an unknown link stays the same 404', function () {
+        $form = fmCreate($this);
+        $paused = fmSave($this, $form, ['enabled' => false])->assertOk()->json('data');
+        expect($paused['enabled'])->toBeFalse();
+        auth()->logout();
+        $this->get('/f/'.fmToken($form))->assertOk()->assertSee('Not accepting responses');
+        fmSubmit($this, fmToken($form), ['name' => 'A', 'email' => 'a@b.co', 'title' => 'X'])->assertStatus(409)->assertJsonPath('code', 'form_paused');
+        $this->post('/f/'.fmToken($form), ['answers' => ['name' => 'A', 'email' => 'a@b.co', 'title' => 'X']])->assertSee('Not accepting responses');
+        $this->get('/f/'.str_repeat('B', 43))->assertNotFound()->assertDontSee('Website relaunch');
+
+        $this->actingAs(Api::user($this->t['owner']));
+        fmSave($this, $paused, ['enabled' => true])->assertOk();
+        auth()->logout();
+        fmSubmit($this, fmToken($form), ['name' => 'A', 'email' => 'a@b.co', 'title' => 'Back'])->assertCreated();
+    });
+
+    it('takes choice questions with their own options (single, multiple), checks the answer against them and writes the names into the description', function () {
+        $form = fmCreate($this);
+        $questions = [...$form['questions'],
+            ['key' => 'page', 'label' => 'Which page is affected?', 'target' => 'text', 'kind' => 'single', 'required' => true, 'options' => [['id' => 'o1', 'name' => 'Home'], ['id' => 'o2', 'name' => 'Pricing']]],
+            ['key' => 'where', 'label' => 'Where?', 'target' => 'text', 'kind' => 'multi', 'options' => [['id' => 'm1', 'name' => 'Phone'], ['id' => 'm2', 'name' => 'Desktop']]],
+            ['key' => 'note', 'label' => 'Note', 'target' => 'text', 'kind' => 'short'],
+        ];
+        $saved = fmSave($this, $form, ['questions' => $questions])->assertOk()->json('data');
+        expect(collect($saved['questions'])->firstWhere('key', 'page'))->toMatchArray(['kind' => 'single', 'options' => [['id' => 'o1', 'name' => 'Home'], ['id' => 'o2', 'name' => 'Pricing']]])
+            ->and(collect($saved['questions'])->firstWhere('key', 'note')['kind'])->toBe('short')
+            ->and(collect($saved['questions'])->firstWhere('key', 'details')['kind'])->toBeNull();
+        // a choice question needs options; options are plain names, at most 50
+        fmSave($this, $saved, ['questions' => [...$form['questions'], ['key' => 'x', 'label' => 'X', 'target' => 'text', 'kind' => 'single', 'options' => []]]])->assertUnprocessable();
+        fmSave($this, $saved, ['questions' => [...$form['questions'], ['key' => 'x', 'label' => 'X', 'target' => 'text', 'kind' => 'bogus']]])->assertUnprocessable();
+        auth()->logout();
+
+        $this->get('/f/'.fmToken($saved))->assertOk()->assertSee('type="radio"', false)->assertSee('Pricing');
+        fmSubmit($this, fmToken($saved), ['name' => 'A', 'email' => 'a@b.co', 'title' => 'Bad', 'page' => 'nope'])->assertUnprocessable()->assertJsonPath('errors', ['answers.page' => ['form_answer_option']]);
+        fmSubmit($this, fmToken($saved), ['name' => 'A', 'email' => 'a@b.co', 'title' => 'Good', 'page' => 'o2', 'where' => ['m1', 'm2'], 'note' => 'n'])->assertCreated();
+        $text = Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('tasks')->where('title', 'Good')->value('description_text'));
+        expect($text)->toContain('Which page is affected?')->toContain('Pricing')->toContain('Phone, Desktop')->not->toContain('o2');
+    });
+
+    it('shows the task panel row: the form, a link for who manages it, "deleted" once gone, the submitter to members only', function () {
+        $form = fmCreate($this, 'Bug intake');
+        auth()->logout();
+        fmSubmit($this, fmToken($form), ['name' => 'Anna', 'email' => 'anna@example.com', 'title' => 'Broken'])->assertCreated();
+        $this->actingAs(Api::user($this->t['owner']));
+        $task = Api::inScope($this->ws, $this->t['owner'], fn () => (string) DB::table('tasks')->where('title', 'Broken')->value('id'));
+
+        $this->getJson(Api::url($this->ws, "tasks/{$task}"))->assertOk()
+            ->assertJsonPath('data.submission.form', 'Bug intake')->assertJsonPath('data.submission.form_id', $form['id'])
+            ->assertJsonPath('data.submission.project_id', $this->project['id'])->assertJsonPath('data.submission.deleted', false)
+            ->assertJsonPath('data.submission.email', 'anna@example.com');
+        // a member sees the submitter but gets no link to the form
+        $this->actingAs(Api::user($this->t['member']));
+        $this->getJson(Api::url($this->ws, "tasks/{$task}"))->assertOk()->assertJsonPath('data.submission.form_id', null)->assertJsonPath('data.submission.email', 'anna@example.com');
+        // a guest sees where it came from, never who sent it
+        Api::addToProject($this->ws, $this->t['owner'], $this->project['id'], $this->t['guest'], 'viewer');
+        $this->actingAs(Api::user($this->t['guest']));
+        $this->getJson(Api::url($this->ws, "tasks/{$task}"))->assertOk()->assertJsonPath('data.submission.form', 'Bug intake')
+            ->assertJsonPath('data.submission.email', null)->assertJsonPath('data.submission.name', null);
+        // deleted: plain text, no link
+        $this->actingAs(Api::user($this->t['owner']));
+        $this->deleteJson(Api::url($this->ws, "forms/{$form['id']}"))->assertOk();
+        $this->getJson(Api::url($this->ws, "tasks/{$task}"))->assertOk()->assertJsonPath('data.submission.deleted', true)->assertJsonPath('data.submission.form_id', null)->assertJsonPath('data.submission.form', 'Bug intake');
     });
 });

@@ -1,6 +1,19 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
-import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises as flushMicrotasks, mount } from '@vue/test-utils'
+
+// The list, board and panel are async chunks (M6.10 bundle budget): transformed once up front, so
+// their imports land within a flush.
+beforeAll(async () => {
+  await Promise.all([import('@/project/TaskList.vue'), import('@/project/TaskBoard.vue'), import('@/project/TaskPanel.vue')])
+})
+/** Let the async components' imports land too. */
+async function flushPromises(): Promise<void> {
+  for (let i = 0; i < 3; i++) {
+    await flushMicrotasks()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  }
+}
 import { useToast } from '@venture-co-group/ui'
 import { createI18n, I18N_KEY } from '@/i18n'
 import { installHistoryGate } from '@/historyGate'

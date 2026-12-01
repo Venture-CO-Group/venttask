@@ -114,3 +114,13 @@ export function dismissOptIn(done: boolean, now = Date.now()): void {
     // no storage: the card may come back next time
   }
 }
+
+/**
+ * M6.10 (Figma 160:26506): "This device · Chrome on macOS" — the browser and system names from the
+ * user agent (product names, not translated); null when they cannot be told.
+ */
+export function deviceName(ua: string): { browser: string; os: string } | null {
+  const browser = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : null
+  const os = /iPhone|iPad|iPod/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android' : /CrOS/.test(ua) ? 'ChromeOS' : /Mac OS X|Macintosh/.test(ua) ? 'macOS' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : null
+  return browser && os ? { browser, os } : null
+}

@@ -18,20 +18,25 @@ import { inboxApi } from '@/inbox/api'
 import RichTextView from '@/richtext/RichTextView.vue'
 import TaskLead from '@/tasklevel/TaskLead.vue'
 import ApprovalBadge from '@/tasklevel/ApprovalBadge.vue'
-import ApprovalBar from '@/tasklevel/ApprovalBar.vue'
-import DuplicateDialog from '@/tasklevel/DuplicateDialog.vue'
-import FollowUpDialog from '@/tasklevel/FollowUpDialog.vue'
-import ParentPicker from '@/tasklevel/ParentPicker.vue'
+import { undoFor } from '@/tasklevel/approvalUndo'
 import ReminderMenu from '@/tasklevel/ReminderMenu.vue'
 import { useTaskLevel } from '@/tasklevel/useTaskLevel'
 import { rangeLabel, reminderLabel, type Decision } from '@/tasklevel/kinds'
 import { hasContent, type RichDoc } from '@/richtext/types'
 import TaskTimeRows from '@/time/TaskTimeRows.vue'
+import { openSaveTemplate } from '@/templates/dialogs'
 import TaskTimeSection from '@/time/TaskTimeSection.vue'
 import { useTaskTime } from '@/time/useTaskTime'
 import { timer, useTimer } from '@/time/timer'
 // M5.6 (spec 19): the editor (Tiptap/ProseMirror) loads only when a task is open.
 const RichTextEditor = defineAsyncComponent(() => import('@/richtext/RichTextEditor.vue'))
+// M6.10 (Figma 153:25790): the line after the decision — its own chunk and words. The approval bar and
+// the task-level dialogs are their own chunks too: only some tasks / clicks need them (My Day's budget).
+const ApprovalOutcome = defineAsyncComponent(() => import('@/tasklevel/ApprovalOutcome.vue'))
+const ApprovalBar = defineAsyncComponent(() => import('@/tasklevel/ApprovalBar.vue'))
+const DuplicateDialog = defineAsyncComponent(() => import('@/tasklevel/DuplicateDialog.vue'))
+const FollowUpDialog = defineAsyncComponent(() => import('@/tasklevel/FollowUpDialog.vue'))
+const ParentPicker = defineAsyncComponent(() => import('@/tasklevel/ParentPicker.vue'))
 
 /**
  * Task detail panel (Figma 114:3248, UI/UX 5.6, spec 8.2): 620 px from the right; the view behind
@@ -218,9 +223,13 @@ const convertItems = computed<VtMenuItem[]>(() => {
     { key: 'convert:subtask', label: t('tasklevel.convert.to.subtask') },
   ]
 })
+const isGuest = computed(() => props.members.find((m) => m.sub === props.me)?.role === 'guest')
 const menuItems = computed<VtMenuItem[]>(() => [
   { key: 'copy', label: t('project.panel.copyLink') },
-  ...(canEdit.value ? [{ key: 'duplicate', label: t('tasklevel.duplicate.menu'), description: '⌘D' }, { key: 'followUp', label: t('tasklevel.followUp.menu') }] : []),
+  ...(canEdit.value ? [{ key: 'duplicate', label: t('tasklevel.duplicate.menu'), description: '⌘D' }] : []),
+  // M6.10 (Figma 156:26272): "Save as template…" — anyone but a guest.
+  ...(isGuest.value ? [] : [{ key: 'template', label: t('templates.taskMenu.saveAsTemplate') }]),
+  ...(canEdit.value ? [{ key: 'followUp', label: t('tasklevel.followUp.menu') }] : []),
   ...convertItems.value,
   // Moving between sections only for a task of this project (not a subtask, not one opened from a link elsewhere).
   ...(canEdit.value && inThisProject.value ? props.sections.filter((s) => s.id !== here.value?.section_id).map((s) => ({ key: `move:${s.id}`, label: t('project.panel.moveTo', { section: s.name }) })) : []),
@@ -309,6 +318,8 @@ async function onMenu(item: VtMenuItem) {
     if (await detail.remove()) emit('close')
   } else if (item.key === 'duplicate') {
     duplicateOpen.value = true
+  } else if (item.key === 'template' && task.value) {
+    openSaveTemplate('task', task.value.id, task.value.title, { projectId: inThisProject.value ? props.projectId : null, projectName: props.projects.find((p) => p.id === props.projectId)?.name ?? null, due: task.value.due_on ?? null })
   } else if (item.key === 'followUp') {
     followUpOpen.value = true
   } else if (item.key === 'convert:subtask') {
@@ -450,7 +461,20 @@ function addSubtask() {
         <span class="panel__kindname">{{ t(`tasklevel.type.${task.type}`) }}</span>
         <ApprovalBadge v-if="isApproval" :task="task" :me="me" data-testid="approval-badge" />
       </p>
-      <ApprovalBar v-if="decidesHere && task.approval_status !== 'approved'" :requester="requester" :due="dueLabel || null" :busy="deciding" @decide="decide" />
+      <ApprovalBar v-if="decidesHere && task.approval_status === 'pending'" :requester="requester" :due="dueLabel || null" :busy="deciding" @decide="decide" />
+      <ApprovalOutcome
+        v-else-if="isApproval && task.approval_status && task.approval_status !== 'pending' && task.approval_decided_by"
+        :task="task"
+        :me="me"
+        :decider="members.find((m) => m.sub === task?.approval_decided_by)?.name ?? null"
+        :locale="locale"
+        :time-zone="timeZone"
+        :can-undo="task.approval_decided_by === me && !!undoFor(task.id)"
+        :can-ask-again="task.assignee_sub !== me && (task.approval_status === 'rejected' || task.approval_status === 'changes_requested') && (canEdit || (task.created_by === me && task.role !== 'viewer'))"
+        :busy="deciding"
+        @undo="level.takeBack(undoFor(task.id) ?? '')"
+        @ask-again="level.askAgain()"
+      />
       <p v-if="task.follow_up" class="panel__followup" data-testid="follow-up-of">
         <VtIcon name="repeat" :size="14" />
         <button v-if="task.follow_up.id" type="button" class="panel__followlink" @click="emit('open', task.follow_up.id!)">{{ t('tasklevel.followUp.of', { title: task.follow_up.title ?? '' }) }}</button>
@@ -530,18 +554,26 @@ function addSubtask() {
             </ul>
           </VtPopover>
         </dd>
-      </dl>
 
-      <!-- M6.6 E3: sent with a public form — the submitter is no member; their address is here to reply. -->
-      <p v-if="task.submission" class="panel__submission" data-testid="task-submission">
-        <VtIcon name="list" :size="14" />
-        <span>
-          <span class="panel__submission-form">{{ t('forms.submission', { form: task.submission.form, reference: task.submission.reference }) }}</span>
-          <span v-if="task.submission.email && task.submission.name">{{ t('forms.from', { name: task.submission.name, email: task.submission.email }) }}</span>
-          <span v-else-if="task.submission.email">{{ t('forms.fromEmail', { email: task.submission.email }) }}</span>
-          <span v-else>{{ t('forms.erased') }}</span>
-        </span>
-      </p>
+        <!-- M6.10 (Figma 159:26464, dev note 4): sent with a public form — the form (a link for who
+             manages it; "(deleted)" as plain text once gone) and the submitter, to members only. -->
+        <template v-if="task.submission">
+          <dt><VtIcon name="clipboard" :size="14" /><span class="fields__label">{{ t('forms.source') }}</span></dt>
+          <dd class="panel__source" data-testid="task-submission">
+            <a v-if="task.submission.form_id" class="panel__source-link" :href="`/w/${slug}/p/${task.submission.project_id}/forms?form=${task.submission.form_id}`" :title="t('forms.openForm', { form: task.submission.form })">
+              <span>{{ t('forms.via', { form: task.submission.form }) }}</span><VtIcon name="external" :size="12" />
+            </a>
+            <span v-else>{{ t(task.submission.deleted ? 'forms.viaDeleted' : 'forms.via', { form: task.submission.form }) }}</span>
+          </dd>
+          <template v-if="task.submission.email || task.submission.erased">
+            <dt><VtIcon name="mail" :size="14" /><span class="fields__label">{{ t('forms.submitter') }}</span></dt>
+            <dd class="panel__source" data-testid="task-submitter">
+              <span v-if="task.submission.email">{{ task.submission.name ? t('forms.submitterNamed', { name: task.submission.name, email: task.submission.email }) : task.submission.email }}</span>
+              <span v-else class="panel__source-muted">{{ t('forms.erased') }}</span>
+            </dd>
+          </template>
+        </template>
+      </dl>
 
       <section class="desc" :aria-label="t('collab.description.label')">
         <h3 class="desc__head">{{ t('collab.description.label') }}</h3>
@@ -1066,24 +1098,27 @@ function addSubtask() {
     width: 100vw;
   }
 }
-.panel__submission {
+.panel__source {
   display: flex;
-  align-items: flex-start;
-  gap: var(--vt-space-2);
-  margin: 0;
-  padding: var(--vt-space-2) var(--vt-space-3);
-  border-radius: var(--vt-radius-md);
-  background: var(--vt-surface-2);
-  color: var(--vt-text-secondary);
-  font: var(--vt-type-caption);
-}
-.panel__submission > span {
-  display: grid;
-  gap: calc(var(--vt-space-1) / 2);
+  align-items: center;
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.panel__submission-form {
+.panel__source-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vt-space-2);
   color: var(--vt-text-primary);
+  text-decoration: none;
+}
+.panel__source-link:hover span {
+  text-decoration: underline;
+}
+.panel__source-link .vt-icon {
+  flex: none;
+  color: var(--vt-text-secondary);
+}
+.panel__source-muted {
+  color: var(--vt-text-secondary);
 }
 </style>

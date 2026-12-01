@@ -56,7 +56,7 @@ paths:
                 name: { type: string, maxLength: 120 }
                 visibility: { enum: [workspace, private] }
                 default_view: { enum: [list, board, calendar] }
-                color: { type: [string, "null"] }
+                color: { type: [string, "null"], maxLength: 32, pattern: "^[a-z0-9-]+$", description: "M6.10: stored and returned as one of the ten app colour tokens of the picker (task, pay, sso, mail, sec, docs, post, studio, url, support); an earlier value is still accepted and stored as the nearest token (hub → post, engh → sso, vault/pass → pay, sign → studio, cookie → support, os → docs, anything else → task)" }
                 icon: { type: [string, "null"] }
                 template: { enum: [blank, kanban, weekly, client, grant] }
       responses:
@@ -273,14 +273,14 @@ paths:
       responses: { "204": { description: "nem kedvenc" }, "404": { $ref: "#/components/responses/NotFound" } }
   /w/{workspace}/folders:
     post:
-      summary: "M6.1 N4: új mappa (owner / admin; Idempotency-Key)"
+      summary: "M6.1 N4: új mappa (owner / admin; Idempotency-Key). M6.10: név 1–60 jel, munkaterületenként egyedi (kis- és nagybetű, szóköz nem számít) — ütközés 422 errors.name = errors.folder_name_taken"
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/IdempotencyKey" }]
       responses: { "201": { description: "{ data: { id, name } }" }, "403": { $ref: "#/components/responses/Error" }, "422": { $ref: "#/components/responses/Error" } }
   /w/{workspace}/folders/{folder}:
     patch:
       summary: Átnevezés (owner / admin; a nekem üres mappa 404)
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { name: folder, in: path, required: true, schema: { type: string } }]
-      responses: { "200": { description: "{ data: { id, name } }" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" } }
+      responses: { "200": { description: "{ data: { id, name } }" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" }, "422": { $ref: "#/components/responses/Error" } }
     delete:
       summary: Törlés + undo_token (a projektjei kikerülnek, a visszavonás visszateszi őket)
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { name: folder, in: path, required: true, schema: { type: string } }]

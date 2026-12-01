@@ -9,14 +9,25 @@
   "honeypot": "Deja este campo vacío",
   "missing": {
     "title": "Este enlace no funciona",
-    "body": "Puede que el formulario se haya eliminado o que su enlace haya cambiado. Pide un enlace nuevo a quien te lo envió."
+    "body": "El formulario se eliminó o el enlace está mal escrito."
   },
-  "paused": "Este formulario no acepta respuestas en este momento.",
-  "limited": "Se enviaron demasiadas respuestas desde tu red. Inténtalo de nuevo dentro de una hora.",
+  "paused": {
+    "title": "No acepta respuestas",
+    "body": "El propietario ha pausado este formulario por ahora."
+  },
+  "limited": {
+    "title": "Demasiados envíos",
+    "body": "Espera un poco e inténtalo de nuevo."
+  },
   "done": {
     "title": "Gracias, lo hemos recibido",
-    "body": "Tu número de referencia es {reference}. Indícalo si nos escribes sobre esta solicitud.",
-    "filesFailed": "Algunos archivos no se pudieron subir. Tu solicitud llegó sin ellos."
+    "body": "Tu solicitud ha llegado. Puedes cerrar esta página.",
+    "filesFailed": "Algunos archivos no se pudieron subir. Tu solicitud llegó sin ellos.",
+    "reference": "Referencia: {reference}"
+  },
+  "error": {
+    "title": "Algo salió mal",
+    "body": "Tus respuestas se conservan. Intenta enviarlas de nuevo."
   },
   "errors": {
     "summary": "Revisa lo siguiente:",

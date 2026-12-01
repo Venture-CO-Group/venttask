@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { barPart, byDay, daysOf, dueDay, moveTo, shift, span, startOfWeek } from './calendar'
+import { barPart, byDay, daysOf, dueDay, moveTo, shift, span, startOfWeek, weekSegments } from './calendar'
 
 const task = (over: object) => ({ id: 'a', start_on: null, due_on: null, due_at: null, ...over })
 
@@ -48,5 +48,24 @@ describe('range bars — M6.2 T4', () => {
     expect(['2026-11-27', '2026-11-28', '2026-11-30', '2026-12-01', '2026-12-02'].map((d) => barPart(range, d, 1))).toEqual(['start', 'middle', 'start', 'middle', 'end'])
     expect(barPart(range, '2026-12-03', 1)).toBeNull()
     expect(barPart({ id: 'x', start_on: null, due_on: '2026-12-02', due_at: null }, '2026-12-02', 1)).toBeNull()
+  })
+})
+
+describe('month rows — M6.10 (Figma 153:25888)', () => {
+  const week = daysOf('week', '2026-11-30', 1) // Mon 30 Nov … Sun 6 Dec
+  const t = (id: string, start_on: string | null, due_on: string | null) => ({ id, start_on, due_on, due_at: null })
+  it('draws a range as one bar over its days, cut at the week edges with a continuation either side', () => {
+    const [bar] = weekSegments([t('r', '2026-11-27', '2026-12-02')], week)
+    expect(bar).toMatchObject({ start: 0, span: 3, lane: 0, continues: true, carries: false })
+    const [next] = weekSegments([t('r', '2026-12-04', '2026-12-09')], week)
+    expect(next).toMatchObject({ start: 4, span: 3, continues: false, carries: true })
+  })
+  it('stacks what overlaps in lanes (earlier first, the longer first) and reuses a free lane', () => {
+    const segs = weekSegments([t('one', null, '2026-12-01'), t('long', '2026-11-30', '2026-12-03'), t('late', null, '2026-12-05'), t('mid', null, '2026-12-02')], week)
+    const lane = Object.fromEntries(segs.map((s) => [s.task.id, s.lane]))
+    expect(lane).toEqual({ long: 0, one: 1, mid: 1, late: 0 })
+  })
+  it('leaves out what is not in the week, or has no date', () => {
+    expect(weekSegments([t('a', null, '2026-12-07'), t('b', null, null), t('c', '2026-11-01', '2026-11-29')], week)).toEqual([])
   })
 })

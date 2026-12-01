@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { audit } from './support/a11y'
-import { call, cleanUp, errorToast, getTask, isoDay, LOCALES, msg, mySub, newProject, newTask, refuseNext, unique, useLocale, workspace, type Locale } from './support/app'
+import { call, cleanUp, errorToast, getTask, isoDay, LOCALES, msg, msgIn, mySub, newProject, newTask, refuseNext, unique, useLocale, workspace, type Locale } from './support/app'
 
 /**
  * M6.4 (spec 23.4) — T5 estimate and time tracking (Figma 142:21718) and U7 focus mode with the
@@ -11,7 +11,8 @@ import { call, cleanUp, errorToast, getTask, isoDay, LOCALES, msg, mySub, newPro
 test.use({ actionTimeout: 10_000 })
 
 const panel = (page: Page) => page.locator('.panel[role="dialog"]')
-const pill = (page: Page) => page.getByTestId('timer-pill')
+/** The topbar pill on a desktop; on a phone the pill floats above the tab bar (M6.10, Figma 155:26239). */
+const pill = (page: Page) => page.locator('[data-testid="timer-pill"], [data-testid="phone-timer-pill"]')
 
 async function shot(page: Page, name: string, locale: Locale, mobile: boolean, theme = '') {
   await page.waitForTimeout(400)
@@ -71,26 +72,40 @@ for (const locale of LOCALES) {
       await page.goto(`/w/${ws.slug}`)
       await expect(pill(page)).toBeVisible()
       await expect(page.getByTestId('timer-clock')).toHaveText(/^0:0\d:\d\d$/)
-      // ■ stops it, from any page.
+      // ■ (✓ on a phone) stops it, from any page.
       await page.getByTestId('timer-stop').click()
       await expect(pill(page)).toHaveCount(0)
       await expect.poll(async () => (await call<{ data: { total_minutes: number } }>(page, 'GET', `/api/v1/w/${ws.slug}/tasks/${task.id}/time`)).json.data.total_minutes).toBe(1)
 
-      // A manual entry: 45 minutes with a note.
+      // A manual entry (Figma 155:25963): 45 minutes with a note; a future day is refused at once.
       await page.goto(`/w/${ws.slug}/p/${project.id}?task=${task.id}`)
       await panel(page).getByTestId('time-add').click()
+      await page.getByTestId('time-entry-day').fill(isoDay(1))
+      await expect(page.getByTestId('time-entry-error')).toHaveText(msgIn('timetrack', l, 'form.future'))
+      await page.getByTestId('time-entry-day').fill(isoDay(0))
       await page.getByTestId('time-entry-amount').fill('45m')
       await page.getByTestId('time-entry-note').fill('Copy variants')
       await page.getByTestId('time-entry-save').click()
       const noted = panel(page).getByTestId('time-entry').filter({ hasText: 'Copy variants' })
       await expect(noted).toContainText(duration(l, 45))
+      await expect(noted).toContainText(msgIn('timetrack', l, 'source.manual'))
       await expect(panel(page).getByTestId('time-row')).toHaveText(msg(l, 'time.row.logged', { time: duration(l, 46) }))
       await shot(page, 'panel-entries', l, isMobile)
 
-      // Delete it — the Undo brings it back (rule 4).
-      await noted.getByTestId('time-entry-delete').click()
+      // Edit it from its ··· menu: the same dialog, filled.
+      await noted.getByTestId('time-entry-more').click()
+      await page.getByTestId('time-entry-edit').click()
+      await expect(page.getByTestId('time-entry-note')).toHaveValue('Copy variants')
+      await page.getByTestId('time-entry-amount').fill('50m')
+      await page.getByTestId('time-entry-save').click()
+      await expect(noted).toContainText(duration(l, 50))
+
+      // Delete it — "Time entry deleted (50 m)" with an Undo (rule 4).
+      await noted.getByTestId('time-entry-more').click()
+      await page.getByTestId('time-entry-delete').click()
       await expect(noted).toHaveCount(0)
-      await page.locator('.vt-toast').getByRole('button', { name: msg(l, 'actions.undo') }).click()
+      const undoToast = page.locator('.vt-toast').filter({ hasText: msgIn('timetrack', l, 'deleted', { time: duration(l, 50) }) })
+      await undoToast.getByRole('button', { name: msg(l, 'actions.undo') }).click()
       await expect(panel(page).getByTestId('time-entry').filter({ hasText: 'Copy variants' })).toHaveCount(1)
 
       // A refused entry jumps back with an error toast (rule 6).
@@ -100,6 +115,14 @@ for (const locale of LOCALES) {
       await page.getByTestId('time-entry-save').click()
       await expect(errorToast(page)).toBeVisible()
       await expect(panel(page).getByTestId('time-entry')).toHaveCount(2)
+
+      // The CSV dialog (Figma 155:26037): scope chips, from–to, a download.
+      await panel(page).getByTestId('time-export').click()
+      await expect(page.getByTestId('time-export-dialog')).toBeVisible()
+      await expect(page.getByTestId('time-export-task')).toBeVisible()
+      await expect(page.getByTestId('time-export-project')).toBeVisible()
+      const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('time-export-download').click()])
+      expect(download.suggestedFilename()).toMatch(/time\.csv$/)
 
       // T on the open panel starts the timer; the CSV of my time is a download.
       await panel(page).getByRole('button', { name: msg(l, 'project.panel.close') }).focus()
@@ -111,7 +134,7 @@ for (const locale of LOCALES) {
       expect(await csv.text()).toContain('Copy variants')
     })
 
-    test('a timer running in my other workspace: only "running elsewhere", and stopping it from here starts mine', async ({ page, isMobile }) => {
+    test('a timer running in my other workspace: the warning block names it, "Stop it & start here" switches with an Undo', async ({ page, isMobile }) => {
       const here = await workspace(page, 0)
       const there = await workspace(page, 1)
       const secret = await newTask(page, there.slug, { title: unique('Other workspace task') })
@@ -124,13 +147,18 @@ for (const locale of LOCALES) {
       if (!isMobile) await expect(pill(page)).toContainText(msg(l, 'time.timer.elsewhereShort'))
       await expect(pill(page)).not.toContainText(secret.title)
       await panel(page).getByTestId('timer-toggle').click()
-      const toast = page.locator('.vt-toast--error')
-      await expect(toast).toContainText(msg(l, 'time.timer.elsewhere'))
-      await expect(toast).not.toContainText(secret.title)
+      // Figma 155:26137: the block says where — my own workspace, mine to know.
+      const block = panel(page).getByTestId('timer-elsewhere')
+      await expect(block).toContainText(there.name)
+      await expect(block).toContainText(msgIn('timetrack', l, 'elsewhere.text', { title: task.title }))
       await shot(page, 'elsewhere', l, isMobile)
-      await toast.getByRole('button', { name: msg(l, 'time.timer.stopAndStart') }).click()
+      await block.getByTestId('timer-take-over').click()
       await expect(panel(page).getByTestId('time-entry-running')).toBeVisible()
+      await expect(page.locator('.vt-toast').filter({ hasText: there.name })).toBeVisible()
       if (!isMobile) await expect(pill(page)).toContainText(task.title)
+      // Undo: mine goes, the other one runs on.
+      await page.locator('.vt-toast').filter({ hasText: there.name }).getByRole('button', { name: msg(l, 'actions.undo') }).click()
+      await expect.poll(async () => (await call<{ data: { workspace: { slug: string } | null } | null }>(page, 'GET', '/api/v1/me/timer')).json.data?.workspace?.slug).toBe(there.slug)
     })
 
     test('focus mode: F (or the My Day button) — today only, the Pomodoro books the timer, Complete, Esc goes back', async ({ page, isMobile }) => {
@@ -163,18 +191,29 @@ for (const locale of LOCALES) {
       await expect(page.getByTestId('pomodoro-time')).toHaveText('25:00')
       await expect(page.getByTestId('pomodoro-phase')).toHaveText(msg(l, 'focus.phase.focus', { round: 1, rounds: 4, focus: 25, short: 5 }))
 
-      // Start: the current task's timer runs and notifications are held.
+      // The Pomodoro's settings are a popover on the timer (Figma 155:26096), saved for me.
+      await page.getByTestId('pomodoro-open').click()
+      await expect(page.getByTestId('pomodoro-settings')).toBeVisible()
+      await expect(page.getByTestId('pomodoro-focus')).toHaveText(msgIn('timetrack', l, 'pomodoro.min', { count: 25 }))
+      await page.getByTestId('pomodoro-focus-more').click()
+      await expect(page.getByTestId('pomodoro-focus')).toHaveText(msgIn('timetrack', l, 'pomodoro.min', { count: 30 }))
+      await shot(page, 'pomodoro-settings', l, isMobile)
+      await expect.poll(async () => (await call<{ data: { pomodoro: { focus: number } } }>(page, 'PATCH', '/api/v1/me/preferences', {})).json.data.pomodoro.focus).toBe(30)
+      await page.getByTestId('pomodoro-focus-less').click()
+      await expect.poll(async () => (await call<{ data: { pomodoro: { focus: number } } }>(page, 'PATCH', '/api/v1/me/preferences', {})).json.data.pomodoro.focus).toBe(25)
+      await page.keyboard.press('Escape')
+
+      // Start: notifications are held (a finished round is booked to the task, source pomodoro).
       await page.getByTestId('focus-toggle').click()
       await expect(page.getByTestId('focus-paused')).toBeVisible()
-      await expect.poll(async () => (await call<{ data: { task_id: string | null } | null }>(page, 'GET', `/api/v1/w/${ws.slug}/timer`)).json.data?.task_id).not.toBeNull()
       await expect.poll(async () => (await call<{ data: { running: boolean } | null }>(page, 'GET', '/api/v1/me/focus')).json.data?.running).toBe(true)
       await shot(page, 'focus', l, isMobile)
       // A reload continues where it was (the state is the server's).
       await page.reload()
       await expect(page.getByTestId('focus-toggle')).toHaveText(msg(l, 'focus.pause'))
-      // Pause: the timer stops.
+      // Pause.
       await page.getByTestId('focus-toggle').click()
-      await expect.poll(async () => (await call<{ data: unknown }>(page, 'GET', `/api/v1/w/${ws.slug}/timer`)).json.data).toBeNull()
+      await expect.poll(async () => (await call<{ data: { running: boolean } | null }>(page, 'GET', '/api/v1/me/focus')).json.data?.running).toBe(false)
 
       // Complete moves on to the next task.
       await page.getByTestId('focus-complete').click()
@@ -184,6 +223,24 @@ for (const locale of LOCALES) {
       // Esc: back to the previous page.
       await page.keyboard.press('Escape')
       await expect(page).toHaveURL(new RegExp(`/w/${ws.slug}$`))
+    })
+
+    test('focus mode with nothing for today: "Nothing to focus on" — Pick tasks pins up to 3 (Figma 155:26173)', async ({ page }) => {
+      const ws = await workspace(page)
+      const me = await mySub(page, ws.slug)
+      const project = await newProject(page, ws.slug, unique('Pick'))
+      const later = await newTask(page, ws.slug, { title: unique('Next week'), project_id: project.id, assignee_sub: me, due_on: isoDay(9) })
+      // Pins from an earlier run are gone with the session (reset); today may hold the account's older tasks.
+      const day = await call<{ blocks: { overdue: { workspace: { slug: string }; completed: boolean }[]; today: { workspace: { slug: string }; completed: boolean }[] } }>(page, 'GET', '/api/v1/me/day')
+      const busy = [...(day.json.blocks?.overdue ?? []), ...(day.json.blocks?.today ?? [])].some((x) => !x.completed && x.workspace.slug === ws.slug)
+      test.skip(busy, 'the e2e account has tasks for today in this workspace')
+      await page.goto(`/w/${ws.slug}/focus`)
+      await expect(page.getByTestId('focus-empty')).toContainText(msgIn('timetrack', l, 'focus.emptyTitle'))
+      await page.getByTestId('focus-pick').click()
+      await page.getByTestId(`focus-pick-${later.id}`).click()
+      await page.getByTestId('focus-pick-save').click()
+      await expect(page.getByTestId('focus-current')).toContainText(later.title)
+      await expect.poll(async () => (await call<{ data: { pinned?: string[] } | null }>(page, 'GET', '/api/v1/me/focus')).json.data?.pinned).toEqual([later.id])
     })
 
     test('focus mode without motion: the ring stands still, numbers only', async ({ page }) => {
@@ -228,6 +285,14 @@ for (const locale of LOCALES) {
           await page.goto(`/w/${ws.slug}/focus`)
           await expect(page.getByTestId('focus-current')).toBeVisible()
           await check('focus')
+          await page.getByTestId('pomodoro-open').click()
+          await expect(page.getByTestId('pomodoro-settings')).toBeVisible()
+          await check('pomodoro-settings')
+          await page.keyboard.press('Escape')
+          await page.goto(`/w/${ws.slug}/p/${project.id}?task=${task.id}`)
+          await panel(page).getByTestId('time-export').click()
+          await expect(page.getByTestId('time-export-dialog')).toBeVisible()
+          await check('time-export')
           expect(found, found.join('\n')).toEqual([])
         } finally {
           await call(page, 'PATCH', '/api/v1/me/preferences', { theme: 'dark' })

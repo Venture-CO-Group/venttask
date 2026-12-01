@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Notifications\Application\Queries;
 
 use App\Modules\Accounts\Application\Queries\ProfileNames;
+use App\Modules\Export\Application\Queries\ExportLinks;
 use App\Modules\Notifications\Domain\ProjectLine;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Projects\Application\Queries\ProjectNames;
@@ -38,6 +39,7 @@ final class Inbox
         private readonly ProjectAccess $access,
         private readonly ProjectNames $projectNames,
         private readonly WorkspaceScope $scope,
+        private readonly ExportLinks $exportLinks,
     ) {}
 
     /**
@@ -81,12 +83,16 @@ final class Inbox
                 'id' => (string) $n->id,
                 'kind' => (string) $n->kind,
                 'workspace' => $ws === null ? null : ['id' => $ws['id'], 'slug' => $ws['slug'], 'name' => $ws['name']],
-                'task' => $n->task_id === null ? null : ['id' => (string) $n->task_id, 'title' => $titles[(string) $n->task_id]['title'] ?? (string) ($data['title'] ?? ''), 'completed' => $titles[(string) $n->task_id]['completed'] ?? false],
+                'task' => $n->task_id === null ? null : $this->taskOf((string) $n->task_id, $titles, $data),
                 'actor' => is_string($n->actor_sub) && ! str_starts_with($n->actor_sub, 'system:') ? ['sub' => $n->actor_sub, 'name' => $people[$n->actor_sub] ?? ''] : null,
                 // A line not about a task opens its own page: the import's report, the export list.
                 'link' => $ws === null ? null : match ((string) $n->kind) {
                     'import_finished', 'import_failed' => is_string($data['run_id'] ?? null) ? "/w/{$ws['slug']}/import/{$data['run_id']}" : null,
                     'export_ready', 'export_failed' => "/w/{$ws['slug']}/settings/import-export",
+                    // M6.10 extra 4: the file itself, by a signed link that dies with it (24 h); the failure opens the project.
+                    'project_export_ready' => $project !== null && is_string($data['export_id'] ?? null) && is_string($data['expires_at'] ?? null) && strtotime($data['expires_at']) > time()
+                        ? $this->exportLinks->signed($ws['slug'], $data['export_id'], new \DateTimeImmutable($data['expires_at'])) : null,
+                    'project_export_failed' => $project !== null ? "/w/{$ws['slug']}/p/{$project['id']}" : null,
                     default => ProjectLine::is((string) $n->kind) && $project !== null ? ProjectLine::path((string) $n->kind, $ws['slug'], $project['id'], $data) : null,
                 },
                 'project' => $project,
@@ -96,6 +102,8 @@ final class Inbox
                 'pin' => is_array($data['pin'] ?? null) ? ['file' => (string) ($data['pin']['file'] ?? ''), 'number' => (int) ($data['pin']['number'] ?? 0)] : null,
                 'due_on' => $data['due_on'] ?? null,
                 'due_at' => $data['due_at'] ?? null,
+                // M6.10 extra 6: written while its project was muted (Inbox only — the summary leaves it out).
+                'muted' => (bool) ($data['muted'] ?? false),
                 'read' => $n->read_at !== null,
                 'archived' => $n->archived_at !== null,
                 'created_at' => (new \DateTimeImmutable((string) $n->created_at))->format(DATE_ATOM),
@@ -106,6 +114,33 @@ final class Inbox
             'items' => $items,
             'unread' => $this->unread($sub),
             'next_cursor' => $next ? base64_encode($next->created_at.'|'.$next->id) : null,
+        ];
+    }
+
+    /**
+     * The line's task: its title and state, and — M6.10 (Figma 153:25744) — what an inline approval
+     * decision needs (type, status, version, the one asked, the request note).
+     *
+     * @param  array<string, array{title: string, completed: bool, type: string, approval_status: string|null, version: int, assignee_sub: string|null, note: string|null, decided_by: string|null, decided_at: string|null, comment: string|null}>  $titles
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function taskOf(string $id, array $titles, array $data): array
+    {
+        $t = $titles[$id] ?? null;
+
+        return [
+            'id' => $id,
+            'title' => $t['title'] ?? (string) ($data['title'] ?? ''),
+            'completed' => $t['completed'] ?? false,
+            'type' => $t['type'] ?? 'task',
+            'approval_status' => $t['approval_status'] ?? null,
+            'version' => $t['version'] ?? null,
+            'assignee_sub' => $t['assignee_sub'] ?? null,
+            'note' => $t['note'] ?? null,
+            'approval_decided_by' => $t['decided_by'] ?? null,
+            'approval_decided_at' => $t['decided_at'] ?? null,
+            'approval_comment' => $t['comment'] ?? null,
         ];
     }
 

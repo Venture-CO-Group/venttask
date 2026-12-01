@@ -54,6 +54,7 @@ Route::middleware(['web', 'auth'])->group(function (): void {
         ->middleware(['throttle:120,1,api', ScopeToWorkspace::class])
         ->group(function (): void {
             Route::get('/workspace-integrations', [WorkspaceIntegrationsController::class, 'show'])->name('workspace-integrations.show');
+            Route::post('/workspace-integrations/google_drive/check', [WorkspaceIntegrationsController::class, 'check'])->middleware('throttle:12,1,google-check')->name('workspace-integrations.google-check');
             Route::patch('/workspace-integrations/{kind}', [WorkspaceIntegrationsController::class, 'update'])
                 ->whereIn('kind', WorkspaceIntegrations::KINDS)->name('workspace-integrations.update');
         });

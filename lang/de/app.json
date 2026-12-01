@@ -52,8 +52,7 @@
     },
     "dateLine": "{date}",
     "removed": "„{title}“ aus Heute entfernt",
-    "jumpBack": "Weitermachen",
-    "jumpBackProject": "Projekt"
+    "jumpBack": "Weitermachen"
   },
   "actions": {
     "newTask": "Neue Aufgabe",
@@ -113,7 +112,8 @@
     "dependency_invalid": "Wähle Aufgaben, die du sehen kannst (höchstens 20), nicht die Aufgabe selbst.",
     "dependency_circle": "Diese Aufgaben würden im Kreis aufeinander warten.",
     "guest_project_admin": "Ein Gast kann kein Projektadmin sein.",
-    "doc_too_deep": "Seiten haben zwei Ebenen: Eine Unterseite kann keine Unterseiten haben."
+    "doc_too_deep": "Seiten haben zwei Ebenen: Eine Unterseite kann keine Unterseiten haben.",
+    "folder_name_taken": "Ein Ordner mit diesem Namen existiert bereits"
   },
   "shell": {
     "switcher": {
@@ -542,7 +542,8 @@
       "cancel": "Abbrechen",
       "save": "Speichern",
       "imported": "Aus Asana importiert",
-      "external": "Externe Person"
+      "external": "Externe Person",
+      "copied": "Kopiert"
     },
     "reaction": {
       "toggle": "Reaktion {emoji}, {count}",
@@ -739,7 +740,9 @@
       "post_mentioned": "{name} hat dich in einer Nachricht in {task} erwähnt",
       "form_submitted": "Neue Formularantwort: {task}",
       "pin_commented": "{name} hat {file} #{number} in {task} kommentiert",
-      "pin_mentioned": "{name} hat dich bei {file} #{number} in {task} erwähnt"
+      "pin_mentioned": "{name} hat dich bei {file} #{number} in {task} erwähnt",
+      "project_export_ready": "Der Export von {task} ist fertig — der Link gilt 24 h",
+      "project_export_failed": "Der Export von {task} konnte nicht vorbereitet werden"
     },
     "toast": {
       "loadFailed": "Der Posteingang konnte nicht geladen werden.",
@@ -759,7 +762,8 @@
       "importExport": "Import & Export",
       "myData": "Meine Daten",
       "profile": "Profil und Einstellungen",
-      "workspaceIntegrations": "Integrationen"
+      "workspaceIntegrations": "Integrationen",
+      "ai": "KI"
     },
     "account": {
       "title": "Meine Daten",
@@ -856,16 +860,6 @@
       "motion": {
         "label": "Bewegung reduzieren",
         "hint": "Folgt der Systemeinstellung, außer du schaltest es hier ein."
-      },
-      "pomodoro": {
-        "label": "Pomodoro (Fokusmodus)",
-        "hint": "Während du dich fokussierst, läuft der Timer der Aufgabe und E-Mail-Benachrichtigungen warten.",
-        "focus": "Fokus",
-        "short": "Kurze Pause",
-        "long": "Lange Pause",
-        "rounds": "Lange Pause nach",
-        "minutes": "{count, plural, one {# Minute} other {# Minuten}}",
-        "roundsValue": "{count, plural, one {# Runde} other {# Runden}}"
       }
     },
     "ooo": {
@@ -880,7 +874,7 @@
       "delegate": "Wer dich vertritt (optional)",
       "nobody": "Niemand",
       "pauseDigest": "Zusammenfassungs-E-Mail pausieren",
-      "inboxOnly": "Neue Benachrichtigungen nur in den Posteingang (keine E-Mail)",
+      "inboxOnly": "Neue Benachrichtigungen nur in meinen Posteingang (keine E-Mail, keine Browser-Benachrichtigungen)",
       "preview": "Vorschau · wenn dir jemand etwas zuweist"
     }
   },
@@ -906,7 +900,9 @@
       "project_post": "{name} hat eine Nachricht in {task} gepostet",
       "post_reply": "{name} hat auf eine Nachricht in {task} geantwortet",
       "post_mentioned": "{name} hat dich in einer Nachricht in {task} erwähnt",
-      "form_submitted": "Neue Formularantwort: {task}"
+      "form_submitted": "Neue Formularantwort: {task}",
+      "project_export_ready": "Dein Projektexport ist fertig — der Link gilt 24 h",
+      "project_export_failed": "Dein Projektexport konnte nicht vorbereitet werden"
     },
     "context": "Im Workspace {workspace}",
     "open": "In ventTask öffnen",
@@ -1160,10 +1156,11 @@
       "defaultView": "Standardansicht",
       "description": "Beschreibung",
       "visibility": "Sichtbarkeit",
+      "visibilityCopy": "Dies ist eine Kopie eines privaten Projekts und bleibt daher privat.",
       "joinRole": "Rolle beim Beitreten",
       "autosave": "Änderungen werden automatisch gespeichert",
       "saved": "Gespeichert",
-      "icon": "Symbol",
+      "icon": "Symbol & Farbe",
       "statusReminders": "Wöchentliche Status-Erinnerung",
       "statusRemindersHint": "Jeden Montag werden die Projekt-Admins um einen Statusbericht gebeten, sofern in der Woche noch keiner kam."
     },
@@ -1299,7 +1296,8 @@
     "newTask": "Neue Aufgabe",
     "newTaskOn": "Neue Aufgabe am {day}",
     "moved": "{title} verschoben auf {day}",
-    "notInPlan": "Die Kalenderansicht gehört nicht zu diesem Tarif."
+    "notInPlan": "Die Kalenderansicht gehört nicht zu diesem Tarif.",
+    "withAssignee": "{title} · {name}"
   },
   "trash": {
     "title": "Papierkorb",
@@ -1867,8 +1865,7 @@
       "favorite": "Zu Favoriten hinzufügen",
       "unfavorite": "Aus Favoriten entfernen",
       "rename": "Umbenennen",
-      "icon": "Symbol",
-      "noIcon": "Kein Symbol",
+      "icon": "Symbol & Farbe",
       "moveToFolder": "In Ordner verschieben",
       "noFolder": "Kein Ordner",
       "newFolder": "Neuer Ordner…",
@@ -1877,10 +1874,11 @@
       "archive": "Archivieren"
     },
     "folder": {
-      "rename": "Ordner umbenennen",
       "delete": "Ordner löschen",
-      "deleted": "Ordner {name} gelöscht",
-      "namePlaceholder": "Ordnername"
+      "deleted": "Ordner „{name}“ gelöscht",
+      "newProject": "Neues Projekt im Ordner",
+      "more": "Ordneraktionen: {name}",
+      "movedOut": "{count, plural, one {# Projekt nach „Kein Ordner“ verschoben.} other {# Projekte nach „Kein Ordner“ verschoben.}}"
     }
   },
   "tasklevel": {
@@ -2025,7 +2023,9 @@
       },
       "comment": "„{comment}“",
       "followUpOf": "{name} hat dies als Folgeaufgabe erstellt",
-      "followUpCreated": "{name} hat eine Folgeaufgabe erstellt"
+      "followUpCreated": "{name} hat eine Folgeaufgabe erstellt",
+      "undone": "{name} hat die Entscheidung zurückgenommen",
+      "askedAgain": "{name} hat die Entscheidung erneut angefragt"
     },
     "errors": {
       "parent_not_shared": "Die übergeordnete Aufgabe muss im selben Projekt sein.",
@@ -2048,7 +2048,7 @@
       "searching": "Suche…",
       "none": "Keine passende Aufgabe.",
       "failed": "Aufgabenlinks konnten nicht geladen werden.",
-      "mentionedIn": "{name} hat diese Aufgabe in „{title}“ verlinkt"
+      "mentionedIn": "{name} hat diese Aufgabe in „{title}“ erwähnt ({kind, select, doc {Dokument} message {Nachricht} other {Aufgabe}})"
     }
   },
   "taskMenu": {
@@ -2114,7 +2114,13 @@
       "empty": "Noch keine Statusberichte.",
       "editOne": "Bericht vom {date} bearbeiten",
       "deleteOne": "Bericht vom {date} löschen",
-      "edited": "Bearbeitet"
+      "edited": "Bearbeitet",
+      "adminsOnly": "Nur Projekt-Admins können Statusberichte posten",
+      "useTemplateShort": "Vorlage verwenden",
+      "clear": "Leeren",
+      "editWindow": "Bearbeiten (15-Minuten-Fenster)",
+      "delete": "Löschen",
+      "itemMenu": "Aktionen für den Bericht vom {date}"
     },
     "template": {
       "done": "Was erledigt ist",
@@ -2166,7 +2172,11 @@
     "overridden": "Deine eigene Auswahl · weicht vom Projektstandard ab",
     "reset": "Zurück zum Projektstandard",
     "setDefault": "Als Projektstandard festlegen",
-    "defaultSaved": "Projektstandard gespeichert"
+    "defaultSaved": "Projektstandard gespeichert",
+    "milestone": "Meilenstein",
+    "defaultsTitle": "Kartendarstellung · Projektstandard",
+    "defaultsHint": "Standard für alle in diesem Projekt. Jede Person kann ihn für sich ändern.",
+    "ownLayout": "Du nutzt dein eigenes Kartenlayout"
   },
   "workload": {
     "title": "Auslastung",
@@ -2225,10 +2235,18 @@
       "label": "Stunden pro Woche",
       "hint": "Abwesenheitstage werden automatisch abgezogen.",
       "invalid": "Gib eine ganze Stundenzahl zwischen 0 und 168 ein.",
-      "saved": "Kapazität von {name}: {hours} Std. / Woche"
+      "saved": "Kapazität von {name}: {hours} Std. / Woche",
+      "header": "{name} · Kapazität",
+      "days": "Arbeitstage",
+      "noDays": "Wähle mindestens einen Arbeitstag."
     },
     "allProjects": "Alle Projekte",
-    "projectFilter": "Projekt"
+    "projectFilter": "Projekt",
+    "noEstimates": {
+      "title": "Noch keine Schätzungen",
+      "body": "Füge Aufgaben Schätzungen hinzu oder wechsle zu „Anzahl Aufgaben“.",
+      "action": "Anzahl Aufgaben zeigen"
+    }
   },
   "dashboard": {
     "title": "Dashboard",
@@ -2285,7 +2303,9 @@
     "overdueByAssignee": "Überfällig nach Zuständigen",
     "nothingOverdue": "Nichts überfällig.",
     "estimateVsLogged": "Geschätzt und erfasst",
-    "timeEmpty": "Erscheint hier, sobald auf Aufgaben Zeit erfasst wird."
+    "timeEmpty": "Erscheint hier, sobald auf Aufgaben Zeit erfasst wird.",
+    "timeRow": "{estimate} h geschätzt · {logged} h erfasst",
+    "timeRowNoEstimate": "{logged} h erfasst · keine Schätzung"
   },
   "time": {
     "duration": {
@@ -2508,13 +2528,22 @@
   },
   "forms": {
     "menuItem": "Formulare",
-    "submission": "Über das Formular „{form}“ gesendet · {reference}",
-    "from": "Von {name} · {email}",
-    "fromEmail": "Von {email}",
     "erased": "Die Angaben der Person wurden nach der Aufbewahrungsfrist entfernt.",
-    "fromForm": "Aus einem Formular — öffnet sich nach erfolgreicher Prüfung"
+    "fromForm": "Aus einem Formular — öffnet sich nach erfolgreicher Prüfung",
+    "source": "Quelle",
+    "via": "Über Formular gesendet · {form}",
+    "viaDeleted": "Über Formular gesendet · {form} (gelöscht)",
+    "openForm": "Formular „{form}“ öffnen",
+    "submitter": "Absender",
+    "submitterNamed": "{name} · {email}"
   },
   "proof": {
     "open": "Bild kommentieren"
+  },
+  "views": {
+    "loadError": {
+      "title": "Die Zahlen konnten nicht geladen werden",
+      "body": "Deine Aufgaben sind in Ordnung — nur diese Ansicht ist fehlgeschlagen."
+    }
   }
 }

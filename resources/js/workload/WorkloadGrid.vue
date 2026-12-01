@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ViewLoadError from '@/components/ViewLoadError.vue'
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { VtAvatar, VtButton, VtChip, VtEmptyState, VtIcon, VtInput, VtMenu, VtPopover, VtProgressBar, VtSkeleton, useToast, type VtMenuItem } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
@@ -195,10 +196,21 @@ async function moveBack(id: string, before: WorkloadTask) {
 // ---- capacity -------------------------------------------------------------------------------------
 const capacityOpen = ref<string | null>(null)
 const capacityDraft = ref('')
+const daysDraft = ref<number[]>([])
+// ISO weekdays in order, named in the person's language (30 Nov 2026 is a Monday).
+const weekdayNames = computed(() => [1, 2, 3, 4, 5, 6, 7].map((day) => ({
+  day,
+  short: new Intl.DateTimeFormat(props.locale, { weekday: 'narrow', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 10, 29 + day))),
+  long: new Intl.DateTimeFormat(props.locale, { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 10, 29 + day))),
+})))
+function toggleDay(day: number) {
+  daysDraft.value = daysDraft.value.includes(day) ? daysDraft.value.filter((d) => d !== day) : [...daysDraft.value, day].sort()
+}
 const canEditCapacity = (person: WorkloadPerson) => data.value?.capacity_edit === 'all' || (data.value?.capacity_edit === 'self' && person.sub === props.me)
 function openCapacity(person: WorkloadPerson, open: boolean) {
   capacityOpen.value = open ? person.sub : null
   capacityDraft.value = String(person.hours_per_week)
+  daysDraft.value = [...(person.working_days ?? [1, 2, 3, 4, 5])]
 }
 async function saveCapacity(person: WorkloadPerson) {
   const value = Number(capacityDraft.value)
@@ -206,6 +218,14 @@ async function saveCapacity(person: WorkloadPerson) {
     toast({ variant: 'error', title: t('workload.capacity.invalid') })
     return
   }
+  if (daysDraft.value.length === 0) {
+    toast({ variant: 'error', title: t('workload.capacity.noDays') })
+    return
+  }
+  const days = [...daysDraft.value]
+  const daysChanged = days.join() !== (person.working_days ?? [1, 2, 3, 4, 5]).join()
+  const beforeDays = person.working_days
+  person.working_days = days
   const before = person.hours_per_week
   const ratio = before > 0 ? value / before : null
   capacityOpen.value = null
@@ -214,11 +234,13 @@ async function saveCapacity(person: WorkloadPerson) {
   // Shown at once: every week scales with the new hours (absences stay subtracted).
   if (ratio !== null) person.cells.forEach((c) => (c.capacity_minutes = Math.round(c.capacity_minutes * ratio)))
   try {
-    await api.value.setCapacity(person.sub, value)
-    if (ratio === null) void load()
+    await api.value.setCapacity(person.sub, value, days)
+    // Other working days move load and capacity between weeks: the server recounts them.
+    if (ratio === null || daysChanged) void load()
     toast({ variant: 'success', title: t('workload.capacity.saved', { name: person.name, hours: value }) })
   } catch {
     person.hours_per_week = before
+    person.working_days = beforeDays
     person.cells.forEach((c, i) => (c.capacity_minutes = cells[i] ?? c.capacity_minutes))
     toast({ variant: 'error', title: t('toast.saveFailed') })
   }
@@ -226,6 +248,7 @@ async function saveCapacity(person: WorkloadPerson) {
 
 const capacityNote = computed(() => t('workload.capacityNote', { hours: data.value?.default_hours ?? 40 }))
 const empty = computed(() => (data.value?.people.length ?? 0) === 0)
+const noEstimates = computed(() => mode.value === 'hours' && !(data.value?.tasks ?? []).some((task) => (task.estimate_minutes ?? 0) > 0))
 
 // Focus the side list's heading when it opens (keyboard users land in it).
 const sideHeading = ref<HTMLElement>()
@@ -240,9 +263,7 @@ watch(() => selected.value?.sub + ':' + selected.value?.week, async () => {
     <div v-if="!data && !failed" class="wl wl--loading" aria-busy="true">
       <VtSkeleton v-for="i in 4" :key="i" shape="rect" class="wl__skeleton" />
     </div>
-    <VtEmptyState v-else-if="failed" icon="alert" :title="t('workload.loadFailed')">
-      <VtButton variant="secondary" @click="load">{{ t('actions.retry') }}</VtButton>
-    </VtEmptyState>
+    <ViewLoadError v-else-if="failed" @retry="load" />
     <template v-else-if="data">
       <div class="wl">
         <div class="wl__bar">
@@ -253,6 +274,13 @@ watch(() => selected.value?.sub + ':' + selected.value?.week, async () => {
         </div>
 
         <VtEmptyState v-if="empty" icon="users" :title="t('workload.empty.title')" :text="t('workload.empty.body')" />
+        <!-- Figma 154:26060: hours mode with no estimate on any task — offer the task count instead. -->
+        <div v-else-if="noEstimates" class="wl-noest" data-testid="workload-no-estimates">
+          <VtIcon name="gauge" :size="24" class="wl-noest__icon" />
+          <p class="wl-noest__title">{{ t('workload.noEstimates.title') }}</p>
+          <p class="wl-noest__body">{{ t('workload.noEstimates.body') }}</p>
+          <VtButton variant="secondary" size="sm" @click="mode = 'count'">{{ t('workload.noEstimates.action') }}</VtButton>
+        </div>
         <div v-else ref="grid" class="wl__scroll" @scroll="hideTip">
           <table class="wl__table">
             <caption class="sr">{{ t('workload.caption') }}</caption>
@@ -277,12 +305,33 @@ watch(() => selected.value?.sub + ':' + selected.value?.week, async () => {
                         <span class="wl__name wl__name--edit" :title="t('workload.capacity.title', { name: person.name })">{{ personName(person) }}</span>
                       </template>
                       <form class="wl__capacity" @submit.prevent="saveCapacity(person)">
+                        <p class="wl__capacity-head">
+                          <VtAvatar :name="person.name" size="sm" alt="" />
+                          <span>{{ t('workload.capacity.header', { name: person.name }) }}</span>
+                        </p>
                         <label class="wl__capacity-label">
                           <span>{{ t('workload.capacity.label') }}</span>
-                          <VtInput v-model="capacityDraft" type="number" size="sm" min="0" max="168" step="1" data-testid="capacity-input" />
+                          <VtInput v-model="capacityDraft" type="number" min="0" max="168" step="1" data-testid="capacity-input" />
                         </label>
+                        <fieldset class="wl__capacity-days">
+                          <legend class="wl__capacity-label">{{ t('workload.capacity.days') }}</legend>
+                          <div class="wl__days">
+                            <VtChip
+                              v-for="d in weekdayNames"
+                              :key="d.day"
+                              :selected="daysDraft.includes(d.day)"
+                              :aria-label="d.long"
+                              :title="d.long"
+                              :data-testid="`capacity-day-${d.day}`"
+                              @update:selected="toggleDay(d.day)"
+                            >{{ d.short }}</VtChip>
+                          </div>
+                        </fieldset>
                         <p class="wl__capacity-hint">{{ t('workload.capacity.hint') }}</p>
-                        <VtButton type="submit" size="sm">{{ t('project.save') }}</VtButton>
+                        <div class="wl__capacity-actions">
+                          <VtButton type="button" variant="ghost" size="sm" @click="capacityOpen = null">{{ t('actions.cancel') }}</VtButton>
+                          <VtButton type="submit" size="sm" data-testid="capacity-save">{{ t('project.save') }}</VtButton>
+                        </div>
                       </form>
                     </VtPopover>
                     <span v-else class="wl__name">{{ personName(person) }}</span>
@@ -560,6 +609,31 @@ watch(() => selected.value?.sub + ':' + selected.value?.week, async () => {
   min-width: calc(var(--vt-space-14) * 4);
   padding: var(--vt-space-3);
 }
+.wl__capacity-head {
+  display: flex;
+  align-items: center;
+  gap: var(--vt-space-2);
+  margin: 0;
+  font: var(--vt-type-body-s-medium);
+  color: var(--vt-text-primary);
+}
+.wl__capacity-days {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: var(--vt-space-2);
+}
+.wl__days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vt-space-1);
+}
+.wl__capacity-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--vt-space-2);
+}
 .wl__capacity-label {
   display: grid;
   gap: var(--vt-space-1);
@@ -616,6 +690,29 @@ watch(() => selected.value?.sub + ':' + selected.value?.week, async () => {
   outline: 2px solid var(--vt-accent);
 }
 .wl-side__hint,
+.wl-noest {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--vt-space-2);
+  padding: calc(var(--vt-space-4) + var(--vt-space-1));
+  border: 1px dashed var(--vt-border);
+  border-radius: var(--vt-radius-md);
+  text-align: center;
+}
+.wl-noest__icon {
+  color: var(--vt-text-secondary);
+}
+.wl-noest__title {
+  margin: 0;
+  font: var(--vt-type-body-s-medium);
+  color: var(--vt-text-primary);
+}
+.wl-noest__body {
+  margin: 0;
+  font: var(--vt-type-caption);
+  color: var(--vt-text-secondary);
+}
 .wl-side__empty {
   margin: 0;
   color: var(--vt-text-secondary);

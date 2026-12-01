@@ -13,6 +13,7 @@ use App\Modules\Projects\Application\Queries\Sidebar;
 use App\Modules\Projects\Domain\Models\ProjectFolder;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Validation\ValidationException;
 
 /**
  * M6.1 N4 (spec 23.1): folders above projects — workspace-level, created, renamed and deleted by
@@ -21,6 +22,12 @@ use Illuminate\Database\ConnectionInterface;
  */
 final class ManageFolders
 {
+    /**
+     * /v1 takes 1–80 characters (closing review I3: never narrowed); the Figma's 60 (152:25876 dev
+     * note 3) is the folder dialog's limit only (FolderDialog.vue).
+     */
+    public const NAME_MAX = 80;
+
     public function __construct(
         private readonly ConnectionInterface $db,
         private readonly AuditLog $audit,
@@ -35,6 +42,7 @@ final class ManageFolders
         }
 
         return $this->db->transaction(function () use ($context, $name): ProjectFolder {
+            $this->ensureFree($context, $name, null);
             $position = (int) $this->db->table('project_folders')->max('position') + 1;
             $folder = ProjectFolder::query()->create([
                 'workspace_id' => $context->workspaceId, 'name' => $name, 'position' => $position, 'created_by' => $context->sub,
@@ -49,6 +57,7 @@ final class ManageFolders
     {
         return $this->db->transaction(function () use ($context, $folderId, $name): ProjectFolder {
             $folder = $this->find($context, $folderId);
+            $this->ensureFree($context, $name, $folder->id);
             $before = ['name' => $folder->name];
             $folder->name = $name;
             $folder->save();
@@ -90,6 +99,23 @@ final class ManageFolders
             $this->db->table('projects')->whereIn('id', $snapshot['projects'])->whereNull('folder_id')->update(['folder_id' => $snapshot['id']]);
             $this->audit->record('folder.restored', $context->workspaceId, 'folder', $snapshot['id'], null, ['name' => $snapshot['name']], $context->sub);
         });
+    }
+
+    /**
+     * Unique per workspace, case and surrounding spaces aside (dev note 3: "A folder with this name
+     * exists"). One writer per workspace at a time, so two tabs cannot both take a name. Only owners and
+     * admins get here — they manage every folder of the workspace.
+     */
+    private function ensureFree(WorkspaceContext $context, string $name, ?string $except): void
+    {
+        $this->db->select('select pg_advisory_xact_lock(hashtext(?))', ["venttask:folders:{$context->workspaceId}"]);
+        $taken = $this->db->table('project_folders')->where('workspace_id', $context->workspaceId)
+            ->whereRaw('lower(btrim(name)) = lower(btrim(?))', [$name])
+            ->when($except !== null, fn ($q) => $q->where('id', '!=', $except))
+            ->exists();
+        if ($taken) {
+            throw ValidationException::withMessages(['name' => 'errors.folder_name_taken']);
+        }
     }
 
     private function find(WorkspaceContext $context, string $folderId): ProjectFolder

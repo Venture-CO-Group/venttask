@@ -9,14 +9,25 @@
   "honeypot": "Ezt a mezőt hagyd üresen",
   "missing": {
     "title": "Ez a link nem működik",
-    "body": "Lehet, hogy az űrlapot törölték, vagy új linket kapott. Kérj új linket attól, aki küldte."
+    "body": "Az űrlapot törölték, vagy elírták a linket."
   },
-  "paused": "Ez az űrlap most nem fogad válaszokat.",
-  "limited": "A hálózatodról túl sok válasz érkezett. Próbáld újra egy óra múlva.",
+  "paused": {
+    "title": "Nem fogad válaszokat",
+    "body": "A tulajdonos egyelőre szüneteltette ezt az űrlapot."
+  },
+  "limited": {
+    "title": "Túl sok beküldés",
+    "body": "Várj egy kicsit, és próbáld újra."
+  },
   "done": {
     "title": "Köszönjük, megkaptuk",
-    "body": "A hivatkozási számod: {reference}. Ha írsz nekünk erről a kérésről, add meg ezt is.",
-    "filesFailed": "Néhány fájlt nem sikerült feltölteni. A kérésed nélkülük érkezett meg."
+    "body": "A kérésed megérkezett. Bezárhatod ezt az oldalt.",
+    "filesFailed": "Néhány fájlt nem sikerült feltölteni. A kérésed nélkülük érkezett meg.",
+    "reference": "Hivatkozási szám: {reference}"
+  },
+  "error": {
+    "title": "Valami hiba történt",
+    "body": "A válaszaid megmaradtak. Próbáld elküldeni újra."
   },
   "errors": {
     "summary": "Kérjük, ellenőrizd a következőket:",

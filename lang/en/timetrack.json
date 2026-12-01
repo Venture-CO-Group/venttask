@@ -1,0 +1,89 @@
+{
+  "logged": "Logged {logged}",
+  "loggedOf": "Logged {logged} · est {estimate}",
+  "addTime": "Add time",
+  "csv": "CSV",
+  "csvLabel": "Export time as CSV",
+  "more": "More actions for this entry",
+  "editEntry": "Edit entry",
+  "deleteEntry": "Delete entry",
+  "source": {
+    "timer": "timer",
+    "manual": "manual",
+    "pomodoro": "pomodoro",
+    "import": "import"
+  },
+  "meta": "{day} · {source}",
+  "deleted": "Time entry deleted ({time})",
+  "form": {
+    "addTitle": "Add time",
+    "editTitle": "Edit time entry",
+    "date": "Date",
+    "duration": "Duration",
+    "start": "Start (optional)",
+    "end": "End (optional)",
+    "note": "Note",
+    "future": "Can't log time on a future day.",
+    "rangeMismatch": "Start and end give {time} — the duration says otherwise.",
+    "save": "Save",
+    "cancel": "Cancel"
+  },
+  "export": {
+    "title": "Export time as CSV",
+    "scope": "Scope",
+    "task": "This task",
+    "project": "This project",
+    "workspace": "Workspace (admin)",
+    "from": "From",
+    "to": "To",
+    "columns": "Columns: date, person, project, task, minutes, note, source. UTF-8, “;” separator for HU locale.",
+    "download": "Download CSV",
+    "badRange": "The end must be on or after the start."
+  },
+  "elsewhere": {
+    "title": "Timer running in “{workspace}” · {time}",
+    "titleUnknown": "Timer running in another workspace · {time}",
+    "text": "{title} — only one timer can run at a time across your workspaces.",
+    "stopAndStart": "Stop it & start here",
+    "open": "Open it",
+    "switched": "Stopped {time} in {workspace} · started here"
+  },
+  "pomodoro": {
+    "title": "Pomodoro",
+    "open": "Pomodoro settings",
+    "focus": "Focus",
+    "short": "Short break",
+    "long": "Long break",
+    "rounds": "Long break after",
+    "min": "{count} min",
+    "roundsValue": "{count, plural, one {# round} other {# rounds}}",
+    "decrease": "Less: {label}",
+    "increase": "More: {label}",
+    "log": "Log focus rounds to the task",
+    "sound": "Sound at round end",
+    "autoStart": "Auto-start next round",
+    "saveFailed": "The Pomodoro settings were not saved.",
+    "loggedFailed": "The focus round was not logged."
+  },
+  "focus": {
+    "emptyTitle": "Nothing to focus on",
+    "emptyText": "Pin up to 3 tasks for today to start a focus session.",
+    "pick": "Pick tasks",
+    "pickTitle": "Pick up to 3 tasks",
+    "pickHint": "Your open tasks in this workspace.",
+    "pickNone": "No open tasks are yours here.",
+    "pickCount": "{count} of 3",
+    "pickSave": "Focus on these",
+    "pinned": "Pinned for focus"
+  },
+  "pill": {
+    "open": "Open {title}",
+    "pause": "Pause the timer",
+    "resume": "Resume the timer",
+    "done": "Stop and log",
+    "collapse": "Minimise the timer",
+    "expand": "Show the timer · {time}",
+    "paused": "Paused",
+    "elsewhere": "Running in another workspace"
+  }
+}

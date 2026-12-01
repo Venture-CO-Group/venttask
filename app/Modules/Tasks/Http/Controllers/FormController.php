@@ -59,6 +59,14 @@ final class FormController
         return new JsonResponse(['data' => $data], 200, [...self::NO_STORE, 'ETag' => '"'.$data['version'].'"']);
     }
 
+    public function duplicate(Request $request, string $slug, string $form, WorkspaceContext $context, FormEditor $forms, ManageForms $manage): JsonResponse
+    {
+        $forms->one($context, $form); // 404 / 403 before the body
+        $input = $request->validate(FormSettingsRequest::create());
+
+        return new JsonResponse(['data' => $manage->duplicate($context, $form, trim((string) $input['name']))], 201, self::NO_STORE);
+    }
+
     public function regenerate(string $slug, string $form, WorkspaceContext $context, ManageForms $manage): JsonResponse
     {
         return new JsonResponse(['data' => $manage->regenerate($context, $form)], 200, self::NO_STORE);

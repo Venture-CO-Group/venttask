@@ -24,7 +24,7 @@ use Illuminate\Support\Str;
 
 /**
  * M6.3 N6 (spec 23.3, Figma 140:21393 + dev notes): a status update is a status and a Tiptap text
- * (allowlist, rule: no raw HTML). Admins and editors post; the project's status becomes the latest
+ * (allowlist, rule: no raw HTML). Project admins post (M6.10, Figma 154:26167 dev note 2); the project's status becomes the latest
  * update's; the followers hear it (ProjectStatusPosted → Notifications). The author edits it within
  * 15 minutes; the author or a project admin deletes it, with Undo (rule 4).
  */
@@ -49,7 +49,7 @@ final class StatusUpdates
         if ($role === null) {
             throw new ResourceNotFound;
         }
-        if (! $role->canEditTasks()) {
+        if (! $role->canManage()) {
             throw new Forbidden;
         }
         $clean = RichText::clean($body, null, true, $context->workspaceId);
@@ -78,7 +78,7 @@ final class StatusUpdates
     {
         return $this->db->transaction(function () use ($context, $updateId, $changes): array {
             $row = $this->visible($context, $updateId, lock: true);
-            if ($row->author_sub !== $context->sub || $this->access->roleFor($context, (string) $row->project_id)?->canEditTasks() !== true) {
+            if ($row->author_sub !== $context->sub || $this->access->roleFor($context, (string) $row->project_id)?->canManage() !== true) {
                 throw new Forbidden;
             }
             if (now()->greaterThan(Carbon::parse((string) $row->created_at)->addMinutes(ProjectStatus::EDIT_MINUTES))) {
@@ -104,7 +104,7 @@ final class StatusUpdates
         return $this->db->transaction(function () use ($context, $updateId): IssuedUndo {
             $row = $this->visible($context, $updateId, lock: true);
             $role = $this->access->roleFor($context, (string) $row->project_id);
-            $mine = $row->author_sub === $context->sub && $role?->canEditTasks() === true;
+            $mine = $row->author_sub === $context->sub && $role?->canManage() === true;
             if (! $mine && $role?->canManage() !== true) {
                 throw new Forbidden;
             }
@@ -124,7 +124,7 @@ final class StatusUpdates
             if ($role === null) {
                 throw new ResourceNotFound;
             }
-            if (! $role->canEditTasks()) {
+            if (! $role->canManage()) {
                 throw new Forbidden;
             }
             $this->db->table('project_status_updates')->where('id', $updateId)->where('project_id', $projectId)->update(['deleted_at' => null, 'deleted_by' => null, 'updated_at' => now()]);

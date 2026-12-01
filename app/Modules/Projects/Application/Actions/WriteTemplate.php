@@ -145,6 +145,7 @@ final class WriteTemplate
                 ? CarbonImmutable::createFromFormat('Y-m-d H:i', $due->toDateString().' '.$node['due_time'], $start->getTimezone())?->utc()->toIso8601ZuluString()
                 : null,
             'estimate_minutes' => $node['estimate'],
+            'assignee_sub' => $node['assignee'] ?? null,
             'subtasks' => array_map(fn (array $c): array => $this->resolve($c, $start), $node['subtasks']),
         ];
     }

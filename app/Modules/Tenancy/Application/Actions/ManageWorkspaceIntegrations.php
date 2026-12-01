@@ -71,11 +71,24 @@ final class ManageWorkspaceIntegrations
                 'enabled' => array_key_exists('enabled', $valid) ? (bool) $valid['enabled'] : $before['enabled'],
                 'allowed_domains' => $domains ?? $before['allowed_domains'],
             ];
+            // M6.10 (Figma 161:26638): turned on for Google Workspace domains → waiting for their admin's
+            // approval until a member's account of one of them links (CheckGoogleAccess); any account → on.
+            $settings = (array) json_decode((string) ($this->db->table('workspace_integrations')->where('workspace_id', $workspace)->where('kind', $kind)->value('settings') ?? '{}'), true);
+            if ($kind === 'google_drive') {
+                if (! $after['enabled']) {
+                    $settings = [];
+                } elseif (! $before['enabled']) {
+                    $settings = ['enabled_by' => $context->sub, ...($after['allowed_domains'] === [] ? [] : ['requested_at' => now()->toAtomString()])];
+                } elseif ($after['allowed_domains'] === []) {
+                    unset($settings['requested_at']);
+                }
+            }
             $this->db->table('workspace_integrations')->upsert([[
                 'id' => (string) Str::ulid(), 'workspace_id' => $workspace, 'kind' => $kind,
                 'enabled' => $after['enabled'], 'allowed_domains' => json_encode($after['allowed_domains'], JSON_THROW_ON_ERROR),
+                'settings' => json_encode((object) $settings, JSON_THROW_ON_ERROR),
                 'updated_by' => $context->sub, 'created_at' => now(), 'updated_at' => now(),
-            ]], ['workspace_id', 'kind'], ['enabled', 'allowed_domains', 'updated_by', 'updated_at']);
+            ]], ['workspace_id', 'kind'], ['enabled', 'allowed_domains', 'settings', 'updated_by', 'updated_at']);
             if ($after !== $before) {
                 $this->audit->record("workspace_integration.{$kind}_updated", $workspace, 'workspace_integration', $kind, $before, $after, $context->sub);
             }

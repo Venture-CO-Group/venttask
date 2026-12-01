@@ -8,6 +8,8 @@ export interface DocNode {
   title: string
   position: number
   updated_at: string
+  /** M6.10: Rename and Move to… send it as If-Match. */
+  version?: number
 }
 
 export interface DocPage extends DocNode {
@@ -41,7 +43,10 @@ export function docsApi(slug: string) {
     page: (id: string) => requestJson<{ data: DocPage }>('GET', `${base}/docs/${id}`),
     save: (id: string, version: number, changes: { title?: string; body?: RichDoc }) =>
       requestJson<{ data: DocPage }>('PATCH', `${base}/docs/${id}`, changes, { 'If-Match': `"${version}"` }),
-    move: (id: string, parentId: string | null, position: number) => requestJson('POST', `${base}/docs/${id}/move`, { parent_id: parentId, position }),
+    move: (id: string, parentId: string | null, position: number, version?: number) =>
+      requestJson('POST', `${base}/docs/${id}/move`, { parent_id: parentId, position }, version === undefined ? undefined : { 'If-Match': `"${version}"` }),
+    /** M6.10 (extra 8): a copy right after the page (with its subpages); the title in my language. */
+    duplicate: (id: string, title: string) => requestJson<{ data: DocPage }>('POST', `${base}/docs/${id}/duplicate`, { title }, idempotencyKey()),
     remove: (id: string) => requestJson<{ undo_token: string }>('DELETE', `${base}/docs/${id}`),
     versions: (id: string) => requestJson<{ data: DocVersion[] }>('GET', `${base}/docs/${id}/versions`),
     version: (id: string, versionId: string) => requestJson<{ data: DocVersion }>('GET', `${base}/docs/${id}/versions/${versionId}`),

@@ -1,11 +1,13 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { useToast } from '@venture-co-group/ui'
-import { createI18n, I18N_KEY } from '@/i18n'
+import { createI18n, I18N_KEY, loadNamespace } from '@/i18n'
+import { useContextMenu } from '@/composables/useContextMenu'
 import MessagesView from './MessagesView.vue'
-import type { Feed, PostItem } from './api'
+import type { Feed, PostFile, PostItem } from './api'
 
 enableAutoUnmount(afterEach)
+beforeAll(() => loadNamespace('msgdocs'))
 
 const doc = (text: string) => ({ type: 'doc' as const, content: [{ type: 'paragraph' as const, content: [{ type: 'text' as const, text }] }] })
 const post = (over: Partial<PostItem> = {}): PostItem => ({
@@ -90,5 +92,59 @@ describe('MessagesView — E1 (Figma 144:23287)', () => {
     await flushPromises()
     expect(w.find('[data-testid="post-composer"]').exists()).toBe(false)
     expect(w.text()).toContain('When someone posts in this project, it shows up here.')
+  })
+
+  it('shows the Figma empty feed with "Write first message", which opens the composer', async () => {
+    feed.data = []
+    const w = render()
+    await flushPromises()
+    expect(w.get('[data-testid="messages-empty"]').text()).toContain('Share an update, a decision or a question with the whole project.')
+    await w.get('[data-testid="messages-write-first"]').trigger('click')
+    expect(w.find('[data-testid="post-composer"]').exists()).toBe(true)
+    expect(w.find('[data-testid="messages-empty"]').exists()).toBe(false)
+  })
+})
+
+describe('PostCard — M6.10 (Figma 157:26112, 157:26146, 157:26224)', () => {
+  it('··· on my post: Edit, Copy link, Pin, Delete; on a reply by someone else: Copy link only', async () => {
+    const w = render()
+    await flushPromises()
+    await w.get('[data-testid="post-menu"]').trigger('click')
+    expect(useContextMenu().state.items.map((i) => i.key)).toEqual(['edit', 'link', 'pin', 'delete'])
+    await w.get('[data-testid="reply-menu"]').trigger('click')
+    expect(useContextMenu().state.items.map((i) => i.key)).toEqual(['link'])
+    useContextMenu().close()
+  })
+
+  it('edits in place: "editing", the hint, Esc cancels; the edited marker tells the edit time', async () => {
+    feed.data = [post({ edited: true, edited_at: '2026-11-30T11:00:00+00:00' })]
+    const w = render()
+    await flushPromises()
+    expect(w.get('[data-testid="post-edited"]').text()).toBe('(edited)')
+    expect(w.get('[data-testid="post-edited"]').attributes('title')).toContain('Edited')
+    await w.get('[data-testid="post-menu"]').trigger('click')
+    useContextMenu().state.onSelect?.(useContextMenu().state.items[0]!)
+    await flushPromises()
+    expect(w.get('[data-testid="post-editing"]').text()).toBe('editing')
+    expect(w.text()).toContain('Esc to cancel · ⌘↵ to save')
+    await w.get('article[data-testid="feed-post"]').trigger('keydown', { key: 'Escape' })
+    expect(w.find('[data-testid="post-editing"]').exists()).toBe(false)
+  })
+
+  it('lists who reacted in the tooltip and offers the eight quick emojis', async () => {
+    feed.data = [post({ reactions: [{ emoji: '👍', count: 3, mine: false, people: ['Anna', 'Dóra'] }] })]
+    const w = render()
+    await flushPromises()
+    expect(w.get('[data-testid="post-reaction"]').attributes('title')).toBe('Anna and Dóra and 1 more reacted with 👍')
+  })
+
+  it('shows its files as chips: a clean one opens, a scanning one says so', async () => {
+    const file = (over: Partial<PostFile>): PostFile => ({ id: '01JFILE00000000000000000AA', name: 'brief.pdf', mime: 'application/pdf', bytes: 317440, scan_status: 'clean', uploaded_by: { sub: 'tv', name: 'Tamás' }, created_at: '2026-11-30T10:12:00+00:00', can: { download: true, preview: false, remove: true }, ...over })
+    feed.data = [post({ files: [file({}), file({ id: '01JFILE00000000000000000AB', name: 'moodboard.png', mime: 'image/png', scan_status: 'pending', can: { download: false, preview: false, remove: true } })] })]
+    const w = render()
+    await flushPromises()
+    const chips = w.findAll('[data-testid="post-file"]')
+    expect(chips.map((c) => c.text())).toEqual(['brief.pdf310 kB', 'moodboard.png310 kB · checking…'])
+    expect(chips[1]!.get('button').attributes('disabled')).toBeDefined()
   })
 })

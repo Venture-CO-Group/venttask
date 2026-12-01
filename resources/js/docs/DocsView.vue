@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
-import { VtAvatar, VtButton, VtEmptyState, VtIcon, VtModal, useToast } from '@venture-co-group/ui'
+import { VtAvatar, VtButton, VtIcon, VtModal, useToast } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 import { HttpError } from '@/http'
 import { useUndo } from '@/composables/useUndo'
@@ -8,6 +8,7 @@ import RichTextView from '@/richtext/RichTextView.vue'
 import type { RichDoc } from '@/richtext/types'
 import type { MentionCandidate } from '@/richtext/MentionList.vue'
 import DocTree from './DocTree.vue'
+import CompareView from './CompareView.vue'
 import { docsApi, type DocNode, type DocPage, type DocVersion } from './api'
 
 const RichTextEditor = defineAsyncComponent(() => import('@/richtext/RichTextEditor.vue'))
@@ -19,6 +20,11 @@ const RichTextEditor = defineAsyncComponent(() => import('@/richtext/RichTextEdi
  * save with If-Match (rule 7): someone else's newer save is the conflict banner (pin 3) with a
  * side-by-side compare — keep mine, keep theirs or merge by hand. No realtime co-editing (M7).
  * History: the last 50 versions, a preview, Restore with Undo. Its own chunk. `?doc=<id>` opens a page.
+ * M6.10 (Figma 157:26298, 157:26356, 157:26411, 157:26481, 157:26454 + dev notes 3, 4): the sticky
+ * toolbar (its last button is History); the tree's ··· — Add sub-page, Rename, Duplicate, Copy link,
+ * Move to…, Delete page (Undo; a confirm first when sub-pages go with it); the history dialog
+ * (snapshot list → preview → Compare → Restore = a new version); the line-level compare view (also
+ * the conflict's); the empty project ("No docs yet" + New page).
  */
 const props = defineProps<{ slug: string; projectId: string; people: MentionCandidate[]; locale: string; timeZone?: string }>()
 const { t } = useI18n()
@@ -102,15 +108,15 @@ async function create(parentId: string | null): Promise<void> {
   }
 }
 
-async function move(id: string, parentId: string | null, position: number): Promise<void> {
+async function move(id: string, parentId: string | null, position: number, version?: number): Promise<boolean> {
   const before = nodes.value
   // Optimistic: the page takes its new place at once (rule 6).
-  const moving = nodes.value.find((n) => n.id === id)
-  if (!moving) return
+  const node = nodes.value.find((n) => n.id === id)
+  if (!node) return false
   const rest = nodes.value.filter((n) => n.id !== id)
   const siblings = rest.filter((n) => n.parent_id === parentId)
   const anchor = siblings[position]
-  const placed = { ...moving, parent_id: parentId }
+  const placed = { ...node, parent_id: parentId }
   let at = anchor ? rest.indexOf(anchor) : -1
   if (at < 0) {
     const last = siblings[siblings.length - 1]
@@ -119,15 +125,100 @@ async function move(id: string, parentId: string | null, position: number): Prom
   rest.splice(at, 0, placed)
   nodes.value = rest
   try {
-    await api.value.move(id, parentId, position)
+    await api.value.move(id, parentId, position, version)
     await loadTree()
-  } catch {
+    return true
+  } catch (error) {
     nodes.value = before
+    toast({ variant: 'error', title: error instanceof HttpError && error.status === 409 ? t('msgdocs.toast.moveConflict') : t('toast.saveFailed') })
+    if (error instanceof HttpError && error.status === 409) void loadTree()
+    return false
+  }
+}
+
+/** Delete page (dev note 4): Undo; when its sub-pages go too, a confirm first. */
+const confirmDelete = ref<{ id: string; title: string; count: number } | null>(null)
+function askRemove(id: string): void {
+  const count = nodes.value.filter((n) => n.parent_id === id).length
+  if (count === 0) void remove(id)
+  else confirmDelete.value = { id, title: nodes.value.find((n) => n.id === id)?.title ?? '', count }
+}
+
+async function rename(id: string, name: string): Promise<void> {
+  const node = nodes.value.find((n) => n.id === id)
+  if (!node) return
+  const before = node.title
+  node.title = name // at once (rule 6)
+  if (page.value?.id === id) title.value = name
+  try {
+    const version = page.value?.id === id ? page.value.version : node.version ?? 1
+    const { data } = await api.value.save(id, version, { title: name })
+    node.version = data.version
+    if (page.value?.id === id) show({ ...data, body: draft.value ?? data.body })
+  } catch (error) {
+    node.title = before
+    if (page.value?.id === id) title.value = before
+    toast({ variant: 'error', title: error instanceof HttpError && error.status === 409 ? t('msgdocs.toast.renameConflict') : t('toast.saveFailed') })
+    if (error instanceof HttpError && error.status === 409) void loadTree()
+  }
+}
+
+async function duplicate(id: string): Promise<void> {
+  const node = nodes.value.find((n) => n.id === id)
+  if (!node) return
+  try {
+    const { data } = await api.value.duplicate(id, t('msgdocs.tree.copyOf', { title: node.title }))
+    await loadTree()
+    show(data)
+    remember(data.id)
+    toast({ variant: 'success', title: t('msgdocs.toast.duplicated') })
+  } catch {
     toast({ variant: 'error', title: t('toast.saveFailed') })
   }
 }
 
+async function copyLink(id: string): Promise<void> {
+  const url = new URL(window.location.href)
+  url.searchParams.set('doc', id)
+  try {
+    await navigator.clipboard.writeText(url.toString())
+    toast({ variant: 'success', title: t('docs.toast.linkCopied') })
+  } catch {
+    toast({ variant: 'error', title: t('docs.toast.linkFailed') })
+  }
+}
+
+// ---- Move to… (extra 8): another top page or the top level, still two levels deep -------------------------
+const moving = ref<DocNode | null>(null)
+const moveTarget = ref<string>('')
+const moveTargets = computed(() => {
+  const m = moving.value
+  if (!m) return []
+  // A page with sub-pages stays on the top level; a page never goes under itself.
+  return nodes.value.some((n) => n.parent_id === m.id) ? [] : nodes.value.filter((n) => n.parent_id === null && n.id !== m.id)
+})
+function openMoveTo(id: string): void {
+  moving.value = nodes.value.find((n) => n.id === id) ?? null
+  moveTarget.value = moving.value?.parent_id ?? ''
+}
+async function confirmMove(): Promise<void> {
+  const m = moving.value
+  if (!m) return
+  moving.value = null
+  const parentId = moveTarget.value === '' ? null : moveTarget.value
+  if (parentId === m.parent_id) return
+  const end = nodes.value.filter((n) => n.parent_id === parentId && n.id !== m.id).length
+  const from = m.parent_id
+  const at = nodes.value.filter((n) => n.parent_id === from).findIndex((n) => n.id === m.id)
+  const ok = await move(m.id, parentId, end, m.version)
+  if (ok) {
+    const where = parentId === null ? t('msgdocs.move.topLevel') : nodes.value.find((n) => n.id === parentId)?.title ?? ''
+    toast({ variant: 'success', title: t('msgdocs.toast.moved', { title: m.title, where }), action: { label: t('actions.undo'), onAction: () => void move(m.id, from, Math.max(0, at)) } })
+  }
+}
+
 async function remove(id: string): Promise<void> {
+  confirmDelete.value = null
   const before = nodes.value
   const gone = new Set([id, ...nodes.value.filter((n) => n.parent_id === id).map((n) => n.id)])
   nodes.value = nodes.value.filter((n) => !gone.has(n.id))
@@ -135,7 +226,7 @@ async function remove(id: string): Promise<void> {
   if (wasOpen) page.value = null
   try {
     const { undo_token } = await api.value.remove(id)
-    undo.offer({ token: undo_token, title: t('docs.toast.deleted'), onUndone: () => void loadTree().then(() => open(id)) })
+    undo.offer({ token: undo_token, title: t('docs.toast.deleted'), duration: 10_000, onUndone: () => void loadTree().then(() => open(id)) })
     if (wasOpen && nodes.value[0]) await open(nodes.value[0].id)
     if (!page.value) remember(null)
   } catch {
@@ -214,12 +305,18 @@ async function share(): Promise<void> {
 const historyOpen = ref(false)
 const versions = ref<DocVersion[]>([])
 const preview = ref<DocVersion | null>(null)
+/** Compare (Figma 157:26481): the picked version (left) against the page as it is now (right). */
+const comparingVersion = ref(false)
+const whenVersion = (v: { created_at: string; author: { name: string } }) => t('msgdocs.history.when', { time: stamp(v.created_at), name: v.author.name || t('realtime.someone') })
 async function openHistory(): Promise<void> {
   if (!page.value) return
   historyOpen.value = true
   preview.value = null
+  comparingVersion.value = false
   try {
     versions.value = (await api.value.versions(page.value.id)).data
+    const first = versions.value[0]
+    if (first) await look(first)
   } catch {
     toast({ variant: 'error', title: t('docs.toast.loadFailed') })
   }
@@ -239,6 +336,7 @@ async function restore(v: DocVersion): Promise<void> {
     const { data, undo_token } = await api.value.restore(p.id, v.id, p.version)
     show(data)
     historyOpen.value = false
+    comparingVersion.value = false
     nodes.value = nodes.value.map((n) => (n.id === data.id ? { ...n, title: data.title } : n))
     undo.offer({ token: undo_token, title: t('docs.toast.restored', { version: v.version }), onUndone: () => void api.value.page(p.id).then(({ data: back }) => show(back)) })
   } catch (error) {
@@ -254,9 +352,22 @@ async function restore(v: DocVersion): Promise<void> {
 
 <template>
   <div class="docs" data-testid="docs-view">
-    <DocTree :nodes="nodes" :active="page?.id ?? null" :can-edit="canEdit" @open="open" @create="create" @move="move" @remove="remove" />
+    <DocTree
+      v-if="!(treeLoaded && nodes.length === 0)"
+      :nodes="nodes"
+      :active="page?.id ?? null"
+      :can-edit="canEdit"
+      @open="open"
+      @create="create"
+      @move="move"
+      @remove="askRemove"
+      @rename="rename"
+      @duplicate="duplicate"
+      @copy-link="copyLink"
+      @move-to="openMoveTo"
+    />
 
-    <section class="page" :aria-label="t('docs.title')">
+    <section class="page" :class="{ 'page--empty': treeLoaded && nodes.length === 0 }" :aria-label="t('docs.title')">
       <template v-if="page">
         <header class="page__head">
           <div class="page__titles">
@@ -276,7 +387,7 @@ async function restore(v: DocVersion): Promise<void> {
               <span>{{ t('docs.page.edited', { name: page.updated_by.name || t('realtime.someone'), time: stamp(page.updated_at), version: page.version }) }}</span>
             </p>
           </div>
-          <VtButton variant="ghost" size="sm" icon="history" data-testid="doc-history" @click="openHistory">{{ t('docs.page.history') }}</VtButton>
+          <VtButton v-if="!page.can_edit" variant="ghost" size="sm" icon="history" data-testid="doc-history" @click="openHistory">{{ t('docs.page.history') }}</VtButton>
           <VtButton variant="secondary" size="sm" icon="link" @click="share">{{ t('docs.page.share') }}</VtButton>
         </header>
 
@@ -287,11 +398,14 @@ async function restore(v: DocVersion): Promise<void> {
           page
           :people="people"
           :workspace="slug"
-          :placeholder="t('docs.page.placeholder')"
+          :placeholder="t('msgdocs.page.placeholder')"
           :label="t('docs.page.bodyLabel')"
           @update:model-value="edited"
           @submit="(doc) => { draft = doc; void save() }"
         >
+          <template #toolbar-end>
+            <button type="button" class="tool" :aria-label="t('docs.page.history')" :title="t('docs.page.history')" data-testid="doc-history" @mousedown.prevent @click="openHistory"><VtIcon name="history" :size="14" /></button>
+          </template>
           <template #actions>
             <span class="page__actions">
               <span v-if="dirty" class="page__dirty">{{ t('docs.page.unsaved') }}</span>
@@ -301,7 +415,12 @@ async function restore(v: DocVersion): Promise<void> {
         </RichTextEditor>
         <RichTextView v-else :doc="page.body" />
       </template>
-      <VtEmptyState v-else-if="treeLoaded && nodes.length === 0" icon="book" :title="t('docs.empty.title')" :text="t(canEdit ? 'docs.empty.body' : 'docs.empty.readOnly')" />
+      <div v-else-if="treeLoaded && nodes.length === 0" class="empty" data-testid="docs-empty">
+        <VtIcon name="book" :size="24" />
+        <h2 class="empty__title">{{ t('msgdocs.empty.docsTitle') }}</h2>
+        <p class="empty__text">{{ t(canEdit ? 'msgdocs.empty.docs' : 'docs.empty.readOnly') }}</p>
+        <VtButton v-if="canEdit" size="sm" icon="plus" data-testid="docs-new-page" @click="create(null)">{{ t('msgdocs.empty.newPage') }}</VtButton>
+      </div>
       <p v-else class="page__state">{{ t('project.loading') }}</p>
     </section>
 
@@ -312,43 +431,75 @@ async function restore(v: DocVersion): Promise<void> {
     </div>
 
     <VtModal :open="comparing" :title="t('docs.conflict.title')" :close-label="t('shell.dismiss')" @update:open="(v: boolean) => (comparing = v)">
-      <div v-if="conflict" class="compare" data-testid="doc-compare-view">
-        <section class="compare__side">
-          <h3 class="compare__label">{{ t('docs.conflict.theirs', { name: conflict.updated_by.name || t('realtime.someone'), version: conflict.version }) }}</h3>
-          <p class="compare__name">{{ conflict.title }}</p>
-          <RichTextView :doc="conflict.body" />
-        </section>
-        <section class="compare__side">
-          <h3 class="compare__label">{{ t('docs.conflict.mine') }}</h3>
-          <p class="compare__name">{{ title }}</p>
-          <RichTextView :doc="draft" />
-        </section>
-      </div>
-      <div class="compare__actions">
+      <CompareView
+        v-if="conflict"
+        :left-label="t('docs.conflict.theirs', { name: conflict.updated_by.name || t('realtime.someone'), version: conflict.version })"
+        :right-label="t('docs.conflict.mine')"
+        :left="conflict.body"
+        :right="draft"
+        :left-title="conflict.title"
+        :right-title="title"
+      >
         <VtButton variant="ghost" size="sm" data-testid="doc-keep-theirs" @click="keepTheirs">{{ t('docs.conflict.keepTheirs') }}</VtButton>
         <VtButton variant="secondary" size="sm" data-testid="doc-merge" @click="merge">{{ t('docs.conflict.merge') }}</VtButton>
         <VtButton size="sm" data-testid="doc-keep-mine" @click="keepMine">{{ t('docs.conflict.keepMine') }}</VtButton>
-      </div>
+      </CompareView>
     </VtModal>
 
-    <VtModal :open="historyOpen" :title="t('docs.history.title')" :close-label="t('shell.dismiss')" @update:open="(v: boolean) => (historyOpen = v)">
-      <div class="history" data-testid="doc-versions">
+    <VtModal :open="historyOpen" :title="comparingVersion ? t('msgdocs.compare.title') : t('docs.history.title')" :close-label="t('shell.dismiss')" @update:open="(v: boolean) => (historyOpen = v)">
+      <CompareView
+        v-if="comparingVersion && preview && page"
+        :left-label="whenVersion(preview)"
+        :right-label="t('msgdocs.compare.current', { time: stamp(page.updated_at), name: page.updated_by.name || t('realtime.someone') })"
+        :left="preview.body ?? null"
+        :right="page.body"
+        :left-title="preview.title"
+        :right-title="page.title"
+      >
+        <VtButton variant="ghost" size="sm" data-testid="doc-compare-close" @click="comparingVersion = false">{{ t('msgdocs.compare.close') }}</VtButton>
+        <VtButton v-if="page.can_edit && preview.version !== page.version" variant="secondary" size="sm" icon="refresh" data-testid="doc-compare-restore" @click="restore(preview)">{{ t('msgdocs.history.restoreFrom', { time: stamp(preview.created_at) }) }}</VtButton>
+      </CompareView>
+      <div v-else class="history" data-testid="doc-versions">
         <ol class="history__list">
-          <li v-for="v in versions" :key="v.id">
+          <li v-for="(v, i) in versions" :key="v.id">
             <button type="button" class="history__item" :aria-current="preview?.id === v.id ? 'true' : undefined" @click="look(v)">
-              <strong>{{ t('docs.history.version', { version: v.version }) }}</strong>
-              <span>{{ t('docs.history.by', { name: v.author.name || t('realtime.someone'), time: stamp(v.created_at) }) }}</span>
+              <strong>{{ i === versions.length - 1 && v.version === 1 ? t('msgdocs.history.created', { time: stamp(v.created_at) }) : stamp(v.created_at) }}</strong>
+              <span>{{ v.author.name || t('realtime.someone') }}</span>
             </button>
           </li>
         </ol>
         <section class="history__preview">
           <template v-if="preview">
-            <p class="compare__name">{{ preview.title }}</p>
-            <RichTextView :doc="preview.body" />
-            <VtButton v-if="page?.can_edit && preview.version !== page.version" size="sm" data-testid="doc-restore" @click="restore(preview)">{{ t('docs.history.restore') }}</VtButton>
+            <p class="history__name">{{ t('msgdocs.history.previewTitle', { title: preview.title, time: stamp(preview.created_at) }) }}</p>
+            <RichTextView :doc="preview.body" class="history__body" />
+            <div class="history__actions">
+              <VtButton variant="secondary" size="sm" icon="columns" data-testid="doc-version-compare" @click="comparingVersion = true">{{ t('docs.conflict.compare') }}</VtButton>
+              <VtButton v-if="page?.can_edit && preview.version !== page.version" size="sm" icon="refresh" data-testid="doc-restore" @click="restore(preview)">{{ t('msgdocs.history.restore') }}</VtButton>
+            </div>
           </template>
           <p v-else class="page__state">{{ t('docs.history.pick') }}</p>
         </section>
+      </div>
+    </VtModal>
+
+    <VtModal :open="moving !== null" :title="t('msgdocs.move.title', { title: moving?.title ?? '' })" :close-label="t('shell.dismiss')" @update:open="(v: boolean) => { if (!v) moving = null }">
+      <fieldset class="move" data-testid="doc-move-dialog">
+        <legend class="move__legend">{{ t('msgdocs.move.legend') }}</legend>
+        <label class="move__row"><input v-model="moveTarget" type="radio" name="doc-move" value="" /> <span>{{ t('msgdocs.move.topLevel') }}</span></label>
+        <label v-for="n in moveTargets" :key="n.id" class="move__row"><input v-model="moveTarget" type="radio" name="doc-move" :value="n.id" /> <span>{{ t('msgdocs.move.under', { title: n.title }) }}</span></label>
+        <p v-if="moving && moveTargets.length === 0" class="move__note">{{ t('msgdocs.move.hasSubpages') }}</p>
+      </fieldset>
+      <div class="move__actions">
+        <VtButton variant="ghost" size="sm" @click="moving = null">{{ t('collab.comment.cancel') }}</VtButton>
+        <VtButton size="sm" data-testid="doc-move-confirm" :disabled="moving !== null && (moveTarget === '' ? moving.parent_id === null : moveTarget === moving.parent_id)" @click="confirmMove">{{ t('msgdocs.move.confirm') }}</VtButton>
+      </div>
+    </VtModal>
+
+    <VtModal :open="confirmDelete !== null" :title="t('msgdocs.delete.title', { title: confirmDelete?.title ?? '' })" :close-label="t('shell.dismiss')" @update:open="(v: boolean) => { if (!v) confirmDelete = null }">
+      <p class="move__note" data-testid="doc-delete-confirm">{{ t('msgdocs.delete.body', { count: confirmDelete?.count ?? 0 }) }}</p>
+      <div class="move__actions">
+        <VtButton variant="ghost" size="sm" @click="confirmDelete = null">{{ t('collab.comment.cancel') }}</VtButton>
+        <VtButton variant="danger" size="sm" icon="trash" data-testid="doc-delete-confirm-yes" @click="confirmDelete && remove(confirmDelete.id)">{{ t('msgdocs.tree.delete') }}</VtButton>
       </div>
     </VtModal>
   </div>
@@ -436,36 +587,96 @@ async function restore(v: DocVersion): Promise<void> {
   flex: 1;
   font: var(--vt-type-body-s);
 }
-.compare {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--vt-space-4);
+/* Figma 157:26411, 157:26481: the history and the compare view take a wide dialog. */
+:global(.vt-modal__panel:has(.cmp)) {
+  width: min(calc(100vw - var(--vt-space-8)), calc(var(--vt-space-14) * 20));
+  max-width: none;
 }
-.compare__side {
+:global(.vt-modal__panel:has(.history)) {
+  width: min(calc(100vw - var(--vt-space-8)), calc(var(--vt-space-14) * 13));
+  max-width: none;
+}
+/* Figma 157:26454: no pages yet — one dashed card across the whole width. */
+.page--empty {
+  grid-column: 1 / -1;
+}
+.empty {
   display: grid;
   gap: var(--vt-space-2);
-  align-content: start;
-  padding: var(--vt-space-3);
-  border: 1px solid var(--vt-border-subtle);
-  border-radius: var(--vt-radius-md);
-  background: var(--vt-surface-1);
+  justify-items: center;
+  padding: var(--vt-space-8) var(--vt-space-4);
+  border: 1px dashed var(--vt-border);
+  border-radius: var(--vt-radius-lg);
+  color: var(--vt-text-secondary);
+  text-align: center;
 }
-.compare__label {
+.empty__title {
   margin: 0;
+  color: var(--vt-text-primary);
+  font: var(--vt-type-heading-h3);
+}
+.empty__text {
+  margin: 0;
+  font: var(--vt-type-body-s);
+}
+.tool {
+  all: unset;
+  display: inline-grid;
+  place-items: center;
+  width: var(--vt-space-6);
+  height: var(--vt-space-6);
+  border-radius: var(--vt-radius-sm);
+  color: var(--vt-text-secondary);
+  cursor: pointer;
+}
+.tool:hover,
+.tool:focus-visible {
+  background: var(--vt-surface-hover);
+  color: var(--vt-text-primary);
+}
+.history__name {
+  margin: 0;
+  color: var(--vt-text-primary);
+  font: var(--vt-type-body-s-medium);
+}
+.history__body {
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-body-s);
+}
+.history__actions {
+  display: grid;
+  gap: var(--vt-space-2);
+  justify-items: start;
+}
+.move {
+  display: grid;
+  gap: var(--vt-space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.move__legend {
+  margin-bottom: var(--vt-space-2);
   color: var(--vt-text-secondary);
   font: var(--vt-type-caption);
 }
-.compare__name {
-  margin: 0;
-  color: var(--vt-text-primary);
-  font: var(--vt-type-body-m-medium);
-}
-.compare__actions {
+.move__row {
   display: flex;
-  flex-wrap: wrap;
+  gap: var(--vt-space-2);
+  align-items: center;
+  color: var(--vt-text-primary);
+  font: var(--vt-type-body-s);
+}
+.move__note {
+  margin: 0;
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-body-s);
+}
+.move__actions {
+  display: flex;
   gap: var(--vt-space-2);
   justify-content: flex-end;
-  padding-top: var(--vt-space-3);
+  padding-top: var(--vt-space-4);
 }
 .history {
   display: grid;
@@ -474,11 +685,13 @@ async function restore(v: DocVersion): Promise<void> {
 }
 .history__list {
   display: grid;
+  border-radius: var(--vt-radius-md);
+  background: var(--vt-surface-1);
   gap: var(--vt-space-1);
   align-content: start;
   max-height: 60vh;
   margin: 0;
-  padding: 0;
+  padding: var(--vt-space-2);
   overflow-y: auto;
   list-style: none;
 }
@@ -510,7 +723,6 @@ async function restore(v: DocVersion): Promise<void> {
 }
 @media (max-width: 900px) {
   .docs,
-  .compare,
   .history {
     grid-template-columns: minmax(0, 1fr);
   }

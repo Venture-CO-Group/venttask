@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Accounts\Http\Controllers;
 
 use App\Modules\Accounts\Application\Actions\UpdateUiPreferences;
+use App\Modules\Accounts\Application\Queries\AccountSettings;
 use App\Modules\Accounts\Http\Requests\UpdateUiPreferencesRequest;
 use Illuminate\Http\JsonResponse;
 
@@ -15,7 +16,11 @@ final class PreferencesController
     {
         $changes = $request->validated();
         if (isset($changes['pomodoro']) && is_array($changes['pomodoro'])) {
-            $changes['pomodoro'] = array_map('intval', $changes['pomodoro']);
+            $pomodoro = $changes['pomodoro'];
+            $changes['pomodoro'] = [];
+            foreach ($pomodoro as $key => $value) {
+                $changes['pomodoro'][$key] = array_key_exists($key, AccountSettings::POMODORO_SWITCHES) ? filter_var($value, FILTER_VALIDATE_BOOLEAN) : (int) $value;
+            }
         }
         foreach (['toast_seconds' => 'int', 'reduce_motion' => 'bool'] as $key => $type) {
             if (array_key_exists($key, $changes) && $changes[$key] !== null) {

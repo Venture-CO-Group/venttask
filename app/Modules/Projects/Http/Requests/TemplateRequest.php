@@ -27,11 +27,16 @@ final class TemplateRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'min:1', 'max:120'],
             'description' => ['sometimes', 'nullable', 'string', 'max:500'],
-            'scope' => ['required', Rule::in(['workspace', 'personal'])],
+            'scope' => ['required', Rule::in($project ? ['workspace', 'personal'] : ['workspace', 'personal', 'project'])],
             ...($project ? [
                 'include' => ['sometimes', 'array:'.implode(',', SaveTemplate::INCLUDE)],
                 'include.*' => ['boolean'],
-            ] : []),
+            ] : [
+                // M6.10 (Figma 156:26299): "Available in: This project", and what goes in.
+                'project_id' => ['required_if:scope,project', 'nullable', 'string', 'regex:/^[0-9A-HJKMNP-TV-Z]{26}$/'],
+                'include' => ['sometimes', 'array:'.implode(',', array_keys(SaveTemplate::TASK_INCLUDE))],
+                'include.*' => ['boolean'],
+            ]),
         ];
     }
 
@@ -41,6 +46,35 @@ final class TemplateRequest extends FormRequest
         return [
             'name' => ['sometimes', 'string', 'min:1', 'max:120'],
             'description' => ['sometimes', 'nullable', 'string', 'max:500'],
+        ];
+    }
+
+    /** @return array<string, mixed> M6.10: a copy's name. */
+    public static function duplicateTemplate(): array
+    {
+        return ['name' => ['required', 'string', 'min:1', 'max:120']];
+    }
+
+    /** @return array<string, mixed> M6.10 (extra 5): a task template's content. */
+    public static function content(): array
+    {
+        return [
+            'title' => ['required', 'string', 'min:1', 'max:500'],
+            'description' => ['sometimes', 'nullable', 'array'],
+            'subtasks' => ['present', 'array', 'max:100'],
+            'subtasks.*.title' => ['required', 'string', 'min:1', 'max:500'],
+            'due' => ['sometimes', 'nullable', 'integer', 'between:-3660,3660'],
+        ];
+    }
+
+    /** @return array<string, mixed> M6.10 (extra 3, Figma 156:26171): Duplicate project…. */
+    public static function duplicateProject(): array
+    {
+        return [
+            'name' => ['required', 'string', 'min:1', 'max:120'],
+            'start_on' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+            'include' => ['sometimes', 'array:tasks,subtasks,fields,assignees,dates,comments'],
+            'include.*' => ['boolean'],
         ];
     }
 

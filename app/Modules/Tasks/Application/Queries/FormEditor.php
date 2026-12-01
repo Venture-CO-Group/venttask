@@ -74,7 +74,7 @@ final class FormEditor
             'project_id' => trim((string) $f->project_id),
             'name' => (string) $f->name,
             'intro' => (string) ($f->intro ?? ''),
-            'questions' => json_decode((string) $f->questions, true),
+            'questions' => array_map(fn (array $q): array => FormQuestions::read($q), (array) json_decode((string) $f->questions, true)),
             'section_id' => $f->section_id === null ? null : trim((string) $f->section_id),
             'assignee_sub' => $f->assignee_sub,
             'allow_files' => (bool) $f->allow_files,

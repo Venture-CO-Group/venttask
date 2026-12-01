@@ -77,6 +77,9 @@ const dateOf = (value: unknown): string => {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) ? shortDate(value, props.locale) : stamp(value)
 }
 
+/** The day an instant falls on where the person is ("Nov 30" on a "Mentioned in …" line). */
+const dayIn = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: props.timeZone }).format(new Date(iso))
+
 /** One line per changed field (an edit of two fields reads as two short sentences). */
 function sentences(a: ActivityItem): string[] {
   const name = a.actor.name || t('realtime.someone')
@@ -105,7 +108,10 @@ function sentences(a: ActivityItem): string[] {
   }
   if (a.kind === 'follow_up_of') return [t('tasklevel.activity.followUpOf', { name })]
   if (a.kind === 'follow_up_created') return [t('tasklevel.activity.followUpCreated', { name })]
-  if (a.kind === 'task_ref') return [t('richtext.taskRef.mentionedIn', { name, title: a.source?.title ?? '' })]
+  // M6.10 (Figma 153:25934): "Anna mentioned this task in “Copy guidelines” (doc)" — only a visible source has a line.
+  if (a.kind === 'task_ref') return [t('richtext.taskRef.mentionedIn', { name, title: a.source?.title ?? '', kind: a.source?.kind ?? 'task' })]
+  if (a.kind === 'approval_undone') return [t('tasklevel.activity.undone', { name })]
+  if (a.kind === 'approval_asked') return [t('tasklevel.activity.askedAgain', { name })]
   // M6.9 (Figma 148:24987 dev note 3): one line per task for an applied AI plan.
   if (a.kind === 'assistant') return [t(a.created ? 'collab.activity.aiCreated' : 'collab.activity.aiChanged', { name })]
   if (a.kind !== 'updated') {
@@ -132,7 +138,7 @@ function sentences(a: ActivityItem): string[] {
 }
 const iconOf = (a: ActivityItem): string =>
   a.kind === 'assistant' ? 'sparkle' : a.after && 'assignee_sub' in a.after ? 'user' : a.after && ('due_on' in a.after || 'due_at' in a.after || 'start_on' in a.after) ? 'calendar'
-    : a.kind === 'approval' ? 'user-check' : a.kind === 'converted' ? 'refresh' : a.kind.startsWith('follow_up') ? 'repeat'
+    : a.kind === 'task_ref' ? 'hash' : a.kind.startsWith('approval') ? 'user-check' : a.kind === 'converted' ? 'refresh' : a.kind.startsWith('follow_up') ? 'repeat'
     : a.after && 'completed' in a.after ? 'check' : a.kind.startsWith('file_') ? 'paperclip' : a.kind.startsWith('pin_') ? 'message' : a.kind === 'moved' || a.kind.startsWith('project_') ? 'columns' : a.description ? 'pen' : 'activity'
 
 // ---- writing --------------------------------------------------------------------------------------
@@ -275,7 +281,7 @@ defineExpose({ reload: load })
               <strong>{{ item.author.name }}</strong> <time :datetime="item.created_at">{{ when(item.created_at) }}</time>
               <span v-if="item.edited && !item.deleted" class="comment__edited">· {{ t('collab.comment.edited') }}</span>
               <span v-if="item.pinned" class="comment__badge">{{ t('collab.comment.pinned') }}</span>
-              <span v-if="item.imported" class="comment__badge">{{ t('collab.comment.imported') }}</span>
+              <span v-if="item.imported" class="comment__badge">{{ item.imported.from === 'duplicate' ? t('collab.comment.copied') : t('collab.comment.imported') }}</span>
               <span v-if="item.imported?.external" class="comment__badge">{{ t('collab.comment.external') }}</span>
               <span class="comment__spacer" />
               <VtMenu v-if="menuFor(item).length" :items="menuFor(item)" :label="t('collab.comment.actions')" align="end" @select="(m) => onMenu(item, m.key)">
@@ -308,7 +314,7 @@ defineExpose({ reload: load })
           <span class="activity__text">
             <span v-for="(line, i) in sentences(item)" :key="i" class="activity__line">{{ line }}</span>
           </span>
-          <time class="activity__time" :datetime="item.created_at">{{ when(item.created_at) }}</time>
+          <time class="activity__time" :datetime="item.created_at">{{ item.kind === 'task_ref' ? dateOf(dayIn(item.created_at)) : when(item.created_at) }}</time>
         </div>
       </li>
     </ol>

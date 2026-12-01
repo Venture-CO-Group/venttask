@@ -28,7 +28,7 @@ const hue = (color: string | null) => `var(--vt-app-${color && APP_HUES.includes
   <Head :title="t('nav.projects')" />
   <AppShell :workspace="workspace" :title="t('nav.projects')" active="projects">
     <template #actions>
-      <button v-if="canCreate" type="button" class="icon-btn" :aria-label="t('projectsPage.new')" data-testid="projects-new" @click="openNewProject">
+      <button v-if="canCreate" type="button" class="icon-btn" :aria-label="t('projectsPage.new')" data-testid="projects-new" @click="openNewProject()">
         <VtIcon name="plus" :size="18" />
       </button>
     </template>

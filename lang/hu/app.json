@@ -52,8 +52,7 @@
     },
     "dateLine": "{date}",
     "removed": "„{title}” kikerült a Mából",
-    "jumpBack": "Folytasd, ahol abbahagytad",
-    "jumpBackProject": "Projekt"
+    "jumpBack": "Folytasd, ahol abbahagytad"
   },
   "actions": {
     "newTask": "Új feladat",
@@ -113,7 +112,8 @@
     "dependency_invalid": "Általad látható feladatokat válassz (legfeljebb 20-at), ne magát a feladatot.",
     "dependency_circle": "Ezek a feladatok körben várnának egymásra.",
     "guest_project_admin": "Vendég nem lehet projektadmin.",
-    "doc_too_deep": "Az oldalak két szint mélyek: egy aloldalnak nem lehet aloldala."
+    "doc_too_deep": "Az oldalak két szint mélyek: egy aloldalnak nem lehet aloldala.",
+    "folder_name_taken": "Már van ilyen nevű mappa"
   },
   "shell": {
     "switcher": {
@@ -542,7 +542,8 @@
       "cancel": "Mégse",
       "save": "Mentés",
       "imported": "Asanából importálva",
-      "external": "Külső szerző"
+      "external": "Külső szerző",
+      "copied": "Másolat"
     },
     "reaction": {
       "toggle": "{emoji} reakció, {count}",
@@ -739,7 +740,9 @@
       "post_mentioned": "{name} megemlített egy üzenetben: {task}",
       "form_submitted": "Új űrlapválasz: {task}",
       "pin_commented": "{name} megjegyzést írt: {file} #{number} – {task}",
-      "pin_mentioned": "{name} megemlített: {file} #{number} – {task}"
+      "pin_mentioned": "{name} megemlített: {file} #{number} – {task}",
+      "project_export_ready": "A(z) {task} exportja elkészült — a link 24 óráig él",
+      "project_export_failed": "A(z) {task} exportja nem készült el"
     },
     "toast": {
       "loadFailed": "Nem sikerült betölteni az Inboxot.",
@@ -759,7 +762,8 @@
       "importExport": "Import és export",
       "myData": "Saját adataim",
       "profile": "Profil és beállítások",
-      "workspaceIntegrations": "Integrációk"
+      "workspaceIntegrations": "Integrációk",
+      "ai": "AI"
     },
     "account": {
       "title": "Saját adataim",
@@ -856,16 +860,6 @@
       "motion": {
         "label": "Kevesebb mozgás",
         "hint": "A rendszer beállítását követi, hacsak itt be nem kapcsolod."
-      },
-      "pomodoro": {
-        "label": "Pomodoro (fókuszmód)",
-        "hint": "Fókusz alatt az idő a task stopperére kerül, az e-mail-értesítések várnak.",
-        "focus": "Fókusz",
-        "short": "Rövid szünet",
-        "long": "Hosszú szünet",
-        "rounds": "Hosszú szünet ennyi kör után",
-        "minutes": "{count} perc",
-        "roundsValue": "{count} kör"
       }
     },
     "ooo": {
@@ -880,7 +874,7 @@
       "delegate": "Ki helyettesít (nem kötelező)",
       "nobody": "Senki",
       "pauseDigest": "Szüneteltesd az összefoglaló e-mailt",
-      "inboxOnly": "Az új értesítések csak az Inboxba menjenek (e-mail nélkül)",
+      "inboxOnly": "Az új értesítések csak az Inboxomba menjenek (e-mail és böngésző-értesítés nélkül)",
       "preview": "Előnézet · amikor valaki feladatot ad neked"
     }
   },
@@ -906,7 +900,9 @@
       "project_post": "{name} üzenetet írt: {task}",
       "post_reply": "{name} válaszolt egy üzenetre: {task}",
       "post_mentioned": "{name} megemlített egy üzenetben: {task}",
-      "form_submitted": "Új űrlapválasz: {task}"
+      "form_submitted": "Új űrlapválasz: {task}",
+      "project_export_ready": "Elkészült a projektexportod — a link 24 óráig él",
+      "project_export_failed": "A projektexportod nem készült el"
     },
     "context": "Workspace: {workspace}",
     "open": "Megnyitás a ventTaskban",
@@ -1160,10 +1156,11 @@
       "defaultView": "Alapnézet",
       "description": "Leírás",
       "visibility": "Láthatóság",
+      "visibilityCopy": "Ez egy privát projekt másolata, ezért privát marad.",
       "joinRole": "A csatlakozók szerepe",
       "autosave": "A változások maguktól mentődnek",
       "saved": "Mentve",
-      "icon": "Ikon",
+      "icon": "Ikon és szín",
       "statusReminders": "Heti státusz-emlékeztető",
       "statusRemindersHint": "Hétfőnként a projekt adminjai emlékeztetőt kapnak, ha azon a héten még nem volt státuszjelentés."
     },
@@ -1299,7 +1296,8 @@
     "newTask": "Új feladat",
     "newTaskOn": "Új feladat erre a napra: {day}",
     "moved": "{title} áthelyezve: {day}",
-    "notInPlan": "A Naptár nézet nem része ennek a csomagnak."
+    "notInPlan": "A Naptár nézet nem része ennek a csomagnak.",
+    "withAssignee": "{title} · {name}"
   },
   "trash": {
     "title": "Lomtár",
@@ -1867,8 +1865,7 @@
       "favorite": "Hozzáadás a kedvencekhez",
       "unfavorite": "Eltávolítás a kedvencek közül",
       "rename": "Átnevezés",
-      "icon": "Ikon",
-      "noIcon": "Nincs ikon",
+      "icon": "Ikon és szín",
       "moveToFolder": "Mappába helyezés",
       "noFolder": "Nincs mappa",
       "newFolder": "Új mappa…",
@@ -1877,10 +1874,11 @@
       "archive": "Archiválás"
     },
     "folder": {
-      "rename": "Mappa átnevezése",
       "delete": "Mappa törlése",
-      "deleted": "A(z) {name} mappa törölve",
-      "namePlaceholder": "Mappa neve"
+      "deleted": "A(z) „{name}” mappa törölve",
+      "newProject": "Új projekt a mappában",
+      "more": "Mappa műveletei: {name}",
+      "movedOut": "{count, plural, one {# projekt a „Nincs mappa” alá került.} other {# projekt a „Nincs mappa” alá került.}}"
     }
   },
   "tasklevel": {
@@ -2025,7 +2023,9 @@
       },
       "comment": "„{comment}”",
       "followUpOf": "{name} follow-up feladatként hozta létre",
-      "followUpCreated": "{name} follow-up feladatot hozott létre"
+      "followUpCreated": "{name} follow-up feladatot hozott létre",
+      "undone": "{name} visszavonta a döntést",
+      "askedAgain": "{name} újra kérte a döntést"
     },
     "errors": {
       "parent_not_shared": "A szülő csak ugyanennek a projektnek a feladata lehet.",
@@ -2048,7 +2048,7 @@
       "searching": "Keresés…",
       "none": "Nincs ilyen feladat.",
       "failed": "A feladathivatkozásokat nem sikerült betölteni.",
-      "mentionedIn": "{name} hivatkozott erre a feladatra itt: „{title}”"
+      "mentionedIn": "{name} hivatkozott erre a feladatra itt: „{title}” ({kind, select, doc {doksi} message {üzenet} other {feladat}})"
     }
   },
   "taskMenu": {
@@ -2114,7 +2114,13 @@
       "empty": "Még nincs státuszjelentés.",
       "editOne": "A(z) {date} jelentés szerkesztése",
       "deleteOne": "A(z) {date} jelentés törlése",
-      "edited": "Szerkesztve"
+      "edited": "Szerkesztve",
+      "adminsOnly": "Státuszjelentést csak projekt-admin írhat",
+      "useTemplateShort": "Sablon használata",
+      "clear": "Törlés a mezőből",
+      "editWindow": "Szerkesztés (15 perces ablak)",
+      "delete": "Törlés",
+      "itemMenu": "Műveletek a(z) {date} jelentéshez"
     },
     "template": {
       "done": "Mi készült el",
@@ -2166,7 +2172,11 @@
     "overridden": "Saját beállítás · eltér a projekt alapértelmezésétől",
     "reset": "Vissza a projekt alapértelmezéséhez",
     "setDefault": "Legyen ez a projekt alapértelmezése",
-    "defaultSaved": "A projekt alapértelmezése mentve"
+    "defaultSaved": "A projekt alapértelmezése mentve",
+    "milestone": "Mérföldkő",
+    "defaultsTitle": "Kártya-megjelenés · projekt-alapértelmezés",
+    "defaultsHint": "Mindenkinek ez az alapértelmezés ebben a projektben. Bárki felülírhatja magának.",
+    "ownLayout": "Saját kártya-elrendezést használsz"
   },
   "workload": {
     "title": "Terhelés",
@@ -2225,10 +2235,18 @@
       "label": "Óra hetente",
       "hint": "A szabadságnapokat automatikusan levonjuk.",
       "invalid": "Adj meg egy egész óraszámot 0 és 168 között.",
-      "saved": "{name} kapacitása: heti {hours} ó"
+      "saved": "{name} kapacitása: heti {hours} ó",
+      "header": "{name} · kapacitás",
+      "days": "Munkanapok",
+      "noDays": "Válassz legalább egy munkanapot."
     },
     "allProjects": "Minden projekt",
-    "projectFilter": "Projekt"
+    "projectFilter": "Projekt",
+    "noEstimates": {
+      "title": "Még nincs becslés",
+      "body": "Adj becslést a feladatokhoz, vagy válts a „Taskszám” nézetre.",
+      "action": "Taskszám mutatása"
+    }
   },
   "dashboard": {
     "title": "Dashboard",
@@ -2285,7 +2303,9 @@
     "overdueByAssignee": "Lejárt felelősönként",
     "nothingOverdue": "Nincs lejárt task.",
     "estimateVsLogged": "Becsült és rögzített idő",
-    "timeEmpty": "Itt jelenik meg, amint a taskokon időt rögzítenek."
+    "timeEmpty": "Itt jelenik meg, amint a taskokon időt rögzítenek.",
+    "timeRow": "{estimate} ó becsült · {logged} ó rögzített",
+    "timeRowNoEstimate": "{logged} ó rögzített · nincs becslés"
   },
   "time": {
     "duration": {
@@ -2508,13 +2528,22 @@
   },
   "forms": {
     "menuItem": "Űrlapok",
-    "submission": "A(z) „{form}” űrlapon érkezett · {reference}",
-    "from": "Beküldő: {name} · {email}",
-    "fromEmail": "Beküldő: {email}",
     "erased": "A beküldő adatait a megőrzési idő után töröltük.",
-    "fromForm": "Űrlapról érkezett — az ellenőrzés után nyitható meg"
+    "fromForm": "Űrlapról érkezett — az ellenőrzés után nyitható meg",
+    "source": "Forrás",
+    "via": "Beküldve űrlapon · {form}",
+    "viaDeleted": "Beküldve űrlapon · {form} (törölve)",
+    "openForm": "A(z) „{form}” űrlap megnyitása",
+    "submitter": "Beküldő",
+    "submitterNamed": "{name} · {email}"
   },
   "proof": {
     "open": "Megjegyzés a képen"
+  },
+  "views": {
+    "loadError": {
+      "title": "Nem sikerült betölteni a számokat",
+      "body": "A feladataid rendben vannak — csak ez a nézet nem töltött be."
+    }
   }
 }

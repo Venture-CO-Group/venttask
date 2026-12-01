@@ -32,7 +32,7 @@ final class DocPages
     {
         $role = $this->access->roleFor($context, $projectId) ?? throw new ResourceNotFound;
         $rows = $this->db->table('project_docs')->where('project_id', $projectId)->whereNull('deleted_at')
-            ->orderBy('position')->orderBy('id')->get(['id', 'parent_id', 'title', 'position', 'updated_at']);
+            ->orderBy('position')->orderBy('id')->get(['id', 'parent_id', 'title', 'position', 'updated_at', 'version']);
         $children = $rows->whereNotNull('parent_id')->groupBy('parent_id');
         $out = [];
         foreach ($rows->whereNull('parent_id') as $top) {
@@ -119,6 +119,8 @@ final class DocPages
             'title' => (string) $row->title,
             'position' => (int) $row->position,
             'updated_at' => self::iso($row->updated_at),
+            // M6.10: the tree's Rename and Move to… send it as If-Match.
+            'version' => (int) $row->version,
         ];
     }
 

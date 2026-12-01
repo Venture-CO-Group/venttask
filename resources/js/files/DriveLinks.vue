@@ -12,7 +12,9 @@ import { driveApi, driveType, safeDriveHref, type DriveLink, type DriveMeta } fr
  * task — in its own chunk (the task panel loads it lazily). Each row opens the item on Google's site
  * in a new tab with the viewer's own Google permissions; ventTask never downloads or proxies content.
  * Icons are local glyphs (no remote image). Remove is optimistic with an Undo (rule 4, 6). With Drive
- * turned off for the workspace the rows stay as plain links.
+ * turned off for the workspace (M6.10, Figma 161:26568 + dev note 3) a row degrades to a plain link:
+ * the address itself, "Plain link · preview unavailable", a link glyph and the external icon — no
+ * name, no preview, no menu; turning Drive back on restores the chip.
  *
  * pick(): the official Google Picker. The first time, the person is sent to Google to connect their
  * account (drive.file only) and comes back here (?drive=connected), and the picker opens on its own.
@@ -100,8 +102,16 @@ function openMenu(event: MouseEvent, link: DriveLink) {
 }
 
 const glyph = (l: DriveLink): VtIconName => (!props.meta.enabled ? 'link' : l.kind === 'folder' ? 'folder' : driveType(l.mime) === 'image' ? 'image' : 'file')
+/** The plain link's text: host and path, without the scheme, cut short (161:26568). */
+function plainText(l: DriveLink): string {
+  const href = safeDriveHref(l.web_view_link)
+  if (!href) return l.web_view_link
+  const u = new URL(href)
+  const text = `${u.host}${u.pathname}`
+  return text.length > 36 ? `${text.slice(0, 35)}…` : text
+}
 function meta(l: DriveLink): string {
-  if (!props.meta.enabled) return t('integrations.drive.plain', { name: l.linked_by.name })
+  if (!props.meta.enabled) return t('integrations.drive.plain')
   if (l.kind === 'folder') return t('integrations.drive.folder', { name: l.linked_by.name })
   return t('integrations.drive.file', { type: t(`integrations.drive.type.${driveType(l.mime)}`), name: l.linked_by.name })
 }
@@ -144,12 +154,12 @@ defineExpose({ pick, attachMenu })
     <li v-for="l in rows" :key="l.id" class="dl__row" :data-kind="l.kind" data-testid="drive-link">
       <span class="dl__icon" aria-hidden="true"><VtIcon :name="glyph(l)" :size="16" /></span>
       <span class="dl__text">
-        <a v-if="safeDriveHref(l.web_view_link)" :href="safeDriveHref(l.web_view_link) ?? undefined" target="_blank" rel="noopener noreferrer" class="dl__name" :aria-label="t('integrations.drive.open', { name: l.name })">{{ l.name }}</a>
-        <span v-else class="dl__name">{{ l.name }}</span>
+        <a v-if="safeDriveHref(l.web_view_link)" :href="safeDriveHref(l.web_view_link) ?? undefined" target="_blank" rel="noopener noreferrer" class="dl__name" :aria-label="props.meta.enabled ? t('integrations.drive.open', { name: l.name }) : t('integrations.drive.openPlain')">{{ props.meta.enabled ? l.name : plainText(l) }}</a>
+        <span v-else class="dl__name">{{ props.meta.enabled ? l.name : plainText(l) }}</span>
         <span class="dl__meta">{{ meta(l) }}</span>
       </span>
       <a v-if="safeDriveHref(l.web_view_link)" :href="safeDriveHref(l.web_view_link) ?? undefined" target="_blank" rel="noopener noreferrer" class="dl__act" tabindex="-1" aria-hidden="true"><VtIcon name="external" :size="14" /></a>
-      <button v-if="l.can.remove" type="button" class="dl__act" :aria-label="t('integrations.drive.actions', { name: l.name })" data-testid="drive-link-menu" @click="openMenu($event, l)"><VtIcon name="more" :size="14" /></button>
+      <button v-if="l.can.remove && props.meta.enabled" type="button" class="dl__act" :aria-label="t('integrations.drive.actions', { name: l.name })" data-testid="drive-link-menu" @click="openMenu($event, l)"><VtIcon name="more" :size="14" /></button>
     </li>
   </ul>
 </template>

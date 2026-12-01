@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tasks\Http\Controllers;
 
 use App\Modules\Platform\Domain\ResourceNotFound;
+use App\Modules\Tasks\Application\Actions\TakeOverTimer;
 use App\Modules\Tasks\Application\Actions\TrackTime;
 use App\Modules\Tasks\Application\Queries\TaskAccess;
 use App\Modules\Tasks\Application\Queries\TaskTime;
@@ -58,6 +59,28 @@ final class TimeController
         return new JsonResponse(['data' => $time->running($context->sub, $context)], 200, ['Cache-Control' => 'no-store, private']);
     }
 
+    /** POST …/tasks/{task}/timer/take-over — "Stop it & start here" (M6.10, Figma 155:26137): with an Undo when one stopped elsewhere. */
+    public function takeOver(string $slug, string $task, WorkspaceContext $context, TaskAccess $access, TakeOverTimer $takeOver): JsonResponse
+    {
+        if ($access->roleForId($context, $task) === null) {
+            throw new ResourceNotFound;
+        }
+        $result = $takeOver->handle($context, $task);
+
+        return new JsonResponse([
+            'data' => $result['entry'],
+            'stopped' => $result['stopped'],
+            'undo_token' => $result['undo']?->token,
+            'undo_expires_at' => $result['undo']?->expiresAt->format(DATE_ATOM),
+        ], 201);
+    }
+
+    /** GET /api/v1/me/timer — where my own timer runs (M6.10, Figma 155:26137): only what I may know. */
+    public function mine(Request $request, TaskTime $time): JsonResponse
+    {
+        return new JsonResponse(['data' => $time->mine((string) $request->user()?->getAuthIdentifier())], 200, ['Cache-Control' => 'no-store, private']);
+    }
+
     /** POST /api/v1/me/timer/stop — stops my timer wherever it runs; says nothing of where. */
     public function stop(Request $request, TrackTime $track): JsonResponse
     {
@@ -69,7 +92,7 @@ final class TimeController
     /** GET …/time-entries/export?project= — CSV: a project's (its admin) or my own. */
     public function export(TimeExportRequest $request, string $slug, WorkspaceContext $context, TimeExport $export): Response
     {
-        $file = $export->handle($context, $request->validated('project'), $request->validated('from'), $request->validated('to'));
+        $file = $export->handle($context, $request->validated('scope'), $request->validated('task'), $request->validated('project'), $request->validated('from'), $request->validated('to'), app()->getLocale());
         $name = trim((string) preg_replace('/[^\pL\pN._-]+/u', '-', $file['name']), '-');
 
         return new Response($file['csv'], 200, [

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Notifications\Application\Actions;
 
+use App\Modules\Notifications\Application\Queries\NotificationSettings;
 use App\Modules\Platform\Domain\Contracts\ProcessedEvents;
 use App\Modules\Platform\Domain\RichText;
 use App\Modules\Projects\Application\Queries\ProjectNames;
@@ -27,7 +28,14 @@ final class NotifyOnStatusUpdate
         private readonly StatusHistory $history,
         private readonly Notify $notify,
         private readonly ProjectNames $names,
+        private readonly NotificationSettings $settings,
     ) {}
+
+    /** M6.10 extra 6: whether this person follows the projects they create (on by default). */
+    private function followsOwn(string $sub): bool
+    {
+        return $this->settings->of($sub)['more']['follow_own_projects'];
+    }
 
     public function handle(ProjectStatusPosted $event): void
     {
@@ -37,7 +45,7 @@ final class NotifyOnStatusUpdate
                 if ($update === null) {
                     return; // deleted before anyone heard of it
                 }
-                $followers = $this->history->followers(app(WorkspaceContext::class), $event->projectId);
+                $followers = $this->history->followers(app(WorkspaceContext::class), $event->projectId, $this->followsOwn(...));
                 $text = is_array($update['body']) ? RichText::clean($update['body'], null, true)->text : '';
                 $this->notify->people($event->eventId, $event->workspaceId, 'status_update', null, $event->actorSub, $followers, [$event->projectId], [
                     'project_id' => $event->projectId, 'update_id' => $event->updateId, 'status' => $update['status'],

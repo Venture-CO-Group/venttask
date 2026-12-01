@@ -6,10 +6,7 @@
   "regenerate": "Újragenerálás",
   "turnOff": "Kikapcsolás",
   "calendar": {
-    "title": "Naptár-feed (ICS)",
-    "body": "A határidős taskjaid a Google Naptárban, az Apple Naptárban vagy az Outlookban. Csak olvasható, kb. 15 percenként frissül.",
-    "create": "Feed-link létrehozása",
-    "empty": "Még nincs feed-linked. Hozz létre egyet, és iratkozz fel rá a naptáradban.",
+    "title": "Naptár-feed",
     "urlLabel": "Naptár-feed URL (titkos)",
     "include": "Tartalom:",
     "assigned": "Rám osztva",
@@ -18,7 +15,17 @@
     "removeProject": "{project} eltávolítása",
     "projectIn": "{project} · {workspace}",
     "regenerated": "Új feed-link — a régi már nem működik",
-    "turnedOff": "A naptár-feed kikapcsolva"
+    "turnedOff": "A naptár-feed kikapcsolva",
+    "off": "Kikapcsolva · a határidős taskjaid bármely naptáralkalmazásban",
+    "turnOn": "Bekapcsolás",
+    "on": "Be",
+    "onFetched": "{count, plural, other {Be · # task · utoljára lekérve {when}}}",
+    "onNever": "{count, plural, other {Be · # task · még nem kérték le}}",
+    "regenerate": "Új link",
+    "confirmRegenerateTitle": "Új feed-linket kérsz?",
+    "confirmRegenerateText": "A mostani link azonnal megszűnik — az azt használó naptárak semmit sem kapnak, amíg fel nem iratkozol az újra.",
+    "confirmOffTitle": "Kikapcsolod a naptár-feedet?",
+    "confirmOffText": "A link azonnal megszűnik, a naptáraid nem frissülnek tovább. Később új linkkel újra bekapcsolhatod."
   },
   "email": {
     "title": "E-mailből task",
@@ -49,7 +56,7 @@
   "drive": {
     "folder": "Google Drive-mappa · csatolta: {name}",
     "file": "{type} · csatolta: {name}",
-    "plain": "Hivatkozás · csatolta: {name}",
+    "plain": "Sima hivatkozás · előnézet nem érhető el",
     "type": {
       "document": "Google Dokumentumok",
       "spreadsheet": "Google Táblázatok",
@@ -81,12 +88,12 @@
       "label": "Csatolási lehetőségek",
       "upload": "Feltöltés a gépről",
       "drive": "Hivatkozás a Google Drive-ról"
-    }
+    },
+    "openPlain": "A hivatkozás megnyitása új lapon"
   },
   "admin": {
     "title": "Integrációk",
     "subtitle": "A workspace egészére vonatkozó kapcsolatok. Csak tulajdonos és admin módosíthatja.",
-    "readOnly": "Csak tulajdonos és admin módosíthatja.",
     "loadFailed": "Nem sikerült betölteni a workspace integrációit.",
     "ready": "Kész",
     "drive": {
@@ -122,12 +129,32 @@
       "notReady": "A tokenes importhoz VENTTASK_TOKEN_KEK kell; a CSV-import működik.",
       "waiting": "A kulcsra vár"
     },
-    "ai": {
-      "title": "Claude AI-asszisztens",
-      "body": "Taskok és projektek létrehozása és módosítása promptból (⌘J). Az Anthropic Claude-ján fut; a promptokat nem használják tanításra. Semmi nem mentődik, amíg valaki nem alkalmaz egy tervet.",
-      "toggle": "Claude AI-asszisztens ebben a workspace-ben",
-      "usage": "{used, number} / {quota, number} kérés ebben a hónapban",
-      "waiting": "A Claude API-kulcsra vár"
+    "google": {
+      "title": "Google Workspace",
+      "offBody": "Nincs csatlakoztatva · Drive-hivatkozások a tagoknak",
+      "pendingBody": "{domain} · a Google-adminisztrátor jóváhagyására vár",
+      "onBody": "Csatlakoztatta: {name} · {domains}",
+      "onPlain": "Csatlakoztatva · {domains}",
+      "off": "Ki",
+      "pending": "Függőben",
+      "on": "Be",
+      "lock": "Ezt csak a workspace adminjai módosíthatják.",
+      "domain": "Engedélyezett domain",
+      "domainInvalid": "Adj meg egy domaint, pl. ceg.hu — https:// és @ nélkül.",
+      "connect": "Google csatlakoztatása",
+      "requested": "Kérve: {date}",
+      "pendingText": "A Google-adminisztrátorotoknak engedélyeznie kell a ventTask alkalmazást (Admin console → Security → API controls). 15 percenként ellenőrizzük.",
+      "checkNow": "Ellenőrzés most",
+      "copy": "Útmutató másolása az adminnak",
+      "cancel": "Mégse",
+      "turnOff": "Kikapcsolás",
+      "confirmed": "A Google Workspace csatlakoztatva.",
+      "stillWaiting": "Még mindig a Google-adminisztrátorra várunk.",
+      "instructions": "A(z) {domain} Google Admin konzoljában: Security → Access and data control → API controls → Manage third-party app access → Configure new app; keresd meg a {client} OAuth-kliensazonosítót (ventTask), és állítsd Trusted vagy Limited értékre. Az alkalmazás csak a drive.file hozzáférést kéri (a felhasználó által kiválasztott fájlok).",
+      "noClient": "(a kliensazonosítót a ventTask ügyfélszolgálata adja meg)",
+      "mine": "Saját Google-fiókom",
+      "notLinked": "Nincs összekapcsolva — Drive-fájlok csatolásához kell",
+      "link": "Összekapcsolás"
     }
   }
 }

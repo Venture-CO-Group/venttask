@@ -15,6 +15,7 @@ interface Messages {
   uploadFailed: string
   doneTitle: string
   doneBody: string
+  doneReference: string
   doneFilesFailed: string
   labels: Record<string, string>
 }
@@ -181,21 +182,39 @@ export function setup(root: Document = document): void {
       xhr.send(file)
     })
 
+  // ---- the server failed or the connection dropped: the error card on top, the answers stay -----
+  const failed = root.querySelector<HTMLElement>('[data-failed]')
+  const showFailed = (on: boolean) => {
+    if (!failed) return
+    failed.hidden = !on
+    if (on) failed.focus()
+  }
+
+  /** The success card (Figma 159:26384) in place of the form; its icon is the page's own (a template). */
   const done = (reference: string, filesFailed: boolean) => {
     const card = root.querySelector<HTMLElement>('.pf-card')
     if (!card) return
     const box = root.createElement('div')
-    box.className = 'pf-done'
+    box.className = 'pf-state pf-done'
+    box.dataset.tone = 'success'
     box.setAttribute('role', 'status')
     box.tabIndex = -1
     box.dataset.done = ''
+    const icon = root.createElement('span')
+    icon.className = 'pf-state__icon'
+    icon.setAttribute('aria-hidden', 'true')
+    const glyph = root.getElementById('pf-done-icon')
+    if (glyph instanceof HTMLTemplateElement) icon.append(glyph.content.cloneNode(true))
     const title = root.createElement('h1')
-    title.className = 'pf-title'
+    title.className = 'pf-state__title'
     title.textContent = messages.doneTitle
     const body = root.createElement('p')
-    body.className = 'pf-intro'
-    body.textContent = messages.doneBody.replace('{reference}', reference)
-    box.append(title, body)
+    body.className = 'pf-state__body'
+    body.textContent = messages.doneBody
+    const ref = root.createElement('p')
+    ref.className = 'pf-state__ref'
+    ref.textContent = messages.doneReference.replace('{reference}', reference)
+    box.append(icon, title, body, ref)
     if (filesFailed) {
       const note = root.createElement('p')
       note.className = 'pf-note'
@@ -211,6 +230,7 @@ export function setup(root: Document = document): void {
     event.preventDefault()
     if (submit?.disabled) return
     clearErrors()
+    showFailed(false)
     if (submit) submit.disabled = true
     if (progress) {
       progress.hidden = false
@@ -231,6 +251,10 @@ export function setup(root: Document = document): void {
         }),
       })
       const body = (await response.json().catch(() => ({}))) as ErrorBody & { data?: Accepted }
+      if (response.status >= 500 || (!response.ok && !body.code)) {
+        showFailed(true)
+        return
+      }
       if (!response.ok || !body.data) {
         if (body.errors && Object.keys(body.errors).length) showErrors(body.errors)
         else showProblem(body.code ?? 'network')
@@ -257,7 +281,7 @@ export function setup(root: Document = document): void {
       }
       done(accepted.reference, failed)
     } catch {
-      showProblem('network')
+      showFailed(true)
     } finally {
       if (submit) submit.disabled = false
       if (progress) progress.hidden = true

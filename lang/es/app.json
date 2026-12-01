@@ -52,8 +52,7 @@
     },
     "dateLine": "{date}",
     "removed": "«{title}» quitada de Hoy",
-    "jumpBack": "Retoma donde lo dejaste",
-    "jumpBackProject": "Proyecto"
+    "jumpBack": "Retoma donde lo dejaste"
   },
   "actions": {
     "newTask": "Nueva tarea",
@@ -113,7 +112,8 @@
     "dependency_invalid": "Elige tareas que puedas ver (20 como máximo), no la propia tarea.",
     "dependency_circle": "Estas tareas se esperarían unas a otras en círculo.",
     "guest_project_admin": "Un invitado no puede administrar un proyecto.",
-    "doc_too_deep": "Las páginas tienen dos niveles: una subpágina no puede tener subpáginas."
+    "doc_too_deep": "Las páginas tienen dos niveles: una subpágina no puede tener subpáginas.",
+    "folder_name_taken": "Ya existe una carpeta con este nombre"
   },
   "shell": {
     "switcher": {
@@ -542,7 +542,8 @@
       "cancel": "Cancelar",
       "save": "Guardar",
       "imported": "Importado de Asana",
-      "external": "Autor externo"
+      "external": "Autor externo",
+      "copied": "Copiado"
     },
     "reaction": {
       "toggle": "Reacción {emoji}, {count}",
@@ -739,7 +740,9 @@
       "post_mentioned": "{name} te mencionó en un mensaje en {task}",
       "form_submitted": "Nueva respuesta de formulario: {task}",
       "pin_commented": "{name} comentó {file} #{number} en {task}",
-      "pin_mentioned": "{name} te mencionó en {file} #{number} de {task}"
+      "pin_mentioned": "{name} te mencionó en {file} #{number} de {task}",
+      "project_export_ready": "La exportación de {task} está lista: el enlace funciona 24 h",
+      "project_export_failed": "No se pudo preparar la exportación de {task}"
     },
     "toast": {
       "loadFailed": "No se pudo cargar la bandeja.",
@@ -759,7 +762,8 @@
       "importExport": "Importar y exportar",
       "myData": "Mis datos",
       "profile": "Perfil y configuración",
-      "workspaceIntegrations": "Integraciones"
+      "workspaceIntegrations": "Integraciones",
+      "ai": "IA"
     },
     "account": {
       "title": "Mis datos",
@@ -856,16 +860,6 @@
       "motion": {
         "label": "Reducir movimiento",
         "hint": "Sigue el ajuste del sistema salvo que lo actives aquí."
-      },
-      "pomodoro": {
-        "label": "Pomodoro (modo enfoque)",
-        "hint": "Mientras te enfocas, el tiempo va al temporizador de la tarea y las notificaciones por correo esperan.",
-        "focus": "Enfoque",
-        "short": "Descanso corto",
-        "long": "Descanso largo",
-        "rounds": "Descanso largo tras",
-        "minutes": "{count, plural, one {# minuto} other {# minutos}}",
-        "roundsValue": "{count, plural, one {# ronda} other {# rondas}}"
       }
     },
     "ooo": {
@@ -880,7 +874,7 @@
       "delegate": "Quién te cubre (opcional)",
       "nobody": "Nadie",
       "pauseDigest": "Pausar mi correo de resumen",
-      "inboxOnly": "Enviar los avisos nuevos solo a mi bandeja (sin correo)",
+      "inboxOnly": "Enviar los avisos nuevos solo a mi bandeja de entrada (sin correo ni notificaciones del navegador)",
       "preview": "Vista previa · cuando alguien te asigna"
     }
   },
@@ -906,7 +900,9 @@
       "project_post": "{name} publicó un mensaje en {task}",
       "post_reply": "{name} respondió a un mensaje en {task}",
       "post_mentioned": "{name} te mencionó en un mensaje en {task}",
-      "form_submitted": "Nueva respuesta de formulario: {task}"
+      "form_submitted": "Nueva respuesta de formulario: {task}",
+      "project_export_ready": "Tu exportación del proyecto está lista: el enlace funciona 24 h",
+      "project_export_failed": "No se pudo preparar tu exportación del proyecto"
     },
     "context": "En el espacio de trabajo {workspace}",
     "open": "Abrir en ventTask",
@@ -1160,10 +1156,11 @@
       "defaultView": "Vista por defecto",
       "description": "Descripción",
       "visibility": "Visibilidad",
+      "visibilityCopy": "Es una copia de un proyecto privado, así que sigue siendo privado.",
       "joinRole": "Rol de quien se une",
       "autosave": "Los cambios se guardan solos",
       "saved": "Guardado",
-      "icon": "Icono",
+      "icon": "Icono y color",
       "statusReminders": "Recordatorio semanal de estado",
       "statusRemindersHint": "Cada lunes se pide a los admins del proyecto una actualización de estado, salvo que ya haya una esa semana."
     },
@@ -1299,7 +1296,8 @@
     "newTask": "Nueva tarea",
     "newTaskOn": "Nueva tarea el {day}",
     "moved": "{title} se movió al {day}",
-    "notInPlan": "La vista Calendario no está en este plan."
+    "notInPlan": "La vista Calendario no está en este plan.",
+    "withAssignee": "{title} · {name}"
   },
   "trash": {
     "title": "Papelera",
@@ -1867,8 +1865,7 @@
       "favorite": "Añadir a favoritos",
       "unfavorite": "Quitar de favoritos",
       "rename": "Cambiar nombre",
-      "icon": "Icono",
-      "noIcon": "Sin icono",
+      "icon": "Icono y color",
       "moveToFolder": "Mover a carpeta",
       "noFolder": "Sin carpeta",
       "newFolder": "Nueva carpeta…",
@@ -1877,10 +1874,11 @@
       "archive": "Archivar"
     },
     "folder": {
-      "rename": "Cambiar nombre de la carpeta",
       "delete": "Eliminar carpeta",
-      "deleted": "Carpeta {name} eliminada",
-      "namePlaceholder": "Nombre de la carpeta"
+      "deleted": "Carpeta «{name}» eliminada",
+      "newProject": "Nuevo proyecto en la carpeta",
+      "more": "Acciones de la carpeta: {name}",
+      "movedOut": "{count, plural, one {# proyecto movido a «Sin carpeta».} other {# proyectos movidos a «Sin carpeta».}}"
     }
   },
   "tasklevel": {
@@ -2025,7 +2023,9 @@
       },
       "comment": "«{comment}»",
       "followUpOf": "{name} la creó como seguimiento",
-      "followUpCreated": "{name} creó una tarea de seguimiento"
+      "followUpCreated": "{name} creó una tarea de seguimiento",
+      "undone": "{name} retiró la decisión",
+      "askedAgain": "{name} volvió a pedir la decisión"
     },
     "errors": {
       "parent_not_shared": "La tarea principal debe ser del mismo proyecto.",
@@ -2048,7 +2048,7 @@
       "searching": "Buscando…",
       "none": "Ninguna tarea coincide.",
       "failed": "No se pudieron cargar los enlaces a tareas.",
-      "mentionedIn": "{name} enlazó esta tarea en «{title}»"
+      "mentionedIn": "{name} mencionó esta tarea en «{title}» ({kind, select, doc {documento} message {mensaje} other {tarea}})"
     }
   },
   "taskMenu": {
@@ -2114,7 +2114,13 @@
       "empty": "Todavía no hay actualizaciones de estado.",
       "editOne": "Editar la actualización del {date}",
       "deleteOne": "Eliminar la actualización del {date}",
-      "edited": "Editado"
+      "edited": "Editado",
+      "adminsOnly": "Solo los administradores del proyecto pueden publicar actualizaciones",
+      "useTemplateShort": "Usar plantilla",
+      "clear": "Vaciar",
+      "editWindow": "Editar (ventana de 15 min)",
+      "delete": "Eliminar",
+      "itemMenu": "Acciones del informe del {date}"
     },
     "template": {
       "done": "Qué se hizo",
@@ -2166,7 +2172,11 @@
     "overridden": "Tu propia elección · distinta del predeterminado del proyecto",
     "reset": "Volver al predeterminado del proyecto",
     "setDefault": "Usar como predeterminado del proyecto",
-    "defaultSaved": "Predeterminado del proyecto guardado"
+    "defaultSaved": "Predeterminado del proyecto guardado",
+    "milestone": "Hito",
+    "defaultsTitle": "Aspecto de las tarjetas · predeterminado del proyecto",
+    "defaultsHint": "Predeterminado para todos en este proyecto. Cada persona puede cambiarlo para sí.",
+    "ownLayout": "Usas tu propio diseño de tarjetas"
   },
   "workload": {
     "title": "Carga de trabajo",
@@ -2225,10 +2235,18 @@
       "label": "Horas por semana",
       "hint": "Los días de ausencia se descuentan automáticamente.",
       "invalid": "Introduce un número entero de horas entre 0 y 168.",
-      "saved": "Capacidad de {name}: {hours} h / semana"
+      "saved": "Capacidad de {name}: {hours} h / semana",
+      "header": "{name} · capacidad",
+      "days": "Días laborables",
+      "noDays": "Elige al menos un día laborable."
     },
     "allProjects": "Todos los proyectos",
-    "projectFilter": "Proyecto"
+    "projectFilter": "Proyecto",
+    "noEstimates": {
+      "title": "Aún no hay estimaciones",
+      "body": "Añade estimaciones a las tareas o cambia a «Número de tareas».",
+      "action": "Mostrar número de tareas"
+    }
   },
   "dashboard": {
     "title": "Panel",
@@ -2285,7 +2303,9 @@
     "overdueByAssignee": "Vencidas por responsable",
     "nothingOverdue": "Nada vencido.",
     "estimateVsLogged": "Estimado y registrado",
-    "timeEmpty": "Aparece aquí en cuanto se registre tiempo en las tareas."
+    "timeEmpty": "Aparece aquí en cuanto se registre tiempo en las tareas.",
+    "timeRow": "{estimate} h estimadas · {logged} h registradas",
+    "timeRowNoEstimate": "{logged} h registradas · sin estimación"
   },
   "time": {
     "duration": {
@@ -2508,13 +2528,22 @@
   },
   "forms": {
     "menuItem": "Formularios",
-    "submission": "Enviado con el formulario «{form}» · {reference}",
-    "from": "De {name} · {email}",
-    "fromEmail": "De {email}",
     "erased": "Los datos de quien envió se eliminaron tras el periodo de conservación.",
-    "fromForm": "De un formulario — se abre cuando la revisión lo da por limpio"
+    "fromForm": "De un formulario — se abre cuando la revisión lo da por limpio",
+    "source": "Origen",
+    "via": "Enviado por formulario · {form}",
+    "viaDeleted": "Enviado por formulario · {form} (eliminado)",
+    "openForm": "Abrir el formulario «{form}»",
+    "submitter": "Remitente",
+    "submitterNamed": "{name} · {email}"
   },
   "proof": {
     "open": "Comentar la imagen"
+  },
+  "views": {
+    "loadError": {
+      "title": "No se pudieron cargar las cifras",
+      "body": "Tus tareas están bien: solo ha fallado esta vista."
+    }
   }
 }

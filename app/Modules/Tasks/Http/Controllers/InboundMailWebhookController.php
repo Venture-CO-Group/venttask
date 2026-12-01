@@ -7,6 +7,7 @@ namespace App\Modules\Tasks\Http\Controllers;
 use App\Modules\Tasks\Application\Actions\ReceiveInboundMail;
 use App\Modules\Tasks\Domain\Contracts\InboundMail;
 use App\Modules\Tasks\Domain\InboundMessage;
+use App\Modules\Tasks\Domain\MailIn;
 use App\Modules\Tasks\Infrastructure\VentMailWebhookSignature;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,6 +25,8 @@ final class InboundMailWebhookController
 {
     public function __invoke(Request $request, InboundMail $inbound, ReceiveInboundMail $receive): JsonResponse
     {
+        // The feature flag first (backlog M7, owner 2026-11-30): off, the endpoint does not exist — nothing is read.
+        abort_unless(MailIn::enabled(), 404);
         $secret = (string) config('venttask.ventmail.inbound_secret');
         abort_if($secret === '' || ! $inbound->accepting(), 404);
 

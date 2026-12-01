@@ -26,6 +26,7 @@ A szövegben a nyitott kérdéseket `[ellenőrizendő]` (angolul `[to be verifie
 6. Fordítás németre, oroszra és spanyolra.
 7. Kisebb pontok: az illetékes bíróság kikötése (ÁSZF 16.); konkrét határidő vállalása az incidens-értesítésre (DPA 9.).
 8. AI-asszisztens (2026-11-30, H45): az Anthropic, PBC mint további adatfeldolgozó — a feldolgozás helye (EU-s feldolgozás lehetősége), az adattovábbítás mechanizmusa (SCC / DPF), az Anthropic megőrzési ideje, és a tréning-tilalom szerződéses rögzítése; az új adatfeldolgozóról a DPA 7. pontja szerinti 30 napos előzetes értesítés.
+9. E-mailből feladat (2026-11-30): a tulajdonos döntése szerint a funkció **ki van kapcsolva** és az M7 backlogba került (`VENTTASK_MAIL_IN=false`; a beállításokban nem látszik, a ventMail-webhook és a cím-API 404). Az ÁSZF integrációs felsorolásában a „feladat e-mailből”, és az adatkezelési tájékoztató „Naptár-feed és e-mailből feladat” bekezdésének e-mailes része tehát **egy kikapcsolt funkciót ír le** — a szöveg szándékosan marad; a következő jogi felülvizsgálatnál dönteni kell, hogy kikerül-e, vagy „ha elérhető” megszorítást kap, amíg a funkció vissza nem tér.
 
 ## Öt nyelv
 

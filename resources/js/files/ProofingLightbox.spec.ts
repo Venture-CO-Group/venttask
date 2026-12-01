@@ -31,6 +31,7 @@ beforeEach(async () => {
     const method = init?.method ?? 'GET'
     calls.push({ method, url, body: init?.body ? JSON.parse(String(init.body)) : null })
     if (method === 'POST' && url.endsWith('/pins')) return new Response(JSON.stringify({ data: { id: 'new', number: 3 } }), { status: 201 })
+    if (method === 'DELETE') return new Response(JSON.stringify({ undo_token: 'u' }), { status: 200 })
     if (method === 'PUT') return new Response(JSON.stringify({ data: {} }), { status: 200 })
     return new Response(JSON.stringify({ data: pins, meta: { proofable: true, can_pin: true } }), { status: 200 })
   }))
@@ -81,5 +82,64 @@ describe('ProofingLightbox — E4 (Figma 145:24140)', () => {
     await pending
     expect(first.resolved).toBe(false)
     expect(useToast().toasts.some((x) => x.title === 'The comment could not be saved')).toBe(true)
+  })
+
+  it('paints each pin by its state with a dark number: accent open, success resolved (Figma 159:26541)', async () => {
+    const w = render()
+    await flushPromises()
+    const setup = (w.vm as unknown as { $: { setupState: { showResolved: boolean } } }).$.setupState
+    setup.showResolved = true
+    await flushPromises()
+    expect(document.querySelector('[data-testid="pin-1"]')?.getAttribute('data-tone')).toBe('accent')
+    expect(document.querySelector('[data-testid="pin-2"]')?.getAttribute('data-tone')).toBe('success')
+  })
+
+  it('asks before deleting a pin with replies, then deletes with Undo', async () => {
+    pins = [pin(1, { comments: [...pin(1).comments, { id: 'r1', author: { sub: 'ak', name: 'Anna' }, body: doc('Agreed'), created_at: '2026-11-30T11:00:00+00:00' }] })]
+    render()
+    await flushPromises()
+    ;(document.querySelector('[data-testid="thread-1"]') as HTMLElement).dispatchEvent(new MouseEvent('mouseenter'))
+    await flushPromises()
+    ;(document.querySelector('[data-testid="pin-delete-1"]') as HTMLElement).click()
+    await flushPromises()
+    expect(document.body.textContent).toContain('Delete pin 1?')
+    expect(document.querySelector('[data-testid="pin-delete-confirm"]')?.textContent).toBe('Its 1 reply is deleted too.')
+    expect(calls.some((c) => c.method === 'DELETE')).toBe(false)
+    ;(document.querySelector('[data-testid="pin-delete-yes"]') as HTMLElement).click()
+    await flushPromises()
+    expect(calls.some((c) => c.method === 'DELETE' && c.url.endsWith('/pins/01JPIN00000000000000000AA1'))).toBe(true)
+    expect(document.querySelector('[data-testid="pin-1"]')).toBeNull()
+  })
+
+  it('goes to the previous / next image with ‹ › on the image and the arrow keys; a click shows a dashed draft pin', async () => {
+    const second: TaskFile = { ...image, id: '01JFILE0000000000000000BBB', name: 'hero-v4.png' }
+    mount(ProofingLightbox, {
+      attachTo: document.body,
+      props: { slug: 'alpha', files: [image, second], previews: { [image.id]: 'blob:a', [second.id]: 'blob:b' }, startId: image.id, locale: 'en', timeZone: 'UTC' },
+      global: { provide: { [I18N_KEY as symbol]: createI18n('en') } },
+    })
+    await flushPromises()
+    expect(document.body.textContent).toContain('hero-v3.png · 1 of 2')
+    ;(document.querySelector('[data-testid="proofing-next"]') as HTMLElement).click()
+    await flushPromises()
+    expect(document.body.textContent).toContain('hero-v4.png · 2 of 2')
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }))
+    await flushPromises()
+    expect(document.body.textContent).toContain('hero-v3.png · 1 of 2')
+    ;(document.querySelector('[data-testid="proofing-image"]') as HTMLElement).dispatchEvent(new MouseEvent('click', { clientX: 1, clientY: 1 }))
+    await flushPromises()
+    expect(document.querySelector('[data-testid="proofing-draft"]')).not.toBeNull()
+  })
+
+  it("on a phone: the chosen pin's thread in a bottom sheet with Reply and its trash (Figma 159:26491)", async () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('767'), media: q, addEventListener() {}, removeEventListener() {} }))
+    render()
+    await flushPromises()
+    const sheet = document.querySelector('[data-testid="proofing-sheet"]')
+    expect(sheet?.textContent).toContain('Note 1')
+    expect(sheet?.textContent).toContain('Tamás · no replies')
+    expect(sheet?.textContent).toContain('Tap image to drop a new pin')
+    expect(document.querySelector('[data-testid="pin-delete-1"]')).not.toBeNull()
+    expect(document.querySelector('.pl__threads')).toBeNull()
   })
 })

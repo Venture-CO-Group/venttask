@@ -1,0 +1,9 @@
+{
+  "new": "Nueva carpeta",
+  "create": "Crear carpeta",
+  "save": "Guardar",
+  "helper": "Visible para todos; los proyectos privados que contiene siguen siendo privados.",
+  "name": "Nombre de la carpeta",
+  "rename": "Cambiar nombre de la carpeta",
+  "nameTaken": "Ya existe una carpeta con este nombre"
+}

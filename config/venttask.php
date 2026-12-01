@@ -71,6 +71,10 @@ return [
         // U5: the light theme (venture-design 2.5.0's light tokens, approved — HUMAN-QUEUE H43). On by
         // default; the flag stays as a kill switch (false: everyone sees dark, their choice is kept).
         'light_theme' => (bool) env('VENTTASK_LIGHT_THEME', true),
+        // M6.8 I2: e-mail to task. Owner, 2026-11-30: not needed now — backlog M7 (ventMail inbound
+        // blockers, HUMAN-QUEUE H40). Off: no Settings card, the inbound webhook and the personal
+        // address API are 404, no address is made. The code stays so it can come back.
+        'mail_in' => (bool) env('VENTTASK_MAIL_IN', false),
     ],
 
     // Local e2e only: multiplies the literal `throttle:N,M` limits when APP_ENV=local (the Playwright
@@ -253,6 +257,8 @@ return [
         // One planning call — every turn and retry together — never takes longer than this.
         'deadline_seconds' => (int) env('CLAUDE_DEADLINE_SECONDS', 90),
         'monthly_requests' => (int) env('VENTTASK_AI_MONTHLY_REQUESTS', 500),
+        // Extra 7 (owner, 2026-11-30): requests per workspace per UTC day, beside the monthly quota.
+        'daily_requests' => (int) env('VENTTASK_AI_DAILY_REQUESTS', 100),
         'per_user_per_minute' => (int) env('VENTTASK_AI_PER_USER_PER_MINUTE', 6),
         'per_workspace_per_minute' => (int) env('VENTTASK_AI_PER_WORKSPACE_PER_MINUTE', 30),
         'max_changes' => 50,
@@ -305,6 +311,15 @@ return [
     ],
 
     'free_workspaces_per_account' => 3,
+
+    // M6.10 extra 4 (Figma 156:26226): a project export above this many tasks is built in the
+    // background and arrives as an Inbox line with a personal signed link valid for this long.
+    'exports' => [
+        'direct_max_tasks' => 1000,
+        'link_hours' => 24,
+        // Closing review S4: large (queued) project exports a person may start in an hour.
+        'queued_per_hour' => 10,
+    ],
 
     // Files (spec 9, ADR-0006): Wasabi EU in production; locally an S3 stand-in behind Caddy.
     'files' => [

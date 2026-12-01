@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const ui = readFileSync(resolve(root, 'node_modules/@venture-co-group/ui/dist/venture-ui.js'), 'utf8')
-const NAMES = ['check', 'key', 'plus', 'link', 'lock', 'download', 'server', 'shield', 'globe', 'target', 'columns', 'zap', 'building', 'users', 'paperclip', 'chevron-down', 'grid', 'wallet', 'mail', 'cookie', 'arrow-up-right', 'message', 'calendar', 'flag', 'branch', 'upload', 'alert', 'x', 'image']
+const NAMES = ['check', 'key', 'plus', 'link', 'lock', 'download', 'server', 'shield', 'globe', 'target', 'columns', 'zap', 'building', 'users', 'paperclip', 'chevron-down', 'grid', 'wallet', 'mail', 'cookie', 'arrow-up-right', 'message', 'calendar', 'flag', 'branch', 'upload', 'alert', 'x', 'image', 'ban', 'pause', 'clock']
 const stroke = /stroke: \{\s*width: ([\d.]+)/.exec(ui)?.[1]
 const icons = {}
 for (const name of NAMES) {
