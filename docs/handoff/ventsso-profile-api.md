@@ -1,50 +1,57 @@
-# ventSSO issue-tervezet — profil-író API a Venture-appoknak (ventTask M6.1)
+# Handoff → ventSSO: profile write API for apps (ventTask H42) + erasure confirmations (H19)
 
-> Tervezet a `ventsso` repóba (nem nyitottunk PR-t / issue-t). HUMAN-QUEUE **H42**. Dátum: 2026-11-29.
+Owner decisions 2026-12-01 (ventTask HUMAN-QUEUE H42, H19). To be done from a Claude Code session opened in
+the `ventsso` repo. **First re-check everything below on `origin/master`** — the facts were read from a local
+branch (`feat/v1.10-quick-account`, CHANGELOG 1.9.0 + Unreleased) while ventTask assumes v1.11.
 
-## Háttér
+## Decisions
+- **Auth model: a narrow admin key** (not a user-token `/me` endpoint) — ventTask stores no user tokens.
+- **ventSSO owns time zone and language** for the whole family; apps read them from claims and write them
+  back through this API.
+- Photo upload is **not** part of this: storage belongs to ventVault (`TODO ventVault`); no ventSSO S3 upload.
 
-A ventTask M6.1 beállítás-modáljában (Figma `135:15751`) a felhasználó a saját profilját szerkeszti.
-A 3. szabály szerint (egy képesség — egy gazda) a profil a ventSSO-é: a ventTask csak tükröt tart
-(`user_profiles`), és az `IdentityDirectory::updateProfile(string $sub, array $fields, string $idempotencyKey)`
-kontraktuson át ír.
+## 1. Extend `PATCH /api/admin/v1/users/{id}` (additive within /v1)
+- **New scope `admin:users:profile:write`**: profile fields only; cannot disable, enable or end sessions.
+- **Bound to the key's client**: the key may write only users who have a token or `client_roles` row for the
+  key's client (same query as `DsarService` uses), otherwise `404`. `is_admin` users → `403 administrator_account`
+  (as `disable`).
+- **Payload** (all `sometimes`): `name` (1–255), `display_name` (nullable ≤255 → `users.display_name`),
+  `locale` (one of `localization.supported`), `zoneinfo` (nullable IANA id; new `ClaimValidators` name
+  `timezone` = `in_array($v, DateTimeZone::listIdentifiers())`; catalog claim, scope `profile`, source
+  `attribute`), `job_title`, `department` (nullable ≤120; catalog claims under a new `venture:work` scope,
+  not sensitive). `reason` stays required.
+- **Concurrency / idempotency**: new `users.profile_version` int, bumped on every profile write (account page
+  too); `ETag: "<version>"` on `GET /users/{id}` and on the PATCH response; `If-Match` on PATCH → `409` with the
+  current `UserResource` on mismatch, accepted when absent (backward compatible). `IdempotentRequest`
+  middleware on PATCH too (same key scoping as POST).
+- **Output**: `UserResource` gains `display_name`, `zoneinfo`, `job_title`, `department`, `version` (add-only).
+- **Claims**: `zoneinfo` (profile scope) and `nickname` = `display_name` in userinfo and the ID token;
+  `job_title`, `department` under `venture:work`. The `venttask` client requests `venture:work`.
+- **Audit / webhook**: masked before/after audit as today; `user.updated {user, fields}` on every profile
+  write incl. the account page — check that catalog attribute names land in `fields`.
+- **Return URL**: `/account/profile` and `/account/security` accept `return_to` through the existing
+  `ReturnTo` allowlist (registered client origins).
 
-## Mit tud ma a ventSSO (v1.11, `routes/admin-api.php`, `AdminApi\UsersController::update`)
+**Tests (Pest)**: no scope → 403; profile scope cannot `disable` (403); other client's user → 404; admin
+user → 403; bad `zoneinfo` → 422; `If-Match` mismatch → 409 with current state; same `Idempotency-Key` twice →
+one write, one audit row, one `user.updated` delivery; `fields` = exactly the changed fields; userinfo exposes
+`zoneinfo` / `nickname` / `job_title` only with the right scope + consent; the masked audit holds no raw values.
 
-| Mező | Admin API `PATCH /api/admin/v1/users/{id}` | Megjegyzés |
-|---|---|---|
-| teljes név (`name`) | ✅ | `admin:users:write` scope kell — a ventTask kulcsán ma csak `admin:orgs:read/write` van |
-| nyelv (`locale`) | ✅ | ugyanígy |
-| megjelenített név (`display_name`) | ❌ | a `users.display_name` oszlop létezik (v1.2), de az Admin API nem írja, a `UserResource` sem adja vissza |
-| fotó | ❌ | nincs avatar-tárolás és -feltöltés |
-| időzóna | ❌ | nincs oszlop, nincs `zoneinfo` claim |
-| beosztás (`job_title`) | ❌ | nincs (a `user_attributes` kulcs-érték tábla lehetne a helye) |
-| részleg (`department`) | ❌ | nincs (ugyanígy) |
+## 2. Erasure (H19) — confirmations, optional changes
+ventTask already handles `user.deleted` (from `dsar.erased`). It adds a nightly reconcile (behind a flag) that
+calls `GET /api/admin/v1/users/{id}` and treats `404` as erased. Please:
+- (a) If master has any admin-side user deletion / anonymisation, route it through `DsarService::erase` so it
+  also emits `user.deleted`. Test: exactly one `user.deleted` delivery with `data = {user}`.
+- (b) Confirm `GET /users/{id}` returns `404` for an erased user (not 200 with a soft-deleted record), and that
+  `admin:users:read` can be granted to the `venttask-prod` key.
 
-Az Admin API `PATCH` nem fogad `If-Match`-et és `Idempotency-Key`-t (a `POST`-ok igen); a `reason` kötelező.
+## Human steps after release (owner)
+- Grant the ventTask key `admin:users:profile:write` and `admin:users:read`.
+- ventTask: flip `VENTSSO_PROFILE_API_LIVE` (already true) stays; new `VENTSSO_RECONCILE_LIVE=true` — the owner
+  flips it.
+- Make sure the global webhook endpoint (`user.deleted`, `user.updated`, `organization.member.*`) and
+  `VENTSSO_WEBHOOK_SECRET` are set in production (HUMAN-QUEUE H33).
 
-## Kérés
-
-1. **Önkiszolgáló profil-írás appoknak** — a felhasználó a saját profilját írja egy app nevében. Javaslat:
-   `PATCH /api/admin/v1/users/{id}` bővítése (`/v1`: bővíteni szabad) a `display_name`, `timezone`,
-   `job_title`, `department` mezőkkel; vagy külön, felhasználói tokennel hívható `PATCH /api/account/v1/me/profile`
-   (szűkebb jog: csak a saját profil, `account:profile:write` scope).
-2. **`If-Match` / `ETag`** a felhasználó profil-verzióján (két app egyszerre ne írja felül egymást);
-   409 a jelenlegi állapottal.
-3. **`Idempotency-Key`** a `PATCH`-en is (a hálózati ismétlés ne írjon kétszer).
-4. **Fotó-feltöltés:** presigned feltöltés (ventVault vagy a ventSSO saját tárolója), méret- és MIME-ellenőrzés,
-   kör alakú kivágás; az OIDC `picture` claim és a `UserResource` `photo_url` mezője.
-5. **Claimek és webhook:** `zoneinfo`, `picture`, `nickname` (megjelenített név) a userinfo-ban; a meglévő
-   `user.updated` webhook a mezőnevekkel — a ventTask ebből frissíti a tükröt.
-6. **Visszatérő URL** a fiókoldalakon: a `/account/profile` és `/account/security` fogadja a `return_to`-t
-   (a `ReturnTo` helper ma csak a jogi oldalakon él) — a ventTask már így linkel.
-
-## A ventTask oldala addig (kész, M6.1)
-
-- `IdentityDirectory::updateProfile` + `writableProfileFields()`; Fake (teszt, helyi dev), Null (semmit nem ír),
-  élő driver a `VENTSSO_PROFILE_API_LIVE=true` mögött (alapból `false`): `name` + `locale` a mai Admin API-n.
-- Amit a ventSSO nem tud írni: a mező **csak olvasható**, lakattal és „Szerkesztés a ventSSO-ban” linkkel
-  (`/account/profile?return_to=…`). A fotó mindig a ventSSO-ba linkel.
-- Az időzóna és a nyelv a ventTaskban a meglévő helyi beállítás marad (regresszió nélkül); amint a ventSSO
-  írja, a ventTask oda is küldi (a `locale` már most, ha az élő flag be van kapcsolva).
-- A „Rólam” (bio) a tulajdonos döntése szerint helyi ventTask-mező.
+## ventTask side after the release
+Extend `SSO_WRITABLE` in `VentSsoIdentityDirectory` (display_name, zoneinfo, job_title, department), send
+`If-Match` (409 → `VersionConflict` with ventSSO's state), the new scope, Fake driver + contract tests.

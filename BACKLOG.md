@@ -78,6 +78,11 @@ a webes pusht (M6.7) és a Claude AI-asszisztenst (M6.9).
 - **Egyéb:** task másolása workspace-ek között, KEK-rotáció (ADR-0017), Claude Teams-projekt összekötése;
 - **Doksik:** doksi-sablon, kép és melléklet a doksiban, doksi a Jump back in / ⌘K listában.
 
+**Kisebb backlog-tételek (H49–H62 átválogatás, 2026-12-01):** push-értesítésből szundi (1 óra / holnap);
+⌘⇧↵ „Kész” gyorsbillentyű; projekt-duplikáláskor „ugyanazokat a tagokat hívd meg”; ventMail
+`venttask_form_receipt` sablon + `VENTTASK_FORM_RECEIPT`; PDF-proofing; venture-design: világos chart-paletta,
+`VtBadge warning` kontraszt; az `ai_busy` hibakód szövege az asszisztens-dialógusban.
+
 **Backlog marad (2026-12-01):** számlázás (M5.1, M5.2), Trello- és monday-import, e-mailből task (H40),
 mobil natív push, ventVault-driver, ventSupport / ventOS / ventPost integráció, v2 Vászon, v3 HR.
 
