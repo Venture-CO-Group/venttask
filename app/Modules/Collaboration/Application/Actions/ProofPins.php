@@ -139,6 +139,15 @@ final class ProofPins
         return $role->canEditTasks() || ($author && $role->canComment());
     }
 
+    /**
+     * Deleting: a project admin, or the pin's author while they may still comment — not after a
+     * downgrade to viewer, nor in an archived project (M6.11 review, aligned with resolving).
+     */
+    public static function mayDelete(ProjectRole $role, bool $author): bool
+    {
+        return $role->canManage() || ($author && $role->canComment());
+    }
+
     /** H66 (1): 404 for a pin out of sight, 403 for one this person may not mark — before its input is judged. */
     public function mayMark(WorkspaceContext $context, string $pinId): void
     {
@@ -186,7 +195,7 @@ final class ProofPins
     {
         return $this->db->transaction(function () use ($context, $pinId): IssuedUndo {
             [$pin, $file, $role] = $this->find($context, $pinId);
-            if ($pin->created_by !== $context->sub && ! $role->canManage()) {
+            if (! self::mayDelete($role, $pin->created_by === $context->sub)) {
                 throw new Forbidden;
             }
             $this->db->table('file_pins')->where('id', $pinId)->update(['deleted_at' => now(), 'deleted_by' => $context->sub, 'updated_at' => now()]);

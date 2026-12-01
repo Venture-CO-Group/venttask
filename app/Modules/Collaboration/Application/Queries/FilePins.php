@@ -60,7 +60,7 @@ final class FilePins
                     ])->values()->all(),
                     'can' => [
                         'reply' => $role->canComment(), 'resolve' => ProofPins::mayResolve($role, $mine),
-                        'subtask' => $role->canEditTasks(), 'delete' => $mine || $role->canManage(),
+                        'subtask' => $role->canEditTasks(), 'delete' => ProofPins::mayDelete($role, $mine),
                     ],
                 ];
             })->values()->all(),

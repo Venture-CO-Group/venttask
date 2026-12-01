@@ -181,7 +181,7 @@ describe('pins — E4', function () {
         expect($after($pin)['kind'])->toBe('question')->and($after($plain)['kind'])->toBe('note');
     });
 
-    it('keeps an author who may no longer comment — downgraded to viewer, or the project archived — from resolving or marking (review, security minor 1)', function () {
+    it('keeps an author who may no longer comment — downgraded to viewer, or the project archived — from resolving, marking or deleting (review, security minor 1)', function () {
         $this->actingAs(Api::user($this->t['member']));
         $pin = prPin($this)->json('data.id');
         $role = fn (string $r) => Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('project_members')->where('project_id', $this->project['id'])->where('sub', $this->t['member'])->update(['role' => $r]));
@@ -198,7 +198,16 @@ describe('pins — E4', function () {
         $this->putJson(Api::url($this->ws, "pins/{$pin}/resolve"))->assertForbidden();
         expect(prPins($this)['data'][0]['can']['resolve'])->toBeFalse();
 
+        $this->deleteJson(Api::url($this->ws, "pins/{$pin}"))->assertForbidden();
+        expect(prPins($this)['data'][0]['can']['delete'])->toBeFalse();
+
+        $role('viewer');
         Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('projects')->where('id', $this->project['id'])->update(['archived_at' => null]));
+        $this->deleteJson(Api::url($this->ws, "pins/{$pin}"))->assertForbidden();
+        expect(prPins($this)['data'][0]['can']['delete'])->toBeFalse();
+
+        $role('commenter');
+        expect(prPins($this)['data'][0]['can']['delete'])->toBeTrue();
         $this->putJson(Api::url($this->ws, "pins/{$pin}/kind"), ['kind' => 'changes'])->assertOk();
         $this->putJson(Api::url($this->ws, "pins/{$pin}/resolve"))->assertOk();
     });
