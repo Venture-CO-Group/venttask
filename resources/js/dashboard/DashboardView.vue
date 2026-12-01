@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ViewLoadError from '@/components/ViewLoadError.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { VtBadge, VtButton, VtEmptyState, VtHorizontalBarChart, VtKpiCard, VtSkeleton, useToast, type VtHorizontalBarDatum } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
@@ -104,9 +105,7 @@ const groupTitle = computed(() => (data.value?.scope === 'workspace' ? t('dashbo
     <div v-if="!data && !failed" class="db__kpis" aria-busy="true">
       <VtSkeleton v-for="i in 4" :key="i" shape="rect" class="db__skeleton" />
     </div>
-    <VtEmptyState v-else-if="failed" icon="alert" :title="t('dashboard.loadFailed')">
-      <VtButton variant="secondary" @click="load">{{ t('actions.retry') }}</VtButton>
-    </VtEmptyState>
+    <ViewLoadError v-else-if="failed" @retry="load" />
     <VtEmptyState v-else-if="data && kpi && kpi.total === 0" icon="chart" :title="t('dashboard.empty.title')" :text="t('dashboard.empty.body')" />
     <template v-else-if="data && kpi">
       <div class="db__kpis">

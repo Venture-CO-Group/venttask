@@ -2232,7 +2232,12 @@
       "saved": "Capacity of {name}: {hours} h / week"
     },
     "allProjects": "All projects",
-    "projectFilter": "Project"
+    "projectFilter": "Project",
+    "noEstimates": {
+      "title": "No estimates yet",
+      "body": "Add estimates to tasks or switch to “Task count”.",
+      "action": "Show task count"
+    }
   },
   "dashboard": {
     "title": "Dashboard",
@@ -2520,5 +2525,11 @@
   },
   "proof": {
     "open": "Comment on the image"
+  },
+  "views": {
+    "loadError": {
+      "title": "Couldn’t load the numbers",
+      "body": "Your tasks are fine — only this view failed."
+    }
   }
 }

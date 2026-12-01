@@ -2232,7 +2232,12 @@
       "saved": "{name} kapacitása: heti {hours} ó"
     },
     "allProjects": "Minden projekt",
-    "projectFilter": "Projekt"
+    "projectFilter": "Projekt",
+    "noEstimates": {
+      "title": "Még nincs becslés",
+      "body": "Adj becslést a feladatokhoz, vagy válts a „Taskszám” nézetre.",
+      "action": "Taskszám mutatása"
+    }
   },
   "dashboard": {
     "title": "Dashboard",
@@ -2520,5 +2525,11 @@
   },
   "proof": {
     "open": "Megjegyzés a képen"
+  },
+  "views": {
+    "loadError": {
+      "title": "Nem sikerült betölteni a számokat",
+      "body": "A feladataid rendben vannak — csak ez a nézet nem töltött be."
+    }
   }
 }

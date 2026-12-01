@@ -21,16 +21,25 @@ function payload(): WorkloadData {
   }
 }
 let fail = false
+let loadFails = false
+let noEstimates = false
 let calls: { method: string; url: string; headers: Record<string, string>; body: unknown }[] = []
 
 beforeEach(() => {
   fail = false
+  loadFails = false
+  noEstimates = false
   calls = []
   useToast().clear()
   vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
     calls.push({ method: init.method ?? 'GET', url, headers: (init.headers ?? {}) as Record<string, string>, body: init.body ? JSON.parse(String(init.body)) : null })
     const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s })
-    if (url.includes('/workload?')) return json({ data: payload() })
+    if (url.includes('/workload?')) {
+      if (loadFails) return json({ message: 'down', code: 'server_error' }, 500)
+      const data = payload()
+      if (noEstimates) data.tasks = data.tasks.map((task) => ({ ...task, estimate_minutes: null }))
+      return json({ data })
+    }
     if (init.method === 'PATCH') return fail ? json({ message: 'no', code: 'forbidden' }, 403) : json({ data: { id: 'T1', version: 4 } })
     return json({ data: {} })
   }))
@@ -90,5 +99,31 @@ describe('WorkloadGrid — N8 (Figma 141:21436)', () => {
     expect(w.find('[data-cell="0:0"]').text()).toContain('46 h / 40 h')
     expect(w.find('[data-cell="1:0"]').text()).toContain('0 h / 40 h')
     expect(useToast().toasts.at(-1)?.variant).toBe('error')
+  })
+
+  it('M6.10 (Figma 154:26077): a failed load says the tasks are fine and retries', async () => {
+    loadFails = true
+    const w = render()
+    await flushPromises()
+    const error = w.get('[data-testid="view-load-error"]')
+    expect(error.text()).toContain('Couldn’t load the numbers')
+    expect(error.text()).toContain('Your tasks are fine — only this view failed.')
+    loadFails = false
+    await error.get('button').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-testid="view-load-error"]').exists()).toBe(false)
+    expect(w.findAll('[data-cell^="0:"]').length).toBeGreaterThan(0)
+  })
+
+  it('M6.10 (Figma 154:26060): hours mode without any estimate offers the task count', async () => {
+    noEstimates = true
+    const w = render()
+    await flushPromises()
+    const empty = w.get('[data-testid="workload-no-estimates"]')
+    expect(empty.text()).toContain('No estimates yet')
+    await empty.get('button').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-testid="workload-no-estimates"]').exists()).toBe(false)
+    expect(w.findAll('[data-cell^="0:"]').length).toBeGreaterThan(0)
   })
 })

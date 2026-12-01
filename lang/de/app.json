@@ -2232,7 +2232,12 @@
       "saved": "Kapazität von {name}: {hours} Std. / Woche"
     },
     "allProjects": "Alle Projekte",
-    "projectFilter": "Projekt"
+    "projectFilter": "Projekt",
+    "noEstimates": {
+      "title": "Noch keine Schätzungen",
+      "body": "Füge Aufgaben Schätzungen hinzu oder wechsle zu „Anzahl Aufgaben“.",
+      "action": "Anzahl Aufgaben zeigen"
+    }
   },
   "dashboard": {
     "title": "Dashboard",
@@ -2520,5 +2525,11 @@
   },
   "proof": {
     "open": "Bild kommentieren"
+  },
+  "views": {
+    "loadError": {
+      "title": "Die Zahlen konnten nicht geladen werden",
+      "body": "Deine Aufgaben sind in Ordnung — nur diese Ansicht ist fehlgeschlagen."
+    }
   }
 }

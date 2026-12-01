@@ -2232,7 +2232,12 @@
       "saved": "Capacidad de {name}: {hours} h / semana"
     },
     "allProjects": "Todos los proyectos",
-    "projectFilter": "Proyecto"
+    "projectFilter": "Proyecto",
+    "noEstimates": {
+      "title": "Aún no hay estimaciones",
+      "body": "Añade estimaciones a las tareas o cambia a «Número de tareas».",
+      "action": "Mostrar número de tareas"
+    }
   },
   "dashboard": {
     "title": "Panel",
@@ -2520,5 +2525,11 @@
   },
   "proof": {
     "open": "Comentar la imagen"
+  },
+  "views": {
+    "loadError": {
+      "title": "No se pudieron cargar las cifras",
+      "body": "Tus tareas están bien: solo ha fallado esta vista."
+    }
   }
 }

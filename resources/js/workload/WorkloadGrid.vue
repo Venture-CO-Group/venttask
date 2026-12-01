@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ViewLoadError from '@/components/ViewLoadError.vue'
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { VtAvatar, VtButton, VtChip, VtEmptyState, VtIcon, VtInput, VtMenu, VtPopover, VtProgressBar, VtSkeleton, useToast, type VtMenuItem } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
@@ -226,6 +227,7 @@ async function saveCapacity(person: WorkloadPerson) {
 
 const capacityNote = computed(() => t('workload.capacityNote', { hours: data.value?.default_hours ?? 40 }))
 const empty = computed(() => (data.value?.people.length ?? 0) === 0)
+const noEstimates = computed(() => mode.value === 'hours' && !(data.value?.tasks ?? []).some((task) => (task.estimate_minutes ?? 0) > 0))
 
 // Focus the side list's heading when it opens (keyboard users land in it).
 const sideHeading = ref<HTMLElement>()
@@ -240,9 +242,7 @@ watch(() => selected.value?.sub + ':' + selected.value?.week, async () => {
     <div v-if="!data && !failed" class="wl wl--loading" aria-busy="true">
       <VtSkeleton v-for="i in 4" :key="i" shape="rect" class="wl__skeleton" />
     </div>
-    <VtEmptyState v-else-if="failed" icon="alert" :title="t('workload.loadFailed')">
-      <VtButton variant="secondary" @click="load">{{ t('actions.retry') }}</VtButton>
-    </VtEmptyState>
+    <ViewLoadError v-else-if="failed" @retry="load" />
     <template v-else-if="data">
       <div class="wl">
         <div class="wl__bar">
@@ -253,6 +253,13 @@ watch(() => selected.value?.sub + ':' + selected.value?.week, async () => {
         </div>
 
         <VtEmptyState v-if="empty" icon="users" :title="t('workload.empty.title')" :text="t('workload.empty.body')" />
+        <!-- Figma 154:26060: hours mode with no estimate on any task — offer the task count instead. -->
+        <div v-else-if="noEstimates" class="wl-noest" data-testid="workload-no-estimates">
+          <VtIcon name="gauge" :size="24" class="wl-noest__icon" />
+          <p class="wl-noest__title">{{ t('workload.noEstimates.title') }}</p>
+          <p class="wl-noest__body">{{ t('workload.noEstimates.body') }}</p>
+          <VtButton variant="secondary" size="sm" @click="mode = 'count'">{{ t('workload.noEstimates.action') }}</VtButton>
+        </div>
         <div v-else ref="grid" class="wl__scroll" @scroll="hideTip">
           <table class="wl__table">
             <caption class="sr">{{ t('workload.caption') }}</caption>
@@ -616,6 +623,29 @@ watch(() => selected.value?.sub + ':' + selected.value?.week, async () => {
   outline: 2px solid var(--vt-accent);
 }
 .wl-side__hint,
+.wl-noest {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--vt-space-2);
+  padding: calc(var(--vt-space-4) + var(--vt-space-1));
+  border: 1px dashed var(--vt-border-default);
+  border-radius: var(--vt-radius-md);
+  text-align: center;
+}
+.wl-noest__icon {
+  color: var(--vt-text-secondary);
+}
+.wl-noest__title {
+  margin: 0;
+  font: var(--vt-type-body-s-medium);
+  color: var(--vt-text-primary);
+}
+.wl-noest__body {
+  margin: 0;
+  font: var(--vt-type-caption);
+  color: var(--vt-text-secondary);
+}
 .wl-side__empty {
   margin: 0;
   color: var(--vt-text-secondary);
