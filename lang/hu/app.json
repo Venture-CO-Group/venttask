@@ -2171,7 +2171,10 @@
     "reset": "Vissza a projekt alapértelmezéséhez",
     "setDefault": "Legyen ez a projekt alapértelmezése",
     "defaultSaved": "A projekt alapértelmezése mentve",
-    "milestone": "Mérföldkő"
+    "milestone": "Mérföldkő",
+    "defaultsTitle": "Kártya-megjelenés · projekt-alapértelmezés",
+    "defaultsHint": "Mindenkinek ez az alapértelmezés ebben a projektben. Bárki felülírhatja magának.",
+    "ownLayout": "Saját kártya-elrendezést használsz"
   },
   "workload": {
     "title": "Terhelés",

@@ -2171,7 +2171,10 @@
     "reset": "Zurück zum Projektstandard",
     "setDefault": "Als Projektstandard festlegen",
     "defaultSaved": "Projektstandard gespeichert",
-    "milestone": "Meilenstein"
+    "milestone": "Meilenstein",
+    "defaultsTitle": "Kartendarstellung · Projektstandard",
+    "defaultsHint": "Standard für alle in diesem Projekt. Jede Person kann ihn für sich ändern.",
+    "ownLayout": "Du nutzt dein eigenes Kartenlayout"
   },
   "workload": {
     "title": "Auslastung",

@@ -8,6 +8,7 @@ import AppShell from '@/layouts/AppShell.vue'
 import { useUndo } from '@/composables/useUndo'
 import FieldsEditor from '@/fields/FieldsEditor.vue'
 import IconColourButton from '@/projects/mark/IconColourButton.vue'
+import CardDefaultsSettings from '@/project/CardDefaultsSettings.vue'
 import { sidebarChanged } from '@/sidebar/api'
 import { projectSettingsApi, type ProjectInvitation, type ProjectMember, type SettingsSection } from '@/project/settingsApi'
 import type { ProjectSummary } from '@/project/types'
@@ -234,6 +235,10 @@ onMounted(() => {
           </div>
           <VtToggle :model-value="project.status_reminders !== false" :label="t('projectSettings.general.statusReminders')" data-testid="status-reminders" @update:model-value="(v: boolean) => save({ status_reminders: v })" />
         </div>
+      </div>
+      <!-- M6.10 (Figma 154:25786): the card appearance default for everyone in the project. -->
+      <div class="card">
+        <CardDefaultsSettings :slug="workspace.slug" :project-id="project.id" :defaults="project.card_defaults" @save="(card) => save({ card_defaults: card })" />
       </div>
       <p class="ps__saved" aria-live="polite">{{ saved ? t('projectSettings.general.saved') : t('projectSettings.general.autosave') }}</p>
     </section>

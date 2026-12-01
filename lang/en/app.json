@@ -2171,7 +2171,10 @@
     "reset": "Back to the project default",
     "setDefault": "Make this the project default",
     "defaultSaved": "Project default saved",
-    "milestone": "Milestone"
+    "milestone": "Milestone",
+    "defaultsTitle": "Card appearance · project default",
+    "defaultsHint": "Default for everyone in this project. People can override for themselves.",
+    "ownLayout": "You use your own card layout"
   },
   "workload": {
     "title": "Workload",

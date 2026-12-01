@@ -2171,7 +2171,10 @@
     "reset": "Volver al predeterminado del proyecto",
     "setDefault": "Usar como predeterminado del proyecto",
     "defaultSaved": "Predeterminado del proyecto guardado",
-    "milestone": "Hito"
+    "milestone": "Hito",
+    "defaultsTitle": "Aspecto de las tarjetas · predeterminado del proyecto",
+    "defaultsHint": "Predeterminado para todos en este proyecto. Cada persona puede cambiarlo para sí.",
+    "ownLayout": "Usas tu propio diseño de tarjetas"
   },
   "workload": {
     "title": "Carga de trabajo",
