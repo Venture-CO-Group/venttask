@@ -22,8 +22,11 @@ use Illuminate\Validation\ValidationException;
  */
 final class ManageFolders
 {
-    /** Figma 152:25876 dev note 3: 1–60 characters (older names up to 80 stay until renamed). */
-    public const NAME_MAX = 60;
+    /**
+     * /v1 takes 1–80 characters (closing review I3: never narrowed); the Figma's 60 (152:25876 dev
+     * note 3) is the folder dialog's limit only (FolderDialog.vue).
+     */
+    public const NAME_MAX = 80;
 
     public function __construct(
         private readonly ConnectionInterface $db,

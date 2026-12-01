@@ -1156,6 +1156,7 @@
       "defaultView": "Alapnézet",
       "description": "Leírás",
       "visibility": "Láthatóság",
+      "visibilityCopy": "Ez egy privát projekt másolata, ezért privát marad.",
       "joinRole": "A csatlakozók szerepe",
       "autosave": "A változások maguktól mentődnek",
       "saved": "Mentve",

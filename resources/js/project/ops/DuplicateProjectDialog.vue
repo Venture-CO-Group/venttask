@@ -14,7 +14,8 @@ import { templatesApi, type DuplicateIncludeKey } from '@/templates/api'
  * comments (attachments stay with the original tasks: a file belongs to one task). The copy opens;
  * its Undo puts it in the trash (rule 4).
  */
-const props = defineProps<{ slug: string; project: { id: string; name: string }; today: string }>()
+// commentsAllowed: a private project's comments are copied by its admins only (closing review, security #3).
+const props = withDefaults(defineProps<{ slug: string; project: { id: string; name: string }; today: string; commentsAllowed?: boolean }>(), { commentsAllowed: true })
 const emit = defineEmits<{ close: [] }>()
 const { t } = useI18n()
 const { toast } = useToast()
@@ -32,7 +33,7 @@ const rows = computed<{ key: DuplicateIncludeKey; label: string; needsTasks: boo
   { key: 'fields', label: t('projectops.duplicate.fields'), needsTasks: false },
   { key: 'assignees', label: t('projectops.duplicate.assignees'), needsTasks: true },
   { key: 'dates', label: t('projectops.duplicate.dates'), needsTasks: true },
-  { key: 'comments', label: t('projectops.duplicate.comments'), needsTasks: true },
+  ...(props.commentsAllowed ? [{ key: 'comments' as const, label: t('projectops.duplicate.comments'), needsTasks: true }] : []),
 ])
 const busy = ref(false)
 async function submit() {

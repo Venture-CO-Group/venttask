@@ -78,16 +78,34 @@ final class Templates
             ->where(fn ($q) => $q->where('scope', 'workspace')->orWhere(fn ($p) => $p->where('scope', 'personal')->where('owner_sub', $context->sub))
                 ->when($project !== null, fn ($o) => $o->orWhere(fn ($p) => $p->where('scope', 'project')->where('project_id', $project))))
             ->orderByRaw('lower(name)')->orderBy('id')->limit(200)
-            ->get(['id', 'kind', 'scope', 'owner_sub', 'project_id', 'name', 'description', 'color', 'section_count', 'task_count', 'subtask_count', 'use_count', 'preview', 'payload'])
+            // Closing review R7: the counts, the task's title and type come from the database — the
+            // (up to 5 MB) payloads are never loaded for a list.
+            ->select(['id', 'kind', 'scope', 'owner_sub', 'project_id', 'name', 'description', 'color', 'section_count', 'task_count', 'subtask_count', 'use_count', 'preview'])
+            ->selectRaw("payload->'task'->>'title' as task_title, payload->'task'->>'type' as task_type, (payload->'task') is not null as has_task")
+            ->selectRaw("case when kind = 'task' and jsonb_typeof(payload->'task') = 'object' then ".self::countSql("payload->'task'->'values'").' else '.self::countSql("payload->'fields'").' end as field_count')
+            ->get()
             ->map(fn (ProjectTemplate $t): array => $this->present($context, $t))->all();
+    }
+
+    /** The number of entries of a JSON list or object (0 for anything else) — SQL. */
+    private static function countSql(string $json): string
+    {
+        return "(case jsonb_typeof({$json}) when 'array' then jsonb_array_length({$json}) when 'object' then (select count(*) from jsonb_object_keys({$json}))::int else 0 end)";
     }
 
     /** @return array<string, mixed> */
     public function present(WorkspaceContext $context, ProjectTemplate $t): array
     {
-        $task = $t->kind === 'task' ? ($t->payload['task'] ?? null) : null;
-        // "5 fields": the field values a task template sets; a project template's fields.
-        $fields = is_array($task) ? count((array) ($task['values'] ?? [])) : count((array) ($t->payload['fields'] ?? []));
+        if ($t->getAttribute('field_count') !== null) {
+            // A list row (R7): computed in SQL, the payload not loaded.
+            $task = $t->kind === 'task' && (bool) $t->getAttribute('has_task')
+                ? ['title' => $t->getAttribute('task_title'), 'type' => $t->getAttribute('task_type') ?? 'task'] : null;
+            $fields = (int) $t->getAttribute('field_count');
+        } else {
+            $task = $t->kind === 'task' ? ($t->payload['task'] ?? null) : null;
+            // "5 fields": the field values a task template sets; a project template's fields.
+            $fields = is_array($task) ? count((array) ($task['values'] ?? [])) : count((array) ($t->payload['fields'] ?? []));
+        }
 
         return [
             'id' => $t->id,

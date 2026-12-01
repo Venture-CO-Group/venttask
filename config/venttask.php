@@ -317,6 +317,8 @@ return [
     'exports' => [
         'direct_max_tasks' => 1000,
         'link_hours' => 24,
+        // Closing review S4: large (queued) project exports a person may start in an hour.
+        'queued_per_hour' => 10,
     ],
 
     // Files (spec 9, ADR-0006): Wasabi EU in production; locally an S3 stand-in behind Caddy.

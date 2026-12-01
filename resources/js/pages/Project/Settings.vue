@@ -61,7 +61,8 @@ function save(changes: Partial<ProjectSummary> & { archived?: boolean }): Promis
   return queue
 }
 const views = computed(() => ['list', 'board', 'calendar'].map((v) => ({ value: v, label: t(`project.views.${v}`) })))
-const visibilities = computed(() => ['workspace', 'private'].map((v) => ({ value: v, label: t(`projectSettings.visibility.${v}`, { workspace: props.workspace.name }) })))
+// Closing review (security #3): a copy of a private project offers only "Private" (the API refuses the other).
+const visibilities = computed(() => (project.value.stays_private ? ['private'] : ['workspace', 'private']).map((v) => ({ value: v, label: t(`projectSettings.visibility.${v}`, { workspace: props.workspace.name }) })))
 const joinRoles = computed(() => ['editor', 'commenter', 'viewer'].map((r) => ({ value: r, label: t(`members.projectRole.${r}`) })))
 const projectRoles = computed(() => ['admin', 'editor', 'commenter', 'viewer'].map((r) => ({ value: r, label: t(`members.projectRole.${r}`) })))
 
@@ -222,6 +223,7 @@ onMounted(() => {
         <div class="card__row">
           <label class="field"><span>{{ t('projectSettings.general.visibility') }}</span>
             <VtSelect :model-value="project.visibility" :options="visibilities" @update:model-value="(v) => save({ visibility: v as 'workspace' | 'private' })" />
+            <span v-if="project.stays_private" class="ps__hint" data-testid="visibility-copy-private">{{ t('projectSettings.general.visibilityCopy') }}</span>
           </label>
           <label class="field"><span>{{ t('projectSettings.general.joinRole') }}</span>
             <VtSelect :model-value="project.member_default_role ?? 'editor'" :options="joinRoles" @update:model-value="(v) => save({ member_default_role: v as 'editor' })" />

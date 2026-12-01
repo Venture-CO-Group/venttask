@@ -1156,6 +1156,7 @@
       "defaultView": "Standardansicht",
       "description": "Beschreibung",
       "visibility": "Sichtbarkeit",
+      "visibilityCopy": "Dies ist eine Kopie eines privaten Projekts und bleibt daher privat.",
       "joinRole": "Rolle beim Beitreten",
       "autosave": "Änderungen werden automatisch gespeichert",
       "saved": "Gespeichert",

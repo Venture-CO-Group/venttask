@@ -34,6 +34,8 @@ final class TakeOverTimer implements Undoable
      */
     public function handle(WorkspaceContext $context, string $taskId): array
     {
+        // Closing review I2: may I start here at all? Asked before the timer elsewhere is touched.
+        $this->track->assertMayLog($context, $taskId);
         $where = $this->db->selectOne('select * from venttask_running_timer(?)', [$context->sub]);
         $elsewhere = $where !== null && trim((string) $where->workspace_id) !== $context->workspaceId;
         $stopped = null;

@@ -12,7 +12,7 @@ import { sidebarApi } from './api'
  * stays open until the server agrees; any other failure is an error toast (rule 6). Loaded on first
  * use, with its texts (the folders namespace).
  */
-const FOLDER_NAME_MAX = 60 // ManageFolders::NAME_MAX
+const FOLDER_NAME_MAX = 60 // Figma 152:25876 dev note 3 (the API takes up to 80, ManageFolders::NAME_MAX)
 const props = defineProps<{ slug: string; mode: 'create' | 'rename'; folderId?: string | null; initial?: string }>()
 const emit = defineEmits<{ saved: [folder: { id: string; name: string }]; close: [] }>()
 const { t } = useI18n()

@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Modules\Export\Application\Jobs\BuildProjectExport;
 use App\Modules\Files\Domain\Contracts\FileStorage;
 use App\Modules\Files\Infrastructure\FakeFileStorage;
 use App\Modules\Platform\Application\Actions\DrainOutbox;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Api;
 
@@ -150,6 +152,26 @@ describe('the template manager — M6.10 (Figma 156:26037)', function () {
     });
 });
 
+it('lists templates with their field counts without loading every payload (closing review R7)', function () {
+    $made = opsSaveTask($this, ['include' => ['description' => true, 'subtasks' => true, 'values' => true, 'assignee' => true, 'due' => true]]);
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    $listed = collect(opsList($this, $this->project['id']))->firstWhere('id', $made['id']);
+    $queries = collect(DB::getQueryLog())->pluck('query')->filter(fn (string $q) => str_contains($q, 'project_templates'))->implode("\n");
+    DB::disableQueryLog();
+    expect($listed)->toMatchArray(['fields' => $made['fields'], 'title' => $made['title'], 'type' => $made['type'], 'subtasks' => 2])
+        ->and($queries)->toContain('project_templates')->not->toContain('"payload",')->not->toContain('"payload" from');
+});
+
+it('takes a project\'s own templates along when the project is deleted for good (closing review R8)', function () {
+    $made = opsSaveTask($this);
+    $this->deleteJson(Api::url($this->ws, "projects/{$this->project['id']}"))->assertOk();
+    $count = fn () => Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('project_templates')->where('id', $made['id'])->count());
+    expect($count())->toBe(1); // in the trash the project can still come back
+    $this->deleteJson(Api::url($this->ws, "trash/projects/{$this->project['id']}"))->assertOk();
+    expect($count())->toBe(0);
+});
+
 describe('Duplicate project… — M6.10 extra 3 (Figma 156:26171)', function () {
     it('copies what was chosen, shifts the dates to the chosen start, and undoes', function () {
         $res = $this->postJson(Api::url($this->ws, "projects/{$this->project['id']}/duplicate"), [
@@ -185,6 +207,43 @@ describe('Duplicate project… — M6.10 extra 3 (Figma 156:26171)', function ()
         $beta = Api::team('Beta');
         $this->actingAs(Api::user($beta['owner']));
         $this->postJson(Api::url($beta['ws'], "projects/{$this->project['id']}/duplicate"), ['name' => 'x'], Api::key())->assertNotFound();
+    });
+});
+
+describe('Duplicate project… — closing review, security #3 (rule 2)', function () {
+    it('takes an editor or more on the source: a commenter and a viewer get 403', function () {
+        foreach (['commenter', 'viewer'] as $role) {
+            Api::inScope($this->ws, $this->t['member'], fn () => DB::table('project_members')->where('project_id', $this->project['id'])->where('sub', $this->t['member2'])->update(['role' => $role]));
+            $this->actingAs(Api::user($this->t['member2']));
+            $this->postJson(Api::url($this->ws, "projects/{$this->project['id']}/duplicate"), ['name' => 'x'], Api::key())->assertForbidden();
+        }
+        Api::inScope($this->ws, $this->t['member'], fn () => DB::table('project_members')->where('project_id', $this->project['id'])->where('sub', $this->t['member2'])->update(['role' => 'editor']));
+        $this->postJson(Api::url($this->ws, "projects/{$this->project['id']}/duplicate"), ['name' => 'x'], Api::key())->assertCreated();
+    });
+
+    it('copies a private project\'s comments only for its admins, and its copy stays private (422 on visibility=workspace)', function () {
+        $this->patchJson(Api::url($this->ws, "projects/{$this->project['id']}"), ['visibility' => 'private'], Api::ifMatch($this->project['version']))->assertOk();
+        // An editor of the private project: the copy, but not its comments.
+        $this->actingAs(Api::user($this->t['member2']));
+        $this->postJson(Api::url($this->ws, "projects/{$this->project['id']}/duplicate"), ['name' => 'x', 'include' => ['comments' => true]], Api::key())
+            ->assertForbidden()->assertJsonPath('code', 'duplicate_comments_private');
+        $copy = $this->postJson(Api::url($this->ws, "projects/{$this->project['id']}/duplicate"), ['name' => 'Editor copy'], Api::key())->assertCreated()->json('data');
+        expect($copy['visibility'])->toBe('private');
+        $this->patchJson(Api::url($this->ws, "projects/{$copy['id']}"), ['visibility' => 'workspace'], Api::ifMatch($copy['version']))
+            ->assertUnprocessable()->assertJsonPath('code', 'project_copy_private');
+        $this->patchJson(Api::url($this->ws, "projects/{$copy['id']}"), ['name' => 'Renamed copy'], Api::ifMatch($copy['version']))->assertOk();
+
+        // Its admin copies the comments too.
+        $this->actingAs(Api::user($this->t['member']));
+        $full = $this->postJson(Api::url($this->ws, "projects/{$this->project['id']}/duplicate"), ['name' => 'Admin copy', 'include' => ['comments' => true]], Api::key())->assertCreated()->json('data');
+        $top = collect($this->getJson(Api::url($this->ws, "projects/{$full['id']}/tasks"))->json('data'))->firstWhere('title', 'Landing page section');
+        expect($this->getJson(Api::url($this->ws, "tasks/{$top['id']}/timeline"))->getContent())->toContain('Use the new palette');
+
+        // A copy of a public project may go either way.
+        $this->patchJson(Api::url($this->ws, "projects/{$this->project['id']}"), ['visibility' => 'workspace'], Api::ifMatch($this->project['version'] + 1))->assertOk();
+        $open = $this->postJson(Api::url($this->ws, "projects/{$this->project['id']}/duplicate"), ['name' => 'Open copy'], Api::key())->assertCreated()->json('data');
+        $this->patchJson(Api::url($this->ws, "projects/{$open['id']}"), ['visibility' => 'private'], Api::ifMatch($open['version']))->assertOk();
+        $this->patchJson(Api::url($this->ws, "projects/{$open['id']}"), ['visibility' => 'workspace'], Api::ifMatch($open['version'] + 1))->assertOk();
     });
 });
 
@@ -235,6 +294,30 @@ describe('Export… — M6.10 extra 4 (Figma 156:26226)', function () {
         $this->actingAs(Api::user($this->t['member']));
         $this->travel(25)->hours();
         $this->get($path)->assertNotFound();
+    });
+
+    it('keeps one queued or running build per person and project, and a few an hour (closing review S4)', function () {
+        Bus::fake([BuildProjectExport::class]);
+        config()->set('venttask.exports.direct_max_tasks', 1);
+        config()->set('venttask.exports.queued_per_hour', 2);
+        $this->actingAs(Api::user($this->t['member2'])); // an editor — any reader may export
+        $ask = fn () => $this->postJson(Api::url($this->ws, "projects/{$this->project['id']}/exports"), ['format' => 'csv'], Api::key());
+        $first = $ask()->assertStatus(202)->json('data.id');
+        expect($ask()->assertStatus(202)->json('data.id'))->toBe($first);
+        $runs = fn (Closure $do) => Api::inScope($this->ws, $this->t['owner'], fn () => $do(DB::table('export_runs')->where('created_by', $this->t['member2'])->whereNotNull('project_id')));
+        expect($runs(fn ($q) => $q->count()))->toBe(1);
+        Bus::assertDispatchedTimes(BuildProjectExport::class, 1);
+
+        // Once it is done, another may be built — within the hourly limit.
+        $runs(fn ($q) => $q->update(['status' => 'running']));
+        expect($ask()->assertStatus(202)->json('data.id'))->toBe($first);
+        $runs(fn ($q) => $q->update(['status' => 'done']));
+        $second = $ask()->assertStatus(202)->json('data.id');
+        expect($second)->not->toBe($first);
+        $runs(fn ($q) => $q->update(['status' => 'failed']));
+        $ask()->assertStatus(429)->assertJsonPath('code', 'export_rate_limited')->assertHeader('Retry-After');
+        $this->travel(61)->minutes();
+        $ask()->assertStatus(202);
     });
 
     it('answers 404 for a project one cannot see', function () {

@@ -223,6 +223,15 @@ final class TrackTime implements Undoable
         return $minutes;
     }
 
+    /**
+     * Whether this person may log time on the task (commenter and up, not in the trash) — 404 / 403
+     * otherwise. Closing review I2: "Stop it & start here" asks this first, before it stops anything.
+     */
+    public function assertMayLog(WorkspaceContext $context, string $taskId): void
+    {
+        $this->mayLog($context, $taskId);
+    }
+
     private function mayLog(WorkspaceContext $context, string $taskId): ProjectRole
     {
         $role = $this->writes->access->roleForId($context, $taskId) ?? throw new ResourceNotFound;

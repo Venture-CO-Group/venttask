@@ -170,6 +170,28 @@ describe('prompt → plan (148:24987)', function () {
         }
     });
 
+    it('never names or lists a private project the person cannot see, when the task also sits in it (closing review, security #2)', function () {
+        // The owner's private project is older (its id sorts first); the task also sits in a public one the member edits.
+        $secret = $this->postJson(Api::url($this->ws, 'projects'), ['name' => 'Secret merger', 'visibility' => 'private'], Api::key())->assertCreated()->json('data');
+        Api::addToProject($this->ws, $this->t['owner'], $secret['id'], $this->t['member2'], 'editor');
+        $open = $this->postJson(Api::url($this->ws, 'projects'), ['name' => 'Open board'], Api::key())->assertCreated()->json('data');
+        Api::addToProject($this->ws, $this->t['owner'], $open['id'], $this->t['member'], 'editor');
+        $task = $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Shared task', 'project_id' => $secret['id']], Api::key())->assertCreated()->json('data');
+        $this->postJson(Api::url($this->ws, "tasks/{$task['id']}/projects"), ['project_id' => $open['id']], Api::key())->assertSuccessful();
+        $this->ai->willPlan([
+            ['name' => 'assign', 'input' => ['task_id' => $task['id'], 'unknown_assignee' => 'Anna']],
+            ['name' => 'create_task', 'input' => ['parent_id' => $task['id'], 'title' => 'Draft', 'unknown_assignee' => 'Anna']],
+        ]);
+
+        $lines = aiPlan($this, as: $this->t['member'])->assertOk()->json('data.lines');
+        foreach ($lines as $line) {
+            expect(json_encode($line))->not->toContain('Secret merger')->not->toContain($secret['id']);
+            expect($line['view']['in_project'] ?? [])->not->toContain($this->t['member2']);
+        }
+        expect($lines[0]['view']['project'])->toBe('Open board')
+            ->and($lines[0]['view']['in_project'])->toContain($this->t['member']);
+    });
+
     it('applies the kept lines in one go, with one Undo and one timeline line per task', function () {
         $this->ai->willPlan(aiEventPlan($this));
         $plan = aiPlan($this)->assertOk();

@@ -1156,6 +1156,7 @@
       "defaultView": "Default view",
       "description": "Description",
       "visibility": "Visibility",
+      "visibilityCopy": "This is a copy of a private project, so it stays private.",
       "joinRole": "Role for people who join",
       "autosave": "Changes save automatically",
       "saved": "Saved",

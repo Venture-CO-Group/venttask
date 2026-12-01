@@ -112,6 +112,25 @@ it('tells me where my own timer runs — and "Stop it & start here" switches wit
     expect($plain->json('stopped'))->toBeNull();
 });
 
+it('leaves my timer elsewhere running when the take-over here is not allowed — a viewer, a task in the trash (closing review I2)', function () {
+    $bravo = Tenancy::workspace('Venture Co', [$this->t['member'] => 'owner']);
+    $there = $this->postJson(Api::url($bravo, 'tasks'), ['title' => 'Blog template'], Api::key())->assertCreated()->json('data');
+    $this->postJson(Api::url($bravo, "tasks/{$there['id']}/timer"), [], Api::key())->assertCreated();
+    $running = fn () => Api::inScope($bravo, $this->t['member'], fn () => DB::table('time_entries')->where('task_id', $there['id'])->whereNull('ended_at')->count());
+
+    // A viewer on this project may not log time here.
+    $role = fn (string $r) => Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('project_members')->where('project_id', $this->project['id'])->where('sub', $this->t['member'])->update(['role' => $r]));
+    $role('viewer');
+    $this->postJson(Api::url($this->ws, "tasks/{$this->task['id']}/timer/take-over"), [], Api::key())->assertForbidden();
+    expect($running())->toBe(1);
+
+    // A task in the trash takes no time either.
+    $role('editor');
+    $this->deleteJson(Api::url($this->ws, "tasks/{$this->sub['id']}"))->assertOk();
+    $this->postJson(Api::url($this->ws, "tasks/{$this->sub['id']}/timer/take-over"), [], Api::key())->assertNotFound();
+    expect($running())->toBe(1);
+});
+
 it('says no workspace for a timer left where I am no longer a member', function () {
     $bravo = Tenancy::workspace('Gone', [$this->t['member'] => 'member', $this->t['owner'] => 'owner']);
     $task = $this->postJson(Api::url($bravo, 'tasks'), ['title' => 'Left behind'], Api::key())->assertCreated()->json('data');
@@ -155,7 +174,12 @@ it('exports the CSV by scope — task, project, workspace (admins) — in the fi
     // Hungarian: ";" between the cells.
     DB::table('user_profiles')->where('sub', $this->t['admin'])->update(['locale' => 'hu']);
     $hu = $rows('scope=workspace', ';');
-    expect(count($hu[0]))->toBeGreaterThanOrEqual(7)->and($hu[0][0])->toBe('Date');
+    expect($hu[0])->toBe(['Date', 'Person', 'Project', 'Task', 'Minutes', 'Note', 'Source', 'Start', 'End', 'Hours', 'Entry ID', 'Task ID']);
+    // The earlier /v1 link (no scope) keeps its own columns and "," — for hu too.
+    $old = $rows("project={$this->project['id']}");
+    expect($old[0])->toBe(['Date', 'Start', 'End', 'Minutes', 'Hours', 'Person', 'Task', 'Project', 'Note', 'Source', 'Entry ID', 'Task ID'])
+        ->and(count($old))->toBe(4);
+    expect($rows('')[0][3])->toBe('Minutes');
 
     // A task one cannot see: 404, never 422.
     $beta = Api::team('Beta');

@@ -7,6 +7,7 @@ namespace App\Modules\Export\Application\Actions;
 use App\Modules\Export\Application\Jobs\BuildProjectExport;
 use App\Modules\Export\Application\Queries\ProjectExport;
 use App\Modules\Export\Domain\Events\ExportFinished;
+use App\Modules\Export\Domain\ExportRefused;
 use App\Modules\Files\Domain\Contracts\FileStorage;
 use App\Modules\Files\Domain\FileRefused;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
@@ -16,6 +17,7 @@ use App\Modules\Tenancy\Application\Queries\MembershipRole;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -52,6 +54,20 @@ final class ProjectExports
         }
         if (config('venttask.drivers.file_storage') === 'off') {
             throw FileRefused::unavailable();
+        }
+        // Closing review S4: one queued or running build per person and project (the same one is
+        // answered again), and at most `venttask.exports.queued_per_hour` new ones an hour per person.
+        $this->db->statement('select pg_advisory_xact_lock(hashtext(?))', ["project-export:{$context->sub}:{$projectId}"]);
+        $mine = fn () => $this->db->table('export_runs')->where('created_by', $context->sub)->whereNotNull('project_id');
+        $open = $mine()->where('project_id', $projectId)->whereIn('status', ['queued', 'running'])->orderBy('created_at')->value('id');
+        if ($open !== null) {
+            return ['mode' => 'queued', 'id' => trim((string) $open)];
+        }
+        $hourAgo = now()->subHour();
+        $recent = $mine()->where('created_at', '>', $hourAgo)->orderBy('created_at')->pluck('created_at')->all();
+        $limit = (int) config('venttask.exports.queued_per_hour', 10);
+        if (count($recent) >= $limit) {
+            throw ExportRefused::tooMany((int) now()->diffInSeconds(Carbon::parse((string) $recent[0])->addHour(), true));
         }
         $id = (string) Str::ulid();
         $this->db->table('export_runs')->insert([

@@ -273,7 +273,8 @@ $projectMatrix = [
     // project is for whoever sees it (a member of the workspace creates the copy).
     'template.save_task_project' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'template.manage_project_other' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
-    'project.duplicate' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    // Closing review (security #3): duplicating copies the project's content — editors and up.
+    'project.duplicate' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'project.export' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
     // M6.6 E1: messages — commenters and up post, reply and react; the author edits their own; the author
     // or the project admin deletes; the project admin pins. Everyone who sees the project reads.

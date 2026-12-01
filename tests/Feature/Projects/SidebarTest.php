@@ -90,12 +90,13 @@ describe('folders (N4)', function () {
         }
     });
 
-    it('validates a folder name: 1–60 characters (Figma 152:25876 dev note 3)', function () {
+    it('validates a folder name: 1–80 characters on /v1 (the Figma\'s 60 is the dialog\'s limit — closing review I3)', function () {
         $this->actingAs(Api::user($this->t['owner']));
         $this->postJson(Api::url($this->ws, 'folders'), ['name' => ''], Api::key())->assertUnprocessable();
         $this->postJson(Api::url($this->ws, 'folders'), ['name' => '   '], Api::key())->assertUnprocessable();
-        $this->postJson(Api::url($this->ws, 'folders'), ['name' => str_repeat('x', 61)], Api::key())->assertUnprocessable();
+        $this->postJson(Api::url($this->ws, 'folders'), ['name' => str_repeat('x', 81)], Api::key())->assertUnprocessable();
         $this->postJson(Api::url($this->ws, 'folders'), ['name' => str_repeat('é', 60)], Api::key())->assertCreated();
+        $this->postJson(Api::url($this->ws, 'folders'), ['name' => str_repeat('x', 80)], Api::key())->assertCreated();
     });
 
     it('keeps folder names unique per workspace (case and spaces aside), on create and rename', function () {
@@ -235,18 +236,22 @@ describe('project icons (U6)', function () {
         $this->patchJson(Api::url($this->ws, "projects/{$rocket['id']}"), ['icon' => null], Api::ifMatch($rocket['version'] + 2))->assertOk()->assertJsonPath('data.icon', null);
     });
 
-    it('takes a project colour only from the ten app tokens of the picker (Figma 152:25740)', function () {
+    it('stores a project colour as one of the ten app tokens of the picker (Figma 152:25740); /v1 values map to the nearest (closing review I3)', function () {
         $this->actingAs(Api::user($this->t['owner']));
         foreach (['task', 'pay', 'sso', 'mail', 'sec', 'docs', 'post', 'studio', 'url', 'support'] as $color) {
             $this->postJson(Api::url($this->ws, 'projects'), ['name' => "C {$color}", 'color' => $color], Api::key())->assertCreated()->assertJsonPath('data.color', $color);
         }
-        foreach (['hub', 'vault', 'red', '#ff0000', 'var(--x)', 'TASK'] as $color) {
+        // The earlier /v1 shape ([a-z0-9-], up to 32) is still taken: other app hues to the nearest token, anything else to the default.
+        foreach (['hub' => 'post', 'vault' => 'pay', 'pass' => 'pay', 'engh' => 'sso', 'sign' => 'studio', 'cookie' => 'support', 'os' => 'docs', 'red' => 'task', 'brand-1' => 'task'] as $old => $token) {
+            $this->postJson(Api::url($this->ws, 'projects'), ['name' => "Old {$old}", 'color' => $old], Api::key())->assertCreated()->assertJsonPath('data.color', $token);
+        }
+        foreach (['#ff0000', 'var(--x)', 'TASK', str_repeat('a', 33)] as $color) {
             $this->postJson(Api::url($this->ws, 'projects'), ['name' => 'X', 'color' => $color], Api::key())->assertUnprocessable();
         }
         $this->patchJson(Api::url($this->ws, "projects/{$this->open['id']}"), ['color' => 'studio', 'icon' => 'rocket'], Api::ifMatch($this->open['version']))->assertOk()
             ->assertJsonPath('data.color', 'studio')->assertJsonPath('data.icon', 'rocket');
-        $this->patchJson(Api::url($this->ws, "projects/{$this->open['id']}"), ['color' => 'engh'], Api::ifMatch($this->open['version'] + 1))->assertUnprocessable();
-        $this->patchJson(Api::url($this->ws, "projects/{$this->open['id']}"), ['color' => null], Api::ifMatch($this->open['version'] + 1))->assertOk()->assertJsonPath('data.color', null);
+        $this->patchJson(Api::url($this->ws, "projects/{$this->open['id']}"), ['color' => 'engh'], Api::ifMatch($this->open['version'] + 1))->assertOk()->assertJsonPath('data.color', 'sso');
+        $this->patchJson(Api::url($this->ws, "projects/{$this->open['id']}"), ['color' => null], Api::ifMatch($this->open['version'] + 2))->assertOk()->assertJsonPath('data.color', null);
     });
 
     it('refuses text, markup or several emoji as an icon', function () {

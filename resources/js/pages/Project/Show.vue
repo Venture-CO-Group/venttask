@@ -788,7 +788,8 @@ async function openProjectMenu(event: MouseEvent) {
   const items: ContextMenuItem[] = [
     ...(props.projectAdmin ? [{ key: 'rename', label: t('projectops.header.rename'), icon: 'edit' as const, testid: 'header-menu-rename' }] : []),
     { key: 'favorite', label: starred.value ? t('sidebar.menu.unfavorite') : t('sidebar.menu.favorite'), icon: 'star', testid: 'header-menu-favorite' },
-    ...(!guest ? [{ key: 'duplicate', label: t('projectops.header.duplicate'), icon: 'copy' as const, divider: true, testid: 'header-menu-duplicate' }] : []),
+    // Closing review (security #3): duplicating copies the content — editors and up.
+    ...(!guest && editable.value ? [{ key: 'duplicate', label: t('projectops.header.duplicate'), icon: 'copy' as const, divider: true, testid: 'header-menu-duplicate' }] : []),
     ...(canUseTemplates.value ? [{ key: 'template', label: t('projectops.header.saveTemplate'), icon: 'layers' as const, testid: 'header-menu-template' }] : []),
     { key: 'export', label: t('projectops.header.export'), icon: 'download', testid: 'header-menu-export' },
     // M6.6 E3: the forms are reached from here (lost from the menu in part 4; M6.10 part 6 puts it back).
@@ -1077,7 +1078,7 @@ async function renameProject() {
 
     <p class="sr" aria-live="polite">{{ announcement }}</p>
 
-    <DuplicateProjectDialog v-if="opsDialog === 'duplicate'" :slug="workspace.slug" :project="{ id: project.id, name: project.name }" :today="today" @close="opsDialog = null" />
+    <DuplicateProjectDialog v-if="opsDialog === 'duplicate'" :slug="workspace.slug" :project="{ id: project.id, name: project.name }" :today="today" :comments-allowed="project.visibility !== 'private' || projectAdmin" @close="opsDialog = null" />
     <ExportProjectDialog v-if="opsDialog === 'export'" :slug="workspace.slug" :project="{ id: project.id, name: project.name }" :today="today" :workspace-admin="workspace.role === 'owner' || workspace.role === 'admin'" @close="opsDialog = null" />
     <VtModal :open="opsDialog === 'rename'" :title="opsReady ? t('projectops.header.renameTitle') : ''" :close-label="t('shell.dismiss')" @update:open="(v: boolean) => !v && (opsDialog = null)">
       <form data-testid="rename-project" @submit.prevent="renameProject">
