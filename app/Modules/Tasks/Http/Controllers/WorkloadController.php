@@ -35,9 +35,13 @@ final class WorkloadController
     {
         // Someone outside the workspace is 404 before anything is validated (never 422 — GuestWalkerTest).
         $set->requireMember($context, $sub);
-        $hours = (int) $request->validate(CapacityRequest::RULES)['hours_per_week'];
+        $valid = $request->validate(CapacityRequest::RULES);
+        $hours = (int) $valid['hours_per_week'];
+        $days = isset($valid['working_days']) ? array_map('intval', (array) $valid['working_days']) : null;
 
-        return new JsonResponse(['data' => ['sub' => $sub, 'hours_per_week' => $set->handle($context, $sub, $hours)]]);
+        $saved = $set->handle($context, $sub, $hours, $days);
+
+        return new JsonResponse(['data' => ['sub' => $sub, 'hours_per_week' => $saved['hours_per_week'], 'working_days' => $saved['working_days']]]);
     }
 
     public function page(WorkspaceContext $context, WorkspaceSummary $summary): Response

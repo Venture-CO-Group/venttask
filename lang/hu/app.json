@@ -2229,7 +2229,10 @@
       "label": "Óra hetente",
       "hint": "A szabadságnapokat automatikusan levonjuk.",
       "invalid": "Adj meg egy egész óraszámot 0 és 168 között.",
-      "saved": "{name} kapacitása: heti {hours} ó"
+      "saved": "{name} kapacitása: heti {hours} ó",
+      "header": "{name} · kapacitás",
+      "days": "Munkanapok",
+      "noDays": "Válassz legalább egy munkanapot."
     },
     "allProjects": "Minden projekt",
     "projectFilter": "Projekt",

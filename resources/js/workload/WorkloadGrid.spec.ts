@@ -14,8 +14,8 @@ function payload(): WorkloadData {
     weeks: [{ start: '2026-11-30', end: '2026-12-06' }, { start: '2026-12-07', end: '2026-12-13' }],
     default_mode: 'hours', default_hours: 40, capacity_edit: 'all', project_role: 'admin',
     people: [
-      { sub: 'anna', name: 'Anna Kovács', guest: false, hours_per_week: 40, cells: [cell({ minutes: 2760, count: 1, tasks: ['T1'] }), cell({ away: 'full', capacity_minutes: 0 })] },
-      { sub: 'bence', name: 'Bence Nagy', guest: false, hours_per_week: 40, cells: [cell(), cell()] },
+      { sub: 'anna', name: 'Anna Kovács', guest: false, hours_per_week: 40, working_days: [1, 2, 3, 4, 5], cells: [cell({ minutes: 2760, count: 1, tasks: ['T1'] }), cell({ away: 'full', capacity_minutes: 0 })] },
+      { sub: 'bence', name: 'Bence Nagy', guest: false, hours_per_week: 40, working_days: [1, 2, 3, 4, 5], cells: [cell(), cell()] },
     ],
     tasks: [{ id: 'T1', title: 'Translate landing', assignee_sub: 'anna', project_id: 'P1', start_on: null, due_on: '2026-12-02', due_at: null, estimate_minutes: 2760, version: 3, can_edit: true }],
   }
@@ -126,4 +126,25 @@ describe('WorkloadGrid — N8 (Figma 141:21436)', () => {
     expect(w.find('[data-testid="workload-no-estimates"]').exists()).toBe(false)
     expect(w.findAll('[data-cell^="0:"]').length).toBeGreaterThan(0)
   })
+
+  it('M6.10 (Figma 154:25930): the capacity popover saves the hours and the working days', async () => {
+    const w = render()
+    await flushPromises()
+    await w.get('.wl__name--edit').trigger('click')
+    await flushPromises()
+    const pop = document.body
+    expect(pop.textContent).toContain('Anna Kovács · capacity')
+    expect(pop.textContent).toContain('Working days')
+    ;(pop.querySelector('[data-testid="capacity-day-5"]') as HTMLElement).click() // Friday off
+    await flushPromises()
+    const input = pop.querySelector('[data-testid="capacity-input"] input, input[data-testid="capacity-input"]') as HTMLInputElement
+    input.value = '32'
+    input.dispatchEvent(new Event('input'))
+    ;(pop.querySelector('[data-testid="capacity-save"]') as HTMLElement).click()
+    await flushPromises()
+    const put = calls.find((c) => c.method === 'PUT')
+    expect(put?.url).toContain('/capacity/anna')
+    expect(put?.body).toEqual({ hours_per_week: 32, working_days: [1, 2, 3, 4] })
+  })
 })
+

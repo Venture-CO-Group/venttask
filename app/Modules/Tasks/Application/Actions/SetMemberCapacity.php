@@ -35,7 +35,11 @@ final class SetMemberCapacity
         }
     }
 
-    public function handle(WorkspaceContext $context, string $sub, int $hours): int
+    /**
+     * @param  list<int>|null  $days  ISO weekdays (1–7); null keeps the saved ones (Monday–Friday by default)
+     * @return array{hours_per_week: int, working_days: list<int>}
+     */
+    public function handle(WorkspaceContext $context, string $sub, int $hours, ?array $days = null): array
     {
         $this->requireMember($context, $sub);
         $role = (string) $context->role;
@@ -44,16 +48,22 @@ final class SetMemberCapacity
             throw new Forbidden;
         }
 
-        return $this->db->transaction(function () use ($context, $sub, $hours): int {
-            $before = $this->db->table('member_capacity')->where('sub', $sub)->value('hours_per_week');
+        return $this->db->transaction(function () use ($context, $sub, $hours, $days): array {
+            $before = $this->db->table('member_capacity')->where('sub', $sub)->first(['hours_per_week', 'working_days']);
+            $mask = $days === null ? (int) ($before->working_days ?? Workload::DEFAULT_DAYS) : Workload::maskOf($days);
             $this->db->table('member_capacity')->upsert(
-                [['id' => (string) Str::ulid(), 'workspace_id' => $context->workspaceId, 'sub' => $sub, 'hours_per_week' => $hours, 'updated_by' => $context->sub, 'created_at' => now(), 'updated_at' => now()]],
+                [['id' => (string) Str::ulid(), 'workspace_id' => $context->workspaceId, 'sub' => $sub, 'hours_per_week' => $hours, 'working_days' => $mask, 'updated_by' => $context->sub, 'created_at' => now(), 'updated_at' => now()]],
                 ['workspace_id', 'sub'],
-                ['hours_per_week', 'updated_by', 'updated_at'],
+                ['hours_per_week', 'working_days', 'updated_by', 'updated_at'],
             );
-            $this->audit->record('member.capacity_set', $context->workspaceId, 'member', $sub, ['hours_per_week' => $before === null ? Workload::DEFAULT_HOURS : (int) $before], ['hours_per_week' => $hours], $context->sub);
+            $this->audit->record(
+                'member.capacity_set', $context->workspaceId, 'member', $sub,
+                ['hours_per_week' => $before === null ? Workload::DEFAULT_HOURS : (int) $before->hours_per_week, 'working_days' => Workload::daysOf((int) ($before->working_days ?? Workload::DEFAULT_DAYS))],
+                ['hours_per_week' => $hours, 'working_days' => Workload::daysOf($mask)],
+                $context->sub,
+            );
 
-            return $hours;
+            return ['hours_per_week' => $hours, 'working_days' => Workload::daysOf($mask)];
         });
     }
 }

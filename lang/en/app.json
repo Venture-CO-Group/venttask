@@ -2229,7 +2229,10 @@
       "label": "Hours per week",
       "hint": "Out-of-office days are taken off automatically.",
       "invalid": "Enter a whole number of hours between 0 and 168.",
-      "saved": "Capacity of {name}: {hours} h / week"
+      "saved": "Capacity of {name}: {hours} h / week",
+      "header": "{name} · capacity",
+      "days": "Working days",
+      "noDays": "Choose at least one working day."
     },
     "allProjects": "All projects",
     "projectFilter": "Project",

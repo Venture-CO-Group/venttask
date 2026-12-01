@@ -16,6 +16,8 @@ export interface WorkloadPerson {
   name: string
   guest: boolean
   hours_per_week: number
+  /** ISO weekdays 1–7 (Monday = 1); Monday–Friday unless the person set others (M6.10). */
+  working_days: number[]
   cells: WorkloadCell[]
 }
 
@@ -53,8 +55,8 @@ export function workloadApi(slug: string) {
       if (query.weeks) params.set('weeks', String(query.weeks))
       return requestJson<{ data: WorkloadData }>('GET', `${base}/workload?${params.toString()}`)
     },
-    setCapacity: (sub: string, hours: number) =>
-      requestJson<{ data: { sub: string; hours_per_week: number } }>('PUT', `${base}/capacity/${encodeURIComponent(sub)}`, { hours_per_week: hours }),
+    setCapacity: (sub: string, hours: number, days?: number[]) =>
+      requestJson<{ data: { sub: string; hours_per_week: number; working_days: number[] } }>('PUT', `${base}/capacity/${encodeURIComponent(sub)}`, { hours_per_week: hours, ...(days ? { working_days: days } : {}) }),
     /** Reschedule / hand over: the task PATCH, with the version the Workload read (If-Match, rule 7). */
     updateTask: (id: string, version: number, changes: Record<string, unknown>) =>
       requestJson<{ data: { id: string; version: number } & Record<string, unknown> }>('PATCH', `${base}/tasks/${id}`, changes, { 'If-Match': `"${version}"` }),

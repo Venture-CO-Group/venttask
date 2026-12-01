@@ -2229,7 +2229,10 @@
       "label": "Stunden pro Woche",
       "hint": "Abwesenheitstage werden automatisch abgezogen.",
       "invalid": "Gib eine ganze Stundenzahl zwischen 0 und 168 ein.",
-      "saved": "Kapazität von {name}: {hours} Std. / Woche"
+      "saved": "Kapazität von {name}: {hours} Std. / Woche",
+      "header": "{name} · Kapazität",
+      "days": "Arbeitstage",
+      "noDays": "Wähle mindestens einen Arbeitstag."
     },
     "allProjects": "Alle Projekte",
     "projectFilter": "Projekt",

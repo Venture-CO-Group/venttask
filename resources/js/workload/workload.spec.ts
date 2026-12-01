@@ -69,8 +69,8 @@ describe('workload — N8', () => {
       from: '2026-11-30', weeks: [{ start: '2026-11-30', end: '2026-12-06' }, { start: '2026-12-07', end: '2026-12-13' }],
       default_mode: 'hours', default_hours: 40, capacity_edit: 'all', project_role: null,
       people: [
-        { sub: 'a', name: 'Anna', guest: false, hours_per_week: 40, cells: [cell(), cell()] },
-        { sub: 'b', name: 'Bence', guest: false, hours_per_week: 40, cells: [cell(), cell()] },
+        { sub: 'a', name: 'Anna', guest: false, hours_per_week: 40, working_days: [1, 2, 3, 4, 5], cells: [cell(), cell()] },
+        { sub: 'b', name: 'Bence', guest: false, hours_per_week: 40, working_days: [1, 2, 3, 4, 5], cells: [cell(), cell()] },
       ],
       tasks: [task({ id: 'X', assignee_sub: 'a', start_on: '2026-11-30', due_on: '2026-12-11', estimate_minutes: 600 })],
     }
