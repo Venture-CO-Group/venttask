@@ -71,11 +71,12 @@ final class NotifyOnInfectedFile
             $context = WorkspaceContext::scoped(self::ACTOR, $event->workspaceId, 'owner');
             $this->scope->run($context, function () use ($event, $context): void {
                 $file = $this->files->facts($event->fileId);
-                $post = $this->posts->of($event->postId);
-                if ($file === null || $post === null) {
-                    return; // the post is gone: nothing to open
+                // Review S2: a post deleted before the verdict still tells them — the line opens the
+                // project's messages (the post itself again if its Undo brings it back).
+                $projectId = $this->posts->projectOf($event->postId);
+                if ($file === null || $projectId === null) {
+                    return;
                 }
-                $projectId = $post['project_id'];
                 $admins = array_column(array_filter($this->members->handle($context), fn (array $m): bool => in_array($m['role'], ['owner', 'admin'], true)), 'sub');
                 // Rule 2: only who may see the project today — never a private project's name to anyone else.
                 $people = array_values(array_filter(array_unique([$file['uploaded_by'], ...$admins]), function (string $sub) use ($event, $projectId): bool {

@@ -155,6 +155,18 @@ describe('infected files — H65 (3)', function () {
     });
 });
 
+describe('one-line subjects — review, security minor 2', function () {
+    it('puts a stored file name with control characters into the subject as one clean line', function () {
+        Api::inScope($this->ws, $this->t['owner'], function (): void {
+            app(Notify::class)->people('E-CRLF', $this->ws['id'], 'file_infected', $this->task['id'], 'system:files', [$this->t['member']], [$this->project['id']], ['title' => 'Hero copy', 'file' => "evil\r\nBcc: x@example.test\t \u{202E}gpj.zip"]);
+        });
+
+        expect(sendMail($this))->toBe(1);
+        expect($this->mail->sent[0]['variables']['subject'])->toBe('Infected file removed: evil Bcc: x@example.test gpj.zip on Hero copy')
+            ->and($this->mail->sent[0]['variables']['heading'])->not->toMatch('/[\r\n\t]/');
+    });
+});
+
 describe('review fixes — M2', function () {
     it('queues one e-mail per line when one change tells one person two things', function () {
         assignTo($this, $this->t['member']); // the member follows now

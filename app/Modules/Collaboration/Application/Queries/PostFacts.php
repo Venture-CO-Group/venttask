@@ -35,6 +35,17 @@ final class PostFacts
         return ['project_id' => (string) $post->project_id, 'author_sub' => (string) $post->author_sub, 'text' => $text, 'participants' => $participants];
     }
 
+    /**
+     * The project a post belongs to — also once it was deleted (M6.11 review S2: an infected file's
+     * verdict may arrive after its post went to the bin). Null only when there is no such row.
+     */
+    public function projectOf(string $postId): ?string
+    {
+        $project = $this->db->table('project_posts')->where('id', $postId)->value('project_id');
+
+        return $project === null ? null : trim((string) $project);
+    }
+
     /** M6.10: takes the post row's lock for the rest of the transaction (its files' count, Files). */
     public function lock(string $postId): void
     {
