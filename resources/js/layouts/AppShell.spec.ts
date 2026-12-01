@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
-import { useToast } from '@venture-co-group/ui'
+import { useToast, VtTooltip } from '@venture-co-group/ui'
 import { createI18n, I18N_KEY } from '@/i18n'
 import type { ShellProps, WorkspaceItem } from '@/shell'
 
@@ -139,13 +139,29 @@ describe('AppShell (Figma 112:736)', () => {
     const w = render()
     const project = w.get('[data-project-row] a')
     expect(project.attributes('aria-label')).toBe('Launch · 4 open')
-    await project.trigger('focus')
-    expect(document.querySelector('[role="tooltip"]')?.textContent).toBe('Launch · 4 open')
-    await project.trigger('blur')
-    expect(document.querySelector('[role="tooltip"]')).toBeNull()
+    // VtTooltip: the bubble is the element the trigger's aria-describedby points at (shown, not display:none).
+    const bubbleOf = (el: Element) => document.getElementById(el.getAttribute('aria-describedby') ?? '') as HTMLElement
+    // (jsdom has no :focus-visible, so the tip is opened through the component's own show()).
+    const tips = w.findAllComponents(VtTooltip)
+    const tipOf = (text: string) => tips.find((x) => x.props('text') === text)!
+    const launch = tipOf('Launch · 4 open')
+    expect(launch.props('disabled')).toBe(false)
+    expect(project.attributes('aria-describedby')).toBeTruthy()
+    await (launch.vm as unknown as { show: () => Promise<void> }).show()
+    expect(bubbleOf(project.element).textContent).toBe('Launch · 4 open')
+    expect(bubbleOf(project.element).style.display).not.toBe('none')
+    await project.trigger('focusout')
+    expect(bubbleOf(project.element).style.display).toBe('none')
     const inbox = w.get('a.shell__item[href="/w/alpha/inbox"]')
-    await inbox.trigger('pointerenter')
-    expect(document.querySelector('[role="tooltip"]')?.textContent).toBe('Inbox · 2 unread')
+    expect(bubbleOf(inbox.element).textContent).toBe('Inbox · 2 unread')
+  })
+
+  it('shows no rail tooltip while the sidebar is expanded (B12)', async () => {
+    setViewport(1400)
+    const w = render()
+    const inbox = w.get('a.shell__item[href="/w/alpha/inbox"]')
+    await inbox.trigger('focusin')
+    expect(inbox.attributes('aria-describedby')).toBeUndefined()
   })
 
   it('puts the avatar button next to search in the topbar (B13)', () => {

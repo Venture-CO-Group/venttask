@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
-import { VtIcon, useToast } from '@venture-co-group/ui'
+import { VtIcon, VtTooltip, useToast } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 import { HttpError } from '@/http'
 import { useUndo } from '@/composables/useUndo'
@@ -37,8 +37,6 @@ const props = defineProps<{
   activeProject?: string
   isRail: boolean
   canCreate: boolean
-  tip: (event: Event, text: string) => void
-  hideTip: () => void
 }>()
 const emit = defineEmits<{ newProject: [folderId?: string] }>()
 const { t } = useI18n()
@@ -469,21 +467,19 @@ const hinted = (zone: string, id: string) => (hint.value?.zone === zone && hint.
           @keydown="projectMenu(p).onKeydown($event); onReorderKey($event, 'favorites', p.id)"
           @contextmenu="projectMenu(p).onContextmenu($event)"
         >
-          <Link
-            :href="href(p)"
-            class="sb__item"
-            :aria-current="activeProject === p.id ? 'page' : undefined"
-            :aria-label="isRail ? projectLabel(p) : undefined"
-            aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
-            @pointerenter="tip($event, projectLabel(p))"
-            @pointerleave="hideTip"
-            @focus="tip($event, projectLabel(p))"
-            @blur="hideTip"
-          >
-            <span class="sb__mark"><ProjectMark :icon="p.icon" :color="p.color" :size="isRail ? 20 : 16" /></span>
-            <span class="sb__label">{{ p.name }}</span>
-            <StatusDot v-if="!isRail && p.status" :status="p.status" class="sb__status" /><span v-if="!isRail" class="sb__open" :title="t('nav.openTasks', { count: p.open })">{{ p.open }}</span>
-          </Link>
+          <VtTooltip class="rail-tip" placement="right" :text="projectLabel(p)" :disabled="!isRail">
+            <Link
+              :href="href(p)"
+              class="sb__item"
+              :aria-current="activeProject === p.id ? 'page' : undefined"
+              :aria-label="isRail ? projectLabel(p) : undefined"
+              aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+            >
+              <span class="sb__mark"><ProjectMark :icon="p.icon" :color="p.color" :size="isRail ? 20 : 16" /></span>
+              <span class="sb__label">{{ p.name }}</span>
+              <StatusDot v-if="!isRail && p.status" :status="p.status" class="sb__status" /><span v-if="!isRail" class="sb__open" :title="t('nav.openTasks', { count: p.open })">{{ p.open }}</span>
+            </Link>
+          </VtTooltip>
         </li>
       </ul>
     </section>
@@ -499,30 +495,28 @@ const hinted = (zone: string, id: string) => (hint.value?.zone === zone && hint.
       <ul class="sb__list">
         <li v-for="g in grouped" :key="`folder-${g.folder.id}`" class="sb__folder" :data-folder-row="g.folder.id" :class="hinted('folder', g.folder.id)">
           <div class="sb__folder-line">
-          <button
-            type="button"
-            class="sb__item sb__folder-row"
-            :class="{ 'is-target': hint?.zone === 'folder' && hint.id === g.folder.id && dragging?.kind === 'project' }"
-            :aria-expanded="!collapsed.includes(g.folder.id)"
-            :aria-label="isRail ? g.folder.name : undefined"
-            :draggable="canManageFolders || undefined"
-            data-testid="sidebar-folder"
-            @contextmenu="folderMenu(g.folder.id).onContextmenu($event)"
-            @click="toggleFolder(g.folder.id)"
-            @keydown="folderMenu(g.folder.id).onKeydown($event); onReorderKey($event, 'folder', g.folder.id)"
-            @dragstart="onDragStart($event, { kind: 'folder', id: g.folder.id })"
-            @dragend="onDragEnd"
-            @dragover="onDragOver($event, 'folder', g.folder.id)"
-            @drop="onDrop"
-            @pointerenter="tip($event, g.folder.name)"
-            @pointerleave="hideTip"
-            @focus="tip($event, g.folder.name)"
-            @blur="hideTip"
-          >
-            <VtIcon v-if="!isRail" :name="collapsed.includes(g.folder.id) ? 'chevron-right' : 'chevron-down'" :size="14" class="sb__chevron" />
-            <VtIcon name="folder" :size="isRail ? 20 : 16" />
-            <span class="sb__label">{{ g.folder.name }}</span>
-          </button>
+          <VtTooltip class="rail-tip" placement="right" :text="g.folder.name" :disabled="!isRail">
+            <button
+              type="button"
+              class="sb__item sb__folder-row"
+              :class="{ 'is-target': hint?.zone === 'folder' && hint.id === g.folder.id && dragging?.kind === 'project' }"
+              :aria-expanded="!collapsed.includes(g.folder.id)"
+              :aria-label="isRail ? g.folder.name : undefined"
+              :draggable="canManageFolders || undefined"
+              data-testid="sidebar-folder"
+              @contextmenu="folderMenu(g.folder.id).onContextmenu($event)"
+              @click="toggleFolder(g.folder.id)"
+              @keydown="folderMenu(g.folder.id).onKeydown($event); onReorderKey($event, 'folder', g.folder.id)"
+              @dragstart="onDragStart($event, { kind: 'folder', id: g.folder.id })"
+              @dragend="onDragEnd"
+              @dragover="onDragOver($event, 'folder', g.folder.id)"
+              @drop="onDrop"
+            >
+              <VtIcon v-if="!isRail" :name="collapsed.includes(g.folder.id) ? 'chevron-right' : 'chevron-down'" :size="14" class="sb__chevron" />
+              <VtIcon name="folder" :size="isRail ? 20 : 16" />
+              <span class="sb__label">{{ g.folder.name }}</span>
+            </button>
+          </VtTooltip>
           <button
             v-if="canManageFolders && !isRail"
             type="button"
@@ -551,22 +545,19 @@ const hinted = (zone: string, id: string) => (hint.value?.zone === zone && hint.
               @contextmenu="projectMenu(p).onContextmenu($event)"
             >
               <input v-if="editing?.kind === 'project' && editing.id === p.id" ref="editInput" v-model="editing.value" class="sb__edit" maxlength="120" :aria-label="t('sidebar.menu.rename')" @keydown="onEditKey" @blur="commitEditing" />
-              <Link
-                v-else
-                :href="href(p)"
-                class="sb__item"
-                :aria-current="activeProject === p.id ? 'page' : undefined"
-                :aria-label="isRail ? projectLabel(p) : undefined"
-                aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
-                @pointerenter="tip($event, projectLabel(p))"
-                @pointerleave="hideTip"
-                @focus="tip($event, projectLabel(p))"
-                @blur="hideTip"
-              >
-                <span class="sb__mark"><ProjectMark :icon="p.icon" :color="p.color" :size="isRail ? 20 : 16" /></span>
-                <span class="sb__label">{{ p.name }}</span>
-                <StatusDot v-if="!isRail && p.status" :status="p.status" class="sb__status" /><span v-if="!isRail" class="sb__open" :title="t('nav.openTasks', { count: p.open })">{{ p.open }}</span>
-              </Link>
+              <VtTooltip v-else class="rail-tip" placement="right" :text="projectLabel(p)" :disabled="!isRail">
+                <Link
+                  :href="href(p)"
+                  class="sb__item"
+                  :aria-current="activeProject === p.id ? 'page' : undefined"
+                  :aria-label="isRail ? projectLabel(p) : undefined"
+                  aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+                >
+                  <span class="sb__mark"><ProjectMark :icon="p.icon" :color="p.color" :size="isRail ? 20 : 16" /></span>
+                  <span class="sb__label">{{ p.name }}</span>
+                  <StatusDot v-if="!isRail && p.status" :status="p.status" class="sb__status" /><span v-if="!isRail" class="sb__open" :title="t('nav.openTasks', { count: p.open })">{{ p.open }}</span>
+                </Link>
+              </VtTooltip>
             </li>
           </ul>
         </li>
@@ -584,22 +575,19 @@ const hinted = (zone: string, id: string) => (hint.value?.zone === zone && hint.
           @contextmenu="projectMenu(p).onContextmenu($event)"
         >
           <input v-if="editing?.kind === 'project' && editing.id === p.id" ref="editInput" v-model="editing.value" class="sb__edit" maxlength="120" :aria-label="t('sidebar.menu.rename')" @keydown="onEditKey" @blur="commitEditing" />
-          <Link
-            v-else
-            :href="href(p)"
-            class="sb__item"
-            :aria-current="activeProject === p.id ? 'page' : undefined"
-            :aria-label="isRail ? projectLabel(p) : undefined"
-            aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
-            @pointerenter="tip($event, projectLabel(p))"
-            @pointerleave="hideTip"
-            @focus="tip($event, projectLabel(p))"
-            @blur="hideTip"
-          >
-            <span class="sb__mark"><ProjectMark :icon="p.icon" :color="p.color" :size="isRail ? 20 : 16" /></span>
-            <span class="sb__label">{{ p.name }}</span>
-            <StatusDot v-if="!isRail && p.status" :status="p.status" class="sb__status" /><span v-if="!isRail" class="sb__open" :title="t('nav.openTasks', { count: p.open })">{{ p.open }}</span>
-          </Link>
+          <VtTooltip v-else class="rail-tip" placement="right" :text="projectLabel(p)" :disabled="!isRail">
+            <Link
+              :href="href(p)"
+              class="sb__item"
+              :aria-current="activeProject === p.id ? 'page' : undefined"
+              :aria-label="isRail ? projectLabel(p) : undefined"
+              aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+            >
+              <span class="sb__mark"><ProjectMark :icon="p.icon" :color="p.color" :size="isRail ? 20 : 16" /></span>
+              <span class="sb__label">{{ p.name }}</span>
+              <StatusDot v-if="!isRail && p.status" :status="p.status" class="sb__status" /><span v-if="!isRail" class="sb__open" :title="t('nav.openTasks', { count: p.open })">{{ p.open }}</span>
+            </Link>
+          </VtTooltip>
         </li>
       </ul>
     </section>
