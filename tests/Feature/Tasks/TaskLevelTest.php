@@ -157,6 +157,89 @@ describe('task types — T2, T3', function () {
     });
 });
 
+describe('approvals everywhere — M6.10 (Figma 153:25694)', function () {
+    it('keeps who decided, when and why; one Undo (60 s) puts the approval back to waiting and open', function () {
+        $approval = lvTask($this, ['title' => 'Brand guide v2', 'type' => 'approval', 'assignee_sub' => $this->t['member2']]);
+        $this->actingAs(Api::user($this->t['member2']));
+
+        $approved = $this->postJson(Api::url($this->ws, "tasks/{$approval['id']}/approval"), ['decision' => 'approved', 'comment' => 'Looks good'], Api::ifMatch(1))->assertOk();
+        expect($approved->json('data'))->toMatchArray(['approval_status' => 'approved', 'completed' => true, 'approval_decided_by' => $this->t['member2'], 'approval_comment' => 'Looks good'])
+            ->and($approved->json('data.approval_decided_at'))->toBe('2026-11-26T10:00:00Z')
+            ->and($approved->json('undo_token'))->toBeString();
+
+        $this->postJson('/api/v1/undo/'.$approved->json('undo_token'))->assertOk();
+        expect(lvGet($this, $approval['id']))->toMatchArray(['approval_status' => 'pending', 'completed' => false, 'approval_decided_by' => null, 'approval_comment' => null, 'version' => 3]);
+        // Taking a decision back tells the requester nothing new.
+        expect(collect(lvInbox($this, $this->t['member']))->pluck('kind')->all())->not->toContain('approval_pending');
+
+        // Changed by someone since: the Undo is refused (409), nothing is overwritten.
+        $this->actingAs(Api::user($this->t['member2']));
+        $rejected = $this->postJson(Api::url($this->ws, "tasks/{$approval['id']}/approval"), ['decision' => 'rejected', 'comment' => 'Out of scope'], Api::ifMatch(3))->assertOk();
+        $this->actingAs(Api::user($this->t['member']));
+        $this->patchJson(Api::url($this->ws, "tasks/{$approval['id']}"), ['title' => 'Brand guide v3'], Api::ifMatch(4))->assertOk();
+        $this->actingAs(Api::user($this->t['member2']));
+        $this->postJson('/api/v1/undo/'.$rejected->json('undo_token'))->assertStatus(409);
+        expect(lvGet($this, $approval['id'])['approval_status'])->toBe('rejected');
+    });
+
+    it('lets the requester (or an editor) ask again after changes or a rejection; the assignee hears it', function () {
+        $approval = lvTask($this, ['title' => 'Brand guide v2', 'type' => 'approval', 'assignee_sub' => $this->t['member2']]);
+        $url = Api::url($this->ws, "tasks/{$approval['id']}/approval/ask-again");
+        // Nothing decided yet: nothing to ask again.
+        $this->postJson($url, [], Api::ifMatch(1))->assertStatus(422)->assertJsonPath('code', 'approval_not_decided');
+
+        $this->actingAs(Api::user($this->t['member2']));
+        $this->postJson(Api::url($this->ws, "tasks/{$approval['id']}/approval"), ['decision' => 'changes_requested', 'comment' => 'Fix the hero crop'], Api::ifMatch(1))->assertOk();
+        $this->postJson($url, [], Api::ifMatch(2))->assertForbidden(); // the one asked does not ask themself
+
+        $this->actingAs(Api::user($this->t['member']));
+        $this->postJson($url, [], Api::ifMatch(1))->assertStatus(409);
+        $again = $this->postJson($url, [], Api::ifMatch(2))->assertOk();
+        expect($again->json('data'))->toMatchArray(['approval_status' => 'pending', 'completed' => false, 'approval_decided_by' => null, 'approval_comment' => null]);
+
+        $lines = collect(lvInbox($this, $this->t['member2']))->where('task.id', $approval['id'])->where('kind', 'assigned');
+        expect($lines)->toHaveCount(2); // asked when it was created, and asked again
+    });
+
+    it('shows a rejected approval in the requester\'s My Day with the reason; the assignee sees who asked', function () {
+        $approval = lvTask($this, ['title' => 'Brand guide v2', 'type' => 'approval', 'assignee_sub' => $this->t['member2'], 'due_on' => '2026-11-27']);
+        $this->actingAs(Api::user($this->t['member2']));
+        $day = $this->getJson('/api/v1/me/day?workspace=all')->assertOk()->json();
+        $row = collect($day['blocks']['next'])->firstWhere('id', $approval['id']);
+        expect($row['approval_status'])->toBe('pending')->and($day['people'][$this->t['member']] ?? null)->toBeString();
+
+        $this->postJson(Api::url($this->ws, "tasks/{$approval['id']}/approval"), ['decision' => 'rejected', 'comment' => 'Out of scope this quarter'], Api::ifMatch(1))->assertOk();
+        $this->actingAs(Api::user($this->t['member']));
+        $mine = $this->getJson('/api/v1/me/day?workspace=all')->assertOk()->json();
+        $row = collect($mine['blocks']['next'])->firstWhere('id', $approval['id']);
+        expect($row)->not->toBeNull()
+            ->and($row)->toMatchArray(['approval_status' => 'rejected', 'approval_comment' => 'Out of scope this quarter', 'approval_decided_by' => $this->t['member2']])
+            ->and($mine['people'][$this->t['member2']] ?? null)->toBeString();
+
+        // Approved or waiting ones stay with the one asked only.
+        $this->actingAs(Api::user($this->t['member2']));
+        $this->postJson(Api::url($this->ws, "tasks/{$approval['id']}/approval"), ['decision' => 'approved'], Api::ifMatch(2))->assertOk();
+        $this->actingAs(Api::user($this->t['member']));
+        $after = $this->getJson('/api/v1/me/day?workspace=all')->assertOk()->json();
+        expect(collect($after['blocks'])->flatten(1)->pluck('id')->all())->not->toContain($approval['id']);
+    });
+
+    it('gives the Inbox line of an approval request what the inline decision needs, never for a task one cannot see', function () {
+        $note = fn (string $text) => ['description' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $text]]]]]];
+        $approval = lvTask($this, ['title' => 'Brand guide v2', 'type' => 'approval', 'assignee_sub' => $this->t['member2']]);
+        $this->patchJson(Api::url($this->ws, "tasks/{$approval['id']}"), $note('Logo spacing fixed, please check page 4.'), Api::ifMatch(1))->assertOk();
+        $line = collect(lvInbox($this, $this->t['member2']))->firstWhere('task.id', $approval['id']);
+        expect($line['kind'])->toBe('assigned')
+            ->and($line['task'])->toMatchArray(['type' => 'approval', 'approval_status' => 'pending', 'version' => 2, 'assignee_sub' => $this->t['member2'], 'note' => 'Logo spacing fixed, please check page 4.']);
+
+        $this->actingAs(Api::user($this->t['member']));
+        $plain = lvTask($this, ['title' => 'Plain', 'assignee_sub' => $this->t['member2']]);
+        $this->patchJson(Api::url($this->ws, "tasks/{$plain['id']}"), $note('Not a note'), Api::ifMatch(1))->assertOk();
+        $line = collect(lvInbox($this, $this->t['member2']))->firstWhere('task.id', $plain['id']);
+        expect($line['task']['type'])->toBe('task')->and($line['task']['note'] ?? null)->toBeNull();
+    });
+});
+
 describe('date ranges — T4', function () {
     it('refuses a start after the due date; moving the due date before the start clears the start', function () {
         $task = lvTask($this, ['title' => 'Range', 'start_on' => '2026-12-01', 'due_on' => '2026-12-05']);

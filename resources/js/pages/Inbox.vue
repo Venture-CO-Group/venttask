@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { openSettings } from '@/settings/modal'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Head, router, usePage } from '@inertiajs/vue3'
 import { VtAvatar, VtButton, VtIcon, VtMenu, useToast, type VtMenuItem } from '@venture-co-group/ui'
 import { useI18n, PSEUDO_LOCALE } from '@/i18n'
@@ -13,6 +13,8 @@ import type { Member } from '@/project/types'
 import { onChanges } from '@/realtime/channels'
 import { inboxApi, type InboxFilter, type InboxItem, type InboxPage } from '@/inbox/api'
 import type { ShellProps, WorkspaceItem } from '@/shell'
+// M6.10 (Figma 153:25744): an approval asked of me is decided right in its line — own chunk and words.
+const InboxApproval = defineAsyncComponent(() => import('@/tasklevel/InboxApproval.vue'))
 
 /**
  * The Inbox (spec 10, Figma 112:2959): what happened to me across every workspace — newest first,
@@ -202,7 +204,20 @@ const today = computed(() => todayIn(timeZone.value))
           <span class="line__dot" :aria-label="item.read ? undefined : t('inbox.unread')" />
           <VtAvatar v-if="item.actor" :name="item.actor.name" size="sm" alt="" />
           <span v-else class="line__icon"><VtIcon name="clock" :size="14" /></span>
-          <button type="button" class="line__main" @click="openItem(item)">
+          <InboxApproval
+            v-if="item.kind === 'assigned' && item.task?.type === 'approval' && item.task.assignee_sub === me && item.workspace"
+            :task="item.task"
+            :slug="item.workspace.slug"
+            :actor="item.actor?.name ?? ''"
+            :me="me"
+            :locale="locale"
+            :time-zone="timeZone"
+            :when="when(item.created_at)"
+            :created-at="item.created_at"
+            @open="openItem(item)"
+            @changed="load"
+          />
+          <button v-else type="button" class="line__main" @click="openItem(item)">
             <span class="line__text">{{ sentence(item) }}</span>
             <span v-if="item.excerpt" class="line__excerpt">“{{ item.excerpt }}”</span>
             <span class="line__meta">

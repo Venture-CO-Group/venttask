@@ -1,0 +1,48 @@
+{
+  "approve": "Одобрить",
+  "changes": "Правки",
+  "requestChanges": "Запросить правки",
+  "reject": "Отклонить",
+  "decide": "Решить",
+  "decideOn": "Решение: «{title}»",
+  "open": "Открыть",
+  "undo": "Отменить",
+  "askAgain": "Запросить снова",
+  "askedBy": "запросил(а) {name}",
+  "due": "срок {date}",
+  "inboxAsked": "{name} просит вас одобрить «{title}»",
+  "quote": "«{text}»",
+  "commentPlaceholder": "Комментарий (необязательно)",
+  "commentLabel": "Комментарий к решению",
+  "cancel": "Отмена",
+  "mine": {
+    "approved": {
+      "date": "Вы одобрили · {date}",
+      "reason": "Вы одобрили · «{reason}»"
+    },
+    "changes_requested": {
+      "date": "Вы запросили правки · {date}",
+      "reason": "Вы запросили правки · «{reason}»"
+    },
+    "rejected": {
+      "date": "Вы отклонили · {date}",
+      "reason": "Вы отклонили · «{reason}»"
+    }
+  },
+  "other": {
+    "approved": {
+      "date": "Одобрено: {name} · {date}",
+      "reason": "Одобрено: {name} · «{reason}»"
+    },
+    "changes_requested": {
+      "date": "{name} запросил(а) правки · {date}",
+      "reason": "{name} запросил(а) правки · «{reason}»"
+    },
+    "rejected": {
+      "date": "Отклонено: {name} · {date}",
+      "reason": "Отклонено: {name} · «{reason}»"
+    }
+  },
+  "undone": "Решение отменено",
+  "askedAgain": "Решение запрошено снова"
+}

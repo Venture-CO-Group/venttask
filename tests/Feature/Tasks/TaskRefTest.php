@@ -139,7 +139,7 @@ describe('"Mentioned in …" on the linked task — dev note 2', function () {
 
         $lines = collect($this->getJson(Api::url($this->ws, "tasks/{$target['id']}/timeline"))->json('items'))->where('kind', 'task_ref')->values();
         expect($lines)->toHaveCount(1)
-            ->and($lines[0]['source'])->toBe(['id' => $source['id'], 'title' => 'Review copy']);
+            ->and($lines[0]['source'])->toBe(['id' => $source['id'], 'title' => 'Review copy', 'kind' => 'task']);
 
         // A private source (only its creator sees it) is not told to anyone else.
         $secret = $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Secret source'], Api::key())->assertCreated()->json('data');

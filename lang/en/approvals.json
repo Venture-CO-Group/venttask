@@ -1,0 +1,48 @@
+{
+  "approve": "Approve",
+  "changes": "Changes",
+  "requestChanges": "Request changes",
+  "reject": "Reject",
+  "decide": "Decide",
+  "decideOn": "Decide on “{title}”",
+  "open": "Open",
+  "undo": "Undo",
+  "askAgain": "Ask again",
+  "askedBy": "asked by {name}",
+  "due": "due {date}",
+  "inboxAsked": "{name} asked you to approve “{title}”",
+  "quote": "“{text}”",
+  "commentPlaceholder": "Add a comment (optional)",
+  "commentLabel": "Comment on your decision",
+  "cancel": "Cancel",
+  "mine": {
+    "approved": {
+      "date": "You approved · {date}",
+      "reason": "You approved · “{reason}”"
+    },
+    "changes_requested": {
+      "date": "You asked for changes · {date}",
+      "reason": "You asked for changes · “{reason}”"
+    },
+    "rejected": {
+      "date": "You rejected · {date}",
+      "reason": "You rejected · “{reason}”"
+    }
+  },
+  "other": {
+    "approved": {
+      "date": "Approved by {name} · {date}",
+      "reason": "Approved by {name} · “{reason}”"
+    },
+    "changes_requested": {
+      "date": "{name} asked for changes · {date}",
+      "reason": "{name} asked for changes · “{reason}”"
+    },
+    "rejected": {
+      "date": "Rejected by {name} · {date}",
+      "reason": "Rejected by {name} · “{reason}”"
+    }
+  },
+  "undone": "Decision taken back",
+  "askedAgain": "Asked for the decision again"
+}

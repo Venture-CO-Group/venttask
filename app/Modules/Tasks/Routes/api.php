@@ -69,6 +69,7 @@ Route::prefix('/api/v1/w/{slug}')
         // M6.2 part A (spec 23.2): convert, approval decision, duplicate, follow-up, personal reminders.
         Route::post('/tasks/{task}/convert', [TaskLevelController::class, 'convert'])->name('tasks.convert');
         Route::post('/tasks/{task}/approval', [TaskLevelController::class, 'approval'])->name('tasks.approval');
+        Route::post('/tasks/{task}/approval/ask-again', [TaskLevelController::class, 'askAgain'])->name('tasks.approval.ask-again');
         Route::post('/tasks/{task}/duplicate', [TaskLevelController::class, 'duplicate'])->middleware('idempotent')->name('tasks.duplicate');
         Route::post('/tasks/{task}/follow-up', [TaskLevelController::class, 'followUp'])->middleware('idempotent')->name('tasks.follow-up');
         Route::get('/tasks/{task}/reminders', [TaskLevelController::class, 'reminders'])->name('tasks.reminders');

@@ -15,6 +15,8 @@ export interface MyDayAnswer {
   blocks: { overdue: DayItem[]; today: DayItem[]; done: DayItem[]; next: DayItem[]; later: DayItem[] }
   summary: { done: number; total: number }
   workspaces: { id: string; slug: string; name: string }[]
+  /** M6.10: names of who asked for and who decided the approvals listed (sub → name). */
+  people?: Record<string, string>
 }
 
 export interface QuickToken {

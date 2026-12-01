@@ -37,6 +37,15 @@ const props = defineProps<{ workspace: WorkspaceItem; alone?: boolean }>()
 // Only a shortcut: it hides when empty.
 // Its own chunk: it shows only once the recents arrive (and My Day's first bundle has a budget).
 const JumpBackIn = defineAsyncComponent(() => import('@/myday/JumpBackIn.vue'))
+// M6.10 (Figma 153:25699, 153:25790): an approval row decides inline — its own chunk and words, only
+// approvals need it. A decided row stays on the day for the server's Undo window (60 s), even if the
+// day read again no longer lists it (an approved one is done).
+const DayApproval = defineAsyncComponent(() => import('@/tasklevel/DayApproval.vue'))
+const held = ref<{ item: DayItem; block: BlockKey }[]>([])
+function hold(item: DayItem, block: BlockKey) {
+  held.value = [...held.value.filter((h) => h.item.id !== item.id), { item, block }]
+  setTimeout(() => (held.value = held.value.filter((h) => h.item !== item)), 60_000)
+}
 const jumpBack = ref<RecentItem[]>([])
 const showJump = computed(() => !loading.value && jumpBack.value.length > 0)
 onMounted(() => {
@@ -146,11 +155,13 @@ function toggle(block: BlockKey) {
 const blocks = computed(() => {
   const b = data.value?.blocks
   if (!b) return []
+  const listed = new Set([b.overdue, b.today, b.done, b.next, b.later].flat().map((x) => x.id))
+  const withHeld = (key: BlockKey, items: DayItem[]) => [...items, ...held.value.filter((h) => h.block === key && !listed.has(h.item.id)).map((h) => h.item)]
   return ([
-    ...(b.overdue.length ? [{ key: 'overdue', items: b.overdue }] : []),
-    { key: 'today', items: [...b.today, ...b.done] },
-    { key: 'next', items: b.next },
-    { key: 'later', items: b.later },
+    ...(b.overdue.length || held.value.some((h) => h.block === 'overdue') ? [{ key: 'overdue', items: withHeld('overdue', b.overdue) }] : []),
+    { key: 'today', items: withHeld('today', [...b.today, ...b.done]) },
+    { key: 'next', items: withHeld('next', b.next) },
+    { key: 'later', items: withHeld('later', b.later) },
   ] as { key: BlockKey; items: DayItem[] }[])
 })
 const nextDays = computed(() => {
@@ -501,6 +512,21 @@ onBeforeUnmount(() => releaseLinks?.())
           @pointerup="press(item).onPointerup()"
           @pointercancel="press(item).onPointercancel()"
         >
+          <DayApproval
+            v-if="item.type === 'approval'"
+            :item="item"
+            :href="dayHref(item)"
+            :me="me"
+            :people="data?.people ?? {}"
+            :meta="[...(many ? [item.workspace.name] : []), item.project?.name ?? '']"
+            :due="dueLabel(item)"
+            :locale="locale"
+            :time-zone="timeZone"
+            @open="(e: MouseEvent) => onTitleClick(e, item)"
+            @decided="hold(item, block.key)"
+            @changed="load"
+          />
+          <template v-else>
           <button type="button" class="check" role="checkbox" :aria-checked="item.completed" :aria-label="t('project.complete', { title: item.title })" @click="complete(item)">
             <VtIcon v-if="item.completed" name="check" :size="12" />
           </button>
@@ -513,6 +539,7 @@ onBeforeUnmount(() => releaseLinks?.())
           <button v-if="block.key !== 'today' && !item.completed" type="button" class="icon" :title="t('myDay.doToday')" :aria-label="t('myDay.doTodayTask', { title: item.title })" @click="planToday(item)"><VtIcon name="target" :size="14" /></button>
           <button v-else-if="item.my_day && !item.completed" type="button" class="icon" :title="t('myDay.removeToday')" :aria-label="t('myDay.removeTodayTask', { title: item.title })" @click="unplan(item)"><VtIcon name="x" :size="14" /></button>
           <span v-else class="icon" aria-hidden="true" />
+          </template>
           <button type="button" class="icon row__more" :aria-label="t('taskMenu.label', { title: item.title })" data-testid="task-more" @click.stop="openMore(item, $event.currentTarget as HTMLElement)"><VtIcon name="more" :size="14" /></button>
         </li>
       </ul>

@@ -951,6 +951,7 @@ function openProjectMenu(event: MouseEvent) {
       :can-edit="editable"
       :menu="taskMenu"
       :href-of="taskHref"
+      :names="peopleNames"
       @open="showTask"
       @update="(id, changes) => board.update(id, changes)"
       @create="(day, title) => board.create(board.sections.value[0]?.id ?? null, title, { due_on: day })"

@@ -1,0 +1,48 @@
+{
+  "approve": "Aprobar",
+  "changes": "Cambios",
+  "requestChanges": "Pedir cambios",
+  "reject": "Rechazar",
+  "decide": "Decidir",
+  "decideOn": "Decidir: «{title}»",
+  "open": "Abrir",
+  "undo": "Deshacer",
+  "askAgain": "Volver a pedir",
+  "askedBy": "pedido por {name}",
+  "due": "vence {date}",
+  "inboxAsked": "{name} te pide aprobar «{title}»",
+  "quote": "«{text}»",
+  "commentPlaceholder": "Comentario (opcional)",
+  "commentLabel": "Comentario sobre tu decisión",
+  "cancel": "Cancelar",
+  "mine": {
+    "approved": {
+      "date": "Aprobaste · {date}",
+      "reason": "Aprobaste · «{reason}»"
+    },
+    "changes_requested": {
+      "date": "Pediste cambios · {date}",
+      "reason": "Pediste cambios · «{reason}»"
+    },
+    "rejected": {
+      "date": "Rechazaste · {date}",
+      "reason": "Rechazaste · «{reason}»"
+    }
+  },
+  "other": {
+    "approved": {
+      "date": "Aprobado por {name} · {date}",
+      "reason": "Aprobado por {name} · «{reason}»"
+    },
+    "changes_requested": {
+      "date": "{name} pidió cambios · {date}",
+      "reason": "{name} pidió cambios · «{reason}»"
+    },
+    "rejected": {
+      "date": "Rechazado por {name} · {date}",
+      "reason": "Rechazado por {name} · «{reason}»"
+    }
+  },
+  "undone": "Decisión retirada",
+  "askedAgain": "Decisión pedida de nuevo"
+}

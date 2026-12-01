@@ -29,11 +29,12 @@ final class NotifyOnTaskChange
     {
         $watched = array_intersect($event->fields, ['assignee_sub', 'completed', 'due_on', 'due_at']);
         $decided = $event->kind === 'approval' && is_string($event->values['approval_status'] ?? null);
-        if (! $decided && ($watched === [] || ! in_array($event->kind, ['created', 'updated'], true))) {
+        $askedAgain = $event->kind === 'approval_asked';
+        if (! $decided && ! $askedAgain && ($watched === [] || ! in_array($event->kind, ['created', 'updated'], true))) {
             return;
         }
-        $this->processed->once('notifications', $event->eventId, function () use ($event, $decided): void {
-            $this->scope->run(WorkspaceContext::scoped($event->actorSub, $event->workspaceId, 'member'), function () use ($event, $decided): void {
+        $this->processed->once('notifications', $event->eventId, function () use ($event, $decided, $askedAgain): void {
+            $this->scope->run(WorkspaceContext::scoped($event->actorSub, $event->workspaceId, 'member'), function () use ($event, $decided, $askedAgain): void {
                 $task = $this->facts->of($event->taskId);
                 if ($task === null || $task['deleted']) {
                     return;
@@ -45,6 +46,14 @@ final class NotifyOnTaskChange
                 if ($decided) {
                     // T3: the requester (who asked for the approval) hears the decision.
                     $send('approval_'.$values['approval_status'], [$task['created_by']]);
+
+                    return;
+                }
+                if ($askedAgain) {
+                    // M6.10 "Ask again": the one asked hears it as when it was first assigned to them.
+                    if (is_string($task['assignee_sub'])) {
+                        $send('assigned', [$task['assignee_sub']]);
+                    }
 
                     return;
                 }

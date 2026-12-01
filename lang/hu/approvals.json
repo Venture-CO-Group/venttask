@@ -1,0 +1,48 @@
+{
+  "approve": "Jóváhagyás",
+  "changes": "Változtatás",
+  "requestChanges": "Változtatás kell",
+  "reject": "Elutasítás",
+  "decide": "Döntés",
+  "decideOn": "Döntés: „{title}”",
+  "open": "Megnyitás",
+  "undo": "Visszavonás",
+  "askAgain": "Újrakérés",
+  "askedBy": "kérte: {name}",
+  "due": "határidő: {date}",
+  "inboxAsked": "{name} jóváhagyást kér tőled: „{title}”",
+  "quote": "„{text}”",
+  "commentPlaceholder": "Megjegyzés (nem kötelező)",
+  "commentLabel": "Megjegyzés a döntéshez",
+  "cancel": "Mégse",
+  "mine": {
+    "approved": {
+      "date": "Jóváhagytad · {date}",
+      "reason": "Jóváhagytad · „{reason}”"
+    },
+    "changes_requested": {
+      "date": "Változtatást kértél · {date}",
+      "reason": "Változtatást kértél · „{reason}”"
+    },
+    "rejected": {
+      "date": "Elutasítottad · {date}",
+      "reason": "Elutasítottad · „{reason}”"
+    }
+  },
+  "other": {
+    "approved": {
+      "date": "Jóváhagyta: {name} · {date}",
+      "reason": "Jóváhagyta: {name} · „{reason}”"
+    },
+    "changes_requested": {
+      "date": "{name} változtatást kért · {date}",
+      "reason": "{name} változtatást kért · „{reason}”"
+    },
+    "rejected": {
+      "date": "Elutasította: {name} · {date}",
+      "reason": "Elutasította: {name} · „{reason}”"
+    }
+  },
+  "undone": "Döntés visszavonva",
+  "askedAgain": "Újra kérted a döntést"
+}

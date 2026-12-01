@@ -1,4 +1,5 @@
 import { requestJson } from '@/http'
+import type { ApprovalTask } from '@/tasklevel/inlineApproval'
 
 /** M2.3: my Inbox across my workspaces, and my notification settings (spec 10). */
 export type InboxFilter = 'all' | 'mentions' | 'assigned' | 'comments' | 'due' | 'archived'
@@ -8,7 +9,8 @@ export interface InboxItem {
   id: string
   kind: string
   workspace: { id: string; slug: string; name: string } | null
-  task: { id: string; title: string; completed: boolean } | null
+  /** M6.10 (Figma 153:25744): an approval asked of me carries what deciding inline needs. */
+  task: (ApprovalTask & { type?: 'task' | 'milestone' | 'approval'; note?: string | null }) | null
   actor: { sub: string; name: string } | null
   /** a line not about a task opens this page (an import's report, the export list) */
   link?: string | null

@@ -55,6 +55,11 @@ final class TaskRules extends HttpException implements HasErrorCode
         return new self('Only an approval takes a decision.', 'not_an_approval');
     }
 
+    public static function approvalNotDecided(): self
+    {
+        return new self('Only a decided approval can be asked again.', 'approval_not_decided');
+    }
+
     public static function parentNotShared(): self
     {
         return new self('The new parent is not in this task\'s projects.', 'parent_not_shared');

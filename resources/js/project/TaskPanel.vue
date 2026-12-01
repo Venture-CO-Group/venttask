@@ -18,10 +18,7 @@ import { inboxApi } from '@/inbox/api'
 import RichTextView from '@/richtext/RichTextView.vue'
 import TaskLead from '@/tasklevel/TaskLead.vue'
 import ApprovalBadge from '@/tasklevel/ApprovalBadge.vue'
-import ApprovalBar from '@/tasklevel/ApprovalBar.vue'
-import DuplicateDialog from '@/tasklevel/DuplicateDialog.vue'
-import FollowUpDialog from '@/tasklevel/FollowUpDialog.vue'
-import ParentPicker from '@/tasklevel/ParentPicker.vue'
+import { undoFor } from '@/tasklevel/approvalUndo'
 import ReminderMenu from '@/tasklevel/ReminderMenu.vue'
 import { useTaskLevel } from '@/tasklevel/useTaskLevel'
 import { rangeLabel, reminderLabel, type Decision } from '@/tasklevel/kinds'
@@ -32,6 +29,13 @@ import { useTaskTime } from '@/time/useTaskTime'
 import { timer, useTimer } from '@/time/timer'
 // M5.6 (spec 19): the editor (Tiptap/ProseMirror) loads only when a task is open.
 const RichTextEditor = defineAsyncComponent(() => import('@/richtext/RichTextEditor.vue'))
+// M6.10 (Figma 153:25790): the line after the decision — its own chunk and words. The approval bar and
+// the task-level dialogs are their own chunks too: only some tasks / clicks need them (My Day's budget).
+const ApprovalOutcome = defineAsyncComponent(() => import('@/tasklevel/ApprovalOutcome.vue'))
+const ApprovalBar = defineAsyncComponent(() => import('@/tasklevel/ApprovalBar.vue'))
+const DuplicateDialog = defineAsyncComponent(() => import('@/tasklevel/DuplicateDialog.vue'))
+const FollowUpDialog = defineAsyncComponent(() => import('@/tasklevel/FollowUpDialog.vue'))
+const ParentPicker = defineAsyncComponent(() => import('@/tasklevel/ParentPicker.vue'))
 
 /**
  * Task detail panel (Figma 114:3248, UI/UX 5.6, spec 8.2): 620 px from the right; the view behind
@@ -450,7 +454,20 @@ function addSubtask() {
         <span class="panel__kindname">{{ t(`tasklevel.type.${task.type}`) }}</span>
         <ApprovalBadge v-if="isApproval" :task="task" :me="me" data-testid="approval-badge" />
       </p>
-      <ApprovalBar v-if="decidesHere && task.approval_status !== 'approved'" :requester="requester" :due="dueLabel || null" :busy="deciding" @decide="decide" />
+      <ApprovalBar v-if="decidesHere && task.approval_status === 'pending'" :requester="requester" :due="dueLabel || null" :busy="deciding" @decide="decide" />
+      <ApprovalOutcome
+        v-else-if="isApproval && task.approval_status && task.approval_status !== 'pending' && task.approval_decided_by"
+        :task="task"
+        :me="me"
+        :decider="members.find((m) => m.sub === task?.approval_decided_by)?.name ?? null"
+        :locale="locale"
+        :time-zone="timeZone"
+        :can-undo="task.approval_decided_by === me && !!undoFor(task.id)"
+        :can-ask-again="task.assignee_sub !== me && (task.approval_status === 'rejected' || task.approval_status === 'changes_requested') && (canEdit || (task.created_by === me && task.role !== 'viewer'))"
+        :busy="deciding"
+        @undo="level.takeBack(undoFor(task.id) ?? '')"
+        @ask-again="level.askAgain()"
+      />
       <p v-if="task.follow_up" class="panel__followup" data-testid="follow-up-of">
         <VtIcon name="repeat" :size="14" />
         <button v-if="task.follow_up.id" type="button" class="panel__followlink" @click="emit('open', task.follow_up.id!)">{{ t('tasklevel.followUp.of', { title: task.follow_up.title ?? '' }) }}</button>

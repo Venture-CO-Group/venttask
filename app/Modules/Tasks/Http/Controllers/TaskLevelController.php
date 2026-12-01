@@ -7,6 +7,7 @@ namespace App\Modules\Tasks\Http\Controllers;
 use App\Modules\Platform\Domain\IfMatchRequired;
 use App\Modules\Platform\Domain\IssuedUndo;
 use App\Modules\Platform\Domain\ResourceNotFound;
+use App\Modules\Tasks\Application\Actions\AskApprovalAgain;
 use App\Modules\Tasks\Application\Actions\ConvertTask;
 use App\Modules\Tasks\Application\Actions\CreateFollowUp;
 use App\Modules\Tasks\Application\Actions\DecideApproval;
@@ -41,7 +42,17 @@ final class TaskLevelController
         $version = IfMatchRequired::versionFrom($request->header('If-Match'));
         $data = $request->levelData();
 
-        return $this->respond($context, $decide->handle($context, $task, $version, (string) $data['decision'], isset($data['comment']) ? (string) $data['comment'] : null));
+        [$model, $undo] = $decide->handle($context, $task, $version, (string) $data['decision'], isset($data['comment']) ? (string) $data['comment'] : null);
+
+        return $this->respond($context, $model, 200, $undo);
+    }
+
+    /** M6.10 (Figma 153:25790): the requester asks for the decision again. */
+    public function askAgain(TaskLevelRequest $request, string $slug, string $task, WorkspaceContext $context, AskApprovalAgain $ask): JsonResponse
+    {
+        $version = IfMatchRequired::versionFrom($request->header('If-Match'));
+
+        return $this->respond($context, $ask->handle($context, $task, $version));
     }
 
     public function duplicate(TaskLevelRequest $request, string $slug, string $task, WorkspaceContext $context, DuplicateTask $duplicate): JsonResponse

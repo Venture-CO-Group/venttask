@@ -1299,7 +1299,8 @@
     "newTask": "Nueva tarea",
     "newTaskOn": "Nueva tarea el {day}",
     "moved": "{title} se movió al {day}",
-    "notInPlan": "La vista Calendario no está en este plan."
+    "notInPlan": "La vista Calendario no está en este plan.",
+    "withAssignee": "{title} · {name}"
   },
   "trash": {
     "title": "Papelera",
@@ -2025,7 +2026,9 @@
       },
       "comment": "«{comment}»",
       "followUpOf": "{name} la creó como seguimiento",
-      "followUpCreated": "{name} creó una tarea de seguimiento"
+      "followUpCreated": "{name} creó una tarea de seguimiento",
+      "undone": "{name} retiró la decisión",
+      "askedAgain": "{name} volvió a pedir la decisión"
     },
     "errors": {
       "parent_not_shared": "La tarea principal debe ser del mismo proyecto.",
@@ -2048,7 +2051,7 @@
       "searching": "Buscando…",
       "none": "Ninguna tarea coincide.",
       "failed": "No se pudieron cargar los enlaces a tareas.",
-      "mentionedIn": "{name} enlazó esta tarea en «{title}»"
+      "mentionedIn": "{name} mencionó esta tarea en «{title}» ({kind, select, doc {documento} message {mensaje} other {tarea}})"
     }
   },
   "taskMenu": {
@@ -2166,7 +2169,8 @@
     "overridden": "Tu propia elección · distinta del predeterminado del proyecto",
     "reset": "Volver al predeterminado del proyecto",
     "setDefault": "Usar como predeterminado del proyecto",
-    "defaultSaved": "Predeterminado del proyecto guardado"
+    "defaultSaved": "Predeterminado del proyecto guardado",
+    "milestone": "Hito"
   },
   "workload": {
     "title": "Carga de trabajo",

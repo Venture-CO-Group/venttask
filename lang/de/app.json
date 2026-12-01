@@ -1299,7 +1299,8 @@
     "newTask": "Neue Aufgabe",
     "newTaskOn": "Neue Aufgabe am {day}",
     "moved": "{title} verschoben auf {day}",
-    "notInPlan": "Die Kalenderansicht gehört nicht zu diesem Tarif."
+    "notInPlan": "Die Kalenderansicht gehört nicht zu diesem Tarif.",
+    "withAssignee": "{title} · {name}"
   },
   "trash": {
     "title": "Papierkorb",
@@ -2025,7 +2026,9 @@
       },
       "comment": "„{comment}“",
       "followUpOf": "{name} hat dies als Folgeaufgabe erstellt",
-      "followUpCreated": "{name} hat eine Folgeaufgabe erstellt"
+      "followUpCreated": "{name} hat eine Folgeaufgabe erstellt",
+      "undone": "{name} hat die Entscheidung zurückgenommen",
+      "askedAgain": "{name} hat die Entscheidung erneut angefragt"
     },
     "errors": {
       "parent_not_shared": "Die übergeordnete Aufgabe muss im selben Projekt sein.",
@@ -2048,7 +2051,7 @@
       "searching": "Suche…",
       "none": "Keine passende Aufgabe.",
       "failed": "Aufgabenlinks konnten nicht geladen werden.",
-      "mentionedIn": "{name} hat diese Aufgabe in „{title}“ verlinkt"
+      "mentionedIn": "{name} hat diese Aufgabe in „{title}“ erwähnt ({kind, select, doc {Dokument} message {Nachricht} other {Aufgabe}})"
     }
   },
   "taskMenu": {
@@ -2166,7 +2169,8 @@
     "overridden": "Deine eigene Auswahl · weicht vom Projektstandard ab",
     "reset": "Zurück zum Projektstandard",
     "setDefault": "Als Projektstandard festlegen",
-    "defaultSaved": "Projektstandard gespeichert"
+    "defaultSaved": "Projektstandard gespeichert",
+    "milestone": "Meilenstein"
   },
   "workload": {
     "title": "Auslastung",

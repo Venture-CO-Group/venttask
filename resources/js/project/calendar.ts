@@ -79,3 +79,41 @@ export function barPart(task: Dated, day: string, weekStart: number, timeZone?: 
   if (day === s.from || day === startOfWeek(day, weekStart)) return 'start'
   return day === s.to ? 'end' : 'middle'
 }
+
+/** M6.10 (Figma 153:25888): one task's piece of a month row — its first column, how many days, its lane. */
+export interface Segment<T> {
+  task: T
+  /** 0–6: the column it starts in. */
+  start: number
+  span: number
+  lane: number
+  /** It began in an earlier week (drawn with a ▸ continuation). */
+  continues: boolean
+  /** It goes on into the next week. */
+  carries: boolean
+}
+
+/**
+ * The bars of one week row: a range is one bar from its start to its due day (cut at the row's
+ * edges), a single-day task a one-day pill. Lanes: earliest first, the longer first, each in the
+ * first lane free over its days.
+ */
+export function weekSegments<T extends Dated>(tasks: T[], week: string[], timeZone?: string): Segment<T>[] {
+  const [first, last] = [week[0]!, week[week.length - 1]!]
+  const pieces: Omit<Segment<T>, 'lane'>[] = []
+  for (const task of tasks) {
+    const s = span(task, timeZone)
+    if (!s || s.to < first || s.from > last) continue
+    const start = s.from < first ? 0 : week.indexOf(s.from)
+    const end = s.to > last ? week.length - 1 : week.indexOf(s.to)
+    pieces.push({ task, start, span: end - start + 1, continues: s.from < first, carries: s.to > last })
+  }
+  pieces.sort((a, b) => a.start - b.start || b.span - a.span || a.task.id.localeCompare(b.task.id))
+  const ends: number[] = [] // per lane: the last column taken
+  return pieces.map((p) => {
+    let lane = ends.findIndex((end) => end < p.start)
+    if (lane < 0) lane = ends.length
+    ends[lane] = p.start + p.span - 1
+    return { ...p, lane }
+  })
+}

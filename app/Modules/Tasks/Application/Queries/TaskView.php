@@ -118,6 +118,10 @@ final class TaskView
             'title' => $task->title,
             'type' => $task->type ?? 'task',
             'approval_status' => $task->approval_status,
+            // M6.10 (Figma 153:25790): the decision's who, when and why (null while waiting).
+            'approval_decided_by' => $task->approval_decided_by,
+            'approval_decided_at' => $task->approval_decided_at?->utc()->toIso8601ZuluString(),
+            'approval_comment' => $task->approval_comment,
             'follow_up_of' => $task->follow_up_of,
             'cover_file_id' => $task->cover_file_id,
             'assignee_sub' => $task->assignee_sub,

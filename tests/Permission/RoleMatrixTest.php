@@ -232,6 +232,8 @@ $projectMatrix = [
     // M6.2: the approval's assignee decides (like completing their own task); nobody decides for them.
     'approval.decide_own' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
     'approval.decide_other' => ['admin' => false, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    // M6.10: after a rejection an editor (or the requester, see TaskLevelTest) asks for the decision again.
+    'approval.ask_again' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'task.convert' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'task.duplicate' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'task.follow_up' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
@@ -320,6 +322,13 @@ foreach ($projectRoles as $projectRole) {
                 'field.define' => $this->postJson(Api::url($ws, "projects/{$project['id']}/fields"), ['name' => 'F', 'type' => 'text'], Api::key()),
                 'approval.decide_own' => $this->postJson(Api::url($ws, "tasks/{$askMe['id']}/approval"), ['decision' => 'approved'], Api::ifMatch(1)),
                 'approval.decide_other' => $this->postJson(Api::url($ws, "tasks/{$askOther['id']}/approval"), ['decision' => 'approved'], Api::ifMatch(1)),
+                'approval.ask_again' => (function () use ($ws, $t, $askOther) {
+                    $this->actingAs(Api::user($t['member2']));
+                    $this->postJson(Api::url($ws, "tasks/{$askOther['id']}/approval"), ['decision' => 'rejected'], Api::ifMatch(1))->assertOk();
+                    $this->actingAs(Api::user($t['member']));
+
+                    return $this->postJson(Api::url($ws, "tasks/{$askOther['id']}/approval/ask-again"), [], Api::ifMatch(2));
+                })(),
                 'task.convert' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/convert"), ['to' => 'milestone'], Api::ifMatch(1)),
                 'task.duplicate' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/duplicate"), ['title' => 'Copy'], Api::key()),
                 'task.follow_up' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/follow-up"), ['title' => 'Next'], Api::key()),

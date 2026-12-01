@@ -81,7 +81,7 @@ final class Inbox
                 'id' => (string) $n->id,
                 'kind' => (string) $n->kind,
                 'workspace' => $ws === null ? null : ['id' => $ws['id'], 'slug' => $ws['slug'], 'name' => $ws['name']],
-                'task' => $n->task_id === null ? null : ['id' => (string) $n->task_id, 'title' => $titles[(string) $n->task_id]['title'] ?? (string) ($data['title'] ?? ''), 'completed' => $titles[(string) $n->task_id]['completed'] ?? false],
+                'task' => $n->task_id === null ? null : $this->taskOf((string) $n->task_id, $titles, $data),
                 'actor' => is_string($n->actor_sub) && ! str_starts_with($n->actor_sub, 'system:') ? ['sub' => $n->actor_sub, 'name' => $people[$n->actor_sub] ?? ''] : null,
                 // A line not about a task opens its own page: the import's report, the export list.
                 'link' => $ws === null ? null : match ((string) $n->kind) {
@@ -106,6 +106,33 @@ final class Inbox
             'items' => $items,
             'unread' => $this->unread($sub),
             'next_cursor' => $next ? base64_encode($next->created_at.'|'.$next->id) : null,
+        ];
+    }
+
+    /**
+     * The line's task: its title and state, and — M6.10 (Figma 153:25744) — what an inline approval
+     * decision needs (type, status, version, the one asked, the request note).
+     *
+     * @param  array<string, array{title: string, completed: bool, type: string, approval_status: string|null, version: int, assignee_sub: string|null, note: string|null, decided_by: string|null, decided_at: string|null, comment: string|null}>  $titles
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function taskOf(string $id, array $titles, array $data): array
+    {
+        $t = $titles[$id] ?? null;
+
+        return [
+            'id' => $id,
+            'title' => $t['title'] ?? (string) ($data['title'] ?? ''),
+            'completed' => $t['completed'] ?? false,
+            'type' => $t['type'] ?? 'task',
+            'approval_status' => $t['approval_status'] ?? null,
+            'version' => $t['version'] ?? null,
+            'assignee_sub' => $t['assignee_sub'] ?? null,
+            'note' => $t['note'] ?? null,
+            'approval_decided_by' => $t['decided_by'] ?? null,
+            'approval_decided_at' => $t['decided_at'] ?? null,
+            'approval_comment' => $t['comment'] ?? null,
         ];
     }
 

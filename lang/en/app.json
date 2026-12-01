@@ -1299,7 +1299,8 @@
     "newTask": "New task",
     "newTaskOn": "New task on {day}",
     "moved": "{title} moved to {day}",
-    "notInPlan": "The Calendar view is not part of this plan."
+    "notInPlan": "The Calendar view is not part of this plan.",
+    "withAssignee": "{title} · {name}"
   },
   "trash": {
     "title": "Trash",
@@ -2025,7 +2026,9 @@
       },
       "comment": "“{comment}”",
       "followUpOf": "{name} created this as a follow-up",
-      "followUpCreated": "{name} created a follow-up task"
+      "followUpCreated": "{name} created a follow-up task",
+      "undone": "{name} took back the decision",
+      "askedAgain": "{name} asked for the decision again"
     },
     "errors": {
       "parent_not_shared": "The parent must be a task of the same project.",
@@ -2048,7 +2051,7 @@
       "searching": "Searching…",
       "none": "No task matches.",
       "failed": "Task links could not be loaded.",
-      "mentionedIn": "{name} linked this task in “{title}”"
+      "mentionedIn": "{name} mentioned this task in “{title}” ({kind, select, doc {doc} message {message} other {task}})"
     }
   },
   "taskMenu": {
@@ -2166,7 +2169,8 @@
     "overridden": "Your own choice · the project default differs",
     "reset": "Back to the project default",
     "setDefault": "Make this the project default",
-    "defaultSaved": "Project default saved"
+    "defaultSaved": "Project default saved",
+    "milestone": "Milestone"
   },
   "workload": {
     "title": "Workload",

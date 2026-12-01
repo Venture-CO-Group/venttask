@@ -1299,7 +1299,8 @@
     "newTask": "Új feladat",
     "newTaskOn": "Új feladat erre a napra: {day}",
     "moved": "{title} áthelyezve: {day}",
-    "notInPlan": "A Naptár nézet nem része ennek a csomagnak."
+    "notInPlan": "A Naptár nézet nem része ennek a csomagnak.",
+    "withAssignee": "{title} · {name}"
   },
   "trash": {
     "title": "Lomtár",
@@ -2025,7 +2026,9 @@
       },
       "comment": "„{comment}”",
       "followUpOf": "{name} follow-up feladatként hozta létre",
-      "followUpCreated": "{name} follow-up feladatot hozott létre"
+      "followUpCreated": "{name} follow-up feladatot hozott létre",
+      "undone": "{name} visszavonta a döntést",
+      "askedAgain": "{name} újra kérte a döntést"
     },
     "errors": {
       "parent_not_shared": "A szülő csak ugyanennek a projektnek a feladata lehet.",
@@ -2048,7 +2051,7 @@
       "searching": "Keresés…",
       "none": "Nincs ilyen feladat.",
       "failed": "A feladathivatkozásokat nem sikerült betölteni.",
-      "mentionedIn": "{name} hivatkozott erre a feladatra itt: „{title}”"
+      "mentionedIn": "{name} hivatkozott erre a feladatra itt: „{title}” ({kind, select, doc {doksi} message {üzenet} other {feladat}})"
     }
   },
   "taskMenu": {
@@ -2166,7 +2169,8 @@
     "overridden": "Saját beállítás · eltér a projekt alapértelmezésétől",
     "reset": "Vissza a projekt alapértelmezéséhez",
     "setDefault": "Legyen ez a projekt alapértelmezése",
-    "defaultSaved": "A projekt alapértelmezése mentve"
+    "defaultSaved": "A projekt alapértelmezése mentve",
+    "milestone": "Mérföldkő"
   },
   "workload": {
     "title": "Terhelés",
