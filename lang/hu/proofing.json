@@ -31,5 +31,15 @@
   "phoneHint": "Koppints a képre új tűhöz · lapozz ← → az előzőhöz / következőhöz",
   "deleteTitle": "Törlöd a(z) {number}. tűt?",
   "deleteBody": "{count, plural, one {A # válasza is törlődik.} other {A # válasza is törlődik.}}",
-  "deleteYes": "Törlés"
+  "deleteYes": "Törlés",
+  "pinMenu": "További műveletek a(z) {number}. tűvel",
+  "markAs": {
+    "changes": "Jelölés: javítandó",
+    "question": "Jelölés: kérdés",
+    "note": "Jelölés: megjegyzés"
+  },
+  "kind": {
+    "changes": "Javítandó",
+    "question": "Kérdés"
+  }
 }

@@ -269,6 +269,22 @@ for (const locale of LOCALES) {
           await page.getByTestId(testid).click()
         }
       }
+      // H66 (1): the pin's ··· marks it — changes needed (danger), a question (info); it stays after a reload.
+      const markAs = async (kind: 'changes' | 'question') => {
+        if (isMobile) await page.getByTestId('proofing-more').click()
+        else await page.getByTestId('pin-menu-1').click()
+        await page.getByRole('menuitem', { name: ns(l, 'proofing', `markAs.${kind}`), exact: true }).click()
+      }
+      await markAs('changes')
+      await expect(page.getByTestId('pin-1')).toHaveAttribute('data-tone', 'danger')
+      await expect(page.getByTestId('thread-1')).toContainText(ns(l, 'proofing', 'kind.changes'))
+      await markAs('question')
+      await expect(page.getByTestId('pin-1')).toHaveAttribute('data-tone', 'info')
+      await page.getByTestId('proofing-next').click()
+      await page.getByTestId('proofing-prev').click()
+      await expect(page.getByTestId('pin-1')).toHaveAttribute('data-tone', 'info')
+      await shot(page, 'proofing-kind', l, isMobile)
+
       await act(ns(l, 'proofing', 'makeSubtask'), 'pin-subtask-1')
       await expect(page.locator('.vt-toast').filter({ hasText: ns(l, 'proofing', 'subtaskCreated') })).toBeVisible()
       await expect(page.getByTestId('thread-1').getByRole('link')).toContainText('Logo too close to the edge.')
@@ -315,7 +331,7 @@ for (const locale of LOCALES) {
           })
           const task = await newTask(page, ws.slug, { title: unique('Review hero'), project_id: project.id })
           const image = await cleanImage(page, ws.slug, task.id)
-          await call(page, 'POST', `/api/v1/w/${ws.slug}/files/${image}/pins`, { x: 0.3, y: 0.4, body: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Headline overlaps.' }] }] } })
+          await call(page, 'POST', `/api/v1/w/${ws.slug}/files/${image}/pins`, { x: 0.3, y: 0.4, kind: 'changes', body: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Headline overlaps.' }] }] } }) // H66 (1): its badge and ··· in the audit
 
           const found: string[] = []
           const check = async (name: string) => {

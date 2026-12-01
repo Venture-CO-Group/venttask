@@ -31,5 +31,15 @@
   "phoneHint": "Toca la imagen para añadir un pin · desliza ← → para la anterior / siguiente",
   "deleteTitle": "¿Eliminar el pin {number}?",
   "deleteBody": "{count, plural, one {También se elimina su # respuesta.} other {También se eliminan sus # respuestas.}}",
-  "deleteYes": "Eliminar"
+  "deleteYes": "Eliminar",
+  "pinMenu": "Más acciones del pin {number}",
+  "markAs": {
+    "changes": "Marcar como cambio necesario",
+    "question": "Marcar como pregunta",
+    "note": "Marcar como nota"
+  },
+  "kind": {
+    "changes": "Requiere cambio",
+    "question": "Pregunta"
+  }
 }

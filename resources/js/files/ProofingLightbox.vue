@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { VtAvatar, VtBadge, VtButton, VtIcon, VtModal, VtToggle, useFocusTrap, useToast } from '@venture-co-group/ui'
+import { VtAvatar, VtBadge, VtButton, VtIcon, VtMenu, VtModal, VtToggle, useFocusTrap, useToast, type VtMenuItem } from '@venture-co-group/ui'
 import { loadNamespace, useI18n } from '@/i18n'
 import { useUndo } from '@/composables/useUndo'
 import { useContextMenu, type ContextMenuItem } from '@/composables/useContextMenu'
 import RichTextView from '@/richtext/RichTextView.vue'
 import { filesApi, type TaskFile } from './api'
-import { pinsApi, plainDoc, pinTone, type ProofPin } from './pins'
+import { PIN_KINDS, pinsApi, plainDoc, pinTone, type PinKind, type ProofPin } from './pins'
 
 /**
  * M6.6 E4 — proofing on an image attachment (spec 23.6, Figma 145:24140), aligned with Figma
@@ -18,7 +18,8 @@ import { pinsApi, plainDoc, pinTone, type ProofPin } from './pins'
  * (≤ 767 px): full screen, "file · 2 / 5", ··· (resolve, subtask, download, show resolved), the
  * chosen pin's thread in a bottom sheet with Reply and its trash. Deleting a pin asks first
  * ("Its 1 reply is deleted too"), then offers Undo. Every change shows at once; a refusal rolls
- * back with an error toast. Its own chunk.
+ * back with an error toast. Its own chunk. H66 (1): a pin's ··· marks it as changes needed (danger),
+ * a question (info) or a note (accent) — whoever may resolve it; resolved still wins visually.
  */
 const props = defineProps<{ slug: string; files: TaskFile[]; previews: Record<string, string>; startId: string; locale: string; timeZone?: string }>()
 const emit = defineEmits<{ close: [] }>()
@@ -169,7 +170,7 @@ async function post(): Promise<void> {
   const text = draftText.value
   // Shown at once with a temporary number; replaced by the server's on success.
   const temp: ProofPin = {
-    id: `new-${Date.now()}`, number: (list.value.at(-1)?.number ?? 0) + 1, x: at.x, y: at.y, resolved: false,
+    id: `new-${Date.now()}`, number: (list.value.at(-1)?.number ?? 0) + 1, x: at.x, y: at.y, resolved: false, kind: 'note',
     created_by: { sub: '', name: '' }, created_at: new Date().toISOString(), subtask: null,
     comments: [{ id: 'new', author: { sub: '', name: '' }, body: plainDoc(text), created_at: new Date().toISOString() }],
     can: { reply: false, resolve: false, subtask: false, delete: false },
@@ -219,6 +220,27 @@ async function resolve(pin: ProofPin): Promise<void> {
   }
 }
 
+/** H66 (1): "Mark as …" — shows at once, jumps back with an error toast when refused. */
+async function mark(pin: ProofPin, kind: PinKind): Promise<void> {
+  const before = pin.kind
+  if (before === kind) return
+  pin.kind = kind
+  try {
+    await pins.value.mark(pin.id, kind)
+  } catch {
+    pin.kind = before
+    toast({ variant: 'error', title: t('proofing.saveFailed') })
+  }
+}
+const MARK_KEYS: Record<PinKind, string> = { changes: 'mark-changes', question: 'mark-question', note: 'mark-note' }
+const MARK_ORDER: PinKind[] = ['changes', 'question', 'note']
+/** The pin's ··· items: the kinds it is not yet. */
+const markItems = (pin: ProofPin): VtMenuItem[] => MARK_ORDER.filter((k) => k !== pin.kind).map((k) => ({ key: MARK_KEYS[k], label: t(`proofing.markAs.${k}`) }))
+function onMark(pin: ProofPin, key: string): void {
+  const kind = PIN_KINDS.find((k) => MARK_KEYS[k] === key)
+  if (kind) void mark(pin, kind)
+}
+
 async function subtask(pin: ProofPin): Promise<void> {
   try {
     const { data } = await pins.value.subtask(pin.id)
@@ -260,6 +282,7 @@ function phoneMenu(event: MouseEvent) {
   const pin = sheetPin.value
   const items: ContextMenuItem[] = [
     ...(pin?.can.resolve ? [{ key: 'resolve', label: t(pin.resolved ? 'proofing.reopen' : 'proofing.resolve'), icon: (pin.resolved ? 'refresh' : 'check') as 'refresh' | 'check' }] : []),
+    ...(pin?.can.resolve && !pin.resolved ? markItems(pin) : []),
     ...(pin?.can.subtask && !pin.subtask?.id ? [{ key: 'subtask', label: t('proofing.makeSubtask'), icon: 'branch' as const }] : []),
     { key: 'resolved', label: t('proofing.showResolved'), icon: 'eye', checked: showResolved.value },
     ...(file.value?.can.download ? [{ key: 'download', label: t('proofing.download'), icon: 'download' as const }] : []),
@@ -269,6 +292,7 @@ function phoneMenu(event: MouseEvent) {
   contextMenu.openAt(box.right, box.bottom + 4, items, (item) => {
     if (item.key === 'resolve' && pin) void resolve(pin)
     if (item.key === 'subtask' && pin) void subtask(pin)
+    if (item.key.startsWith('mark-') && pin) onMark(pin, item.key)
     if (item.key === 'resolved') showResolved.value = !showResolved.value
     if (item.key === 'download') void download()
   }, button, { align: 'end', label: t('proofing.more') })
@@ -336,6 +360,7 @@ function phoneMenu(event: MouseEvent) {
                 <div class="pl__sheet-text"><RichTextView v-if="sheetPin.comments[0]" :doc="sheetPin.comments[0].body" /></div>
                 <button v-if="sheetPin.can.delete" type="button" class="pl__trash" :aria-label="t('proofing.delete')" :title="t('proofing.delete')" :data-testid="`pin-delete-${sheetPin.number}`" @click="confirming = sheetPin"><VtIcon name="trash" :size="16" /></button>
               </div>
+              <VtBadge v-if="!sheetPin.resolved && sheetPin.kind !== 'note'" :tone="pinTone(sheetPin)" dot>{{ t(`proofing.kind.${sheetPin.kind}`) }}</VtBadge>
               <p class="pl__meta">{{ t('proofing.byReplies', { name: sheetPin.comments[0]?.author.name || sheetPin.created_by.name, count: repliesOf(sheetPin) }) }}</p>
               <div v-for="c in sheetPin.comments.slice(1)" :key="c.id" class="pl__comment">
                 <span class="pl__reply-who"><span>{{ c.author.name }}</span><time :datetime="c.created_at">{{ stamp(c.created_at) }}</time></span>
@@ -385,6 +410,10 @@ function phoneMenu(event: MouseEvent) {
                   <span class="pl__author">{{ p.comments[0]?.author.name || p.created_by.name }}</span>
                   <span class="pl__spacer" />
                   <VtBadge v-if="p.resolved" tone="success" dot>{{ t('proofing.resolved') }}</VtBadge>
+                  <VtBadge v-else-if="p.kind !== 'note'" :tone="pinTone(p)" dot :data-testid="`pin-kind-${p.number}`">{{ t(`proofing.kind.${p.kind}`) }}</VtBadge>
+                  <VtMenu v-if="p.can.resolve && !p.resolved" :items="markItems(p)" :label="t('proofing.pinMenu', { number: p.number })" align="end" @select="(i: VtMenuItem) => onMark(p, i.key)">
+                    <template #trigger="slot"><button type="button" class="pl__more" v-bind="slot" :aria-label="t('proofing.pinMenu', { number: p.number })" :title="t('proofing.pinMenu', { number: p.number })" :data-testid="`pin-menu-${p.number}`"><VtIcon name="more" :size="16" /></button></template>
+                  </VtMenu>
                 </div>
                 <div v-for="c in p.comments" :key="c.id" class="pl__comment">
                   <span v-if="c !== p.comments[0]" class="pl__reply-who"><span>{{ c.author.name }}</span><time :datetime="c.created_at">{{ stamp(c.created_at) }}</time></span>
