@@ -11,6 +11,8 @@ use Illuminate\Database\ConnectionInterface;
 /**
  * The bytes of files that are gone for good: removed 30 days ago, on a task 30 days in the trash,
  * or an upload abandoned for a day. Runs before the task trash is emptied, so no object is orphaned.
+ * Task files and project-post files alike (closing review B2: a post file has no task — the left
+ * join keeps it in; a removed post file and an abandoned post upload go like a task's).
  */
 final class PurgeFiles
 {
@@ -19,7 +21,7 @@ final class PurgeFiles
     /** @param  ConnectionInterface  $db  the owner connection (every workspace), or a scoped one */
     public function run(ConnectionInterface $db, DateTimeInterface $cutoff, DateTimeInterface $abandoned): int
     {
-        $rows = $db->table('files as f')->join('tasks as t', 't.id', '=', 'f.task_id')
+        $rows = $db->table('files as f')->leftJoin('tasks as t', 't.id', '=', 'f.task_id')
             ->where(fn ($q) => $q->where('f.deleted_at', '<', $cutoff)
                 ->orWhere('t.deleted_at', '<', $cutoff)
                 ->orWhere(fn ($p) => $p->where('f.upload_status', 'pending')->where('f.created_at', '<', $abandoned)))

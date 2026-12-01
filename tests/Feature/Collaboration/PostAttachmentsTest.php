@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Modules\Files\Application\Actions\PurgeFiles;
 use App\Modules\Files\Domain\Contracts\FileStorage;
 use App\Modules\Files\Domain\Contracts\MalwareScanner;
 use App\Modules\Files\Domain\ScanStatus;
 use App\Modules\Files\Infrastructure\FakeFileStorage;
 use App\Modules\Platform\Application\Actions\DrainOutbox;
+use App\Modules\Tasks\Application\Actions\PurgeTrash;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -171,6 +173,43 @@ describe('post attachments — extra 1', function () {
             'bytes' => 1, 'storage_key' => (string) Str::ulid(), 'created_at' => now(), 'updated_at' => now(), ...$owner,
         ]));
         expect(fn () => $insert(['task_id' => null, 'post_id' => null]))->toThrow(QueryException::class);
+    });
+
+    it('purges a removed post file after 30 days and an abandoned post upload after a day — row and bytes (closing review B2)', function () {
+        $id = paAttach($this);
+        $key = Api::inScope($this->ws, $this->t['owner'], fn () => (string) DB::table('files')->where('id', $id)->value('storage_key'));
+        $pending = paStart($this, 'never.txt', 'text/plain')->assertCreated()->json('data.id');
+        $this->deleteJson(Api::url($this->ws, "files/{$id}"))->assertOk();
+        $this->travel(31)->days();
+
+        $purged = Api::inScope($this->ws, $this->t['owner'], fn () => app(PurgeFiles::class)->run(DB::connection(), now()->subDays(30), now()->subDay()));
+        expect($purged)->toBe(2)->and($this->storage->exists($key))->toBeFalse()
+            ->and(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('files')->whereIn('id', [$id, $pending])->count()))->toBe(0);
+    });
+
+    it('keeps a live post file through the purge', function () {
+        $id = paAttach($this);
+        $this->travel(31)->days();
+        Api::inScope($this->ws, $this->t['owner'], fn () => app(PurgeFiles::class)->run(DB::connection(), now()->subDays(30), now()->subDay()));
+        expect(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('files')->where('id', $id)->count()))->toBe(1);
+    });
+
+    it('releases the post files\' bytes when the project is deleted for good — from the trash and after its 30 days (closing review B2)', function () {
+        $first = Api::inScope($this->ws, $this->t['owner'], fn () => (string) DB::table('files')->where('id', paAttach($this))->value('storage_key'));
+        $this->actingAs(Api::user($this->t['owner']));
+        $this->deleteJson(Api::url($this->ws, "projects/{$this->project['id']}"))->assertOk();
+        expect($this->storage->exists($first))->toBeTrue(); // in the trash it can still come back
+        $this->deleteJson(Api::url($this->ws, "trash/projects/{$this->project['id']}"))->assertOk();
+        expect($this->storage->exists($first))->toBeFalse()
+            ->and(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('files')->where('storage_key', $first)->count()))->toBe(0);
+
+        $this->project = $this->postJson(Api::url($this->ws, 'projects'), ['name' => 'Later'], Api::key())->assertCreated()->json('data');
+        $this->post = $this->postJson(Api::url($this->ws, "projects/{$this->project['id']}/posts"), ['body' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Again.']]]]]], Api::key())->assertCreated()->json('data');
+        $second = Api::inScope($this->ws, $this->t['owner'], fn () => (string) DB::table('files')->where('id', paAttach($this))->value('storage_key'));
+        $this->deleteJson(Api::url($this->ws, "projects/{$this->project['id']}"))->assertOk();
+        $this->travel(31)->days();
+        app(PurgeTrash::class)->workspace($this->ws['id'], now()->subDays(30));
+        expect($this->storage->exists($second))->toBeFalse();
     });
 
     it('lists the person\'s uploaded files in the personal data export', function () {

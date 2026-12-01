@@ -127,6 +127,29 @@ it('lists only the files of tasks in the archive, and gives the archive to its r
     $this->getJson(Api::url($this->ws, "exports/{$id}/download"))->assertNotFound();
 });
 
+it('lists the post attachments of the projects in the archive under their project — a live post\'s only (closing review R9)', function () {
+    $file = function (string $postId, string $name): void {
+        Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('files')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->ws['id'], 'task_id' => null, 'post_id' => $postId, 'uploaded_by' => $this->t['owner'], 'name' => $name, 'mime' => 'application/pdf', 'bytes' => 10, 'storage_key' => 'k/'.$name, 'upload_status' => 'complete', 'scan_status' => 'clean', 'created_at' => now(), 'updated_at' => now()]));
+    };
+    $doc = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Files attached.']]]]];
+    $open = $this->postJson(Api::url($this->ws, 'projects'), ['name' => 'Open'], Api::key())->assertCreated()->json('data');
+    $openPost = $this->postJson(Api::url($this->ws, "projects/{$open['id']}/posts"), ['body' => $doc], Api::key())->assertCreated()->json('data.id');
+    $file($openPost, 'moodboard.pdf');
+    // A deleted post's files are not listed (the post is gone from the feed).
+    $gone = $this->postJson(Api::url($this->ws, "projects/{$open['id']}/posts"), ['body' => $doc], Api::key())->assertCreated()->json('data.id');
+    $file($gone, 'secret_plan.pdf');
+    $this->deleteJson(Api::url($this->ws, "posts/{$gone}"))->assertOk();
+
+    $this->actingAs(Api::user($this->t['admin']));
+    $id = $this->postJson(Api::url($this->ws, 'exports'), [], Api::key())->assertStatus(202)->json('data.id');
+    $key = Api::inScope($this->ws, $this->t['owner'], fn () => (string) DB::table('export_runs')->where('id', $id)->value('file_key'));
+    $archive = json_decode($this->storage->get($key), true);
+    $listed = collect($archive['attachments'])->firstWhere('name', 'moodboard.pdf');
+    expect($listed)->toMatchArray(['task_id' => null, 'post_id' => $openPost, 'project_id' => $open['id']])
+        ->and($listed['download'])->toEndWith("/files/{$listed['id']}/download")
+        ->and($this->storage->get($key))->not->toContain('secret_plan.pdf');
+});
+
 it('writes a cell that only starts like a number as text', function () {
     $project = $this->postJson(Api::url($this->ws, 'projects'), ['name' => 'P'], Api::key())->json('data');
     $this->postJson(Api::url($this->ws, 'tasks'), ['title' => "-1+cmd|' /C calc'!A0", 'project_id' => $project['id']], Api::key())->assertCreated();
