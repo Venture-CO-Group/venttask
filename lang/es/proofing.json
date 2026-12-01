@@ -41,5 +41,6 @@
   "kind": {
     "changes": "Requiere cambio",
     "question": "Pregunta"
-  }
+  },
+  "pinFailed": "No se pudo actualizar el pin"
 }

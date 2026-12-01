@@ -216,7 +216,7 @@ async function resolve(pin: ProofPin): Promise<void> {
     await pins.value.resolve(pin.id, on)
   } catch {
     pin.resolved = !on
-    toast({ variant: 'error', title: t('proofing.saveFailed') })
+    toast({ variant: 'error', title: t('proofing.pinFailed') })
   }
 }
 
@@ -229,7 +229,7 @@ async function mark(pin: ProofPin, kind: PinKind): Promise<void> {
     await pins.value.mark(pin.id, kind)
   } catch {
     pin.kind = before
-    toast({ variant: 'error', title: t('proofing.saveFailed') })
+    toast({ variant: 'error', title: t('proofing.pinFailed') })
   }
 }
 const MARK_KEYS: Record<PinKind, string> = { changes: 'mark-changes', question: 'mark-question', note: 'mark-note' }

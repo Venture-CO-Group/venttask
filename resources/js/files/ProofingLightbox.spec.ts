@@ -81,7 +81,7 @@ describe('ProofingLightbox — E4 (Figma 145:24140)', () => {
     expect(first.resolved).toBe(true)
     await pending
     expect(first.resolved).toBe(false)
-    expect(useToast().toasts.some((x) => x.title === 'The comment could not be saved')).toBe(true)
+    expect(useToast().toasts.some((x) => x.title === 'The pin could not be updated')).toBe(true)
   })
 
   it('paints each pin by its state with a dark number: accent open, success resolved (Figma 159:26541)', async () => {
@@ -168,16 +168,22 @@ describe('ProofingLightbox — E4 (Figma 145:24140)', () => {
   })
 
   it('rolls a refused mark back with an error toast (rule 6)', async () => {
-    const w = render()
+    render()
     await flushPromises()
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 500 })))
-    const setup = (w.vm as unknown as { $: { setupState: { list: ProofPin[]; mark: (p: ProofPin, k: ProofPin['kind']) => Promise<void> } } }).$.setupState
-    const first = setup.list[0]!
-    const pending = setup.mark(first, 'question')
-    expect(first.kind).toBe('question')
-    await pending
-    expect(first.kind).toBe('note')
-    expect(useToast().toasts.some((x) => x.title === 'The comment could not be saved')).toBe(true)
+    let release: (() => void) | null = null
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      await new Promise<void>((r) => (release = r))
+      return new Response('{}', { status: 500 })
+    }))
+    ;(document.querySelector('[data-testid="pin-menu-1"]') as HTMLElement).click()
+    await flushPromises()
+    ;([...document.querySelectorAll('[role="menuitem"]')].find((x) => x.textContent?.includes('Mark as question')) as HTMLElement).click()
+    await flushPromises()
+    expect(document.querySelector('[data-testid="pin-1"]')?.getAttribute('data-tone')).toBe('info')
+    release!()
+    await flushPromises()
+    expect(document.querySelector('[data-testid="pin-1"]')?.getAttribute('data-tone')).toBe('accent')
+    expect(useToast().toasts.some((x) => x.title === 'The pin could not be updated')).toBe(true)
   })
 
   it('offers no ··· marking to someone who may not resolve the pin', async () => {

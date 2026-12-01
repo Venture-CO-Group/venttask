@@ -170,6 +170,37 @@ describe('pins — E4', function () {
         $this->putJson(Api::url($this->ws, "pins/{$pin}/kind"), ['kind' => 'note'])->assertForbidden();
         $this->actingAs(Api::user(Api::team('Beta')['owner']));
         $this->putJson(Api::url($this->ws, "pins/{$pin}/kind"), ['kind' => 'note'])->assertNotFound();
+        // An outsider learns nothing from a bad body either: 404 before 422.
+        $this->putJson(Api::url($this->ws, "pins/{$pin}/kind"), [])->assertNotFound();
+    });
+
+    it('records the pin\'s kind in its creation audit (review S1)', function () {
+        $pin = $this->postJson(Api::url($this->ws, "files/{$this->image}/pins"), ['x' => 0.1, 'y' => 0.1, 'body' => prDoc('Why?'), 'kind' => 'question'], Api::key())->assertCreated()->json('data.id');
+        $plain = prPin($this)->json('data.id');
+        $after = fn (string $id) => json_decode((string) Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('audit_logs')->where('action', 'pin.created')->where('subject_id', $id)->value('after')), true);
+        expect($after($pin)['kind'])->toBe('question')->and($after($plain)['kind'])->toBe('note');
+    });
+
+    it('keeps an author who may no longer comment — downgraded to viewer, or the project archived — from resolving or marking (review, security minor 1)', function () {
+        $this->actingAs(Api::user($this->t['member']));
+        $pin = prPin($this)->json('data.id');
+        $role = fn (string $r) => Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('project_members')->where('project_id', $this->project['id'])->where('sub', $this->t['member'])->update(['role' => $r]));
+
+        $role('viewer');
+        $this->putJson(Api::url($this->ws, "pins/{$pin}/kind"), ['kind' => 'changes'])->assertForbidden();
+        $this->putJson(Api::url($this->ws, "pins/{$pin}/resolve"))->assertForbidden();
+        $this->deleteJson(Api::url($this->ws, "pins/{$pin}/resolve"))->assertForbidden();
+        expect(prPins($this)['data'][0]['can']['resolve'])->toBeFalse();
+
+        $role('commenter');
+        Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('projects')->where('id', $this->project['id'])->update(['archived_at' => now()]));
+        $this->putJson(Api::url($this->ws, "pins/{$pin}/kind"), ['kind' => 'changes'])->assertForbidden();
+        $this->putJson(Api::url($this->ws, "pins/{$pin}/resolve"))->assertForbidden();
+        expect(prPins($this)['data'][0]['can']['resolve'])->toBeFalse();
+
+        Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('projects')->where('id', $this->project['id'])->update(['archived_at' => null]));
+        $this->putJson(Api::url($this->ws, "pins/{$pin}/kind"), ['kind' => 'changes'])->assertOk();
+        $this->putJson(Api::url($this->ws, "pins/{$pin}/resolve"))->assertOk();
     });
 
     it('turns a pin into a subtask of the image\'s task with the comment as its description, once', function () {

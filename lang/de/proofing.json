@@ -41,5 +41,6 @@
   "kind": {
     "changes": "Änderung nötig",
     "question": "Frage"
-  }
+  },
+  "pinFailed": "Der Pin konnte nicht geändert werden"
 }

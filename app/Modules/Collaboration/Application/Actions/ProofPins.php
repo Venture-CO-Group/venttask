@@ -72,12 +72,13 @@ final class ProofPins
             $this->db->select('select pg_advisory_xact_lock(hashtext(?))', ['venttask:pins:'.$fileId]);
             $number = (int) $this->db->table('file_pins')->where('file_id', $fileId)->max('number') + 1;
             $id = (string) Str::ulid();
+            $kind = in_array($kind, self::KINDS, true) ? $kind : 'note';
             $this->db->table('file_pins')->insert([
                 'id' => $id, 'workspace_id' => $context->workspaceId, 'file_id' => $fileId, 'number' => $number,
-                'x' => round($x, 6), 'y' => round($y, 6), 'kind' => in_array($kind, self::KINDS, true) ? $kind : 'note', 'created_by' => $context->sub, 'created_at' => now(), 'updated_at' => now(),
+                'x' => round($x, 6), 'y' => round($y, 6), 'kind' => $kind, 'created_by' => $context->sub, 'created_at' => now(), 'updated_at' => now(),
             ]);
             $comment = $this->comment($context, $id, $file, $number, $body);
-            $this->audit->record('pin.created', $context->workspaceId, 'file_pin', $id, null, ['file_id' => $fileId, 'number' => $number], $context->sub);
+            $this->audit->record('pin.created', $context->workspaceId, 'file_pin', $id, null, ['file_id' => $fileId, 'number' => $number, 'kind' => $kind], $context->sub);
 
             return ['id' => $id, 'number' => $number, 'comment_id' => $comment];
         });
@@ -99,10 +100,7 @@ final class ProofPins
     public function resolve(WorkspaceContext $context, string $pinId, bool $on): void
     {
         $this->db->transaction(function () use ($context, $pinId, $on): void {
-            [$pin, $file, $role] = $this->find($context, $pinId);
-            if ($pin->created_by !== $context->sub && ! $role->canEditTasks()) {
-                throw new Forbidden;
-            }
+            [$pin, $file] = $this->markable($context, $pinId);
             if (($pin->resolved_at !== null) === $on) {
                 return;
             }
@@ -132,6 +130,15 @@ final class ProofPins
         });
     }
 
+    /**
+     * Resolving and marking: an editor, or the pin's author while they may still comment — not after
+     * a downgrade to viewer, nor in an archived project (everyone a viewer there; review, security minor 1).
+     */
+    public static function mayResolve(ProjectRole $role, bool $author): bool
+    {
+        return $role->canEditTasks() || ($author && $role->canComment());
+    }
+
     /** H66 (1): 404 for a pin out of sight, 403 for one this person may not mark — before its input is judged. */
     public function mayMark(WorkspaceContext $context, string $pinId): void
     {
@@ -142,7 +149,7 @@ final class ProofPins
     private function markable(WorkspaceContext $context, string $pinId): array
     {
         [$pin, $file, $role] = $this->find($context, $pinId);
-        if ($pin->created_by !== $context->sub && ! $role->canEditTasks()) {
+        if (! self::mayResolve($role, $pin->created_by === $context->sub)) {
             throw new Forbidden;
         }
 

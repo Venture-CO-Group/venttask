@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Collaboration\Application\Queries;
 
 use App\Modules\Accounts\Application\Queries\ProfileNames;
+use App\Modules\Collaboration\Application\Actions\ProofPins;
 use App\Modules\Files\Application\Queries\TaskFiles;
 use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Tasks\Application\Queries\TaskAccess;
@@ -58,7 +59,7 @@ final class FilePins
                         'created_at' => (new \DateTimeImmutable((string) $c->created_at))->format(DATE_ATOM),
                     ])->values()->all(),
                     'can' => [
-                        'reply' => $role->canComment(), 'resolve' => $mine || $role->canEditTasks(),
+                        'reply' => $role->canComment(), 'resolve' => ProofPins::mayResolve($role, $mine),
                         'subtask' => $role->canEditTasks(), 'delete' => $mine || $role->canManage(),
                     ],
                 ];
