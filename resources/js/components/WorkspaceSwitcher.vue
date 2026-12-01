@@ -88,13 +88,6 @@ watch(
   </div>
 </template>
 
-<style>
-/* B8: the teleported panel sits on the overlay layer — above the sticky sidebar, topbar and content. */
-body > .vt-dropdown__panel.switcher__dropdown {
-  z-index: var(--vt-z-overlay);
-}
-</style>
-
 <style scoped>
 .switcher {
   display: block;

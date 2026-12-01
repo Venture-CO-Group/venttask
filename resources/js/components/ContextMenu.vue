@@ -9,6 +9,9 @@ import { useContextMenu, type ContextMenuItem } from '@/composables/useContextMe
  * to body, kept inside the viewport. Keyboard: ↑ ↓ Home End move, → / Enter open a submenu, ← closes
  * it, Enter / Space choose, Esc closes and returns focus to the row. A submenu opens on hover after
  * 120 ms and flips to the left when there is no room on the right.
+ * Stays local on purpose (H48, venture-ui 2.5.0): VtMenu is anchored to its own trigger and its items
+ * carry no icon, shortcut hint, meta value, divider, section heading, header block or testid, none of
+ * which the app's menus can drop; a right-click menu sits at the pointer, not at a trigger.
  */
 const { state, close } = useContextMenu()
 
