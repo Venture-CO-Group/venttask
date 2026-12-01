@@ -72,7 +72,7 @@ it('includes the project status updates I wrote, as plain text — not other peo
     $t = Api::team();
     $this->actingAs(Api::user($t['owner']));
     $project = $this->postJson(Api::url($t['ws'], 'projects'), ['name' => 'Launch'], Api::key())->assertCreated()->json('data.id');
-    Api::addToProject($t['ws'], $t['owner'], $project, $t['member'], 'editor');
+    Api::addToProject($t['ws'], $t['owner'], $project, $t['member'], 'admin'); // M6.10: only project admins post status updates
     $doc = fn (string $text): array => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $text]]]]];
     $this->postJson(Api::url($t['ws'], "projects/{$project}/status-updates"), ['status' => 'on_track', 'body' => $doc('Owner wrote this')], Api::key())->assertCreated();
     $this->actingAs(Api::user($t['member']));

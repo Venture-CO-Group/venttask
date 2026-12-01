@@ -2117,7 +2117,8 @@
       "empty": "Todavía no hay actualizaciones de estado.",
       "editOne": "Editar la actualización del {date}",
       "deleteOne": "Eliminar la actualización del {date}",
-      "edited": "Editado"
+      "edited": "Editado",
+      "adminsOnly": "Solo los administradores del proyecto pueden publicar actualizaciones"
     },
     "template": {
       "done": "Qué se hizo",

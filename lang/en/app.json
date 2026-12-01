@@ -2117,7 +2117,8 @@
       "empty": "No status updates yet.",
       "editOne": "Edit the update of {date}",
       "deleteOne": "Delete the update of {date}",
-      "edited": "Edited"
+      "edited": "Edited",
+      "adminsOnly": "Only project admins can post updates"
     },
     "template": {
       "done": "What got done",

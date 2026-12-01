@@ -816,7 +816,7 @@ function openProjectMenu(event: MouseEvent) {
           <button type="button" class="head__star" aria-haspopup="menu" :aria-label="t('templates.projectMenu.label')" :title="t('templates.projectMenu.label')" data-testid="project-header-menu" @click="openProjectMenu">
             <VtIcon name="chevron-down" :size="18" />
           </button>
-          <StatusPill v-if="!isPhone && (projectState.status || editable)" :status="projectState.status" @open="statusOpen = true" />
+          <StatusPill v-if="!isPhone && (projectState.status || projectAdmin)" :status="projectState.status" @open="statusOpen = true" />
         </div>
         <p class="head__meta"><template v-if="project.description">{{ project.description }} · </template>{{ t('project.progress', { done: doneCount, total: board.tasks.value.length }) }}</p>
       </div>
@@ -832,7 +832,7 @@ function openProjectMenu(event: MouseEvent) {
     </header>
 
     <!-- Phone: the title row has no room — the status pill gets its own line under it. -->
-    <div v-if="isPhone && (projectState.status || editable)" class="head__statusline"><StatusPill :status="projectState.status" @open="statusOpen = true" /></div>
+    <div v-if="isPhone && (projectState.status || projectAdmin)" class="head__statusline"><StatusPill :status="projectState.status" @open="statusOpen = true" /></div>
 
     <div class="bar">
       <nav class="tabs" :aria-label="t('project.views.label')">

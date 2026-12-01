@@ -46,7 +46,7 @@ final class StatusHistory
                 'can_edit' => $r->author_sub === $context->sub && $role->canEditTasks() && self::editable($r, $now),
                 'can_delete' => ($r->author_sub === $context->sub && $role->canEditTasks()) || $role->canManage(),
             ])->values()->all(),
-            'meta' => ['followers' => count(array_diff($this->followers($context, $projectId), [$context->sub])), 'can_post' => $role->canEditTasks()],
+            'meta' => ['followers' => count(array_diff($this->followers($context, $projectId), [$context->sub])), 'can_post' => $role->canManage()],
         ];
     }
 

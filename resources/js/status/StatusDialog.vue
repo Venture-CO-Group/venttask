@@ -176,6 +176,8 @@ const hasText = (doc: RichDoc | null) => JSON.stringify(doc ?? {}).includes('"te
         </div>
       </form>
 
+      <!-- Figma 154:25884: someone who may not post reads the history, with the reason. -->
+      <p v-if="loaded && !canPost" class="sd__lock" data-testid="status-readonly-note"><VtIcon name="lock" :size="12" />{{ t('status.dialog.adminsOnly') }}</p>
       <section class="sd__history" :aria-label="t('status.dialog.historyLabel')">
         <h3 class="sd__overline">{{ t('status.dialog.historyHead') }}</h3>
         <p v-if="loaded && history.length === 0" class="sd__empty">{{ t('status.dialog.empty') }}</p>
@@ -307,6 +309,14 @@ const hasText = (doc: RichDoc | null) => JSON.stringify(doc ?? {}).includes('"te
 }
 .sd__spacer {
   flex: 1;
+}
+.sd__lock {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--vt-space-1) + var(--vt-space-1) / 2);
+  margin: 0;
+  font: var(--vt-type-caption);
+  color: var(--vt-text-secondary);
 }
 .sd__history {
   display: flex;

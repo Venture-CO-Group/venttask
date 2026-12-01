@@ -2117,7 +2117,8 @@
       "empty": "Noch keine Statusberichte.",
       "editOne": "Bericht vom {date} bearbeiten",
       "deleteOne": "Bericht vom {date} löschen",
-      "edited": "Bearbeitet"
+      "edited": "Bearbeitet",
+      "adminsOnly": "Nur Projekt-Admins können Statusberichte posten"
     },
     "template": {
       "done": "Was erledigt ist",

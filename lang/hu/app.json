@@ -2117,7 +2117,8 @@
       "empty": "Még nincs státuszjelentés.",
       "editOne": "A(z) {date} jelentés szerkesztése",
       "deleteOne": "A(z) {date} jelentés törlése",
-      "edited": "Szerkesztve"
+      "edited": "Szerkesztve",
+      "adminsOnly": "Státuszjelentést csak projekt-admin írhat"
     },
     "template": {
       "done": "Mi készült el",

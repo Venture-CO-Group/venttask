@@ -242,7 +242,7 @@ $projectMatrix = [
     // M6.2 T9: reading a task link is seeing the task — every role that sees it gets the chip.
     'task.ref_read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
     // M6.3 N6: admins and editors post a status update; everyone who sees the project reads them.
-    'status.post' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'status.post' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false], // M6.10: admins only (Figma 154:26167)
     'status.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
     // M6.3 N2: the card appearance everyone starts from is the project admin's (a person overrides it for themselves).
     'card.defaults' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
