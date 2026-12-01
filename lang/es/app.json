@@ -2526,11 +2526,14 @@
   },
   "forms": {
     "menuItem": "Formularios",
-    "submission": "Enviado con el formulario «{form}» · {reference}",
-    "from": "De {name} · {email}",
-    "fromEmail": "De {email}",
     "erased": "Los datos de quien envió se eliminaron tras el periodo de conservación.",
-    "fromForm": "De un formulario — se abre cuando la revisión lo da por limpio"
+    "fromForm": "De un formulario — se abre cuando la revisión lo da por limpio",
+    "source": "Origen",
+    "via": "Enviado por formulario · {form}",
+    "viaDeleted": "Enviado por formulario · {form} (eliminado)",
+    "openForm": "Abrir el formulario «{form}»",
+    "submitter": "Remitente",
+    "submitterNamed": "{name} · {email}"
   },
   "proof": {
     "open": "Comentar la imagen"

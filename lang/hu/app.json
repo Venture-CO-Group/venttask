@@ -2526,11 +2526,14 @@
   },
   "forms": {
     "menuItem": "Űrlapok",
-    "submission": "A(z) „{form}” űrlapon érkezett · {reference}",
-    "from": "Beküldő: {name} · {email}",
-    "fromEmail": "Beküldő: {email}",
     "erased": "A beküldő adatait a megőrzési idő után töröltük.",
-    "fromForm": "Űrlapról érkezett — az ellenőrzés után nyitható meg"
+    "fromForm": "Űrlapról érkezett — az ellenőrzés után nyitható meg",
+    "source": "Forrás",
+    "via": "Beküldve űrlapon · {form}",
+    "viaDeleted": "Beküldve űrlapon · {form} (törölve)",
+    "openForm": "A(z) „{form}” űrlap megnyitása",
+    "submitter": "Beküldő",
+    "submitterNamed": "{name} · {email}"
   },
   "proof": {
     "open": "Megjegyzés a képen"

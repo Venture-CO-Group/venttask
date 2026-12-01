@@ -303,6 +303,8 @@ $projectMatrix = [
     // M6.6 E3: public forms — the project admin (and workspace owner / admin) only; the link is theirs to hand out.
     'form.manage' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
     'form.read' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    // M6.10 extra 9: duplicating a form hands out a new public link — the form's managers only.
+    'form.duplicate' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
     // M6.6 E4: proofing — everyone who sees the task reads the pins; commenters and up pin and reply; the
     // pin's author or an editor resolves; an editor makes a subtask; the author or the project admin deletes.
     'pin.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
@@ -454,6 +456,13 @@ foreach ($projectRoles as $projectRole) {
                 })(),
                 'form.manage' => $this->postJson(Api::url($ws, "projects/{$project['id']}/forms"), ['name' => 'Intake'], Api::key()),
                 'form.read' => $this->getJson(Api::url($ws, "projects/{$project['id']}/forms")),
+                'form.duplicate' => (function () use ($ws, $t, $project) {
+                    $this->actingAs(Api::user($t['owner']));
+                    $form = $this->postJson(Api::url($ws, "projects/{$project['id']}/forms"), ['name' => 'Intake'], Api::key())->assertCreated()->json('data.id');
+                    $this->actingAs(Api::user($t['member']));
+
+                    return $this->postJson(Api::url($ws, "forms/{$form}/duplicate"), ['name' => 'Copy of Intake'], Api::key());
+                })(),
                 'pin.read' => $this->getJson(Api::url($ws, 'files/'.rmCleanImage($t, $ws, $other['id']).'/pins')),
                 'pin.create' => $this->postJson(Api::url($ws, 'files/'.rmCleanImage($t, $ws, $other['id']).'/pins'), ['x' => 0.5, 'y' => 0.5, 'body' => rmWords()], Api::key()),
                 'pin.reply' => $this->postJson(Api::url($ws, 'pins/'.rmOthersPin($this, $t, $ws, $other['id']).'/comments'), ['body' => rmWords()], Api::key()),

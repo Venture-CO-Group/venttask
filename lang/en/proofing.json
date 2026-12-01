@@ -25,5 +25,11 @@
   "keyboard": "N adds a pin in the centre; arrow keys move it",
   "previous": "Previous image",
   "next": "Next image",
-  "image": "Image with comment pins"
+  "image": "Image with comment pins",
+  "more": "More actions",
+  "byReplies": "{name} · {count, plural, =0 {no replies} one {# reply} other {# replies}}",
+  "phoneHint": "Tap image to drop a new pin · swipe ← → for prev / next",
+  "deleteTitle": "Delete pin {number}?",
+  "deleteBody": "{count, plural, one {Its # reply is deleted too.} other {Its # replies are deleted too.}}",
+  "deleteYes": "Delete"
 }

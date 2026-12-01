@@ -48,7 +48,7 @@ export interface TaskPayload {
   cover?: { file_id: string; name: string; url: string } | null
   created_by?: string
   /** M6.6 E3: the public-form response this task came from (name / e-mail null after the retention period). */
-  submission?: { form: string; reference: string; name: string | null; email: string | null; created_at: string } | null
+  submission?: { form: string; form_id: string | null; project_id: string; deleted: boolean; reference: string; name: string | null; email: string | null; erased: boolean; created_at: string } | null
 }
 
 export interface TaskPlacement {

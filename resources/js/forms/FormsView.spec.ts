@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { useToast } from '@venture-co-group/ui'
 import { createI18n, I18N_KEY, loadNamespace } from '@/i18n'
+import { useContextMenu } from '@/composables/useContextMenu'
 import FormsView from './FormsView.vue'
 import type { ProjectForm } from './api'
 
@@ -32,6 +33,8 @@ beforeEach(async () => {
     const method = init?.method ?? 'GET'
     calls.push({ method, url, headers: Object.fromEntries(new Headers(init?.headers).entries()), body: init?.body ? JSON.parse(String(init.body)) : null })
     if (method === 'PATCH') return patchAnswer()
+    if (method === 'POST' && url.endsWith('/duplicate')) return new Response(JSON.stringify({ data: form({ id: '01JFORM0000000000000000BBB', name: 'Copy of Request intake', responses: 0, version: 1 }) }), { status: 201 })
+    if (method === 'DELETE') return new Response(JSON.stringify({ undo_token: 'u1' }), { status: 200 })
     if (listStatus !== 200) return new Response(JSON.stringify({ message: 'x', errors: {}, code: 'forbidden' }), { status: listStatus })
     return new Response(JSON.stringify({
       data: [form()],
@@ -90,5 +93,79 @@ describe('FormsView — E3 (Figma 145:23561)', () => {
     const w = render()
     await flushPromises()
     expect(w.text()).toContain('Only project admins can manage forms.')
+  })
+
+  it('switches forms from the header: each with its response count, a paused one marked, then "New form" (Figma 159:26237)', async () => {
+    const w = render()
+    await flushPromises()
+    await w.get('[data-testid="forms-switcher"]').trigger('click')
+    const menu = useContextMenu().state
+    expect(menu.items.map((i) => [i.label, i.meta ?? null])).toEqual([['Request intake', '3'], ['New form', null]])
+    const setup = (w.vm as unknown as { $: { setupState: { forms: ProjectForm[] } } }).$.setupState
+    setup.forms = [form(), form({ id: '01JFORM0000000000000000CCC', name: 'Event signup', enabled: false, responses: 0 })]
+    await w.get('[data-testid="forms-switcher"]').trigger('click')
+    expect(useContextMenu().state.items.map((i) => i.label)).toContain('Event signup (paused)')
+  })
+
+  it('the form ··· menu: Rename, Duplicate (a new form, selected), Pause responses, Copy public link, Delete form', async () => {
+    const w = render()
+    await flushPromises()
+    await w.get('[data-testid="form-menu"]').trigger('click')
+    const menu = useContextMenu().state
+    expect(menu.items.map((i) => i.label)).toEqual(['Rename', 'Duplicate', 'Pause responses', 'Copy public link', 'Delete form'])
+    menu.onSelect?.(menu.items.find((i) => i.key === 'duplicate')!)
+    await flushPromises()
+    const dup = calls.find((c) => c.url.endsWith('/duplicate'))
+    expect(dup?.body).toEqual({ name: 'Copy of Request intake' })
+    expect(dup?.headers['idempotency-key']).toBeTruthy()
+    expect(w.get('[data-testid="forms-switcher"]').text()).toContain('Copy of Request intake')
+
+    await w.get('[data-testid="form-menu"]').trigger('click')
+    useContextMenu().state.onSelect?.(useContextMenu().state.items.find((i) => i.key === 'pause')!)
+    await flushPromises()
+    expect(calls.filter((c) => c.method === 'PATCH').at(-1)?.body).toEqual({ enabled: false })
+  })
+
+  it('asks before deleting: the link dies at once, the tasks stay with their source as plain text (Figma 159:26354)', async () => {
+    const w = render()
+    await flushPromises()
+    await w.get('[data-testid="form-menu"]').trigger('click')
+    useContextMenu().state.onSelect?.(useContextMenu().state.items.find((i) => i.key === 'delete')!)
+    await flushPromises()
+    expect(document.querySelector('[data-testid="form-delete-confirm"]')?.textContent).toContain('3 tasks created from it stay')
+    expect(calls.some((c) => c.method === 'DELETE')).toBe(false)
+    ;(document.querySelector('[data-testid="form-delete-yes"]') as HTMLElement).click()
+    await flushPromises()
+    expect(calls.some((c) => c.method === 'DELETE' && c.url.endsWith('/forms/01JFORM0000000000000000AAA'))).toBe(true)
+    expect(w.text()).toContain('No forms yet')
+  })
+
+  it('edits a question in place: a single choice with its own options, Add option, Required, delete (Figma 159:26299)', async () => {
+    const w = render()
+    await flushPromises()
+    const setup = (w.vm as unknown as { $: { setupState: { editing: string | null; setKind: (q: unknown, k: string) => void; addOption: (q: unknown) => void; form: ProjectForm } } }).$.setupState
+    patchAnswer = () => new Response(JSON.stringify({ data: form({ version: 3, questions: (calls.filter((c) => c.method === 'PATCH').at(-1)?.body as { questions: ProjectForm['questions'] }).questions }) }), { status: 200 })
+    setup.form.questions.push({ key: 'page', label: 'Which page?', help: '', required: false, target: 'text', field_id: null, kind: 'short', options: [] })
+    setup.editing = 'page'
+    await flushPromises()
+    const editor = w.get('[data-testid="form-question-editor"]')
+    expect(editor.find('[data-testid="form-question-maps"]').exists()).toBe(true)
+    setup.setKind(setup.form.questions.find((q) => q.key === 'page'), 'single')
+    await flushPromises()
+    setup.addOption(setup.form.questions.find((q) => q.key === 'page'))
+    await flushPromises()
+    const last = calls.filter((c) => c.method === 'PATCH').at(-1)?.body as { questions: { key: string; kind: string; options: { name: string }[] }[] }
+    const page = last.questions.find((q) => q.key === 'page')!
+    expect(page.kind).toBe('single')
+    expect(page.options.map((o) => o.name)).toEqual(['Option 1', 'Option 2'])
+    expect(w.findAll('[data-testid="form-question-editor"] .fm__option')).toHaveLength(2)
+    // the mapped field question shows its field's type, fixed
+    setup.editing = 'type'
+    await flushPromises()
+    expect(w.get('[data-testid="form-question-type"]').text()).toBe('Single choice')
+    expect(w.find('[data-testid="form-question-remove"]').exists()).toBe(true)
+    setup.editing = 'title'
+    await flushPromises()
+    expect(w.find('[data-testid="form-question-remove"]').exists()).toBe(false)
   })
 })

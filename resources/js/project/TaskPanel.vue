@@ -554,18 +554,26 @@ function addSubtask() {
             </ul>
           </VtPopover>
         </dd>
-      </dl>
 
-      <!-- M6.6 E3: sent with a public form — the submitter is no member; their address is here to reply. -->
-      <p v-if="task.submission" class="panel__submission" data-testid="task-submission">
-        <VtIcon name="list" :size="14" />
-        <span>
-          <span class="panel__submission-form">{{ t('forms.submission', { form: task.submission.form, reference: task.submission.reference }) }}</span>
-          <span v-if="task.submission.email && task.submission.name">{{ t('forms.from', { name: task.submission.name, email: task.submission.email }) }}</span>
-          <span v-else-if="task.submission.email">{{ t('forms.fromEmail', { email: task.submission.email }) }}</span>
-          <span v-else>{{ t('forms.erased') }}</span>
-        </span>
-      </p>
+        <!-- M6.10 (Figma 159:26464, dev note 4): sent with a public form — the form (a link for who
+             manages it; "(deleted)" as plain text once gone) and the submitter, to members only. -->
+        <template v-if="task.submission">
+          <dt><VtIcon name="clipboard" :size="14" /><span class="fields__label">{{ t('forms.source') }}</span></dt>
+          <dd class="panel__source" data-testid="task-submission">
+            <a v-if="task.submission.form_id" class="panel__source-link" :href="`/w/${slug}/p/${task.submission.project_id}/forms?form=${task.submission.form_id}`" :title="t('forms.openForm', { form: task.submission.form })">
+              <span>{{ t('forms.via', { form: task.submission.form }) }}</span><VtIcon name="external" :size="12" />
+            </a>
+            <span v-else>{{ t(task.submission.deleted ? 'forms.viaDeleted' : 'forms.via', { form: task.submission.form }) }}</span>
+          </dd>
+          <template v-if="task.submission.email || task.submission.erased">
+            <dt><VtIcon name="mail" :size="14" /><span class="fields__label">{{ t('forms.submitter') }}</span></dt>
+            <dd class="panel__source" data-testid="task-submitter">
+              <span v-if="task.submission.email">{{ task.submission.name ? t('forms.submitterNamed', { name: task.submission.name, email: task.submission.email }) : task.submission.email }}</span>
+              <span v-else class="panel__source-muted">{{ t('forms.erased') }}</span>
+            </dd>
+          </template>
+        </template>
+      </dl>
 
       <section class="desc" :aria-label="t('collab.description.label')">
         <h3 class="desc__head">{{ t('collab.description.label') }}</h3>
@@ -1090,24 +1098,27 @@ function addSubtask() {
     width: 100vw;
   }
 }
-.panel__submission {
+.panel__source {
   display: flex;
-  align-items: flex-start;
-  gap: var(--vt-space-2);
-  margin: 0;
-  padding: var(--vt-space-2) var(--vt-space-3);
-  border-radius: var(--vt-radius-md);
-  background: var(--vt-surface-2);
-  color: var(--vt-text-secondary);
-  font: var(--vt-type-caption);
-}
-.panel__submission > span {
-  display: grid;
-  gap: calc(var(--vt-space-1) / 2);
+  align-items: center;
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.panel__submission-form {
+.panel__source-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vt-space-2);
   color: var(--vt-text-primary);
+  text-decoration: none;
+}
+.panel__source-link:hover span {
+  text-decoration: underline;
+}
+.panel__source-link .vt-icon {
+  flex: none;
+  color: var(--vt-text-secondary);
+}
+.panel__source-muted {
+  color: var(--vt-text-secondary);
 }
 </style>

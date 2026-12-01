@@ -110,6 +110,32 @@ final class ManageForms
     }
 
     /**
+     * M6.10 extra 9 (Figma 159:26237): a copy of a form — its words, questions and settings, under
+     * a new name and a new public link; none of the old form's responses come along.
+     *
+     * @return array<string, mixed>
+     */
+    public function duplicate(WorkspaceContext $context, string $formId, string $name): array
+    {
+        return $this->db->transaction(function () use ($context, $formId, $name): array {
+            $form = $this->find($context, $formId);
+            $id = (string) Str::ulid();
+            [$hash, $sealed] = self::newToken();
+            $this->db->table('forms')->insert([
+                'id' => $id, 'workspace_id' => $context->workspaceId, 'project_id' => $form->project_id,
+                'section_id' => $form->section_id, 'assignee_sub' => $form->assignee_sub, 'name' => $name,
+                'intro' => $form->intro, 'questions' => $form->questions, 'allow_files' => $form->allow_files,
+                'notify_followers' => $form->notify_followers, 'send_receipt' => $form->send_receipt, 'enabled' => $form->enabled,
+                'token_hash' => $hash, 'token_encrypted' => $sealed, 'created_by' => $context->sub,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $this->audit->record('form.duplicated', $context->workspaceId, 'form', $id, null, ['from' => $formId], $context->sub);
+
+            return $this->editor->one($context, $id);
+        });
+    }
+
+    /**
      * A new public link: the old one answers 404 from this moment (dev note 2).
      *
      * @return array<string, mixed>

@@ -25,5 +25,11 @@
   "keyboard": "Az N tűt tesz a közepére; a nyilak mozgatják",
   "previous": "Előző kép",
   "next": "Következő kép",
-  "image": "Kép megjegyzés-tűkkel"
+  "image": "Kép megjegyzés-tűkkel",
+  "more": "További műveletek",
+  "byReplies": "{name} · {count, plural, =0 {nincs válasz} one {# válasz} other {# válasz}}",
+  "phoneHint": "Koppints a képre új tűhöz · lapozz ← → az előzőhöz / következőhöz",
+  "deleteTitle": "Törlöd a(z) {number}. tűt?",
+  "deleteBody": "{count, plural, one {A # válasza is törlődik.} other {A # válasza is törlődik.}}",
+  "deleteYes": "Törlés"
 }

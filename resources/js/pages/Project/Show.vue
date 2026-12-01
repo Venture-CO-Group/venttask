@@ -791,6 +791,8 @@ async function openProjectMenu(event: MouseEvent) {
     ...(!guest ? [{ key: 'duplicate', label: t('projectops.header.duplicate'), icon: 'copy' as const, divider: true, testid: 'header-menu-duplicate' }] : []),
     ...(canUseTemplates.value ? [{ key: 'template', label: t('projectops.header.saveTemplate'), icon: 'layers' as const, testid: 'header-menu-template' }] : []),
     { key: 'export', label: t('projectops.header.export'), icon: 'download', testid: 'header-menu-export' },
+    // M6.6 E3: the forms are reached from here (lost from the menu in part 4; M6.10 part 6 puts it back).
+    ...(props.projectAdmin ? [{ key: 'forms', label: t('forms.menuItem'), icon: 'clipboard' as const, testid: 'header-menu-forms' }] : []),
     ...(props.projectAdmin && !props.project.archived ? [{ key: 'archive', label: t('projectops.header.archive'), icon: 'archive' as const, divider: true, testid: 'header-menu-archive' }] : []),
     ...(props.projectAdmin ? [{ key: 'delete', label: t('projectops.header.delete'), icon: 'trash' as const, danger: true, divider: !!props.project.archived, testid: 'header-menu-delete' }] : []),
   ]
@@ -801,6 +803,7 @@ async function openProjectMenu(event: MouseEvent) {
     if (item.key === 'rename' || item.key === 'duplicate' || item.key === 'export') return void (opsDialog.value = item.key)
     if (item.key === 'archive') return void archiveProject()
     if (item.key === 'delete') return void deleteProject()
+    if (item.key === 'forms') return void router.visit(`/w/${props.workspace.slug}/p/${props.project.id}/forms`)
   }, button, { label: t('projectops.header.label') })
 }
 async function archiveProject() {

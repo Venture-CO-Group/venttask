@@ -38,6 +38,7 @@ Route::prefix('/api/v1/w/{slug}')
         Route::post('/projects/{project}/forms', [FormController::class, 'store'])->middleware('idempotent')->name('forms.store');
         Route::get('/forms/{form}', [FormController::class, 'show'])->name('forms.show');
         Route::patch('/forms/{form}', [FormController::class, 'update'])->name('forms.update');
+        Route::post('/forms/{form}/duplicate', [FormController::class, 'duplicate'])->middleware('idempotent')->name('forms.duplicate');
         Route::post('/forms/{form}/link', [FormController::class, 'regenerate'])->name('forms.regenerate');
         Route::delete('/forms/{form}', [FormController::class, 'destroy'])->name('forms.destroy');
         Route::get('/projects/{project}/tasks', BoardController::class)->name('projects.board');

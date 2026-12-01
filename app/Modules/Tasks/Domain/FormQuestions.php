@@ -23,9 +23,18 @@ final class FormQuestions
     public const MAX = 20;
 
     /**
+     * M6.10 (Figma 159:26299): how a "text" question (an answer block in the description) is asked —
+     * a short line, a paragraph, or a choice among its own options (one or several). Questions
+     * mapped to a task field take their shape from it; theirs is null.
+     */
+    public const TEXT_KINDS = ['short', 'long', 'single', 'multi'];
+
+    public const MAX_OPTIONS = 50;
+
+    /**
      * @param  mixed  $questions  as the editor sent them
      * @param  array<string, array{type: string, options: list<array{id: string, name: string}>}>  $fields  the project's fields by id
-     * @return list<array{key: string, label: string, help: string, required: bool, target: string, field_id: string|null}>
+     * @return list<array{key: string, label: string, help: string, required: bool, target: string, field_id: string|null, kind: string|null, options: list<array{id: string, name: string}>}>
      */
     public static function normalize(mixed $questions, array $fields): array
     {
@@ -63,13 +72,14 @@ final class FormQuestions
                     throw self::invalid("questions.{$i}.target", 'form_question_twice');
                 }
             }
+            [$kind, $options] = $target === 'text' ? self::choices($q, $i) : [null, []];
             $seen['keys'][$key] = true;
             $seen['targets'][$target] = true;
             $out[] = [
                 'key' => $key, 'label' => $label, 'help' => $help,
                 // The title and the e-mail are always required: a task needs a name, a reply needs an address.
                 'required' => in_array($target, ['title', 'email'], true) || (bool) ($q['required'] ?? false),
-                'target' => $target, 'field_id' => $fieldId,
+                'target' => $target, 'field_id' => $fieldId, 'kind' => $kind, 'options' => $options,
             ];
         }
         foreach (['title', 'email'] as $needed) {
@@ -82,18 +92,64 @@ final class FormQuestions
     }
 
     /**
+     * A text question's kind and, for a choice, its own options (plain names, ids the editor made).
+     *
+     * @param  array<mixed>  $q
+     * @return array{0: string, 1: list<array{id: string, name: string}>}
+     */
+    private static function choices(array $q, int $i): array
+    {
+        $kind = $q['kind'] ?? 'long';
+        if (! is_string($kind) || ! in_array($kind, self::TEXT_KINDS, true)) {
+            throw self::invalid("questions.{$i}.kind", 'form_questions_invalid');
+        }
+        if (! in_array($kind, ['single', 'multi'], true)) {
+            return [$kind, []];
+        }
+        $raw = $q['options'] ?? null;
+        if (! is_array($raw) || ! array_is_list($raw) || $raw === [] || count($raw) > self::MAX_OPTIONS) {
+            throw self::invalid("questions.{$i}.options", 'form_question_options');
+        }
+        $options = [];
+        foreach ($raw as $o) {
+            $id = is_array($o) && is_string($o['id'] ?? null) ? $o['id'] : '';
+            $name = is_array($o) && is_string($o['name'] ?? null) ? trim(preg_replace('/\s+/u', ' ', $o['name']) ?? '') : '';
+            if (preg_match('/^[a-z0-9]{1,12}$/', $id) !== 1 || isset($options[$id]) || $name === '' || mb_strlen($name) > 100) {
+                throw self::invalid("questions.{$i}.options", 'form_question_options');
+            }
+            $options[$id] = ['id' => $id, 'name' => $name];
+        }
+
+        return [$kind, array_values($options)];
+    }
+
+    /**
+     * A stored question as the editor and the page read it: forms saved before M6.10 have no kind
+     * (a text question was a paragraph) and no options.
+     *
+     * @param  array<string, mixed>  $q
+     * @return array<string, mixed>
+     */
+    public static function read(array $q): array
+    {
+        $text = ($q['target'] ?? null) === 'text';
+
+        return [...$q, 'kind' => $text ? (is_string($q['kind'] ?? null) ? $q['kind'] : 'long') : null, 'options' => $text && is_array($q['options'] ?? null) ? array_values($q['options']) : []];
+    }
+
+    /**
      * The questions a new form starts with, labelled in the editor's language.
      *
      * @param  callable(string): string  $label  message key → text
-     * @return list<array{key: string, label: string, help: string, required: bool, target: string, field_id: null}>
+     * @return list<array{key: string, label: string, help: string, required: bool, target: string, field_id: null, kind: null, options: list<never>}>
      */
     public static function defaults(callable $label): array
     {
         return [
-            ['key' => 'name', 'label' => $label('name'), 'help' => '', 'required' => true, 'target' => 'name', 'field_id' => null],
-            ['key' => 'email', 'label' => $label('email'), 'help' => '', 'required' => true, 'target' => 'email', 'field_id' => null],
-            ['key' => 'title', 'label' => $label('title'), 'help' => '', 'required' => true, 'target' => 'title', 'field_id' => null],
-            ['key' => 'details', 'label' => $label('details'), 'help' => '', 'required' => false, 'target' => 'description', 'field_id' => null],
+            ['key' => 'name', 'label' => $label('name'), 'help' => '', 'required' => true, 'target' => 'name', 'field_id' => null, 'kind' => null, 'options' => []],
+            ['key' => 'email', 'label' => $label('email'), 'help' => '', 'required' => true, 'target' => 'email', 'field_id' => null, 'kind' => null, 'options' => []],
+            ['key' => 'title', 'label' => $label('title'), 'help' => '', 'required' => true, 'target' => 'title', 'field_id' => null, 'kind' => null, 'options' => []],
+            ['key' => 'details', 'label' => $label('details'), 'help' => '', 'required' => false, 'target' => 'description', 'field_id' => null, 'kind' => null, 'options' => []],
         ];
     }
 

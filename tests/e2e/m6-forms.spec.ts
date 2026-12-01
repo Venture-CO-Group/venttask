@@ -62,10 +62,10 @@ async function cleanImage(page: Page, slug: string, taskId: string, name = 'hero
 }
 
 async function newForm(page: Page, slug: string, projectId: string, changes: Record<string, unknown> = {}) {
-  const made = await call<{ data: { id: string; version: number; url: string; questions: unknown[] } }>(page, 'POST', `/api/v1/w/${slug}/projects/${projectId}/forms`, { name: unique('Request intake') })
+  const made = await call<{ data: { id: string; name: string; version: number; url: string; questions: unknown[] } }>(page, 'POST', `/api/v1/w/${slug}/projects/${projectId}/forms`, { name: unique('Request intake') })
   expect(made.status).toBe(201)
   if (Object.keys(changes).length === 0) return made.json.data
-  const saved = await call<{ data: { id: string; version: number; url: string; questions: unknown[] } }>(page, 'PATCH', `/api/v1/w/${slug}/forms/${made.json.data.id}`, changes, { 'If-Match': `"${made.json.data.version}"` })
+  const saved = await call<{ data: { id: string; name: string; version: number; url: string; questions: unknown[] } }>(page, 'PATCH', `/api/v1/w/${slug}/forms/${made.json.data.id}`, changes, { 'If-Match': `"${made.json.data.version}"` })
   expect(saved.status).toBe(200)
   return saved.json.data
 }
@@ -91,15 +91,32 @@ for (const locale of LOCALES) {
       await expect(page.getByText(ns(l, 'formeditor', 'emptyTitle'))).toBeVisible()
       await page.getByTestId('forms-create').click()
       await expect(page.getByTestId('form-builder')).toContainText(ns(l, 'formeditor', 'maps.title'))
+      const formName = ns(l, 'formeditor', 'newFormName')
+      const forms = async () => (await call<{ data: { id: string; url: string; allow_files: boolean; questions: unknown[] }[] }>(page, 'GET', `/api/v1/w/${ws.slug}/projects/${project.id}/forms`)).json.data
 
       // A custom field question and files.
       await page.getByTestId('form-add-question').click()
       await page.getByRole('menuitem', { name: ns(l, 'formeditor', 'add.field', { name: 'Type' }) }).click()
+      // The new question opens in its editor (Figma 159:26299): the field's type, fixed.
+      await expect(page.getByTestId('form-question-type')).toHaveText(ns(l, 'formeditor', 'types.single'))
+      await page.getByTestId('form-question-done').click()
       await expect(page.getByTestId('form-question-field')).toContainText(ns(l, 'formeditor', 'maps.field', { name: 'Type' }))
+      // A choice question of its own: Single choice, a second option, Required.
+      await page.getByTestId('form-add-question').click()
+      await page.getByTestId('form-add-text').click()
+      await page.getByTestId('form-question-label').fill('Which page?')
+      await page.getByTestId('form-question-label').press('Enter')
+      await expect.poll(async () => JSON.stringify((await forms())[0]?.questions ?? [])).toContain('Which page?')
+      await page.getByTestId('form-question-type').selectOption('single')
+      await page.getByTestId('form-add-option').click()
+      await expect(page.getByTestId('form-question-editor').locator('.fm__option')).toHaveCount(2)
+      await page.getByTestId('form-question-editor').getByRole('switch', { name: ns(l, 'formeditor', 'required') }).click()
+      await shot(page, 'question-editor', l, isMobile)
+      await page.getByTestId('form-question-done').click()
+      await expect(page.getByTestId('form-question-text')).toContainText('Which page? *')
       await page.getByTestId('form-allow-files').click()
       await expect(page.getByTestId('form-builder')).toContainText(ns(l, 'formeditor', 'maps.files', { count: 5, size: 20 }))
       // A new link: the old one is gone.
-      const forms = async () => (await call<{ data: { id: string; url: string; allow_files: boolean }[] }>(page, 'GET', `/api/v1/w/${ws.slug}/projects/${project.id}/forms`)).json.data
       await expect.poll(async () => (await forms())[0]?.allow_files).toBe(true)
       const old = (await forms())[0]!.url
       await page.getByTestId('form-regenerate').click()
@@ -128,6 +145,7 @@ for (const locale of LOCALES) {
       await page.getByLabel(pf(l, 'defaults.title')).fill(title)
       await page.getByLabel(pf(l, 'defaults.details')).fill('Spring campaign.\nTwo pages.')
       await page.locator('.pf-chip').filter({ hasText: 'Bug' }).click()
+      await page.locator('.pf-chip').filter({ hasText: ns(l, 'formeditor', 'option', { n: 2 }) }).click()
       await page.locator('[data-files]').setInputFiles({ name: 'brief.png', mimeType: 'image/png', buffer: PNG })
       await expect(page.locator('[data-file-list] li')).toHaveCount(1)
       await page.waitForTimeout(2100) // the "too fast" guard
@@ -142,8 +160,54 @@ for (const locale of LOCALES) {
       const task = board.json.data.find((x) => x.title === title)
       expect(task).toBeTruthy()
       await page.goto(`/w/${ws.slug}/p/${project.id}?task=${task!.id}`)
-      await expect(page.getByTestId('task-submission')).toContainText(msg(l, 'forms.from', { name: 'Kiss Péter', email: 'peter@client.example' }))
+      // Figma 159:26464: "Source · Submitted via form · <form>" (a link for its admin) and the submitter.
+      await expect(page.getByTestId('task-submission')).toContainText(msg(l, 'forms.via', { form: formName }))
+      await expect(page.getByTestId('task-submission').getByRole('link')).toHaveAttribute('href', new RegExp(`/p/${project.id}/forms\\?form=`))
+      await expect(page.getByTestId('task-submitter')).toHaveText(msg(l, 'forms.submitterNamed', { name: 'Kiss Péter', email: 'peter@client.example' }))
       await expect(page.getByTestId('file-from-form')).toHaveText(msg(l, 'forms.fromForm'))
+      await shot(page, 'panel-source', l, isMobile)
+    })
+
+    test('forms: the switcher and the ··· menu — rename, duplicate, pause, delete with a confirm (Figma 159:26237, 159:26354)', async ({ page, isMobile }) => {
+      const ws = await workspace(page)
+      const project = await newProject(page, ws.slug, unique('Intake'))
+      const first = await newForm(page, ws.slug, project.id)
+      await page.goto(`/w/${ws.slug}/p/${project.id}/forms`)
+      await expect(page.getByTestId('forms-switcher')).toContainText(first.name as string)
+
+      // Rename inline.
+      await page.getByTestId('form-menu').click()
+      await page.getByTestId('form-rename').click()
+      await page.getByTestId('form-name').fill('Bug intake')
+      await page.getByTestId('form-name').press('Enter')
+      await expect(page.getByTestId('forms-switcher')).toContainText('Bug intake')
+      // Duplicate: a new form, its own link, no responses.
+      await page.getByTestId('form-menu').click()
+      await page.getByTestId('form-duplicate').click()
+      const copyName = ns(l, 'formeditor', 'copyOf', { name: 'Bug intake' })
+      await expect(page.getByTestId('forms-switcher')).toContainText(copyName)
+      const list = async () => (await call<{ data: { id: string; name: string; url: string; enabled: boolean; responses: number }[] }>(page, 'GET', `/api/v1/w/${ws.slug}/projects/${project.id}/forms`)).json.data
+      await expect.poll(async () => (await list()).length).toBe(2)
+      const [a, b] = await list()
+      expect(a!.url).not.toBe(b!.url)
+      // Pause: the badge, the switcher's "(paused)", the public page's paused card.
+      await page.getByTestId('form-menu').click()
+      await page.getByTestId('form-pause').click()
+      await expect(page.getByTestId('form-paused')).toBeVisible()
+      await expect.poll(async () => (await list()).find((f) => f.name === copyName)?.enabled).toBe(false)
+      await page.getByTestId('forms-switcher').click()
+      await expect(page.getByRole('menuitem', { name: ns(l, 'formeditor', 'pausedName', { name: copyName }) })).toBeVisible()
+      await shot(page, 'switcher', l, isMobile)
+      await page.keyboard.press('Escape')
+      // Delete asks first; the link dies at once.
+      await page.getByTestId('form-menu').click()
+      await page.getByTestId('form-delete').click()
+      await expect(page.getByTestId('form-delete-confirm')).toContainText(ns(l, 'formeditor', 'deleteBody', { count: 0 }))
+      await shot(page, 'delete-confirm', l, isMobile)
+      await page.getByTestId('form-delete-yes').click()
+      await expect(page.getByTestId('forms-switcher')).toContainText('Bug intake')
+      await expect.poll(async () => (await list()).length).toBe(1)
+      expect((await page.request.get(b!.name === copyName ? b!.url.replace(/^https?:\/\/[^/]+/, '') : a!.url.replace(/^https?:\/\/[^/]+/, ''))).status()).toBe(404)
     })
 
     test('forms: a paused form says so; a refused save jumps back with an error toast', async ({ page }) => {
@@ -151,47 +215,85 @@ for (const locale of LOCALES) {
       const project = await newProject(page, ws.slug, unique('Paused'))
       const form = await newForm(page, ws.slug, project.id, { enabled: false })
       const response = await page.request.get(`${form.url.replace(/^https?:\/\/[^/]+/, '')}?lang=${l}`)
-      expect(await response.text()).toContain(pf(l, 'paused').replace(/'/g, '&#039;'))
+      expect(response.status()).toBe(200)
+      expect(await response.text()).toContain(pf(l, 'paused.title').replace(/'/g, '&#039;'))
 
       await page.goto(`/w/${ws.slug}/p/${project.id}/forms`)
-      await expect(page.getByTestId('form-enabled')).toBeVisible()
+      await expect(page.getByTestId('form-paused')).toBeVisible()
       await page.route(/\/api\/v1\/w\/[^/]+\/forms\/[0-9A-Z]{26}$/, (route) => (route.request().method() === 'PATCH' ? route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"x","errors":{},"code":"server_error"}' }) : route.continue()))
       await page.getByTestId('form-allow-files').click()
       await expect(errorToast(page)).toBeVisible()
       await expect(page.getByTestId('form-builder')).not.toContainText(ns(l, 'formeditor', 'fileRow'))
     })
 
-    test('proofing: a pin on a clean image with its thread, resolve, make subtask', async ({ page, isMobile }) => {
-      test.setTimeout(90_000)
+    test('proofing: pins in their colours, thread, resolve, subtask; ‹ › to the next image; delete asks first (Figma 159:26491, 159:26541)', async ({ page, isMobile }) => {
+      test.setTimeout(120_000)
       const ws = await workspace(page)
       const project = await newProject(page, ws.slug, unique('Proofing'))
       const task = await newTask(page, ws.slug, { title: unique('Review hero'), project_id: project.id })
       const image = await cleanImage(page, ws.slug, task.id)
+      await cleanImage(page, ws.slug, task.id, 'hero-v4.png')
       await page.goto(`/w/${ws.slug}/p/${project.id}?task=${task.id}`)
       await page.getByTestId(`proof-open-${image}`).click()
       const box = page.getByTestId('proofing')
       await expect(box).toBeVisible()
       await expect(box.getByText(ns(l, 'proofing', 'empty'))).toBeVisible()
+      if (isMobile) await expect(page.getByTestId('proofing-sheet')).toContainText(ns(l, 'proofing', 'phoneHint'))
 
-      // A click on the image drops a pin there; its first comment.
-      await page.getByTestId('proofing-image').click({ position: { x: 20, y: 20 } })
-      await box.getByRole('textbox', { name: ns(l, 'proofing', 'newPin') }).fill('Logo too close to the edge.')
-      await page.getByTestId('proofing-post').click()
+      // A click / tap on the image drops a dashed pin there until its first comment is saved.
+      const drop = async (text: string) => {
+        // The pins (and whether this person may pin) load with the image: retry the click until a draft shows.
+        await expect(async () => {
+          await page.getByTestId('proofing-image').click({ position: { x: 20, y: 20 } })
+          await expect(page.getByTestId('proofing-draft')).toBeVisible({ timeout: 1000 })
+        }).toPass({ timeout: 10_000 })
+        await box.getByRole('textbox', { name: ns(l, 'proofing', 'newPin') }).fill(text)
+        await page.getByTestId('proofing-post').click()
+        await expect(page.getByTestId('proofing-draft')).toHaveCount(0)
+      }
+      await drop('Logo too close to the edge.')
       await expect(page.getByTestId('pin-1')).toBeVisible()
+      await expect(page.getByTestId('pin-1')).toHaveAttribute('data-tone', 'accent')
       await expect(page.getByTestId('thread-1')).toContainText('Logo too close to the edge.')
-      // N in the centre, then Escape drops the draft.
       await page.getByTestId('thread-1').getByRole('textbox').fill('Fixed in v4.')
       await page.getByTestId('thread-1').getByRole('button', { name: ns(l, 'proofing', 'reply') }).click()
       await expect(page.getByTestId('thread-1')).toContainText('Fixed in v4.')
       await shot(page, 'proofing', l, isMobile)
 
-      await page.getByTestId('pin-subtask-1').click()
+      // Make subtask, resolve, show resolved — the panel's buttons on a desktop, the ··· menu on a phone.
+      const act = async (label: string, testid: string) => {
+        if (isMobile) {
+          await page.getByTestId('proofing-more').click()
+          await page.getByRole('menuitem', { name: label, exact: true }).click()
+        } else {
+          await page.getByTestId(testid).click()
+        }
+      }
+      await act(ns(l, 'proofing', 'makeSubtask'), 'pin-subtask-1')
       await expect(page.locator('.vt-toast').filter({ hasText: ns(l, 'proofing', 'subtaskCreated') })).toBeVisible()
       await expect(page.getByTestId('thread-1').getByRole('link')).toContainText('Logo too close to the edge.')
-      await page.getByTestId('pin-resolve-1').click()
+      await act(ns(l, 'proofing', 'resolve'), 'pin-resolve-1')
       await expect(page.getByTestId('pin-1')).toHaveCount(0)
-      await box.getByRole('switch', { name: ns(l, 'proofing', 'showResolved') }).click()
-      await expect(page.getByTestId('pin-1')).toBeVisible()
+      if (isMobile) await act(ns(l, 'proofing', 'showResolved'), '')
+      else await box.getByRole('switch', { name: ns(l, 'proofing', 'showResolved') }).click()
+      await expect(page.getByTestId('pin-1')).toHaveAttribute('data-tone', 'success')
+
+      // ‹ › on the image: the next one, its own pins; a pin with a reply asks before it goes.
+      await page.getByTestId('proofing-next').click()
+      await expect(box.getByRole('heading')).toContainText('hero-v4.png')
+      await expect(page.getByTestId('pin-1')).toHaveCount(0)
+      await drop('Crop is off.')
+      await page.getByTestId('thread-1').getByRole('textbox').fill('Agreed.')
+      await page.getByTestId('thread-1').getByRole('button', { name: ns(l, 'proofing', 'reply') }).click()
+      await expect(page.getByTestId('thread-1')).toContainText('Agreed.')
+      await page.getByTestId('pin-delete-1').click()
+      await expect(page.getByTestId('pin-delete-confirm')).toHaveText(ns(l, 'proofing', 'deleteBody', { count: 1 }))
+      await shot(page, 'proofing-delete', l, isMobile)
+      await page.getByTestId('pin-delete-yes').click()
+      await expect(page.getByTestId('pin-1')).toHaveCount(0)
+      await expect(page.locator('.vt-toast').filter({ hasText: ns(l, 'proofing', 'deleted') })).toBeVisible()
+      await page.getByTestId('proofing-prev').click()
+      await expect(box.getByRole('heading')).toContainText('hero-v3.png')
       await page.getByTestId('proofing-close').click()
       await expect(box).toHaveCount(0)
       // The activity says where.
@@ -230,6 +332,15 @@ for (const locale of LOCALES) {
           await expect(page.getByTestId('form-builder')).toBeVisible()
           expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme)
           await check('editor')
+          await page.getByTestId('form-question-title').getByRole('button').first().click()
+          await expect(page.getByTestId('form-question-editor')).toBeVisible()
+          await check('question-editor')
+          await page.getByTestId('form-menu').click()
+          await check('form-menu')
+          await page.getByTestId('form-delete').click()
+          await expect(page.getByTestId('form-delete-confirm')).toBeVisible()
+          await check('form-delete')
+          await page.keyboard.press('Escape')
 
           await page.emulateMedia({ colorScheme: theme })
           await page.goto(`${form.url.replace(/^https?:\/\/[^/]+/, '')}?lang=${l}`)
@@ -240,6 +351,10 @@ for (const locale of LOCALES) {
           await check('public-errors')
           await page.goto(`/f/${'x'.repeat(43)}?lang=${l}`)
           await check('public-missing')
+          const paused = await newForm(page, ws.slug, project.id, { enabled: false })
+          await page.goto(`${paused.url.replace(/^https?:\/\/[^/]+/, '')}?lang=${l}`)
+          await expect(page.locator('.pf-state')).toBeVisible()
+          await check('public-paused')
           await page.setExtraHTTPHeaders({})
 
           await page.goto(`/w/${ws.slug}/p/${project.id}?task=${task.id}`)
@@ -247,6 +362,9 @@ for (const locale of LOCALES) {
           await expect(page.getByTestId('pin-1')).toBeVisible()
           await page.getByTestId('proofing-image').click({ position: { x: 10, y: 10 } })
           await check('proofing')
+          await page.keyboard.press('Escape')
+          await page.getByTestId('pin-delete-1').click()
+          await check('proofing-delete')
           expect(found, found.join('\n')).toEqual([])
         } finally {
           await page.setExtraHTTPHeaders({})

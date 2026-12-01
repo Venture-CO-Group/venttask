@@ -2526,11 +2526,14 @@
   },
   "forms": {
     "menuItem": "Formulare",
-    "submission": "Über das Formular „{form}“ gesendet · {reference}",
-    "from": "Von {name} · {email}",
-    "fromEmail": "Von {email}",
     "erased": "Die Angaben der Person wurden nach der Aufbewahrungsfrist entfernt.",
-    "fromForm": "Aus einem Formular — öffnet sich nach erfolgreicher Prüfung"
+    "fromForm": "Aus einem Formular — öffnet sich nach erfolgreicher Prüfung",
+    "source": "Quelle",
+    "via": "Über Formular gesendet · {form}",
+    "viaDeleted": "Über Formular gesendet · {form} (gelöscht)",
+    "openForm": "Formular „{form}“ öffnen",
+    "submitter": "Absender",
+    "submitterNamed": "{name} · {email}"
   },
   "proof": {
     "open": "Bild kommentieren"

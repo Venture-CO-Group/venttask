@@ -9,14 +9,25 @@
   "honeypot": "Dieses Feld leer lassen",
   "missing": {
     "title": "Dieser Link funktioniert nicht",
-    "body": "Das Formular wurde vielleicht entfernt oder hat einen neuen Link. Bitte die Person, die ihn geschickt hat, um einen neuen Link."
+    "body": "Das Formular wurde entfernt oder der Link ist falsch geschrieben."
   },
-  "paused": "Dieses Formular nimmt gerade keine Antworten an.",
-  "limited": "Aus deinem Netzwerk kamen zu viele Antworten. Bitte versuche es in einer Stunde erneut.",
+  "paused": {
+    "title": "Nimmt keine Antworten an",
+    "body": "Der Inhaber hat dieses Formular vorerst pausiert."
+  },
+  "limited": {
+    "title": "Zu viele Einsendungen",
+    "body": "Bitte warte kurz und versuche es erneut."
+  },
   "done": {
     "title": "Danke, ist angekommen",
-    "body": "Deine Referenznummer ist {reference}. Gib sie an, wenn du uns zu dieser Anfrage schreibst.",
-    "filesFailed": "Einige Dateien konnten nicht hochgeladen werden. Deine Anfrage kam ohne sie an."
+    "body": "Deine Anfrage ist da. Du kannst diese Seite schließen.",
+    "filesFailed": "Einige Dateien konnten nicht hochgeladen werden. Deine Anfrage kam ohne sie an.",
+    "reference": "Referenz: {reference}"
+  },
+  "error": {
+    "title": "Etwas ist schiefgelaufen",
+    "body": "Deine Antworten bleiben erhalten. Versuche erneut zu senden."
   },
   "errors": {
     "summary": "Bitte prüfe Folgendes:",

@@ -8,15 +8,26 @@
   "required": "required",
   "honeypot": "Leave this field empty",
   "missing": {
-    "title": "This link does not work",
-    "body": "The form may have been removed or its link replaced. Ask whoever sent it to you for a new link."
+    "title": "This link doesn’t work",
+    "body": "The form was removed or the link is mistyped."
   },
-  "paused": "This form is not accepting responses right now.",
-  "limited": "Too many responses were sent from your network. Please try again in an hour.",
+  "paused": {
+    "title": "Not accepting responses",
+    "body": "The owner paused this form for now."
+  },
+  "limited": {
+    "title": "Too many submissions",
+    "body": "Please wait a little and try again."
+  },
   "done": {
     "title": "Thanks — we got it",
-    "body": "Your reference number is {reference}. Mention it if you write to us about this request.",
-    "filesFailed": "Some files could not be uploaded. Your request arrived without them."
+    "body": "Your request is in. You can close this page.",
+    "filesFailed": "Some files could not be uploaded. Your request arrived without them.",
+    "reference": "Reference: {reference}"
+  },
+  "error": {
+    "title": "Something went wrong",
+    "body": "Your answers are kept. Try sending again."
   },
   "errors": {
     "summary": "Please check the following:",
