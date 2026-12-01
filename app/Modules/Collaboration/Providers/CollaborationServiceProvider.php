@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Collaboration\Providers;
 
 use App\Modules\Accounts\Domain\Events\AccountErased;
+use App\Modules\Collaboration\Application\Actions\ForgetErasedReactions;
 use App\Modules\Collaboration\Application\Actions\RelabelErasedMentions;
 use App\Modules\Collaboration\Application\Queries\CommentData;
 use App\Modules\Collaboration\Console\PruneActivitiesCommand;
@@ -33,6 +34,7 @@ class CollaborationServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Event::listen(AccountErased::class, [RelabelErasedMentions::class, 'handle']); // spec 18 (H33)
+        Event::listen(AccountErased::class, [ForgetErasedReactions::class, 'handle']); // M6.13 (H19)
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
 
         if (! $this->app->routesAreCached()) {

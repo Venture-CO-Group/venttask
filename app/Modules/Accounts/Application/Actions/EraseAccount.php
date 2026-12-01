@@ -21,14 +21,20 @@ final class EraseAccount
     {
         DB::transaction(function () use ($sub): void {
             $profile = DB::table('user_profiles')->where('sub', $sub)->first(['email', 'name']);
+            if ($profile === null) {
+                return; // M6.13 (H19): never used ventTask — nothing of theirs is here, nothing to queue.
+            }
             DB::table('account_erasures')->insertOrIgnore([
-                'sub' => $sub, 'email' => $profile?->email, 'name' => $profile?->name, 'requested_at' => now(),
+                'sub' => $sub, 'email' => $profile->email, 'name' => $profile->name, 'requested_at' => now(),
             ]);
             DB::table('user_profiles')->where('sub', $sub)->update([
                 'name' => null, 'email' => null, 'ui_prefs' => '{}', 'last_workspace_id' => null,
                 'timezone' => 'UTC', 'week_start' => null, 'erased_at' => now(), 'updated_at' => now(),
                 'display_name' => null, 'job_title' => null, 'department' => null, 'photo_url' => null, 'bio' => null,
+                // M6.13 (H19, H42): the organisations seen at sign-in and ventSSO's time zone / language.
+                'sso_organizations' => null, 'sso_organizations_at' => null, 'sso_locale' => null, 'sso_timezone' => null,
             ]);
+            DB::table('account_org_guests')->where('sub', $sub)->delete();
             // M6.1: the out-of-office message is personal; nobody is "covered by" an erased account.
             DB::table('user_out_of_office')->where('sub', $sub)->delete();
             DB::table('user_out_of_office')->where('delegate_sub', $sub)->update(['delegate_sub' => null]);

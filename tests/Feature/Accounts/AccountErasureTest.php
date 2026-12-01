@@ -169,6 +169,76 @@ it('erases an account: name and address go, its own rows go, what it wrote stays
     }
 });
 
+it('M6.13 (H19): leaves no personal reference behind — followers, mentions, reactions, form and field assignees, personal templates, open assignments', function () {
+    $t = Api::team();
+    $gone = $t['member2'];
+    $ws = $t['ws'];
+    $this->actingAs(Api::user($t['owner']));
+    $project = $this->postJson(Api::url($ws, 'projects'), ['name' => 'Kept', 'visibility' => 'workspace'], Api::key())->assertCreated()->json('data.id');
+    $open = $this->postJson(Api::url($ws, 'tasks'), ['title' => 'Open', 'project_id' => $project, 'assignee_sub' => $gone], Api::key())->assertCreated()->json('data.id');
+    $done = $this->postJson(Api::url($ws, 'tasks'), ['title' => 'Done', 'project_id' => $project, 'assignee_sub' => $gone], Api::key())->assertCreated()->json('data.id');
+    $comment = $this->postJson(Api::url($ws, "tasks/{$open}/comments"), ['body' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Hello']]]]]], Api::key())->assertCreated()->json('data.id');
+    $post = $this->postJson(Api::url($ws, "projects/{$project}/posts"), ['body' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'News']]]]]], Api::key())->assertCreated()->json('data.id');
+
+    $owner = DB::connection('pgsql_owner');
+    $wid = $ws['id'];
+    $owner->table('tasks')->where('id', $done)->update(['completed_at' => now()]);
+    $owner->table('task_followers')->insertOrIgnore(['id' => (string) Str::ulid(), 'workspace_id' => $wid, 'task_id' => $open, 'sub' => $gone]);
+    $owner->table('mentions')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $wid, 'comment_id' => $comment, 'task_id' => $open, 'sub' => $gone]);
+    $owner->table('comment_reactions')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $wid, 'comment_id' => $comment, 'sub' => $gone, 'emoji' => '👍']);
+    $owner->table('post_reactions')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $wid, 'post_id' => $post, 'sub' => $gone, 'emoji' => '🎉']);
+    $owner->table('account_org_guests')->insert(['org_id' => (string) $ws['org_id'], 'sub' => $gone, 'created_at' => now()]);
+    $owner->table('user_profiles')->where('sub', $gone)->update(['sso_organizations' => '[]', 'sso_organizations_at' => now(), 'sso_locale' => 'hu', 'sso_timezone' => 'Europe/Budapest']);
+    $field = (string) Str::ulid();
+    $owner->table('custom_fields')->insert(['id' => $field, 'workspace_id' => $wid, 'project_id' => $project, 'name' => 'Reviewer', 'type' => 'person', 'position' => 'a', 'created_by' => $t['owner'], 'created_at' => now(), 'updated_at' => now()]);
+    $owner->table('task_field_values')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $wid, 'task_id' => $open, 'field_id' => $field, 'value_sub' => $gone, 'created_at' => now(), 'updated_at' => now()]);
+    $form = (string) Str::ulid();
+    $owner->table('forms')->insert(['id' => $form, 'workspace_id' => $wid, 'project_id' => $project, 'assignee_sub' => $gone, 'name' => 'Intake', 'questions' => '[]', 'token_hash' => str_repeat('a', 64), 'token_encrypted' => 'x', 'created_by' => $t['owner'], 'created_at' => now(), 'updated_at' => now()]);
+    $template = fn (string $scope, string $by): string => tap((string) Str::ulid(), fn (string $id) => $owner->table('project_templates')->insert(['id' => $id, 'workspace_id' => $wid, 'kind' => 'project', 'scope' => $scope, 'owner_sub' => $by, 'name' => 'T', 'version' => 1, 'payload' => '{}', 'preview' => '{}', 'created_at' => now(), 'updated_at' => now()]));
+    $personal = $template('personal', $gone);
+    $shared = $template('workspace', $gone);
+    $othersPersonal = $template('personal', $t['owner']);
+    $openVersion = (int) $owner->table('tasks')->where('id', $open)->value('version');
+
+    try {
+        expect(hook($this, 'user.deleted', ['user' => $gone])->status())->toBe(204);
+        $this->artisan('accounts:erase-pending')->assertSuccessful();
+
+        expect($owner->table('task_followers')->where('sub', $gone)->count())->toBe(0)
+            ->and($owner->table('mentions')->where('sub', $gone)->count())->toBe(0)
+            ->and($owner->table('comment_reactions')->where('sub', $gone)->count())->toBe(0)
+            ->and($owner->table('post_reactions')->where('sub', $gone)->count())->toBe(0)
+            ->and($owner->table('account_org_guests')->where('sub', $gone)->count())->toBe(0)
+            ->and($owner->table('task_field_values')->where('value_sub', $gone)->count())->toBe(0)
+            ->and($owner->table('forms')->where('id', $form)->value('assignee_sub'))->toBeNull()
+            ->and($owner->table('project_templates')->where('id', $personal)->exists())->toBeFalse()
+            // a workspace template stays with the workspace (its author shows as "Deleted user")
+            ->and($owner->table('project_templates')->where('id', $shared)->exists())->toBeTrue()
+            ->and($owner->table('project_templates')->where('id', $othersPersonal)->exists())->toBeTrue()
+            // open work is unassigned (and its version moves on); finished work keeps its history
+            ->and($owner->table('tasks')->where('id', $open)->value('assignee_sub'))->toBeNull()
+            ->and((int) $owner->table('tasks')->where('id', $open)->value('version'))->toBe($openVersion + 1)
+            ->and($owner->table('tasks')->where('id', $done)->value('assignee_sub'))->toBe($gone);
+        $profile = $owner->table('user_profiles')->where('sub', $gone)->first();
+        expect($profile->sso_organizations)->toBeNull()->and($profile->sso_organizations_at)->toBeNull()
+            ->and($profile->sso_locale)->toBeNull()->and($profile->sso_timezone)->toBeNull();
+    } finally {
+        foreach (['forms', 'project_templates', 'custom_fields', 'comments', 'project_posts', 'activities', 'project_templates'] as $table) {
+            $owner->table($table)->where('workspace_id', $wid)->delete();
+        }
+        $owner->table('account_org_guests')->where('sub', $gone)->delete();
+    }
+});
+
+it('M6.13 (H19): queues nothing for someone who never used ventTask', function () {
+    $stranger = Tenancy::sub();
+
+    expect(hook($this, 'user.deleted', ['user' => $stranger])->status())->toBe(204)
+        ->and(DB::connection('pgsql_owner')->table('account_erasures')->where('sub', $stranger)->exists())->toBeFalse()
+        ->and(DB::table('user_profiles')->where('sub', $stranger)->exists())->toBeFalse()
+        ->and(DB::connection('pgsql_owner')->table('audit_logs')->where('subject_id', $stranger)->where('action', 'account.erased')->exists())->toBeFalse();
+});
+
 it('processes a delivery once, however often it arrives', function () {
     $sub = Tenancy::sub();
     Tenancy::profile($sub);
