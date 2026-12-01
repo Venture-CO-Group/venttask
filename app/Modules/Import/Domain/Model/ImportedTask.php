@@ -47,6 +47,12 @@ final readonly class ImportedTask
         /** M6.4 T5: Asana's "Estimated time" (a duration field, minutes) and its time tracking entries. */
         public ?int $estimateMinutes = null,
         public array $timeEntries = [],
+        /**
+         * M6.13 (H55 (5)): the Asana CSV's "Actual time" total in minutes — no author, no entries, only the
+         * sum — and the day it is dated at (the completion day, else the creation day; Y-m-d).
+         */
+        public ?int $actualMinutes = null,
+        public ?string $actualOn = null,
     ) {}
 
     /** What the task becomes here (spec 23.2): a milestone only when the run keeps milestones. */

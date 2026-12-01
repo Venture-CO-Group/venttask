@@ -1557,7 +1557,8 @@
       "undone": "This import was undone: what it created is in the trash.",
       "undoneToast": "Import undone",
       "undoFailed": "The import could not be undone.",
-      "logFailed": "The log could not be downloaded."
+      "logFailed": "The log could not be downloaded.",
+      "actualTime": "{count, plural, one {Asana's actual time ({hours} h) on # task was logged in your name.} other {Asana's actual time ({hours} h) on # tasks was logged in your name.}}"
     },
     "warnings": {
       "pending_assignees": "{count, plural, one {# invited person} other {# invited people}}: their tasks are unassigned until they join",
@@ -1592,6 +1593,9 @@
         "import_api_unavailable": "The token import is not switched on here yet.",
         "failed": "Something went wrong with Asana. Try again."
       }
+    },
+    "actualTime": {
+      "note": "Actual time imported from Asana"
     }
   },
   "importExport": {

@@ -1557,7 +1557,8 @@
       "undone": "Ezt az importot visszavontad: amit létrehozott, a lomtárban van.",
       "undoneToast": "Az import visszavonva",
       "undoFailed": "Az importot nem sikerült visszavonni.",
-      "logFailed": "A naplót nem sikerült letölteni."
+      "logFailed": "A naplót nem sikerült letölteni.",
+      "actualTime": "{count, plural, one {Az Asana tényleges ideje ({hours} óra, # feladat) a te nevedre lett rögzítve.} other {Az Asana tényleges ideje ({hours} óra, # feladat) a te nevedre lett rögzítve.}}"
     },
     "warnings": {
       "pending_assignees": "{count} meghívott ember: a taskjaik felelős nélkül maradnak, amíg nem csatlakoznak",
@@ -1592,6 +1593,9 @@
         "import_api_unavailable": "A tokenes import itt még nincs bekapcsolva.",
         "failed": "Hiba történt az Asanával. Próbáld újra."
       }
+    },
+    "actualTime": {
+      "note": "Asanából importált tényleges idő"
     }
   },
   "importExport": {

@@ -1557,7 +1557,8 @@
       "undone": "Dieser Import wurde rückgängig gemacht: Was er angelegt hat, liegt im Papierkorb.",
       "undoneToast": "Import rückgängig gemacht",
       "undoFailed": "Der Import konnte nicht rückgängig gemacht werden.",
-      "logFailed": "Das Protokoll konnte nicht heruntergeladen werden."
+      "logFailed": "Das Protokoll konnte nicht heruntergeladen werden.",
+      "actualTime": "{count, plural, one {Die tatsächliche Zeit aus Asana ({hours} Std., # Aufgabe) wurde auf deinen Namen erfasst.} other {Die tatsächliche Zeit aus Asana ({hours} Std., # Aufgaben) wurde auf deinen Namen erfasst.}}"
     },
     "warnings": {
       "pending_assignees": "{count, plural, one {# eingeladene Person} other {# eingeladene Personen}}: ihre Aufgaben bleiben bis zum Beitritt ohne Zuständigkeit",
@@ -1592,6 +1593,9 @@
         "import_api_unavailable": "Der Token-Import ist hier noch nicht eingeschaltet.",
         "failed": "Mit Asana ist etwas schiefgelaufen. Versuche es noch einmal."
       }
+    },
+    "actualTime": {
+      "note": "Aus Asana importierte tatsächliche Zeit"
     }
   },
   "importExport": {

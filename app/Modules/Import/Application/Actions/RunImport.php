@@ -28,6 +28,7 @@ use App\Modules\Tenancy\Domain\Contracts\MemberInvitations;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use DateTimeImmutable;
+use DateTimeZone;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -51,6 +52,9 @@ final class RunImport
 
     /** @var array<string, bool> */
     private array $private = [];
+
+    /** M6.13: the language the imported actual time's note is written in (the importer's). */
+    private ?string $noteLocale = null;
 
     /** @var array<string, true> "project|sub" already made a member in this run */
     private array $opened = [];
@@ -127,6 +131,7 @@ final class RunImport
         $report = ['files' => [], 'warnings' => [], 'cancelled' => false, 'invited' => $people['invited'], 'email' => (bool) ($options['email_report'] ?? false)];
         $log = [['file', 'external_id', 'title', 'action', 'task_id']];
         $this->refs = $this->createdNow = $this->private = $this->opened = [];
+        $this->noteLocale = null;
         // The bar runs over what will be imported, not what the files hold (a filter leaves some out).
         $total = array_sum(array_map(fn (array $f): int => count($this->filtered($f['project']->tasks, (string) ($options['completed'] ?? 'all'))), $files));
         $done = 0;
@@ -325,6 +330,7 @@ final class RunImport
         $this->comments($context, $runId, $task, $id, $people, $result);
         $this->attachments($context, $runId, $task, $id, $result);
         $this->timeEntries($context, $writer, $runId, $task, $id, $people, $result);
+        $this->actualTime($context, $writer, $runId, $task, $id, $result);
         $log[] = [$fileName, $task->externalId, $task->title, $existing === null ? 'created' : ($written['changed'] ? 'updated' : 'unchanged'), $id];
     }
 
@@ -352,6 +358,32 @@ final class RunImport
             $this->items($context, $runId, 'time_entry', [$id]);
             $result['time_entries'] = ($result['time_entries'] ?? 0) + 1;
         }
+    }
+
+    /**
+     * M6.13 (owner, H55 (5)): the Asana CSV's "Actual time" total has no author and no entries — it
+     * becomes one entry in the name of whoever runs the import, dated at the task's completion day
+     * (else its creation day), with a note in their language. Once per task (external_refs
+     * "<task id>:actual_time"), also on a re-import; the run's undo takes it away. No notification.
+     *
+     * @param  array<string, mixed>  $result
+     */
+    private function actualTime(WorkspaceContext $context, TaskImports $writer, string $runId, ImportedTask $task, string $taskId, array &$result): void
+    {
+        if ($task->actualMinutes === null || $task->actualMinutes <= 0) {
+            return;
+        }
+        $external = $task->externalId.':actual_time';
+        if ($this->refOf('asana', 'time_entry', $external, false) !== null) {
+            return;
+        }
+        $this->noteLocale ??= $this->accounts->locale($context->sub);
+        $day = $task->actualOn ?? (new DateTimeImmutable('now', new DateTimeZone((string) $this->accounts->preferences($context->sub)['timezone'])))->format('Y-m-d');
+        $id = $writer->logTime($context, $taskId, $context->sub, $task->actualMinutes, $day, $this->messages->format($this->noteLocale, 'import.actualTime.note'));
+        $this->ref($context, $runId, 'asana', 'time_entry', $external, $id);
+        $this->items($context, $runId, 'time_entry', [$id]);
+        $result['actual_time'] = ($result['actual_time'] ?? 0) + 1;
+        $result['actual_minutes'] = ($result['actual_minutes'] ?? 0) + $task->actualMinutes;
     }
 
     /**

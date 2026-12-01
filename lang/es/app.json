@@ -1557,7 +1557,8 @@
       "undone": "Esta importación se deshizo: lo que creó está en la papelera.",
       "undoneToast": "Importación deshecha",
       "undoFailed": "No se pudo deshacer la importación.",
-      "logFailed": "No se pudo descargar el registro."
+      "logFailed": "No se pudo descargar el registro.",
+      "actualTime": "{count, plural, one {El tiempo real de Asana ({hours} h, # tarea) se registró a tu nombre.} other {El tiempo real de Asana ({hours} h, # tareas) se registró a tu nombre.}}"
     },
     "warnings": {
       "pending_assignees": "{count, plural, one {# persona invitada} other {# personas invitadas}}: sus tareas quedan sin responsable hasta que se unan",
@@ -1592,6 +1593,9 @@
         "import_api_unavailable": "La importación con token aún no está activada aquí.",
         "failed": "Algo salió mal con Asana. Inténtalo de nuevo."
       }
+    },
+    "actualTime": {
+      "note": "Tiempo real importado de Asana"
     }
   },
   "importExport": {
