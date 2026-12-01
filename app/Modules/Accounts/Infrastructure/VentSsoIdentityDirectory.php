@@ -137,6 +137,27 @@ final class VentSsoIdentityDirectory implements IdentityDirectory
         }
     }
 
+    /** M6.13 (H42): the Admin API's user (scope admin:users:read — on the key: HUMAN-QUEUE H42). */
+    public function userProfile(string $sub): ?array
+    {
+        try {
+            $response = $this->admin('admin:users:read')->get('/users/'.self::userId($sub));
+        } catch (InvalidArgumentException) {
+            return null; // not a ventSSO id
+        } catch (Throwable $e) {
+            throw new IdentityUnavailable($e);
+        }
+        if ($response->status() === 404) {
+            return null;
+        }
+        if (! $response->successful()) {
+            throw new IdentityUnavailable;
+        }
+        $user = $response->json('data');
+
+        return is_array($user) ? $user : null;
+    }
+
     private function name(string $orgId): string
     {
         return (string) $this->admin()->get('/organizations/'.rawurlencode($orgId))->throw()->json('data.name', '');

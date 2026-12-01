@@ -56,4 +56,15 @@ interface IdentityDirectory
      * @throws ProfileFieldReadOnly for a field it cannot write
      */
     public function updateProfile(string $sub, array $fields, string $idempotencyKey): void;
+
+    /**
+     * M6.13 (H42): the person as ventSSO has them now (Admin API GET /users/{id}, scope
+     * admin:users:read) — for refreshing the mirror on a `user.updated` webhook. Null: ventSSO does
+     * not know them, or this directory cannot ask (Null / Fake without a stored user).
+     *
+     * @return array<string, mixed>|null the user object (claim-like keys: name, locale, …)
+     *
+     * @throws IdentityUnavailable when ventSSO does not answer
+     */
+    public function userProfile(string $sub): ?array;
 }
