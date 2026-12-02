@@ -18,7 +18,14 @@ return new class extends Migration
     {
         DB::statement("SET LOCAL lock_timeout = '5s'");
         DB::statement("ALTER TABLE ai_requests ADD COLUMN IF NOT EXISTS purpose varchar(16) NOT NULL DEFAULT 'plan'");
-        DB::statement("ALTER TABLE ai_requests ADD CONSTRAINT ai_requests_purpose CHECK (purpose IN ('plan', 'breakdown', 'summary')) NOT VALID");
+        // Re-runnable after a partial run (review N3), like the column's IF NOT EXISTS.
+        DB::statement(<<<'SQL'
+            DO $$ BEGIN
+                IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ai_requests_purpose') THEN
+                    ALTER TABLE ai_requests ADD CONSTRAINT ai_requests_purpose CHECK (purpose IN ('plan', 'breakdown', 'summary')) NOT VALID;
+                END IF;
+            END $$
+            SQL);
     }
 
     public function down(): void

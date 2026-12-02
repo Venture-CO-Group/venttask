@@ -103,9 +103,10 @@ a Claude-hoz, és az ÁSZF / DPA szövege kiegészül.
   megy (`AssistantComments` kontraktus), csak sima szöveg-csomópontokkal (bekezdés + felsorolás), új
   `comments.ai_assisted` jelöléssel (bővítő oszlop); említés nem lehet benne.
 - **Prompt-injection:** az adat `<task_data>` blokkban, `JSON_HEX_TAG`-gel (a `<` és `>` `<` /
-  `>`), így a kommentben írt `</task_data>` nem zárhatja le a blokkot; célonkénti allowlist (más
+  `>`), így a kommentben írt `</task_data>` nem zárhatja le a blokkot (a `JSON_HEX_TAG` az M6.9
+  `plan` cél `<workspace_data>` blokkjára is érvényes — szigorítás, más változás ott nincs); célonkénti allowlist (más
   cél toolja „unknown”, nem ad sort); a modell szövege a felületen csak szövegként jelenik meg.
-- **Adatminimalizálás:** a szerző megjelenített neve (sub, e-mail, fotó nem); a leírásba / kommentbe írt
-  e-mail-cím `[email]`-re cserélve; komment ≤ 2000, leírás ≤ 8000 karakter.
+- **Adatminimalizálás:** a szerző megjelenített neve (sub, e-mail, fotó nem); a leírásba / kommentbe írt,
+  felismerhető e-mail-cím (Unicode / IDN és a teljes szélességű „＠” is) `[email]`-re cserélve; komment ≤ 2000, leírás ≤ 8000 karakter.
 - **Tool-séma korlát:** a strict toolok összesen legfeljebb 24 opcionális paramétert kaphatnak (incidens,
   2026-12-02) — a három cél toolja nem strict; unit-teszt (`AssistantToolSchemaLimitsTest`) őrzi.

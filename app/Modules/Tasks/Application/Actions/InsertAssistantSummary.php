@@ -6,6 +6,7 @@ namespace App\Modules\Tasks\Application\Actions;
 
 use App\Modules\Collaboration\Domain\Contracts\AssistantComments;
 use App\Modules\Localization\Application\Queries\Messages;
+use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Tasks\Domain\Assistant\AssistantRefused;
 use App\Modules\Tasks\Domain\Assistant\InvalidToolCall;
 use App\Modules\Tenancy\Application\Queries\WorkspaceIntegrations;
@@ -42,7 +43,10 @@ final class InsertAssistantSummary
 
         return $this->db->transaction(function () use ($context, $requestId, $taskId, $summary, $language): string {
             $request = $this->db->table('ai_requests')->where('id', $requestId)->where('sub', $context->sub)->lockForUpdate()->first();
-            if ($request === null || $request->purpose !== 'summary' || $request->status !== 'summarized'
+            if ($request === null) {
+                throw new ResourceNotFound; // someone else's request, or another workspace's (RLS): not there
+            }
+            if ($request->purpose !== 'summary' || $request->status !== 'summarized'
                 || $request->plan_hash !== SummarizeWithAssistant::hash($taskId, $summary)
                 || now()->subMinutes((int) config('venttask.ai.plan_ttl_minutes', 30))->greaterThan($request->created_at)) {
                 throw AssistantRefused::planMismatch();

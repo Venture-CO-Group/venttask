@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Tasks\Application\Actions\BreakDownWithAssistant;
 use App\Modules\Tasks\Application\Actions\SummarizeWithAssistant;
+use App\Modules\Tasks\Application\Queries\TaskAiContext;
 use App\Modules\Tasks\Domain\Assistant\AssistantRequest;
 use App\Modules\Tasks\Domain\Assistant\AssistantTools;
 use App\Modules\Tasks\Domain\Assistant\InvalidToolCall;
@@ -109,6 +110,15 @@ it('frames one task as <task_data>, with every < and > of the data escaped — a
             && array_column($r->data()['tools'], 'name') === ['propose_summary'];
     });
     expect($reply->calls)->toHaveCount(1);
+});
+
+it('replaces every recognisable e-mail address in the text it sends — Unicode, IDN, full-width @ (security review S1)', function () {
+    $text = 'Ask anna@acme.example, jános@példa.hu, ünal＠firma．de or b.c+d@sub.domain.co.uk — @Dóra stays, so does 2 @ 3.';
+    $clean = TaskAiContext::clean($text, 1000);
+
+    expect($clean)->not->toContain('anna@')->not->toContain('jános')->not->toContain('ünal')->not->toContain('b.c+d')
+        ->and(substr_count($clean, '[email]'))->toBe(4)
+        ->and($clean)->toContain('@Dóra stays')->toContain('2 @ 3');
 });
 
 it('tells the model the data is data, per purpose', function () {

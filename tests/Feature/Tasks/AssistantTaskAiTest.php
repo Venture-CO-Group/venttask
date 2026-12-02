@@ -145,7 +145,8 @@ describe('break down into subtasks (dev note 2)', function () {
 
     it('sends the title, the description, the existing subtasks and the project\'s members — no e-mail address, no other task', function () {
         $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Already: glossary', 'parent_id' => $this->task['id']], Api::key())->assertCreated();
-        $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Unrelated launch task', 'project_id' => $this->project['id']], Api::key())->assertCreated();
+        $unrelated = $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Unrelated launch task', 'project_id' => $this->project['id']], Api::key())->assertCreated()->json('data');
+        $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Step of another task', 'parent_id' => $unrelated['id']], Api::key())->assertCreated();
         $this->ai->willPlan(taiFive($this));
 
         taiBreakdown($this)->assertOk();
@@ -156,7 +157,7 @@ describe('break down into subtasks (dev note 2)', function () {
             ->and($sent->context['task']['description'])->toContain('https://acme.example/brief')->toContain('[email]')
             ->and($sent->context['existing_subtasks'])->toBe(['Already: glossary'])
             ->and(array_column($sent->context['members'], 'sub'))->toEqualCanonicalizing([$this->t['owner'], $this->t['member'], $this->t['member2']])
-            ->and($json)->not->toContain('anna@acme.example')->not->toContain('Unrelated launch task')->not->toContain('@test');
+            ->and($json)->not->toContain('anna@acme.example')->not->toContain('Unrelated launch task')->not->toContain('Step of another task')->not->toContain('@test');
     });
 
     it('takes only add_subtasks: a tool the text asked for, or a parent of the model\'s own, proposes nothing', function () {
@@ -307,8 +308,8 @@ describe('insert as comment', function () {
         $url = Api::url($this->ws, 'assistant/requests/'.$res->json('data.request_id').'/comment');
         $body = ['task_id' => $this->task['id'], 'summary' => $res->json('data.summary'), 'locale' => 'en'];
 
-        // Someone else cannot post it, nor a changed summary.
-        $this->actingAs(Api::user($this->t['member']))->postJson($url, $body, Api::key())->assertStatus(422)->assertJsonPath('code', 'ai_plan_invalid');
+        // Someone else cannot post it (not theirs: 404), nor a changed summary (422).
+        $this->actingAs(Api::user($this->t['member']))->postJson($url, $body, Api::key())->assertNotFound();
         $this->actingAs(Api::user($this->t['owner']))->postJson($url, ['summary' => ['bullets' => ['Something else'], 'next_steps' => [], 'open_questions' => []]] + $body, Api::key())->assertStatus(422);
 
         $id = $this->postJson($url, $body, Api::key())->assertCreated()->json('data.comment_id');
@@ -327,6 +328,49 @@ describe('insert as comment', function () {
 
         // Once only.
         $this->postJson($url, $body, Api::key())->assertStatus(422);
+    });
+
+    it('never crosses purposes: a summary cannot be applied, a breakdown or a plan cannot be inserted (security review S2)', function () {
+        $this->ai->willPlan(taiSummaryCall())->willPlan(taiFive($this));
+        $summary = taiSummary($this)->assertOk();
+        $breakdown = taiBreakdown($this)->assertOk();
+
+        $this->postJson(Api::url($this->ws, 'assistant/requests/'.$summary->json('data.request_id').'/apply'), [
+            'lines' => [['op' => 'task', 'args' => ['title' => 'X', 'parent_id' => $this->task['id']]]], 'selected' => [0], 'picks' => (object) [],
+        ], Api::key())->assertStatus(422)->assertJsonPath('code', 'ai_plan_invalid');
+        $this->postJson(Api::url($this->ws, 'assistant/requests/'.$breakdown->json('data.request_id').'/comment'), [
+            'task_id' => $this->task['id'], 'summary' => $summary->json('data.summary'),
+        ], Api::key())->assertStatus(422)->assertJsonPath('code', 'ai_plan_invalid');
+        expect(taiSubtasks($this))->toBe([]);
+    });
+
+    it('refuses an expired summary, and a task gone since keeps the summary uninserted (404, rolled back)', function () {
+        $this->ai->willPlan(taiSummaryCall())->willPlan(taiSummaryCall());
+        $old = taiSummary($this)->assertOk();
+        $this->travel(31)->minutes();
+        $this->postJson(Api::url($this->ws, 'assistant/requests/'.$old->json('data.request_id').'/comment'), ['task_id' => $this->task['id'], 'summary' => $old->json('data.summary')], Api::key())->assertStatus(422);
+
+        RateLimiter::clear('ai:user:'.$this->t['owner']);
+        $fresh = taiSummary($this)->assertOk();
+        $this->deleteJson(Api::url($this->ws, "tasks/{$this->task['id']}"))->assertSuccessful();
+        $this->postJson(Api::url($this->ws, 'assistant/requests/'.$fresh->json('data.request_id').'/comment'), ['task_id' => $this->task['id'], 'summary' => $fresh->json('data.summary')], Api::key())->assertNotFound();
+        expect(taiDb($this, fn () => DB::table('ai_requests')->where('id', $fresh->json('data.request_id'))->value('status')))->toBe('summarized');
+    });
+
+    it('answers 404 for another workspace\'s task or request', function () {
+        $other = Api::team('Beta');
+        $this->actingAs(Api::user($other['owner']));
+        $foreign = $this->postJson(Api::url($other['ws'], 'tasks'), ['title' => 'Theirs'], Api::key())->assertCreated()->json('data');
+        $this->patchJson(Api::url($other['ws'], 'workspace-integrations/ai'), ['enabled' => true])->assertOk();
+        RateLimiter::clear('ai:user:'.$other['owner']);
+        RateLimiter::clear('ai:workspace:'.$other['ws']['id']);
+        $this->ai->willPlan(taiSummaryCall());
+        $theirs = $this->postJson(Api::url($other['ws'], "assistant/tasks/{$foreign['id']}/summary"), [], Api::key())->assertOk();
+
+        taiBreakdown($this, null, $foreign['id'])->assertNotFound();
+        taiSummary($this, null, $foreign['id'])->assertNotFound();
+        $this->postJson(Api::url($this->ws, 'assistant/requests/'.$theirs->json('data.request_id').'/comment'), ['task_id' => $foreign['id'], 'summary' => $theirs->json('data.summary')], Api::key())->assertNotFound();
+        expect($this->ai->requests)->toHaveCount(1);
     });
 
     it('needs the right to comment, and the task in the request', function () {

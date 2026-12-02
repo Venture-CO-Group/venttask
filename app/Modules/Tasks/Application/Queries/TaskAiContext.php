@@ -118,7 +118,9 @@ final class TaskAiContext
     public static function clean(string $text, int $max): string
     {
         $text = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $text) ?? '';
-        $text = preg_replace('/[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+/u', '[email]', $text) ?? '';
+        // Any recognisable address: Unicode local parts and domains (IDN), and the full-width / small
+        // "@" look-alikes (security review S1). A deliberately spelled-out one ("name at domain") stays.
+        $text = preg_replace('/[\p{L}\p{N}._%+\-]+[@\x{FF20}\x{FE6B}][\p{L}\p{N}\-]+(?:[.\x{FF0E}\x{3002}][\p{L}\p{N}\-]+)+/u', '[email]', $text) ?? '';
 
         return mb_substr(trim($text), 0, $max);
     }
