@@ -82,3 +82,30 @@ a Claude-hoz, és az ÁSZF / DPA szövege kiegészül.
 - A CLAUDE.md „Soha ne” sorának módosítása a tulajdonos lépése (HUMAN-QUEUE H74 (4)); addig az M7.12
   backendje a Null / Fake driverrel készülhet, de nem olvasztható be.
 - Az ÁSZF / DPA kiegészítése (H45 folytatása) az élesítés feltétele.
+
+## Megvalósítás (M7.12, 2026-12-02)
+
+- A CLAUDE.md sorát a tulajdonos módosította (H74 (4) ✅); az ÁSZF / DPA szövege kész, jogi átnézésre a
+  HUMAN-QUEUE H78-ban.
+- **Végpontok:** `POST …/assistant/tasks/{task}/breakdown`, `POST …/assistant/tasks/{task}/summary`,
+  `POST …/assistant/requests/{id}/comment`; az altask-bontás Apply-ja a meglévő
+  `…/assistant/requests/{id}/apply` (ugyanaz a hash-ellenőrzés, tranzakció, UndoToken, AI-aktivitás).
+- **Sorrend:** a nem látott task 404 minden más előtt (a bejáró-tesztek szerint), utána vendég 403 és
+  kikapcsolt workspace 403 `ai_disabled`, végül a jogosultság (bontás: szerkesztő+, 403).
+- **Közös napló:** a kvóta-foglalás, a rate limit, a slot és a tartalom nélküli rögzítés az új
+  `AssistantLedger`-ben él (az M6.9 `PlanWithAssistant` is ezt használja); `ai_requests.purpose`
+  (bővítő, alapérték `plan`, CHECK NOT VALID → VALIDATE). Új állapotok: `summarized`, `inserted`.
+- **Bontás:** a modell sémája `subtasks[{title ≤ 200, due_in_days 0–365?, assignee_sub?}] ≤ 20`, szülő
+  nélkül — a szerver a megnyitott taskot írja be; a határidő a kérő időzónája szerinti mától számít; a
+  projekt tagjai közé nem tartozó felelős kimarad (nem találgatunk).
+- **Összefoglaló:** nem tárolódik; az `ai_requests.plan_hash` a `{task_id, summary}` lenyomata, a
+  beszúrás csak pontosan ezt fogadja el, egyszer, a kérőtől. A komment a meglévő `Comments::post`-on
+  megy (`AssistantComments` kontraktus), csak sima szöveg-csomópontokkal (bekezdés + felsorolás), új
+  `comments.ai_assisted` jelöléssel (bővítő oszlop); említés nem lehet benne.
+- **Prompt-injection:** az adat `<task_data>` blokkban, `JSON_HEX_TAG`-gel (a `<` és `>` `<` /
+  `>`), így a kommentben írt `</task_data>` nem zárhatja le a blokkot; célonkénti allowlist (más
+  cél toolja „unknown”, nem ad sort); a modell szövege a felületen csak szövegként jelenik meg.
+- **Adatminimalizálás:** a szerző megjelenített neve (sub, e-mail, fotó nem); a leírásba / kommentbe írt
+  e-mail-cím `[email]`-re cserélve; komment ≤ 2000, leírás ≤ 8000 karakter.
+- **Tool-séma korlát:** a strict toolok összesen legfeljebb 24 opcionális paramétert kaphatnak (incidens,
+  2026-12-02) — a három cél toolja nem strict; unit-teszt (`AssistantToolSchemaLimitsTest`) őrzi.

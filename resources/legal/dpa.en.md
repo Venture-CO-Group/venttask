@@ -4,7 +4,7 @@
 
 Effective: [date of publication]
 
-Last amended: 30 November 2026 (AI assistant, public forms, Google Drive, browser notifications, task from e-mail)
+Last amended: 2 December 2026 (AI: subtask breakdown and task summary); before that 30 November 2026 (AI assistant, public forms, Google Drive, browser notifications, task from e-mail)
 
 ## 1. The parties and the subject of the agreement
 
@@ -41,9 +41,11 @@ The Agreement does not cover data for which ventTask itself is the controller (u
 
 - It works only if the Customer (an owner or admin) has turned it on for the workspace; it is off by default. Turning it on is the Customer's instruction (section 4).
 - Sent to Anthropic: the user's request (prompt); the names and identifiers of the projects, sections and templates the user can see; the names and identifiers of the workspace members; today's date, the user's time zone and language; and, for projects the prompt names, the titles and fields (section, assignee, start and due date, priority) of the open tasks the user can see.
-- Never sent: task descriptions, comments, files, e-mail addresses, data of other workspaces, or tasks the user cannot see.
+- For a subtask breakdown (breaking an open task down into subtasks), in addition: the task's title and description (as plain text), the titles of its existing subtasks, and the names and identifiers of the members of the task's project.
+- For a task summary, in addition: the task's title and description, and the last 50 comments on the task that the requesting user can see (the author's display name, the time and the comment's plain text) — including other users' comments, but only those the requesting user can see on the task themselves. E-mail addresses written into the description or a comment are replaced with "[email]" before sending.
+- Never sent: e-mail addresses (including the members'), files, data of other workspaces, tasks or comments the user cannot see, and — outside the two features above — task descriptions and comments.
 - The model only returns a plan. Nothing is saved until the user explicitly clicks "Apply"; the changes are then made under the user's permissions, with the usual checks and audit logging, and can be undone for a short time.
-- What we store: not the content of the request or the plan. For each request we keep one row: identifiers, time, model, token counts, the names of the tools used, the number of changes, the status and a fingerprint (hash) of the plan. These rows are deleted after 13 months; when the user's Venture account is deleted, the account identifier is removed from them.
+- What we store: not the content of the request, the plan or the summary. For each request we keep one row: identifiers, time, the purpose of the request (plan, subtask breakdown or summary), model, token counts, the names of the tools used, the number of changes, the status and a fingerprint (hash) of the plan or the summary. A summary is stored only if the user inserts it as a comment; from then on it is handled like the task's other comments. These rows are deleted after 13 months; when the user's Venture account is deleted, the account identifier is removed from them.
 
 ## 4. The Customer's instructions and responsibilities
 
