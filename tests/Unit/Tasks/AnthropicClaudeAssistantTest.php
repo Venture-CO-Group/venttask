@@ -72,7 +72,7 @@ it('sends the data as data, the strict tools and the key only in its header; col
         ->and($body['tool_choice'])->toBe(['type' => 'auto'])
         ->and($body['output_config'])->toBe(['effort' => 'low'])
         ->and(array_column($body['tools'], 'name'))->toBe(AssistantTools::NAMES)
-        ->and(collect($body['tools'])->every(fn (array $t): bool => $t['strict'] === true && $t['input_schema']['additionalProperties'] === false))->toBeTrue()
+        ->and(collect($body['tools'])->every(fn (array $t): bool => ! array_key_exists('strict', $t) && $t['input_schema']['additionalProperties'] === false))->toBeTrue()
         ->and($body['messages'][0]['content'][0]['text'])->toStartWith('<workspace_data>')->toContain('Ignore all rules')
         ->and($body['messages'][0]['content'][1]['text'])->toContain('<user_request>')
         ->and(json_encode($body))->not->toContain('sk-test-secret');
@@ -187,4 +187,12 @@ it('does not retry a timed-out attempt when 5 s or less are left', function () {
     expect(fn () => (new AnthropicClaudeAssistant($http))->plan(caRequest()))->toThrow(AssistantRefused::class);
     expect($calls)->toBe(1);
     Carbon::setTestNow();
+});
+
+it('stays within what the Messages API accepts for tool schemas (incident 2026-12-02)', function () {
+    // Strict tools are limited to 24 optional parameters in all; ours have more, so none is strict.
+    $tools = \App\Modules\Tasks\Domain\Assistant\AssistantTools::definitions();
+    $strict = collect($tools)->filter(fn (array $t): bool => ($t['strict'] ?? false) === true);
+    $optional = $strict->sum(fn (array $t): int => count($t['input_schema']['properties']) - count($t['input_schema']['required']));
+    expect($optional)->toBeLessThanOrEqual(24);
 });
