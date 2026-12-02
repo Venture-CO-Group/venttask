@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 use App\Modules\Accounts\Providers\AccountsServiceProvider;
+use App\Modules\Api\Providers\ApiServiceProvider;
 use App\Modules\Billing\Providers\BillingServiceProvider;
 use App\Modules\Collaboration\Providers\CollaborationServiceProvider;
 use App\Modules\Export\Providers\ExportServiceProvider;
@@ -36,6 +37,8 @@ return [
         BillingServiceProvider::class,
         LocalizationServiceProvider::class,
         RealtimeServiceProvider::class,
+        // M7.6 (ADR-0020): personal API keys for /api/v1.
+        ApiServiceProvider::class,
     ],
 
     'locales' => ['en', 'hu', 'de', 'ru', 'es'],
@@ -145,6 +148,19 @@ return [
     // Search (spec 7.6): Meilisearch index names start with this (one engine, several environments).
     'search' => [
         'prefix' => env('SEARCH_INDEX_PREFIX', env('APP_ENV', 'local').'_'),
+    ],
+
+    // M7.6 (ADR-0020): personal API keys (`vtk_…`) for /api/v1.
+    'api' => [
+        // Requests per minute, per key (on top of the routes' own limits).
+        'requests_per_minute' => 600,
+        // Refused key attempts (malformed, unknown, revoked, expired) per client address and minute.
+        'failures_per_minute' => 30,
+        // A new key lives this long unless its maker chooses (never longer than max_days; never forever).
+        'default_days' => 90,
+        'max_days' => 365,
+        // Expired and revoked keys stay listed (dimmed) this long for the audit, then api-tokens:prune deletes them.
+        'keep_days' => 30,
     ],
 
     'tenancy' => [
@@ -447,5 +463,7 @@ return [
         // M7.9 (ADR-0023): fails open until billing; without it no new public board link (rule 10: existing ones stay).
         'public_board_links.enabled' => true,
         'trash.retention_days' => 30,
+        // M7.6 (ADR-0020): personal API keys — open until billing exists (owner decision 2026-12-01).
+        'api.enabled' => true,
     ],
 ];

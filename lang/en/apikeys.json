@@ -1,0 +1,82 @@
+{
+  "title": "API keys",
+  "subtitle": "Personal keys for the ventTask API (/api/v1). A key acts with your role in this workspace — never more.",
+  "create": "Create API key",
+  "columns": {
+    "name": "Name",
+    "key": "Key",
+    "scope": "Scope",
+    "lastUsed": "Last used",
+    "expires": "Expires",
+    "actions": "Actions"
+  },
+  "scope": {
+    "read": "Read",
+    "write": "Read & write"
+  },
+  "status": {
+    "expired": "Expired",
+    "revoked": "Revoked"
+  },
+  "never": "Never",
+  "revokedBy": "by {name} · {date}",
+  "revokedBySystem": "automatically · {date}",
+  "expiresSoon": "Expires within 7 days",
+  "revoke": "Revoke",
+  "revokeNamed": "Revoke “{name}”",
+  "footnote": "Only the prefix is ever shown after creation. Keys expiring within 7 days are marked. Expired and revoked keys stay here 30 days for the audit, then disappear.",
+  "adminNote": "Owners and admins see and revoke every member’s key — never the secret.",
+  "ownerUsed": "{name} · last used {when}",
+  "ownerNever": "{name} · never used",
+  "deletedUser": "Deleted user",
+  "empty": {
+    "title": "No API keys yet",
+    "body": "Create a key to use ventTask from scripts, Zapier or your own tools."
+  },
+  "loadFailed": "Couldn’t load the API keys.",
+  "loading": "Loading the API keys…",
+  "dialog": {
+    "title": "Create API key",
+    "name": "Name",
+    "namePlaceholder": "e.g. Zapier sync",
+    "nameError": "Give the key a name (1–60 characters).",
+    "access": "Access",
+    "readOnly": "Read only",
+    "readWrite": "Read & write",
+    "accessHint": "Read & write can create and change tasks you can edit. Read only answers GET requests only (PATCH → 403).",
+    "expires": "Expires",
+    "days": "{count, plural, one {# day} other {# days}} · {date}",
+    "custom": "Custom date",
+    "customDay": "Expiry date",
+    "expiresHint": "30, 90, 180 or 365 days, or a custom date — maximum 365 days.",
+    "expiresError": "Pick a date within 365 days.",
+    "cancel": "Cancel",
+    "submit": "Create key",
+    "close": "Close"
+  },
+  "createFailed": {
+    "title": "Couldn’t create the key",
+    "body": "Nothing was saved. Try again."
+  },
+  "notEntitled": "API access is not part of this workspace’s plan.",
+  "reveal": {
+    "title": "Your new API key",
+    "warning": "Copy it now — you won’t see it again.",
+    "warningBody": "We only store a hash. If you lose it, revoke this key and create a new one.",
+    "secret": "The new API key",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Couldn’t copy. Select the key and copy it by hand.",
+    "usage": "Use it as",
+    "done": "Done",
+    "confirmTitle": "Close without copying?",
+    "confirmBody": "You won’t see this key again — close anyway?",
+    "confirmClose": "Close anyway",
+    "confirmBack": "Go back"
+  },
+  "revoked": {
+    "title": "Key revoked",
+    "body": "“{name}” no longer works."
+  },
+  "revokeFailed": "Couldn’t revoke the key."
+}

@@ -87,6 +87,10 @@ $implemented = [
     'ai.use' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 403],
     // M6.12 (spec 5.1): only the owner deletes the workspace (another workspace's: 404, WorkspaceDeletionTest).
     'workspace.delete' => ['owner' => true, 'admin' => 403, 'member' => 403, 'guest' => 403],
+    // M7.6 (ADR-0020): personal API keys — everyone but a guest makes their own (a guest has none: 404);
+    // owners and admins see and revoke everyone's, a member never sees another's (404).
+    'api_token.manage_own' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 404],
+    'api_token.manage_other' => ['owner' => true, 'admin' => true, 'member' => 404, 'guest' => 404],
 ];
 /** Acceptance criteria of later packages: each becomes a real cell with its feature. */
 $pending = [
@@ -180,6 +184,14 @@ function workspaceAction(object $test, string $action, string $role): bool|int
         })(),
         'workspace.delete' => $test->postJson(Api::url($t['ws'], 'deletion'), ['name' => 'Alpha'], Api::key()),
         'templates.new_project' => $test->postJson(Api::url($t['ws'], 'projects/from-template'), ['template' => 'starter:kanban'], Api::key()),
+        'api_token.manage_own' => $test->postJson(Api::url($t['ws'], 'api-tokens'), ['name' => "K-{$role}", 'scope' => 'read'], Api::key()),
+        'api_token.manage_other' => (function () use ($test, $t, $role) {
+            $test->actingAs(Api::user($t['member2']));
+            $id = $test->postJson(Api::url($t['ws'], 'api-tokens'), ['name' => 'Theirs', 'scope' => 'read'], Api::key())->assertCreated()->json('data.id');
+            $test->actingAs(Api::user($t[$role]));
+
+            return $test->deleteJson(Api::url($t['ws'], "api-tokens/{$id}"));
+        })(),
         'doc_templates.save_workspace' => (function () use ($test, $t, $role) {
             $test->actingAs(Api::user($t['owner']));
             $doc = $test->postJson(Api::url($t['ws'], "projects/{$test->open['id']}/docs"), ['title' => 'Kickoff'], Api::key())->assertCreated()->json('data.id');

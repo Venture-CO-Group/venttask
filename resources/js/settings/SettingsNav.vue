@@ -29,6 +29,8 @@ const sections = computed(() => {
           { key: 'workspaceIntegrations', icon: 'plug', href: `${base}/workspace-integrations` },
           // Extra 7: Workspace settings → AI (the Claude assistant's switch and its limits).
           { key: 'ai', icon: 'sparkle', href: `${base}/ai` },
+          // M7.6 (Figma 167:26622): my personal API keys (owners and admins see everyone's).
+          { key: 'apiKeys', icon: 'key', href: `${base}/api-keys` },
         ]
   const account: { key: string; icon: VtIconName; href: string; tab?: SettingsTab }[] = [
     { key: 'profile', icon: 'user', href: `${base}/profile`, tab: 'profile' },
