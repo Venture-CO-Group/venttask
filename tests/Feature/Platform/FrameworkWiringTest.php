@@ -34,8 +34,8 @@ it('keeps Horizon closed even when APP_ENV is local', function () {
 it('defines the queues of spec section 19 in Horizon, plus realtime (ADR-0012)', function () {
     $queues = collect(config('horizon.defaults'))->pluck('queue')->flatten()->all();
 
-    // M7.7 (ADR-0021): outgoing webhooks on their own queue.
-    expect($queues)->toEqualCanonicalizing(['notify', 'default', 'files', 'search', 'maintenance', 'import', 'realtime', 'webhooks']);
+    // M7.7 (ADR-0021): outgoing webhooks on their own queue; M7.8 (ADR-0022): automation runs on theirs.
+    expect($queues)->toEqualCanonicalizing(['notify', 'default', 'files', 'search', 'maintenance', 'import', 'realtime', 'webhooks', 'automations']);
 });
 
 it('publishes reverb, broadcasting and scout configuration', function () {

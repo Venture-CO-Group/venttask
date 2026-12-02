@@ -362,6 +362,13 @@ $projectMatrix = [
     // live (state, pull); who may edit the task writes (updates, snapshots, checkpoints).
     'crdt.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
     'crdt.write' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    // M7.8 (ADR-0022): automations — everyone who sees the project reads the rules and their run log;
+    // the project admin (and the workspace owner / admin) creates, edits, switches, duplicates and deletes.
+    'automation.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    'automation.runs' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    'automation.manage' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    'automation.edit' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    'automation.delete' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
 ];
 
 foreach ($projectRoles as $projectRole) {
@@ -545,6 +552,11 @@ foreach ($projectRoles as $projectRole) {
 
                     return $this->postJson(Api::url($ws, "forms/{$form}/duplicate"), ['name' => 'Copy of Intake'], Api::key());
                 })(),
+                'automation.read' => $this->getJson(Api::url($ws, "projects/{$project['id']}/automations")),
+                'automation.runs' => $this->getJson(Api::url($ws, "projects/{$project['id']}/automations/runs")),
+                'automation.manage' => $this->postJson(Api::url($ws, "projects/{$project['id']}/automations"), ['name' => 'R', 'trigger' => ['type' => 'task.created'], 'actions' => [['type' => 'complete']]], Api::key()),
+                'automation.edit' => $this->patchJson(Api::url($ws, 'automations/'.rmRule($this, $t, $ws, $project['id'])), ['name' => 'R2'], Api::ifMatch(1)),
+                'automation.delete' => $this->deleteJson(Api::url($ws, 'automations/'.rmRule($this, $t, $ws, $project['id']))),
                 'pin.read' => $this->getJson(Api::url($ws, 'files/'.rmCleanImage($t, $ws, $other['id']).'/pins')),
                 'pin.create' => $this->postJson(Api::url($ws, 'files/'.rmCleanImage($t, $ws, $other['id']).'/pins'), ['x' => 0.5, 'y' => 0.5, 'body' => rmWords()], Api::key()),
                 'pin.reply' => $this->postJson(Api::url($ws, 'pins/'.rmOthersPin($this, $t, $ws, $other['id']).'/comments'), ['body' => rmWords()], Api::key()),
@@ -559,6 +571,16 @@ foreach ($projectRoles as $projectRole) {
                 ->and($response->isSuccessful())->toBe($expected[$projectRole]);
         });
     }
+}
+
+/** M7.8: a rule made by the project's owner (member2); the caller acts as member again. */
+function rmRule(object $test, array $t, array $ws, string $projectId): string
+{
+    $test->actingAs(Api::user($t['member2']));
+    $id = (string) $test->postJson(Api::url($ws, "projects/{$projectId}/automations"), ['name' => 'R', 'trigger' => ['type' => 'task.created'], 'actions' => [['type' => 'complete']]], Api::key())->assertCreated()->json('data.id');
+    $test->actingAs(Api::user($t['member']));
+
+    return $id;
 }
 
 /** @return array<string, mixed> a one-paragraph Tiptap document */

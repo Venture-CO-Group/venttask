@@ -64,6 +64,9 @@ const ERASED = [
     // M7.7 (ADR-0021): an endpoint speaks for its creator — erased: no creator, switched off.
     'webhook_endpoints.created_by' => 'Api: EndWebhooksOfCreator nulls it and switches the endpoint off',
     'webhook_endpoints.deleted_by' => 'Api: EndWebhooksOfCreator nulls it',
+    // M7.8 (ADR-0022): a rule runs as its creator — erased: no creator, paused (never deleted).
+    'automation_rules.created_by' => 'Tasks: PauseAutomationsOfCreator nulls it and pauses the rule',
+    'automation_rules.deleted_by' => 'Tasks: PauseAutomationsOfCreator nulls it',
     'user_out_of_office.delegate_sub' => 'Accounts: EraseAccount',
     'user_out_of_office.sub' => 'Accounts: EraseAccount',
     'view_preferences.sub' => 'Projects: own views with the membership; others\' filters scrubbed (ScrubErasedFromFilters)',

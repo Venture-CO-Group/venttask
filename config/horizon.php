@@ -240,6 +240,19 @@ return [
             'timeout' => 30,
             'nice' => 0,
         ],
+        // M7.8 (ADR-0022): automation runs on their own queue — a storm of rules never holds up the app's jobs.
+        'automations' => [
+            'connection' => 'redis',
+            'queue' => ['automations'],
+            'balance' => 'simple',
+            'maxProcesses' => 1,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 128,
+            'tries' => 1,
+            'timeout' => 60,
+            'nice' => 0,
+        ],
         'import' => [
             'connection' => 'redis',
             'queue' => ['import'],
@@ -265,6 +278,9 @@ return [
                 'maxProcesses' => 2,
             ],
             'webhooks' => [
+                'maxProcesses' => 2,
+            ],
+            'automations' => [
                 'maxProcesses' => 2,
             ],
             'realtime' => [

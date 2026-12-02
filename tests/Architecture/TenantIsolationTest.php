@@ -198,6 +198,10 @@ beforeEach(function () {
         $endpoint = (string) Str::ulid();
         DB::table('webhook_endpoints')->insert(['id' => $endpoint, 'workspace_id' => $this->b['id'], 'created_by' => $this->other, 'url' => 'https://bravo.example/hook', 'events' => '["task.created"]', 'secret_sealed' => 'sealed', 'secret_prefix' => 'vtwh_probe', 'created_at' => now(), 'updated_at' => now()]);
         DB::table('webhook_deliveries')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'endpoint_id' => $endpoint, 'event_id' => (string) Str::ulid(), 'event_type' => 'task.created', 'payload' => '{}', 'created_at' => now(), 'updated_at' => now()]);
+        // M7.8 (ADR-0022): an automation rule and one run.
+        $rule = (string) Str::ulid();
+        DB::table('automation_rules')->insert(['id' => $rule, 'workspace_id' => $this->b['id'], 'project_id' => $project->id, 'name' => 'Bravo rule', 'created_by' => $this->other, 'trigger' => '{"type":"task.created"}', 'conditions' => '[]', 'actions' => '[{"type":"complete"}]', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('automation_runs')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'rule_id' => $rule, 'event_id' => (string) Str::ulid(), 'task_id' => $task, 'status' => 'success', 'depth' => 1, 'created_at' => now()]);
     });
 });
 

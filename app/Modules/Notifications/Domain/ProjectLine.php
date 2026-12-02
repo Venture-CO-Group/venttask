@@ -20,14 +20,20 @@ final class ProjectLine
     /** M6.13 (H57 4): a mention in a project doc opens the page. M7.2: so does an infected file on it. */
     private const DOCS = ['doc_mentioned', 'doc_file_infected'];
 
+    /** M7.8 (ADR-0022): an automation rule of the project paused itself — opens its automations. */
+    public const AUTOMATIONS = ['automation_paused'];
+
     public static function is(string $kind): bool
     {
-        return str_starts_with($kind, 'status_') || in_array($kind, self::POSTS, true) || in_array($kind, self::EXPORTS, true) || in_array($kind, self::DOCS, true);
+        return in_array($kind, self::AUTOMATIONS, true) || str_starts_with($kind, 'status_') || in_array($kind, self::POSTS, true) || in_array($kind, self::EXPORTS, true) || in_array($kind, self::DOCS, true);
     }
 
     /** @param  array<string, mixed>  $data  the line's data */
     public static function path(string $kind, string $slug, string $projectId, array $data): string
     {
+        if (in_array($kind, self::AUTOMATIONS, true)) {
+            return "/w/{$slug}/p/{$projectId}/automations";
+        }
         if (in_array($kind, self::DOCS, true)) {
             $doc = is_string($data['doc_id'] ?? null) && preg_match('/^[0-9A-HJKMNP-TV-Z]{26}$/', $data['doc_id']) === 1 ? '?doc='.$data['doc_id'] : '';
 

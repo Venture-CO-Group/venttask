@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Tasks\Http\Controllers\AiSettingsController;
+use App\Modules\Tasks\Http\Controllers\AutomationsPageController;
 use App\Modules\Tasks\Http\Controllers\CalendarFeedController;
 use App\Modules\Tasks\Http\Controllers\DashboardController;
 use App\Modules\Tasks\Http\Controllers\FocusPageController;
@@ -25,6 +26,8 @@ Route::prefix('/w/{slug}')
         Route::get('/dashboard', [DashboardController::class, 'page'])->name('dashboard.page');
         // M6.4 U7: focus mode (F, or the My Day header button).
         Route::get('/focus', FocusPageController::class)->name('focus.page');
+        // M7.8 (ADR-0022): a project's automations — who sees the project reads them, its admin manages.
+        Route::get('/p/{project}/automations', AutomationsPageController::class)->where('project', '[0-9A-HJKMNP-TV-Z]{26}')->name('automations.page');
     });
 
 /*

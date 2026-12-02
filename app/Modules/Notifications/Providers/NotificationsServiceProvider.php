@@ -14,6 +14,7 @@ use App\Modules\Files\Domain\Events\FileChanged;
 use App\Modules\Import\Domain\Events\ImportProgressed;
 use App\Modules\Notifications\Application\Actions\ForgetErasedNotifications;
 use App\Modules\Notifications\Application\Actions\ForgetSignedOutDevices;
+use App\Modules\Notifications\Application\Actions\NotifyOnAutomation;
 use App\Modules\Notifications\Application\Actions\NotifyOnComment;
 use App\Modules\Notifications\Application\Actions\NotifyOnDocMention;
 use App\Modules\Notifications\Application\Actions\NotifyOnExport;
@@ -40,6 +41,8 @@ use App\Modules\Notifications\Infrastructure\NullPushSender;
 use App\Modules\Notifications\Infrastructure\VapidPushSender;
 use App\Modules\Notifications\Infrastructure\VentMailMailer;
 use App\Modules\Projects\Domain\Events\ProjectStatusPosted;
+use App\Modules\Tasks\Domain\Events\AutomationNoticed;
+use App\Modules\Tasks\Domain\Events\AutomationPaused;
 use App\Modules\Tasks\Domain\Events\FormSubmitted;
 use App\Modules\Tasks\Domain\Events\TaskChanged;
 use Illuminate\Auth\Events\Logout;
@@ -112,6 +115,9 @@ class NotificationsServiceProvider extends ServiceProvider
         Event::listen(ExportFinished::class, [NotifyOnExport::class, 'handle']);
         // M7.7 (ADR-0021): a webhook endpoint switched off automatically.
         Event::listen(WebhookEndpointDisabled::class, [NotifyOnWebhookDisabled::class, 'handle']);
+        // M7.8 (ADR-0022): a paused automation rule, and a rule's "Notify" action.
+        Event::listen(AutomationPaused::class, [NotifyOnAutomation::class, 'paused']);
+        Event::listen(AutomationNoticed::class, [NotifyOnAutomation::class, 'noticed']);
         Event::listen(ProjectStatusPosted::class, [NotifyOnStatusUpdate::class, 'handle']);
         Event::listen(ProjectPostChanged::class, [NotifyOnProjectPost::class, 'handle']); // M6.6 E1
         Event::listen(ProjectDocChanged::class, [NotifyOnDocMention::class, 'handle']); // M6.13 (H57 4)
