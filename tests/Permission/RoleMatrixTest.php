@@ -346,10 +346,6 @@ $projectMatrix = [
     'pin.kind_other' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'pin.subtask' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'pin.delete_other' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
-    // M7.10 (ADR-0024): shared editing of a task description — whoever sees the task follows it
-    // live (state, pull); who may edit the task writes (updates, snapshots, checkpoints).
-    'crdt.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
-    'crdt.write' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     // M7.3 (Figma 167:26610 dev notes 2–4): saved views — everyone who sees the project reads the shared
     // ones; commenters and up keep personal ones; editors and up save, change, reorder and delete shared ones.
     'view.read_shared' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
@@ -360,6 +356,10 @@ $projectMatrix = [
     // My own personal view: written while I may comment there (a viewer reads it only).
     'view.update_personal' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
     'view.delete_personal' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    // M7.10 (ADR-0024): shared editing of a task description — whoever sees the task follows it
+    // live (state, pull); who may edit the task writes (updates, snapshots, checkpoints).
+    'crdt.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    'crdt.write' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
 ];
 
 foreach ($projectRoles as $projectRole) {
