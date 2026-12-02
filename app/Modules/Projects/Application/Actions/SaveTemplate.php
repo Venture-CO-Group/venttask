@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Projects\Application\Actions;
 
 use App\Modules\Accounts\Application\Queries\AccountSettings;
+use App\Modules\Collaboration\Application\Queries\DocPages;
 use App\Modules\Fields\Domain\Contracts\TemplateFields;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Platform\Domain\Forbidden;
@@ -12,9 +13,11 @@ use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Projects\Application\Queries\Templates;
 use App\Modules\Projects\Domain\Contracts\TemplateTaskWriter;
+use App\Modules\Projects\Domain\DocTemplatePayload;
 use App\Modules\Projects\Domain\Models\Project;
 use App\Modules\Projects\Domain\Models\ProjectTemplate;
 use App\Modules\Projects\Domain\Models\Section;
+use App\Modules\Projects\Domain\ProjectRole;
 use App\Modules\Projects\Domain\TemplatePayload;
 use App\Modules\Projects\Domain\TemplateRefused;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
@@ -32,6 +35,12 @@ use Illuminate\Database\ConnectionInterface;
  * template is for owners and admins — and only from something every member could already see. A
  * private project's (or a task only in private projects') content stays a personal template: it is
  * never shown to people who could not see it (rule 2; decision recorded in PHASE M6.5).
+ *
+ * M7.2 (b), Figma 167:26654 dev note 2: a project doc saved as a template — its title and body,
+ * without images or attachments (no file goes into a template) and with mentions as plain words.
+ * "This project" is for the project's admins (workspace owners and admins are admins of every
+ * project); "Whole workspace" for workspace owners and admins only, and never from a private
+ * project (rule 2). No personal doc template.
  */
 final class SaveTemplate
 {
@@ -45,7 +54,54 @@ final class SaveTemplate
         private readonly TemplateFields $fields,
         private readonly AccountSettings $settings,
         private readonly AuditLog $audit,
+        private readonly DocPages $pages,
     ) {}
+
+    /**
+     * M7.2 (b): "Save as template…" on a page.
+     *
+     * @param  array{name: string, scope: string}  $input
+     */
+    public function doc(WorkspaceContext $context, string $docId, array $input): ProjectTemplate
+    {
+        return $this->db->transaction(function () use ($context, $docId, $input): ProjectTemplate {
+            [$row, $role] = $this->pages->visible($context, $docId);
+            if (! Templates::canUse($context)) {
+                throw new Forbidden;
+            }
+            $projectId = trim((string) $row->project_id);
+            if ($input['scope'] === 'project') {
+                if ($role !== ProjectRole::Admin) {
+                    throw new Forbidden;
+                }
+            } else {
+                $project = Project::query()->whereKey($projectId)->first() ?? throw new ResourceNotFound;
+                $this->checkScope($context, 'workspace', $project->visibility !== 'private');
+            }
+            $payload = DocTemplatePayload::normalize((string) $row->title, (array) json_decode((string) $row->body, true), $context->workspaceId);
+            $template = ProjectTemplate::query()->create([
+                'workspace_id' => $context->workspaceId,
+                'kind' => 'doc',
+                'scope' => $input['scope'] === 'project' ? 'project' : 'workspace',
+                'project_id' => $input['scope'] === 'project' ? $projectId : null,
+                'owner_sub' => $context->sub,
+                'name' => mb_substr(trim($input['name']), 0, DocTemplatePayload::NAME_MAX),
+                'description' => null,
+                'color' => null,
+                'version' => TemplatePayload::VERSION,
+                'payload' => $payload,
+                'section_count' => 0,
+                'task_count' => 0,
+                'subtask_count' => 0,
+                'preview' => [],
+            ]);
+            $this->audit->record('template.saved', $context->workspaceId, 'project_template', $template->id, null, [
+                'kind' => 'doc', 'scope' => $template->scope, 'source' => $docId,
+            ], $context->sub);
+
+            return $template;
+        });
+    }
 
     /**
      * The save dialog's counts: sections · tasks, subtasks, "day 0 … day N", and whether it may be shared.

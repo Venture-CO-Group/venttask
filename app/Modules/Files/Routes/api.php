@@ -9,13 +9,16 @@ use Illuminate\Support\Facades\Route;
 
 // /api/v1/w/{slug}: workspace-scoped (every route is walked by the 404 test, TenantIsolationTest).
 Route::prefix('/api/v1/w/{slug}')
-    ->where(['slug' => '[a-z0-9-]{1,64}', 'task' => '[0-9A-HJKMNP-TV-Z]{26}', 'file' => '[0-9A-HJKMNP-TV-Z]{26}', 'link' => '[0-9A-HJKMNP-TV-Z]{26}', 'post' => '[0-9A-HJKMNP-TV-Z]{26}'])
+    ->where(['slug' => '[a-z0-9-]{1,64}', 'task' => '[0-9A-HJKMNP-TV-Z]{26}', 'file' => '[0-9A-HJKMNP-TV-Z]{26}', 'link' => '[0-9A-HJKMNP-TV-Z]{26}', 'post' => '[0-9A-HJKMNP-TV-Z]{26}', 'doc' => '[0-9A-HJKMNP-TV-Z]{26}'])
     ->middleware(['web', 'auth', 'throttle:600,1,api', 'workspace.scoped'])
     ->group(function (): void {
         Route::get('/tasks/{task}/files', [FileController::class, 'index'])->name('files.index');
         Route::post('/tasks/{task}/files', [FileController::class, 'store'])->middleware('idempotent')->name('files.store');
         // M6.10 (extra 1): files on a project post — the same complete / download / preview / delete routes.
         Route::post('/posts/{post}/files', [FileController::class, 'storeForPost'])->middleware('idempotent')->name('files.store-post');
+        // M7.2 (c): an image or an attachment on a project doc; the states of the files a page refers to.
+        Route::post('/docs/{doc}/files', [FileController::class, 'storeForDoc'])->middleware('idempotent')->name('files.store-doc');
+        Route::get('/docs/{doc}/files', [FileController::class, 'docFiles'])->name('files.doc');
         Route::post('/files/{file}/complete', [FileController::class, 'complete'])->name('files.complete');
         Route::get('/files/{file}/download', [FileController::class, 'download'])->name('files.download');
         Route::get('/files/{file}/preview', [FileController::class, 'preview'])->name('files.preview');

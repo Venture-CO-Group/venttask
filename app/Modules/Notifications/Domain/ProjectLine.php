@@ -17,8 +17,8 @@ final class ProjectLine
     /** M6.10 extra 4: a large project export is ready (or failed) — shown only while the project is. */
     public const EXPORTS = ['project_export_ready', 'project_export_failed'];
 
-    /** M6.13 (H57 4): a mention in a project doc opens the page. */
-    private const DOCS = ['doc_mentioned'];
+    /** M6.13 (H57 4): a mention in a project doc opens the page. M7.2: so does an infected file on it. */
+    private const DOCS = ['doc_mentioned', 'doc_file_infected'];
 
     public static function is(string $kind): bool
     {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Collaboration\Application\Actions;
 
 use App\Modules\Collaboration\Domain\Events\ProjectDocChanged;
+use App\Modules\Files\Domain\Contracts\DocFileBytes;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Platform\Domain\Contracts\Outbox;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
@@ -18,6 +19,9 @@ use Illuminate\Database\ConnectionInterface;
  * Docs keep no comments or mention rows of their own; the search index forgot the page when it was
  * deleted. A live subpage (put back on its own meanwhile) is lifted to the top level first.
  * One workspace at a time, in its scope.
+ *
+ * M7.2 (c): the pages' images and attachments go too — their bytes released first (DocFileBytes),
+ * their rows with the pages (foreign key, on delete cascade).
  */
 final class PurgeDeletedDocs
 {
@@ -28,6 +32,7 @@ final class PurgeDeletedDocs
         private readonly WorkspaceScope $scope,
         private readonly AuditLog $audit,
         private readonly Outbox $outbox,
+        private readonly DocFileBytes $files,
     ) {}
 
     /** @return list<string> workspaces with pages deleted before the cutoff */
@@ -47,6 +52,7 @@ final class PurgeDeletedDocs
             }
             $ids = $rows->pluck('id')->map(fn ($id): string => (string) $id)->all();
             $this->db->table('project_docs')->whereIn('parent_id', $ids)->whereNull('deleted_at')->update(['parent_id' => null]);
+            $this->files->releaseDocs($ids);
             $this->db->table('project_doc_versions')->whereIn('doc_id', $ids)->delete();
             $removed = $this->db->table('project_docs')->whereIn('id', $ids)->delete();
             foreach ($rows->groupBy('project_id') as $projectId => $pages) {

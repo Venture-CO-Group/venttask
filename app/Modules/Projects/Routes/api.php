@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Route;
 
 // /api/v1/w/{slug}: workspace-scoped (every route is walked by the 404 test, TenantIsolationTest).
 Route::prefix('/api/v1/w/{slug}')
-    ->where(['slug' => '[a-z0-9-]{1,64}', 'project' => '[0-9A-HJKMNP-TV-Z]{26}', 'section' => '[0-9A-HJKMNP-TV-Z]{26}', 'folder' => '[0-9A-HJKMNP-TV-Z]{26}', 'update' => '[0-9A-HJKMNP-TV-Z]{26}', 'template' => '[0-9A-HJKMNP-TV-Z]{26}', 'task' => '[0-9A-HJKMNP-TV-Z]{26}'])
+    ->where(['slug' => '[a-z0-9-]{1,64}', 'project' => '[0-9A-HJKMNP-TV-Z]{26}', 'section' => '[0-9A-HJKMNP-TV-Z]{26}', 'folder' => '[0-9A-HJKMNP-TV-Z]{26}', 'update' => '[0-9A-HJKMNP-TV-Z]{26}', 'template' => '[0-9A-HJKMNP-TV-Z]{26}', 'task' => '[0-9A-HJKMNP-TV-Z]{26}', 'doc' => '[0-9A-HJKMNP-TV-Z]{26}'])
     ->middleware(['web', 'auth', 'throttle:600,1,api', 'workspace.scoped'])
     ->group(function (): void {
         Route::get('/templates', TemplateController::class)->name('projects.templates');
@@ -32,6 +32,8 @@ Route::prefix('/api/v1/w/{slug}')
         Route::get('/projects/{project}/template-summary', [ProjectTemplateController::class, 'summary'])->name('project-templates.summary');
         Route::post('/projects/{project}/templates', [ProjectTemplateController::class, 'saveProject'])->middleware('idempotent')->name('project-templates.save-project');
         Route::post('/projects/{project}/apply-template', [ProjectTemplateController::class, 'applyToProject'])->middleware('idempotent')->name('project-templates.apply');
+        // M7.2 (b): a project doc saved as a template.
+        Route::post('/docs/{doc}/templates', [ProjectTemplateController::class, 'saveDoc'])->middleware('idempotent')->name('project-templates.save-doc');
         Route::post('/tasks/{task}/templates', [ProjectTemplateController::class, 'saveTask'])->middleware('idempotent')->name('project-templates.save-task');
 
         Route::get('/projects', [ProjectController::class, 'index'])->middleware('api.token')->name('projects.index');

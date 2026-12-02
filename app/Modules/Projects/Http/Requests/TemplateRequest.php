@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Projects\Http\Requests;
 
 use App\Modules\Projects\Application\Actions\SaveTemplate;
+use App\Modules\Projects\Domain\DocTemplatePayload;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -37,6 +38,15 @@ final class TemplateRequest extends FormRequest
                 'include' => ['sometimes', 'array:'.implode(',', array_keys(SaveTemplate::TASK_INCLUDE))],
                 'include.*' => ['boolean'],
             ]),
+        ];
+    }
+
+    /** @return array<string, mixed> M7.2 (b): "Save as template…" on a page — name 1–60, this project or the whole workspace. */
+    public static function saveDoc(): array
+    {
+        return [
+            'name' => ['required', 'string', 'min:1', 'max:'.DocTemplatePayload::NAME_MAX],
+            'scope' => ['required', Rule::in(['project', 'workspace'])],
         ];
     }
 

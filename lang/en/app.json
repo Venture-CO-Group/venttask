@@ -114,7 +114,8 @@
     "guest_project_admin": "A guest cannot be a project admin.",
     "doc_too_deep": "Pages go two levels deep: a subpage cannot have subpages.",
     "folder_name_taken": "A folder with this name exists",
-    "workspace_name_mismatch": "The name does not match the workspace name."
+    "workspace_name_mismatch": "The name does not match the workspace name.",
+    "doc_files_limit": "A page can hold up to 20 files."
   },
   "shell": {
     "switcher": {
@@ -783,7 +784,8 @@
       "pin_commented": "{name} commented on {file} #{number} in {task}",
       "pin_mentioned": "{name} mentioned you on {file} #{number} in {task}",
       "project_export_ready": "Export of {task} is ready — the link works for 24 h",
-      "project_export_failed": "Export of {task} could not be prepared"
+      "project_export_failed": "Export of {task} could not be prepared",
+      "doc_file_infected": "Infected file removed: {file} on the doc “{doc}” in {task}"
     },
     "toast": {
       "loadFailed": "Could not load your Inbox.",
@@ -949,7 +951,8 @@
       "doc_mentioned": "{name} mentioned you in the doc “{doc}” in {task}",
       "form_submitted": "New form response: {task}",
       "project_export_ready": "Your project export is ready — the link works for 24 h",
-      "project_export_failed": "Your project export could not be prepared"
+      "project_export_failed": "Your project export could not be prepared",
+      "doc_file_infected": "Infected file removed: {file} on the doc “{doc}” in {task}"
     },
     "context": "In the {workspace} workspace",
     "open": "Open in ventTask",
@@ -1013,7 +1016,9 @@
     "recent": {
       "taskMeta": "{project} · task · {ago}",
       "privateTaskMeta": "task · {ago}",
-      "projectMeta": "project · {ago}"
+      "projectMeta": "project · {ago}",
+      "docMeta": "Doc · {project} · {ago}",
+      "docProject": "Doc · {project}"
     },
     "docMeta": "{project} · page",
     "postMeta": "{project} · message"

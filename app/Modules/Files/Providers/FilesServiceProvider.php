@@ -13,6 +13,7 @@ use App\Modules\Files\Console\CheckFilesCommand;
 use App\Modules\Files\Console\PurgeFilesCommand;
 use App\Modules\Files\Console\RescanFilesCommand;
 use App\Modules\Files\Domain\Contracts\CloudDriveLinker;
+use App\Modules\Files\Domain\Contracts\DocFileBytes;
 use App\Modules\Files\Domain\Contracts\FileImports;
 use App\Modules\Files\Domain\Contracts\FileStorage;
 use App\Modules\Files\Domain\Contracts\FormUploads;
@@ -22,6 +23,7 @@ use App\Modules\Files\Domain\Contracts\TaskFileBytes;
 use App\Modules\Files\Infrastructure\AttachmentFormUploads;
 use App\Modules\Files\Infrastructure\CloudDrive\GoogleDriveLinker;
 use App\Modules\Files\Infrastructure\CloudDrive\NullCloudDriveLinker;
+use App\Modules\Files\Infrastructure\DatabaseDocFileBytes;
 use App\Modules\Files\Infrastructure\DatabasePostFileBytes;
 use App\Modules\Files\Infrastructure\DatabaseTaskFileBytes;
 use App\Modules\Files\Infrastructure\FakeFileStorage;
@@ -51,6 +53,7 @@ class FilesServiceProvider extends ServiceProvider
         $this->app->bind(FileImports::class, StorageFileImports::class);
         $this->app->bind(TaskFileBytes::class, DatabaseTaskFileBytes::class);
         $this->app->bind(PostFileBytes::class, DatabasePostFileBytes::class);
+        $this->app->bind(DocFileBytes::class, DatabaseDocFileBytes::class); // M7.2 (c)
         $this->app->bind(FormUploads::class, AttachmentFormUploads::class); // M6.6 E3
         $this->app->singleton(FileStorage::class, function (): FileStorage {
             return match (config('venttask.drivers.file_storage')) {

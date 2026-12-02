@@ -26,8 +26,13 @@ final class RichText
     /**
      * M6.6 E2: a project doc (wiki page) also takes headings (levels 2–3: the page title is the 1)
      * and a task embedded as a live card — a block with the task id and workspace only, as taskRef.
+     * M7.2 (c): and an image or an attachment — a block with the file's ULID only (an image also its
+     * alt text, at most 200 characters); never a URL. Without a well-formed file id it is dropped.
      */
-    private const DOC_NODES = ['heading' => ['level'], 'taskCard' => ['id', 'workspace']];
+    private const DOC_NODES = ['heading' => ['level'], 'taskCard' => ['id', 'workspace'], 'image' => ['file', 'alt'], 'fileAttachment' => ['file']];
+
+    /** M7.2 (c): an image's alt text, at most this long. */
+    public const ALT_MAX = 200;
 
     private const ULID = '/^[0-9A-HJKMNP-TV-Z]{26}$/';
 
@@ -111,6 +116,9 @@ final class RichText
         }
         if ($type === 'mention') {
             return $this->mention($node);
+        }
+        if ($type === 'image' || $type === 'fileAttachment') {
+            return $this->file($type, $node);
         }
         if ($type === 'taskRef' || $type === 'taskCard') {
             $ref = $this->taskRef($node);
@@ -211,6 +219,30 @@ final class RichText
         $this->taskRefs[] = $id;
 
         return ['type' => 'taskRef', 'attrs' => ['id' => $id, 'workspace' => $workspace]];
+    }
+
+    /**
+     * M7.2 (c): an image or an attachment on a page — the file's id (and an image's alt text), nothing
+     * else: a src, a name or a link the client sent is not kept. No file id, or content: dropped.
+     *
+     * @param  array<mixed>  $node
+     * @return array<string, mixed>|null
+     */
+    private function file(string $type, array $node): ?array
+    {
+        $attrs = is_array($node['attrs'] ?? null) ? $node['attrs'] : [];
+        $file = $attrs['file'] ?? null;
+        if (isset($node['content']) || ! is_string($file) || preg_match(self::ULID, $file) !== 1) {
+            return null;
+        }
+        $this->breakLine();
+        $out = ['type' => $type, 'attrs' => ['file' => $file]];
+        if ($type === 'image') {
+            $alt = is_string($attrs['alt'] ?? null) ? OneLine::of($attrs['alt']) : '';
+            $out['attrs']['alt'] = mb_substr($alt, 0, self::ALT_MAX);
+        }
+
+        return $out;
     }
 
     /** @return list<array<string, mixed>> */

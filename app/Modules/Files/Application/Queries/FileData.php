@@ -26,12 +26,14 @@ final class FileData implements PersonalDataSource
             'id' => trim((string) $r->id),
             'task_id' => $r->task_id === null ? null : trim((string) $r->task_id),
             'post_id' => $r->post_id === null ? null : trim((string) $r->post_id),
+            // M7.2 (c): a file on a project doc.
+            'doc_id' => $r->doc_id === null ? null : trim((string) $r->doc_id),
             'name' => (string) $r->name,
             'mime' => (string) $r->mime,
             'bytes' => (int) $r->bytes,
             'created_at' => (string) $r->created_at,
         ], fn ($v): bool => $v !== null), $this->db->select(
-            "select id, task_id, post_id, name, mime, bytes, created_at from files where uploaded_by = ? and deleted_at is null and upload_status = 'complete' order by created_at",
+            "select id, task_id, post_id, doc_id, name, mime, bytes, created_at from files where uploaded_by = ? and deleted_at is null and upload_status = 'complete' order by created_at",
             [$sub],
         ));
     }

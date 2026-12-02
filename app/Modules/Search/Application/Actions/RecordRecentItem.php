@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Search\Application\Actions;
 
+use App\Modules\Collaboration\Application\Queries\DocFacts;
 use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Tasks\Application\Queries\TaskAccess;
@@ -25,6 +26,7 @@ final class RecordRecentItem
         private readonly ConnectionInterface $db,
         private readonly TaskAccess $tasks,
         private readonly ProjectAccess $projects,
+        private readonly DocFacts $docs,
     ) {}
 
     public function handle(WorkspaceContext $context, string $type, string $id): void
@@ -32,6 +34,7 @@ final class RecordRecentItem
         $visible = match ($type) {
             'task' => $this->tasks->visibleIds($context, [$id]) !== [],
             'project' => $this->projects->visibleIds($context, [$id]) !== [],
+            'doc' => ($doc = $this->docs->live([$id])[$id] ?? null) !== null && $this->projects->visibleIds($context, [$doc['project_id']]) !== [],
             default => false,
         };
         if (! $visible) {

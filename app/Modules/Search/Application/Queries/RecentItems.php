@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Search\Application\Queries;
 
+use App\Modules\Collaboration\Application\Queries\DocFacts;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Search\Application\Actions\RecordRecentItem;
 use App\Modules\Tasks\Application\Queries\TaskAccess;
@@ -16,6 +17,9 @@ use Illuminate\Support\Carbon;
  * M6.1 U2 (spec 23.1, Figma 137:18054): what I opened last in this workspace, newest first. Every
  * item is checked against what I may see now: a deleted, trashed or no-longer-visible one is
  * dropped, never shown greyed out (404 rule); a task's project is named only if I see that project.
+ *
+ * M7.2 (a): project docs too — a live page of a project I see now (a page in the doc trash, or of a
+ * project that turned private for me, drops out), with its project's name ("Doc · project · when").
  */
 final class RecentItems
 {
@@ -26,6 +30,7 @@ final class RecentItems
         private readonly TaskAccess $tasks,
         private readonly ProjectAccess $projects,
         private readonly TaskFacts $facts,
+        private readonly DocFacts $docs,
     ) {}
 
     /** @return list<array<string, mixed>> */
@@ -42,7 +47,8 @@ final class RecentItems
         foreach (array_keys($tasks) as $taskId) {
             $taskProjects[$taskId] = $this->facts->of($taskId)['project_ids'] ?? [];
         }
-        $visibleProjects = array_flip($this->projects->visibleIds($context, array_values(array_unique([...$ids('project'), ...array_merge([], ...array_values($taskProjects))]))));
+        $docs = $this->docs->live($ids('doc'));
+        $visibleProjects = array_flip($this->projects->visibleIds($context, array_values(array_unique([...$ids('project'), ...array_merge([], ...array_values($taskProjects)), ...array_column($docs, 'project_id')]))));
         $projects = $this->projectRows(array_keys($visibleProjects));
 
         $items = [];
@@ -60,6 +66,9 @@ final class RecentItems
                 $items[] = ['type' => 'task', 'id' => $id, 'title' => $titles[$id]['title'], 'completed' => $titles[$id]['completed'], 'project' => $project, 'opened_at' => $openedAt];
             } elseif ($row->item_type === 'project' && isset($projects[$id])) {
                 $items[] = ['type' => 'project', 'id' => $id, 'title' => $projects[$id]['name'], 'icon' => $projects[$id]['icon'], 'color' => $projects[$id]['color'], 'opened_at' => $openedAt];
+            } elseif ($row->item_type === 'doc' && isset($docs[$id], $projects[$docs[$id]['project_id']])) {
+                $projectId = $docs[$id]['project_id'];
+                $items[] = ['type' => 'doc', 'id' => $id, 'title' => $docs[$id]['title'], 'project' => ['id' => $projectId, 'name' => $projects[$projectId]['name']], 'opened_at' => $openedAt];
             }
             if (count($items) >= $limit) {
                 break;

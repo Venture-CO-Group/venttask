@@ -118,6 +118,18 @@ describe('⌘K · Recently opened (M6.1 U2, Figma 137:18054)', () => {
     expect(visit).toHaveBeenCalledWith('/w/alpha/p/P3')
   })
 
+  it('M7.2 (a): lists an opened doc as "Doc · project · when" and opens it in its project\'s Docs tab (Figma 167:26654)', async () => {
+    const withDoc = [{ type: 'doc', id: 'D1', title: 'Launch brief', project: { id: 'P1', name: 'Website relaunch' }, opened_at: new Date(Date.now() - 7_200_000).toISOString() }, ...recent]
+    respond = async (url) => new Response(JSON.stringify({ data: url.includes('/recent') ? withDoc : answer }), { status: 200 })
+    render()
+    await flushPromises()
+    expect(options()[0]).toContain('Launch brief')
+    expect(options()[0]).toContain('Doc · Website relaunch ·')
+    document.querySelectorAll<HTMLElement>('[role="option"]')[0].click()
+    await flushPromises()
+    expect(visit).toHaveBeenCalledWith('/w/alpha/p/P1/docs?doc=D1')
+  })
+
   it('still searches when the recent list cannot be read', async () => {
     respond = async (url) => (url.includes('/recent') ? new Response('{}', { status: 500 }) : new Response(JSON.stringify({ data: answer }), { status: 200 }))
     render()

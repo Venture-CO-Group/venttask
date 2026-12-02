@@ -114,7 +114,8 @@
     "guest_project_admin": "Ein Gast kann kein Projektadmin sein.",
     "doc_too_deep": "Seiten haben zwei Ebenen: Eine Unterseite kann keine Unterseiten haben.",
     "folder_name_taken": "Ein Ordner mit diesem Namen existiert bereits",
-    "workspace_name_mismatch": "Der Name stimmt nicht mit dem Namen des Workspace überein."
+    "workspace_name_mismatch": "Der Name stimmt nicht mit dem Namen des Workspace überein.",
+    "doc_files_limit": "Eine Seite fasst bis zu 20 Dateien."
   },
   "shell": {
     "switcher": {
@@ -783,7 +784,8 @@
       "pin_commented": "{name} hat {file} #{number} in {task} kommentiert",
       "pin_mentioned": "{name} hat dich bei {file} #{number} in {task} erwähnt",
       "project_export_ready": "Der Export von {task} ist fertig — der Link gilt 24 h",
-      "project_export_failed": "Der Export von {task} konnte nicht vorbereitet werden"
+      "project_export_failed": "Der Export von {task} konnte nicht vorbereitet werden",
+      "doc_file_infected": "Infizierte Datei entfernt: {file} im Dokument „{doc}“ in {task}"
     },
     "toast": {
       "loadFailed": "Der Posteingang konnte nicht geladen werden.",
@@ -949,7 +951,8 @@
       "doc_mentioned": "{name} hat dich im Dokument „{doc}“ in {task} erwähnt",
       "form_submitted": "Neue Formularantwort: {task}",
       "project_export_ready": "Dein Projektexport ist fertig — der Link gilt 24 h",
-      "project_export_failed": "Dein Projektexport konnte nicht vorbereitet werden"
+      "project_export_failed": "Dein Projektexport konnte nicht vorbereitet werden",
+      "doc_file_infected": "Infizierte Datei entfernt: {file} im Dokument „{doc}“ in {task}"
     },
     "context": "Im Workspace {workspace}",
     "open": "In ventTask öffnen",
@@ -1013,7 +1016,9 @@
     "recent": {
       "taskMeta": "{project} · Aufgabe · {ago}",
       "privateTaskMeta": "Aufgabe · {ago}",
-      "projectMeta": "Projekt · {ago}"
+      "projectMeta": "Projekt · {ago}",
+      "docMeta": "Dok · {project} · {ago}",
+      "docProject": "Dok · {project}"
     },
     "docMeta": "{project} · Seite",
     "postMeta": "{project} · Nachricht"
