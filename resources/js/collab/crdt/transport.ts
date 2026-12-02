@@ -25,7 +25,7 @@ export interface CrdtState extends CrdtSlice {
   id: string
   can_edit: boolean
   snapshot_due: boolean
-  canonical: { description: Record<string, unknown> | null; version: number } | null
+  canonical: { description: Record<string, unknown> | null; version: number; description_version: number } | null
 }
 
 export interface CrdtAppended {
@@ -40,7 +40,7 @@ export interface CrdtTransport {
   /** ifEmpty: only into an empty epoch (the seed) — else 409 crdt_not_empty. */
   append(epoch: number, clientUpdateId: string, update: Uint8Array, ifEmpty?: boolean): Promise<CrdtAppended>
   snapshot(epoch: number, uptoSeq: number, state: Uint8Array): Promise<void>
-  checkpoint(epoch: number, seq: number, description: Record<string, unknown>): Promise<{ version: number; checkpoint_seq: number }>
+  checkpoint(epoch: number, seq: number, description: Record<string, unknown>): Promise<{ version: number; description_version: number; checkpoint_seq: number }>
   /** The shared state of this epoch cannot be loaded: a new epoch from the canonical text (editors). */
   reset(epoch: number): Promise<number>
 }
@@ -72,7 +72,7 @@ export function httpTransport(workspaceSlug: string, subject: CrdtSubject, id: s
       await requestJson('POST', `${base}/snapshots`, { epoch, upto_seq: uptoSeq, state: toBase64(state) })
     },
     checkpoint: async (epoch, seq, description) =>
-      (await requestJson<{ data: { version: number; checkpoint_seq: number } }>('POST', `${base}/checkpoint`, { epoch, seq, description })).data,
+      (await requestJson<{ data: { version: number; description_version: number; checkpoint_seq: number } }>('POST', `${base}/checkpoint`, { epoch, seq, description })).data,
     reset: async (epoch) => (await requestJson<{ data: { epoch: number } }>('POST', `${base}/reset`, { epoch })).data.epoch,
   }
 }

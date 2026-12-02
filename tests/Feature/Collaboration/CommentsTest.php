@@ -167,14 +167,14 @@ describe('activity and description — M2.1', function () {
     });
 
     it('saves an allowlisted description; the timeline says it changed without copying it', function () {
-        $this->patchJson(Api::url($this->ws, "tasks/{$this->task['id']}"), ['description' => say('Plan: ship it')], Api::ifMatch(1))->assertOk()
+        $this->patchJson(Api::url($this->ws, "tasks/{$this->task['id']}"), ['description' => say('Plan: ship it')], Api::ifMatchDescription(1, 1))->assertOk()
             ->assertJsonPath('data.description.content.0.content.0.text', 'Plan: ship it');
-        $this->patchJson(Api::url($this->ws, "tasks/{$this->task['id']}"), ['description' => ['type' => 'doc', 'content' => [['type' => 'iframe']]]], Api::ifMatch(2))
+        $this->patchJson(Api::url($this->ws, "tasks/{$this->task['id']}"), ['description' => ['type' => 'doc', 'content' => [['type' => 'iframe']]]], Api::ifMatchDescription(2, 2))
             ->assertUnprocessable()->assertJsonPath('errors.description.0', 'errors.rich_text_invalid');
 
         $line = collect(timeline($this)['items'])->where('type', 'activity')->last();
         expect($line['description'])->toBeTrue()->and(json_encode($line))->not->toContain('ship it');
-        $this->patchJson(Api::url($this->ws, "tasks/{$this->task['id']}"), ['description' => ['type' => 'doc', 'content' => [['type' => 'paragraph']]]], Api::ifMatch(2))
+        $this->patchJson(Api::url($this->ws, "tasks/{$this->task['id']}"), ['description' => ['type' => 'doc', 'content' => [['type' => 'paragraph']]]], Api::ifMatchDescription(2, 2))
             ->assertOk()->assertJsonPath('data.description', null);
     });
 

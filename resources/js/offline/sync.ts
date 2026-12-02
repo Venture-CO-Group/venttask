@@ -38,7 +38,12 @@ async function send(write: QueuedWrite, t: Translate, toast: ReturnType<typeof u
         return 'sent'
       }
       try {
-        await requestJson('PATCH', write.url, mine, { ...write.headers, 'If-Match': `"${current.version}"` })
+        await requestJson('PATCH', write.url, mine, {
+          ...write.headers,
+          'If-Match': `"${current.version}"`,
+          // A description of mine that they did not change goes on top of its current version too.
+          ...('description' in mine && current.description_version ? { 'If-Match-Description': `"${current.description_version}"` } : {}),
+        })
       } catch (again) {
         // Never a silent loss (rule 6): only a saved edit is called kept.
         if (!(again instanceof HttpError)) return 'stop'

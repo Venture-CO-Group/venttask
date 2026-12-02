@@ -200,7 +200,7 @@ final class CrdtLog
      * an older seq, a seq not handed out yet, or another epoch.
      *
      * @param  array<string, mixed>  $input  epoch, seq, description
-     * @return array{version: int, checkpoint_seq: int}
+     * @return array{version: int, description_version: int, checkpoint_seq: int}
      */
     public function checkpoint(WorkspaceContext $context, string $type, string $id, array $input): array
     {
@@ -246,7 +246,7 @@ final class CrdtLog
                 'canonical_hash' => $written['fingerprint'], 'checkpoint_seq' => $seq, 'checkpoint_at' => now(), 'checkpoint_by' => $context->sub, 'updated_at' => now(),
             ]);
 
-            return [['version' => $written['version'], 'checkpoint_seq' => $seq], $subject, $reset];
+            return [['version' => $written['version'], 'description_version' => $written['description_version'], 'checkpoint_seq' => $seq], $subject, $reset];
         });
         $this->afterReset($context, $type, $id, $subject, $reset);
         if ($outcome instanceof Throwable) {

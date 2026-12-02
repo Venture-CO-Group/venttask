@@ -28,6 +28,7 @@ class FakeServer {
   appendCalls = 0
   resetCalls = 0
   checkpointSeq = 0
+  descriptionVersion = 1
 
   transport(who: string, canEdit = true): CrdtTransport {
     const guard = () => {
@@ -48,7 +49,7 @@ class FakeServer {
     return {
       state: async () => {
         guard()
-        return { ...slice(0), subject: 'task_description', id: 'T', can_edit: canEdit, snapshot_due: false, canonical: { description: this.canonical, version: this.version } } as CrdtState
+        return { ...slice(0), subject: 'task_description', id: 'T', can_edit: canEdit, snapshot_due: false, canonical: { description: this.canonical, version: this.version, description_version: this.descriptionVersion } } as CrdtState
       },
       pull: async (epoch, after) => {
         guard()
@@ -81,7 +82,7 @@ class FakeServer {
         this.checkpointSeq = seq
         this.checkpoints.push({ seq, description })
         this.canonical = description
-        return { version: ++this.version, checkpoint_seq: seq }
+        return { version: this.version, description_version: ++this.descriptionVersion, checkpoint_seq: seq }
       },
       reset: async (epoch) => {
         guard()

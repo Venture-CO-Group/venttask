@@ -81,7 +81,7 @@ test.describe('shared editing infrastructure (M7.10)', () => {
     expect(JSON.stringify(saved.description)).toContain('Anna was here. Bence too.')
 
     // A write from elsewhere (the /v1 PATCH) starts a new epoch: the old one's writes are refused.
-    const patched = await call(page, 'PATCH', `/api/v1/w/${ws.slug}/tasks/${task.id}`, { description: words('Replaced by the API') }, { 'If-Match': `"${saved.version}"` })
+    const patched = await call(page, 'PATCH', `/api/v1/w/${ws.slug}/tasks/${task.id}`, { description: words('Replaced by the API') }, { 'If-Match': `"${saved.version}"`, 'If-Match-Description': `"${saved.description_version}"` })
     expect(patched.status).toBe(200)
     const late = await call<{ code: string; epoch: number }>(second, 'POST', `${base}/updates`, { epoch: b.epoch, client_update_id: crypto.randomUUID(), update: b64(Y.encodeStateAsUpdate(b.doc)) })
     expect(late.status).toBe(409)

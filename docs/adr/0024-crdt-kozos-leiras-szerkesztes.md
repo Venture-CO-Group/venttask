@@ -98,8 +98,29 @@ kanonikus, validált állapotnak máshonnan kell jönnie.
 - **Megőrzés (`crdt:prune`, naponta):** a halott epoch sorai azonnal, a snapshot előtti update-ek
   7 nap után; a más úton változott szövegű (pl. törölt fiók említése átcímkézve) és a 30 napnál
   régebbi, tétlen epoch újraindul a kanonikusból — így a régi napló nem őriz törölt szöveget.
-- **Ismert, M7.11 előtt eldöntendő:** a checkpoint lépteti a `tasks.version`-t (a 7. szabály
-  szerint), így gépelés közben a panel más mezőinek If-Match PATCH-e 409-et kaphat — a meglévő
-  offline-sor 409-feloldása (ADR-0012) kezeli; ha nem elég, külön `description_version`.
-  A jogvesztéskor a szerveroldali `revoked` üzenet (ADR-0012 M3.1 TODO) még nincs: a kliens a
-  következő kérés 404/403-ánál zárja a csatornát és a presence-t.
+- **Jogvesztés:** a szerveroldali `revoked` üzenet (ADR-0012 M3.1 TODO) még nincs — a kliens a
+  következő kérés 404/403-ánál zárja a csatornát és a presence-t. A szerveroldali küldés az M7.11
+  dokumentált követő feladata (tulajdonosi döntés, 2026-12-02).
+
+## Tulajdonosi döntések (2026-12-02)
+
+1. **`@tiptap/y-tiptap` 3.3.1** (a collaboration kötelező peerje) jóváhagyva, pinelve.
+2. **`crdt_subjects` tábla**, 3. **`POST …/reset` és `if_empty`**, 6. **törlés utáni takarítás a
+   napi `crdt:prune`-ban**, 7. **a CRDT-update nem része a személyes adat exportjának** (rövid életű
+   bináris napló), 8. **awareness a csatorna presence-változatán** (`presence-crdt.*`, a küldőt a
+   Reverb hitelesíti): így marad, ahogy megépült.
+4. **Külön leírás-verzió:** `tasks.description_version` (bővítő, alapértéke 1, backfill nélkül).
+   - A CRDT-checkpoint **csak** a `description_version`-t lépteti, a `tasks.version`-t nem — gépelés
+     közben a panel más mezőinek If-Match PATCH-e nem kap 409-et. Ugyanaz a szöveg újra semmit nem léptet.
+   - Minden más leírás-írás mindkettőt lépteti, és új epochot indít (mint eddig): a `PATCH` kifejezetten,
+     minden más út (import, törlés utáni átcímkézés, bejövő levél…) egy `tasks` triggeren át
+     (`tasks_description_version`: ha a leírás változott és az író nem léptette, +1).
+   - A task-erőforrás új mezője `description_version` (csak bővítés).
+   - **`PATCH /tasks/{id}` `description`-nel: kötelező az `If-Match-Description`** fejléc a leírás
+     verziójával (külön fejléc, nem az If-Match újraértelmezése — a két verzió független marad);
+     hiányzik: 428 `if_match_description_required`, elavult: 409 `version_conflict` a `current`
+     állapottal. Más mezőnél az If-Match marad a `version`-nel. Ez a `/v1` szűkítése: nyilvános
+     API-kulcsos hívó még nincs (M7.6), a saját kliens és a tesztek küldik; OpenAPI 0.4.0.
+   - A ventTask kliense a leírás mentésekor küldi; az offline sor 409-feloldása a saját,
+     érintetlen leírás-változást az aktuális `description_version`-re teszi.
+5. A szerveroldali `revoked` küldés az M7.11 követő feladata.

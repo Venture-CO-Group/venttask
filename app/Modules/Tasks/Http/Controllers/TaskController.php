@@ -63,8 +63,11 @@ final class TaskController
     public function update(TaskRequest $request, string $slug, string $task, WorkspaceContext $context, UpdateTask $update): JsonResponse
     {
         $version = IfMatchRequired::versionFrom($request->header('If-Match'));
+        $changes = $request->taskData();
+        // M7.10 (ADR-0024): the description carries its own version (shared editing moves it).
+        $descriptionVersion = array_key_exists('description', $changes) ? IfMatchRequired::descriptionVersionFrom($request->header('If-Match-Description')) : null;
         try {
-            return $this->respond($context, $update->handle($context, $task, $version, $request->taskData()));
+            return $this->respond($context, $update->handle($context, $task, $version, $changes, $descriptionVersion));
         } catch (InvalidRichText $e) {
             throw $e->toValidation('description');
         }

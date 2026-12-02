@@ -72,6 +72,8 @@ final class TaskView
             'cover' => $task->cover_file_id === null ? null : ($this->covers->forTasks([$task->id => $task->cover_file_id])[$task->id] ?? null),
             // Allowlisted Tiptap JSON (RichText); the client renders it node by node, never as HTML.
             'description' => $task->description,
+            // M7.10 (ADR-0024): the description's own version — send it back in If-Match-Description.
+            'description_version' => (int) ($task->description_version ?? 1),
             // M6.6 E3: the public-form response this task came from — who sent it, to reply to them.
             'submission' => $this->submission($context, $task->id),
             'role' => $role?->value,

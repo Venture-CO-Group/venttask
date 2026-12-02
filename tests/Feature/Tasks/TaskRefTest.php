@@ -58,10 +58,10 @@ describe('taskRef in descriptions and comments — T9', function () {
 
         $saved = $this->patchJson(Api::url($this->ws, "tasks/{$source['id']}"), [
             'description' => refDoc($this->ws['id'], $target['id']),
-        ], Api::ifMatch(1))->assertOk()->json('data.description');
+        ], Api::ifMatchDescription(1, 1))->assertOk()->json('data.description');
         expect($saved['content'][0]['content'][1])->toBe(['type' => 'taskRef', 'attrs' => ['id' => $target['id'], 'workspace' => $this->ws['id']]]);
 
-        $foreign = $this->patchJson(Api::url($this->ws, "tasks/{$source['id']}"), ['description' => refDoc($other['ws']['id'], $target['id'])], Api::ifMatch(2))->assertOk()->json('data.description');
+        $foreign = $this->patchJson(Api::url($this->ws, "tasks/{$source['id']}"), ['description' => refDoc($other['ws']['id'], $target['id'])], Api::ifMatchDescription(2, 2))->assertOk()->json('data.description');
         expect(json_encode($foreign))->not->toContain('taskRef');
     });
 
@@ -133,9 +133,9 @@ describe('"Mentioned in …" on the linked task — dev note 2', function () {
         $target = refTask($this, ['title' => 'Build blog template']);
         $source = refTask($this, ['title' => 'Review copy']);
 
-        $this->patchJson(Api::url($this->ws, "tasks/{$source['id']}"), ['description' => refDoc($this->ws['id'], $target['id'])], Api::ifMatch(1))->assertOk();
+        $this->patchJson(Api::url($this->ws, "tasks/{$source['id']}"), ['description' => refDoc($this->ws['id'], $target['id'])], Api::ifMatchDescription(1, 1))->assertOk();
         // Saving the same link again tells nothing new.
-        $this->patchJson(Api::url($this->ws, "tasks/{$source['id']}"), ['description' => refDoc($this->ws['id'], $target['id'], $target['id'])], Api::ifMatch(2))->assertOk();
+        $this->patchJson(Api::url($this->ws, "tasks/{$source['id']}"), ['description' => refDoc($this->ws['id'], $target['id'], $target['id'])], Api::ifMatchDescription(2, 2))->assertOk();
 
         $lines = collect($this->getJson(Api::url($this->ws, "tasks/{$target['id']}/timeline"))->json('items'))->where('kind', 'task_ref')->values();
         expect($lines)->toHaveCount(1)
@@ -154,7 +154,7 @@ describe('"Mentioned in …" on the linked task — dev note 2', function () {
         $hidden = $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Mine only'], Api::key())->assertCreated()->json('data');
         $this->actingAs(Api::user($this->t['member2']));
         $source = $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'S', 'project_id' => $this->project['id'], 'section_id' => $this->todo], Api::key())->assertCreated()->json('data');
-        $this->patchJson(Api::url($this->ws, "tasks/{$source['id']}"), ['description' => refDoc($this->ws['id'], $hidden['id'], $source['id'])], Api::ifMatch(1))->assertOk();
+        $this->patchJson(Api::url($this->ws, "tasks/{$source['id']}"), ['description' => refDoc($this->ws['id'], $hidden['id'], $source['id'])], Api::ifMatchDescription(1, 1))->assertOk();
 
         $this->actingAs(Api::user($this->t['member']));
         expect(collect($this->getJson(Api::url($this->ws, "tasks/{$hidden['id']}/timeline"))->json('items'))->where('kind', 'task_ref'))->toHaveCount(0);

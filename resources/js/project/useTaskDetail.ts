@@ -100,7 +100,11 @@ export function useTaskDetail(api: ProjectApi, onChanged: (task: TaskPayload) =>
     const run = queue.then(async () => {
       const drop = () => pending.splice(pending.findIndex((p) => p.id === entry.id), 1)
       try {
-        const { data } = await api.updateTask(confirmed!.id, confirmed!.version, changes, taskWrite(changeKind(changes), confirmed!.title, baseOf(confirmed!, changes)))
+        const write = taskWrite(changeKind(changes), confirmed!.title, baseOf(confirmed!, changes))
+        // A description edit names the description's own version too (If-Match-Description, ADR-0024).
+        const { data } = 'description' in changes
+          ? await api.updateTask(confirmed!.id, confirmed!.version, changes, write, confirmed!.description_version ?? 1)
+          : await api.updateTask(confirmed!.id, confirmed!.version, changes, write)
         drop()
         confirmed = data
         render()

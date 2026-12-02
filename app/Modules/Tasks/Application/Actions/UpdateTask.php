@@ -34,10 +34,15 @@ final class UpdateTask
         private readonly TaskLinks $links,
     ) {}
 
-    /** @param  array<string, mixed>  $changes  validated UpdateTaskRequest */
-    public function handle(WorkspaceContext $context, string $taskId, int $expectedVersion, array $changes): Task
+    /**
+     * @param  array<string, mixed>  $changes  validated UpdateTaskRequest
+     * @param  int|null  $expectedDescriptionVersion  If-Match-Description (M7.10): the description's own
+     *                                                version; the HTTP layer requires it with a description,
+     *                                                internal callers (the assistant) may leave it null
+     */
+    public function handle(WorkspaceContext $context, string $taskId, int $expectedVersion, array $changes, ?int $expectedDescriptionVersion = null): Task
     {
-        return $this->writes->db->transaction(function () use ($context, $taskId, $expectedVersion, $changes): Task {
+        return $this->writes->db->transaction(function () use ($context, $taskId, $expectedVersion, $changes, $expectedDescriptionVersion): Task {
             [$task, $role] = $this->writes->find($context, $taskId);
 
             // Only completing / reopening: a commenter may do that on a task assigned to them.
@@ -46,6 +51,11 @@ final class UpdateTask
                 throw new Forbidden;
             }
             if ($task->version !== $expectedVersion) {
+                throw new VersionConflict($this->view->of($task, $role, $context), $task->version);
+            }
+            // Shared editing saves the description without moving the task's version: a description
+            // edit checks the description's own version too (ADR-0024).
+            if (array_key_exists('description', $changes) && $expectedDescriptionVersion !== null && $task->description_version !== $expectedDescriptionVersion) {
                 throw new VersionConflict($this->view->of($task, $role, $context), $task->version);
             }
             if (array_key_exists('assignee_sub', $changes)) {
@@ -63,6 +73,9 @@ final class UpdateTask
                 }
                 // T9: the tasks it links hear of it once ("Mentioned in …").
                 $this->links->note($context, $task->id, $clean->taskRefs ?? []);
+                if (! CheckpointDescription::sameDescription($this->writes->db, $task->id, $clean?->document)) {
+                    $task->description_version++; // (the tasks trigger would too; here the answer shows it)
+                }
                 $task->description = $clean?->document;
                 $task->description_text = $clean?->text;
             }

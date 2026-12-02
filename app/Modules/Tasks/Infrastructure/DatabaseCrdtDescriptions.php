@@ -24,13 +24,13 @@ final class DatabaseCrdtDescriptions implements CrdtDescriptions
 
     public function canonical(string $taskId): ?array
     {
-        $row = $this->db->table('tasks')->where('id', $taskId)->first(['description', 'version']);
+        $row = $this->db->table('tasks')->where('id', $taskId)->first(['description', 'version', 'description_version']);
         if ($row === null) {
             return null;
         }
         $description = is_string($row->description) ? json_decode($row->description, true) : null;
 
-        return ['description' => is_array($description) ? $description : null, 'version' => (int) $row->version];
+        return ['description' => is_array($description) ? $description : null, 'version' => (int) $row->version, 'description_version' => (int) $row->description_version];
     }
 
     public function checkpoint(WorkspaceContext $context, string $taskId, array $document, string $expectedFingerprint, bool $activity): ?array

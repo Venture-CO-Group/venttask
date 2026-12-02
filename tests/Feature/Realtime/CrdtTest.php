@@ -65,11 +65,12 @@ describe('append and pull', function () {
     });
 
     it('gives the whole state: epoch, updates, can_edit and the canonical description', function () {
-        $this->patchJson(Api::url($this->ws, "tasks/{$this->task['id']}"), ['description' => crdtWords('Start')], Api::ifMatch(1))->assertOk();
+        $this->patchJson(Api::url($this->ws, "tasks/{$this->task['id']}"), ['description' => crdtWords('Start')], Api::ifMatchDescription(1, 1))->assertOk();
         $state = $this->getJson($this->base)->assertOk()->json('data');
         expect($state)->toMatchArray(['subject' => 'task_description', 'id' => $this->task['id'], 'epoch' => 1, 'seq' => 0, 'can_edit' => true, 'snapshot' => null, 'updates' => []])
             ->and($state['canonical']['description'])->toEqual(crdtWords('Start'))
-            ->and($state['canonical']['version'])->toBe(2);
+            ->and($state['canonical']['version'])->toBe(2)
+            ->and($state['canonical']['description_version'])->toBe(2);
     });
 
     it('refuses an update from another epoch with 409 and the current epoch', function () {
@@ -186,15 +187,15 @@ describe('checkpoint (the canonical state)', function () {
     it('writes the validated Tiptap JSON into the description, with a new version', function () {
         crdtAppend($this)->assertCreated();
         $this->postJson($this->base.'/checkpoint', ['epoch' => 1, 'seq' => 1, 'description' => crdtWords('Merged text')])
-            ->assertOk()->assertJsonPath('data.version', 2)->assertJsonPath('data.checkpoint_seq', 1);
+            ->assertOk()->assertJsonPath('data.version', 1)->assertJsonPath('data.description_version', 2)->assertJsonPath('data.checkpoint_seq', 1);
         $task = $this->getJson(Api::url($this->ws, "tasks/{$this->task['id']}"))->assertOk()->json('data');
-        expect($task['description'])->toEqual(crdtWords('Merged text'))->and($task['version'])->toBe(2);
+        expect($task['description'])->toEqual(crdtWords('Merged text'))->and($task['version'])->toBe(1)->and($task['description_version'])->toBe(2);
         // Still the same epoch: the checkpoint is not a "write from elsewhere".
         $this->getJson($this->base)->assertJsonPath('data.epoch', 1);
     });
 
     it('refuses a node off the allowlist (and raw HTML) with 422 and leaves the canonical as it was', function () {
-        $this->patchJson(Api::url($this->ws, "tasks/{$this->task['id']}"), ['description' => crdtWords('Kept')], Api::ifMatch(1))->assertOk();
+        $this->patchJson(Api::url($this->ws, "tasks/{$this->task['id']}"), ['description' => crdtWords('Kept')], Api::ifMatchDescription(1, 1))->assertOk();
         crdtAppend($this)->assertCreated();
         foreach ([
             ['type' => 'doc', 'content' => [['type' => 'image', 'attrs' => ['src' => 'https://evil.example/x.png']]]],
@@ -217,11 +218,45 @@ describe('checkpoint (the canonical state)', function () {
     });
 });
 
+describe('the description\'s own version (owner decision 2026-12-02)', function () {
+    it('moves only description_version on a checkpoint: another field\'s If-Match stays valid while someone types', function () {
+        crdtAppend($this);
+        $this->postJson($this->base.'/checkpoint', ['epoch' => 1, 'seq' => 1, 'description' => crdtWords('Typed together')])->assertOk();
+        $this->patchJson(Api::url($this->ws, "tasks/{$this->task['id']}"), ['title' => 'Renamed while typing'], Api::ifMatch(1))
+            ->assertOk()->assertJsonPath('data.version', 2)->assertJsonPath('data.description_version', 2);
+        // The same text checkpointed again moves nothing.
+        $this->postJson($this->base.'/checkpoint', ['epoch' => 1, 'seq' => 1, 'description' => crdtWords('Typed together')])->assertOk()->assertJsonPath('data.description_version', 2);
+    });
+
+    it('requires If-Match-Description for a description PATCH (428) and refuses a stale one (409)', function () {
+        $url = Api::url($this->ws, "tasks/{$this->task['id']}");
+        $this->patchJson($url, ['description' => crdtWords('No header')], Api::ifMatch(1))->assertStatus(428)->assertJsonPath('code', 'if_match_description_required');
+        crdtAppend($this);
+        $this->postJson($this->base.'/checkpoint', ['epoch' => 1, 'seq' => 1, 'description' => crdtWords('Checkpointed')])->assertOk();
+        // The task's version is still 1, but the description moved on: the stale edit is refused, nothing changes.
+        $this->patchJson($url, ['description' => crdtWords('Stale overwrite')], Api::ifMatchDescription(1, 1))
+            ->assertStatus(409)->assertJsonPath('code', 'version_conflict')->assertJsonPath('current.description_version', 2);
+        expect($this->getJson($url)->json('data.description'))->toEqual(crdtWords('Checkpointed'));
+        // With both versions current it goes through, moves both, and starts a new CRDT epoch.
+        $this->patchJson($url, ['description' => crdtWords('Fresh')], Api::ifMatchDescription(1, 2))
+            ->assertOk()->assertJsonPath('data.version', 2)->assertJsonPath('data.description_version', 3);
+        $this->getJson($this->base)->assertJsonPath('data.epoch', 2);
+    });
+
+    it('moves description_version on any other write of the description (trigger), not on other fields', function () {
+        $read = fn () => Api::inScope($this->ws, $this->t['owner'], fn () => (int) DB::table('tasks')->where('id', $this->task['id'])->value('description_version'));
+        Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('tasks')->where('id', $this->task['id'])->update(['description' => json_encode(crdtWords('Imported'))]));
+        expect($read())->toBe(2);
+        Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('tasks')->where('id', $this->task['id'])->update(['title' => 'Only the title']));
+        expect($read())->toBe(2);
+    });
+});
+
 describe('epoch reset', function () {
     it('starts a new epoch when the description changes another way, signals crdt.reset, refuses the old epoch', function () {
         crdtAppend($this)->assertCreated();
         Event::fake([CrdtSignal::class]);
-        $this->patchJson(Api::url($this->ws, "tasks/{$this->task['id']}"), ['description' => crdtWords('From the API')], Api::ifMatch(1))->assertOk();
+        $this->patchJson(Api::url($this->ws, "tasks/{$this->task['id']}"), ['description' => crdtWords('From the API')], Api::ifMatchDescription(1, 1))->assertOk();
 
         Event::assertDispatched(CrdtSignal::class, fn (CrdtSignal $s): bool => $s->broadcastWith() === ['type' => 'crdt.reset', 'subject' => 'task_description', 'id' => $this->task['id'], 'seq' => 1, 'epoch' => 2]);
         crdtAppend($this, 'late', 1)->assertStatus(409)->assertJsonPath('epoch', 2);
