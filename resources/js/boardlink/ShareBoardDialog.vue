@@ -14,7 +14,8 @@ import { boardLinkApi, type BoardLinkOptions, type BoardLinkState } from './api'
  * and no confirmation dialog (rule 4: the confirm list is closed; the Figma's confirms are dropped).
  * Every change is optimistic and jumps back with an error toast (rule 6). A private project, or a
  * workspace whose admin switched public links off, or an archived project: the toggle is disabled
- * with the reason; a link left live there (it would open again later) can still be turned off.
+ * with the reason; a link left live there (archived, switched off — it would open again later) can
+ * still be turned off. A project made private loses its link on the server at once.
  */
 const props = defineProps<{ slug: string; project: { id: string; name: string } }>()
 const emit = defineEmits<{ close: [] }>()

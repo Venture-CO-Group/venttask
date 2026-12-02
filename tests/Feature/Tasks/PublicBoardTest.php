@@ -88,16 +88,40 @@ describe('the share dialog — dev notes 1–3', function () {
         $this->patchJson(Api::url($this->ws, "projects/{$this->project['id']}"), ['visibility' => 'private'], Api::ifMatch($this->project['version']))->assertOk();
         pbPage($this, $token)->assertNotFound();
 
-        // Review: the live link would open again once the project is shared again — its admin sees it
-        // (dormant) and can turn it off for good; nothing new is handed out meanwhile.
+        // Owner decision (2026-12-02): made private → the link is revoked at once by the system, audited,
+        // and does not revive when the project is shared again.
         $this->actingAs(Api::user($this->t['owner']));
-        $state = $this->getJson(pbUrl($this))->assertOk()->json('data');
-        expect($state)->toMatchArray(['available' => false, 'reason' => 'private'])
-            ->and($state['link']['dormant'])->toBeTrue()->and($state['link']['url'])->toEndWith("/b/{$token}");
-        $this->postJson(pbUrl($this, '/regenerate'), [], Api::key())->assertStatus(422)->assertJsonPath('code', 'board_link_private_project');
-        $this->deleteJson(pbUrl($this))->assertOk()->assertJsonPath('data.link', null);
+        expect($this->getJson(pbUrl($this))->assertOk()->json('data'))->toMatchArray(['available' => false, 'reason' => 'private', 'link' => null]);
+        $audit = Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('audit_logs')->where('action', 'public_board.revoked_private')->first());
+        expect($audit)->not->toBeNull()->and($audit->actor_sub)->toBe('system:board-link')->and(json_encode($audit))->not->toContain($token);
         $version = (int) $this->getJson(Api::url($this->ws, "projects/{$this->project['id']}"))->json('data.version');
         $this->patchJson(Api::url($this->ws, "projects/{$this->project['id']}"), ['visibility' => 'workspace'], Api::ifMatch($version))->assertOk();
+        pbPage($this, $token)->assertNotFound();
+        $this->actingAs(Api::user($this->t['owner']));
+        expect($this->getJson(pbUrl($this))->assertOk()->json('data'))->toMatchArray(['available' => true, 'link' => null]);
+    });
+
+    it('keeps a link dormant while the workspace switch or an archive stops it — shown to its admin, can be turned off, back after restore', function () {
+        $token = pbToken(pbEnable($this));
+        $settings = Api::url($this->ws, 'public-board-settings');
+        $this->patchJson($settings, ['enabled' => false])->assertOk();
+        $state = $this->getJson(pbUrl($this))->assertOk()->json('data');
+        expect($state)->toMatchArray(['available' => false, 'reason' => 'workspace_disabled'])
+            ->and($state['link']['dormant'])->toBeTrue()->and($state['link']['url'])->toEndWith("/b/{$token}");
+        $this->postJson(pbUrl($this, '/regenerate'), [], Api::key())->assertStatus(422)->assertJsonPath('code', 'board_link_disabled');
+        $this->patchJson($settings, ['enabled' => true])->assertOk();
+
+        $undo = $this->postJson(Api::url($this->ws, "projects/{$this->project['id']}/archive"))->assertOk()->json('undo_token');
+        expect($this->getJson(pbUrl($this))->json('data.link.dormant'))->toBeTrue();
+        pbPage($this, $token)->assertNotFound();
+        $this->actingAs(Api::user($this->t['owner']));
+        $this->postJson("/api/v1/undo/{$undo}")->assertOk();
+        pbPage($this, $token)->assertOk();
+
+        $this->actingAs(Api::user($this->t['owner']));
+        $this->patchJson($settings, ['enabled' => false])->assertOk();
+        $this->deleteJson(pbUrl($this))->assertOk()->assertJsonPath('data.link', null);
+        $this->patchJson($settings, ['enabled' => true])->assertOk();
         pbPage($this, $token)->assertNotFound();
     });
 

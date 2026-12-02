@@ -4,7 +4,7 @@
 
 Effective: [date of publication]
 
-Last amended: 30 November 2026 (AI assistant, public forms, Google Drive, browser notifications, task from e-mail)
+Last amended: 2 December 2026 (public board link); before that 30 November 2026 (AI assistant, public forms, Google Drive, browser notifications, task from e-mail)
 
 This notice explains what personal data we process when you use ventTask (task.ventureco.app), why, for how long, to whom we disclose it, and what you can do if you have a question or request. It is the information required by Articles 13 and 14 of Regulation (EU) 2016/679 (GDPR).
 
@@ -58,6 +58,15 @@ A workspace can publish a public form, for example to receive requests. If you f
 - IP address: not stored. Against mass submissions we count with a one-way fingerprint (hash) of the IP address, for at most one hour.
 - Confirmation e-mail: if the Customer turns it on, we send a confirmation to the e-mail address you gave, with the request's title and reference number, through ventMail (Venture CO Group Kft.'s own service).
 - Cookies: section 9 applies to the form page too.
+
+### Public board link
+
+A workspace can show a project's board through a public, read-only link. This part says what is visible then, and what we process about the person who opens the link.
+
+- Controller: the Customer that turned the link on (through the project admin) is the controller of the data shown on the board; we act as processor.
+- What is visible: the workspace and project names, the section names, the task titles and whether they are done, and only if the admin turns them on: the assignees' initials, due dates and labels. Never names, e-mail addresses, descriptions, comments, files or private tasks. In a small team even initials can identify someone — if you work in the workspace and your initials appear on a public board, you can ask the project admin to turn them off.
+- The person opening the link: does not need to sign in; we set no cookies and do not store their IP address; to prevent overload we keep a counter tied to the IP address for at most one minute. The page is not indexed by search engines and sends no referrer when the visitor moves on.
+- The link can end at any time: the admin can turn it off or regenerate it, the workspace owner or an admin can turn off all public links, and if the project is made private its link ends at once.
 
 ## 4. Why, and on what legal basis?
 

@@ -389,7 +389,7 @@ paths:
       responses: { "200": { description: "{ data: [{ id, state, name?, mime?, bytes?, preview? }], meta: { uploads_available } }" }, "404": { $ref: "#/components/responses/NotFound" } }
   /w/{workspace}/projects/{project}/public-link:
     get:
-      summary: "M7.9 (ADR-0023): a projekt nyilvános, csak olvasható board-linkje (projekt-admin; más 403, nem látható 404). available=false + reason: private | archived | workspace_disabled — ha közben él link, az is jön, dormant: true-val (csak kikapcsolható). A link a lepecsételt másolatból újra megjelenik; Cache-Control: no-store"
+      summary: "M7.9 (ADR-0023): a projekt nyilvános, csak olvasható board-linkje (projekt-admin; más 403, nem látható 404). available=false + reason: private | archived | workspace_disabled — ha közben él link (archivált projekt, kikapcsolt workspace), az is jön, dormant: true-val (csak kikapcsolható); priváttá tételkor a link végleg visszavonódik. A link a lepecsételt másolatból újra megjelenik; Cache-Control: no-store"
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
       responses: { "200": { description: "{ data: BoardLinkState }, ETag a link verziója" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" } }
     post:
@@ -508,7 +508,7 @@ components:
             options: { $ref: "#/components/schemas/BoardLinkOptions" }
             version: { type: integer }
             created_at: { type: string, format: date-time }
-            dormant: { type: boolean, description: "él, de most nem nyílik (privát / archivált / kikapcsolt workspace) — a feltétel megszűnésekor újra élne; kikapcsolható" }
+            dormant: { type: boolean, description: "él, de most nem nyílik (archivált / lomtár / kikapcsolt workspace) — a feltétel megszűnésekor újra él; kikapcsolható. Priváttá tett projekt linkje azonnal, véglegesen visszavonódik" }
     Error:
       type: object
       required: [message, code]

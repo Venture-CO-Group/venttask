@@ -8,11 +8,13 @@ use App\Modules\Accounts\Domain\Events\AccountErased;
 use App\Modules\Platform\Domain\Events\OutboxRecorded;
 use App\Modules\Projects\Domain\Contracts\SectionContents;
 use App\Modules\Projects\Domain\Contracts\TemplateTaskWriter;
+use App\Modules\Projects\Domain\Events\ProjectMadePrivate;
 use App\Modules\Tasks\Application\Actions\ForgetErasedAssignments;
 use App\Modules\Tasks\Application\Actions\ForgetErasedAssistantRequests;
 use App\Modules\Tasks\Application\Actions\ForgetErasedIntegrations;
 use App\Modules\Tasks\Application\Actions\ForgetErasedMyDay;
 use App\Modules\Tasks\Application\Actions\ForgetErasedReminders;
+use App\Modules\Tasks\Application\Actions\ManagePublicBoardLinks;
 use App\Modules\Tasks\Application\Actions\RelabelErasedInDescriptions;
 use App\Modules\Tasks\Application\Queries\Dashboard;
 use App\Modules\Tasks\Application\Queries\IntegrationData;
@@ -86,6 +88,8 @@ class TasksServiceProvider extends ServiceProvider
         Event::listen(AccountErased::class, [ForgetErasedIntegrations::class, 'handle']); // M6.8 I1 / I2
         Event::listen(AccountErased::class, [ForgetErasedAssistantRequests::class, 'handle']); // M6.9, final review S8
         Event::listen(AccountErased::class, [ForgetErasedAssignments::class, 'handle']); // M6.13 (H19)
+        // M7.9 (owner, 2026-12-02): a project made private loses its public board link at once, in the same transaction.
+        Event::listen(ProjectMadePrivate::class, [ManagePublicBoardLinks::class, 'revokeForPrivateProject']);
         // M6.3 N9: a committed task change makes the workspace's cached Dashboards stale.
         Event::listen(OutboxRecorded::class, function (OutboxRecorded $recorded): void {
             if ($recorded->event instanceof TaskChanged) {

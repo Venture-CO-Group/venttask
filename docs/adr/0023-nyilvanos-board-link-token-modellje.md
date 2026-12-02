@@ -85,5 +85,12 @@ megszokott tagság-alapú úton nem engedné az olvasást. Hasonló, már élő 
   most nem nyíló („alvó”) link a dialógusban látszik (`dormant`), és kikapcsolható; a visszavont sorokat
   a `boards:prune` óránként törli; a címkék egy szűk lekérdezésből (`Labels::ofTasks`), a tábla
   lekérdezésszáma nem nő a taskokkal; a lapon a workspace neve is megjelenik (Figma).
+- **Priváttá tett projekt (tulajdonosi döntés, 2026-12-02):** a projekt élő linkje a láthatóság-váltás
+  tranzakciójában **végleg visszavonódik** (szinkron `ProjectMadePrivate` domain-esemény a Projects
+  modulból, a Tasks `ManagePublicBoardLinks::revokeForPrivateProject` hallgatja; audit
+  `public_board.revoked_private`, szereplő `system:board-link`, Visszavonás nélkül) — ha a projekt később
+  újra workspace-láthatóságú, a régi link nem éled újra. Az archiválás és a lomtár ezzel szemben
+  „alvó” állapot marad: 404, visszaállítás után a link újra él (a fenti „visszaállításkor újra él” már
+  csak erre a kettőre és a workspace-kapcsolóra vonatkozik).
 - **Entitlement:** `public_board_links.enabled` (alapból `true`, fails-open); hiányában új link és
   újragenerálás 402 `board_link_not_in_plan`, a meglévő link működik.

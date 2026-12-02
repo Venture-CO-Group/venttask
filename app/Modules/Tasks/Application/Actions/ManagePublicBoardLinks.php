@@ -10,6 +10,7 @@ use App\Modules\Platform\Domain\Contracts\UndoTokens;
 use App\Modules\Platform\Domain\IssuedUndo;
 use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Platform\Domain\VersionConflict;
+use App\Modules\Projects\Domain\Events\ProjectMadePrivate;
 use App\Modules\Tasks\Application\Queries\PublicBoardLinks;
 use App\Modules\Tasks\Domain\BoardLinkRefused;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
@@ -36,6 +37,9 @@ use Illuminate\Support\Str;
 final class ManagePublicBoardLinks
 {
     public const PRUNE_AFTER_MINUTES = 10;
+
+    /** Who revokes a link when its project is made private (audit). */
+    public const SYSTEM_ACTOR = 'system:board-link';
 
     public function __construct(
         private readonly ConnectionInterface $db,
@@ -125,6 +129,24 @@ final class ManagePublicBoardLinks
             $undo = $this->undos->issue(RestorePublicBoardLink::class, ['project_id' => $projectId, 'restore' => (string) $live->id]);
 
             return ['data' => $this->links->state($context, $projectId), 'undo' => $undo];
+        });
+    }
+
+    /**
+     * Owner decision (2026-12-02): a project made private loses its public link for good — revoked in
+     * the same transaction as the change, by the system (no Undo), so it never revives when the project
+     * is shared again. Archive and trash keep the link dormant (404 meanwhile, back after restore).
+     */
+    public function revokeForPrivateProject(ProjectMadePrivate $event): void
+    {
+        $this->db->transaction(function () use ($event): void {
+            $this->lock($event->projectId);
+            $live = $this->links->live($event->projectId);
+            if ($live === null) {
+                return;
+            }
+            $this->revoke((string) $live->id);
+            $this->audit->record('public_board.revoked_private', $event->workspaceId, 'project', $event->projectId, ['link_id' => (string) $live->id], ['made_private_by' => $event->actorSub], self::SYSTEM_ACTOR);
         });
     }
 
