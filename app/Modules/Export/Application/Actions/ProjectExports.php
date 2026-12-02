@@ -147,7 +147,7 @@ final class ProjectExports
     {
         $run = $this->db->table('export_runs')->where('id', $exportId)->first();
         if ($run === null || $run->project_id === null || $run->created_by !== $context->sub || $run->status !== 'done'
-            || ! is_string($run->file_key) || $run->expires_at === null || strtotime((string) $run->expires_at) < time()) {
+            || ! is_string($run->file_key) || $run->expires_at === null || strtotime((string) $run->expires_at) < now()->getTimestamp()) {
             throw new ResourceNotFound;
         }
         $counts = json_decode((string) ($run->counts ?? '{}'), true) ?: [];
