@@ -16,6 +16,11 @@ use DateTimeZone;
  * local choice and is remembered as ventSSO's (sso_timezone, sso_locale). When the source is
  * complete (a sign-in's claims) and gives none, the local value is the person's own again.
  *
+ * Two sources, two vocabularies (review S4): the sign-in claims use the OIDC names (name, nickname,
+ * picture, zoneinfo, locale, job_title, department); the Admin API user (ventSSO v1.12 UserResource,
+ * PR #46) has name, display_name, locale, zoneinfo, job_title, department, version — no photo, so a
+ * refresh keeps the photo of the last sign-in. The e-mail is mirrored only at sign-in.
+ *
  * The caller saves (sign-in) or this saves (webhook refresh). Never logs a value (personal data).
  */
 final class MirrorVentSsoProfile
@@ -46,7 +51,8 @@ final class MirrorVentSsoProfile
         if ($zone !== null) {
             $changes['timezone'] = $zone;
             $changes['sso_timezone'] = $zone;
-        } elseif ($complete) {
+        } elseif ($complete || array_key_exists('zoneinfo', $claims)) {
+            // The Admin API (ventSSO v1.12 UserResource) always names zoneinfo: null there means ventSSO has none.
             $changes['sso_timezone'] = null;
         }
         $locale = self::locale($claims['locale'] ?? null);

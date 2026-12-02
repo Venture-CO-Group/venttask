@@ -62,7 +62,7 @@ interface IdentityDirectory
      * admin:users:read) — for refreshing the mirror on a `user.updated` webhook. Null: ventSSO does
      * not know them, or this directory cannot ask (Null / Fake without a stored user).
      *
-     * @return array<string, mixed>|null the user object (claim-like keys: name, locale, …)
+     * @return array<string, mixed>|null the user object as ventSSO v1.12 names it: name, display_name, locale, zoneinfo, job_title, department, version (no photo)
      *
      * @throws IdentityUnavailable when ventSSO does not answer
      */

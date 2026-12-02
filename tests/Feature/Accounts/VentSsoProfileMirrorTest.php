@@ -6,8 +6,10 @@ use App\Modules\Accounts\Application\Actions\SignInWithVentSso;
 use App\Modules\Accounts\Application\Queries\AccountSettings;
 use App\Modules\Accounts\Domain\Contracts\IdentityDirectory;
 use App\Modules\Accounts\Infrastructure\NullIdentityDirectory;
+use App\Modules\Accounts\Infrastructure\VentSsoIdentityDirectory;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Two\User as SocialiteUser;
 use Tests\Support\Tenancy;
@@ -132,6 +134,46 @@ it('does nothing on user.updated for someone who never used ventTask, or when ve
     Tenancy::profile($sub);
     expect(mirrorHook($this, 'user.updated', ['user' => $sub])->status())->toBe(204)
         ->and(mirrored($sub)->name)->toBe('Test '.$sub);
+});
+
+it('review S4: reads the ventSSO Admin API user (v1.12 UserResource names) on user.updated', function () {
+    $sub = (string) random_int(100_000_000, 999_999_999);
+    Tenancy::profile($sub);
+    DB::table('user_profiles')->where('sub', $sub)->update(['photo_url' => 'https://cdn.example.test/me.png']);
+    config([
+        'venttask.live_flags.ventsso' => true,
+        'venttask.ventsso.base_url' => 'https://sso.example.test',
+        'venttask.ventsso.admin_client_id' => 'id',
+        'venttask.ventsso.admin_client_secret' => 'secret',
+    ]);
+    app()->forgetInstance(IdentityDirectory::class);
+    app()->instance(IdentityDirectory::class, app(VentSsoIdentityDirectory::class));
+    cache()->forget('ventsso-admin-token:admin:users:read');
+    // The live shape (ventSSO PR #46): no photo field; the OIDC names only for zoneinfo.
+    Http::fake([
+        'sso.example.test/oauth/token' => Http::response(['access_token' => 'tok']),
+        "sso.example.test/api/admin/v1/users/{$sub}" => Http::sequence()
+            ->push(['data' => ['id' => (int) $sub, 'name' => 'Anna Kovács', 'display_name' => 'Anna', 'email' => 'anna@example.test', 'locale' => 'hu', 'zoneinfo' => 'Europe/Budapest', 'job_title' => 'Designer', 'department' => 'Product', 'version' => 7]])
+            ->push(['data' => ['id' => (int) $sub, 'name' => 'Anna Kovács', 'display_name' => null, 'locale' => null, 'zoneinfo' => null, 'job_title' => 'Designer', 'department' => 'Product', 'version' => 8]]),
+    ]);
+
+    expect(mirrorHook($this, 'user.updated', ['user' => $sub])->status())->toBe(204);
+    $row = mirrored($sub);
+    expect($row->name)->toBe('Anna Kovács')->and($row->display_name)->toBe('Anna')
+        ->and($row->locale)->toBe('hu')->and($row->sso_locale)->toBe('hu')
+        ->and($row->timezone)->toBe('Europe/Budapest')->and($row->sso_timezone)->toBe('Europe/Budapest')
+        ->and($row->job_title)->toBe('Designer')->and($row->department)->toBe('Product')
+        // no photo field in the Admin API: the photo from the last sign-in stays
+        ->and($row->photo_url)->toBe('https://cdn.example.test/me.png')
+        // the address is mirrored only at sign-in (verified-address rule)
+        ->and($row->email)->toBe($sub.'@example.test');
+
+    // ventSSO no longer has a time zone or a language: the local values stay, no longer ventSSO's.
+    expect(mirrorHook($this, 'user.updated', ['user' => $sub])->status())->toBe(204);
+    $row = mirrored($sub);
+    expect($row->sso_locale)->toBeNull()->and($row->sso_timezone)->toBeNull()
+        ->and($row->locale)->toBe('hu')->and($row->timezone)->toBe('Europe/Budapest');
+    Http::assertSent(fn ($request) => $request->url() === "https://sso.example.test/api/admin/v1/users/{$sub}");
 });
 
 it('has a Null directory that knows nobody', function () {
