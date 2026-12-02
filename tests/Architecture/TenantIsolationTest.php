@@ -194,6 +194,8 @@ beforeEach(function () {
         // M7.6: a personal API key (its hash only).
         DB::table('api_tokens')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'owner_sub' => $this->other, 'name' => 'Probe key', 'prefix' => 'vtk_Prob', 'token_hash' => hash('sha256', 'probe'.Str::random(8)), 'scopes' => '["read"]', 'expires_at' => now()->addDays(90), 'created_at' => now(), 'updated_at' => now()]);
         DB::table('drive_links')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'task_id' => $task, 'provider' => 'google', 'drive_id' => '1BravoBravoBravo0', 'kind' => 'file', 'name' => 'Bravo doc', 'mime' => 'application/vnd.google-apps.document', 'web_view_link' => 'https://docs.google.com/document/d/1BravoBravoBravo0/edit', 'linked_by' => $this->other, 'created_at' => now(), 'updated_at' => now()]);
+        // M7.14: a Claude project link on B's task.
+        DB::table('claude_project_links')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'task_id' => $task, 'url' => 'https://claude.ai/project/0b6f2c1e-8a4d-4f3b-9d1e-7c2a5b8e9f10', 'label' => 'Bravo research', 'created_by' => $this->other, 'created_at' => now(), 'updated_at' => now()]);
         // M7.9: the project's public board link (its token as a hash and a sealed copy).
         app(ManagePublicBoardLinks::class)->enable(app(WorkspaceContext::class), $project->id);
         // M7.10: a CRDT subject on the task's description, one update and one snapshot (bytea).

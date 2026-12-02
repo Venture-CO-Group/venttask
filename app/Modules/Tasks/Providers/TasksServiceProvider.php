@@ -11,6 +11,7 @@ use App\Modules\Projects\Domain\Contracts\TemplateTaskWriter;
 use App\Modules\Projects\Domain\Events\ProjectMadePrivate;
 use App\Modules\Tasks\Application\Actions\ForgetErasedAssignments;
 use App\Modules\Tasks\Application\Actions\ForgetErasedAssistantRequests;
+use App\Modules\Tasks\Application\Actions\ForgetErasedClaudeLinks;
 use App\Modules\Tasks\Application\Actions\ForgetErasedIntegrations;
 use App\Modules\Tasks\Application\Actions\ForgetErasedMyDay;
 use App\Modules\Tasks\Application\Actions\ForgetErasedReminders;
@@ -88,6 +89,7 @@ class TasksServiceProvider extends ServiceProvider
         Event::listen(AccountErased::class, [ForgetErasedIntegrations::class, 'handle']); // M6.8 I1 / I2
         Event::listen(AccountErased::class, [ForgetErasedAssistantRequests::class, 'handle']); // M6.9, final review S8
         Event::listen(AccountErased::class, [ForgetErasedAssignments::class, 'handle']); // M6.13 (H19)
+        Event::listen(AccountErased::class, [ForgetErasedClaudeLinks::class, 'handle']); // M7.14
         // M7.9 (owner, 2026-12-02): a project made private loses its public board link at once, in the same transaction.
         Event::listen(ProjectMadePrivate::class, [ManagePublicBoardLinks::class, 'revokeForPrivateProject']);
         // M6.3 N9: a committed task change makes the workspace's cached Dashboards stale.

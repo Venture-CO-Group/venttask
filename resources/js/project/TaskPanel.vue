@@ -37,6 +37,8 @@ const ApprovalBar = defineAsyncComponent(() => import('@/tasklevel/ApprovalBar.v
 const DuplicateDialog = defineAsyncComponent(() => import('@/tasklevel/DuplicateDialog.vue'))
 const FollowUpDialog = defineAsyncComponent(() => import('@/tasklevel/FollowUpDialog.vue'))
 const ParentPicker = defineAsyncComponent(() => import('@/tasklevel/ParentPicker.vue'))
+// M7.14 (Figma 167:26650): the Claude project chip under the title — its own chunk.
+const ClaudeProjectLink = defineAsyncComponent(() => import('@/claude/ClaudeProjectLink.vue'))
 
 /**
  * Task detail panel (Figma 114:3248, UI/UX 5.6, spec 8.2): 620 px from the right; the view behind
@@ -455,6 +457,7 @@ function addSubtask() {
           @blur="saveTitle"
         />
       </div>
+      <div class="panel__claude"><ClaudeProjectLink :key="task.id" :slug="slug" subject-type="task" :subject-id="task.id" :backlink="`/w/${slug}?task=${task.id}`" /></div>
       <p v-if="isApproval || task.type === 'milestone'" class="panel__kind">
         <span class="panel__kindname">{{ t(`tasklevel.type.${task.type}`) }}</span>
         <ApprovalBadge v-if="isApproval" :task="task" :me="me" data-testid="approval-badge" />
@@ -939,6 +942,13 @@ function addSubtask() {
   color: var(--vt-text-tertiary);
   font: var(--vt-type-caption);
   font-weight: var(--vt-weight-medium);
+}
+.panel__claude {
+  display: flex;
+  min-width: 0;
+}
+.panel__claude:empty {
+  display: none;
 }
 .panel__kind {
   display: flex;
