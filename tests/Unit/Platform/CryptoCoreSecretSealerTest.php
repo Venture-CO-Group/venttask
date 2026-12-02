@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Modules\Platform\Domain\SealRefused;
 use App\Modules\Platform\Domain\Secret;
 use App\Modules\Platform\Infrastructure\CryptoCoreSecretSealer;
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -40,4 +42,66 @@ it('refuses without a 32-byte key, and never shows the secret', function () {
     $secret = new Secret('1//refresh-token');
     expect(print_r($secret, true))->not->toContain('refresh')->and(json_encode([$secret]))->not->toContain('refresh')
         ->and((string) $secret)->toBe('[secret]')->and(fn () => serialize($secret))->toThrow(LogicException::class);
+});
+
+/*
+ * ADR-0019: the key ring. VENTTASK_TOKEN_KEK is "k0"; VENTTASK_TOKEN_KEKS adds kid:base64 pairs and
+ * VENTTASK_TOKEN_KEK_ACTIVE (default k0) picks the one new secrets are sealed with.
+ */
+function ringSealer(?string $legacy, ?string $ring, ?string $active): CryptoCoreSecretSealer
+{
+    config([
+        'venttask.crypto.library' => (string) getenv('CRYPTO_CORE_LIBRARY'),
+        'venttask.crypto.token_kek' => $legacy,
+        'venttask.crypto.token_keks' => $ring,
+        'venttask.crypto.token_kek_active' => $active,
+    ]);
+
+    return CryptoCoreSecretSealer::fromConfig();
+}
+
+it('seals v2 with the active kid — k0 when only the legacy key is set', function () {
+    $legacy = ringSealer(base64_encode(str_repeat("\x07", 32)), null, null);
+    expect($legacy->available())->toBeTrue()->and($legacy->activeKeyId())->toBe('k0')->and($legacy->keyIds())->toBe(['k0']);
+    $sealed = $legacy->seal(new Secret('1//refresh-token'), 'aad');
+    $envelope = json_decode((string) base64_decode($sealed), true);
+    expect(array_keys($envelope))->toBe(['v', 'kid', 'dek', 'ct'])
+        ->and($envelope['v'])->toBe(2)
+        ->and($legacy->keyIdOf($sealed))->toBe('k0')
+        ->and($legacy->needsRewrap($sealed))->toBeFalse();
+
+    $ring = ringSealer(base64_encode(str_repeat("\x07", 32)), 'k1:'.base64_encode(str_repeat("\x09", 32)), 'k1');
+    expect($ring->keyIds())->toBe(['k0', 'k1'])->and($ring->activeKeyId())->toBe('k1')
+        ->and($ring->needsRewrap($sealed))->toBeTrue()
+        ->and($ring->keyIdOf($ring->seal(new Secret('x'), 'aad')))->toBe('k1')
+        ->and($ring->open($sealed, 'aad')->reveal())->toBe('1//refresh-token')
+        ->and($ring->keyIdOf('not an envelope'))->toBeNull()
+        ->and($ring->needsRewrap('not an envelope'))->toBeTrue();
+});
+
+it('is not available when the ring is wrong: active kid missing, a malformed entry, a short key, two values for one kid', function () {
+    $k = fn (string $byte): string => base64_encode(str_repeat($byte, 32));
+    expect(ringSealer($k("\x07"), null, 'k1')->available())->toBeFalse()
+        ->and(ringSealer(null, 'k1', 'k1')->available())->toBeFalse()
+        ->and(ringSealer(null, 'K1:'.$k("\x09"), 'K1')->available())->toBeFalse()
+        ->and(ringSealer(null, 'k1:'.base64_encode('short'), 'k1')->available())->toBeFalse()
+        ->and(ringSealer($k("\x07"), 'k0:'.$k("\x08"), 'k0')->available())->toBeFalse()
+        ->and(ringSealer(null, 'k1:'.$k("\x09").',k1:'.$k("\x08"), 'k1')->available())->toBeFalse()
+        ->and(ringSealer($k("\x07"), 'k0:'.$k("\x07").', k1:'.$k("\x09"), 'k1')->available())->toBeTrue()
+        ->and(ringSealer(null, 'k1:'.$k("\x09"), 'k1')->available())->toBeTrue();
+    expect(fn () => ringSealer($k("\x07"), null, 'k1')->seal(new Secret('x'), 'aad'))->toThrow(SealRefused::class);
+});
+
+it('refuses a kid missing from the ring and logs the kid only, never the secret or a key', function () {
+    $old = ringSealer(base64_encode(str_repeat("\x07", 32)), null, null);
+    $sealed = $old->seal(new Secret('1//refresh-token'), 'aad');
+    $logged = [];
+    Log::listen(function (MessageLogged $message) use (&$logged): void {
+        $logged[] = $message->message.' '.json_encode($message->context);
+    });
+    $new = ringSealer(null, 'k1:'.base64_encode(str_repeat("\x09", 32)), 'k1');
+    expect(fn () => $new->open($sealed, 'aad'))->toThrow(SealRefused::class);
+    $all = implode("\n", $logged);
+    expect($all)->toContain('secret.kid_unknown')->toContain('k0')->not->toContain('refresh')
+        ->not->toContain(base64_encode(str_repeat("\x07", 32)))->not->toContain(base64_encode(str_repeat("\x09", 32)));
 });
