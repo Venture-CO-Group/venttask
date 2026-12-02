@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Accounts\Application\Actions;
 
 use App\Modules\Platform\Domain\Contracts\AuditLog;
+use App\Modules\Tenancy\Application\Queries\HasMemberships;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -12,20 +13,32 @@ use Illuminate\Support\Facades\DB;
  * the web container has no owner credentials): the name and address leave the profile at once, open
  * sessions end on their next request, and the erasure is queued for accounts:erase-pending (owner
  * role, scheduler), which clears the person's rows in every workspace. Idempotent.
+ *
+ * M6.13 review B1: a person ventSSO mirrored into a workspace (organization.member.* webhooks)
+ * may never have signed in — no profile, yet a membership with assignments, follows, mentions.
+ * The erasure is queued for them too; only someone with no row here at all (no profile, no
+ * membership, no guest mark) is skipped, and only the profile update waits for a profile.
  */
 final class EraseAccount
 {
-    public function __construct(private readonly AuditLog $audit) {}
+    public function __construct(
+        private readonly AuditLog $audit,
+        private readonly HasMemberships $memberships,
+    ) {}
 
     public function handle(string $sub): void
     {
         DB::transaction(function () use ($sub): void {
             $profile = DB::table('user_profiles')->where('sub', $sub)->first(['email', 'name']);
-            if ($profile === null) {
-                return; // M6.13 (H19): never used ventTask — nothing of theirs is here, nothing to queue.
+            // The memberships through the owner's SECURITY DEFINER lookup (the app role sees no workspace here).
+            $known = $profile !== null
+                || DB::table('account_org_guests')->where('sub', $sub)->exists()
+                || $this->memberships->handle($sub);
+            if (! $known) {
+                return; // M6.13 (H19): nothing of theirs is here — nothing to queue, nothing to record.
             }
             DB::table('account_erasures')->insertOrIgnore([
-                'sub' => $sub, 'email' => $profile->email, 'name' => $profile->name, 'requested_at' => now(),
+                'sub' => $sub, 'email' => $profile?->email, 'name' => $profile?->name, 'requested_at' => now(),
             ]);
             DB::table('user_profiles')->where('sub', $sub)->update([
                 'name' => null, 'email' => null, 'ui_prefs' => '{}', 'last_workspace_id' => null,

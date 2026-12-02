@@ -5,22 +5,58 @@ declare(strict_types=1);
 namespace App\Modules\Tasks\Application\Actions;
 
 use App\Modules\Accounts\Domain\Events\AccountErased;
+use App\Modules\Platform\Domain\Contracts\AuditLog;
+use App\Modules\Platform\Domain\Contracts\Outbox;
+use App\Modules\Tasks\Domain\Events\TaskChanged;
+use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
+use App\Modules\Tenancy\Domain\WorkspaceContext;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
  * M6.13 (H19, owner 2026-12-01 "every personal reference empty"): an erased account follows no task,
  * open work is no longer theirs (unassigned; the version moves on, so an open editor sees the
  * change — rule 7), and no form hands new submissions to them. A completed task keeps its history:
- * its assignee shows as "Deleted user" (spec 18) — HUMAN-QUEUE H19 records this reading.
+ * its assignee shows as "Deleted user" (spec 18) — HUMAN-QUEUE H71 records this reading.
+ *
+ * Review B2: the unassignment is a task write like any other — per workspace inside its scope,
+ * audited (`task.unassigned`, actor system:erasure, reason account_erased) and announced through
+ * the outbox (search index, dashboard cache, realtime). The erased person is told nothing.
  */
 final class ForgetErasedAssignments
 {
+    public const ACTOR = 'system:erasure';
+
+    public function __construct(
+        private readonly ConnectionInterface $db,
+        private readonly WorkspaceScope $scope,
+        private readonly AuditLog $audit,
+        private readonly Outbox $outbox,
+    ) {}
+
     public function handle(AccountErased $event): void
     {
+        $sub = $event->sub;
         $owner = DB::connection('pgsql_owner');
-        $owner->table('task_followers')->where('sub', $event->sub)->delete();
-        $owner->table('tasks')->where('assignee_sub', $event->sub)->whereNull('completed_at')
-            ->update(['assignee_sub' => null, 'version' => DB::raw('version + 1'), 'updated_at' => now()]);
-        $owner->table('forms')->where('assignee_sub', $event->sub)->update(['assignee_sub' => null, 'updated_at' => now()]);
+        $owner->table('task_followers')->where('sub', $sub)->delete();
+        $owner->table('forms')->where('assignee_sub', $sub)->update(['assignee_sub' => null, 'updated_at' => now()]);
+
+        // Which workspaces hold their open work: a cross-workspace look (owner); the writes run scoped.
+        $workspaces = $owner->table('tasks')->where('assignee_sub', $sub)->whereNull('completed_at')
+            ->distinct()->pluck('workspace_id')->map(fn ($id): string => trim((string) $id))->all();
+        foreach ($workspaces as $workspaceId) {
+            $this->scope->run(WorkspaceContext::scoped(self::ACTOR, $workspaceId, 'owner'), function () use ($workspaceId, $sub): void {
+                $ids = $this->db->table('tasks')->where('assignee_sub', $sub)->whereNull('completed_at')
+                    ->orderBy('id')->lockForUpdate()->pluck('id')->map(fn ($id): string => trim((string) $id))->all();
+                foreach ($ids as $taskId) {
+                    $this->db->table('tasks')->where('id', $taskId)
+                        ->update(['assignee_sub' => null, 'version' => DB::raw('version + 1'), 'updated_at' => now()]);
+                    $this->audit->record('task.unassigned', $workspaceId, 'task', $taskId,
+                        ['assignee_sub' => $sub], ['assignee_sub' => null, 'reason' => 'account_erased'], self::ACTOR);
+                    // No former subs: nobody is notified about it — least of all the erased account.
+                    $this->outbox->record(new TaskChanged('updated', $workspaceId, $taskId, self::ACTOR, '', [], [], ['assignee_sub'], ['assignee_sub' => null]));
+                }
+            });
+        }
     }
 }
