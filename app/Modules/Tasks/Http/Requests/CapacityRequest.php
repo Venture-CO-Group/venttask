@@ -14,6 +14,8 @@ final class CapacityRequest extends FormRequest
         'hours_per_week' => ['required', 'integer', 'min:0', 'max:168'],
         'working_days' => ['sometimes', 'array', 'min:1', 'max:7'],
         'working_days.*' => ['integer', 'distinct', 'between:1,7'],
+        // M6.13 (H54 (3)): tasks per week before the count-mode overload signal; null clears it, absent keeps it.
+        'task_limit' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:999'],
     ];
 
     /** @return array<string, mixed> */

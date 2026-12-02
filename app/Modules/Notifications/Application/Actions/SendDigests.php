@@ -153,10 +153,10 @@ final class SendDigests
         // A task already listed as due or overdue is not listed again as newly assigned.
         $listed = array_flip(array_map(fn (array $t): string => (string) $t['id'], [...$overdue, ...$due]));
         $assigned = $in('assigned') ? array_values(array_filter($recent, fn (array $l): bool => $l['kind'] === 'assigned' && $l['task'] !== null && ! isset($listed[$l['task']['id']]) && ! $l['task']['completed'])) : [];
-        $mentions = $in('mentioned') ? array_values(array_filter($recent, fn (array $l): bool => in_array($l['kind'], ['mentioned', 'post_mentioned'], true))) : [];
+        $mentions = $in('mentioned') ? array_values(array_filter($recent, fn (array $l): bool => in_array($l['kind'], ['mentioned', 'post_mentioned', 'doc_mentioned'], true))) : [];
         $status = $in('status') ? array_values(array_filter($recent, fn (array $l): bool => $l['kind'] === 'status_update' && $l['project'] !== null)) : [];
         // Every other ticked event (comments, approvals, messages, form responses, …): one line each, as its notification says it.
-        $own = ['assigned', 'mentioned', 'post_mentioned', 'status_update', 'due_today', 'due_tomorrow', 'overdue'];
+        $own = ['assigned', 'mentioned', 'post_mentioned', 'doc_mentioned', 'status_update', 'due_today', 'due_tomorrow', 'overdue'];
         $updates = array_values(array_filter($recent, fn (array $l): bool => ! in_array($l['kind'], $own, true) && $in(NotificationSettings::KIND_GROUP[$l['kind']] ?? 'followed')));
         $count = count($overdue) + count($due) + count($assigned) + count($mentions) + count($status) + count($updates);
         if ($count === 0 && ! $preview) {

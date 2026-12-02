@@ -113,7 +113,8 @@
     "dependency_circle": "Ezek a feladatok körben várnának egymásra.",
     "guest_project_admin": "Vendég nem lehet projektadmin.",
     "doc_too_deep": "Az oldalak két szint mélyek: egy aloldalnak nem lehet aloldala.",
-    "folder_name_taken": "Már van ilyen nevű mappa"
+    "folder_name_taken": "Már van ilyen nevű mappa",
+    "workspace_name_mismatch": "A név nem egyezik a workspace nevével."
   },
   "shell": {
     "switcher": {
@@ -122,7 +123,8 @@
       "unread": "{count, plural, one {# olvasatlan} other {# olvasatlan}}",
       "invitations": "Függő meghívások",
       "pending": "Meghívás függőben",
-      "create": "Workspace létrehozása"
+      "create": "Workspace létrehozása",
+      "deleted": "Törölt workspace-ek"
     },
     "nav": {
       "main": "Fő navigáció",
@@ -739,6 +741,7 @@
       "project_post": "{name} üzenetet írt: {task}",
       "post_reply": "{name} válaszolt egy üzenetre: {task}",
       "post_mentioned": "{name} megemlített egy üzenetben: {task}",
+      "doc_mentioned": "{name} megemlített a(z) „{doc}” oldalon: {task}",
       "form_submitted": "Új űrlapválasz: {task}",
       "pin_commented": "{name} megjegyzést írt: {file} #{number} – {task}",
       "pin_mentioned": "{name} megemlített: {file} #{number} – {task}",
@@ -764,7 +767,8 @@
       "myData": "Saját adataim",
       "profile": "Profil és beállítások",
       "workspaceIntegrations": "Integrációk",
-      "ai": "AI"
+      "ai": "AI",
+      "general": "Általános"
     },
     "account": {
       "title": "Saját adataim",
@@ -828,6 +832,7 @@
       "security": "Jelszó, 2FA, munkamenetek →"
     },
     "appearance": {
+      "fromSso": "A Venture-fiókodból (ventSSO).",
       "theme": {
         "label": "Téma",
         "dark": "Sötét",
@@ -902,6 +907,7 @@
       "project_post": "{name} üzenetet írt: {task}",
       "post_reply": "{name} válaszolt egy üzenetre: {task}",
       "post_mentioned": "{name} megemlített egy üzenetben: {task}",
+      "doc_mentioned": "{name} megemlített a(z) „{doc}” oldalon: {task}",
       "form_submitted": "Új űrlapválasz: {task}",
       "project_export_ready": "Elkészült a projektexportod — a link 24 óráig él",
       "project_export_failed": "A projektexportod nem készült el"
@@ -1557,7 +1563,8 @@
       "undone": "Ezt az importot visszavontad: amit létrehozott, a lomtárban van.",
       "undoneToast": "Az import visszavonva",
       "undoFailed": "Az importot nem sikerült visszavonni.",
-      "logFailed": "A naplót nem sikerült letölteni."
+      "logFailed": "A naplót nem sikerült letölteni.",
+      "actualTime": "{count, plural, one {Az Asana tényleges ideje ({hours} óra, # feladat) a te nevedre lett rögzítve.} other {Az Asana tényleges ideje ({hours} óra, # feladat) a te nevedre lett rögzítve.}}"
     },
     "warnings": {
       "pending_assignees": "{count} meghívott ember: a taskjaik felelős nélkül maradnak, amíg nem csatlakoznak",
@@ -1592,6 +1599,9 @@
         "import_api_unavailable": "A tokenes import itt még nincs bekapcsolva.",
         "failed": "Hiba történt az Asanával. Próbáld újra."
       }
+    },
+    "actualTime": {
+      "note": "Asanából importált tényleges idő"
     }
   },
   "importExport": {
@@ -1957,7 +1967,8 @@
         "projects": "Az összes projektje"
       },
       "submit": "Duplikálás",
-      "done": "Feladat duplikálva"
+      "done": "Feladat duplikálva",
+      "choicesFailed": "A másolási beállításaidat nem sikerült menteni."
     },
     "followUp": {
       "menu": "Follow-up feladat…",
@@ -2189,7 +2200,8 @@
       "hours": "{load} ó / {capacity} ó",
       "count": "{count, plural, one {# task} other {# task}}",
       "aria": "{name}, {week}: {value}, {state}",
-      "ariaAway": "{name}, {week}: szabadságon"
+      "ariaAway": "{name}, {week}: szabadságon",
+      "countOf": "{count} / {limit, plural, one {# task} other {# task}}"
     },
     "level": {
       "ok": "a kapacitáson belül",
@@ -2240,7 +2252,11 @@
       "saved": "{name} kapacitása: heti {hours} ó",
       "header": "{name} · kapacitás",
       "days": "Munkanapok",
-      "noDays": "Válassz legalább egy munkanapot."
+      "noDays": "Válassz legalább egy munkanapot.",
+      "limitLabel": "Taskkorlát hetente",
+      "limitNone": "Nincs korlát",
+      "limitHint": "A korlát fölött a hét túlterheltnek látszik a taskszám nézetben. Üresen: nincs korlát.",
+      "limitInvalid": "Adj meg 1 és 999 közötti egész számot, vagy hagyd üresen."
     },
     "allProjects": "Minden projekt",
     "projectFilter": "Projekt",
@@ -2547,5 +2563,49 @@
       "title": "Nem sikerült betölteni a számokat",
       "body": "A feladataid rendben vannak — csak ez a nézet nem töltött be."
     }
+  },
+  "workspaceGeneral": {
+    "title": "Workspace",
+    "subtitle": "Ezek a beállítások a(z) {name} minden tagjára vonatkoznak.",
+    "name": "Workspace neve",
+    "sso": {
+      "title": "ventSSO-szervezet kezeli",
+      "text": "A tagok és a szerepek a ventSSO „{name}” szervezetéből szinkronizálódnak."
+    },
+    "danger": {
+      "title": "Workspace törlése",
+      "text": "Csak a tulajdonos. {days} napos export-ablak, utána minden a tárhelyről is végleg törlődik.",
+      "transfer": "Tulajdon átadása",
+      "delete": "Workspace törlése…"
+    },
+    "dialog": {
+      "title": "Törlöd: {name}?",
+      "access": "Azonnal mindenki elveszíti a hozzáférést, te is: leállnak az oldalai, a keresés, az értesítések, a naptár-feedek, az űrlapok és a meghívó-linkek.",
+      "window": "{days} napig még letöltheted a teljes exportot, vagy visszaállíthatod a Törölt workspace-ek oldalon.",
+      "erase": "{days} nap után minden tartalma, a fájlokkal együtt, végleg törlődik.",
+      "confirm": "A megerősítéshez írd be: {name}",
+      "input": "Workspace neve",
+      "submit": "Workspace törlése",
+      "failed": "A workspace-t nem sikerült törölni.",
+      "mismatch": "A név nem egyezik.",
+      "done": "{name} törölve. {days} napig visszaállíthatod."
+    }
+  },
+  "deletedWorkspaces": {
+    "title": "Törölt workspace-ek",
+    "lead": "Ezeket csak te látod, tulajdonosként. Töltsd le az exportot, vagy állítsd vissza a workspace-t, mielőtt végleg törlődik.",
+    "empty": "Nincs törölt workspace-ed.",
+    "deletedOn": "Törölve: {date}",
+    "erasedOn": "Végleges törlés: {date}",
+    "export": "Export készítése",
+    "exporting": "Az export készül…",
+    "download": "Export letöltése",
+    "exportFailed": "Az exportot nem sikerült elkészíteni.",
+    "restore": "Visszaállítás",
+    "restored": "{name} visszaállítva.",
+    "restoreFailed": "{name} visszaállítása nem sikerült.",
+    "limit": "Már {max} ingyenes workspace-ed van. Törölj egyet, mielőtt ezt visszaállítod.",
+    "back": "Vissza a ventTaskba",
+    "loadFailed": "A törölt workspace-eket nem sikerült betölteni."
   }
 }

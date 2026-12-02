@@ -19,7 +19,9 @@ use App\Modules\Import\Domain\Model\Source;
 final class AsanaCsvImporter implements Importer
 {
     private const KNOWN = ['Task ID', 'Created At', 'Completed At', 'Last Modified', 'Name', 'Section/Column', 'Assignee', 'Assignee Email',
-        'Start Date', 'Due Date', 'Tags', 'Notes', 'Projects', 'Parent task', 'Blocked By (Dependencies)', 'Blocking (Dependencies)'];
+        'Start Date', 'Due Date', 'Tags', 'Notes', 'Projects', 'Parent task', 'Blocked By (Dependencies)', 'Blocking (Dependencies)',
+        // M6.13 (H55 (5)): the time tracking total becomes a time entry, not a custom field.
+        'Actual time'];
 
     public function format(): string
     {
@@ -113,10 +115,31 @@ final class AsanaCsvImporter implements Importer
                 fields: $values,
                 blockedBy: array_values(array_filter(array_map(fn (string $ref): ?string => ctype_digit($ref) ? $ref : ($byName[$ref] ?? null), FieldInference::list($row['Blocked By (Dependencies)'] ?? '')))),
                 otherProjects: array_values(array_diff(FieldInference::list($row['Projects'] ?? ''), [$project])),
+                actualMinutes: self::minutes($row['Actual time'] ?? ''),
+                actualOn: FieldInference::date($row['Completed At'] ?? '') ?? FieldInference::date($row['Created At'] ?? ''),
             );
         }
 
         return new ImportedProject($project, null, $sections, $fields, $people, Ordering::parentsFirst($tasks), array_values(array_unique($warnings)));
+    }
+
+    /**
+     * The "Actual time" cell in minutes: Asana writes a duration field as its minutes ("90"); "1:30"
+     * and "1h 30m" are read too. Empty, zero or unreadable: null (nothing is logged).
+     */
+    public static function minutes(string $value): ?int
+    {
+        $value = mb_strtolower(trim($value));
+        $minutes = null;
+        if (preg_match('/^(\d+):([0-5]\d)$/', $value, $m) === 1) {
+            $minutes = (int) $m[1] * 60 + (int) $m[2];
+        } elseif (preg_match('/^(?:(\d+)\s*h)?\s*(?:(\d+)\s*m(?:in)?)?$/', $value, $m) === 1 && $value !== '') {
+            $minutes = (int) ($m[1] ?? 0) * 60 + (int) ($m[2] ?? 0);
+        } elseif (($number = FieldInference::number($value)) !== null) {
+            $minutes = (int) round($number);
+        }
+
+        return $minutes !== null && $minutes > 0 ? min($minutes, 100000) : null;
     }
 
     /** @param  list<array<string, string>>  $rows */

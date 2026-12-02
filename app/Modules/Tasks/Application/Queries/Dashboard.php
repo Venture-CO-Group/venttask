@@ -58,6 +58,15 @@ final class Dashboard
         $this->cache->increment($key);
     }
 
+    /**
+     * M6.12: a purged workspace leaves nothing in the cache — its generation counter goes (the cached
+     * Dashboards themselves expire within TTL and are keyed by that generation, so none is served again).
+     */
+    public function forget(string $workspaceId): void
+    {
+        $this->cache->forget(self::generationKey($workspaceId));
+    }
+
     /** @return array<string, mixed> */
     public function handle(WorkspaceContext $context, ?string $projectId): array
     {

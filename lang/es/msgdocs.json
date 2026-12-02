@@ -96,5 +96,23 @@
   },
   "page": {
     "placeholder": "Escribe la página… / para bloques, @ para mencionar, # para enlazar una tarea"
+  },
+  "trash": {
+    "open": "Papelera",
+    "title": "Páginas eliminadas",
+    "subtitle": "{days, plural, one {Las páginas eliminadas se quedan aquí # día y después se borran para siempre con su historial.} other {Las páginas eliminadas se quedan aquí # días y después se borran para siempre con su historial.}}",
+    "columns": {
+      "page": "Página",
+      "deletedBy": "Eliminada por",
+      "expires": "Se borra"
+    },
+    "subpages": "{count, plural, one {con # subpágina} other {con # subpáginas}}",
+    "restore": "Restaurar",
+    "restoreItem": "Restaurar «{title}»",
+    "none": "La papelera está vacía.",
+    "back": "Volver a las páginas",
+    "loadFailed": "No se pudieron cargar las páginas eliminadas.",
+    "restored": "«{title}» ha vuelto",
+    "restoreFailed": "No se pudo restaurar «{title}»."
   }
 }

@@ -137,6 +137,32 @@ final class VentSsoIdentityDirectory implements IdentityDirectory
         }
     }
 
+    /**
+     * M6.13 (H42): the Admin API's user. Owner decision 2026-12-02: with the narrow profile key
+     * (scope admin:users:profile:write — ventSSO v1.12 lets it GET /users/{id} for users of
+     * ventTask's app: the six profile fields, id, version), never a global admin:users:read.
+     * Anyone else is 404 there: not our user, skipped silently.
+     */
+    public function userProfile(string $sub): ?array
+    {
+        try {
+            $response = $this->admin('admin:users:profile:write')->get('/users/'.self::userId($sub));
+        } catch (InvalidArgumentException) {
+            return null; // not a ventSSO id
+        } catch (Throwable $e) {
+            throw new IdentityUnavailable($e);
+        }
+        if ($response->status() === 404) {
+            return null;
+        }
+        if (! $response->successful()) {
+            throw new IdentityUnavailable;
+        }
+        $user = $response->json('data');
+
+        return is_array($user) ? $user : null;
+    }
+
     private function name(string $orgId): string
     {
         return (string) $this->admin()->get('/organizations/'.rawurlencode($orgId))->throw()->json('data.name', '');
@@ -145,7 +171,7 @@ final class VentSsoIdentityDirectory implements IdentityDirectory
     /** ventSSO's user ids are integers; a ventTask sub is that id as a string. */
     private static function userId(string $sub): int
     {
-        if (preg_match('/^[1-9][0-9]{0,18}$/', $sub) !== 1) {
+        if (preg_match('/^[1-9][0-9]{0,17}$/', $sub) !== 1) {
             throw new InvalidArgumentException('Not a ventSSO user id.');
         }
 

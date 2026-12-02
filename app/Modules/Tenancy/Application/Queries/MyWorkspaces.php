@@ -17,7 +17,7 @@ final class MyWorkspaces
         $rows = $this->db->select(
             'select w.id, w.slug, w.name, m.role
              from workspaces w join workspace_members m on m.workspace_id = w.id
-             where m.sub = ? order by w.created_at, w.id',
+             where m.sub = ? and w.deleted_at is null order by w.created_at, w.id',
             [$sub],
         );
 

@@ -14,8 +14,8 @@ function payload(): WorkloadData {
     weeks: [{ start: '2026-11-30', end: '2026-12-06' }, { start: '2026-12-07', end: '2026-12-13' }],
     default_mode: 'hours', default_hours: 40, capacity_edit: 'all', project_role: 'admin',
     people: [
-      { sub: 'anna', name: 'Anna Kovács', guest: false, hours_per_week: 40, working_days: [1, 2, 3, 4, 5], cells: [cell({ minutes: 2760, count: 1, tasks: ['T1'] }), cell({ away: 'full', capacity_minutes: 0 })] },
-      { sub: 'bence', name: 'Bence Nagy', guest: false, hours_per_week: 40, working_days: [1, 2, 3, 4, 5], cells: [cell(), cell()] },
+      { sub: 'anna', name: 'Anna Kovács', guest: false, hours_per_week: 40, working_days: [1, 2, 3, 4, 5], task_limit: null, cells: [cell({ minutes: 2760, count: 1, tasks: ['T1'] }), cell({ away: 'full', capacity_minutes: 0 })] },
+      { sub: 'bence', name: 'Bence Nagy', guest: false, hours_per_week: 40, working_days: [1, 2, 3, 4, 5], task_limit: null, cells: [cell(), cell()] },
     ],
     tasks: [{ id: 'T1', title: 'Translate landing', assignee_sub: 'anna', project_id: 'P1', start_on: null, due_on: '2026-12-02', due_at: null, estimate_minutes: 2760, version: 3, can_edit: true }],
   }
@@ -144,7 +144,52 @@ describe('WorkloadGrid — N8 (Figma 141:21436)', () => {
     await flushPromises()
     const put = calls.find((c) => c.method === 'PUT')
     expect(put?.url).toContain('/capacity/anna')
-    expect(put?.body).toEqual({ hours_per_week: 32, working_days: [1, 2, 3, 4] })
+    expect(put?.body).toEqual({ hours_per_week: 32, working_days: [1, 2, 3, 4], task_limit: null })
+  })
+
+  it('M6.13 (H54 (3)): a weekly task limit flags overload in task-count mode; refused — back with a toast', async () => {
+    const w = render()
+    await flushPromises()
+    await w.get('[data-testid="workload-count"]').trigger('click')
+    // No limit: no signal, as before.
+    expect(w.find('[data-cell="0:0"]').attributes('data-level')).toBe('ok')
+
+    await w.get('.wl__name--edit').trigger('click')
+    await flushPromises()
+    const limit = document.body.querySelector('[data-testid="capacity-limit"] input, input[data-testid="capacity-limit"]') as HTMLInputElement
+    expect(document.body.textContent).toContain('Task limit per week')
+    limit.value = '1'
+    limit.dispatchEvent(new Event('input'))
+    ;(document.body.querySelector('[data-testid="capacity-save"]') as HTMLElement).click()
+    await flushPromises()
+    expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ hours_per_week: 40, working_days: [1, 2, 3, 4, 5], task_limit: 1 })
+    // 1 task of 1: at the limit — the warning, as at 100 % of the hours.
+    expect(w.find('[data-cell="0:0"]').attributes('data-level')).toBe('warn')
+    expect(w.find('[data-cell="0:0"]').text()).toContain('1 / 1 task')
+  })
+
+  it('M6.13: a refused task limit goes back, with an error toast (rule 6)', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
+      const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s })
+      if (url.includes('/workload?')) {
+        const data = payload()
+        data.people[0]!.cells[0]!.count = 3
+        return json({ data })
+      }
+      return init.method === 'PUT' ? json({ message: 'no', code: 'server_error' }, 500) : json({ data: {} })
+    }))
+    const w = render()
+    await flushPromises()
+    await w.get('[data-testid="workload-count"]').trigger('click')
+    await w.get('.wl__name--edit').trigger('click')
+    await flushPromises()
+    const limit = document.body.querySelector('[data-testid="capacity-limit"] input, input[data-testid="capacity-limit"]') as HTMLInputElement
+    limit.value = '2'
+    limit.dispatchEvent(new Event('input'))
+    ;(document.body.querySelector('[data-testid="capacity-save"]') as HTMLElement).click()
+    await flushPromises()
+    expect(w.find('[data-cell="0:0"]').attributes('data-level')).toBe('ok')
+    expect(useToast().toasts.at(-1)?.variant).toBe('error')
   })
 })
 

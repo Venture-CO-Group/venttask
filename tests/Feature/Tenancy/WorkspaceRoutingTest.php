@@ -60,7 +60,7 @@ describe('workspace routing — M0.3', function () {
         expect(profileRow($sub)->locale)->toBe('de');
     });
 
-    it('falls back to English for an unsupported locale claim and keeps a chosen locale on later sign-ins', function () {
+    it('falls back to English for an unsupported locale claim, and keeps the chosen locale while ventSSO gives none ventTask speaks', function () {
         $sub = Tenancy::sub();
         ventSsoReturns($sub, ['locale' => 'fr']);
         $this->get('/auth/callback');
@@ -68,10 +68,18 @@ describe('workspace routing — M0.3', function () {
 
         DB::table('user_profiles')->where('sub', $sub)->update(['locale' => 'hu']);
         auth()->logout();
-        ventSsoReturns($sub, ['locale' => 'es']);
         $this->get('/auth/callback');
 
         expect(profileRow($sub)->locale)->toBe('hu');
+    });
+
+    it('lets ventSSO\'s language win over the local one on a later sign-in (M6.13, H42, owner 2026-12-01)', function () {
+        $sub = Tenancy::sub();
+        Tenancy::profile($sub, 'hu');
+        ventSsoReturns($sub, ['locale' => 'es']);
+        $this->get('/auth/callback');
+
+        expect(profileRow($sub)->locale)->toBe('es')->and(profileRow($sub)->sso_locale)->toBe('es');
     });
 
     it('mirrors workspace memberships and roles from ventSSO', function () {

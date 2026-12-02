@@ -6,6 +6,7 @@ use App\Modules\Files\Domain\Contracts\FileStorage;
 use App\Modules\Files\Infrastructure\FakeFileStorage;
 use App\Modules\Files\Infrastructure\WasabiS3Storage;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 
 /*
  * The FileStorage contract (ADR-0006): the same behaviour from the fake and from a real S3 API
@@ -93,3 +94,22 @@ it('reports what really arrived, so completing an upload can check it against wh
     $stat = $storage->stat($key);
     expect($stat === null || $stat['bytes'] !== 3)->toBeTrue();
 });
+
+it('erases every object of one workspace and nothing else (M6.12 purge), and refuses any other prefix', function (FileStorage $storage) {
+    $workspace = (string) Str::ulid();
+    $other = (string) Str::ulid();
+    foreach (["{$workspace}/t1/a", "{$workspace}/posts/p1/b", "{$workspace}/exports/e.json", "{$other}/t1/keep"] as $key) {
+        $storage->put($key, 'x', 'text/plain');
+    }
+    $storage->put("{$workspace}/t1/a", 'second version', 'text/plain');
+
+    $storage->deleteWorkspace($workspace);
+    $storage->deleteWorkspace($workspace); // idempotent
+
+    expect($storage->exists("{$workspace}/t1/a"))->toBeFalse()
+        ->and($storage->exists("{$workspace}/posts/p1/b"))->toBeFalse()
+        ->and($storage->exists("{$workspace}/exports/e.json"))->toBeFalse()
+        ->and($storage->exists("{$other}/t1/keep"))->toBeTrue();
+    expect(fn () => $storage->deleteWorkspace(''))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => $storage->deleteWorkspace('01J'))->toThrow(InvalidArgumentException::class);
+})->with('storages');

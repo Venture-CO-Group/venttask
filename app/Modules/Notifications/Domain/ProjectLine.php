@@ -17,14 +17,22 @@ final class ProjectLine
     /** M6.10 extra 4: a large project export is ready (or failed) — shown only while the project is. */
     public const EXPORTS = ['project_export_ready', 'project_export_failed'];
 
+    /** M6.13 (H57 4): a mention in a project doc opens the page. */
+    private const DOCS = ['doc_mentioned'];
+
     public static function is(string $kind): bool
     {
-        return str_starts_with($kind, 'status_') || in_array($kind, self::POSTS, true) || in_array($kind, self::EXPORTS, true);
+        return str_starts_with($kind, 'status_') || in_array($kind, self::POSTS, true) || in_array($kind, self::EXPORTS, true) || in_array($kind, self::DOCS, true);
     }
 
     /** @param  array<string, mixed>  $data  the line's data */
     public static function path(string $kind, string $slug, string $projectId, array $data): string
     {
+        if (in_array($kind, self::DOCS, true)) {
+            $doc = is_string($data['doc_id'] ?? null) && preg_match('/^[0-9A-HJKMNP-TV-Z]{26}$/', $data['doc_id']) === 1 ? '?doc='.$data['doc_id'] : '';
+
+            return "/w/{$slug}/p/{$projectId}/docs{$doc}";
+        }
         if (in_array($kind, self::POSTS, true)) {
             $post = is_string($data['post_id'] ?? null) && preg_match('/^[0-9A-HJKMNP-TV-Z]{26}$/', $data['post_id']) === 1 ? '?post='.$data['post_id'] : '';
 

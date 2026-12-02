@@ -4,13 +4,20 @@ declare(strict_types=1);
 
 namespace App\Modules\Accounts\Application\Queries;
 
+use App\Modules\Accounts\Domain\Contracts\IdentityDirectory;
 use App\Modules\Accounts\Domain\Models\UserProfile;
 
 /** Read access to an account's personal settings for other modules (spec 5.5: account-level). */
 final class AccountSettings
 {
     /** ventTask's own appearance settings in ui_prefs (M6.1). */
-    public const UI_KEYS = ['theme', 'density', 'date_format', 'toast_seconds', 'reduce_motion', 'pomodoro'];
+    public const UI_KEYS = ['theme', 'density', 'date_format', 'toast_seconds', 'reduce_motion', 'pomodoro', 'duplicate'];
+
+    /**
+     * M6.13 (owner, 2026-12-01; H51 (2)): what the task duplicate dialog copies, ticked as the person
+     * last left it — on the account, so every device opens it the same (Figma 139:19635 defaults).
+     */
+    public const DUPLICATE = ['description' => true, 'subtasks' => true, 'assignee' => false, 'dates' => true, 'labels' => true, 'followers' => false, 'projects' => true];
 
     /** M6.4 U7: the Pomodoro's lengths in minutes and the focus rounds before a long break (Appearance). */
     public const POMODORO = ['focus' => 25, 'short' => 5, 'long' => 15, 'rounds' => 4];
@@ -30,10 +37,12 @@ final class AccountSettings
     /** How long a pop-up stays; an undo toast never less than 8 s (spec, rule 4). */
     public const TOAST_SECONDS = [4, 6, 8, 12, 20];
 
+    public function __construct(private readonly IdentityDirectory $directory) {}
+
     // No memoising: in long-lived processes (tests, Horizon) a cached profile outlives a change.
     private function profile(string $sub): ?UserProfile
     {
-        return UserProfile::query()->whereKey($sub)->first(['sub', 'email', 'locale', 'timezone', 'week_start']);
+        return UserProfile::query()->whereKey($sub)->first(['sub', 'email', 'locale', 'timezone', 'week_start', 'sso_locale', 'sso_timezone']);
     }
 
     public function lastWorkspaceId(string $sub): ?string
@@ -43,7 +52,7 @@ final class AccountSettings
         return is_string($id) ? $id : null;
     }
 
-    /** @return array{weekStart: int|null, timezone: string, theme: string, density: string, dateFormat: string, toastSeconds: int, reduceMotion: bool|null, lightTheme: bool, pomodoro: array{focus: int, short: int, long: int, rounds: int, log: bool, sound: bool, auto_start: bool}} */
+    /** @return array{weekStart: int|null, timezone: string, theme: string, density: string, dateFormat: string, toastSeconds: int, reduceMotion: bool|null, lightTheme: bool, pomodoro: array{focus: int, short: int, long: int, rounds: int, log: bool, sound: bool, auto_start: bool}, duplicate: array<string, bool>, sso: array{locale: bool, timezone: bool}} */
     public function preferences(string $sub): array
     {
         $row = $this->profile($sub);
@@ -60,7 +69,19 @@ final class AccountSettings
             // U5: offered only while the owner has the light theme switched on (H43).
             'lightTheme' => self::lightThemeOn(),
             'pomodoro' => $ui['pomodoro'],
+            'duplicate' => $ui['duplicate'],
+            // M6.13 (H42): ventSSO's time zone / language, changed only there (unless it takes the change from here).
+            'sso' => $this->ssoOwned($row),
         ];
+    }
+
+    /** @return array{locale: bool, timezone: bool} which of the two come from ventSSO and can be changed only there */
+    private function ssoOwned(?UserProfile $row): array
+    {
+        $writable = $row === null ? [] : $this->directory->writableProfileFields();
+        $owned = fn (string $column, string $field): bool => is_string($row?->getAttribute($column)) && $row->getAttribute($column) !== '' && ! in_array($field, $writable, true);
+
+        return ['locale' => $owned('sso_locale', 'locale'), 'timezone' => $owned('sso_timezone', 'timezone')];
     }
 
     /**
@@ -86,7 +107,7 @@ final class AccountSettings
      * The appearance settings with their defaults; a stored "light" reads as dark while the light
      * theme is switched off (the choice comes back when it is on again).
      *
-     * @return array{theme: string, density: string, date_format: string, toast_seconds: int, reduce_motion: bool|null, pomodoro: array{focus: int, short: int, long: int, rounds: int, log: bool, sound: bool, auto_start: bool}}
+     * @return array{theme: string, density: string, date_format: string, toast_seconds: int, reduce_motion: bool|null, pomodoro: array{focus: int, short: int, long: int, rounds: int, log: bool, sound: bool, auto_start: bool}, duplicate: array<string, bool>}
      */
     public function ui(string $sub): array
     {
@@ -102,7 +123,21 @@ final class AccountSettings
             'toast_seconds' => $pick('toast_seconds', self::TOAST_SECONDS, 8),
             'reduce_motion' => is_bool($prefs['reduce_motion'] ?? null) ? $prefs['reduce_motion'] : null,
             'pomodoro' => self::pomodoro($prefs['pomodoro'] ?? null),
+            'duplicate' => self::duplicate($prefs['duplicate'] ?? null),
         ];
+    }
+
+    /** @return array<string, bool> the stored ticks over the defaults (an unknown or non-boolean one is ignored) */
+    public static function duplicate(mixed $stored): array
+    {
+        $out = self::DUPLICATE;
+        foreach (array_keys(self::DUPLICATE) as $key) {
+            if (is_array($stored) && is_bool($stored[$key] ?? null)) {
+                $out[$key] = $stored[$key];
+            }
+        }
+
+        return $out;
     }
 
     /** @return array{focus: int, short: int, long: int, rounds: int, log: bool, sound: bool, auto_start: bool} the stored lengths, each in its range, else the default; the switches */

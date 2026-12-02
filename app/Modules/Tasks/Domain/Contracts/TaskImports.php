@@ -28,7 +28,7 @@ interface TaskImports
      * M6.4 T5: a time entry the source logged on the task (Asana's time tracking), source `import`,
      * whole minutes on its day; the new entry's id (the run's Undo takes it away again).
      */
-    public function logTime(WorkspaceContext $context, string $taskId, string $sub, int $minutes, string $spentOn): string;
+    public function logTime(WorkspaceContext $context, string $taskId, string $sub, int $minutes, string $spentOn, ?string $note = null): string;
 
     /**
      * Undo of a run: the time entries it logged.

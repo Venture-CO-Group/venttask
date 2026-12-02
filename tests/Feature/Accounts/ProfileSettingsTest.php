@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Accounts\Application\Queries\AccountSettings;
 use App\Modules\Accounts\Domain\Contracts\IdentityDirectory;
 use App\Modules\Accounts\Infrastructure\NullIdentityDirectory;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -121,7 +122,7 @@ describe('settings · profile — M6.1', function () {
 describe('settings · appearance — M6.1', function () {
     it('keeps theme, density, date format, toast time and motion per person, shared with every page', function () {
         $this->patchJson('/api/v1/me/preferences', ['theme' => 'system', 'density' => 'compact', 'date_format' => 'iso', 'toast_seconds' => 12, 'reduce_motion' => true])
-            ->assertOk()->assertJsonPath('data', ['theme' => 'system', 'density' => 'compact', 'date_format' => 'iso', 'toast_seconds' => 12, 'reduce_motion' => true, 'pomodoro' => ['focus' => 25, 'short' => 5, 'long' => 15, 'rounds' => 4, 'log' => true, 'sound' => true, 'auto_start' => false]]);
+            ->assertOk()->assertJsonPath('data', ['theme' => 'system', 'density' => 'compact', 'date_format' => 'iso', 'toast_seconds' => 12, 'reduce_motion' => true, 'pomodoro' => ['focus' => 25, 'short' => 5, 'long' => 15, 'rounds' => 4, 'log' => true, 'sound' => true, 'auto_start' => false], 'duplicate' => AccountSettings::DUPLICATE]);
 
         $this->get('/w/'.$this->t['ws']['slug'])->assertOk()
             ->assertSee('data-density="compact"', false)->assertSee('data-motion="reduce"', false)

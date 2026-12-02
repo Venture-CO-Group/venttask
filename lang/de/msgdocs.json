@@ -96,5 +96,23 @@
   },
   "page": {
     "placeholder": "Seite schreiben… / für Blöcke, @ zum Erwähnen, # für eine Aufgabe"
+  },
+  "trash": {
+    "open": "Papierkorb",
+    "title": "Gelöschte Seiten",
+    "subtitle": "{days, plural, one {Gelöschte Seiten bleiben # Tag hier und werden dann mit ihrem Verlauf endgültig entfernt.} other {Gelöschte Seiten bleiben # Tage hier und werden dann mit ihrem Verlauf endgültig entfernt.}}",
+    "columns": {
+      "page": "Seite",
+      "deletedBy": "Gelöscht von",
+      "expires": "Entfernt"
+    },
+    "subpages": "{count, plural, one {mit # Unterseite} other {mit # Unterseiten}}",
+    "restore": "Wiederherstellen",
+    "restoreItem": "„{title}“ wiederherstellen",
+    "none": "Der Papierkorb ist leer.",
+    "back": "Zurück zu den Seiten",
+    "loadFailed": "Die gelöschten Seiten konnten nicht geladen werden.",
+    "restored": "„{title}“ ist wieder da",
+    "restoreFailed": "„{title}“ konnte nicht wiederhergestellt werden."
   }
 }

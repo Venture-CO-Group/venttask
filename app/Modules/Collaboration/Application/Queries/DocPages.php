@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Collaboration\Application\Queries;
 
 use App\Modules\Accounts\Application\Queries\ProfileNames;
+use App\Modules\Platform\Domain\Forbidden;
 use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Projects\Domain\ProjectRole;
@@ -20,6 +21,9 @@ use Illuminate\Database\ConnectionInterface;
 final class DocPages
 {
     public const VERSIONS = 50;
+
+    /** H57 (7): how long a deleted page waits in the trash before the daily job removes it. */
+    public const RETENTION_DAYS = 30;
 
     public function __construct(
         private readonly ConnectionInterface $db,
@@ -43,6 +47,48 @@ final class DocPages
         }
 
         return ['data' => $out, 'meta' => ['can_edit' => $role->canEditTasks()]];
+    }
+
+    /**
+     * H57 (7): the project's doc trash — pages deleted in the last 30 days, the soonest to go first.
+     * Whoever may delete pages (editors and up) sees and restores them; a reader of the project 403.
+     * A subpage deleted together with its page is part of that entry (its count), not a row of its own.
+     *
+     * @return array{data: list<array<string, mixed>>, meta: array{retention_days: int, can_restore: bool}}
+     */
+    public function trash(WorkspaceContext $context, string $projectId): array
+    {
+        $role = $this->access->roleFor($context, $projectId) ?? throw new ResourceNotFound;
+        if (! $role->canEditTasks()) {
+            throw new Forbidden;
+        }
+        $rows = $this->db->table('project_docs')->where('project_id', $projectId)->whereNotNull('deleted_at')
+            ->where('deleted_at', '>=', now()->subDays(self::RETENTION_DAYS))
+            ->orderBy('deleted_at')->orderBy('id')->get(['id', 'parent_id', 'title', 'deleted_at', 'deleted_by']);
+        $deletedAt = $rows->mapWithKeys(fn (object $r): array => [(string) $r->id => (string) $r->deleted_at])->all();
+        $entries = $rows->filter(fn (object $r): bool => $r->parent_id === null || ($deletedAt[(string) $r->parent_id] ?? null) !== (string) $r->deleted_at);
+        $subpages = $rows->filter(fn (object $r): bool => $r->parent_id !== null && ($deletedAt[(string) $r->parent_id] ?? null) === (string) $r->deleted_at)
+            ->countBy(fn (object $r): string => (string) $r->parent_id)->all();
+        $names = $this->names->of($entries->pluck('deleted_by')->filter()->map(fn ($s): string => (string) $s)->unique()->values()->all());
+
+        return [
+            'data' => $entries->map(fn (object $r): array => [
+                'id' => (string) $r->id,
+                'parent_id' => $r->parent_id === null ? null : (string) $r->parent_id,
+                'title' => (string) $r->title,
+                'subpages' => (int) ($subpages[(string) $r->id] ?? 0),
+                'deleted_at' => self::iso($r->deleted_at),
+                'deleted_by' => ['sub' => (string) $r->deleted_by, 'name' => $names[(string) $r->deleted_by] ?? ''],
+                'expires_at' => (new DateTimeImmutable((string) $r->deleted_at))->modify('+'.self::RETENTION_DAYS.' days')->setTimezone(new \DateTimeZone('UTC'))->format(DATE_ATOM),
+            ])->values()->all(),
+            'meta' => ['retention_days' => self::RETENTION_DAYS, 'can_restore' => true],
+        ];
+    }
+
+    /** Still within the 30 days of the trash (a page deleted at this moment). */
+    public static function inTrash(string $deletedAt): bool
+    {
+        return new DateTimeImmutable($deletedAt) >= now()->subDays(self::RETENTION_DAYS)->toDateTimeImmutable();
     }
 
     /** @return array<string, mixed> one live page of a visible project */

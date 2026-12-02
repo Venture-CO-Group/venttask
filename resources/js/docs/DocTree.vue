@@ -11,8 +11,9 @@ import type { DocNode } from './api'
  * Copy link, Move to…, Delete page. Dragging reorders (a page dropped on another goes before it, at
  * that page's level); Alt+↑ / Alt+↓ on a page is the keyboard twin, Move to… changes its level.
  */
-const props = defineProps<{ nodes: DocNode[]; active: string | null; canEdit: boolean }>()
+const props = defineProps<{ nodes: DocNode[]; active: string | null; canEdit: boolean; trashOpen?: boolean }>()
 const emit = defineEmits<{
+  trash: []
   open: [id: string]
   create: [parentId: string | null]
   move: [id: string, parentId: string | null, position: number]
@@ -143,6 +144,11 @@ function drop(target: DocNode) {
         <button v-if="canEdit && renaming !== n.id" type="button" class="icon tree__more" aria-haspopup="menu" :aria-label="t('docs.tree.actions', { title: n.title })" :title="t('docs.tree.actions', { title: n.title })" data-testid="doc-node-menu" @click="openMenu($event, n)"><VtIcon name="more" :size="14" /></button>
       </li>
     </ul>
+    <!-- M6.13 (H57 7): deleted pages wait here 30 days — for whoever may delete them. -->
+    <button v-if="canEdit" type="button" class="tree__open tree__trash" :class="{ 'is-active': trashOpen }" :aria-current="trashOpen ? 'page' : undefined" data-testid="doc-trash-open" @click="emit('trash')">
+      <VtIcon name="trash" :size="14" />
+      <span class="tree__name">{{ t('msgdocs.trash.open') }}</span>
+    </button>
   </nav>
 </template>
 
@@ -216,6 +222,15 @@ function drop(target: DocNode) {
 }
 .tree__open:focus-visible {
   outline: 2px solid var(--vt-accent);
+}
+.tree__trash {
+  flex: none;
+  margin-top: var(--vt-space-2);
+  border-top: 1px solid var(--vt-border-subtle);
+  border-radius: 0;
+}
+.tree__trash.is-active {
+  color: var(--vt-text-primary);
 }
 .tree__rename {
   flex: 1;

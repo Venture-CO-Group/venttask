@@ -14,7 +14,11 @@ use RuntimeException;
 
 final class SignInWithVentSso
 {
-    public function __construct(private readonly MembershipMirror $memberships, private readonly SsoOrganizations $organizations) {}
+    public function __construct(
+        private readonly MembershipMirror $memberships,
+        private readonly SsoOrganizations $organizations,
+        private readonly MirrorVentSsoProfile $mirror,
+    ) {}
 
     /** @param  string|null  $acceptLanguage  the browser's Accept-Language, used on first sign-in only */
     public function handle(SocialiteUser $ventUser, ?string $acceptLanguage = null): UserProfile
@@ -33,8 +37,10 @@ final class SignInWithVentSso
             $profile = new UserProfile(['sub' => $sub, 'locale' => $locale->value]);
         }
 
-        // Name and e-mail follow ventSSO; locale and timezone are the user's own after the first sign-in.
-        $profile->fill(['name' => $ventUser->getName(), 'email' => self::verifiedEmail($ventUser)])->forceFill(['erased_at' => null])->save();
+        // Name and e-mail follow ventSSO. M6.13 (H42): so do the display name, photo, job title and
+        // department; ventSSO's time zone and language win over the local ones when it gives them.
+        $profile->fill(['name' => $ventUser->getName(), 'email' => self::verifiedEmail($ventUser)])->forceFill(['erased_at' => null]);
+        $this->mirror->apply($profile, $ventUser instanceof AbstractUser ? $ventUser->getRaw() : [], complete: true)->save();
 
         // ventSSO v1.11: the person's organisations come with the sign-in (`organizations` scope).
         $claim = $ventUser instanceof AbstractUser ? ($ventUser->getRaw()['organizations'] ?? null) : null;

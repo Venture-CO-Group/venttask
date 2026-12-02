@@ -8,6 +8,7 @@ use App\Modules\Tenancy\Http\Controllers\HomeController;
 use App\Modules\Tenancy\Http\Controllers\InvitationPageController;
 use App\Modules\Tenancy\Http\Controllers\MembersController;
 use App\Modules\Tenancy\Http\Controllers\MyWorkspacesController;
+use App\Modules\Tenancy\Http\Controllers\WorkspaceDeletionController;
 use App\Modules\Tenancy\Http\Controllers\WorkspaceHomeController;
 use App\Modules\Tenancy\Http\Controllers\WorkspaceIntegrationsController;
 use App\Modules\Tenancy\Http\Controllers\WorkspaceMembersController;
@@ -26,6 +27,11 @@ Route::middleware(['web', 'auth'])->group(function (): void {
         Route::get('/invite/{token}', [InvitationPageController::class, 'byToken'])->where('token', '[A-Za-z0-9]{48}')->name('invitations.token');
         Route::get('/invitations/{invitation}', [InvitationPageController::class, 'byId'])->where('invitation', '[0-9A-HJKMNP-TV-Z]{26}')->name('invitations.page');
         Route::get('/join/{token}', [InvitationPageController::class, 'joinPage'])->where('token', '[A-Za-z0-9]{32}')->name('invite-link.page');
+        // M6.12: the owner's deleted workspaces — reachable without them (export and restore for 30 days).
+        Route::get('/me/deleted-workspaces', [WorkspaceDeletionController::class, 'deletedPage'])->name('deleted-workspaces.page');
+        Route::get('/api/v1/me/deleted-workspaces', [WorkspaceDeletionController::class, 'deleted'])->middleware('throttle:120,1,api')->name('deleted-workspaces.index');
+        Route::post('/api/v1/me/deleted-workspaces/{workspace}/restore', [WorkspaceDeletionController::class, 'restore'])
+            ->where('workspace', '[0-9A-HJKMNP-TV-Z]{26}')->middleware(['idempotent', 'throttle:10,1,workspace-restore'])->name('deleted-workspaces.restore');
         Route::middleware('throttle:30,1,invitations')->group(function (): void {
             Route::post('/api/v1/me/invitations/{invitation}/accept', [InvitationPageController::class, 'accept'])->where('invitation', '[0-9A-HJKMNP-TV-Z]{26}')->name('invitations.accept');
             Route::post('/api/v1/me/invitations/{invitation}/decline', [InvitationPageController::class, 'decline'])->where('invitation', '[0-9A-HJKMNP-TV-Z]{26}')->name('invitations.decline');
@@ -47,6 +53,8 @@ Route::middleware(['web', 'auth'])->group(function (): void {
             Route::get('/settings/members', [InvitationPageController::class, 'members'])->name('members.page');
             // M6.8 G1 / M6.9: the workspace's own integrations (/settings/integrations is my personal tab).
             Route::get('/settings/workspace-integrations', [WorkspaceIntegrationsController::class, 'page'])->name('workspace-integrations.page');
+            // M6.12 (Figma 116:8766): Settings · General with the owner's Danger zone.
+            Route::get('/settings/general', [WorkspaceDeletionController::class, 'page'])->name('workspace-general.page');
         });
 
     Route::prefix('/api/v1/w/{slug}')
@@ -54,6 +62,8 @@ Route::middleware(['web', 'auth'])->group(function (): void {
         ->middleware(['throttle:120,1,api', ScopeToWorkspace::class])
         ->group(function (): void {
             Route::get('/workspace-integrations', [WorkspaceIntegrationsController::class, 'show'])->name('workspace-integrations.show');
+            // M6.12 (spec 5.1): the owner deletes the workspace (typed name; 30-day export / restore window).
+            Route::post('/deletion', [WorkspaceDeletionController::class, 'destroy'])->middleware(['idempotent', 'throttle:10,1,workspace-delete'])->name('workspace.delete');
             Route::post('/workspace-integrations/google_drive/check', [WorkspaceIntegrationsController::class, 'check'])->middleware('throttle:12,1,google-check')->name('workspace-integrations.google-check');
             Route::patch('/workspace-integrations/{kind}', [WorkspaceIntegrationsController::class, 'update'])
                 ->whereIn('kind', WorkspaceIntegrations::KINDS)->name('workspace-integrations.update');

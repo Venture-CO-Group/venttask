@@ -27,6 +27,9 @@ final class UpdateUiPreferencesRequest extends FormRequest
             'pomodoro.log' => ['sometimes', 'boolean'],
             'pomodoro.sound' => ['sometimes', 'boolean'],
             'pomodoro.auto_start' => ['sometimes', 'boolean'],
+            // M6.13 (H51 (2)): the duplicate dialog's ticks — any of them, each a boolean.
+            'duplicate' => ['sometimes', 'array:'.implode(',', array_keys(AccountSettings::DUPLICATE))],
+            ...array_merge(...array_map(fn (string $key): array => ["duplicate.{$key}" => ['sometimes', 'boolean']], array_keys(AccountSettings::DUPLICATE))),
             ...array_merge(...array_map(fn (string $key, array $range): array => ["pomodoro.{$key}" => ['required_with:pomodoro', 'integer', 'min:'.$range[0], 'max:'.$range[1]]],
                 array_keys(AccountSettings::POMODORO_RANGES), AccountSettings::POMODORO_RANGES)),
         ];

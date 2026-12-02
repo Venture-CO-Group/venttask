@@ -34,6 +34,22 @@ export interface DocTree {
   meta: { can_edit: boolean }
 }
 
+/** M6.13 (H57 7): a page in the project's doc trash (with the subpages deleted together with it). */
+export interface TrashedDoc {
+  id: string
+  parent_id: string | null
+  title: string
+  subpages: number
+  deleted_at: string
+  deleted_by: { sub: string; name: string }
+  expires_at: string
+}
+
+export interface DocTrash {
+  data: TrashedDoc[]
+  meta: { retention_days: number; can_restore: boolean }
+}
+
 export function docsApi(slug: string) {
   const base = `/api/v1/w/${encodeURIComponent(slug)}`
   return {
@@ -50,6 +66,8 @@ export function docsApi(slug: string) {
     remove: (id: string) => requestJson<{ undo_token: string }>('DELETE', `${base}/docs/${id}`),
     versions: (id: string) => requestJson<{ data: DocVersion[] }>('GET', `${base}/docs/${id}/versions`),
     version: (id: string, versionId: string) => requestJson<{ data: DocVersion }>('GET', `${base}/docs/${id}/versions/${versionId}`),
+    trash: (projectId: string) => requestJson<DocTrash>('GET', `${base}/projects/${projectId}/docs/trash`),
+    untrash: (id: string) => requestJson<{ data: DocPage }>('POST', `${base}/docs/${id}/restore`),
     restore: (id: string, versionId: string, version: number) =>
       requestJson<{ data: DocPage; undo_token: string }>('POST', `${base}/docs/${id}/versions/${versionId}/restore`, {}, { 'If-Match': `"${version}"` }),
   }

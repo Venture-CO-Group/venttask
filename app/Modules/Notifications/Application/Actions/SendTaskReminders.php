@@ -8,6 +8,7 @@ use App\Modules\Notifications\Domain\Events\ReminderFired;
 use App\Modules\Platform\Domain\Contracts\Outbox;
 use App\Modules\Tasks\Application\Queries\UserClock;
 use App\Modules\Tasks\Domain\Contracts\ReminderLedger;
+use App\Modules\Tenancy\Application\Queries\DeletedWorkspaces;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use DateTimeImmutable;
@@ -34,6 +35,7 @@ final class SendTaskReminders
         private readonly ReminderLedger $ledger,
         private readonly UserClock $clock,
         private readonly Outbox $outbox,
+        private readonly DeletedWorkspaces $deleted,
     ) {}
 
     /** @param  ConnectionInterface  $db  the owner connection (every workspace) */
@@ -45,8 +47,13 @@ final class SendTaskReminders
         foreach ($this->ledger->due($db, $now) as $reminder) {
             $byWorkspace[$reminder['workspace_id']][] = $reminder;
         }
+        // M6.12: a deleted workspace's reminders are not told — and marked, like a task no longer visible.
+        $deleted = array_flip($this->deleted->ids($db));
         $sent = 0;
         foreach ($byWorkspace as $workspaceId => $reminders) {
+            if (isset($deleted[(string) $workspaceId])) {
+                continue;
+            }
             $this->scope->run(WorkspaceContext::scoped(self::ACTOR, (string) $workspaceId, 'owner'), function () use ($reminders, &$sent): void {
                 foreach ($reminders as $r) {
                     // The event id carries the moment: a snoozed reminder is told again, a rerun never twice.
@@ -73,7 +80,11 @@ final class SendTaskReminders
             $settings[(string) $row->sub] = json_decode((string) $row->reminders, true) ?: [];
         }
         $zones = [];
+        $deleted = array_flip($this->deleted->ids($db));
         foreach ($this->ledger->assignedDueAround($db, $now, array_keys($settings)) as $task) {
+            if (isset($deleted[$task['workspace_id']])) {
+                continue; // M6.12
+            }
             $sub = $task['assignee_sub'];
             $zone = $zones[$sub] ??= $this->clock->timeZone($sub);
             $dueDay = $task['due_on'] ?? (new DateTimeImmutable((string) $task['due_at'], new DateTimeZone('UTC')))->setTimezone($zone)->format('Y-m-d');

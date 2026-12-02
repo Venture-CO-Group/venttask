@@ -1,24 +1,34 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { VtButton, VtCheckbox, VtIcon, VtInput, VtModal } from '@venture-co-group/ui'
+import { usePage } from '@inertiajs/vue3'
+import { VtButton, VtCheckbox, VtIcon, VtInput, VtModal, useToast } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 import { loadChoices, saveChoices, type DuplicateOption } from './duplicateChoices'
 
 /**
  * Figma 139:19635 "Duplicate task": the name (default "… (copy)") and what comes along — the
- * choices are remembered for this person on this device. Attachments are not offered: the Files
+ * choices are remembered for this person on the account (M6.13, H51 (2)) — every device. Attachments are not offered: the Files
  * module keeps a file on exactly one task (PHASE M6.2 deviation, H51).
  */
 const open = defineModel<boolean>('open', { default: false })
 const props = defineProps<{ title: string; where: string | null; subtasks: number; assignee: string | null; projects: number; busy?: boolean }>()
 const emit = defineEmits<{ duplicate: [title: string, include: Record<DuplicateOption, boolean>] }>()
 const { t } = useI18n()
+const { toast } = useToast()
+// Outside an Inertia page (the panel mounted on its own, unit tests) there is no shared prop: this browser's copy.
+const page = (() => {
+  try {
+    return usePage()
+  } catch {
+    return null
+  }
+})()
 const name = ref('')
-const include = ref<Record<DuplicateOption, boolean>>(loadChoices())
+const include = ref<Record<DuplicateOption, boolean>>(loadChoices(page))
 watch(open, (isOpen) => {
   if (!isOpen) return
   name.value = t('tasklevel.duplicate.copyName', { title: props.title })
-  include.value = loadChoices()
+  include.value = loadChoices(page)
 })
 
 const rows = computed<{ key: DuplicateOption; label: string; value?: string }[]>(() => [
@@ -34,7 +44,8 @@ const rows = computed<{ key: DuplicateOption; label: string; value?: string }[]>
 function submit() {
   const value = name.value.trim()
   if (value === '' || props.busy) return
-  saveChoices(include.value)
+  // The ticks are saved for the person beside the duplicate; refused — said, not silent (rule 6).
+  saveChoices({ ...include.value }, page).catch(() => toast({ variant: 'error', title: t('tasklevel.duplicate.choicesFailed') }))
   emit('duplicate', value, { ...include.value })
 }
 </script>

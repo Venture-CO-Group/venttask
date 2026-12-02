@@ -18,6 +18,8 @@ const sections = computed(() => {
     props.workspace.role === 'guest'
       ? []
       : [
+          // M6.12 (Figma 116:8766): General first — the workspace itself, and the owner's Danger zone.
+          { key: 'general', icon: 'building', href: `${base}/general` },
           { key: 'members', icon: 'users', href: `${base}/members` },
           { key: 'labels', icon: 'tag', href: `${base}/labels` },
           // Import and export are for owners and admins (spec 5.3).

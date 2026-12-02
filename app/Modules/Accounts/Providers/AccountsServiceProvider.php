@@ -7,9 +7,13 @@ namespace App\Modules\Accounts\Providers;
 use App\Modules\Accounts\Application\Listeners\RememberLastWorkspace;
 use App\Modules\Accounts\Application\Queries\ProfileData;
 use App\Modules\Accounts\Console\ErasePendingAccountsCommand;
+use App\Modules\Accounts\Console\ReconcileAccountsCommand;
 use App\Modules\Accounts\Domain\Contracts\IdentityDirectory;
+use App\Modules\Accounts\Domain\Contracts\SsoAccountCheck;
 use App\Modules\Accounts\Infrastructure\FakeIdentityDirectory;
 use App\Modules\Accounts\Infrastructure\NullIdentityDirectory;
+use App\Modules\Accounts\Infrastructure\NullSsoAccountCheck;
+use App\Modules\Accounts\Infrastructure\VentSsoAccountCheck;
 use App\Modules\Accounts\Infrastructure\VentSsoIdentityDirectory;
 use App\Modules\Tenancy\Domain\Events\WorkspaceOpened;
 use Illuminate\Support\Facades\Event;
@@ -38,6 +42,12 @@ class AccountsServiceProvider extends ServiceProvider
                 default => throw new RuntimeException('Unknown identity driver: '.config('venttask.drivers.identity')),
             };
         });
+
+        // M6.13 (H19): the nightly reconcile's question to ventSSO — Null until a human sets
+        // VENTSSO_RECONCILE_LIVE (and admin:users:exists is on the key — owner decision 2026-12-02).
+        $this->app->singleton(SsoAccountCheck::class, fn ($app): SsoAccountCheck => config('venttask.live_flags.ventsso_reconcile')
+            ? $app->make(VentSsoAccountCheck::class)
+            : new NullSsoAccountCheck);
     }
 
     public function boot(): void
@@ -51,7 +61,7 @@ class AccountsServiceProvider extends ServiceProvider
         Event::listen(SocialiteWasCalled::class, VentssoExtendSocialite::class);
 
         if ($this->app->runningInConsole()) {
-            $this->commands([ErasePendingAccountsCommand::class]);
+            $this->commands([ErasePendingAccountsCommand::class, ReconcileAccountsCommand::class]);
         }
         Event::listen(WorkspaceOpened::class, RememberLastWorkspace::class);
     }

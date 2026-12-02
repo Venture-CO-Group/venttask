@@ -16,9 +16,22 @@ final class SsoOrganizations
 {
     private const RANK = ['owner' => 3, 'admin' => 2, 'member' => 1];
 
+    /**
+     * Security re-review SHOULD-1: an erased account — its erasure queued or done, or its profile
+     * erased — belongs to no organisation here, whatever a late ventSSO retry says.
+     */
+    public function erased(string $sub): bool
+    {
+        return DB::table('account_erasures')->where('sub', $sub)->exists()
+            || DB::table('user_profiles')->where('sub', $sub)->whereNotNull('erased_at')->exists();
+    }
+
     /** @return list<array{org_id: string, name: string, role: string}> */
     public function of(string $sub): array
     {
+        if ($this->erased($sub)) {
+            return [];
+        }
         $raw = DB::table('user_profiles')->where('sub', $sub)->value('sso_organizations');
         $orgs = is_string($raw) ? json_decode($raw, true) : null;
         if (! is_array($orgs)) {
@@ -75,6 +88,9 @@ final class SsoOrganizations
     /** @param  list<array{id: string, name: string, role: string}>  $orgs */
     private function store(string $sub, array $orgs): void
     {
+        if ($this->erased($sub)) {
+            return; // SHOULD-1: nothing is remembered for an erased account
+        }
         DB::table('user_profiles')->where('sub', $sub)->update(['sso_organizations' => json_encode($orgs, JSON_THROW_ON_ERROR), 'sso_organizations_at' => now()]);
     }
 }

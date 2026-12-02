@@ -12,6 +12,7 @@ import CompareView from './CompareView.vue'
 import { docsApi, type DocNode, type DocPage, type DocVersion } from './api'
 
 const RichTextEditor = defineAsyncComponent(() => import('@/richtext/RichTextEditor.vue'))
+const DocTrash = defineAsyncComponent(() => import('./DocTrash.vue'))
 
 /**
  * M6.6 E2 — the project's Docs tab (spec 23.6, Figma 144:23628 + dev notes): the page tree on the
@@ -25,6 +26,8 @@ const RichTextEditor = defineAsyncComponent(() => import('@/richtext/RichTextEdi
  * Move to…, Delete page (Undo; a confirm first when sub-pages go with it); the history dialog
  * (snapshot list → preview → Compare → Restore = a new version); the line-level compare view (also
  * the conflict's); the empty project ("No docs yet" + New page).
+ * M6.13 (H57 7): "Trash" under the tree (and in the empty project) opens the project's deleted
+ * pages in place of the page — editors and up; a restored page opens with its subpages back.
  */
 const props = defineProps<{ slug: string; projectId: string; people: MentionCandidate[]; locale: string; timeZone?: string }>()
 const { t } = useI18n()
@@ -42,6 +45,7 @@ const dirty = ref(false)
 const saving = ref(false)
 const conflict = ref<DocPage | null>(null)
 const comparing = ref(false)
+const trashOpen = ref(false)
 
 const stamp = (iso: string) =>
   new Intl.DateTimeFormat(props.locale, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: props.timeZone }).format(new Date(iso))
@@ -74,6 +78,7 @@ function show(p: DocPage) {
 }
 
 async function open(id: string): Promise<void> {
+  trashOpen.value = false
   if (page.value?.id === id) return
   try {
     const { data } = await api.value.page(id)
@@ -95,6 +100,21 @@ watch(() => props.projectId, async () => {
   await loadTree()
   if (nodes.value[0]) await open(nodes.value[0].id)
 })
+
+// ---- the trash (H57 7) -------------------------------------------------------------------------------
+function openTrash() {
+  trashOpen.value = true
+}
+async function restoredFromTrash(p: DocPage): Promise<void> {
+  await loadTree()
+  trashOpen.value = false
+  show(p)
+  remember(p.id)
+}
+function closeTrash() {
+  trashOpen.value = false
+  if (!page.value && nodes.value[0]) void open(nodes.value[0].id)
+}
 
 // ---- the tree ---------------------------------------------------------------------------------------
 async function create(parentId: string | null): Promise<void> {
@@ -357,6 +377,8 @@ async function restore(v: DocVersion): Promise<void> {
       :nodes="nodes"
       :active="page?.id ?? null"
       :can-edit="canEdit"
+      :trash-open="trashOpen"
+      @trash="openTrash"
       @open="open"
       @create="create"
       @move="move"
@@ -368,7 +390,8 @@ async function restore(v: DocVersion): Promise<void> {
     />
 
     <section class="page" :class="{ 'page--empty': treeLoaded && nodes.length === 0 }" :aria-label="t('docs.title')">
-      <template v-if="page">
+      <DocTrash v-if="trashOpen" :api="api" :project-id="projectId" :locale="locale" @restored="restoredFromTrash" @close="closeTrash" />
+      <template v-else-if="page">
         <header class="page__head">
           <div class="page__titles">
             <input
@@ -420,6 +443,7 @@ async function restore(v: DocVersion): Promise<void> {
         <h2 class="empty__title">{{ t('msgdocs.empty.docsTitle') }}</h2>
         <p class="empty__text">{{ t(canEdit ? 'msgdocs.empty.docs' : 'docs.empty.readOnly') }}</p>
         <VtButton v-if="canEdit" size="sm" icon="plus" data-testid="docs-new-page" @click="create(null)">{{ t('msgdocs.empty.newPage') }}</VtButton>
+        <VtButton v-if="canEdit" variant="ghost" size="sm" icon="trash" data-testid="docs-empty-trash" @click="openTrash">{{ t('msgdocs.trash.open') }}</VtButton>
       </div>
       <p v-else class="page__state">{{ t('project.loading') }}</p>
     </section>

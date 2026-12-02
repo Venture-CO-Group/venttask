@@ -113,7 +113,8 @@
     "dependency_circle": "Diese Aufgaben würden im Kreis aufeinander warten.",
     "guest_project_admin": "Ein Gast kann kein Projektadmin sein.",
     "doc_too_deep": "Seiten haben zwei Ebenen: Eine Unterseite kann keine Unterseiten haben.",
-    "folder_name_taken": "Ein Ordner mit diesem Namen existiert bereits"
+    "folder_name_taken": "Ein Ordner mit diesem Namen existiert bereits",
+    "workspace_name_mismatch": "Der Name stimmt nicht mit dem Namen des Workspace überein."
   },
   "shell": {
     "switcher": {
@@ -122,7 +123,8 @@
       "unread": "{count, plural, one {# ungelesen} other {# ungelesen}}",
       "invitations": "Offene Einladungen",
       "pending": "Einladung ausstehend",
-      "create": "Workspace erstellen"
+      "create": "Workspace erstellen",
+      "deleted": "Gelöschte Workspaces"
     },
     "nav": {
       "main": "Hauptnavigation",
@@ -739,6 +741,7 @@
       "project_post": "{name} hat eine Nachricht in {task} gepostet",
       "post_reply": "{name} hat auf eine Nachricht in {task} geantwortet",
       "post_mentioned": "{name} hat dich in einer Nachricht in {task} erwähnt",
+      "doc_mentioned": "{name} hat dich im Dokument „{doc}“ in {task} erwähnt",
       "form_submitted": "Neue Formularantwort: {task}",
       "pin_commented": "{name} hat {file} #{number} in {task} kommentiert",
       "pin_mentioned": "{name} hat dich bei {file} #{number} in {task} erwähnt",
@@ -764,7 +767,8 @@
       "myData": "Meine Daten",
       "profile": "Profil und Einstellungen",
       "workspaceIntegrations": "Integrationen",
-      "ai": "KI"
+      "ai": "KI",
+      "general": "Allgemein"
     },
     "account": {
       "title": "Meine Daten",
@@ -828,6 +832,7 @@
       "security": "Passwort, 2FA, Sitzungen →"
     },
     "appearance": {
+      "fromSso": "Aus deinem Venture-Konto (ventSSO).",
       "theme": {
         "label": "Design",
         "dark": "Dunkel",
@@ -902,6 +907,7 @@
       "project_post": "{name} hat eine Nachricht in {task} gepostet",
       "post_reply": "{name} hat auf eine Nachricht in {task} geantwortet",
       "post_mentioned": "{name} hat dich in einer Nachricht in {task} erwähnt",
+      "doc_mentioned": "{name} hat dich im Dokument „{doc}“ in {task} erwähnt",
       "form_submitted": "Neue Formularantwort: {task}",
       "project_export_ready": "Dein Projektexport ist fertig — der Link gilt 24 h",
       "project_export_failed": "Dein Projektexport konnte nicht vorbereitet werden"
@@ -1557,7 +1563,8 @@
       "undone": "Dieser Import wurde rückgängig gemacht: Was er angelegt hat, liegt im Papierkorb.",
       "undoneToast": "Import rückgängig gemacht",
       "undoFailed": "Der Import konnte nicht rückgängig gemacht werden.",
-      "logFailed": "Das Protokoll konnte nicht heruntergeladen werden."
+      "logFailed": "Das Protokoll konnte nicht heruntergeladen werden.",
+      "actualTime": "{count, plural, one {Die tatsächliche Zeit aus Asana ({hours} Std., # Aufgabe) wurde auf deinen Namen erfasst.} other {Die tatsächliche Zeit aus Asana ({hours} Std., # Aufgaben) wurde auf deinen Namen erfasst.}}"
     },
     "warnings": {
       "pending_assignees": "{count, plural, one {# eingeladene Person} other {# eingeladene Personen}}: ihre Aufgaben bleiben bis zum Beitritt ohne Zuständigkeit",
@@ -1592,6 +1599,9 @@
         "import_api_unavailable": "Der Token-Import ist hier noch nicht eingeschaltet.",
         "failed": "Mit Asana ist etwas schiefgelaufen. Versuche es noch einmal."
       }
+    },
+    "actualTime": {
+      "note": "Aus Asana importierte tatsächliche Zeit"
     }
   },
   "importExport": {
@@ -1957,7 +1967,8 @@
         "projects": "Alle ihre Projekte"
       },
       "submit": "Duplizieren",
-      "done": "Aufgabe dupliziert"
+      "done": "Aufgabe dupliziert",
+      "choicesFailed": "Deine Kopieroptionen wurden nicht gespeichert."
     },
     "followUp": {
       "menu": "Folgeaufgabe erstellen…",
@@ -2189,7 +2200,8 @@
       "hours": "{load} Std. / {capacity} Std.",
       "count": "{count, plural, one {# Aufgabe} other {# Aufgaben}}",
       "aria": "{name}, {week}: {value}, {state}",
-      "ariaAway": "{name}, {week}: abwesend"
+      "ariaAway": "{name}, {week}: abwesend",
+      "countOf": "{count} / {limit, plural, one {# Aufgabe} other {# Aufgaben}}"
     },
     "level": {
       "ok": "innerhalb der Kapazität",
@@ -2240,7 +2252,11 @@
       "saved": "Kapazität von {name}: {hours} Std. / Woche",
       "header": "{name} · Kapazität",
       "days": "Arbeitstage",
-      "noDays": "Wähle mindestens einen Arbeitstag."
+      "noDays": "Wähle mindestens einen Arbeitstag.",
+      "limitLabel": "Aufgabenlimit pro Woche",
+      "limitNone": "Kein Limit",
+      "limitHint": "Über dem Limit erscheint die Woche in der Aufgabenzählung als überlastet. Leer: kein Limit.",
+      "limitInvalid": "Gib eine ganze Zahl zwischen 1 und 999 ein oder lass das Feld leer."
     },
     "allProjects": "Alle Projekte",
     "projectFilter": "Projekt",
@@ -2547,5 +2563,49 @@
       "title": "Die Zahlen konnten nicht geladen werden",
       "body": "Deine Aufgaben sind in Ordnung — nur diese Ansicht ist fehlgeschlagen."
     }
+  },
+  "workspaceGeneral": {
+    "title": "Workspace",
+    "subtitle": "Diese Einstellungen gelten für alle in {name}.",
+    "name": "Name des Workspace",
+    "sso": {
+      "title": "Von der ventSSO-Organisation verwaltet",
+      "text": "Mitglieder und Rollen werden aus „{name}“ in ventSSO synchronisiert."
+    },
+    "danger": {
+      "title": "Workspace löschen",
+      "text": "Nur für den Inhaber. {days} Tage Export-Fenster, danach wird alles auch aus dem Speicher gelöscht.",
+      "transfer": "Inhaberschaft übertragen",
+      "delete": "Workspace löschen…"
+    },
+    "dialog": {
+      "title": "{name} löschen?",
+      "access": "Alle, auch du, verlieren sofort den Zugriff: Seiten, Suche, Benachrichtigungen, Kalender-Feeds, Formulare und Einladungslinks werden gestoppt.",
+      "window": "{days} Tage lang kannst du unter „Gelöschte Workspaces“ noch einen vollständigen Export herunterladen oder ihn wiederherstellen.",
+      "erase": "Nach {days} Tagen wird alles darin, auch die Dateien, endgültig gelöscht.",
+      "confirm": "Gib zur Bestätigung {name} ein",
+      "input": "Name des Workspace",
+      "submit": "Workspace löschen",
+      "failed": "Der Workspace konnte nicht gelöscht werden.",
+      "mismatch": "Der Name stimmt nicht überein.",
+      "done": "{name} wurde gelöscht. Du kannst ihn {days} Tage lang wiederherstellen."
+    }
+  },
+  "deletedWorkspaces": {
+    "title": "Gelöschte Workspaces",
+    "lead": "Nur du als Inhaber siehst diese. Lade einen Export herunter oder stelle einen Workspace wieder her, bevor er gelöscht wird.",
+    "empty": "Du hast keine gelöschten Workspaces.",
+    "deletedOn": "Gelöscht am {date}",
+    "erasedOn": "Endgültig gelöscht am {date}",
+    "export": "Export vorbereiten",
+    "exporting": "Der Export wird vorbereitet…",
+    "download": "Export herunterladen",
+    "exportFailed": "Der Export konnte nicht vorbereitet werden.",
+    "restore": "Wiederherstellen",
+    "restored": "{name} ist wieder da.",
+    "restoreFailed": "{name} konnte nicht wiederhergestellt werden.",
+    "limit": "Du hast bereits {max} kostenlose Workspaces. Lösche einen, bevor du diesen wiederherstellst.",
+    "back": "Zurück zu ventTask",
+    "loadFailed": "Gelöschte Workspaces konnten nicht geladen werden."
   }
 }

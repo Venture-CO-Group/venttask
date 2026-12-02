@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Import\Domain\ImportRefused;
 use App\Modules\Import\Domain\Model\ImportedTask;
 use App\Modules\Import\Domain\Model\Source;
+use App\Modules\Import\Infrastructure\Readers\AsanaCsvImporter;
 use App\Modules\Import\Infrastructure\Readers\Formats;
 use App\Modules\Import\Infrastructure\Readers\GenericCsvImporter;
 use Tests\TestCase;
@@ -127,4 +128,34 @@ describe('bad files — M4.1', function () {
         'only a header' => ['x.csv', "Name,Due\n", 'import_empty'],
         'no title column chosen' => ['x.csv', "Task,Due\nA,2026-01-01\n", 'import_no_title'],
     ]);
+});
+
+describe('the Asana CSV "Actual time" total — M6.13 (H55 (5))', function () {
+    it('reads the cell as minutes; empty, zero or unreadable is nothing', function (string $cell, ?int $minutes) {
+        expect(AsanaCsvImporter::minutes($cell))->toBe($minutes);
+    })->with([
+        'minutes' => ['90', 90],
+        'decimal minutes' => ['12,6', 13],
+        'h:mm' => ['1:30', 90],
+        'hours and minutes' => ['2h 15m', 135],
+        'hours only' => ['3h', 180],
+        'empty' => ['', null],
+        'zero' => ['0', null],
+        'text' => ['soon', null],
+    ]);
+
+    it('dates it at the completion day, else the creation day — the same in every time zone; it is not a custom field', function (string $zone) {
+        date_default_timezone_set($zone);
+        try {
+            $csv = new Source('t.csv', "Task ID,Created At,Completed At,Last Modified,Name,Section/Column,Assignee,Assignee Email,Start Date,Due Date,Tags,Notes,Projects,Parent task,Blocked By (Dependencies),Blocking (Dependencies),Actual time\n"
+                ."1,2026-11-01,2026-11-20,,Done,S,,,,,,,P,,,,90\n2,2026-11-05,,,Open,S,,,,,,,P,,,,\n");
+            $project = Formats::for($csv)->read($csv);
+            $tasks = byExternalId($project->tasks);
+            expect([$tasks['1']->actualMinutes, $tasks['1']->actualOn])->toBe([90, '2026-11-20'])
+                ->and([$tasks['2']->actualMinutes, $tasks['2']->actualOn])->toBe([null, '2026-11-05'])
+                ->and(collect($project->fields)->pluck('name')->all())->not->toContain('Actual time');
+        } finally {
+            date_default_timezone_set('UTC');
+        }
+    })->with(['Europe/Budapest', 'UTC', 'America/Mexico_City']);
 });

@@ -29,6 +29,8 @@ export interface UiPreferences {
   reduce_motion: boolean | null
   /** M6.4 U7 + M6.10 (Figma 155:26096): the Pomodoro's lengths, rounds and switches — set in the timer's popover. */
   pomodoro: { focus: number; short: number; long: number; rounds: number; log?: boolean; sound?: boolean; auto_start?: boolean }
+  /** M6.13 (H51 (2)): the task duplicate dialog's ticks, on the account. */
+  duplicate: Record<'description' | 'subtasks' | 'assignee' | 'dates' | 'labels' | 'followers' | 'projects', boolean>
 }
 
 export interface Away {

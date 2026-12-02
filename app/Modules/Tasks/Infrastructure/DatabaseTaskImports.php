@@ -97,12 +97,12 @@ final class DatabaseTaskImports implements TaskImports
         return ['id' => $id, 'changed' => true, 'version' => 1];
     }
 
-    public function logTime(WorkspaceContext $context, string $taskId, string $sub, int $minutes, string $spentOn): string
+    public function logTime(WorkspaceContext $context, string $taskId, string $sub, int $minutes, string $spentOn, ?string $note = null): string
     {
         $id = (string) Str::ulid();
         $this->db->table('time_entries')->insert([
             'id' => $id, 'workspace_id' => $context->workspaceId, 'task_id' => $taskId, 'sub' => $sub, 'source' => 'import',
-            'spent_on' => $spentOn, 'minutes' => max(0, min(100000, $minutes)), 'created_at' => now(), 'updated_at' => now(),
+            'spent_on' => $spentOn, 'minutes' => max(0, min(100000, $minutes)), 'note' => $note === null ? null : mb_substr($note, 0, 500), 'created_at' => now(), 'updated_at' => now(),
         ]);
 
         return $id;

@@ -175,6 +175,62 @@ describe('the run — M4.2', function () {
         }
     });
 
+    it('turns the Asana CSV "Actual time" total into one time entry of the importer; a re-run logs nothing twice; the undo takes it away (M6.13, H55 (5))', function () {
+        $csv = "Task ID,Created At,Completed At,Last Modified,Name,Section/Column,Assignee,Assignee Email,Start Date,Due Date,Tags,Notes,Projects,Parent task,Blocked By (Dependencies),Blocking (Dependencies),Estimated time,Actual time\n"
+            ."11,2026-11-01,2026-11-20,2026-11-20,Done one,Doing,,,,,,,Timed,,,,120,90\n"
+            ."12,2026-11-05,,2026-11-06,Open one,Doing,,,,,,,Timed,,,,,30\n"
+            ."13,2026-11-05,,2026-11-06,No time,Doing,,,,,,,Timed,,,,,\n"
+            ."14,2026-11-05,,2026-11-06,Zero time,Doing,,,,,,,Timed,,,,,0\n";
+        $path = 'storage/framework/testing/asana-actual-'.uniqid().'.csv';
+        @mkdir(base_path('storage/framework/testing'), 0775, true);
+        file_put_contents(base_path($path), $csv);
+        try {
+            $notificationsBefore = inWs($this, fn () => DB::table('notifications')->count());
+            $result = startRun($this, runWith($this, $path));
+            $id = fn (string $ext) => inWs($this, fn () => trim((string) DB::table('external_refs')->where('entity_type', 'task')->where('external_id', $ext)->value('entity_id')));
+            $entries = fn () => inWs($this, fn () => DB::table('time_entries')->orderBy('minutes')->get(['sub', 'minutes', 'spent_on', 'source', 'task_id', 'note'])->all());
+
+            expect($result['status'])->toBe('done')
+                ->and($entries())->toHaveCount(2)
+                ->and(collect($entries())->pluck('sub')->unique()->all())->toBe([$this->t['owner']])
+                ->and(collect($entries())->pluck('source')->unique()->all())->toBe(['import'])
+                ->and(collect($entries())->pluck('note')->unique()->all())->toBe(['Actual time imported from Asana'])
+                // Dated at the completion day, else the creation day.
+                ->and([(int) $entries()[0]->minutes, substr((string) $entries()[0]->spent_on, 0, 10), trim((string) $entries()[0]->task_id)])->toBe([30, '2026-11-05', $id('12')])
+                ->and([(int) $entries()[1]->minutes, substr((string) $entries()[1]->spent_on, 0, 10), trim((string) $entries()[1]->task_id)])->toBe([90, '2026-11-20', $id('11')])
+                // The column is the time entry, not a custom field; the report says so.
+                ->and(inWs($this, fn () => DB::table('custom_fields')->where('name', 'Actual time')->count()))->toBe(0)
+                ->and([$result['report']['files'][0]['actual_time'], $result['report']['files'][0]['actual_minutes']])->toBe([2, 120])
+                ->and(inWs($this, fn () => DB::table('external_refs')->where('entity_type', 'time_entry')->where('external_id', '11:actual_time')->exists()))->toBeTrue()
+                ->and(inWs($this, fn () => DB::table('notifications')->count()))->toBe($notificationsBefore);
+
+            // A re-run logs nothing twice (and reports nothing new).
+            $again = startRun($this, runWith($this, $path));
+            expect($entries())->toHaveCount(2)
+                ->and($again['report']['files'][0]['actual_time'] ?? 0)->toBe(0);
+
+            $this->postJson(Api::url($this->ws, "imports/{$result['id']}/undo"))->assertOk();
+            expect($entries())->toHaveCount(0);
+        } finally {
+            @unlink(base_path($path));
+        }
+    });
+
+    it('writes the imported actual time\'s note in the importer\'s language (M6.13)', function () {
+        DB::table('user_profiles')->where('sub', $this->t['owner'])->update(['locale' => 'hu']);
+        $csv = "Task ID,Created At,Completed At,Last Modified,Name,Section/Column,Assignee,Assignee Email,Start Date,Due Date,Tags,Notes,Projects,Parent task,Blocked By (Dependencies),Blocking (Dependencies),Actual time\n"
+            ."21,2026-11-01,,2026-11-20,Hungarian,Doing,,,,,,,Timed,,,,45\n";
+        $path = 'storage/framework/testing/asana-actual-hu-'.uniqid().'.csv';
+        @mkdir(base_path('storage/framework/testing'), 0775, true);
+        file_put_contents(base_path($path), $csv);
+        try {
+            startRun($this, runWith($this, $path));
+            expect(inWs($this, fn () => DB::table('time_entries')->value('note')))->toBe('Asanából importált tényleges idő');
+        } finally {
+            @unlink(base_path($path));
+        }
+    });
+
     it('leaves completed tasks out when asked — a subtask goes with its parent', function () {
         $file = startRun($this, runWith($this, 'tests/Fixtures/import/asana-rich.json'), options: ['completed' => 'open'])['report']['files'][0];
         expect([$file['source'], $file['selected'], $file['created']])->toBe([4, 3, 3]); // t4 (done) out; t3 (done) stays under open t2

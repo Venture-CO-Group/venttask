@@ -35,6 +35,11 @@ const totals = computed(() => ({
 // The first line of the report is always the count check against the source (uiux 5.10).
 const arrived = (f: (typeof files.value)[number]) => f.created + f.updated + f.unchanged + f.linked
 const until = computed(() => (props.run.undo_until ? new Intl.DateTimeFormat(locale.value, { month: 'short', day: 'numeric' }).format(new Date(props.run.undo_until)) : ''))
+// M6.13 (H55 (5)): the Asana CSV's "Actual time" totals, logged as one entry each in my name.
+const actual = computed(() => ({
+  count: files.value.reduce((n, f) => n + (f.actual_time ?? 0), 0),
+  hours: new Intl.NumberFormat(locale.value, { maximumFractionDigits: 1 }).format(files.value.reduce((n, f) => n + (f.actual_minutes ?? 0), 0) / 60),
+}))
 const canUndo = computed(() => props.run.undo_until !== null && new Date(props.run.undo_until).getTime() > Date.now() && props.run.status !== 'undone')
 </script>
 
@@ -81,6 +86,7 @@ const canUndo = computed(() => props.run.undo_until !== null && new Date(props.r
         </tbody>
       </table>
     </div>
+    <p v-if="actual.count > 0" class="note" role="status" data-testid="import-actual-time"><VtIcon name="clock" :size="16" />{{ t('import.report.actualTime', actual) }}</p>
     <section v-if="(run.report?.warnings.length ?? 0) > 0" class="card" aria-labelledby="im-warn">
       <h2 id="im-warn" class="card__title">{{ t('import.report.warningsTitle', { count: run.report?.warnings.length ?? 0 }) }}</h2>
       <ul class="warn">
