@@ -98,3 +98,28 @@ it('(4) refuses a swapped kid, another row\'s aad, a truncated dek and an unknow
         ->and(fn () => $sealer->open($forge(['v' => 1]), $kat['v2']['aad']))->toThrow(SealRefused::class)
         ->and(fn () => $sealer->rewrap($kat['v1']['envelope'], 'venttask:import:kat:other'))->toThrow(SealRefused::class);
 });
+
+it('(4b) refuses a changed ct byte and every envelope that is not exactly v1 or v2', function () {
+    $kat = katVectors();
+    $sealer = katSealer(['k0' => $kat['keks']['k0'], 'k1' => $kat['keks']['k1']], 'k1');
+    $v2 = katEnvelope($kat['v2']['envelope']);
+    $v1 = katEnvelope($kat['v1']['envelope']);
+    $encode = fn (array $envelope): string => base64_encode((string) json_encode($envelope));
+    $ct = (string) base64_decode($v2['ct']);
+    $ct[5] = chr(ord($ct[5]) ^ 1);
+    $forged = [
+        'changed ct byte' => [[...$v2, 'ct' => base64_encode($ct)], $kat['v2']['aad']],
+        'v2 with an extra field' => [[...$v2, 'x' => '1'], $kat['v2']['aad']],
+        'v2 without kid' => [['v' => 2, 'dek' => $v2['dek'], 'ct' => $v2['ct']], $kat['v2']['aad']],
+        'v1 with a kid' => [['v' => 1, 'kid' => 'k0', 'dek' => $v1['dek'], 'ct' => $v1['ct']], $kat['v1']['aad']],
+        'string version' => [[...$v2, 'v' => '2'], $kat['v2']['aad']],
+        'base64 with whitespace' => [[...$v2, 'dek' => ' '.$v2['dek']], $kat['v2']['aad']],
+        'unknown version' => [[...$v2, 'v' => 3], $kat['v2']['aad']],
+    ];
+    foreach ($forged as $case => [$envelope, $aad]) {
+        expect(fn () => $sealer->open($encode($envelope), $aad))->toThrow(SealRefused::class, null, $case);
+        if ($case !== 'changed ct byte') { // well-formed v2/k1: only the AEAD catches it
+            expect($sealer->needsRewrap($encode($envelope)))->toBeTrue();
+        }
+    }
+});

@@ -88,7 +88,12 @@ it('is not available when the ring is wrong: active kid missing, a malformed ent
         ->and(ringSealer($k("\x07"), 'k0:'.$k("\x08"), 'k0')->available())->toBeFalse()
         ->and(ringSealer(null, 'k1:'.$k("\x09").',k1:'.$k("\x08"), 'k1')->available())->toBeFalse()
         ->and(ringSealer($k("\x07"), 'k0:'.$k("\x07").', k1:'.$k("\x09"), 'k1')->available())->toBeTrue()
-        ->and(ringSealer(null, 'k1:'.$k("\x09"), 'k1')->available())->toBeTrue();
+        ->and(ringSealer(null, 'k1:'.$k("\x09"), 'k1')->available())->toBeTrue()
+        // security review S2: one key under two kids is a rotation in name only
+        ->and(ringSealer($k("\x07"), 'k1:'.$k("\x07"), 'k1')->available())->toBeFalse()
+        ->and(ringSealer(null, 'k1:'.$k("\x09").',k2:'.$k("\x09"), 'k2')->available())->toBeFalse();
+    // security review S1: an all-digit kid stays a string kid
+    expect(ringSealer($k("\x07"), '123:'.$k("\x09"), '123')->keyIds())->toBe(['k0', '123']);
     expect(fn () => ringSealer($k("\x07"), null, 'k1')->seal(new Secret('x'), 'aad'))->toThrow(SealRefused::class);
 });
 

@@ -144,7 +144,7 @@ final class CryptoCoreSecretSealer implements SecretSealer
     }
 
     /**
-     * A v1 envelope is exactly {v, dek, ct}, a v2 exactly {v, kid, dek, ct}; dek and ct strict base64.
+     * A v1 envelope is exactly {v, dek, ct}, a v2 exactly {v, kid, dek, ct}; dek and ct canonical base64.
      *
      * @return array{0: string, 1: string, 2: string, 3: int}|null kid, wrapped data key, ct, version
      */
@@ -161,10 +161,18 @@ final class CryptoCoreSecretSealer implements SecretSealer
             $version === self::V2 && array_keys($envelope) === ['v', 'kid', 'dek', 'ct'] && is_string($envelope['kid']) && preg_match(KeyRing::KID_PATTERN, $envelope['kid']) === 1 => $envelope['kid'],
             default => null,
         };
-        $dek = is_string($envelope['dek'] ?? null) ? base64_decode($envelope['dek'], true) : false;
-        $ct = is_string($envelope['ct'] ?? null) ? base64_decode($envelope['ct'], true) : false;
+        $dek = self::canonicalBase64($envelope['dek'] ?? null);
+        $ct = self::canonicalBase64($envelope['ct'] ?? null);
 
         return $kid === null || ! is_string($dek) || ! is_string($ct) || $dek === '' || $ct === '' ? null : [$kid, $dek, $ct, $version];
+    }
+
+    /** Strict base64 that re-encodes to itself (base64_decode's strict mode still skips whitespace). */
+    private static function canonicalBase64(mixed $value): string|false
+    {
+        $raw = is_string($value) ? base64_decode($value, true) : false;
+
+        return is_string($raw) && base64_encode($raw) === $value ? $raw : false;
     }
 
     private static function encode(string $kid, string $wrapped, string $ct): string

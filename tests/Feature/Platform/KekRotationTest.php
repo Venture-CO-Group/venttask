@@ -213,6 +213,21 @@ it('fails the status when rows sit on a kid the ring no longer has, or when the 
     }
 });
 
+it('never calls an all-digit active kid removable (security review S1)', function () {
+    $table = kekTable();
+    useRing(null, null);
+    try {
+        seedSealed($table, 1);
+        useRing('123:'.KEK1, '123');
+        $before = runArtisan('secrets:kek-status', 0);
+        expect($before)->toContain('keep k0')->not->toContain('123 may be removed');
+        expect(runArtisan('secrets:rewrap', 0))->toContain('1 rewrapped');
+        expect(runArtisan('secrets:kek-status', 0))->toContain('123: 1')->toContain('k0 may be removed')->not->toContain('123 may be removed');
+    } finally {
+        dropKekTable($table);
+    }
+});
+
 it('registers the sealed columns of the modules with the aad their owners seal with', function () {
     $columns = collect(app(SealedColumns::class)->all())->keyBy(fn (SealedColumn $c): string => $c->name());
     expect($columns->keys()->sort()->values()->all())->toBe(['import_runs.token_sealed', 'oauth_connections.refresh_token_sealed'])

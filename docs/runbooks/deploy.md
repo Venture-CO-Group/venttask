@@ -43,9 +43,13 @@ ismeri. Leállás nem kell. A példa a `k0` → `k1` cserét mutatja; a követke
     dc() { docker compose -p venttask -f compose.prod.yml "$@"; }
 
 1. **Kiinduló állapot:** `dc --profile ops run --rm ops artisan secrets:kek-status` — kilépési kód 0, a
-   gyűrű `k0`, aktív `k0`. Legyen friss adatbázis-mentés.
-2. **Új kulcs a titoktárba (a szerver `.env`-jébe), kiírás nélkül** — a `.env` 600-as jogú marad, a
-   meglévő `VENTTASK_TOKEN_KEKS` érték megmarad, az új bejegyzés hozzáfűződik:
+   gyűrű `k0`, aktív `k0`. Az első éles futásnál vesd össze a darabszámokat egy közvetlen
+   `select count(*) … where <oszlop> is not null`-lal (owner szereppel) a két táblán — egyezniük kell.
+   Legyen friss adatbázis-mentés.
+2. **Új, frissen generált kulcs a titoktárba (a szerver `.env`-jébe), kiírás nélkül** — soha ne egy
+   meglévő kulcs másolata (ugyanaz a kulcs két kid alatt → a gyűrű használhatatlan). A `.env` 600-as jogú
+   marad, a meglévő `VENTTASK_TOKEN_KEKS` érték megmarad, az új bejegyzés hozzáfűződik (a sorban ne legyen
+   idézőjel és záró vessző):
 
        umask 077
        KEY="$(head -c 32 /dev/urandom | base64)"
@@ -55,11 +59,13 @@ ismeri. Leállás nem kell. A példa a `k0` → `k1` cserét mutatja; a követke
 
    A kulcs offline másolata a tulajdonos jelszókezelőjébe kerüljön úgy, hogy közben nem jelenik meg a
    terminálon (a jelszókezelő CLI-jének stdin-jére irányítva a `.env` sorából).
-3. **A gyűrű minden folyamatnál:** `dc up -d --wait app horizon scheduler` (újraolvassák a `.env`-et),
-   majd `secrets:kek-status`: gyűrű `k0, k1`, aktív még `k0`. Így minden folyamat nyitja a `k1`-et, mielőtt
+3. **A gyűrű minden folyamatnál:** előbb `dc --profile ops run --rm ops artisan secrets:kek-status` (az
+   `ops` konténer frissen olvassa a `.env`-et): gyűrű `k0, k1`, aktív még `k0`, kilépési kód 0 — ha nem,
+   javítsd a `.env`-et, mielőtt bármit újraindítasz. Utána `dc up -d --wait` (minden `.env`-et olvasó
+   szolgáltatás újraindul). Így minden folyamat nyitja a `k1`-et, mielőtt
    bárki azzal pecsételne.
 4. **Aktiválás:** a `.env`-ben `VENTTASK_TOKEN_KEK_ACTIVE=k1` (ugyanígy: `grep -v` + hozzáfűzés), majd
-   ismét `dc up -d --wait app horizon scheduler`. Az új tokenek innentől `k1`-gyel pecsételődnek.
+   előbb `secrets:kek-status` az `ops` konténerben (aktív `k1`), aztán `dc up -d --wait`. Az új tokenek innentől `k1`-gyel pecsételődnek.
 5. **Próbafutás:** `dc --profile ops run --rm ops artisan secrets:rewrap --dry-run` — minden sort
    újracsomagol és teljes `open()`-nel ellenőriz, de nem ír; `0 failed` kell.
 6. **Újracsomagolás:** `dc --profile ops run --rm ops artisan secrets:rewrap` — 500-as kötegek, haladás a
@@ -71,7 +77,7 @@ ismeri. Leállás nem kell. A példa a `k0` → `k1` cserét mutatja; a követke
 7. **Ellenőrzés:** `secrets:kek-status` — minden oszlopban `k1`, és a kimenet: „k0 may be removed from the
    ring: 0 rows in every sealed column”. Amíg ezt nem írja ki, a régi kulcs marad.
 8. **A régi kulcs kivétele:** a `.env`-ből a `VENTTASK_TOKEN_KEK` sor (és ha van, a `k0:` bejegyzés)
-   törlése, `dc up -d --wait app horizon scheduler`, végül `secrets:kek-status` — kilépési kód 0. Ha nem
+   törlése, `secrets:kek-status` az `ops` konténerben, `dc up -d --wait`, végül ismét `secrets:kek-status` — kilépési kód 0. Ha nem
    0 („not in the key ring”), tedd vissza a kulcsot, és futtasd újra a 6. lépést.
 9. **A régi kulcs megőrzése:** a `k0` offline, a tulajdonos őrzésében marad, amíg az ezzel készült
    adatbázis-mentések le nem járnak (30 nap); régebbi mentés visszaállításához vissza kell tenni a gyűrűbe.

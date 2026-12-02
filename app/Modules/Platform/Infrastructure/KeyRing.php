@@ -37,7 +37,7 @@ final class KeyRing
         foreach (is_string($ring) && trim($ring) !== '' ? explode(',', $ring) : [] as $entry) {
             [$kid, $encoded] = array_pad(explode(':', trim($entry), 2), 2, null);
             $key = is_string($encoded) ? self::decode($encoded) : null;
-            if ($key === null || preg_match(self::KID_PATTERN, (string) $kid) !== 1 || (isset($keys[$kid]) && ! hash_equals($keys[$kid], $key))) {
+            if ($key === null || preg_match(self::KID_PATTERN, (string) $kid) !== 1 || (isset($keys[$kid]) && ! hash_equals($keys[$kid], $key)) || self::reused($keys, (string) $kid, $key)) {
                 $valid = false;
 
                 continue;
@@ -59,10 +59,10 @@ final class KeyRing
         return $this->active;
     }
 
-    /** @return list<string> */
+    /** @return list<string> (strval: PHP turns an all-digit kid such as "123" into an int array key) */
     public function kids(): array
     {
-        return array_keys($this->keys);
+        return array_map(strval(...), array_keys($this->keys));
     }
 
     public function has(string $kid): bool
@@ -84,6 +84,23 @@ final class KeyRing
     public function __serialize(): array
     {
         throw new LogicException('A key ring is never serialized.');
+    }
+
+    /**
+     * The same key bytes under two kids would be a rotation in name only: the "old" kid could be
+     * removed while the old key still opens everything. Such a ring is not usable.
+     *
+     * @param  array<string, string>  $keys
+     */
+    private static function reused(array $keys, string $kid, #[\SensitiveParameter] string $key): bool
+    {
+        foreach ($keys as $other => $existing) {
+            if ((string) $other !== $kid && hash_equals($existing, $key)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static function decode(#[\SensitiveParameter] string $encoded): ?string

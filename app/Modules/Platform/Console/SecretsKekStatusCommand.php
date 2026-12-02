@@ -43,10 +43,10 @@ final class SecretsKekStatusCommand extends Command
         }
 
         foreach ($ring as $kid) {
-            if ($kid === $active) {
+            if ((string) $kid === $active) {
                 continue;
             }
-            $rows = $totals[$kid] ?? 0;
+            $rows = $totals[$kid] ?? 0; // an all-digit kid is an int key in $totals, and the lookup casts the same way
             $rows === 0
                 ? $this->info("{$kid} may be removed from the ring: 0 rows in every sealed column (keep it offline until the backups made with it expire).")
                 : $this->warn("keep {$kid}: {$rows} row(s) still use it — run secrets:rewrap.");
