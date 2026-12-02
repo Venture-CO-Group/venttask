@@ -250,7 +250,8 @@ const shown = computed(() => (previewOrder.value ? previewOrder.value.map((sub) 
 }
 .ap__overline {
   margin: var(--vt-space-1) 0 0;
-  color: var(--vt-text-tertiary);
+  /* text/secondary, not Figma's text/tertiary: tertiary on surface/1 is 3.3:1 (AA, as H43). */
+  color: var(--vt-text-secondary);
   font: var(--vt-type-overline);
   letter-spacing: var(--vt-type-overline-tracking);
   text-transform: uppercase;
@@ -338,10 +339,8 @@ const shown = computed(() => (previewOrder.value ? previewOrder.value.map((sub) 
   opacity: 0.35;
   cursor: default;
 }
-/* The move buttons are the keyboard / screen-reader way; the mouse drags (Figma shows the handle). */
-.ap__move {
-  width: var(--vt-space-4);
-}
+/* The move buttons are the keyboard / screen-reader way; the mouse drags (Figma shows the handle).
+   Full 24 px targets (WCAG 2.5.8). */
 .ap__row:not(:focus-within):not(:hover) .ap__moves {
   opacity: 0;
 }
@@ -355,7 +354,7 @@ const shown = computed(() => (previewOrder.value ? previewOrder.value.map((sub) 
   gap: var(--vt-space-2);
   margin: 0;
   padding: 0 var(--vt-space-1);
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-caption);
 }
 .ap__divider {
@@ -398,7 +397,7 @@ const shown = computed(() => (previewOrder.value ? previewOrder.value.map((sub) 
   font: var(--vt-type-body-s-medium);
 }
 .ap__meta {
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary);
   font: var(--vt-type-caption);
 }
 .ap__away {
