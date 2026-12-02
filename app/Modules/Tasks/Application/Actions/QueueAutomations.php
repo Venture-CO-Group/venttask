@@ -190,7 +190,7 @@ final class QueueAutomations
         $id = (string) Str::ulid();
         $inserted = $this->db->table('automation_runs')->insertOrIgnore([
             'id' => $id, 'workspace_id' => $workspaceId, 'rule_id' => $ruleId, 'event_id' => $eventId, 'task_id' => $taskId,
-            'status' => $status, 'error_code' => $error, 'depth' => min($cause->depth() + 1, self::MAX_DEPTH),
+            'status' => $status, 'error_code' => $error, 'depth' => min($cause->depth() + 1, self::MAX_DEPTH), 'batch_id' => $cause->batch,
             'created_at' => now(), 'finished_at' => $status === 'queued' ? null : now(),
         ]);
         if ($inserted === 0 || $status !== 'queued') {

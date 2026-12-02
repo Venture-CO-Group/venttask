@@ -355,6 +355,33 @@ describe('running rules', function () {
         $this->postJson(Api::url($this->ws, "automations/{$ruleId}/resume"))->assertOk()->assertJsonPath('data.status', 'active');
     });
 
+    it('counts a bulk move as one event for the rate: a bulk of many tasks into Done does not pause the rule', function () {
+        $ruleId = (string) auRule($this)->json('data.id');
+        $ids = [];
+        for ($i = 0; $i < 3; $i++) {
+            $ids[] = auTask($this, "Bulk {$i}")['id'];
+        }
+        // 100 earlier runs of ONE bulk this minute: still one event for the rate.
+        $batch = (string) Str::ulid();
+        Api::inScope($this->ws, $this->t['owner'], function () use ($ruleId, $batch) {
+            $rows = [];
+            for ($i = 0; $i < 100; $i++) {
+                $rows[] = ['id' => (string) Str::ulid(), 'workspace_id' => $this->ws['id'], 'rule_id' => $ruleId, 'event_id' => (string) Str::ulid(), 'status' => 'success', 'depth' => 1, 'batch_id' => $batch, 'created_at' => now()->subSeconds(20), 'finished_at' => now()];
+            }
+            DB::table('automation_runs')->insert($rows);
+        });
+        $this->actingAs(Api::user($this->t['member']));
+        $this->postJson(Api::url($this->ws, 'tasks/bulk'), ['action' => 'move', 'task_ids' => $ids, 'value' => ['project_id' => $this->project['id'], 'section_id' => $this->sections[1]]], Api::key())->assertOk();
+        auDrain($this);
+
+        $mine = array_values(array_filter(auRuns($this, $ruleId), fn (object $r): bool => in_array($r->task_id, $ids, true)));
+        expect($mine)->toHaveCount(3)
+            ->and(array_unique(array_column($mine, 'batch_id')))->toHaveCount(1)
+            ->and($mine[0]->batch_id)->not->toBeNull()
+            ->and(array_column($mine, 'status'))->toBe(['success', 'success', 'success'])
+            ->and(auRow($this, $ruleId)->paused_reason)->toBeNull();
+    });
+
     it('pauses the rule of a creator who can no longer edit the project, and Resume checks again', function () {
         Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('project_members')->where('project_id', $this->project['id'])->where('sub', $this->t['member'])->update(['role' => 'admin']));
         $ruleId = (string) auRule($this, [], 'member')->json('data.id');

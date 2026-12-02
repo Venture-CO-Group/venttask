@@ -76,8 +76,11 @@ final class RunAutomation
             // Loop protection: a rule that ran more than 100 times in the last minute pauses.
             // Queued runs count too (a storm is caught as it is queued, not after it ran); the
             // due-date sweep's runs do not (a long list of due tasks is no loop).
-            $recent = $this->db->table('automation_runs')->where('rule_id', $rule->id)->where('created_at', '>=', now()->subMinute())
-                ->whereIn('status', ['queued', 'success', 'conflict', 'failed'])->where('event_id', 'not like', 'due:%')->where('id', '<>', $runId)->count();
+            // A bulk action's runs are one (M7-terv: "a bulk-művelet egy eseményként"): distinct batches.
+            $recent = (int) $this->db->table('automation_runs')->where('rule_id', $rule->id)->where('created_at', '>=', now()->subMinute())
+                ->whereIn('status', ['queued', 'success', 'conflict', 'failed'])->where('event_id', 'not like', 'due:%')->where('id', '<>', $runId)
+                ->where(fn ($q) => $q->whereNull('batch_id')->orWhere('batch_id', '<>', $run->batch_id ?? ''))
+                ->selectRaw('count(distinct coalesce(batch_id, id)) as n')->value('n');
             if ($recent >= self::RATE_PER_MINUTE) {
                 $this->rules->pause($rule, 'rate');
                 $this->finish($runId, 'skipped', 'rate');

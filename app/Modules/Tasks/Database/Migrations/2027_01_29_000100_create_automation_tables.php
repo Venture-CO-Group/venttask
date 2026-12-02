@@ -57,6 +57,8 @@ return new class extends Migration
             $table->string('error_code', 32)->nullable();
             $table->unsignedSmallInteger('depth')->default(1);
             $table->jsonb('actions')->nullable();
+            // One bulk action's id: its runs count as one for the rule's rate (ADR-0022).
+            $table->char('batch_id', 26)->nullable();
             $table->timestampTz('created_at');
             $table->timestampTz('finished_at')->nullable();
             $table->unique(['rule_id', 'event_id']);

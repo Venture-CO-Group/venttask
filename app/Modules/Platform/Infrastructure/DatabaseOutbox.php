@@ -35,6 +35,9 @@ final class DatabaseOutbox implements Outbox
             $payload['cause'] = $cause->cause();
             $payload['cause_chain'] = $cause->chain;
         }
+        if ($cause !== null && $cause->batch !== null && ! isset($payload['cause_batch'])) {
+            $payload['cause_batch'] = $cause->batch; // one bulk action (ADR-0022: one event for a rule's rate)
+        }
         $this->db->table('outbox')->insert([
             'id' => $id,
             'event' => $event::class,

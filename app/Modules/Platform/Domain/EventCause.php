@@ -8,14 +8,18 @@ namespace App\Modules\Platform\Domain;
  * ADR-0022: what caused an outbox event, as its metadata (additive payload keys `cause`,
  * `cause_chain`). A person's own change has no cause (depth 0). Each automation run that writes adds
  * its rule to the chain: the event it writes is `automation:{rule}` at depth = the chain's length, and
- * a rule already in the chain never runs on it again (loop protection).
+ * a rule already in the chain never runs on it again (loop protection). A bulk action stamps its
+ * own `cause_batch` on the events of its tasks.
  */
 final readonly class EventCause
 {
     public const AUTOMATION = 'automation:';
 
-    /** @param  list<string>  $chain  the rules that caused it, oldest first */
-    public function __construct(public array $chain = []) {}
+    /**
+     * @param  list<string>  $chain  the rules that caused it, oldest first
+     * @param  string|null  $batch  one bulk action's id: its per-task events count as ONE for a rule's rate (M7-terv)
+     */
+    public function __construct(public array $chain = [], public ?string $batch = null) {}
 
     public function depth(): int
     {
@@ -44,6 +48,6 @@ final readonly class EventCause
     {
         $chain = is_array($payload['cause_chain'] ?? null) ? array_values(array_filter($payload['cause_chain'], 'is_string')) : [];
 
-        return new self($chain);
+        return new self($chain, is_string($payload['cause_batch'] ?? null) ? $payload['cause_batch'] : null);
     }
 }

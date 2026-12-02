@@ -10,6 +10,13 @@ Object Lock bucketbe, heti visszaállítás-teszt.
 - `php artisan search:reindex` — Meilisearch-indexek és beállításaik (idempotens; ADR-0014).
   Éles env: `SCOUT_DRIVER=meilisearch`, `MEILISEARCH_HOST`, `MEILISEARCH_KEY` (master/admin kulcs,
   csak szerveren), `SEARCH_INDEX_PREFIX=production_`.
+- **M7.8 automatizációk (ADR-0022):** új Horizon-supervisor az `automations` sorra
+  (`config/horizon.php`, élesben 2 folyamat) — a deploy után `php artisan horizon:terminate`, hogy a
+  supervisor induljon. Két új ütemezett parancs (a `schedule:run` futtatja, külön teendő nincs):
+  `automations:due` 15 percenként (a „Közeleg a határidő” szabályok és az elveszett futások újra
+  sorba vétele) és `automations:prune` naponta 03:56-kor (a 30 napnál régebbi futássorok).
+  Ellenőrzés a deploy után: a Horizon-felületen látszik az `automations` supervisor, és egy próba-szabály
+  (projekt → Automatizációk) futása megjelenik a futásnaplóban.
 
 ## Workspace azonnali, végleges törlése (M6.12, csak vészhelyzetben)
 
