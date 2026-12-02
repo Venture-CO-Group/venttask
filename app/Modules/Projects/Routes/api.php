@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Projects\Http\Controllers\ProjectController;
 use App\Modules\Projects\Http\Controllers\ProjectMembersController;
 use App\Modules\Projects\Http\Controllers\ProjectTemplateController;
+use App\Modules\Projects\Http\Controllers\SavedViewController;
 use App\Modules\Projects\Http\Controllers\SectionController;
 use App\Modules\Projects\Http\Controllers\SidebarController;
 use App\Modules\Projects\Http\Controllers\StatusUpdateController;
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\Route;
 
 // /api/v1/w/{slug}: workspace-scoped (every route is walked by the 404 test, TenantIsolationTest).
 Route::prefix('/api/v1/w/{slug}')
-    ->where(['slug' => '[a-z0-9-]{1,64}', 'project' => '[0-9A-HJKMNP-TV-Z]{26}', 'section' => '[0-9A-HJKMNP-TV-Z]{26}', 'folder' => '[0-9A-HJKMNP-TV-Z]{26}', 'update' => '[0-9A-HJKMNP-TV-Z]{26}', 'template' => '[0-9A-HJKMNP-TV-Z]{26}', 'task' => '[0-9A-HJKMNP-TV-Z]{26}', 'doc' => '[0-9A-HJKMNP-TV-Z]{26}'])
+    ->where(['slug' => '[a-z0-9-]{1,64}', 'project' => '[0-9A-HJKMNP-TV-Z]{26}', 'section' => '[0-9A-HJKMNP-TV-Z]{26}', 'folder' => '[0-9A-HJKMNP-TV-Z]{26}', 'update' => '[0-9A-HJKMNP-TV-Z]{26}', 'template' => '[0-9A-HJKMNP-TV-Z]{26}', 'task' => '[0-9A-HJKMNP-TV-Z]{26}', 'doc' => '[0-9A-HJKMNP-TV-Z]{26}', 'view' => '[0-9A-HJKMNP-TV-Z]{26}'])
     ->middleware(['web', 'auth', 'throttle:600,1,api', 'workspace.scoped'])
     ->group(function (): void {
         Route::get('/templates', TemplateController::class)->name('projects.templates');
@@ -62,6 +63,13 @@ Route::prefix('/api/v1/w/{slug}')
 
         Route::get('/projects/{project}/view-preferences', [ViewPreferencesController::class, 'show'])->name('projects.view-preferences.show');
         Route::put('/projects/{project}/view-preferences', [ViewPreferencesController::class, 'update'])->name('projects.view-preferences.update');
+
+        // M7.3 (Figma 167:26610): saved views — personal (the owner's) and shared (editors and up write).
+        Route::get('/projects/{project}/saved-views', [SavedViewController::class, 'index'])->name('projects.saved-views.index');
+        Route::post('/projects/{project}/saved-views', [SavedViewController::class, 'store'])->middleware('idempotent')->name('projects.saved-views.store');
+        Route::get('/saved-views/{view}', [SavedViewController::class, 'show'])->name('saved-views.show');
+        Route::patch('/saved-views/{view}', [SavedViewController::class, 'update'])->name('saved-views.update');
+        Route::delete('/saved-views/{view}', [SavedViewController::class, 'destroy'])->name('saved-views.destroy');
 
         Route::get('/projects/{project}/members', [ProjectMembersController::class, 'index'])->name('projects.members.index');
         Route::put('/projects/{project}/members/{sub}', [ProjectMembersController::class, 'update'])->where('sub', '[A-Za-z0-9:._@|-]{1,255}')->name('projects.members.update');

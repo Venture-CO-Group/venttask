@@ -167,6 +167,40 @@ paths:
       summary: Mentés (zárt séma, max. 4 KB)
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
       responses: { "200": { description: "{ data: ViewPreferences }" }, "422": { $ref: "#/components/responses/Error" } }
+  /w/{workspace}/projects/{project}/saved-views:
+    get:
+      summary: "M7.3: a projekt mentett nézetei — a sajátjaim (személyes), majd a megosztottak, mindkettő pozíció szerint; meta.can_save_personal (hozzászóló+, nem vendég), meta.can_save_shared (szerkesztő+, nem vendég)"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
+      responses: { "200": { description: "{ data: SavedView[], meta: { can_save_personal, can_save_shared } }" }, "404": { $ref: "#/components/responses/NotFound" } }
+    post:
+      summary: "M7.3: nézet mentése { name (1–60), view_type (list|board|calendar), config, shared }; megosztott: szerkesztő+; legfeljebb 50 személyes / fő / projekt és 50 megosztott / projekt (422 saved_views_limit)"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        content: { application/json: { schema: { $ref: "#/components/schemas/SavedViewInput" } } }
+      responses:
+        "201": { description: "{ data: SavedView }; ETag = verzió" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Error" }
+  /w/{workspace}/saved-views/{view}:
+    get:
+      summary: "M7.3: egy mentett nézet (?view= mélylink); más személyes nézete, törölt vagy más workspace-é: 404"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/SavedView" }]
+      responses: { "200": { description: "{ data: SavedView }; ETag = verzió" }, "404": { $ref: "#/components/responses/NotFound" } }
+    patch:
+      summary: "M7.3: név, view_type, config és/vagy sorrend (after_id | before_id — csak ugyanabban a csoportban: a saját személyesek vagy a projekt megosztottjai). If-Match kötelező; 409 a jelenlegi nézettel."
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/SavedView" }, { $ref: "#/components/parameters/IfMatch" }]
+      responses:
+        "200": { description: "{ data: SavedView }; ETag = új verzió" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Error" }
+        "428": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: "M7.3: törlés + undo_token (a Visszavonás visszahozza)"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/SavedView" }]
+      responses: { "200": { $ref: "#/components/responses/Undo" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" } }
   /w/{workspace}/members:
     get:
       summary: "A workspace tagjai a választókhoz ({ sub, name, role }); vendég csak önmagát látja"
@@ -398,6 +432,11 @@ components:
       name: project
       required: true
       schema: { type: string, description: ULID }
+    SavedView:
+      in: path
+      name: view
+      required: true
+      schema: { type: string, description: ULID }
     Task:
       in: path
       name: task
@@ -420,6 +459,41 @@ components:
     Undo:
       description: "{ undo_token, undo_expires_at } — POST /undo/{token} 60 s-ig"
   schemas:
+    SavedViewConfig:
+      type: object
+      additionalProperties: false
+      description: "M7.3: zárt alak, a view_preferences szabályaival (szűrő, rendezés, csoport, sávok, kártyamezők) + táblázat-oszlopok (M7.4) és timeline-zoom (M7.5); max. 16 KB"
+      properties:
+        filter: { type: object }
+        sort: { type: object, properties: { field: { type: string }, dir: { type: string, enum: [asc, desc] } } }
+        group: { type: string, enum: [section, assignee, priority, due] }
+        lanes: { type: object, properties: { by: { type: string, enum: [none, assignee, priority, label, field] }, field: { type: string, nullable: true } } }
+        card: { type: object, nullable: true }
+        columns: { type: array, maxItems: 60, items: { type: string } }
+        zoom: { type: string, enum: [day, week, month, quarter] }
+    SavedViewInput:
+      type: object
+      required: [name, view_type, config]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        view_type: { type: string, enum: [list, board, calendar] }
+        config: { $ref: "#/components/schemas/SavedViewConfig" }
+        shared: { type: boolean, default: false }
+    SavedView:
+      type: object
+      properties:
+        id: { type: string }
+        project_id: { type: string }
+        name: { type: string }
+        view_type: { type: string, enum: [list, board, calendar, table, timeline] }
+        config: { $ref: "#/components/schemas/SavedViewConfig" }
+        shared: { type: boolean }
+        mine: { type: boolean, description: "a kérő a szerzője" }
+        can_edit: { type: boolean }
+        position: { type: string }
+        version: { type: integer }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
     Error:
       type: object
       required: [message, code]

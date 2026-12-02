@@ -346,6 +346,13 @@ $projectMatrix = [
     'pin.kind_other' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'pin.subtask' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'pin.delete_other' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    // M7.3 (Figma 167:26610 dev notes 2–4): saved views — everyone who sees the project reads the shared
+    // ones; commenters and up keep personal ones; editors and up save, change, reorder and delete shared ones.
+    'view.read_shared' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    'view.save_personal' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    'view.save_shared' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'view.update_shared' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'view.delete_shared' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
 ];
 
 foreach ($projectRoles as $projectRole) {
@@ -534,6 +541,11 @@ foreach ($projectRoles as $projectRole) {
                 'pin.kind_other' => $this->putJson(Api::url($ws, 'pins/'.rmOthersPin($this, $t, $ws, $other['id']).'/kind'), ['kind' => 'changes']),
                 'pin.subtask' => $this->postJson(Api::url($ws, 'pins/'.rmOthersPin($this, $t, $ws, $other['id']).'/subtask')),
                 'pin.delete_other' => $this->deleteJson(Api::url($ws, 'pins/'.rmOthersPin($this, $t, $ws, $other['id']))),
+                'view.read_shared' => $this->getJson(Api::url($ws, 'saved-views/'.rmSharedView($this, $t, $ws, $project['id']))),
+                'view.save_personal' => $this->postJson(Api::url($ws, "projects/{$project['id']}/saved-views"), ['name' => 'Mine', 'view_type' => 'list', 'config' => ['group' => 'due'], 'shared' => false], Api::key()),
+                'view.save_shared' => $this->postJson(Api::url($ws, "projects/{$project['id']}/saved-views"), ['name' => 'Ours', 'view_type' => 'board', 'config' => [], 'shared' => true], Api::key()),
+                'view.update_shared' => $this->patchJson(Api::url($ws, 'saved-views/'.rmSharedView($this, $t, $ws, $project['id'])), ['config' => ['group' => 'due']], Api::ifMatch(1)),
+                'view.delete_shared' => $this->deleteJson(Api::url($ws, 'saved-views/'.rmSharedView($this, $t, $ws, $project['id']))),
             };
 
             // Visible either way: a refusal is 403, never 404.
@@ -611,6 +623,16 @@ function rmOthersPin(object $test, array $t, array $ws, string $taskId): string
 {
     $test->actingAs(Api::user($t['member2']));
     $id = $test->postJson(Api::url($ws, 'files/'.rmCleanImage($t, $ws, $taskId).'/pins'), ['x' => 0.5, 'y' => 0.5, 'body' => rmWords()], Api::key())->assertCreated()->json('data.id');
+    $test->actingAs(Api::user($t['member']));
+
+    return $id;
+}
+
+/** M7.3: a shared saved view by the project's owner (member2); the caller acts as member again. */
+function rmSharedView(object $test, array $t, array $ws, string $projectId): string
+{
+    $test->actingAs(Api::user($t['member2']));
+    $id = $test->postJson(Api::url($ws, "projects/{$projectId}/saved-views"), ['name' => 'Sprint board', 'view_type' => 'board', 'config' => ['filter' => ['mine' => true]], 'shared' => true], Api::key())->assertCreated()->json('data.id');
     $test->actingAs(Api::user($t['member']));
 
     return $id;
