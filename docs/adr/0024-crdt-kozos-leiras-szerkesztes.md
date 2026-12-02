@@ -1,0 +1,81 @@
+# ADR-0024 — CRDT: Yjs a Reverb fölött, REST-append + jelzés + pull
+
+**Státusz:** elfogadva (a tulajdonos, 2026-12-02: „jóváhagyom ahogy gondolod”, kötegelt döntések a HUMAN-QUEUE H74-ben) — korábban: javasolt — az új függőségeket (`yjs`, `y-protocols`, `@tiptap/extension-collaboration` +
+caret) a tulajdonos 2026-12-01-én jóváhagyta; a modell kötegelt jóváhagyásra (M7.0). **Módosítja az
+ADR-0012-t.**
+**Dátum:** 2026-12-02
+**Terv:** [M7-terv.md — M7.10, M7.11](../plans/M7-terv.md) · **Figma:** M7.10–11 `167:26638`
+(<https://www.figma.com/design/71xORCWJErMdPRuKEqCznp/?node-id=167-26638>)
+
+## Kontextus
+
+Az ADR-0012 szerint a v1-ben nincs CRDT: mezőszintű utolsó-író-nyer If-Match-csel, a leírás
+zárolás-jelzéses („X épp szerkeszti”). A csatornán **tartalom soha nem utazik**: vékony üzenet megy, a
+kliens az API-n át olvas újra, így minden láthatósági szabály ott érvényesül. Az M7 valós idejű közös
+leírás-szerkesztést kér a task-panelen. A Yjs a Tiptap natív CRDT-je, de szerveroldalon a Yjs-állapotot
+nem tudjuk értelmezni: nincs megbízható, karbantartott PHP-implementáció, és a Node-sidecar (Hocuspocus,
+y-websocket) a zárt stacken kívül esik. Így a szerver nem validálhatja a bináris update-eket, a
+kanonikus, validált állapotnak máshonnan kell jönnie.
+
+## Döntés
+
+- **Könyvtár:** Yjs + `@tiptap/extension-collaboration` (+ caret), a Tiptap 3.33-hoz pinelve; saját
+  chunkban, lustán töltve.
+- **Szállítás: REST-append + vékony Reverb-jelzés + pull.**
+  - `POST /api/v1/w/{ws}/crdt/{subject}/{id}/updates` — az update bytea (≤ 64 KB), a
+    `client_update_id` adja az idempotenciát (unique). A szerver subjectenként monoton `seq`-et oszt
+    (sorzárral), és a meglévő jogosultsági úton ellenőriz: aki a leírást ma szerkesztheti
+    (`crdt.write`, TaskAccess, 2. szabály).
+  - Commit után vékony üzenet `{type:'crdt', subject, id, seq}` az új privát csatornán
+    `crdt.{ws}.{subject}.{id}` (új `CrdtChannel` authorizer: tagság a szervertől, utána a subject
+    láthatósága).
+  - A kliensek `GET …/updates?after=seq`-kel húznak. **Az ADR-0012 „tartalom soha a csatornán” elve
+    marad.**
+- **Awareness** (kurzor, kijelölés) Reverb whisperrel, csak relatív pozícióval; nem tartós. A megjelenített
+  név és szín a Reverb-hitelesítés jelenlét-adatából jön, **nem az üzenetből** (hamisítás ellen). A
+  kliens-eventek rate limitje marad.
+- **Perzisztencia:** `crdt_updates` (`subject_type` = `task_description` | `doc`, `subject_id`, `seq`,
+  `update`, `client_update_id`, `author_sub`, `epoch`, `created_at`) és `crdt_snapshots` (`state` ≤ 1 MB,
+  `upto_seq`, `epoch`), mind bérlői tábla RLS-sel. 500 update felett egy kliens snapshotot tölt fel; a
+  snapshot előtti update-ek 7 nap után törlődnek.
+- **Kanonikus állapot = validált Tiptap JSON checkpoint.** A kliens debounce-olva (5 s tétlenség, blur,
+  legkésőbb 30 s) a Tiptap JSON-t és a `crdt_seq` + `epoch` párt küldi; a szerver a `RichText`
+  allowlisttel validál (nem allowlistes csomópont 422, a kanonikus nem változik), és If-Match-csel írja a
+  `tasks.description` / `description_text` mezőt. Régebbi `seq`-et vagy más `epoch`-ot nem fogad el. A
+  keresés, az @-említés értesítése és a `/v1` **mindig a kanonikus JSON-ból** dolgozik, soha a Yjs-
+  állapotból.
+- **Epoch-reset nem CRDT-s írásnál:** ha a leírás más úton változik (`/v1 PATCH`, az asszisztens,
+  automatizáció, import), `epoch++`, `crdt.reset` jelzés megy, és a kliensek a kanonikus JSON-ból
+  újraindulnak; a régi epoch update-jei elutasítottak. Adatvesztés legfeljebb az utolsó checkpoint óta
+  gépelt, még nem checkpointolt szöveg — a felület ezt reset-toasttal jelzi.
+- **DoS- és méretvédelem:** update ≤ 64 KB, snapshot ≤ 1 MB, rate limit tagonként; betölthetetlen vagy
+  hibás állapotnál a kliens a kanonikus JSON-ra esik vissza (és új epoch-ot kér). A megjelenítés a
+  ProseMirror-séma szerint szűr, így a CRDT-be csempészett, allowlisten kívüli csomópont sem renderelődik.
+- **Jogvesztés:** a csatornáról kitett tag `revoked` üzenetet kap (ADR-0012 M3.1), a további
+  update-je 404 / 403.
+- **Hatókör:** az infra a `doc` subjectet is ismeri, de az M7-ben csak a task-leírás kapcsol CRDT-módba;
+  a projekt-doksi marad If-Match + összevetés-nézet (backlog).
+
+## Az ADR-0012 módosítása
+
+- „CRDT nincs a v1-ben” → a task-leírás CRDT-vel szerkeszthető (ez az ADR); minden más mező marad
+  utolsó-író-nyer If-Match-csel.
+- „a leírás zárolás-jelzéses” → a leírás „X és Y szerkeszti” presence-sort kap, zárolás nélkül.
+- A vékony üzenet és az újraolvasás elve változatlan.
+
+## Következmények
+
+- A szerver nem bízik a Yjs-állapotban: a kanonikus JSON az egyetlen, amit validálunk és amire építünk.
+- A venture-security-nek ez kevés lehet; akkor a Node-sidecar stack-bővítést igényel (tulajdonosi döntés).
+- Tesztek: két böngészőkontextus konvergenciája ≤ 1 s, jogvesztés → `revoked`, nem allowlistes
+  checkpoint 422, `/v1 PATCH` → reset, más workspace csatornája tiltott, TenantIsolation az új táblákon.
+
+## Elvetett alternatívák
+
+- **Node-sidecar (Hocuspocus / y-websocket):** a szerveroldali validálást megoldaná, de a zárt stacken
+  kívül esik (új futtatókörnyezet, üzemeltetés).
+- **Tartalom a Reverb-csatornán (whisper-update):** megsértené az ADR-0012 elvét, és sem jogosultság-
+  ellenőrzés, sem tartósság nem lenne az írás útján.
+- **Operational Transformation saját szerverrel:** saját algoritmus és szerverállapot; a Tiptap-ökoszisztéma
+  a Yjs-re épít.
+- **A zárolás megtartása:** nem teljesíti a közös szerkesztés célját.

@@ -194,3 +194,25 @@ Megnyitás: `get_design_context` / `get_screenshot` az alábbi node-okkal.
 | M6.7 | Böngésző-értesítés és heti összefoglaló e-mail | `146:25502` |
 | M6.9 | Claude AI · prompt → terv (létrehozás) | `148:24987` |
 | M6.9 | Claude AI · változás-előnézet + visszavonás | `148:25288` |
+
+## M7 (21. sor)
+
+Fájl: `71xORCWJErMdPRuKEqCznp` · oldal: `26 · ventTask` · sor: 21. A keretek a meglévő komponensekből
+készültek (a tulajdonos döntése, 2026-12-01); a kód ahhoz igazodik, egy változatban. A „Dev notes”
+szabálya ugyanaz, mint az M6-nál. A KEK-rotációhoz (M7.1) nincs felület.
+
+| Csomag | Képernyő | Node | ADR |
+|---|---|---|---|
+| M7.2a | Több felelős (többes felelős-választó, avatar-stack, szűrő) | `182:28544` | ADR-0027 |
+| M7.2 | Doksi-bővítések (sablonválasztó, „Mentés sablonként”, kép-csomópont állapotai, csatolmány-chip) | `167:26654` | — |
+| M7.3 | Mentett nézetek (ViewBar „Nézetek ▾”, mentés-párbeszéd) | `167:26610` | — |
+| M7.4 | Táblázat nézet | `167:26614` | — |
+| M7.5 | Timeline (Gantt) | `167:26618` | — |
+| M7.6 | API-kulcsok | `167:26622` | ADR-0020 |
+| M7.7 | Webhook-endpointok, szerkesztő, kézbesítési napló | `167:26626` | ADR-0021 |
+| M7.8 | Automatizációk (szabályszerkesztő, futásnapló) | `167:26630` | ADR-0022 |
+| M7.9 | Nyilvános board-link (megosztás-párbeszéd, nyilvános oldal) | `167:26634` | ADR-0023 |
+| M7.10–11 | Közös leírás-szerkesztés (kurzorok, presence-sor, reset-toast) | `167:26638` | ADR-0024 |
+| M7.12 | AI: altask-bontás és összefoglaló | `167:26642` | ADR-0025 |
+| M7.13 | Másolás másik workspace-be | `167:26646` | ADR-0026 |
+| M7.14 | Claude-projekt link | `167:26650` | — |

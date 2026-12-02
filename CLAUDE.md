@@ -46,7 +46,7 @@ Modul csak Domain\Contracts-on, domain eventen vagy Application\Queries-en át h
 - üzleti logikát kontrollerbe (Action osztály az egyetlen hely)
 - megosztott csomagot (@venture/*) ebből a repóból szerkeszteni
 - *_LIVE flaget átbillenteni; Null-drivert élesre cserélni emberi jóváhagyás nélkül
-- AI-hívást bekötni az M6.9 asszisztensen kívül (ADR-0016); ott is csak a `ClaudeAssistant` kontraktuson át, `CLAUDE_LIVE` átbillentése nélkül
+- AI-hívást bekötni az M6.9 asszisztensen és az M7.12 altask-bontáson / összefoglalón kívül (ADR-0016, ADR-0025); ott is csak a `ClaudeAssistant` kontraktuson át, `CLAUDE_LIVE` átbillentése nélkül (a tulajdonos döntése, 2026-12-02)
 - scope-ot bővíteni magadtól — ha nincs a specben, kérdezz
 
 ## Munkamódszer
