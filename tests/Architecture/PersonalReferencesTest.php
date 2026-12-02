@@ -51,7 +51,7 @@ const ERASED = [
     'push_subscriptions.sub' => 'Notifications: ForgetErasedNotifications',
     'recent_items.sub' => 'Search: ForgetErasedRecents',
     // M7.3: personal views go (with the membership too); a shared one stays with the project, its author nulled; filters scrubbed.
-    'saved_views.owner_sub' => 'Projects: ForgetErasedSavedViews deletes the personal ones and nulls the author of shared ones; ProjectMemberships::forget deletes the personal ones',
+    'saved_views.owner_sub' => 'Projects: ForgetErasedSavedViews deletes the personal ones and nulls the author of shared ones; ProjectMemberships::forget deletes the personal ones; taken out of one project only (undoable), they stay behind its 404 and come back with the membership',
     'sidebar_preferences.sub' => 'Tenancy: ForgetErasedMember → ProjectMemberships::forget, per workspace',
     'task_field_values.value_sub' => 'Fields: ForgetErasedFieldValues empties person fields',
     'task_followers.sub' => 'Tasks: ForgetErasedAssignments',

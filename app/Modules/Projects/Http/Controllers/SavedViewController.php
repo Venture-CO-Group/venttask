@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Projects\Http\Controllers;
 
+use App\Modules\Platform\Domain\Forbidden;
 use App\Modules\Platform\Domain\IfMatchRequired;
 use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Projects\Application\Actions\SavedViews;
@@ -48,7 +49,10 @@ final class SavedViewController
 
     public function update(Request $request, string $slug, string $view, WorkspaceContext $context, SavedViewData $data, SavedViews $views): JsonResponse
     {
-        $data->find($context, $view);
+        [$row, $role] = $data->find($context, $view);
+        if (! SavedViewData::canEdit($context, $role, $row)) {
+            throw new Forbidden; // before If-Match and validation: a read-only view says so first
+        }
         /** @var array{name?: string, view_type?: string, config?: array<string, mixed>, after_id?: string|null, before_id?: string|null} $changes */
         $changes = $request->validate(SavedViewRequest::updating());
         $updated = $views->update($context, $view, IfMatchRequired::versionFrom($request->header('If-Match')), $changes);

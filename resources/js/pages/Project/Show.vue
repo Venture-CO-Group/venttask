@@ -237,6 +237,8 @@ onMounted(async () => {
     lastSaved = stableJson(initial)
     // A choice made while the settings were loading wins over them (and is saved by the watcher).
     prefs.value = { ...initial, ...prefs.value }
+    // A saved view opened before they arrived keeps these as the default (never the empty ones).
+    savedViews.rebaseDefaults(initial)
     await nextTick()
     if (props.view === 'board' && initial.board_scroll) boardRef.value?.scroller?.scrollTo({ left: initial.board_scroll })
   }
@@ -269,7 +271,7 @@ const saveSummary = computed(() => {
   const parts = [t(`project.views.${pageView.value ? 'list' : props.view}`), t('savedViews.summary.filters', { count: filterCount(config) })]
   if (config.sort) parts.push(t('savedViews.summary.sort', { sort: sortLabel(config.sort) }))
   if (props.view === 'list') parts.push(t(`project.group.${config.group ?? 'section'}`))
-  if (props.view === 'board' && config.lanes) parts.push(laneButton.value)
+  if (props.view === 'board' && config.lanes) parts.push(t('savedViews.summary.lanes', { by: config.lanes.by === 'field' ? (laneField.value?.name ?? '') : t(`lanes.by.${config.lanes.by}`) }))
   if (props.view === 'board' && config.card) parts.push(t('savedViews.summary.card'))
   return parts.join(' · ')
 })

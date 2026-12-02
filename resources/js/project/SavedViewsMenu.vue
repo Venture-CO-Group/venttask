@@ -277,7 +277,7 @@ function onKey(event: KeyboardEvent) {
 }
 .sv-lock :deep(svg) {
   flex: none;
-  margin-top: 2px;
+  margin-top: calc(var(--vt-space-1) / 2);
 }
 .sv-skeleton {
   display: flex;

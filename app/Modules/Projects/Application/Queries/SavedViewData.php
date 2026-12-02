@@ -99,7 +99,8 @@ final class SavedViewData
             return false;
         }
 
-        return $row->shared ? $role->canEditTasks() : $row->owner_sub === $context->sub;
+        // A personal view: its owner, while they may comment there (a viewer, an archived project: read-only).
+        return $row->shared ? $role->canEditTasks() : ($row->owner_sub === $context->sub && $role->canComment());
     }
 
     /** Commenters and up keep their own views (spec 23 M7.3); a viewer and a guest do not. */

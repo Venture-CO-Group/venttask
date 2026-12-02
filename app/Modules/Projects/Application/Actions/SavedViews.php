@@ -132,9 +132,14 @@ final class SavedViews
     public function restore(WorkspaceContext $context, string $id): void
     {
         $this->db->transaction(function () use ($context, $id): void {
+            [$row] = $this->views->find($context, $id, trashed: true);
+            $this->lock((string) $row->project_id);
             [$row, $role] = $this->views->find($context, $id, trashed: true, lock: true);
             if (! SavedViewData::canEdit($context, $role, $row)) {
                 throw new Forbidden;
+            }
+            if ($this->siblings((string) $row->project_id, (bool) $row->shared, (string) $row->owner_sub)->count() >= self::MAX) {
+                throw SavedViewRefused::limit(self::MAX);
             }
             $this->db->table('saved_views')->where('id', $id)->update(['deleted_at' => null, 'updated_at' => now()]);
             [$after] = $this->views->find($context, $id);

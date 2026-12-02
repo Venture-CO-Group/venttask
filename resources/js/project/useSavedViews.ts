@@ -56,7 +56,9 @@ export function useSavedViews(options: SavedViewsOptions) {
       loadFailed.value = false
       // The open view as the list has it now (renamed or changed elsewhere).
       const fresh = active.value && views.value.find((v) => v.id === active.value!.id)
-      if (fresh && active.value && fresh.version > active.value.version && !modified.value) active.value = fresh
+      // Untouched here: the newer view is shown with its settings. Changed here: the screen keeps the
+      // version it was built on, so "Update view" gets the 409 instead of overwriting someone's change.
+      if (fresh && active.value && fresh.version > active.value.version && !modified.value) activate(fresh)
     }).catch(() => {
       loadFailed.value = true
     }).finally(() => {
@@ -79,6 +81,29 @@ export function useSavedViews(options: SavedViewsOptions) {
     prefs.value = applyConfig(prefs.value, view.config)
     setUrl(view.id)
   }
+
+  /**
+   * The person's own settings arrived after a saved view was opened (the menu answers from the first
+   * paint): they are the default kept aside, never the empty settings of before.
+   */
+  function rebaseDefaults(loaded: ViewPreferences) {
+    if (active.value !== null) defaults = viewKeysOf(loaded)
+  }
+
+  /**
+   * One write at a time per view: the next one is sent with the version the previous answer gave
+   * (two quick moves, or a rename then a move, are never a 409 against oneself).
+   */
+  const queues = new Map<string, Promise<unknown>>()
+  function queued<T>(id: string, write: () => Promise<T>): Promise<T> {
+    const next = (queues.get(id) ?? Promise.resolve()).catch(() => undefined).then(write)
+    queues.set(id, next)
+    void next.catch(() => undefined).finally(() => {
+      if (queues.get(id) === next) queues.delete(id)
+    })
+    return next
+  }
+  const versionOf = (id: string, fallback: number) => views.value?.find((v) => v.id === id)?.version ?? (active.value?.id === id ? active.value.version : fallback)
 
   function deactivate() {
     if (active.value !== null && defaults !== null) prefs.value = { ...applyConfig(prefs.value, {}), ...defaults }
@@ -160,7 +185,7 @@ export function useSavedViews(options: SavedViewsOptions) {
     const config = configOf(prefs.value)
     replace({ ...before, config })
     try {
-      const { data } = await api.update(before.id, before.version, { config })
+      const { data } = await queued(before.id, () => api.update(before.id, before.version, { config }))
       replace(data)
       toast({ variant: 'success', title: t('savedViews.toast.updated') })
     } catch (error) {
@@ -199,7 +224,7 @@ export function useSavedViews(options: SavedViewsOptions) {
     if (!before || name.trim() === '' || name.trim() === before.name) return
     replace({ ...before, name: name.trim() })
     try {
-      replace((await api.update(id, before.version, { name: name.trim() })).data)
+      replace((await queued(id, () => api.update(id, versionOf(id, before.version), { name: name.trim() }))).data)
     } catch (error) {
       replace(before)
       if (error instanceof HttpError && error.status === 409) {
@@ -216,11 +241,12 @@ export function useSavedViews(options: SavedViewsOptions) {
     if (!list || !view) return false
     views.value = reorder(list, id, target)
     try {
-      const { data } = await api.update(id, view.version, target)
+      const { data } = await queued(id, () => api.update(id, versionOf(id, view.version), target))
       replace(data)
       return true
     } catch (error) {
       views.value = list
+      void load()
       if (error instanceof HttpError && error.status === 409) {
         void load()
         conflict()
@@ -258,7 +284,7 @@ export function useSavedViews(options: SavedViewsOptions) {
 
   return {
     views, meta, loadFailed, active, unavailable, modified, persisted,
-    load, fromUrl, select, reset, update, create, rename, move, remove, reloadActive,
+    load, fromUrl, select, reset, update, create, rename, move, remove, reloadActive, rebaseDefaults,
   }
 }
 

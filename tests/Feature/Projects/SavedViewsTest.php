@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Projects\Domain\Contracts\ProjectMemberships;
+use App\Modules\Projects\Http\Requests\SavedViewRequest;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Database\QueryException;
@@ -43,7 +44,7 @@ function svCreate(object $test, string $name = 'My overdue', bool $shared = fals
 }
 
 it('saves a personal view and gives back exactly what was saved', function () {
-    $config = svConfig(['lanes' => ['by' => 'field', 'field' => (string) Str::ulid()], 'card' => ['cover' => false, 'fields' => []], 'columns' => ['title', 'due'], 'zoom' => 'week']);
+    $config = svConfig(['lanes' => ['by' => 'field', 'field' => (string) Str::ulid()], 'card' => ['cover' => false, 'fields' => []]]);
     $view = svCreate($this, '  Overdue · design  ', type: 'board', config: $config)->assertCreated()->json('data');
 
     expect($view)->toMatchArray(['name' => 'Overdue · design', 'view_type' => 'board', 'shared' => false, 'mine' => true, 'can_edit' => true, 'version' => 1, 'project_id' => $this->project])
@@ -97,8 +98,54 @@ it('validates the name (1–60), the type and the closed config shape', function
     'unknown config key' => [['config' => ['secret' => 1]], 'config'],
     'bad sort' => [['config' => ['sort' => ['field' => 'drop table', 'dir' => 'asc']]], 'config.sort.field'],
     'too many assignees' => [['config' => ['filter' => ['assignees' => array_fill(0, 21, 'x')]]], 'config.filter.assignees'],
-    'bad zoom' => [['config' => ['zoom' => 'year']], 'config.zoom'],
+    // Columns and zoom come with the table and the timeline (M7.4, M7.5): refused until then.
+    'zoom before the timeline' => [['config' => ['zoom' => 'week']], 'config.zoom'],
+    'columns before the table' => [['config' => ['columns' => ['title']]], 'config.columns'],
+    // Security review: a keyed object in place of a list, and a config over the size limit.
+    'keyed assignees' => [['config' => ['filter' => ['assignees' => ['k' => 'sub-a']]]], 'config.filter.assignees'],
+    'keyed columns' => [['config' => ['columns' => ['evil' => 'title']]], 'config.columns'],
+    'keyed card fields' => [['config' => ['card' => ['fields' => ['foo' => '01J0000000000000000000000A']]]], 'config.card.fields'],
 ]);
+
+it('fits the largest valid config under the size limit (the limit itself answers 422, never a CHECK 500)', function () {
+    $labels = array_map(fn (int $i): string => '01J00000000000000000000'.str_pad((string) $i, 3, '0', STR_PAD_LEFT), range(1, 10));
+    $big = ['filter' => ['labels' => $labels, 'assignees' => array_fill(0, 20, str_repeat('s', 64)), 'fields' => array_combine(
+        array_map(fn (int $i): string => '01J00000000000000000000'.str_pad((string) $i, 3, '0', STR_PAD_LEFT), range(1, 5)),
+        array_fill(0, 5, str_repeat('x', 64)),
+    )], 'card' => ['fields' => array_slice($labels, 0, 4)]];
+    $size = strlen((string) json_encode($big));
+    expect($size)->toBeLessThan(SavedViewRequest::CONFIG_BYTES);
+    svCreate($this, 'Big', config: $big)->assertCreated();
+});
+
+it('refuses an Undo that would go over the limit', function () {
+    $id = svCreate($this, 'Kept')->json('data.id');
+    $token = $this->deleteJson(Api::url($this->ws, "saved-views/{$id}"))->assertOk()->json('undo_token');
+    Api::inScope($this->ws, $this->t['member'], function (): void {
+        $rows = [];
+        foreach (range(1, 50) as $i) {
+            $rows[] = ['id' => (string) Str::ulid(), 'workspace_id' => $this->ws['id'], 'project_id' => $this->project, 'owner_sub' => $this->t['member'], 'name' => "V{$i}", 'view_type' => 'list', 'config' => '{}', 'shared' => false, 'position' => 'b'.str_pad((string) $i, 2, '0', STR_PAD_LEFT), 'version' => 1, 'created_at' => now(), 'updated_at' => now()];
+        }
+        DB::table('saved_views')->insert($rows);
+    }, 'member');
+
+    expect($this->postJson("/api/v1/undo/{$token}")->status())->toBe(422);
+    $this->getJson(Api::url($this->ws, "saved-views/{$id}"))->assertNotFound();
+});
+
+it('keeps a personal view read-only for its owner once they can no longer comment', function () {
+    $this->actingAs(Api::user($this->t['owner']));
+    $project = $this->postJson(Api::url($this->ws, 'projects'), ['name' => 'Downgraded', 'visibility' => 'private'], Api::key())->json('data.id');
+    Api::addToProject($this->ws, $this->t['owner'], $project, $this->t['member2'], 'commenter');
+    $this->actingAs(Api::user($this->t['member2']));
+    $view = $this->postJson(Api::url($this->ws, "projects/{$project}/saved-views"), ['name' => 'Mine', 'view_type' => 'list', 'config' => [], 'shared' => false], Api::key())->assertCreated()->json('data.id');
+    Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('project_members')->where('project_id', $project)->where('sub', $this->t['member2'])->update(['role' => 'viewer']));
+
+    $this->getJson(Api::url($this->ws, "saved-views/{$view}"))->assertOk()->assertJsonPath('data.can_edit', false);
+    // 403 before If-Match is even read (a read-only view says so first).
+    $this->patchJson(Api::url($this->ws, "saved-views/{$view}"), ['name' => 'Renamed'])->assertForbidden();
+    $this->deleteJson(Api::url($this->ws, "saved-views/{$view}"))->assertForbidden();
+});
 
 it('accepts a 60-character name and counts characters, not bytes', function () {
     svCreate($this, str_repeat('é', 60))->assertCreated();

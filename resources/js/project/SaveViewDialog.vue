@@ -49,7 +49,7 @@ function submit() {
         @blur="touched = true"
       />
       <p v-if="touched && !valid" class="svd__error" role="alert" data-testid="save-view-error"><VtIcon name="alert" :size="12" />{{ t('savedViews.save.nameError') }}</p>
-      <p v-else id="save-view-count" class="svd__count" :class="{ 'is-over': length > 60 }" aria-live="polite">{{ t('savedViews.save.counter', { count: length, max: 60 }) }}</p>
+      <p v-else id="save-view-count" class="svd__count" :class="{ 'is-over': length > NAME_MAX }" aria-live="polite">{{ t('savedViews.save.counter', { count: length, max: NAME_MAX }) }}</p>
 
       <fieldset class="svd__who">
         <legend class="svd__label">{{ t('savedViews.save.who') }}</legend>
@@ -104,7 +104,7 @@ function submit() {
 .svd__error :deep(svg),
 .svd__lock :deep(svg) {
   flex: none;
-  margin-top: 2px;
+  margin-top: calc(var(--vt-space-1) / 2);
 }
 .svd__lock {
   color: var(--vt-text-secondary);

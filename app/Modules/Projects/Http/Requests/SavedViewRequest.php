@@ -21,6 +21,9 @@ final class SavedViewRequest extends FormRequest
 
     public const CONFIG_KEYS = ['filter', 'sort', 'group', 'lanes', 'card', 'columns', 'zoom'];
 
+    /** The table's CHECK (octet_length(config::text) <= 16384), with room for jsonb's own spacing. */
+    public const CONFIG_BYTES = 12000;
+
     /** @return array<string, mixed> */
     public static function creating(): array
     {
@@ -71,9 +74,21 @@ final class SavedViewRequest extends FormRequest
         $out['config.sort.field'] = ['required_with:config.sort', 'string', 'regex:/^(position|due|priority|title|created|field:[0-9A-HJKMNP-TV-Z]{26})$/'];
         $out['config.sort.dir'] = ['required_with:config.sort', Rule::in(['asc', 'desc'])];
         // M7.4 / M7.5: the table's visible columns (a built-in key or a custom field) and the timeline's zoom.
-        $out['config.columns'] = ['sometimes', 'array', 'max:60'];
+        // Review: refused until the table and the timeline exist — a list / board / calendar view would
+        // carry them unseen (always "Modified", dropped on Update). M7.4 / M7.5 open them for their type.
+        $out['config.columns'] = ['sometimes', 'prohibited', 'list', 'max:60'];
         $out['config.columns.*'] = ['string', 'distinct', 'regex:/^([a-z_]{1,32}|field:[0-9A-HJKMNP-TV-Z]{26})$/'];
-        $out['config.zoom'] = ['sometimes', Rule::in(['day', 'week', 'month', 'quarter'])];
+        $out['config.zoom'] = ['sometimes', 'prohibited', Rule::in(['day', 'week', 'month', 'quarter'])];
+        // Security review: a list is a list (a keyed object would slip its keys past the item rules and
+        // past the erasure's scrub), and the whole config fits the table's 16 KB check (422, not 500).
+        foreach (['filter.assignees', 'filter.labels', 'card.fields'] as $list) {
+            $out["config.{$list}"] = ['sometimes', 'list', $list === 'card.fields' ? 'max:4' : ($list === 'filter.labels' ? 'max:10' : 'max:20')];
+        }
+        $out['config'][] = function (string $attribute, mixed $value, \Closure $fail): void {
+            if (strlen((string) json_encode($value, JSON_UNESCAPED_UNICODE)) > self::CONFIG_BYTES) {
+                $fail('errors.validation_failed');
+            }
+        };
 
         return $out;
     }

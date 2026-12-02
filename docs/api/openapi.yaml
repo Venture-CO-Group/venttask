@@ -469,8 +469,8 @@ components:
         group: { type: string, enum: [section, assignee, priority, due] }
         lanes: { type: object, properties: { by: { type: string, enum: [none, assignee, priority, label, field] }, field: { type: string, nullable: true } } }
         card: { type: object, nullable: true }
-        columns: { type: array, maxItems: 60, items: { type: string } }
-        zoom: { type: string, enum: [day, week, month, quarter] }
+        columns: { type: array, maxItems: 60, items: { type: string }, description: "M7.4 — addig 422 (prohibited)" }
+        zoom: { type: string, enum: [day, week, month, quarter], description: "M7.5 — addig 422 (prohibited)" }
     SavedViewInput:
       type: object
       required: [name, view_type, config]

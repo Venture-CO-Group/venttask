@@ -413,6 +413,41 @@ describe('saved views — M7.3 (Figma 167:26610)', () => {
     expect(w.find('[data-testid="saved-view-modified"]').exists()).toBe(true)
   })
 
+  it('a newer version from someone else is shown with its settings, never "Modified" (review B1)', async () => {
+    views = [savedView(ID)]
+    window.history.replaceState(null, '', `/w/alpha/p/P1?view=${ID}`)
+    const w = render()
+    await flushPromises()
+    expect(w.findAll('.row')).toHaveLength(0) // v3: overdue only
+    views = [savedView(ID, { version: 4, config: {} })]
+    await w.get('[data-testid="saved-views-pill"]').trigger('click') // the menu reads the list again
+    await flushPromises()
+    expect(w.find('[data-testid="saved-view-modified"]').exists()).toBe(false)
+    expect(w.findAll('.row')).toHaveLength(2)
+  })
+
+  it('a view chosen before my settings arrived never overwrites my default (review S1)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    views = [savedView(ID)]
+    savedPrefs = { filter: { week: true }, collapsed: [] }
+    let release: () => void = () => undefined
+    holdPrefs = new Promise<void>((resolve) => (release = resolve))
+    const w = render()
+    await flushPromises()
+    await w.get('[data-testid="saved-views-pill"]').trigger('click')
+    await flushPromises()
+    await w.get(`[data-view="${ID}"]`).trigger('click')
+    release()
+    holdPrefs = null
+    await flushPromises()
+    // A personal change while the view is on: saved with my own filter, not the view's or none.
+    await w.findAll('.vt-chip').find((c) => c.text() === 'Only mine')!.trigger('click')
+    vi.advanceTimersByTime(600)
+    await flushPromises()
+    for (const body of saved) expect(body).toMatchObject({ filter: { week: true } })
+    vi.useRealTimers()
+  })
+
   it('a commenter on a shared view may only save a personal copy or reset', async () => {
     views = [savedView(ID, { can_edit: false })]
     window.history.replaceState(null, '', `/w/alpha/p/P1?view=${ID}`)
