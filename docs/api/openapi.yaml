@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ventTask API
-  version: 0.3.0
+  version: 0.4.0
   description: Kontraktus-váz. A végpontok a csomagokkal együtt töltődnek fel (spec 17. fejezet).
 servers:
   - url: https://task.ventureco.app/api/v1
@@ -174,12 +174,12 @@ paths:
       responses: { "200": { description: "{ data: Member[] }" } }
   /w/{workspace}/tasks/{task}:
     get:
-      summary: Egy task (projektjei, altask-számláló, szerep); ETag = verzió
+      summary: "Egy task (projektjei, altask-számláló, szerep); ETag = verzió. M7.10: `description_version` — a leírás saját verziója (a közös szerkesztés checkpointja csak ezt lépteti)"
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }]
       responses: { "200": { description: "{ data: Task }" }, "404": { $ref: "#/components/responses/NotFound" } }
     patch:
-      summary: "Task módosítása (If-Match); completed true/false; a hozzászóló a saját taskját kipipálhatja. M7.2a (ADR-0027): az assignee_sub írása csak az elsődleges felelőst cseréli (a többi marad; null → a következő lép elő)."
-      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }, { $ref: "#/components/parameters/IfMatch" }]
+      summary: "Task módosítása (If-Match); completed true/false; a hozzászóló a saját taskját kipipálhatja. M7.2a (ADR-0027): az assignee_sub írása csak az elsődleges felelőst cseréli (a többi marad; null → a következő lép elő). M7.10 (ADR-0024): ha a törzsben `description` van, az If-Match-Description opcionális (a leírás verziója; ha jön és elavult: 409 version_conflict, ha hibás alakú: 428 if_match_description_required; ha nem jön, csak az If-Match érvényes, mint eddig). Leírás-változás mindkét verziót lépteti, és új CRDT-epochot indít."
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }, { $ref: "#/components/parameters/IfMatch" }, { $ref: "#/components/parameters/IfMatchDescription" }]
       responses:
         "200": { description: "{ data: Task }" }
         "403": { $ref: "#/components/responses/Error" }
@@ -200,6 +200,35 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
         "422": { description: "assignee_not_member | assignee_cannot_see (privát projekt: csak tag) | validáció (assignees)" }
         "428": { $ref: "#/components/responses/Error" }
+  /w/{workspace}/crdt/task_description/{task}:
+    get:
+      summary: "M7.10 (ADR-0024, a venttask.features.crdt mögött; kikapcsolva 404): a leírás közös szerkesztésének állapota — { epoch, seq, snapshot, updates[{seq, update(base64)}], more, can_edit, snapshot_due, canonical { description, version, description_version } }. Olvasás: aki látja a taskot."
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }]
+      responses: { "200": { description: "{ data: CrdtState }" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /w/{workspace}/crdt/task_description/{task}/updates:
+    get:
+      summary: "Pull: ?epoch=&after= — az epoch update-jei after után (≤ 500 db, ≤ 2 MB; a többi more = true), lemaradónak a snapshot is; más epoch: 409 crdt_epoch_changed { epoch }"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }]
+      responses: { "200": { description: "{ data: CrdtSlice }" }, "409": { $ref: "#/components/responses/Error" } }
+    post:
+      summary: "Append { epoch, client_update_id (uuid, idempotens), update (base64, ≤ 64 KB), if_empty? } → 201 { seq, epoch, snapshot_due } (ismétlés: 200). Szerkesztő+ (403). 409 crdt_epoch_changed / crdt_not_empty, 413 crdt_update_too_large, 429 crdt_rate_limited"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }]
+      responses: { "201": { description: "{ data: { seq, epoch, snapshot_due } }" }, "409": { $ref: "#/components/responses/Error" }, "413": { $ref: "#/components/responses/Error" }, "429": { $ref: "#/components/responses/Error" } }
+  /w/{workspace}/crdt/task_description/{task}/snapshots:
+    post:
+      summary: "Snapshot { epoch, upto_seq, state (base64, ≤ 1 MB) } — csak ha a szerver kérte (409 crdt_snapshot_not_due); csak a legutolsó marad"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }]
+      responses: { "201": { description: "{ data: { upto_seq } }" } }
+  /w/{workspace}/crdt/task_description/{task}/checkpoint:
+    post:
+      summary: "Checkpoint { epoch, seq, description (Tiptap JSON) } → a kanonikus leírás (RichText allowlist, különben 422); csak a description_version lép, a task version nem. 409 crdt_stale_checkpoint / crdt_epoch_changed, 422 crdt_unknown_seq"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }]
+      responses: { "200": { description: "{ data: { version, description_version, checkpoint_seq } }" }, "422": { $ref: "#/components/responses/Error" } }
+  /w/{workspace}/crdt/task_description/{task}/reset:
+    post:
+      summary: "{ epoch } — a betölthetetlen állapotú epoch helyett új epoch a kanonikus leírásból (szerkesztő+, 3/perc); crdt.reset jelzés"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }]
+      responses: { "200": { description: "{ data: { epoch } }" } }
   /w/{workspace}/tasks/{task}/restore:
     post:
       summary: Visszaállítás a lomtárból (a törlési köteg); törölt szülőnél 422 parent_deleted
@@ -392,6 +421,12 @@ components:
       name: If-Match
       required: true
       description: 'A szerkesztett verzió ("3"); hiányzik: 428 if_match_required'
+      schema: { type: string }
+    IfMatchDescription:
+      in: header
+      name: If-Match-Description
+      required: false
+      description: 'M7.10 (ADR-0024): a leírás szerkesztett verziója ("2", a Task description_version-je); `description` módosításakor opcionális (ADR-0018 mintája); ha jön és elavult: 409 version_conflict a current állapottal; hibás alak: 428 if_match_description_required'
       schema: { type: string }
     Project:
       in: path

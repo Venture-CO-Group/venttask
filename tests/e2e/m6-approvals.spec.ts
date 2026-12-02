@@ -72,7 +72,7 @@ for (const locale of LOCALES) {
       // The Inbox line of an approval asked of me: the request note quoted, Approve · Request changes · Reject · Open.
       const asked = await newTask(page, ws.slug, { title: unique('Sign off copy'), project_id: project.id, type: 'approval', assignee_sub: me })
       const fresh = await getTask(page, ws.slug, asked.id)
-      expect((await call(page, 'PATCH', `/api/v1/w/${ws.slug}/tasks/${asked.id}`, { description: doc('Logo spacing fixed, please check page 4.') }, { 'If-Match': `"${fresh.version}"` })).status).toBe(200)
+      expect((await call(page, 'PATCH', `/api/v1/w/${ws.slug}/tasks/${asked.id}`, { description: doc('Logo spacing fixed, please check page 4.') }, { 'If-Match': `"${fresh.version}"`, 'If-Match-Description': `"${fresh.description_version ?? 1}"` })).status).toBe(200)
       askLine(ws.slug, asked.id, me, asked.title)
       await page.goto(`/w/${ws.slug}/inbox`)
       const item = page.getByTestId('inbox-approval').filter({ hasText: asked.title })
@@ -113,7 +113,7 @@ for (const locale of LOCALES) {
 
       // A link from one task to another: the linked one's timeline says where (only a source one may see).
       const source = await newTask(page, ws.slug, { title: unique('Copy guidelines'), project_id: project.id })
-      expect((await call(page, 'PATCH', `/api/v1/w/${ws.slug}/tasks/${source.id}`, { description: doc('See ', [{ type: 'taskRef', attrs: { id: single.id, workspace: workspaceId(ws.slug) } }]) }, { 'If-Match': `"${source.version}"` })).status).toBe(200)
+      expect((await call(page, 'PATCH', `/api/v1/w/${ws.slug}/tasks/${source.id}`, { description: doc('See ', [{ type: 'taskRef', attrs: { id: single.id, workspace: workspaceId(ws.slug) } }]) }, { 'If-Match': `"${source.version}"`, 'If-Match-Description': '"1"' })).status).toBe(200)
       await page.goto(`/w/${ws.slug}/p/${project.id}?task=${single.id}`)
       const panel = page.locator('.panel[role="dialog"]')
       // Figma 153:25934: "… mentioned this task in “title” (task)" — the sentence after the name, in the person's language.

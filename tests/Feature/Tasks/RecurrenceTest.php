@@ -37,7 +37,7 @@ function tasksTitled(object $test, string $title): Collection
 describe('repeating tasks — M3.5', function () {
     it('creates the next instance when completed: new due date, description, open subtasks, same project — no comments', function () {
         $task = repeating($this, ['assignee_sub' => $this->t['member'], 'start_on' => '2026-11-23']);
-        $this->patchJson(Api::url($this->ws, "tasks/{$task['id']}"), ['description' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Numbers first']]]]]], Api::ifMatch($task['version']))->assertOk();
+        $this->patchJson(Api::url($this->ws, "tasks/{$task['id']}"), ['description' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Numbers first']]]]]], Api::ifMatchDescription($task['version'], 1))->assertOk();
         $sub = $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Collect numbers', 'parent_id' => $task['id']], Api::key())->json('data');
         $this->patchJson(Api::url($this->ws, "tasks/{$sub['id']}"), ['completed' => true], Api::ifMatch(1))->assertOk();
         $this->postJson(Api::url($this->ws, "tasks/{$task['id']}/comments"), ['body' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Done early']]]]]], Api::key())->assertCreated();

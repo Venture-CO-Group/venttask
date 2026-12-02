@@ -19,6 +19,18 @@ let retry: ReturnType<typeof setInterval> | undefined
 
 type Outcome = 'sent' | 'dropped' | 'stop' | 'signin'
 
+/** Deep equality independent of key order (a description comes back from jsonb with its keys reordered). */
+export function sameValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true
+  if (a === null || b === null || a === undefined || b === undefined) return (a ?? null) === (b ?? null)
+  if (typeof a !== 'object' || typeof b !== 'object') return false
+  if (Array.isArray(a) !== Array.isArray(b)) return false
+  if (Array.isArray(a)) return a.length === (b as unknown[]).length && a.every((v, i) => sameValue(v, (b as unknown[])[i]))
+  const ka = Object.keys(a as object)
+  const kb = Object.keys(b as object)
+  return ka.length === kb.length && ka.every((k) => sameValue((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]))
+}
+
 async function send(write: QueuedWrite, t: Translate, toast: ReturnType<typeof useToast>['toast']): Promise<Outcome> {
   const what = () => t(write.label.key, write.label.params)
   try {
@@ -30,7 +42,7 @@ async function send(write: QueuedWrite, t: Translate, toast: ReturnType<typeof u
     const current = error.body?.current as TaskPayload | undefined
     if (error.status === 409 && write.method === 'PATCH' && current && write.body) {
       // Their fields stay; mine that they did not touch go on top of their version.
-      const theirs = write.base ? Object.keys(write.body).filter((f) => f in write.base! && (current as unknown as Record<string, unknown>)[f] !== write.base![f]) : []
+      const theirs = write.base ? Object.keys(write.body).filter((f) => f in write.base! && !sameValue((current as unknown as Record<string, unknown>)[f], write.base![f])) : []
       const mine = Object.fromEntries(Object.entries(write.body).filter(([f]) => !theirs.includes(f)))
       const named = changedFields(write.base ?? {}, current).filter(Boolean)
       if (Object.keys(mine).length === 0) {
@@ -38,7 +50,12 @@ async function send(write: QueuedWrite, t: Translate, toast: ReturnType<typeof u
         return 'sent'
       }
       try {
-        await requestJson('PATCH', write.url, mine, { ...write.headers, 'If-Match': `"${current.version}"` })
+        await requestJson('PATCH', write.url, mine, {
+          ...write.headers,
+          'If-Match': `"${current.version}"`,
+          // A description of mine that they did not change goes on top of its current version too.
+          ...('description' in mine && current.description_version ? { 'If-Match-Description': `"${current.description_version}"` } : {}),
+        })
       } catch (again) {
         // Never a silent loss (rule 6): only a saved edit is called kept.
         if (!(again instanceof HttpError)) return 'stop'

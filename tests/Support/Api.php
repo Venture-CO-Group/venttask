@@ -52,6 +52,16 @@ final class Api
         return ['If-Match' => '"'.$version.'"'];
     }
 
+    /**
+     * M7.10 (ADR-0024): a description PATCH sends the task's version and the description's own.
+     *
+     * @return array<string, string>
+     */
+    public static function ifMatchDescription(int $version, int $descriptionVersion = 1): array
+    {
+        return ['If-Match' => '"'.$version.'"', 'If-Match-Description' => '"'.$descriptionVersion.'"'];
+    }
+
     /** Runs raw SQL as the given member inside the workspace scope (RLS applies, as in a request). */
     public static function inScope(array $ws, string $sub, Closure $callback, string $role = 'owner'): mixed
     {
