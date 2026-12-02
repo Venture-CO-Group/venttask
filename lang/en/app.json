@@ -292,6 +292,7 @@
       "list": "List",
       "board": "Board",
       "calendar": "Calendar",
+      "table": "Table",
       "workload": "Workload",
       "dashboard": "Dashboard",
       "messages": "Messages",

@@ -1,0 +1,88 @@
+{
+  "label": "Tasks table",
+  "keyboardHint": "Arrow keys move between cells. Enter edits, Esc leaves the cell, Tab goes to the next cell, Shift+Space selects the row.",
+  "phoneHint": "Swipe sideways for more columns.",
+  "column": {
+    "title": "Title",
+    "assignees": "Assignee",
+    "due": "Due date",
+    "start": "Start date",
+    "section": "Section",
+    "priority": "Priority",
+    "labels": "Labels",
+    "completed": "Completed",
+    "estimate": "Estimate",
+    "logged": "Logged"
+  },
+  "header": {
+    "menu": "{column} column menu",
+    "sortLevel": "Sort level {level}",
+    "resize": "Resize the {column} column",
+    "sortAsc": "Sort ascending",
+    "sortDesc": "Sort descending",
+    "addSort": "Add to sort (then by…)",
+    "removeSort": "Remove from sort",
+    "groupBy": "Group by {column}",
+    "filterBy": "Filter by {column}…",
+    "hide": "Hide column",
+    "moveLeft": "Move left",
+    "moveRight": "Move right",
+    "addColumn": "Add a column"
+  },
+  "bar": {
+    "columns": "Columns",
+    "sort": "Sort: {levels}",
+    "sortNone": "Sort",
+    "levelAsc": "{column} ↑",
+    "levelDesc": "{column} ↓",
+    "group": "Group: {group}",
+    "clearSort": "Manual order"
+  },
+  "picker": {
+    "title": "Columns",
+    "search": "Find a column",
+    "builtin": "Built-in",
+    "custom": "Custom fields",
+    "locked": "Title is always shown.",
+    "moveUp": "Move {column} up",
+    "moveDown": "Move {column} down",
+    "drag": "Drag to reorder {column}",
+    "noMatch": "No column matches.",
+    "reset": "Reset to default",
+    "close": "Close"
+  },
+  "empty": {
+    "filteredTitle": "No tasks match these filters",
+    "filteredText": "Try removing a filter or switch to another view.",
+    "clear": "Clear filters",
+    "noneTitle": "No tasks yet",
+    "noneText": "Add the first task of this project."
+  },
+  "loading": "Loading tasks…",
+  "readOnly": "You can view this task but not edit it.",
+  "cell": {
+    "edit": "{column} of “{title}”",
+    "unassigned": "Unassigned",
+    "empty": "Empty",
+    "done": "Completed",
+    "open": "Not completed",
+    "estimatePlaceholder": "e.g. 1h 30m",
+    "invalidDuration": "Type a duration such as 1h 30m, 90m or 1,5 h.",
+    "noLabels": "No labels in this workspace yet.",
+    "clear": "Clear",
+    "noSection": "No section"
+  },
+  "toast": {
+    "failed": "Couldn’t save “{column}”",
+    "reverted": "The change was reverted. Try again.",
+    "retry": "Retry",
+    "updatedBy": "Updated by {name}",
+    "updatedByText": "{name} changed this task — showing the latest value.",
+    "updatedBySomeone": "Someone else changed this task",
+    "latest": "Showing the latest value."
+  },
+  "select": {
+    "all": "Select all shown tasks",
+    "row": "Select “{title}”"
+  }
+}

@@ -99,6 +99,11 @@ final class SavedViews
             }
             if (isset($changes['view_type'])) {
                 $update['view_type'] = $changes['view_type'];
+                // M7.4: a table turned into another type drops the table-only settings it would hold unseen.
+                if ($changes['view_type'] !== 'table' && ! array_key_exists('config', $changes)) {
+                    $kept = json_decode((string) $row->config, true);
+                    $update['config'] = self::json(array_diff_key(is_array($kept) ? $kept : [], array_flip(['columns', 'widths', 'sort_then'])));
+                }
             }
             if (array_key_exists('config', $changes)) {
                 $update['config'] = self::json((array) $changes['config']);

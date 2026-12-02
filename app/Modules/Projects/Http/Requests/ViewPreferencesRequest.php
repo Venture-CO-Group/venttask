@@ -17,6 +17,44 @@ final class ViewPreferencesRequest extends FormRequest
     /** The card-appearance switches (M6.3 N2); custom fields are a list beside them. */
     public const CARD_SWITCHES = ['cover', 'assignee', 'due', 'priority', 'labels', 'subtasks', 'files'];
 
+    /** M7.4: what a view sorts by — the list's fields, the table's sortable columns, a custom field. */
+    public const SORT_FIELD = '/^(position|due|start|priority|title|created|section|assignee|completed|estimate|logged|field:[0-9A-HJKMNP-TV-Z]{26})$/';
+
+    /** M7.4 (dev note 1): a Table column — a built-in field or a project's custom field. */
+    public const COLUMN = '/^(title|assignees|due|start|section|priority|labels|completed|estimate|logged|field:[0-9A-HJKMNP-TV-Z]{26})$/';
+
+    public const MAX_COLUMNS = 60;
+
+    public const MIN_WIDTH = 48;
+
+    public const MAX_WIDTH = 640;
+
+    /**
+     * M7.4 (dev notes 1, 4): the Table's rules — visible columns in order, widths per column, and the
+     * then-by sort levels (the first level is `sort`; three at most). Shared with a table saved view.
+     *
+     * @return array<string, mixed>
+     */
+    public static function tableRules(string $prefix = ''): array
+    {
+        return [
+            "{$prefix}columns" => ['sometimes', 'list', 'max:'.self::MAX_COLUMNS],
+            "{$prefix}columns.*" => ['string', 'distinct', 'regex:'.self::COLUMN],
+            "{$prefix}widths" => ['sometimes', 'array', 'max:'.self::MAX_COLUMNS, function (string $attribute, mixed $value, \Closure $fail): void {
+                foreach (array_keys(is_array($value) ? $value : []) as $key) {
+                    if (preg_match(self::COLUMN, (string) $key) !== 1) {
+                        $fail('errors.validation_failed');
+                    }
+                }
+            }],
+            "{$prefix}widths.*" => ['integer', 'min:'.self::MIN_WIDTH, 'max:'.self::MAX_WIDTH],
+            "{$prefix}sort_then" => ['sometimes', 'list', 'max:2'],
+            "{$prefix}sort_then.*" => ['array:field,dir'],
+            "{$prefix}sort_then.*.field" => ['required', 'string', 'regex:'.self::SORT_FIELD],
+            "{$prefix}sort_then.*.dir" => ['required', Rule::in(['asc', 'desc'])],
+        ];
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {
@@ -42,7 +80,7 @@ final class ViewPreferencesRequest extends FormRequest
             'filter.assignees.*' => ['string', 'max:64'],
             'filter.status' => ['sometimes', Rule::in(['open', 'done', 'all'])],
             'sort' => ['sometimes', 'array:field,dir'],
-            'sort.field' => ['required_with:sort', 'string', 'regex:/^(position|due|priority|title|created|field:[0-9A-HJKMNP-TV-Z]{26})$/'],
+            'sort.field' => ['required_with:sort', 'string', 'regex:'.self::SORT_FIELD],
             'sort.dir' => ['required_with:sort', Rule::in(['asc', 'desc'])],
             'group' => ['sometimes', Rule::in(['section', 'assignee', 'priority', 'due'])],
             'collapsed' => ['sometimes', 'array', 'max:50'],
@@ -62,6 +100,7 @@ final class ViewPreferencesRequest extends FormRequest
             'lanes.field' => ['required_if:lanes.by,field', 'nullable', 'string', $ulid],
             'lanes.collapsed' => ['sometimes', 'array', 'max:20'],
             'lanes.collapsed.*' => ['string', 'max:64'],
+            ...self::tableRules(),
         ];
     }
 }

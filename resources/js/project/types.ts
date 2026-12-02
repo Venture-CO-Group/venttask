@@ -36,6 +36,10 @@ export interface BoardTask {
   approval_status?: 'pending' | 'approved' | 'changes_requested' | 'rejected' | null
   /** M6.2 T7: a clean image's thumbnail (short-lived URL), or null. */
   cover?: { file_id: string; name: string; url: string } | null
+  /** M6.4 T5: the estimate in minutes (null = none). */
+  estimate_minutes?: number | null
+  /** M7.4: the minutes logged on the task and its subtasks (only the table's read carries it). */
+  logged_minutes?: number
 }
 
 export interface Member {
@@ -93,11 +97,22 @@ export interface LanePreference {
   collapsed?: string[]
 }
 
+export type SortField = 'position' | 'due' | 'start' | 'priority' | 'title' | 'created' | 'section' | 'assignee' | 'completed' | 'estimate' | 'logged' | `field:${string}`
+export interface SortLevel {
+  field: SortField
+  dir: 'asc' | 'desc'
+}
+
 export interface ViewPreferences {
   /** `fields`: custom field id → the option, person or '1' (checked) a task must have. */
   filter?: { mine?: boolean; week?: boolean; overdue?: boolean; assignees?: string[]; labels?: string[]; fields?: Record<string, string>; status?: 'open' | 'done' | 'all' }
-  /** `field:{id}` sorts by a custom field's value. */
-  sort?: { field: 'position' | 'due' | 'priority' | 'title' | 'created' | `field:${string}`; dir: 'asc' | 'desc' }
+  /** `field:{id}` sorts by a custom field's value; M7.4 adds the table's sortable columns. */
+  sort?: SortLevel
+  /** M7.4 (dev note 4): the table's then-by levels after `sort` (two at most). */
+  sort_then?: SortLevel[]
+  /** M7.4 (dev note 1): the table's visible columns in order (Title first) and their widths in px. */
+  columns?: string[]
+  widths?: Record<string, number>
   group?: 'section' | 'assignee' | 'priority' | 'due'
   collapsed?: string[]
   board_scroll?: number

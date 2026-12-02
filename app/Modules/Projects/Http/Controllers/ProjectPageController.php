@@ -15,7 +15,7 @@ use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** /w/{slug}/p/{project}[/board|calendar|messages|docs|workload|dashboard] — the project's views; their data comes from /api/v1. */
+/** /w/{slug}/p/{project}[/board|calendar|table|messages|docs|workload|dashboard] — the project's views; their data comes from /api/v1. */
 final class ProjectPageController
 {
     public function __invoke(string $slug, string $project, WorkspaceContext $context, ProjectAccess $access, WorkspaceSummary $workspace, Billing $billing, ?string $view = null): Response
@@ -32,7 +32,7 @@ final class ProjectPageController
             'workspace' => $workspace->handle($context),
             'project' => ProjectView::of($model, $role),
             // M6.3 N8, N9: the Workload and Dashboard tabs; M6.6 E1, E2: Messages and Docs; E3: Forms (project ··· menu; their data is /api/v1).
-            'view' => in_array($view, ['board', 'calendar', 'messages', 'docs', 'workload', 'dashboard', 'forms'], true) && ($view !== 'calendar' || $calendar) ? $view : 'list',
+            'view' => in_array($view, ['board', 'calendar', 'table', 'messages', 'docs', 'workload', 'dashboard', 'forms'], true) && ($view !== 'calendar' || $calendar) ? $view : 'list',
             // Plans without the Calendar view (spec 13): the tab says so; nothing else changes.
             'calendarEnabled' => $calendar,
             // Archived projects are read-only, but their admins still manage (restore) them.
