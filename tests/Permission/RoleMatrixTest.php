@@ -80,10 +80,12 @@ $implemented = [
     // M6.9: the Claude AI switch is the owners' and admins'; once on, everyone but a guest asks it.
     'ai.toggle' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 403],
     'ai.use' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 403],
+    // M6.12 (spec 5.1): only the owner deletes the workspace (another workspace's: 404, WorkspaceDeletionTest).
+    'workspace.delete' => ['owner' => true, 'admin' => 403, 'member' => 403, 'guest' => 403],
 ];
 /** Acceptance criteria of later packages: each becomes a real cell with its feature. */
 $pending = [
-    'billing.manage' => 'M5.1', 'workspace.delete' => 'M5',
+    'billing.manage' => 'M5.1',
 ];
 
 /** Performs the action as $role; true = allowed (2xx), otherwise the refusal status. */
@@ -169,6 +171,7 @@ function workspaceAction(object $test, string $action, string $role): bool|int
 
             return $test->deleteJson(Api::url($t['ws'], "project-templates/{$id}"));
         })(),
+        'workspace.delete' => $test->postJson(Api::url($t['ws'], 'deletion'), ['name' => 'Alpha'], Api::key()),
         'templates.new_project' => $test->postJson(Api::url($t['ws'], 'projects/from-template'), ['template' => 'starter:kanban'], Api::key()),
     };
     if ($response->status() === 299) {

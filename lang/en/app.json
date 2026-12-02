@@ -113,7 +113,8 @@
     "dependency_circle": "These tasks would wait on each other in a circle.",
     "guest_project_admin": "A guest cannot be a project admin.",
     "doc_too_deep": "Pages go two levels deep: a subpage cannot have subpages.",
-    "folder_name_taken": "A folder with this name exists"
+    "folder_name_taken": "A folder with this name exists",
+    "workspace_name_mismatch": "The name does not match the workspace name."
   },
   "shell": {
     "switcher": {
@@ -122,7 +123,8 @@
       "unread": "{count, plural, one {# unread} other {# unread}}",
       "invitations": "Pending invitations",
       "pending": "Invitation pending",
-      "create": "Create workspace"
+      "create": "Create workspace",
+      "deleted": "Deleted workspaces"
     },
     "nav": {
       "main": "Main navigation",
@@ -764,7 +766,8 @@
       "myData": "My data",
       "profile": "Profile and settings",
       "workspaceIntegrations": "Integrations",
-      "ai": "AI"
+      "ai": "AI",
+      "general": "General"
     },
     "account": {
       "title": "My data",
@@ -2547,5 +2550,49 @@
       "title": "Couldn’t load the numbers",
       "body": "Your tasks are fine — only this view failed."
     }
+  },
+  "workspaceGeneral": {
+    "title": "Workspace",
+    "subtitle": "These settings apply to everyone in {name}.",
+    "name": "Workspace name",
+    "sso": {
+      "title": "Managed by ventSSO organization",
+      "text": "Members and roles sync from “{name}” in ventSSO."
+    },
+    "danger": {
+      "title": "Delete workspace",
+      "text": "Owner only. {days}-day export window, then everything is erased from storage too.",
+      "transfer": "Transfer ownership",
+      "delete": "Delete workspace…"
+    },
+    "dialog": {
+      "title": "Delete {name}?",
+      "access": "Everyone, you included, loses access right away: its pages, search, notifications, calendar feeds, forms and invite links stop.",
+      "window": "For {days} days you can still download a full export or restore it, from Deleted workspaces.",
+      "erase": "After {days} days everything in it, files included, is erased for good.",
+      "confirm": "Type {name} to confirm",
+      "input": "Workspace name",
+      "submit": "Delete workspace",
+      "failed": "The workspace could not be deleted.",
+      "mismatch": "The name does not match.",
+      "done": "{name} was deleted. You can restore it for {days} days."
+    }
+  },
+  "deletedWorkspaces": {
+    "title": "Deleted workspaces",
+    "lead": "Only you, as the owner, see these. Download an export or restore a workspace before it is erased.",
+    "empty": "You have no deleted workspaces.",
+    "deletedOn": "Deleted {date}",
+    "erasedOn": "Erased for good on {date}",
+    "export": "Prepare export",
+    "exporting": "Preparing the export…",
+    "download": "Download export",
+    "exportFailed": "The export could not be prepared.",
+    "restore": "Restore",
+    "restored": "{name} is back.",
+    "restoreFailed": "{name} could not be restored.",
+    "limit": "You already have {max} free workspaces. Delete one before restoring this.",
+    "back": "Back to ventTask",
+    "loadFailed": "Deleted workspaces could not be loaded."
   }
 }

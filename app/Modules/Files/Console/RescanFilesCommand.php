@@ -19,7 +19,9 @@ final class RescanFilesCommand extends Command
     {
         $rows = DB::connection('pgsql_owner')->table('files')
             ->where('upload_status', 'complete')->where('scan_status', 'unscanned')->whereNull('deleted_at')
-            ->where('scan_attempts', '<', 24)->limit(1000)->get(['id', 'workspace_id']);
+            ->where('scan_attempts', '<', 24)
+            ->whereNotIn('workspace_id', DB::connection('pgsql_owner')->table('workspaces')->whereNotNull('deleted_at')->select('id')) // M6.12: not a deleted workspace's
+            ->limit(1000)->get(['id', 'workspace_id']);
         foreach ($rows as $row) {
             ScanFile::dispatch((string) $row->workspace_id, (string) $row->id);
         }

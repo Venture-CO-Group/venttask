@@ -12,6 +12,7 @@ use App\Modules\Tasks\Application\Queries\OpenTaskCounts;
 use App\Modules\Tasks\Application\Queries\TaskTime;
 use App\Modules\Tenancy\Application\Actions\Invitations;
 use App\Modules\Tenancy\Application\Queries\AsPerson;
+use App\Modules\Tenancy\Application\Queries\DeletedWorkspaces;
 use App\Modules\Tenancy\Application\Queries\ShellWorkspaces;
 use App\Modules\Tenancy\Application\Queries\WorkspaceIntegrations;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
@@ -96,6 +97,8 @@ class HandleInertiaRequests extends Middleware
                     // spec 5.5: my pending invitations, in the switcher (accept / decline on their page).
                     // M6.4 T5: my running timer for the topbar pill (the task only when it runs in this workspace).
                     'timer' => app(TaskTime::class)->running($sub, app()->bound(WorkspaceContext::class) ? app(WorkspaceContext::class) : null),
+                    // M6.12: my deleted workspaces still in their 30-day window (the switcher's way back to them).
+                    'deleted' => count(app(DeletedWorkspaces::class)->ownedBy($sub)),
                     'invitations' => array_values(array_map(
                         fn (array $i): array => ['id' => $i['id'], 'name' => $i['workspace']['name'], 'href' => '/invitations/'.$i['id']],
                         array_filter(app(Invitations::class)->mine($sub), fn (array $i): bool => $i['state'] === 'pending'),

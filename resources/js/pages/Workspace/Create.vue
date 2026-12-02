@@ -15,6 +15,8 @@ const form = useForm({ name: '', locale: props.workspaceLanguage ?? 'en' })
 const maxFreeWorkspaces = 3
 // Opened from the switcher by someone who already has workspaces: give them a way back.
 const page = usePage()
+// M6.12: someone who deleted a workspace (maybe their only one) finds it here too, to export or restore it.
+const deletedCount = computed(() => (page?.props?.shell as { deleted?: number } | null)?.deleted ?? 0)
 const hasWorkspaces = computed(() => ((page?.props?.shell as { workspaces?: unknown[] } | null)?.workspaces?.length ?? 0) > 0)
 const pending = computed(() => props.invitations ?? [])
 const languages = computed(() => (['en', 'hu', 'de', 'ru', 'es'] as const).map((value) => ({ value, label: t(`onboarding.languages.${value}`) })))
@@ -85,6 +87,7 @@ function openLink() {
         </div>
         <p v-if="linkError" class="error" role="alert">{{ t('onboarding.create.badLink') }}</p>
       </form>
+      <Link v-if="deletedCount > 0" href="/me/deleted-workspaces" class="link" data-testid="create-deleted">{{ t('shell.switcher.deleted') }}</Link>
     </section>
   </OnboardingFrame>
 </template>

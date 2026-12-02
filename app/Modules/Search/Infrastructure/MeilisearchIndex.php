@@ -9,6 +9,7 @@ use App\Modules\Search\Domain\SearchFilter;
 use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Support\Facades\Log;
+use InvalidArgumentException;
 use Meilisearch\Client;
 use Meilisearch\Contracts\SearchQuery;
 use Meilisearch\Exceptions\ApiException;
@@ -69,6 +70,29 @@ final class MeilisearchIndex implements SearchIndex
     {
         if ($ids !== []) {
             $this->remember($this->admin->index($this->uid($index))->deleteDocuments($ids));
+        }
+    }
+
+    public function deleteWorkspace(string $workspaceId): void
+    {
+        if (preg_match('/^[0-9A-HJKMNP-TV-Z]{26}$/', $workspaceId) !== 1) {
+            throw new InvalidArgumentException('Not a workspace id.');
+        }
+        // Confirmed, not only queued (review S1): the purge must know the documents are gone.
+        foreach ([SearchIndex::TASKS, SearchIndex::PROJECTS, SearchIndex::DOCS] as $index) {
+            if (! $this->exists($this->uid($index))) {
+                continue;
+            }
+            for ($attempt = 1; ; $attempt++) {
+                $task = $this->admin->index($this->uid($index))->deleteDocuments(['filter' => "workspace_id = '{$workspaceId}'"]);
+                $done = $this->admin->waitForTask($task['taskUid'], 30000);
+                if (($done['status'] ?? null) === 'succeeded') {
+                    break;
+                }
+                if ($attempt >= 3) {
+                    throw new RuntimeException("Meilisearch did not delete the workspace's documents from {$index}.");
+                }
+            }
         }
     }
 

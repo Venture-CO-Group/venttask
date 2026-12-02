@@ -192,7 +192,8 @@ const workspaceNav = computed<NavItem[]>(() =>
         // Import is for owners and admins (spec 5.3); a member sees it unavailable, with the reason (B7).
         { key: 'import', icon: 'layout', href: props.workspace.role === 'owner' || props.workspace.role === 'admin' ? `/w/${props.workspace.slug}/import` : null },
         // M6.1: the workspace's settings; my own (notifications …) moved into the settings modal.
-        { key: 'settings', icon: 'edit', href: `/w/${props.workspace.slug}/settings/labels` },
+        // M6.12 (Figma 116:8766, owner decision 2026-12-02): they open on General; Labels is a tab there.
+        { key: 'settings', icon: 'edit', href: `/w/${props.workspace.slug}/settings/general` },
       ],
 )
 

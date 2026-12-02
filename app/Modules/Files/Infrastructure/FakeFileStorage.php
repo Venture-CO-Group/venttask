@@ -6,6 +6,7 @@ namespace App\Modules\Files\Infrastructure;
 
 use App\Modules\Files\Domain\Contracts\FileStorage;
 use App\Modules\Files\Domain\PresignedUpload;
+use App\Modules\Files\Domain\WorkspacePrefix;
 use DateTimeImmutable;
 use InvalidArgumentException;
 
@@ -80,6 +81,16 @@ class FakeFileStorage implements FileStorage
     public function delete(string $key): void
     {
         unset($this->objects[$key]);
+    }
+
+    public function deleteWorkspace(string $workspaceId): void
+    {
+        $prefix = WorkspacePrefix::of($workspaceId);
+        foreach (array_keys($this->objects) as $key) {
+            if (str_starts_with((string) $key, $prefix)) {
+                unset($this->objects[$key]);
+            }
+        }
     }
 
     public function copy(string $fromKey, string $toKey): void

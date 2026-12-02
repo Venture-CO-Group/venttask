@@ -34,5 +34,12 @@ interface FileStorage
 
     public function delete(string $key): void;
 
+    /**
+     * M6.12: every object of one workspace ("{workspace ULID}/…") — the purge of a deleted workspace
+     * (spec 18: after the 30-day export window, erased from Wasabi too). Idempotent; any other prefix
+     * is refused, so a slip can never empty the bucket.
+     */
+    public function deleteWorkspace(string $workspaceId): void;
+
     public function copy(string $fromKey, string $toKey): void;
 }

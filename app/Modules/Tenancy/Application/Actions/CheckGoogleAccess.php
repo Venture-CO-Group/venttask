@@ -40,7 +40,9 @@ final class CheckGoogleAccess
     {
         $done = 0;
         $waiting = $owner->table('workspace_integrations')->where('kind', 'google_drive')->where('enabled', true)
-            ->whereRaw("jsonb_exists(settings, 'requested_at')")->whereRaw("not jsonb_exists(settings, 'verified_at')")->pluck('workspace_id');
+            ->whereRaw("jsonb_exists(settings, 'requested_at')")->whereRaw("not jsonb_exists(settings, 'verified_at')")
+            ->whereNotIn('workspace_id', $owner->table('workspaces')->whereNotNull('deleted_at')->select('id')) // M6.12
+            ->pluck('workspace_id');
         foreach ($waiting as $workspaceId) {
             $done += $this->check($owner, trim((string) $workspaceId), null) ? 1 : 0;
         }

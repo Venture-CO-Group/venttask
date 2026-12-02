@@ -14,7 +14,7 @@ import type { WorkspaceItem } from '@/shell'
 const props = defineProps<{ workspace: WorkspaceItem; tab: string }>()
 const { t } = useI18n()
 onMounted(() => {
-  const home = props.workspace.role === 'guest' ? `/w/${props.workspace.slug}` : `/w/${props.workspace.slug}/settings/labels`
+  const home = props.workspace.role === 'guest' ? `/w/${props.workspace.slug}` : `/w/${props.workspace.slug}/settings/general`
   openStandaloneSettings(props.workspace.slug, isSettingsTab(props.tab) ? props.tab : 'profile', () => router.visit(home))
 })
 onBeforeUnmount(() => forgetSettings())

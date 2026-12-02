@@ -52,6 +52,16 @@ final class DirectoryMembershipMirror implements MembershipMirror
             $known = $this->workspacesFor(array_keys($organisations));
         }
 
+        // M6.12: a deleted workspace's organisation stays in ventSSO (owner decision 2026-12-01) and may
+        // still list this person. Its row (or tombstone, after the purge) keeps it from being created
+        // again above; here it is left out of the live memberships — no addition, no promotion, no name
+        // update — so a sign-in or a resync never brings it back. A removal or a demotion in ventSSO
+        // still reaches its membership rows (applyToDeleted), so a former owner loses export / restore.
+        $ssoRoles = array_map(fn (array $o): string => $o['role'], $organisations);
+        foreach ($this->deletedOrgs(array_keys($organisations)) as $orgId) {
+            unset($organisations[$orgId]);
+        }
+
         $memberships = [];
         foreach ($organisations as $orgId => $organisation) {
             $workspace = $known[$orgId];
@@ -111,6 +121,8 @@ final class DirectoryMembershipMirror implements MembershipMirror
             });
         }
 
+        $this->applyToDeleted($sub, $ssoRoles);
+
         $this->cache->forever(MembershipMirror::SYNCED_AT_KEY.$sub, now()->getTimestamp());
         foreach ($lost as $workspaceId) {
             event(new MemberLeft($workspaceId, $sub, count($memberships)));
@@ -135,6 +147,59 @@ final class DirectoryMembershipMirror implements MembershipMirror
         }
 
         return $known;
+    }
+
+    /** Lower = fewer rights; only a move down (or out) is applied to a deleted workspace. */
+    private const RANK = ['guest' => 0, 'member' => 1, 'admin' => 2, 'owner' => 3];
+
+    /**
+     * M6.12 (review B1): the account's memberships in deleted, not yet erased workspaces follow ventSSO
+     * downwards only — gone there: the row goes; a lower role there: the row is demoted. Never added,
+     * never promoted, never renamed (the workspace stays deleted until its owner restores it).
+     *
+     * @param  array<string|int, string>  $ssoRoles  org id => the role ventSSO reports now
+     */
+    private function applyToDeleted(string $sub, array $ssoRoles): void
+    {
+        $changes = [];
+        foreach ($this->db->select('select workspace_id, org_id, role from venttask_deleted_memberships_of(?)', [$sub]) as $row) {
+            $now = $ssoRoles[(string) $row->org_id] ?? null;
+            if ($now === null || (self::RANK[$now] ?? -1) < (self::RANK[(string) $row->role] ?? -1)) {
+                $changes[(string) $row->workspace_id] = ['from' => (string) $row->role, 'to' => $now];
+            }
+        }
+        if ($changes === []) {
+            return;
+        }
+
+        $this->scope->run(WorkspaceContext::personal($sub, array_keys($changes)), function () use ($sub, $changes): void {
+            foreach ($changes as $workspaceId => $change) {
+                $members = $this->db->table('workspace_members')->where('workspace_id', $workspaceId)->where('sub', $sub);
+                if ($change['to'] === null) {
+                    $members->delete();
+                    $this->audit->record('membership.removed', $workspaceId, 'member', $sub, ['role' => $change['from']], null, self::ACTOR);
+                } else {
+                    $members->update(['role' => $change['to'], 'updated_at' => now()]);
+                    $this->audit->record('membership.role_changed', $workspaceId, 'member', $sub, ['role' => $change['from']], ['role' => $change['to']], self::ACTOR);
+                }
+            }
+        });
+    }
+
+    /**
+     * @param  list<string|int>  $orgIds
+     * @return list<string>
+     */
+    private function deletedOrgs(array $orgIds): array
+    {
+        if ($orgIds === []) {
+            return [];
+        }
+
+        return array_map(
+            fn (object $row): string => (string) $row->org_id,
+            $this->db->select('select org_id from venttask_deleted_org_ids(?::text[])', [self::pgArray(array_map('strval', $orgIds))]),
+        );
     }
 
     /** @param array<string|int, array{org_id: string, name: string, role: string}> $organisations */
