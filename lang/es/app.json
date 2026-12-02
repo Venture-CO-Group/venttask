@@ -808,7 +808,8 @@
       "profile": "Perfil y configuración",
       "workspaceIntegrations": "Integraciones",
       "ai": "IA",
-      "general": "General"
+      "general": "General",
+      "apiKeys": "Claves de API"
     },
     "account": {
       "title": "Mis datos",

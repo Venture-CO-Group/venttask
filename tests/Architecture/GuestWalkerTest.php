@@ -97,9 +97,11 @@ it('answers 404 on every field, label, invitation, member and import route for a
     $image = $this->postJson(Api::url($ws, "tasks/{$ids['task']}/files"), ['name' => 'hero.png', 'mime' => 'image/png', 'bytes' => 10], Api::key())->assertCreated()->json('data.id');
     $ids['pin'] = (string) Str::ulid();
     Api::inScope($ws, $t['owner'], fn () => DB::table('file_pins')->insert(['id' => $ids['pin'], 'workspace_id' => $ws['id'], 'file_id' => $image, 'number' => 1, 'x' => 0.5, 'y' => 0.5, 'created_by' => $t['owner'], 'created_at' => now(), 'updated_at' => now()]));
+    // M7.6: a personal API key.
+    $ids['token'] = $this->postJson(Api::url($ws, 'api-tokens'), ['name' => 'Walker', 'scope' => 'read'], Api::key())->assertCreated()->json('data.id');
 
     $routes = collect(Route::getRoutes()->getRoutes())
-        ->filter(fn ($route) => str_starts_with($route->uri(), 'api/v1/w/{slug}') && preg_match('/\{(field|label|invitation|sub|run|export|update|entry|post|reply|doc|version|form|pin)\}/', $route->uri()) === 1);
+        ->filter(fn ($route) => str_starts_with($route->uri(), 'api/v1/w/{slug}') && preg_match('/\{(field|label|invitation|sub|run|export|update|entry|post|reply|doc|version|form|pin|token)\}/', $route->uri()) === 1);
     expect($routes->count())->toBeGreaterThanOrEqual(40);
 
     $other = Api::team('Beta');
@@ -115,4 +117,28 @@ it('answers 404 on every field, label, invitation, member and import route for a
         }
     }
     expect($wrong)->toBe([]);
+});
+
+/*
+ * M7.6 (ADR-0020): a guest holds no API key. A member's key dies the moment its owner becomes a guest:
+ * every key-reachable route answers 401, and the key stays revoked.
+ */
+it('answers 401 on every key route once the key\'s owner is a guest', function () {
+    config(['venttask.api.failures_per_minute' => 1000]); // every refusal below counts against the client's limit
+    $t = Api::team();
+    $ws = $t['ws'];
+    $this->actingAs(Api::user($t['member']));
+    $token = $this->postJson(Api::url($ws, 'api-tokens'), ['name' => 'Walker', 'scope' => 'write'], Api::key())->assertCreated()->json('token');
+    $this->actingAs(Api::user($t['owner']))->patchJson(Api::url($ws, "members/{$t['member']}"), ['role' => 'guest'])->assertOk();
+
+    $routes = collect(Route::getRoutes()->getRoutes())->filter(fn ($route) => in_array('api.token', $route->gatherMiddleware(), true));
+    expect($routes->count())->toBeGreaterThanOrEqual(20);
+    foreach ($routes as $route) {
+        $uri = preg_replace('/\{(?!slug)[^}]+\}/', '01JAAAAAAAAAAAAAAAAAAAAAAA', str_replace('{slug}', $ws['slug'], $route->uri()));
+        foreach (array_diff($route->methods(), ['HEAD']) as $method) {
+            $this->json($method, '/'.$uri, ['title' => 'x'], ['Authorization' => 'Bearer '.$token, 'If-Match' => '"1"', 'Idempotency-Key' => (string) Str::uuid()])
+                ->assertStatus(401, "{$method} /{$uri} with a guest's key");
+        }
+    }
+    expect(Api::inScope($ws, $t['owner'], fn () => DB::table('api_tokens')->whereNull('revoked_at')->count()))->toBe(0);
 });

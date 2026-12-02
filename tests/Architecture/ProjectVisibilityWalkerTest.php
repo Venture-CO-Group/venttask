@@ -149,3 +149,36 @@ it('answers 404 on every file route for a private project post\'s file to an out
         }
     }
 });
+
+/*
+ * M7.6 (ADR-0020): a personal API key acts with its owner's live visibility. A member's read & write
+ * key, on every key-reachable route with a private project's, section's or task's id: 404 — exactly
+ * as their session would answer (rule 2).
+ */
+it('answers 404 to an outsider\'s API key on every key route for a private project, its section and its task', function () {
+    $t = Api::team();
+    $ws = $t['ws'];
+    $this->actingAs(Api::user($t['member2']));
+    $project = $this->postJson(Api::url($ws, 'projects'), ['name' => 'Secret', 'visibility' => 'private', 'template' => 'kanban'], Api::key())->json('data');
+    $board = $this->getJson(Api::url($ws, "projects/{$project['id']}/tasks"))->json();
+    $ids = ['project' => $project['id'], 'section' => $board['sections'][0]['id'], 'task' => $board['data'][0]['id']];
+    $this->actingAs(Api::user($t['member']));
+    $token = $this->postJson(Api::url($ws, 'api-tokens'), ['name' => 'Walker', 'scope' => 'write'], Api::key())->assertCreated()->json('token');
+
+    $routes = collect(Route::getRoutes()->getRoutes())
+        ->filter(fn ($route) => in_array('api.token', $route->gatherMiddleware(), true))
+        ->filter(fn ($route) => preg_match('/\{(project|task|section)\}/', $route->uri()) === 1);
+    expect($routes->count())->toBeGreaterThanOrEqual(12);
+
+    $body = ['title' => 'x', 'name' => 'x', 'project_id' => $ids['project'], 'section_id' => $ids['section'], 'parent_id' => $ids['task']];
+    foreach ($routes as $route) {
+        $uri = preg_replace_callback('/\{(slug|project|task|section)\}/', fn ($m) => $m[1] === 'slug' ? $ws['slug'] : $ids[$m[1]], $route->uri());
+        foreach (array_diff($route->methods(), ['HEAD']) as $method) {
+            $this->json($method, '/'.$uri, $body, ['Authorization' => 'Bearer '.$token, 'If-Match' => '"1"', 'Idempotency-Key' => (string) Str::uuid()])
+                ->assertStatus(404, "{$method} /{$uri} with the member's key");
+        }
+    }
+    // …and a task the member does see answers with the key.
+    $mine = $this->postJson(Api::url($ws, 'tasks'), ['title' => 'Mine'], ['Authorization' => 'Bearer '.$token, 'Idempotency-Key' => (string) Str::uuid()])->assertCreated()->json('data.id');
+    $this->getJson(Api::url($ws, "tasks/{$mine}"), ['Authorization' => 'Bearer '.$token])->assertOk();
+});
