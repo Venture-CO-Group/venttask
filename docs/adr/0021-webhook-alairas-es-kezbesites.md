@@ -1,6 +1,6 @@
 # ADR-0021 — Kimenő webhookok: aláírás és kézbesítés
 
-**Státusz:** javasolt — a tulajdonos kötegelt jóváhagyására (M7.0)
+**Státusz:** elfogadva (a tulajdonos, 2026-12-02: „jóváhagyom ahogy gondolod”, kötegelt döntések a HUMAN-QUEUE H74-ben) — korábban: javasolt — a tulajdonos kötegelt jóváhagyására (M7.0)
 **Dátum:** 2026-12-02
 **Terv:** [M7-terv.md — M7.7](../plans/M7-terv.md) · **Figma:** M7.7 `167:26626`
 (<https://www.figma.com/design/71xORCWJErMdPRuKEqCznp/?node-id=167-26626>)

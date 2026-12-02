@@ -1,6 +1,6 @@
 # ADR-0027 — Több felelős egy taskon
 
-**Státusz:** javasolt — a funkciót a tulajdonos kérte (2026-12-02); a modell kötegelt jóváhagyásra (M7.0)
+**Státusz:** elfogadva (a tulajdonos, 2026-12-02: „jóváhagyom ahogy gondolod”, kötegelt döntések a HUMAN-QUEUE H74-ben) — korábban: javasolt — a funkciót a tulajdonos kérte (2026-12-02); a modell kötegelt jóváhagyásra (M7.0)
 **Dátum:** 2026-12-02
 **Terv:** [M7-terv.md — M7.2a](../plans/M7-terv.md) · **Figma:** M7.2a `182:28544`
 (<https://www.figma.com/design/71xORCWJErMdPRuKEqCznp/?node-id=182-28544>)
@@ -84,7 +84,12 @@ mehet.
   felelősű taskon.
 - **Felelős helyett „közreműködő” külön szerep:** két fogalom ugyanarra; a kérés a felelős többesítése.
 
-## Nyitott kérdések
+## A tulajdonos döntései (2026-12-02)
+
+- Jóváhagyás-típusú tasknál **bármelyik felelős** dönthet (jóváhagy / változtatást kér / elutasít); az első döntés számít, a többiek látják.
+- Legfeljebb 20 felelős egy taskon; a Terhelésben a task minden felelősnél teljes értékkel számít.
+
+## Korábbi nyitott kérdések (lezárva)
 
 - **Jóváhagyás-típusú task több felelőssel** (HUMAN-QUEUE H74 (1)): ma a felelős dönt (`DecideApproval`).
   Javaslat: csak az **elsődleges** dönthet (a mai szemantika változatlan); alternatíva: bármelyik

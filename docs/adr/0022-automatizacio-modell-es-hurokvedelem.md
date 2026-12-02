@@ -1,6 +1,6 @@
 # ADR-0022 — Automatizáció-modell és hurokvédelem
 
-**Státusz:** javasolt — a lánc max. mélységét (3) a tulajdonos 2026-12-01-én jóváhagyta; a többi
+**Státusz:** elfogadva (a tulajdonos, 2026-12-02: „jóváhagyom ahogy gondolod”, kötegelt döntések a HUMAN-QUEUE H74-ben) — korábban: javasolt — a lánc max. mélységét (3) a tulajdonos 2026-12-01-én jóváhagyta; a többi
 kötegelt jóváhagyásra (M7.0)
 **Dátum:** 2026-12-02
 **Terv:** [M7-terv.md — M7.8](../plans/M7-terv.md) · **Figma:** M7.8 `167:26630`

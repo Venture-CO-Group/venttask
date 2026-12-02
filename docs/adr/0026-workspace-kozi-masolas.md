@@ -1,6 +1,6 @@
 # ADR-0026 — Task másolása workspace-ek között
 
-**Státusz:** javasolt — a tulajdonos kötegelt jóváhagyására (M7.0)
+**Státusz:** elfogadva (a tulajdonos, 2026-12-02: „jóváhagyom ahogy gondolod”, kötegelt döntések a HUMAN-QUEUE H74-ben) — korábban: javasolt — a tulajdonos kötegelt jóváhagyására (M7.0)
 **Dátum:** 2026-12-02
 **Terv:** [M7-terv.md — M7.13](../plans/M7-terv.md) · **Figma:** M7.13 `167:26646`
 (<https://www.figma.com/design/71xORCWJErMdPRuKEqCznp/?node-id=167-26646>)
@@ -60,7 +60,11 @@ workspace-en belüli másolatot már tudja; a H51 (1) döntése szerint a másol
   és azonnal visszavonható.
 - **Forrás-hivatkozás a másolaton (`copied_from`):** a cél tagjai a forrás létezéséről tudnának.
 
-## Nyitott kérdések
+## A tulajdonos döntése (2026-12-02)
+
+- A forrás-workspace-ben `task.copied_out` audit-sor készül a kérővel, a cél workspace megnevezése nélkül.
+
+## Korábbi nyitott kérdések (lezárva)
 
 - A forrás-workspace `task.copied_out` audit-sora (cél nélkül) a tulajdonos megerősítésére vár
   (HUMAN-QUEUE H74 (3)): az admin látja, hogy adat ment ki, de azt nem, hová.

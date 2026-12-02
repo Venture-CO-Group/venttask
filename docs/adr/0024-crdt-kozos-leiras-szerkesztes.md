@@ -1,6 +1,6 @@
 # ADR-0024 — CRDT: Yjs a Reverb fölött, REST-append + jelzés + pull
 
-**Státusz:** javasolt — az új függőségeket (`yjs`, `y-protocols`, `@tiptap/extension-collaboration` +
+**Státusz:** elfogadva (a tulajdonos, 2026-12-02: „jóváhagyom ahogy gondolod”, kötegelt döntések a HUMAN-QUEUE H74-ben) — korábban: javasolt — az új függőségeket (`yjs`, `y-protocols`, `@tiptap/extension-collaboration` +
 caret) a tulajdonos 2026-12-01-én jóváhagyta; a modell kötegelt jóváhagyásra (M7.0). **Módosítja az
 ADR-0012-t.**
 **Dátum:** 2026-12-02

@@ -1,6 +1,6 @@
 # ADR-0025 — AI-bővítés az ADR-0016 keretében: altask-bontás és task-összefoglaló
 
-**Státusz:** javasolt — a kontextus bővítését (leírás + látható kommentek) a tulajdonos 2026-12-01-én
+**Státusz:** elfogadva (a tulajdonos, 2026-12-02: a CLAUDE.md AI-sora módosítva; az összefoglaló a leírást és a látható kommenteket is küldheti) — a kontextus bővítését (leírás + látható kommentek) a tulajdonos 2026-12-01-én
 jóváhagyta; a többi kötegelt jóváhagyásra (M7.0). **Kiegészíti az ADR-0016-ot.** A CLAUDE.md „Soha ne”
 sorának módosítása a tulajdonos lépése.
 **Dátum:** 2026-12-02

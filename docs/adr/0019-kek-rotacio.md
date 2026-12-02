@@ -1,6 +1,6 @@
 # ADR-0019 — KEK-rotáció: kulcsazonosító az envelope-ban, kulcsgyűrű, újracsomagolás
 
-**Státusz:** javasolt — a tulajdonos kötegelt jóváhagyására (M7.0); kiegészíti az ADR-0017-et
+**Státusz:** elfogadva (a tulajdonos, 2026-12-02: „jóváhagyom ahogy gondolod”, kötegelt döntések a HUMAN-QUEUE H74-ben) — korábban: javasolt — a tulajdonos kötegelt jóváhagyására (M7.0); kiegészíti az ADR-0017-et
 **Dátum:** 2026-12-02
 **Terv:** [M7-terv.md — M7.1](../plans/M7-terv.md) · **Figma:** nincs (üzemi funkció, felülete nincs)
 

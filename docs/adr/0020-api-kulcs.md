@@ -1,6 +1,6 @@
 # ADR-0020 — Személyes API-kulcs a /v1-hez
 
-**Státusz:** javasolt — az irányt a tulajdonos 2026-12-01-én jóváhagyta (a terv „API-hozzáférés” döntése);
+**Státusz:** elfogadva (a tulajdonos, 2026-12-02: „jóváhagyom ahogy gondolod”, kötegelt döntések a HUMAN-QUEUE H74-ben) — korábban: javasolt — az irányt a tulajdonos 2026-12-01-én jóváhagyta (a terv „API-hozzáférés” döntése);
 a részletek kötegelt jóváhagyásra (M7.0)
 **Dátum:** 2026-12-02
 **Terv:** [M7-terv.md — M7.6](../plans/M7-terv.md) · **Figma:** M7.6 `167:26622`
