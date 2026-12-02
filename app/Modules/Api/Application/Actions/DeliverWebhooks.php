@@ -6,6 +6,7 @@ namespace App\Modules\Api\Application\Actions;
 
 use App\Modules\Api\Application\Jobs\SendWebhookDelivery;
 use App\Modules\Api\Domain\TransportResult;
+use App\Modules\Api\Domain\WebhookEvents;
 use App\Modules\Api\Domain\WebhookSecret;
 use App\Modules\Api\Domain\WebhookSignature;
 use App\Modules\Api\Infrastructure\SafeHttpClient;
@@ -141,11 +142,16 @@ final class DeliverWebhooks
             }
             $endpoint = $this->db->table('webhook_endpoints')->where('id', $delivery->endpoint_id)->first();
             $deleted = $this->db->table('workspaces')->where('id', $workspaceId)->value('deleted_at');
-            if ($endpoint === null || $endpoint->deleted_at !== null || ! $endpoint->active || $endpoint->disabled_at !== null || $deleted !== null) {
+            // A test ping also reaches a switched-off endpoint (Figma: "Send test ping" on the disabled card).
+            $ping = $delivery->event_type === WebhookEvents::PING;
+            if ($endpoint === null || $endpoint->deleted_at !== null || $deleted !== null || (! $ping && (! $endpoint->active || $endpoint->disabled_at !== null))) {
                 return null; // waits: an endpoint turned back on picks it up again
             }
             if ($this->guard->creatorRole($endpoint) === null) {
                 $this->guard->disable($endpoint, is_string($endpoint->created_by) ? 'creator_lost_access' : 'creator_erased');
+                if ($ping) {
+                    $this->db->table('webhook_deliveries')->where('id', $deliveryId)->update(['status' => 'failed', 'next_attempt_at' => null, 'payload' => null, 'error_code' => 'creator_lost_access', 'updated_at' => now()]);
+                }
 
                 return null;
             }
@@ -202,6 +208,13 @@ final class DeliverWebhooks
         $base = ['attempts' => $attempts, 'last_attempt_at' => now(), 'leased_until' => null, 'response_code' => $result->status, 'duration_ms' => $result->durationMs, 'error_code' => $result->ok() ? null : ($result->error ?? 'http_'.$result->status), 'updated_at' => now()];
         // Compare-and-set on the attempt count: a resend that started the count over meanwhile is not overwritten.
         $row = fn () => $this->db->table('webhook_deliveries')->where('id', $delivery->id)->where('attempts', (int) $delivery->attempts);
+        $ping = $delivery->event_type === WebhookEvents::PING;
+        if ($ping) {
+            // A test ping is tried once, and says nothing about the endpoint's failing streak.
+            $row()->update([...$base, 'status' => $result->ok() ? 'succeeded' : 'failed', 'next_attempt_at' => null, 'error_code' => $result->ok() ? null : $base['error_code']]);
+
+            return;
+        }
         if ($result->ok()) {
             $row()->update([...$base, 'status' => 'succeeded', 'next_attempt_at' => null, 'error_code' => null]);
             $this->db->table('webhook_endpoints')->where('id', $endpoint->id)->whereNotNull('failing_since')->update(['failing_since' => null, 'updated_at' => now()]);

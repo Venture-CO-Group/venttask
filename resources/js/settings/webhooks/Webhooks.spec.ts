@@ -176,4 +176,26 @@ describe('Settings · Webhooks — M7.7', () => {
     expect(useToast().toasts.some((x) => x.title === 'This delivery is older than 7 days and cannot be sent again.')).toBe(true)
     expect(w.get('[data-testid="webhook-log"]').text()).toContain('3 / 8')
   })
+
+  it('queues a test ping: the log shows it at once, and drops it with an error toast when the server refuses', async () => {
+    let refuse = false
+    answer = (method, url) => (method === 'POST' && url.endsWith('/ping') ? (refuse ? new Response(JSON.stringify({ message: 'no' }), { status: 500 }) : new Response(JSON.stringify({ data: { id: '01JP', delivery_id: 'dlv_01JP', status: 'pending' } }), { status: 202 })) : null)
+    const w = render()
+    await flushPromises()
+    const page = w.vm as unknown as { $: { setupState: { ping: (e: WebhookEndpoint) => Promise<void>; endpoints: WebhookEndpoint[] } } }
+    await page.$.setupState.ping(page.$.setupState.endpoints[0])
+    await flushPromises()
+    expect(calls.some(([m, u]) => m === 'POST' && u.endsWith('/ping'))).toBe(true)
+    expect(useToast().toasts.some((x) => x.title === 'Ping sent — check the delivery log')).toBe(true)
+
+    refuse = true
+    useToast().clear()
+    const pinging = page.$.setupState.ping(page.$.setupState.endpoints[0])
+    await w.vm.$nextTick()
+    await w.vm.$nextTick()
+    expect(w.get('[data-testid="webhook-log"]').text()).toContain('Queued')
+    await pinging
+    await flushPromises()
+    expect(useToast().toasts.some((x) => x.title === 'Could not queue the test ping')).toBe(true)
+  })
 })

@@ -128,10 +128,9 @@
     "ownerChanged": "Diese Zustellung wurde für die frühere Person erstellt, der der Endpoint gehörte, und kann nicht erneut gesendet werden."
   },
   "ping": {
-    "ok": "Test-Ping zugestellt",
-    "okBody": "{status} in {ms} ms.",
-    "failed": "Test-Ping fehlgeschlagen",
-    "failedBody": "{reason} Prüfe die URL und deine Firewall.",
+    "queued": "Ping gesendet — sieh im Zustellprotokoll nach",
+    "queuedBody": "Der Webhook-Worker sendet ihn in wenigen Sekunden; die Antwort erscheint im Protokoll.",
+    "failed": "Der Test-Ping konnte nicht eingereiht werden",
     "retry": "Wiederholen"
   },
   "reasons": {

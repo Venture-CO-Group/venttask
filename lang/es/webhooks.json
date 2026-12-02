@@ -128,10 +128,9 @@
     "ownerChanged": "Esta entrega se preparó para quien tenía antes el endpoint y no se puede volver a enviar."
   },
   "ping": {
-    "ok": "Ping de prueba entregado",
-    "okBody": "{status} en {ms} ms.",
-    "failed": "El ping de prueba falló",
-    "failedBody": "{reason} Revisa la URL y tu cortafuegos.",
+    "queued": "Ping enviado: revisa el registro de entregas",
+    "queuedBody": "El proceso de webhooks lo envía en unos segundos; la respuesta aparece en el registro.",
+    "failed": "No se pudo poner en cola el ping de prueba",
     "retry": "Reintentar"
   },
   "reasons": {

@@ -62,11 +62,11 @@ export interface DeliveryPage {
   next_cursor: string | null
 }
 
-export interface PingResult {
-  ok: boolean
-  status: number | null
-  duration_ms: number
-  error_code: string | null
+/** M7.7: a test ping is queued like any delivery (the firewalled worker sends it); its result shows in the log. */
+export interface QueuedPing {
+  id: string
+  delivery_id: string
+  status: 'pending'
 }
 
 export interface EndpointInput {
@@ -88,7 +88,7 @@ export function webhooksApi(slug: string) {
       (await requestJson<{ data: WebhookEndpoint }>('PUT', `${base}/${id}/active`, { active }, ifMatch(version))).data,
     rotate: async (id: string) => (await requestJson<{ data: WebhookEndpoint & { secret: string } }>('POST', `${base}/${id}/rotate`, {}, idempotencyKey())).data,
     remove: async (id: string) => (await requestJson<{ data: { undo_token: string } }>('DELETE', `${base}/${id}`)).data,
-    ping: async (id: string) => (await requestJson<{ data: PingResult }>('POST', `${base}/${id}/ping`)).data,
+    ping: async (id: string) => (await requestJson<{ data: QueuedPing }>('POST', `${base}/${id}/ping`)).data,
     deliveries: async (id: string, filter: 'all' | 'failed', cursor: string | null = null) => {
       const query = new URLSearchParams({ filter, ...(cursor ? { cursor } : {}) })
       return (await requestJson<{ data: DeliveryPage }>('GET', `${base}/${id}/deliveries?${query.toString()}`)).data

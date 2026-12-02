@@ -136,9 +136,11 @@ védvonal, ha az alkalmazás-szintű ellenőrzés valaha hibázna.
    egyszer — a kimenet „N queued”, nem „egress off”. (A `horizon:terminate` minden Horizon-mastert leállít,
    mindkét konténert; a `restart: unless-stopped` újraindítja őket.)
 4. **Ellenőrzés:** Beállítások · Webhookok → egy teszt-endpoint (pl. egy saját `https://` fogadó) →
-   „Teszt-ping küldése” → „A teszt-ping megérkezett”. **Figyelem:** a teszt-ping szinkron, a kérést kiszolgáló
-   `app` konténerből megy (`ManageWebhookEndpoints::ping`), nem a `webhooks` konténerből — arra a host-tűzfal
-   nem vonatkozik, ott csak az alkalmazás-szintű `SafeHttpClient` véd.
+   „Teszt-ping küldése” → „Ping elküldve — nézd a kézbesítési naplót”; néhány másodperc múlva a naplóban a `ping`
+   sor 200-zal (vagy a hibakóddal). A teszt-ping is a `webhooks` sorra kerül (`ManageWebhookEndpoints::ping` →
+   `SendWebhookDelivery`), tehát **csak a `webhooks` konténerből** megy ki, a host-tűzfal mögül — az `app`
+   konténer semmilyen webhook-kérést nem küld. Ha a ping „Sorban” marad, a `webhooks` konténer nem fut, vagy a
+   `WEBHOOKS_LIVE` ki van kapcsolva.
    Tűzfal-ellenőrzés a `webhooks` konténerből (a kimenetnek időtúllépés / `Network unreachable`, nem válasz kell):
    `docker compose -p venttask exec webhooks php -r 'foreach (["172.20.0.1","169.254.169.254","10.0.0.1"] as $h) { $s=@fsockopen($h,80,$e,$m,3); echo $h," ",$s?"OPEN (HIBA)":"dropped",PHP_EOL; }'`
    és egy nyilvános cél: `… exec webhooks php -r 'echo @fsockopen("1.1.1.1",443,$e,$m,3)?"ok":"FAIL",PHP_EOL;'`. Egy `https://169.254.169.254/` vagy belső nevű URL
@@ -146,7 +148,7 @@ védvonal, ha az alkalmazás-szintű ellenőrzés valaha hibázna.
 5. **Ütemezés:** `webhooks:dispatch` percenként, `webhooks:prune` 03:55-kor (`routes/console.php`).
 
 Visszalépés: `WEBHOOKS_LIVE=false` + `docker compose -p venttask up -d webhooks horizon app` — semmi nem megy ki, a kézbesítések a sorban várnak
-(kísérlet nem számít, semmi nem kapcsol ki), a teszt-ping „egress_off”-ot ad.
+(kísérlet nem számít, semmi nem kapcsol ki), a teszt-ping is „Sorban” marad a naplóban.
 
 Az egress-szétválasztás visszavonása (a webhookok közben `WEBHOOKS_LIVE=false`-on): a ventTask előző címkéjének
 deployja (`deploy.sh $(cat .previous-tag)`) a `webhooks` konténert `--remove-orphans`-szal eltávolítja, a

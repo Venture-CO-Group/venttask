@@ -5,7 +5,7 @@ import { call, LOCALES, msg, msgIn, useLocale, workspace, type Locale } from './
 /**
  * M7.7 (ADR-0021, Figma 167:26626) — Settings · Webhooks in en, hu, de, ru and es, on a desktop
  * (1440×900) and a phone (390×844): add an endpoint (a private / http target refused inline), the
- * secret shown once (eye), the test ping (locally WEBHOOKS_LIVE is off: it says outgoing connections
+ * secret shown once (eye), the test ping (queued for the webhooks worker; locally WEBHOOKS_LIVE is off, so
  * are not open), the delivery log, delete with Undo, and the WCAG audit in both themes.
  * The endpoint's host must resolve publicly from the app container (example.com). Screenshots:
  * test-results/m7-webhooks/.
@@ -68,13 +68,15 @@ for (const locale of LOCALES) {
       await expect(page.getByTestId('webhook-log-empty')).toContainText(wh(l, 'log.empty'))
       await shot(page, 'endpoint', l, isMobile)
 
-      // The row menu: Send test ping — no egress locally, so it fails with the reason.
+      // The row menu: Send test ping — queued for the webhooks worker; the log shows it at once as Queued
+      // (locally WEBHOOKS_LIVE is off, so it stays queued).
       const { json } = await call<{ data: { endpoints: { id: string }[] } }>(page, 'GET', `/api/v1/w/${ws.slug}/webhooks`)
       const id = json.data.endpoints[0]!.id
       await page.getByTestId(`webhook-menu-${id}`).click()
       await page.getByRole('menuitem', { name: wh(l, 'menu.ping') }).click()
-      await expect(page.locator('.vt-toast--error')).toContainText(wh(l, 'ping.failed'))
-      await expect(page.locator('.vt-toast--error')).toContainText(wh(l, 'reasons.egress_off'))
+      await expect(page.locator('.vt-toast--success').filter({ hasText: wh(l, 'ping.queued') })).toBeVisible()
+      await expect(page.getByTestId('webhook-log')).toContainText('ping')
+      await expect(page.getByTestId('webhook-log')).toContainText(wh(l, 'log.queued'))
       await shot(page, 'ping', l, isMobile)
 
       // Rotate: the warning box with the 24-hour overlap.

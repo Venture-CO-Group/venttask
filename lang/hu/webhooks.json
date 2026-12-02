@@ -128,10 +128,9 @@
     "ownerChanged": "Ezt a kézbesítést az endpoint előző gazdájának készítettük, nem küldhető újra."
   },
   "ping": {
-    "ok": "A teszt-ping megérkezett",
-    "okBody": "{status}, {ms} ms alatt.",
-    "failed": "A teszt-ping nem ment át",
-    "failedBody": "{reason} Ellenőrizd az URL-t és a tűzfalat.",
+    "queued": "Ping elküldve — nézd a kézbesítési naplót",
+    "queuedBody": "A webhook-feldolgozó néhány másodpercen belül elküldi; a válasz a naplóban jelenik meg.",
+    "failed": "Nem sikerült sorba állítani a teszt-pinget",
     "retry": "Újra"
   },
   "reasons": {

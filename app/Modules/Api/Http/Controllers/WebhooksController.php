@@ -88,9 +88,8 @@ final class WebhooksController
 
     public function ping(string $slug, string $endpoint, WorkspaceContext $context, ManageWebhookEndpoints $manage): JsonResponse
     {
-        $result = $manage->ping($context, $endpoint);
-
-        return new JsonResponse(['data' => ['ok' => $result->ok(), 'status' => $result->status, 'duration_ms' => $result->durationMs, 'error_code' => $result->ok() ? null : ($result->error ?? 'http_'.$result->status)]], 200, self::NO_STORE);
+        // Queued (202): the worker sends it; the result shows in the delivery log.
+        return new JsonResponse(['data' => $manage->ping($context, $endpoint)], 202, self::NO_STORE);
     }
 
     public function deliveries(Request $request, string $slug, string $endpoint, WorkspaceContext $context, ManageWebhookEndpoints $manage, WebhookDeliveryLog $log): JsonResponse

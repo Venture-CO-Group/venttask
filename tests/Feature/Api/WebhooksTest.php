@@ -381,25 +381,49 @@ describe('retries, rotation and switching off', function () {
         $new = (string) $this->postJson(Api::url($this->ws, "webhooks/{$id}/rotate"), [], Api::key())->assertOk()->json('data.secret');
         expect($new)->not->toBe($old)->and($this->getJson(Api::url($this->ws, 'webhooks'))->json('data.endpoints.0.previous_secret_until'))->not->toBeNull();
 
-        $this->postJson(Api::url($this->ws, "webhooks/{$id}/ping"))->assertOk()->assertJsonPath('data.ok', true);
+        $this->postJson(Api::url($this->ws, "webhooks/{$id}/ping"))->assertStatus(202);
+        whDrain($this);
         $header = $this->wire->sent[0]->headers['X-VentTask-Signature'];
         expect(substr_count($header, 'v1='))->toBe(2)
             ->and(WebhookSignature::verify($header, $this->wire->sent[0]->body, $new, time()))->toBeTrue()
             ->and(WebhookSignature::verify($header, $this->wire->sent[0]->body, $old, time()))->toBeTrue();
 
         $this->travel(25)->hours();
-        $this->postJson(Api::url($this->ws, "webhooks/{$id}/ping"))->assertOk();
+        $this->postJson(Api::url($this->ws, "webhooks/{$id}/ping"))->assertStatus(202);
+        whDrain($this);
         $header = $this->wire->sent[1]->headers['X-VentTask-Signature'];
         expect(substr_count($header, 'v1='))->toBe(1)
             ->and(WebhookSignature::verify($header, $this->wire->sent[1]->body, $old, time()))->toBeFalse();
     });
 
-    it('pings: the answer comes back as a result, a failure with its code', function () {
+    it('pings through the webhooks queue: queued (202), sent once by the worker, the result in the log', function () {
         $id = (string) whCreate($this)->json('data.id');
+        $this->wire->live = false;
+        $queued = $this->postJson(Api::url($this->ws, "webhooks/{$id}/ping"))->assertStatus(202)->assertJsonPath('data.status', 'pending')->json('data');
+        expect($this->wire->sent)->toBe([]); // nothing leaves from the request: only the worker sends
+
+        $this->wire->live = true;
         $this->wire->answer(TransportResult::failed('connection_failed', 30));
-        $this->postJson(Api::url($this->ws, "webhooks/{$id}/ping"))->assertOk()
-            ->assertJsonPath('data.ok', false)->assertJsonPath('data.error_code', 'connection_failed');
-        expect(json_decode($this->wire->sent[0]->body, true)['type'])->toBe('ping');
+        whDrain($this);
+        $log = $this->getJson(Api::url($this->ws, "webhooks/{$id}/deliveries"))->assertOk()->json('data.items');
+        $ping = collect($log)->firstWhere('id', $queued['id']);
+        expect(json_decode($this->wire->sent[0]->body, true)['type'])->toBe('ping')
+            ->and($this->wire->sent[0]->headers['X-VentTask-Delivery'])->toBe($queued['delivery_id'])
+            ->and($ping)->toMatchArray(['event_type' => 'ping', 'status' => 'failed', 'attempts' => 1, 'error_code' => 'connection_failed'])
+            ->and(whRow($this, $id)->failing_since)->toBeNull(); // a ping says nothing about the failing streak
+
+        whDrain($this);
+        expect($this->wire->sent)->toHaveCount(1); // tried once, never retried
+    });
+
+    it('pings a switched-off endpoint too', function () {
+        $id = (string) whCreate($this)->json('data.id');
+        Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('webhook_endpoints')->where('id', $id)->update(['disabled_at' => now(), 'disabled_reason' => 'failing']));
+        $this->postJson(Api::url($this->ws, "webhooks/{$id}/ping"))->assertStatus(202);
+        whDrain($this);
+
+        expect($this->wire->sent)->toHaveCount(1)
+            ->and(collect($this->getJson(Api::url($this->ws, "webhooks/{$id}/deliveries"))->json('data.items'))->firstWhere('event_type', 'ping')['status'])->toBe('succeeded');
     });
 
     it('lists the delivery log and resends a delivered one with the same id and body', function () {

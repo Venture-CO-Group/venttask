@@ -36,7 +36,7 @@ final class DispatchWebhooksCommand extends Command
              join workspaces w on w.id = d.workspace_id
              where d.next_attempt_at <= now() and d.status in (\'pending\', \'retrying\') and d.payload is not null
                and (d.leased_until is null or d.leased_until < now())
-               and e.active and e.disabled_at is null and e.deleted_at is null and w.deleted_at is null
+               and (d.event_type = \'ping\' or (e.active and e.disabled_at is null)) and e.deleted_at is null and w.deleted_at is null
              order by d.next_attempt_at limit '.self::BATCH,
         );
         foreach ($due as $row) {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { Head, usePage } from '@inertiajs/vue3'
 import { VtBadge, VtButton, VtEmptyState, VtIcon, VtMenu, VtSkeleton, useToast, type VtMenuItem } from '@venture-co-group/ui'
 import { loadNamespace, useI18n } from '@/i18n'
@@ -39,6 +39,7 @@ const selected = ref<string | null>(null)
 /** The whole secret, only in this page's memory, right after it was created or rotated. */
 const secrets = reactive<Record<string, string>>({})
 const busy = ref<string | null>(null)
+const log = ref<InstanceType<typeof WebhookDeliveryLog> | null>(null)
 
 const dialog = reactive<{ open: boolean; endpoint: WebhookEndpoint | null; busy: boolean; errors: FieldErrors }>({ open: false, endpoint: null, busy: false, errors: {} })
 
@@ -155,16 +156,24 @@ async function save(input: EndpointInput): Promise<void> {
   }
 }
 
+/**
+ * "Send test ping": queued on the `webhooks` queue (only the firewalled worker sends it). Optimistic: the
+ * log opens with a "Queued" ping row at once and the toast says where the result will be; the log reloads
+ * a little later. If the server refuses to queue it, the row goes and an error toast offers Retry.
+ */
 async function ping(e: WebhookEndpoint): Promise<void> {
-  busy.value = `ping:${e.id}`
+  selected.value = e.id
+  await nextTick()
+  const temp = `pending-${Date.now()}`
+  log.value?.addPending(temp)
+  toast({ variant: 'success', title: t('webhooks.ping.queued'), description: t('webhooks.ping.queuedBody') })
   try {
-    const r = await api.value.ping(e.id)
-    if (r.ok) toast({ variant: 'success', title: t('webhooks.ping.ok'), description: t('webhooks.ping.okBody', { status: r.status ?? 200, ms: r.duration_ms }) })
-    else toast({ variant: 'error', title: t('webhooks.ping.failed'), description: t('webhooks.ping.failedBody', { reason: reason(r.error_code, t) }), action: { label: t('webhooks.ping.retry'), onAction: () => void ping(e) } })
+    await api.value.ping(e.id)
+    for (const ms of [2500, 8000]) setTimeout(() => void log.value?.reload(), ms)
+    void log.value?.reload()
   } catch {
+    log.value?.drop(temp)
     toast({ variant: 'error', title: t('webhooks.ping.failed'), action: { label: t('webhooks.ping.retry'), onAction: () => void ping(e) } })
-  } finally {
-    busy.value = null
   }
 }
 
@@ -297,12 +306,12 @@ function disabledText(e: WebhookEndpoint): string {
             <p class="wh__disabled-title"><VtIcon name="ban" :size="14" />{{ t('webhooks.disabled.title') }}</p>
             <p class="wh__disabled-body">{{ disabledText(current) }}</p>
             <div class="wh__disabled-actions">
-              <VtButton variant="secondary" icon="send" :loading="busy === `ping:${current.id}`" @click="ping(current)">{{ t('webhooks.menu.ping') }}</VtButton>
+              <VtButton variant="secondary" icon="send" data-testid="webhook-disabled-ping" @click="ping(current)">{{ t('webhooks.menu.ping') }}</VtButton>
               <VtButton icon="refresh" :disabled="!state?.entitled" data-testid="webhook-reenable" @click="setActive(current, true)">{{ t('webhooks.disabled.reenable') }}</VtButton>
             </div>
           </div>
           <WebhookSecretCard :endpoint="current" :secret="secrets[current.id] ?? null" :busy="busy === `rotate:${current.id}`" :zone="zone" @rotate="rotate(current)" />
-          <WebhookDeliveryLog :slug="workspace.slug" :endpoint="current" :zone="zone" @close="selected = null" />
+          <WebhookDeliveryLog ref="log" :slug="workspace.slug" :endpoint="current" :zone="zone" @close="selected = null" />
         </template>
       </section>
     </div>

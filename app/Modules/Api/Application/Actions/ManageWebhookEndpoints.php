@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Modules\Api\Application\Actions;
 
 use App\Modules\Api\Application\Queries\WebhookEndpointList;
-use App\Modules\Api\Domain\TransportResult;
 use App\Modules\Api\Domain\WebhookEvents;
 use App\Modules\Api\Domain\WebhookRefused;
 use App\Modules\Api\Domain\WebhookSecret;
@@ -194,22 +193,34 @@ final class ManageWebhookEndpoints
         $this->audit->record('webhook.restored', (string) $context->workspaceId, 'webhook_endpoint', $endpointId, null, null, $context->sub);
     }
 
-    /** "Send test ping": a signed `ping` right now, through the same egress rule; nothing is stored. */
-    public function ping(WorkspaceContext $context, string $endpointId): TransportResult
+    /**
+     * "Send test ping": a signed `ping` queued like any delivery on the `webhooks` queue — so it leaves only
+     * from the firewalled webhooks worker (ADR-0021, the egress isolation). Tried once; its result shows in
+     * the delivery log. Also on a switched-off endpoint.
+     *
+     * @return array{id: string, delivery_id: string, status: string}
+     */
+    public function ping(WorkspaceContext $context, string $endpointId): array
     {
-        // No row lock: the request's transaction must not hold the endpoint for the 5 s on the network.
         $endpoint = $this->find($context, $endpointId, lock: false);
+        $workspaceId = (string) $context->workspaceId;
+        $eventId = (string) Str::ulid();
         $id = (string) Str::ulid();
-        $workspace = $this->db->table('workspaces')->where('id', $context->workspaceId)->value('slug');
+        $slug = $this->db->table('workspaces')->where('id', $workspaceId)->value('slug');
         $body = json_encode([
-            'id' => $id, 'type' => WebhookEvents::PING, 'created_at' => now()->utc()->toIso8601ZuluString(),
-            'workspace' => ['id' => (string) $context->workspaceId, 'slug' => (string) $workspace],
+            'id' => $eventId, 'type' => WebhookEvents::PING, 'created_at' => now()->utc()->toIso8601ZuluString(),
+            'workspace' => ['id' => $workspaceId, 'slug' => (string) $slug],
             'data' => ['endpoint_id' => $endpointId],
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
-        $result = $this->deliver->send($endpoint, WebhookEvents::PING, $id, $body);
-        $this->audit->record('webhook.pinged', (string) $context->workspaceId, 'webhook_endpoint', $endpointId, null, ['status' => $result->status, 'error' => $result->error], $context->sub);
+        $this->db->table('webhook_deliveries')->insert([
+            'id' => $id, 'workspace_id' => $workspaceId, 'endpoint_id' => $endpointId, 'event_id' => $eventId, 'event_type' => WebhookEvents::PING,
+            'status' => 'pending', 'attempts' => 0, 'next_attempt_at' => now(), 'payload' => $body, 'built_for' => $endpoint->created_by,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $this->audit->record('webhook.pinged', $workspaceId, 'webhook_endpoint', $endpointId, null, ['delivery_id' => $id], $context->sub);
+        $this->deliver->sendSoon($workspaceId, [$id]);
 
-        return $result;
+        return ['id' => $id, 'delivery_id' => 'dlv_'.$id, 'status' => 'pending'];
     }
 
     /**

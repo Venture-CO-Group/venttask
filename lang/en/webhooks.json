@@ -128,10 +128,9 @@
     "ownerChanged": "This delivery was prepared for the endpoint's previous owner and cannot be sent again."
   },
   "ping": {
-    "ok": "Test ping delivered",
-    "okBody": "{status} in {ms} ms.",
-    "failed": "Test ping failed",
-    "failedBody": "{reason} Check the URL and your firewall.",
+    "queued": "Ping sent — check the delivery log",
+    "queuedBody": "The webhooks worker sends it in a few seconds; the answer appears in the log.",
+    "failed": "Could not queue the test ping",
     "retry": "Retry"
   },
   "reasons": {

@@ -596,9 +596,9 @@ paths:
       responses: { "200": { description: "{ data: WebhookEndpoint & { secret } }" }, "404": { $ref: "#/components/responses/NotFound" } }
   /w/{workspace}/webhooks/{endpoint}/ping:
     post:
-      summary: "M7.7: „Teszt-ping” — aláírt `ping` esemény azonnal, ugyanazzal az egress-szabállyal; semmi nem tárolódik. 6 / perc"
+      summary: "M7.7: „Teszt-ping” — aláírt `ping` kézbesítés a `webhooks` sorra (csak a tűzfalazott webhooks-worker küldi), ugyanazzal az egress-szabállyal; egyszer próbálja, az eredmény a kézbesítési naplóban jelenik meg (event_type: ping). Kikapcsolt endpointra is. 6 / perc"
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Endpoint" }]
-      responses: { "200": { description: "{ data: { ok, status, duration_ms, error_code } } — error_code: timeout | connection_failed | tls_failed | dns_failed | address_blocked | url_rejected | network_failed | egress_off | http_<kód>" }, "404": { $ref: "#/components/responses/NotFound" } }
+      responses: { "202": { description: "{ data: { id, delivery_id, status: pending } } — sorba állítva; az eredmény a naplóban" }, "404": { $ref: "#/components/responses/NotFound" } }
   /w/{workspace}/webhooks/{endpoint}/deliveries:
     get:
       summary: "M7.7: kézbesítési napló, legújabb elöl (filter=all|failed, cursor). Payload és válasz-body soha; payload_kept: a payload még megvan (7 nap)"

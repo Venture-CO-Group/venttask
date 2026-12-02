@@ -45,6 +45,16 @@ async function load(more = false): Promise<void> {
 onMounted(() => void load())
 watch([filter, () => props.endpoint.id], () => void load())
 
+/** A ping the page just asked for: shown at once as "Queued" (optimistic); dropped if the server refused it. */
+function addPending(id: string): void {
+  const now = new Date().toISOString()
+  items.value = [{ id, delivery_id: `dlv_${id}`, event_type: 'ping', status: 'pending', attempts: 0, max_attempts: 8, response_code: null, duration_ms: null, error_code: null, next_attempt_at: now, last_attempt_at: null, created_at: now, payload_kept: false }, ...items.value]
+}
+function drop(id: string): void {
+  items.value = items.value.filter((d) => d.id !== id)
+}
+defineExpose({ addPending, drop, reload: () => load() })
+
 const time = (iso: string) => new Intl.DateTimeFormat(locale.value, { hour: '2-digit', minute: '2-digit', timeZone: props.zone }).format(new Date(iso))
 const when = (iso: string) => new Intl.DateTimeFormat(locale.value, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: props.zone }).format(new Date(iso))
 const number = (n: number) => new Intl.NumberFormat(locale.value).format(n)
