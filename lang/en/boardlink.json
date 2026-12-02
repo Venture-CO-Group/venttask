@@ -1,0 +1,35 @@
+{
+  "title": "Share “{name}”",
+  "public": "Public link (read-only)",
+  "publicHint": "Anyone with the link can view this board without signing in.",
+  "offHint": "Shows section, title, done state and the fields you allow. Never descriptions, comments, files, e-mails or private tasks.",
+  "private": "Private projects can’t have a public link.",
+  "workspaceOff": "Public board links are turned off for this workspace. Ask an admin.",
+  "urlLabel": "Public link",
+  "copy": "Copy",
+  "copied": "Link copied",
+  "copyFailed": "The link couldn’t be copied",
+  "showTitle": "Show on the public board",
+  "options": {
+    "assignees": "Assignees",
+    "assigneesHint": "Initials only — never names or e-mails.",
+    "due": "Due dates",
+    "labels": "Labels"
+  },
+  "regenerate": "Regenerate link",
+  "turnOff": "Turn off",
+  "regenerated": "Public link regenerated",
+  "regeneratedBody": "The old link stopped working. Share the new one with your viewers.",
+  "turnedOff": "Public link turned off",
+  "turnedOffBody": "The link now shows “not available”.",
+  "changedElsewhere": "Someone else changed these settings — showing the latest.",
+  "loadFailed": "The share settings couldn’t be loaded",
+  "errors": {
+    "board_link_private_project": "Private projects can’t have a public link.",
+    "board_link_disabled": "Public board links are turned off for this workspace.",
+    "board_link_not_in_plan": "Public board links aren’t part of this plan. The existing link keeps working — you can still turn it off.",
+    "board_link_archived": "An archived project can’t have a public link. Restore it first."
+  },
+  "archived": "An archived project can’t have a public link. Restore it first.",
+  "dormant": "The link stays live and opens again when this changes. Turn it off to stop it for good."
+}

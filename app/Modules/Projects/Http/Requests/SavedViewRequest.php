@@ -16,12 +16,15 @@ use Illuminate\Validation\Rule;
  */
 final class SavedViewRequest extends FormRequest
 {
-    /** What the API accepts now; the table comes with its view (the schema allows it). M7.5: timeline. */
-    public const TYPES = ['list', 'board', 'calendar', 'timeline'];
+    /** What the API accepts now (M7.4 table, M7.5 timeline). */
+    public const TYPES = ['list', 'board', 'calendar', 'table', 'timeline'];
 
-    public const CONFIG_KEYS = ['filter', 'sort', 'group', 'lanes', 'card', 'columns', 'zoom', 'timeline_group'];
+    public const CONFIG_KEYS = ['filter', 'sort', 'group', 'lanes', 'card', 'columns', 'widths', 'table_sort', 'zoom', 'timeline_group'];
 
-    /** M7.5: config keys only a timeline view carries. */
+    /** M7.4: the Table's own settings — only a table view carries them (another type would hold them unseen). */
+    public const TABLE_ONLY = ['columns', 'widths', 'table_sort'];
+
+    /** M7.5: the Timeline's own settings — only a timeline view carries them. */
     public const TIMELINE_KEYS = ['zoom', 'timeline_group'];
 
     /** The table's CHECK (octet_length(config::text) <= 16384), with room for jsonb's own spacing. */
@@ -39,12 +42,17 @@ final class SavedViewRequest extends FormRequest
             }],
             'view_type' => ['required', Rule::in(self::TYPES)],
             'shared' => ['sometimes', 'boolean'],
-            ...self::config(required: true),
+            ...self::config(required: true, currentType: null),
         ];
     }
 
-    /** @return array<string, mixed> */
-    public static function updating(): array
+    /**
+     * `$currentType`: the view's type now — a table view keeps its table settings unless the same
+     * write turns it into another type.
+     *
+     * @return array<string, mixed>
+     */
+    public static function updating(?string $currentType = null): array
     {
         $ulid = 'regex:/^[0-9A-HJKMNP-TV-Z]{26}$/';
         $rules = self::creating();
@@ -52,17 +60,14 @@ final class SavedViewRequest extends FormRequest
         return [
             'name' => ['sometimes', ...array_slice($rules['name'], 1)],
             'view_type' => ['sometimes', Rule::in(self::TYPES)],
-            ...self::config(required: false),
-            // The view's type may not be in the request: the action checks the timeline keys against the stored one.
-            'config.zoom' => ['sometimes', Rule::in(['day', 'week', 'month'])],
-            'config.timeline_group' => ['sometimes', Rule::in(['section', 'assignee'])],
+            ...self::config(required: false, currentType: $currentType),
             'after_id' => ['sometimes', 'nullable', 'string', $ulid],
             'before_id' => ['sometimes', 'nullable', 'string', $ulid],
         ];
     }
 
     /** @return array<string, mixed> */
-    private static function config(bool $required): array
+    private static function config(bool $required, ?string $currentType): array
     {
         $ulid = 'regex:/^[0-9A-HJKMNP-TV-Z]{26}$/';
         $out = [
@@ -77,16 +82,25 @@ final class SavedViewRequest extends FormRequest
         }
         $out['config.lanes.by'] = ['required_with:config.lanes', Rule::in(['none', 'assignee', 'priority', 'label', 'field'])];
         $out['config.lanes.field'] = ['required_if:config.lanes.by,field', 'nullable', 'string', $ulid];
-        $out['config.sort.field'] = ['required_with:config.sort', 'string', 'regex:/^(position|due|priority|title|created|field:[0-9A-HJKMNP-TV-Z]{26})$/'];
+        $out['config.sort.field'] = ['required_with:config.sort', 'string', 'regex:'.ViewPreferencesRequest::SORT_FIELD];
         $out['config.sort.dir'] = ['required_with:config.sort', Rule::in(['asc', 'desc'])];
-        // M7.4 / M7.5: the table's visible columns (a built-in key or a custom field) and the timeline's zoom.
-        // Review: refused until the table and the timeline exist — a list / board / calendar view would
-        // carry them unseen (always "Modified", dropped on Update). M7.4 / M7.5 open them for their type.
-        $out['config.columns'] = ['sometimes', 'prohibited', 'list', 'max:60'];
-        $out['config.columns.*'] = ['string', 'distinct', 'regex:/^([a-z_]{1,32}|field:[0-9A-HJKMNP-TV-Z]{26})$/'];
-        // M7.5: the timeline's zoom and grouping — on a timeline view only (a list would carry them unseen).
-        $out['config.zoom'] = ['sometimes', 'prohibited_unless:view_type,timeline', Rule::in(['day', 'week', 'month'])];
-        $out['config.timeline_group'] = ['sometimes', 'prohibited_unless:view_type,timeline', Rule::in(['section', 'assignee'])];
+        // M7.4 (dev notes 1, 4): the table's visible columns in order, their widths and its own sort
+        // levels — the same rules as a person's view_preferences. Review (M7.3): only a table view
+        // carries them; another type would hold them unseen (always "Modified", dropped on Update).
+        $table = ViewPreferencesRequest::tableRules('config.');
+        $onlyTable = $currentType === 'table'
+            ? 'prohibited_if:view_type,'.implode(',', array_diff(self::TYPES, ['table']))
+            : 'prohibited_unless:view_type,table';
+        foreach (self::TABLE_ONLY as $key) {
+            $table["config.{$key}"] = ['sometimes', $onlyTable, ...array_slice($table["config.{$key}"], 1)];
+        }
+        $out = [...$out, ...$table];
+        // M7.5: the timeline's zoom and grouping — the same rule for a timeline view.
+        $onlyTimeline = $currentType === 'timeline'
+            ? 'prohibited_if:view_type,'.implode(',', array_diff(self::TYPES, ['timeline']))
+            : 'prohibited_unless:view_type,timeline';
+        $out['config.zoom'] = ['sometimes', $onlyTimeline, Rule::in(['day', 'week', 'month'])];
+        $out['config.timeline_group'] = ['sometimes', $onlyTimeline, Rule::in(['section', 'assignee'])];
         // Security review: a list is a list (a keyed object would slip its keys past the item rules and
         // past the erasure's scrub), and the whole config fits the table's 16 KB check (422, not 500).
         foreach (['filter.assignees', 'filter.labels', 'card.fields'] as $list) {

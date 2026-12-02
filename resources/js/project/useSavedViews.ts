@@ -15,7 +15,7 @@ export interface SavedViewsOptions {
   slug: string
   projectId: string
   /** The view type this page shows (null: Messages, Docs, … — no saved views there). */
-  viewType: () => Exclude<SavedViewType, 'table'> | null
+  viewType: () => SavedViewType | null
   prefs: Ref<ViewPreferences>
   /** Opens a view of another type (another page: list, board, calendar). */
   navigate: (view: SavedView) => void
@@ -260,7 +260,7 @@ export function useSavedViews(options: SavedViewsOptions) {
   async function create(name: string, shared: boolean): Promise<boolean> {
     const type = options.viewType()
     if (!type) return false
-    const config = configOf(prefs.value, options.viewType())
+    const config = configOf(prefs.value, type)
     const temp: SavedView = {
       id: `tmp-${Date.now()}`, project_id: options.projectId, name: name.trim(), view_type: type, config, shared, mine: true, can_edit: true,
       position: '~', version: 1, created_at: null, updated_at: null,

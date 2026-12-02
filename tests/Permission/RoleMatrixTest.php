@@ -81,9 +81,16 @@ $implemented = [
     'drive.account' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => true],
     // M6.9: the Claude AI switch is the owners' and admins'; once on, everyone but a guest asks it.
     'ai.toggle' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 403],
+    // M7.9 (ADR-0023): "Allow public board links" — owners and admins switch it; members read it, guests have no settings.
+    'public_boards.toggle' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 403],
+    'public_boards.read' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 404],
     'ai.use' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 403],
     // M6.12 (spec 5.1): only the owner deletes the workspace (another workspace's: 404, WorkspaceDeletionTest).
     'workspace.delete' => ['owner' => true, 'admin' => 403, 'member' => 403, 'guest' => 403],
+    // M7.6 (ADR-0020): personal API keys — everyone but a guest makes their own (a guest has none: 404);
+    // owners and admins see and revoke everyone's, a member never sees another's (404).
+    'api_token.manage_own' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 404],
+    'api_token.manage_other' => ['owner' => true, 'admin' => true, 'member' => 404, 'guest' => 404],
 ];
 /** Acceptance criteria of later packages: each becomes a real cell with its feature. */
 $pending = [
@@ -155,6 +162,8 @@ function workspaceAction(object $test, string $action, string $role): bool|int
         'integrations.workspace_read' => $test->getJson(Api::url($t['ws'], 'workspace-integrations')),
         'drive.account' => $test->getJson(Api::url($t['ws'], 'me/drive')),
         'ai.toggle' => $test->patchJson(Api::url($t['ws'], 'workspace-integrations/ai'), ['enabled' => true]),
+        'public_boards.toggle' => $test->patchJson(Api::url($t['ws'], 'public-board-settings'), ['enabled' => false]),
+        'public_boards.read' => $test->getJson(Api::url($t['ws'], 'public-board-settings')),
         'ai.use' => (function () use ($test, $t, $role) {
             $ai = new FakeClaudeAssistant;
             $ai->willPlan([['name' => 'create_task', 'input' => ['ref' => 't1', 'title' => 'From AI', 'project_id' => $test->open['id']]]]);
@@ -175,6 +184,14 @@ function workspaceAction(object $test, string $action, string $role): bool|int
         })(),
         'workspace.delete' => $test->postJson(Api::url($t['ws'], 'deletion'), ['name' => 'Alpha'], Api::key()),
         'templates.new_project' => $test->postJson(Api::url($t['ws'], 'projects/from-template'), ['template' => 'starter:kanban'], Api::key()),
+        'api_token.manage_own' => $test->postJson(Api::url($t['ws'], 'api-tokens'), ['name' => "K-{$role}", 'scope' => 'read'], Api::key()),
+        'api_token.manage_other' => (function () use ($test, $t, $role) {
+            $test->actingAs(Api::user($t['member2']));
+            $id = $test->postJson(Api::url($t['ws'], 'api-tokens'), ['name' => 'Theirs', 'scope' => 'read'], Api::key())->assertCreated()->json('data.id');
+            $test->actingAs(Api::user($t[$role]));
+
+            return $test->deleteJson(Api::url($t['ws'], "api-tokens/{$id}"));
+        })(),
         'doc_templates.save_workspace' => (function () use ($test, $t, $role) {
             $test->actingAs(Api::user($t['owner']));
             $doc = $test->postJson(Api::url($t['ws'], "projects/{$test->open['id']}/docs"), ['title' => 'Kickoff'], Api::key())->assertCreated()->json('data.id');
@@ -336,6 +353,12 @@ $projectMatrix = [
     'form.read' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
     // M6.10 extra 9: duplicating a form hands out a new public link — the form's managers only.
     'form.duplicate' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    // M7.9 (ADR-0023): the public board link — the project admin (and workspace owner / admin) only: they hand it out.
+    'board_link.create' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    'board_link.read' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    'board_link.manage' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    'board_link.update' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    'board_link.disable' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
     // M6.6 E4: proofing — everyone who sees the task reads the pins; commenters and up pin and reply; the
     // pin's author or an editor resolves; an editor makes a subtask; the author or the project admin deletes.
     'pin.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
@@ -360,6 +383,12 @@ $projectMatrix = [
     // live (state, pull); who may edit the task writes (updates, snapshots, checkpoints).
     'crdt.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
     'crdt.write' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    // M7.14 (Figma 167:26650 dev note 4): a Claude project link — everyone who sees the project or
+    // task sees the chip; editors and up link, edit and unlink (with an Undo).
+    'claude_link.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    'claude_link.project' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'claude_link.task' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'claude_link.unlink_other' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
 ];
 
 foreach ($projectRoles as $projectRole) {
@@ -464,6 +493,16 @@ foreach ($projectRoles as $projectRole) {
                 })(),
                 'project.duplicate' => $this->postJson(Api::url($ws, "projects/{$project['id']}/duplicate"), ['name' => 'Copy'], Api::key()),
                 'project.export' => $this->postJson(Api::url($ws, "projects/{$project['id']}/exports"), ['format' => 'csv'], Api::key()),
+                'claude_link.read' => $this->getJson(Api::url($ws, "projects/{$project['id']}/claude-link")),
+                'claude_link.project' => $this->putJson(Api::url($ws, "projects/{$project['id']}/claude-link"), ['url' => 'https://claude.ai/project/0b6f2c1e-8a4d-4f3b-9d1e-7c2a5b8e9f10']),
+                'claude_link.task' => $this->putJson(Api::url($ws, "tasks/{$other['id']}/claude-link"), ['url' => 'https://claude.ai/project/0b6f2c1e-8a4d-4f3b-9d1e-7c2a5b8e9f10', 'label' => 'Research']),
+                'claude_link.unlink_other' => (function () use ($ws, $t, $other) {
+                    $this->actingAs(Api::user($t['member2']));
+                    $this->putJson(Api::url($ws, "tasks/{$other['id']}/claude-link"), ['url' => 'https://claude.ai/project/0b6f2c1e-8a4d-4f3b-9d1e-7c2a5b8e9f10'])->assertCreated();
+                    $this->actingAs(Api::user($t['member']));
+
+                    return $this->deleteJson(Api::url($ws, "tasks/{$other['id']}/claude-link"));
+                })(),
                 'crdt.read' => $this->getJson(Api::url($ws, "crdt/task_description/{$other['id']}")),
                 'crdt.write' => $this->postJson(Api::url($ws, "crdt/task_description/{$other['id']}/updates"), ['epoch' => 1, 'client_update_id' => (string) Str::uuid(), 'update' => 'AQ==']),
                 'post.create' => $this->postJson(Api::url($ws, "projects/{$project['id']}/posts"), ['body' => rmWords()], Api::key()),
@@ -543,6 +582,33 @@ foreach ($projectRoles as $projectRole) {
 
                     return $this->postJson(Api::url($ws, "forms/{$form}/duplicate"), ['name' => 'Copy of Intake'], Api::key());
                 })(),
+                // A private project has no public link at all: these three use a workspace-visible one.
+                'board_link.create' => $this->postJson(Api::url($ws, 'projects/'.rmOpenProject($this, $t, $ws, $projectRole).'/public-link'), [], Api::key()),
+                'board_link.read' => $this->getJson(Api::url($ws, 'projects/'.rmOpenProject($this, $t, $ws, $projectRole).'/public-link')),
+                'board_link.manage' => (function () use ($ws, $t, $projectRole) {
+                    $open = rmOpenProject($this, $t, $ws, $projectRole);
+                    $this->actingAs(Api::user($t['owner']));
+                    $this->postJson(Api::url($ws, "projects/{$open}/public-link"), [], Api::key())->assertSuccessful();
+                    $this->actingAs(Api::user($t['member']));
+
+                    return $this->postJson(Api::url($ws, "projects/{$open}/public-link/regenerate"), [], Api::key());
+                })(),
+                'board_link.update' => (function () use ($ws, $t, $projectRole) {
+                    $open = rmOpenProject($this, $t, $ws, $projectRole);
+                    $this->actingAs(Api::user($t['owner']));
+                    $this->postJson(Api::url($ws, "projects/{$open}/public-link"), [], Api::key())->assertSuccessful();
+                    $this->actingAs(Api::user($t['member']));
+
+                    return $this->patchJson(Api::url($ws, "projects/{$open}/public-link"), ['show_assignees' => true], Api::ifMatch(1));
+                })(),
+                'board_link.disable' => (function () use ($ws, $t, $projectRole) {
+                    $open = rmOpenProject($this, $t, $ws, $projectRole);
+                    $this->actingAs(Api::user($t['owner']));
+                    $this->postJson(Api::url($ws, "projects/{$open}/public-link"), [], Api::key())->assertSuccessful();
+                    $this->actingAs(Api::user($t['member']));
+
+                    return $this->deleteJson(Api::url($ws, "projects/{$open}/public-link"));
+                })(),
                 'pin.read' => $this->getJson(Api::url($ws, 'files/'.rmCleanImage($t, $ws, $other['id']).'/pins')),
                 'pin.create' => $this->postJson(Api::url($ws, 'files/'.rmCleanImage($t, $ws, $other['id']).'/pins'), ['x' => 0.5, 'y' => 0.5, 'body' => rmWords()], Api::key()),
                 'pin.reply' => $this->postJson(Api::url($ws, 'pins/'.rmOthersPin($this, $t, $ws, $other['id']).'/comments'), ['body' => rmWords()], Api::key()),
@@ -577,6 +643,17 @@ function rmOthersPost(object $test, array $t, array $ws, string $projectId): str
 {
     $test->actingAs(Api::user($t['member2']));
     $id = $test->postJson(Api::url($ws, "projects/{$projectId}/posts"), ['body' => rmWords()], Api::key())->assertCreated()->json('data.id');
+    $test->actingAs(Api::user($t['member']));
+
+    return $id;
+}
+
+/** M7.9: a workspace-visible project by member2 with member in $role; the caller acts as member again. */
+function rmOpenProject(object $test, array $t, array $ws, string $role): string
+{
+    $test->actingAs(Api::user($t['member2']));
+    $id = (string) $test->postJson(Api::url($ws, 'projects'), ['name' => 'Open roles', 'template' => 'kanban'], Api::key())->assertCreated()->json('data.id');
+    Api::addToProject($ws, $t['owner'], $id, $t['member'], $role);
     $test->actingAs(Api::user($t['member']));
 
     return $id;

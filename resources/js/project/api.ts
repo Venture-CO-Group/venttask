@@ -68,11 +68,20 @@ export interface UndoAnswer {
   undo_token: string
 }
 
+function query(cursor: string | null, view?: 'table'): string {
+  const params = new URLSearchParams()
+  if (view) params.set('view', view)
+  if (cursor) params.set('cursor', cursor)
+  const text = params.toString()
+  return text ? `?${text}` : ''
+}
+
 export function projectApi(slug: string) {
   const base = `/api/v1/w/${encodeURIComponent(slug)}`
 
   return {
-    async board(projectId: string): Promise<{ role: ProjectRole; sections: Section[]; tasks: BoardTask[] }> {
+    /** M7.4: `view = 'table'` adds each row's logged minutes. */
+    async board(projectId: string, view?: 'table'): Promise<{ role: ProjectRole; sections: Section[]; tasks: BoardTask[] }> {
       const tasks: BoardTask[] = []
       let cursor: string | null = null
       let role: ProjectRole = 'viewer'
@@ -80,7 +89,7 @@ export function projectApi(slug: string) {
       do {
         const page: { role: ProjectRole; sections: Section[]; data: BoardTask[]; next_cursor: string | null } = await requestJson(
           'GET',
-          `${base}/projects/${projectId}/tasks${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`,
+          `${base}/projects/${projectId}/tasks${query(cursor, view)}`,
         )
         role = page.role
         sections = page.sections

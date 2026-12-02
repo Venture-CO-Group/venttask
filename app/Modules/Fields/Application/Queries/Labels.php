@@ -21,6 +21,29 @@ final class Labels
     ) {}
 
     /**
+     * M7.9 (public board, review): the live labels on these tasks only — name and colour, one query,
+     * nothing about who made them or how often they are used. The caller passes ids it may show.
+     *
+     * @param  list<string>  $taskIds
+     * @return array<string, list<array{name: string, color: string}>> task id → labels, by name
+     */
+    public function ofTasks(array $taskIds): array
+    {
+        if ($taskIds === []) {
+            return [];
+        }
+        $out = [];
+        $rows = $this->db->table('task_labels as tl')->join('labels as l', 'l.id', '=', 'tl.label_id')
+            ->whereIn('tl.task_id', $taskIds)->whereNull('l.deleted_at')
+            ->orderByRaw('lower(l.name)')->get(['tl.task_id', 'l.name', 'l.color']);
+        foreach ($rows as $row) {
+            $out[trim((string) $row->task_id)][] = ['name' => (string) $row->name, 'color' => (string) $row->color];
+        }
+
+        return $out;
+    }
+
+    /**
      * Members see every label; a guest only the ones used on tasks of the projects shared with
      * them (a label's name may say more than they should know).
      *

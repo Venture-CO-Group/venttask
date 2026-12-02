@@ -72,15 +72,15 @@ describe('useProjectBoard — optimistic changes (rule 6)', () => {
     expect(useToast().toasts[0]).toMatchObject({ variant: 'info', title: 'Someone else changed this task. You see the latest version.' })
   })
 
-  it('M7.5: a quiet write says nothing itself and tells the caller how it ended', async () => {
+  it('M7.5: with a notify of its own the write says nothing itself and tells the caller how it ended', async () => {
     const ok = await setup(fakeApi({ updateTask: vi.fn().mockResolvedValue(payload(task('A'), { due_on: '2026-12-09', version: 2 })) }))
-    expect(await ok.update('A', { due_on: '2026-12-09' }, { quiet: true })).toBe('ok')
+    expect(await ok.update('A', { due_on: '2026-12-09' }, () => undefined)).toBe('ok')
     const refused = await setup(fakeApi({ updateTask: vi.fn().mockRejectedValue(new HttpError(500, null)) }))
-    expect(await refused.update('A', { due_on: '2026-12-09' }, { quiet: true })).toBe('failed')
+    expect(await refused.update('A', { due_on: '2026-12-09' }, () => undefined)).toBe('failed')
     expect(refused.task('A')?.due_on).toBeNull()
     const current = { ...task('A'), due_on: '2026-12-20', version: 3 }
     const conflict = await setup(fakeApi({ updateTask: vi.fn().mockRejectedValue(new HttpError(409, 'version_conflict', { current })) }))
-    expect(await conflict.update('A', { due_on: '2026-12-09' }, { quiet: true })).toBe('conflict')
+    expect(await conflict.update('A', { due_on: '2026-12-09' }, () => undefined)).toBe('conflict')
     expect(conflict.task('A')?.due_on).toBe('2026-12-20')
     expect(useToast().toasts).toHaveLength(0)
   })

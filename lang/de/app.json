@@ -94,6 +94,8 @@
   "errors": {
     "workspace_limit_reached": "Du kannst höchstens {max} kostenlose Workspaces erstellen.",
     "validation_failed": "Bitte prüfe die markierten Felder.",
+    "claude_project_url": "Füge einen Link wie https://claude.ai/project/… ein (kopiere ihn von der Seite des Claude-Projekts).",
+    "claude_project_label": "Verwende für die Bezeichnung einfachen Text — ohne unsichtbare oder richtungsändernde Zeichen.",
     "quick_add_needs_title": "Die Aufgabe braucht neben Datum, Projekt, Person oder Priorität auch einen Titel.",
     "rich_text_invalid": "Dieser Text kann nicht gespeichert werden: schreib etwas und nutze nur die Formatierung des Editors.",
     "invite_emails_count": "Gib 1 bis 50 Adressen ein.",
@@ -292,6 +294,7 @@
       "list": "Liste",
       "board": "Board",
       "calendar": "Kalender",
+      "table": "Tabelle",
       "timeline": "Zeitleiste",
       "timelineNotInPlan": "Die Zeitleiste ist in diesem Tarif nicht enthalten.",
       "workload": "Auslastung",
@@ -810,7 +813,8 @@
       "profile": "Profil und Einstellungen",
       "workspaceIntegrations": "Integrationen",
       "ai": "KI",
-      "general": "Allgemein"
+      "general": "Allgemein",
+      "apiKeys": "API-Schlüssel"
     },
     "account": {
       "title": "Meine Daten",
@@ -2635,6 +2639,13 @@
       "failed": "Der Workspace konnte nicht gelöscht werden.",
       "mismatch": "Der Name stimmt nicht überein.",
       "done": "{name} wurde gelöscht. Du kannst ihn {days} Tage lang wiederherstellen."
+    },
+    "publicBoards": {
+      "title": "Öffentliche Board-Links erlauben",
+      "body": "Projekt-Admins können Boards zum Lesen teilen. Ausschalten deaktiviert sofort jeden bestehenden Link.",
+      "toggle": "Öffentliche Board-Links erlauben",
+      "readOnly": "Nur Owner und Admins können das ändern.",
+      "loadFailed": "Diese Einstellung konnte nicht geladen werden"
     }
   },
   "deletedWorkspaces": {
@@ -2653,6 +2664,9 @@
     "limit": "Du hast bereits {max} kostenlose Workspaces. Lösche einen, bevor du diesen wiederherstellst.",
     "back": "Zurück zu ventTask",
     "loadFailed": "Gelöschte Workspaces konnten nicht geladen werden."
+  },
+  "boardlinkMenu": {
+    "share": "Öffentlichen Link teilen…"
   },
   "savedViews": {
     "pill": {

@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
-import { VtButton } from '@venture-co-group/ui'
+import { VtButton, VtIcon, VtToggle, useToast } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
+import { publicBoardSettingsApi, type PublicBoardSettings } from '@/boardlink/api'
 import AppShell from '@/layouts/AppShell.vue'
 import SettingsNav from '@/settings/SettingsNav.vue'
 import DeleteWorkspaceDialog from '@/settings/DeleteWorkspaceDialog.vue'
@@ -17,6 +18,31 @@ const props = defineProps<{ workspace: WorkspaceItem; retentionDays: number }>()
 const { t } = useI18n()
 const isOwner = computed(() => props.workspace.role === 'owner')
 const confirming = ref(false)
+
+// M7.9 (Figma 167:26634, 177:27987): "Allow public board links" — owners and admins switch it (off:
+// every existing link answers 404 at once); members read it. Optimistic, jumps back with a toast.
+const { toast } = useToast()
+const boards = ref<PublicBoardSettings | null>(null)
+onMounted(async () => {
+  if (props.workspace.role === 'guest') return
+  try {
+    boards.value = (await publicBoardSettingsApi(props.workspace.slug).get()).data
+  } catch {
+    toast({ variant: 'error', title: t('workspaceGeneral.publicBoards.loadFailed') })
+  }
+})
+async function setBoards(enabled: boolean): Promise<void> {
+  const b = boards.value
+  if (!b) return
+  const before = b.enabled
+  b.enabled = enabled
+  try {
+    boards.value = (await publicBoardSettingsApi(props.workspace.slug).set(enabled)).data
+  } catch {
+    b.enabled = before
+    toast({ variant: 'error', title: t('toast.saveFailed') })
+  }
+}
 </script>
 
 <template>
@@ -41,6 +67,16 @@ const confirming = ref(false)
           <p class="gn__name">{{ t('workspaceGeneral.sso.title') }}</p>
           <p class="gn__sub">{{ t('workspaceGeneral.sso.text', { name: workspace.name }) }}</p>
         </div>
+
+        <section v-if="boards" class="card gn__boards" data-testid="public-boards-setting" aria-labelledby="gn-boards">
+          <span class="gn__boards-icon" aria-hidden="true"><VtIcon name="globe" :size="14" /></span>
+          <div class="gn__boards-text">
+            <p id="gn-boards" class="gn__boards-name">{{ t('workspaceGeneral.publicBoards.title') }}</p>
+            <p class="gn__hint">{{ t('workspaceGeneral.publicBoards.body') }}</p>
+            <p v-if="!boards.can_manage" class="gn__hint" data-testid="public-boards-readonly">{{ t('workspaceGeneral.publicBoards.readOnly') }}</p>
+          </div>
+          <VtToggle :model-value="boards.enabled" :disabled="!boards.can_manage" :label="t('workspaceGeneral.publicBoards.toggle')" data-testid="public-boards-toggle" @update:model-value="(v: boolean) => setBoards(v)" />
+        </section>
 
         <section v-if="isOwner" class="card gn__danger" data-testid="danger-zone" :aria-label="t('workspaceGeneral.danger.title')">
           <div class="gn__danger-text">
@@ -117,6 +153,25 @@ const confirming = ref(false)
 .gn__name {
   margin: 0;
   font: var(--vt-type-body-m-medium);
+}
+.gn__boards {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--vt-space-2) + var(--vt-space-1) / 2);
+  padding: var(--vt-space-4);
+}
+.gn__boards-icon {
+  display: inline-flex;
+  color: var(--vt-text-secondary);
+}
+.gn__boards-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.gn__boards-name {
+  margin: 0;
+  font: var(--vt-type-body-s-medium);
 }
 .gn__danger {
   display: flex;

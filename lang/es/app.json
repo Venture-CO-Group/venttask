@@ -94,6 +94,8 @@
   "errors": {
     "workspace_limit_reached": "Puedes crear como máximo {max} espacios gratuitos.",
     "validation_failed": "Revisa los campos marcados.",
+    "claude_project_url": "Pega un enlace como https://claude.ai/project/… (cópialo de la página del proyecto de Claude).",
+    "claude_project_label": "Usa texto normal en la etiqueta, sin caracteres invisibles ni de cambio de dirección.",
     "quick_add_needs_title": "La tarea necesita un título además de la fecha, el proyecto, la persona o la prioridad.",
     "rich_text_invalid": "Este texto no se puede guardar: escribe algo y usa solo el formato del editor.",
     "invite_emails_count": "Añade entre 1 y 50 direcciones.",
@@ -292,6 +294,7 @@
       "list": "Lista",
       "board": "Tablero",
       "calendar": "Calendario",
+      "table": "Tabla",
       "timeline": "Cronograma",
       "timelineNotInPlan": "La vista Cronograma no forma parte de este plan.",
       "workload": "Carga",
@@ -810,7 +813,8 @@
       "profile": "Perfil y configuración",
       "workspaceIntegrations": "Integraciones",
       "ai": "IA",
-      "general": "General"
+      "general": "General",
+      "apiKeys": "Claves de API"
     },
     "account": {
       "title": "Mis datos",
@@ -2635,6 +2639,13 @@
       "failed": "No se pudo eliminar el espacio de trabajo.",
       "mismatch": "El nombre no coincide.",
       "done": "{name} se ha eliminado. Puedes restaurarlo durante {days} días."
+    },
+    "publicBoards": {
+      "title": "Permitir enlaces públicos de tableros",
+      "body": "Los administradores de proyectos pueden compartir tableros de solo lectura. Si lo desactivas, todos los enlaces existentes dejan de funcionar al instante.",
+      "toggle": "Permitir enlaces públicos de tableros",
+      "readOnly": "Solo el propietario y los administradores pueden cambiar esto.",
+      "loadFailed": "No se pudo cargar este ajuste"
     }
   },
   "deletedWorkspaces": {
@@ -2653,6 +2664,9 @@
     "limit": "Ya tienes {max} espacios gratuitos. Elimina uno antes de restaurar este.",
     "back": "Volver a ventTask",
     "loadFailed": "No se pudieron cargar los espacios eliminados."
+  },
+  "boardlinkMenu": {
+    "share": "Compartir enlace público…"
   },
   "savedViews": {
     "pill": {

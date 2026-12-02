@@ -101,6 +101,11 @@ final class SavedViews
             }
             if (isset($changes['view_type'])) {
                 $update['view_type'] = $changes['view_type'];
+                // M7.4: a table turned into another type drops the table-only settings it would hold unseen.
+                if ($changes['view_type'] !== 'table' && ! array_key_exists('config', $changes)) {
+                    $kept = json_decode((string) $row->config, true);
+                    $update['config'] = self::json(array_diff_key(is_array($kept) ? $kept : [], array_flip(['columns', 'widths', 'table_sort'])));
+                }
             }
             if (array_key_exists('config', $changes)) {
                 // M7.5: the timeline's keys only on a timeline view (the request may not name the type).
