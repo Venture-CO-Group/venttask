@@ -195,6 +195,30 @@ describe('TaskTimeline (Figma 167:26618)', () => {
     expect(failed.emitted('retry')).toHaveLength(1)
   })
 
+  it('review: from an empty timeline, a task scheduled from the tray gets a measured grid (drag, arrows)', async () => {
+    const list = [task('Press kit'), task('Next', { blocked_by: ['Press kit'] })]
+    const write = vi.fn(async (id: string, changes: Record<string, unknown>): Promise<UpdateOutcome> => {
+      Object.assign(list.find((x) => x.id === id)!, changes)
+      return 'ok'
+    })
+    const { w } = render({ tasks: list }, write)
+    await flushPromises()
+    expect(w.find('[data-testid="timeline-empty"]').exists()).toBe(true)
+    expect(w.find('.tl__scroll').exists()).toBe(true) // a drop target even when empty
+    await w.get('[data-testid="timeline-tray-toggle"]').trigger('click')
+    for (const item of w.findAll('[data-testid="timeline-tray-item"]')) await item.trigger('keydown', { key: 'ArrowRight', altKey: true })
+    await w.setProps({ tasks: list.map((x) => ({ ...x })) })
+    await flushPromises()
+    expect(w.find('[data-testid="timeline-empty"]').exists()).toBe(false)
+    expect(w.findAll('[data-testid="timeline-arrow"]')).toHaveLength(1)
+    const bar = item(w, 'Next')
+    await bar.trigger('pointerdown', { button: 0, clientX: 100, pointerId: 1 })
+    await bar.trigger('pointermove', { clientX: 160, pointerId: 1 })
+    await bar.trigger('pointerup', { pointerId: 1 })
+    await flushPromises()
+    expect(write).toHaveBeenLastCalledWith('Next', { due_on: '2026-12-06', start_on: '2026-12-06' })
+  })
+
   it('switches the zoom and draws the month scale with week ticks', async () => {
     const { w } = render()
     await flushPromises()

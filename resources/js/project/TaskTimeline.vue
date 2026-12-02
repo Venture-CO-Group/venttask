@@ -90,8 +90,8 @@ const fmt = computed(() => new Intl.DateTimeFormat(props.locale, { month: 'short
 const at = (iso: string) => new Date(`${iso}T00:00:00Z`)
 const short = (iso: string) => fmt.value.format(at(iso))
 const rangeText = (p: { from: string; to: string }) => (p.from === p.to ? short(p.to) : t('timeline.range', { from: short(p.from), to: short(p.to) }))
-const weekday = computed(() => new Intl.DateTimeFormat(props.locale, { weekday: props.zoom === 'day' ? 'short' : 'narrow', timeZone: 'UTC' }))
-const dayHead = (iso: string) => `${weekday.value.format(at(iso))} ${Number(iso.slice(8))}`
+const weekday = computed(() => new Intl.DateTimeFormat(props.locale, { weekday: props.zoom === 'day' ? 'short' : 'narrow', day: 'numeric', timeZone: 'UTC' }))
+const dayHead = (iso: string) => weekday.value.format(at(iso))
 const monthName = computed(() => new Intl.DateTimeFormat(props.locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }))
 const bandLabel = (band: { from: string; to: string }) =>
   props.zoom === 'month' ? monthName.value.format(at(band.from)) : t('timeline.weekBand', { week: isoWeek(band.from), range: rangeText(band) })
@@ -158,6 +158,10 @@ watch(() => props.zoom, async () => {
   scrollToDay(props.today)
   onScroll()
 })
+watch(empty, async () => {
+  await nextTick()
+  onResize()
+})
 watch(() => props.loading, async (now) => {
   if (now) return
   await nextTick()
@@ -167,6 +171,7 @@ watch(() => props.loading, async (now) => {
 })
 
 // ---- the arrows ------------------------------------------------------------------------------
+const byId = computed(() => new Map(props.tasks.map((task) => [task.id, task] as const)))
 const arrows = computed(() => {
   const px = dayPx.value
   const row = rowPx.value
@@ -179,7 +184,7 @@ const arrows = computed(() => {
     const x2 = offsetOf(b.from) * px + (b.kind === 'bar' ? 0 : px / 2 - row / 4)
     const y1 = rowIndex.value.get(arrow.from)! * row + row / 2
     const y2 = rowIndex.value.get(arrow.to)! * row + row / 2
-    const blocker = props.tasks.find((x) => x.id === arrow.from)
+    const blocker = byId.value.get(arrow.from)
     return { ...arrow, key: `${arrow.from}>${arrow.to}`, d: elbow(x1, y1, x2, y2, Math.max(4, Math.min(12, px / 4))), x2, y2, title: blocker?.title ?? '' }
   })
 })
@@ -382,7 +387,8 @@ function barLabel(task: BoardTask, p: Placed): string {
 }
 /** Month zoom (Figma 172:27135): the title goes beside a bar too narrow for it. */
 const outside = (task: BoardTask, p: Placed) => p.kind !== 'bar' || lengthOf(p) * dayPx.value < task.title.length * 7 + 24
-const conflictOf = (id: string) => arrows.value.find((a) => a.to === id && a.conflict)
+const conflicts = computed(() => new Map(arrows.value.filter((a) => a.conflict).map((a) => [a.to, a] as const)))
+const conflictOf = (id: string) => conflicts.value.get(id)
 
 const groupItems = computed<VtMenuItem[]>(() => (['section', 'assignee'] as const).map((by) => ({ key: by, label: t(`timeline.groupBy.${by}`) })))
 const noMenu = { onContextmenu: () => undefined, onKeydown: () => undefined }
@@ -401,7 +407,8 @@ const skeleton = [{ skip: 0, width: 2.5 }, { skip: 5, width: 3.25 }, { skip: 11,
 </script>
 
 <template>
-  <section class="tl" :class="{ 'is-phone': readOnly }" :aria-label="t('timeline.label')" data-testid="timeline">
+  <section class="tl" :class="[`is-${zoom}`, { 'is-phone': readOnly }]" :aria-label="t('timeline.label')" data-testid="timeline">
+    <span ref="probe" class="tl__probe" aria-hidden="true" />
     <header class="tl__bar">
       <div class="tl__zoom" role="group" :aria-label="t('timeline.zoom')">
         <VtChip v-for="z in zooms" :key="z" :selected="zoom === z" :data-testid="`timeline-zoom-${z}`" @update:selected="(on: boolean) => on && emit('zoom', z)">{{ t(`timeline.zoomLevel.${z}`) }}</VtChip>
@@ -431,22 +438,25 @@ const skeleton = [{ skip: 0, width: 2.5 }, { skip: 5, width: 3.25 }, { skip: 11,
     </div>
 
     <div v-else class="tl__body" :class="{ 'has-tray': trayOpen && !readOnly }">
+      <div class="tl__main">
       <VtEmptyState v-if="empty" icon="calendar" :title="t('timeline.empty.title')" :text="t('timeline.empty.body')" data-testid="timeline-empty">
         <template v-if="!readOnly" #action>
           <VtButton variant="secondary" size="sm" icon="plus" @click="trayOpen = true">{{ t('timeline.empty.open', { count: unscheduled.length }) }}</VtButton>
         </template>
       </VtEmptyState>
 
+      <!-- Always drawn (also when empty): the Unscheduled tray drops onto it. -->
       <div
-        v-else
         ref="scroller"
         class="tl__scroll"
-        :class="`is-${zoom}`"
+        :class="{ 'is-empty': empty }"
         :style="{ '--days': days.length, '--rows': rows.length, '--today': todayAt }"
         @scroll.passive="onScroll"
+        @dragover="onGridDragOver"
+        @drop.prevent="onGridDrop"
+        @dragleave.self="overDay = null"
       >
-        <span ref="probe" class="tl__probe" aria-hidden="true" />
-        <div class="tl__grid" @dragover="onGridDragOver" @drop.prevent="onGridDrop" @dragleave.self="overDay = null">
+        <div class="tl__grid">
           <div class="tl__corner">{{ t('timeline.taskColumn') }}</div>
           <div class="tl__head" aria-hidden="true">
             <div class="tl__bands">
@@ -538,6 +548,7 @@ const skeleton = [{ skip: 0, width: 2.5 }, { skip: 5, width: 3.25 }, { skip: 11,
           </template>
         </div>
       </div>
+      </div>
 
       <aside v-if="trayOpen && !readOnly" class="tl__tray" :aria-label="t('timeline.unscheduledTitle')" data-testid="timeline-tray">
         <header class="tl__tray-head">
@@ -590,10 +601,10 @@ const skeleton = [{ skip: 0, width: 2.5 }, { skip: 5, width: 3.25 }, { skip: 11,
 .tl.is-phone {
   --tl-name: calc(var(--vt-space-14) * 2);
 }
-.tl__scroll.is-day {
+.tl.is-day {
   --tl-day: calc(var(--vt-space-14) * 2);
 }
-.tl__scroll.is-month {
+.tl.is-month {
   --tl-day: calc(var(--vt-space-1) * 1.5);
 }
 .tl__bar {
@@ -663,8 +674,14 @@ const skeleton = [{ skip: 0, width: 2.5 }, { skip: 5, width: 3.25 }, { skip: 11,
 .tl__body.has-tray {
   grid-template-columns: minmax(0, 1fr) calc(var(--vt-space-14) * 4.5);
 }
-.tl__body > :deep(.vt-empty-state),
-.tl__body > [data-testid='timeline-empty'] {
+.tl__main {
+  display: grid;
+  min-width: 0;
+}
+.tl__scroll.is-empty {
+  min-height: calc(var(--vt-space-14) * 2);
+}
+.tl__main > [data-testid='timeline-empty'] {
   margin: var(--vt-space-4);
 }
 .tl__scroll {
@@ -886,6 +903,11 @@ const skeleton = [{ skip: 0, width: 2.5 }, { skip: 5, width: 3.25 }, { skip: 11,
   white-space: nowrap;
   pointer-events: auto;
   touch-action: pan-y;
+}
+/* The phone and a read-only bar only scroll: a swipe that starts on a bar moves in time (review). */
+.tl.is-phone .tl__item,
+.tl__item.is-locked {
+  touch-action: auto;
   user-select: none;
 }
 .tl__item.is-bar {

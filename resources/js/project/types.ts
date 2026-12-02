@@ -109,6 +109,8 @@ export interface ViewPreferences {
   lanes?: LanePreference
   /** M7.5 (Figma 167:26618 dev note 4): the Timeline's zoom. */
   zoom?: 'day' | 'week' | 'month'
+  /** M7.5: the Timeline's own grouping (the list's `group` stays the list's). */
+  timeline_group?: 'section' | 'assignee'
 }
 
 export const canEdit = (role: ProjectRole | null | undefined): boolean => role === 'admin' || role === 'editor'

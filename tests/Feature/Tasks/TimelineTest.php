@@ -135,5 +135,8 @@ describe('the page and its zoom — M7.5', function () {
         $this->putJson($url, ['zoom' => 'month'])->assertOk();
         $this->getJson($url)->assertOk()->assertJsonPath('data.zoom', 'month');
         $this->putJson($url, ['zoom' => 'year'])->assertUnprocessable();
+        $this->putJson($url, ['zoom' => 'week', 'timeline_group' => 'assignee'])->assertOk();
+        $this->getJson($url)->assertJsonPath('data.timeline_group', 'assignee');
+        $this->putJson($url, ['timeline_group' => 'priority'])->assertUnprocessable();
     });
 });

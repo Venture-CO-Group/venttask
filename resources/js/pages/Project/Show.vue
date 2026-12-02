@@ -1010,7 +1010,7 @@ async function renameProject() {
       v-else-if="view === 'timeline'"
       :tasks="visibleTasks"
       :sections="board.sections.value"
-      :group-by="prefs.group === 'assignee' ? 'assignee' : 'section'"
+      :group-by="prefs.timeline_group ?? 'section'"
       :zoom="prefs.zoom ?? 'week'"
       :today="today"
       :locale="locale"
@@ -1026,7 +1026,7 @@ async function renameProject() {
       :write="(id: string, changes: Record<string, unknown>) => board.update(id, changes, { quiet: true })"
       @open="showTask"
       @zoom="(zoom: 'day' | 'week' | 'month') => (prefs = { ...prefs, zoom })"
-      @group="(by: 'section' | 'assignee') => (prefs = { ...prefs, group: by })"
+      @group="(by: 'section' | 'assignee') => (prefs = { ...prefs, timeline_group: by })"
       @retry="board.load()"
     />
     <ListSkeleton v-else-if="board.loading.value" />
