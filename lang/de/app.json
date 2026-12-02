@@ -313,7 +313,8 @@
       "saved": "Pro Person und Projekt gespeichert",
       "labels": "Labels",
       "any": "Beliebig",
-      "checked": "Angehakt"
+      "checked": "Angehakt",
+      "anyAssignee": "Jede zuständige Person, nicht nur die hauptverantwortliche"
     },
     "sort": {
       "title": "Sortieren",
@@ -491,7 +492,42 @@
       "markComplete": "Als erledigt markieren",
       "markIncomplete": "Als nicht erledigt markieren"
     },
-    "untitledTask": "Unbenannte Aufgabe"
+    "untitledTask": "Unbenannte Aufgabe",
+    "assignees": {
+      "field": "Zuständige",
+      "pick": "Zuständige für {title}",
+      "assigned": "Zugewiesen · {count}",
+      "primary": "Hauptverantwortlich",
+      "members": "Projektmitglieder",
+      "dragHint": "Zum Sortieren den Griff ziehen oder Alt + Pfeil hoch / runter drücken. Die erste Person ist hauptverantwortlich.",
+      "sheetHint": "Zum Sortieren den Griff lange drücken oder die Pfeile nutzen. Die erste Person ist hauptverantwortlich.",
+      "assignMe": "Mir zuweisen",
+      "clearAll": "Alle entfernen",
+      "done": "Fertig",
+      "assign": "Zuweisen",
+      "sheetTitle": "{count, plural, =0 {Zuständige} other {Zuständige · #}}",
+      "remove": "{name} entfernen",
+      "moveUp": "{name} nach oben",
+      "moveDown": "{name} nach unten",
+      "handle": "{name} verschieben",
+      "moved": "{name} ist jetzt Nummer {position} von {count}.",
+      "max": "Höchstens {max} Zuständige. Entferne jemanden, um eine weitere Person hinzuzufügen.",
+      "notMember": "Kein Mitglied dieses privaten Projekts",
+      "privateNote": "Nur Mitglieder dieses privaten Projekts können zuständig sein. Füge die Person zuerst zum Projekt hinzu.",
+      "readOnly": "Du kannst die Zuständigen dieser Aufgabe nicht ändern.",
+      "stack": "{others, plural, =0 {Zuständig: {primary}} one {Zuständig: {primary} und # weitere Person} other {Zuständig: {primary} und # weitere Personen}}",
+      "more": "{count, plural, one {# weitere zuständige Person} other {# weitere zuständige Personen}}",
+      "summaryMany": "{primary} (hauptverantwortlich), {rest}",
+      "summaryMore": "{primary} (hauptverantwortlich), {rest} +{hidden}",
+      "failed": "Zuständige konnten nicht geändert werden",
+      "reverted": "Die Liste wurde zurückgesetzt. Versuche es erneut.",
+      "retry": "Erneut versuchen",
+      "changedBy": "{name} hat die Zuständigen geändert",
+      "changedBySomeone": "Jemand anderes hat die Zuständigen geändert",
+      "latestKept": "Du siehst die neueste Liste. Deine Änderung wurde nicht übernommen.",
+      "cannotSee": "Nur Mitglieder dieses privaten Projekts können zuständig sein.",
+      "notWorkspaceMember": "Nur Mitglieder dieses Workspace können zuständig sein."
+    }
   },
   "realtime": {
     "changed": "{name} hat {field, select, title {den Titel} assignee {die zuständige Person} due {das Fälligkeitsdatum} start {das Startdatum} priority {die Priorität} status {den Status} other {die Aufgabe}} geändert",
@@ -629,7 +665,8 @@
       "pin_resolved": "{name} hat {file} #{number} als erledigt markiert",
       "pin_subtask": "{name} hat aus {file} #{number} eine Unteraufgabe gemacht",
       "aiCreated": "{name} hat dies mit ventTask AI angelegt",
-      "aiChanged": "ventTask AI hat dies im Auftrag von {name} geändert"
+      "aiChanged": "ventTask AI hat dies im Auftrag von {name} geändert",
+      "assignees": "{name} hat die Zuständigen geändert"
     },
     "at": "{time}"
   },
@@ -752,7 +789,8 @@
       "loadFailed": "Der Posteingang konnte nicht geladen werden.",
       "done": "Als erledigt markiert",
       "later": "Du siehst es morgen früh wieder."
-    }
+    },
+    "with": "{others, plural, =0 {Mit {name}} one {Mit {name} und # weiteren Person} other {Mit {name} und # weiteren Personen}}"
   },
   "settings": {
     "nav": {
@@ -2047,7 +2085,8 @@
       "reminder_in_past": "Wähle einen Zeitpunkt in der Zukunft.",
       "too_many_reminders": "Diese Aufgabe hat schon die höchste Zahl an Erinnerungen.",
       "not_an_approval": "Nur eine Freigabe braucht eine Entscheidung.",
-      "cover_not_allowed": "Nur ein geprüftes Bild dieser Aufgabe kann Titelbild sein."
+      "cover_not_allowed": "Nur ein geprüftes Bild dieser Aufgabe kann Titelbild sein.",
+      "approval_already_decided": "Eine andere zuständige Person hat schon entschieden. Du siehst ihre Entscheidung."
     }
   },
   "richtext": {

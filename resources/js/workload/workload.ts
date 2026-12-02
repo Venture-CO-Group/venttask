@@ -103,17 +103,24 @@ export function recompute(data: WorkloadData, timeZone: string): void {
   }
   const rows = new Map(data.people.map((p) => [p.sub, p]))
   for (const task of data.tasks) {
-    const row = rows.get(task.assignee_sub)
     const due = dueDay(task, timeZone)
-    if (!row || !due) continue
-    const start = task.start_on && task.start_on <= due ? task.start_on : due
-    for (const [week, share] of spread(start, due, data.from, data.weeks.length)) {
-      const cell = row.cells[week]
-      if (!cell) continue
-      cell.minutes += Math.round((task.estimate_minutes ?? 0) * share)
-      cell.count++
-      if (task.estimate_minutes === null) cell.unestimated++
-      cell.tasks.push(task.id)
+    if (!due) continue
+    // M7.2a: the task weighs in full on every assignee's row (ADR-0027).
+    for (const sub of new Set(task.assignees?.length ? task.assignees : [task.assignee_sub])) {
+      const row = rows.get(sub)
+      if (row) place(row, task, due, data)
     }
+  }
+}
+
+function place(row: WorkloadData['people'][number], task: WorkloadTask, due: string, data: WorkloadData): void {
+  const start = task.start_on && task.start_on <= due ? task.start_on : due
+  for (const [week, share] of spread(start, due, data.from, data.weeks.length)) {
+    const cell = row.cells[week]
+    if (!cell) continue
+    cell.minutes += Math.round((task.estimate_minutes ?? 0) * share)
+    cell.count++
+    if (task.estimate_minutes === null) cell.unestimated++
+    cell.tasks.push(task.id)
   }
 }

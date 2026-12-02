@@ -35,8 +35,9 @@ final class DecideApproval
     {
         return $this->writes->db->transaction(function () use ($context, $taskId, $expectedVersion, $decision, $comment): array {
             [$task, $role] = $this->writes->find($context, $taskId);
-            // Only the one asked decides — as they would complete it (a commenter may be asked too).
-            if ($task->assignee_sub !== $context->sub || ! TaskAccess::canComplete($role, $task, $context)) {
+            // Only those asked decide — any of its assignees (owner, 2026-12-02), as they would complete it
+            // (a commenter may be asked too).
+            if (! in_array($context->sub, $task->assignees(), true) || ! TaskAccess::canComplete($role, $task, $context)) {
                 throw new Forbidden;
             }
             if ($task->version !== $expectedVersion) {
@@ -44,6 +45,10 @@ final class DecideApproval
             }
             if ($task->type !== 'approval') {
                 throw TaskRules::notAnApproval();
+            }
+            // The first decision counts; the other assignees see it. Who decided may still change it.
+            if ($task->approval_status !== 'pending' && $task->approval_decided_by !== null && $task->approval_decided_by !== $context->sub) {
+                throw TaskRules::approvalDecidedByOther();
             }
 
             $before = self::snapshot($task);

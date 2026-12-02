@@ -48,12 +48,15 @@ let saved: unknown[] = []
 let prefsFail = false
 let savedPrefs: Record<string, unknown> = {}
 let holdPrefs: Promise<void> | null = null
+let extraMembers: { sub: string; name: string; role: string }[] = []
+let assignable: string[] | null = null
 function stubApi() {
   saved = []
   vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
     const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 })
     if (url.includes('/tasks?') || url.endsWith('/tasks')) return json({ role: 'editor', sections, data: [task('a', 'F'), task('b', 'V')], next_cursor: null })
-    if (url.endsWith('/members')) return json({ data: [{ sub: 'me', name: 'Me', role: 'member' }] })
+    if (url.endsWith('/members')) return json({ data: [{ sub: 'me', name: 'Me', role: 'member' }, ...extraMembers] })
+    if (url.endsWith('/assignable')) return assignable ? json({ data: assignable }) : new Response('{}', { status: 403 })
     if (url.endsWith('/view-preferences') && init.method === 'PUT') {
       saved.push(JSON.parse(String(init.body)))
       return json({ data: JSON.parse(String(init.body)) })
@@ -91,6 +94,37 @@ afterEach(() => {
   vi.unstubAllGlobals()
   prefsFail = false
   savedPrefs = {}
+  extraMembers = []
+  assignable = null
+})
+
+describe('who may be assigned — M7.2a (Figma 182:28632, rule 2)', () => {
+  const pickerOf = async (w: ReturnType<typeof render>) => {
+    await w.get('[data-task-id="a"] [data-testid="assignees-trigger"]').trigger('click')
+    await flushPromises()
+    return document.querySelector('[data-testid="assignees-picker"]')!
+  }
+
+  it('an editor’s pickers lock everyone the project’s assignable list leaves out', async () => {
+    extraMembers = [{ sub: 'kata', name: 'Kata Tóth', role: 'member' }]
+    assignable = ['me']
+    const w = render()
+    await flushPromises()
+    const fetched = (fetch as unknown as { mock: { calls: [string][] } }).mock.calls.map((c) => c[0])
+    expect(fetched).toContain('/api/v1/w/alpha/projects/P1/assignable')
+    const picker = await pickerOf(w)
+    expect(picker.querySelector('[data-sub="kata"]')?.classList.contains('is-blocked')).toBe(true)
+    expect(picker.querySelector('[data-sub="me"]')?.classList.contains('is-blocked')).toBe(false)
+    expect(picker.querySelector('[data-testid="assignees-private-note"]')).not.toBeNull()
+  })
+
+  it('a list it cannot read locks nobody (the server still refuses)', async () => {
+    extraMembers = [{ sub: 'kata', name: 'Kata Tóth', role: 'member' }]
+    const w = render()
+    await flushPromises()
+    const picker = await pickerOf(w)
+    expect(picker.querySelector('[data-sub="kata"]')?.classList.contains('is-blocked')).toBe(false)
+  })
 })
 
 describe('Project page (M1.2)', () => {

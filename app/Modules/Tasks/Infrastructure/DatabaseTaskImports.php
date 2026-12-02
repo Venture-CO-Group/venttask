@@ -9,6 +9,7 @@ use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Platform\Domain\FractionalIndex;
 use App\Modules\Platform\Domain\InvalidRichText;
 use App\Modules\Platform\Domain\RichText;
+use App\Modules\Tasks\Application\Actions\TaskAssignees;
 use App\Modules\Tasks\Domain\Contracts\TaskImports;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Database\ConnectionInterface;
@@ -27,6 +28,7 @@ final class DatabaseTaskImports implements TaskImports
         private readonly ConnectionInterface $db,
         private readonly ActivityLog $activities,
         private readonly AuditLog $audit,
+        private readonly TaskAssignees $assignees,
     ) {}
 
     public function write(WorkspaceContext $context, array $task): array
@@ -65,7 +67,11 @@ final class DatabaseTaskImports implements TaskImports
                 }
                 $changed = $this->differs($current, $values);
                 if ($changed) {
-                    $this->db->table('tasks')->where('id', $task['id'])->update([...$values, 'version' => $this->db->raw('version + 1'), 'updated_at' => now()]);
+                    // The source has one assignee (Asana): it is the primary; the others stay (ADR-0027).
+                    $this->db->table('tasks')->where('id', $task['id'])->update([...array_diff_key($values, array_flip(['assignee_sub'])), 'version' => $this->db->raw('version + 1'), 'updated_at' => now()]);
+                    if ($current->assignee_sub !== $values['assignee_sub']) {
+                        $this->assignees->putRow((string) $context->workspaceId, (string) $task['id'], TaskAssignees::withPrimary($this->assignees->listOf((string) $task['id']), $values['assignee_sub']), false);
+                    }
                 }
 
                 return ['id' => (string) $task['id'], 'changed' => $changed, 'version' => (int) $current->version + ($changed ? 1 : 0)];
@@ -89,6 +95,7 @@ final class DatabaseTaskImports implements TaskImports
             'created_at' => $task['created_at'] ?? now(),
             'updated_at' => now(),
         ]);
+        $this->assignees->seed((string) $context->workspaceId, [$id => array_values(array_filter([$values['assignee_sub']]))]);
         if ($parent === null) {
             $this->addToProject($context, $id, $task['project_id'], $task['section_id']);
         }
@@ -151,8 +158,11 @@ final class DatabaseTaskImports implements TaskImports
     {
         $count = 0;
         foreach (array_chunk($taskIds, 1000) as $chunk) {
-            $count += $this->db->table('tasks')->whereIn('id', $chunk)->whereNull('assignee_sub')->whereNull('deleted_at')
-                ->update(['assignee_sub' => $sub, 'version' => $this->db->raw('version + 1'), 'updated_at' => now()]);
+            $open = $this->db->table('tasks')->whereIn('id', $chunk)->whereNull('assignee_sub')->whereNull('deleted_at')->pluck('id');
+            foreach ($open as $id) {
+                $this->assignees->putRow((string) $context->workspaceId, trim((string) $id), [$sub]);
+                $count++;
+            }
         }
 
         return $count;

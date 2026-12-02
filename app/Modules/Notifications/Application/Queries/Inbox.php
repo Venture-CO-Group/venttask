@@ -63,7 +63,9 @@ final class Inbox
         $taskIds = $rows->pluck('task_id')->filter()->map(fn ($id): string => (string) $id)->unique()->values()->all();
         $visible = $this->tasks->visibleWorkspaces($sub, $memberships, $taskIds);
         $titles = $this->facts->titles(array_keys($visible));
-        $people = $this->names->of($rows->pluck('actor_sub')->filter(fn ($s) => is_string($s) && ! str_starts_with($s, 'system:'))->map(fn ($s): string => (string) $s)->unique()->values()->all());
+        // M7.2a: "with Bence and 2 others" names one of the other assignees of an assignment line.
+        $withSubs = $rows->map(fn (object $n): mixed => (json_decode((string) $n->data, true) ?: [])['with_sub'] ?? null)->filter(fn ($s) => is_string($s))->all();
+        $people = $this->names->of($rows->pluck('actor_sub')->merge($withSubs)->filter(fn ($s) => is_string($s) && ! str_starts_with($s, 'system:'))->map(fn ($s): string => (string) $s)->unique()->values()->all());
         $byId = array_column($memberships, null, 'id');
         $projects = $this->projectsOf($sub, $rows->all(), $byId);
 
@@ -98,6 +100,7 @@ final class Inbox
                 'project' => $project,
                 'status' => is_string($data['status'] ?? null) ? $data['status'] : null,
                 'excerpt' => $data['excerpt'] ?? null,
+                'with' => is_string($data['with_sub'] ?? null) ? ['name' => $people[$data['with_sub']] ?? '', 'others' => (int) ($data['with_others'] ?? 0)] : null,
                 // An infected file's name (H65 3: the line names it).
                 'file' => is_string($data['file'] ?? null) ? $data['file'] : null,
                 // M6.13 (H57 4): the doc page a mention was written in.
@@ -125,7 +128,7 @@ final class Inbox
      * The line's task: its title and state, and — M6.10 (Figma 153:25744) — what an inline approval
      * decision needs (type, status, version, the one asked, the request note).
      *
-     * @param  array<string, array{title: string, completed: bool, type: string, approval_status: string|null, version: int, assignee_sub: string|null, note: string|null, decided_by: string|null, decided_at: string|null, comment: string|null}>  $titles
+     * @param  array<string, array{title: string, completed: bool, type: string, approval_status: string|null, version: int, assignee_sub: string|null, assignees: list<string>, note: string|null, decided_by: string|null, decided_at: string|null, comment: string|null}>  $titles
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
@@ -141,6 +144,8 @@ final class Inbox
             'approval_status' => $t['approval_status'] ?? null,
             'version' => $t['version'] ?? null,
             'assignee_sub' => $t['assignee_sub'] ?? null,
+            // M7.2a: any assignee may decide an approval (owner, 2026-12-02).
+            'assignees' => $t['assignees'] ?? [],
             'note' => $t['note'] ?? null,
             'approval_decided_by' => $t['decided_by'] ?? null,
             'approval_decided_at' => $t['decided_at'] ?? null,

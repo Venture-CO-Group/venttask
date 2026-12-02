@@ -141,6 +141,8 @@ final class TaskView
             'follow_up_of' => $task->follow_up_of,
             'cover_file_id' => $task->cover_file_id,
             'assignee_sub' => $task->assignee_sub,
+            // M7.2a (ADR-0027): every assignee in order; the first is the primary (= assignee_sub).
+            'assignees' => $task->assignees(),
             'priority' => $task->priority,
             // M6.4 T5: the estimate in minutes (null = none).
             'estimate_minutes' => $task->estimate_minutes === null ? null : (int) $task->estimate_minutes,

@@ -11,6 +11,7 @@ use App\Modules\Platform\Domain\RichText;
 use App\Modules\Projects\Domain\Contracts\SectionContents;
 use App\Modules\Projects\Domain\Contracts\TemplateTaskWriter;
 use App\Modules\Tasks\Application\Actions\CreateTask;
+use App\Modules\Tasks\Application\Actions\TaskAssignees;
 use App\Modules\Tasks\Application\Queries\TaskAccess;
 use App\Modules\Tasks\Domain\Models\ProjectTask;
 use App\Modules\Tasks\Domain\Models\Task;
@@ -32,6 +33,7 @@ final class TemplateTasks implements SectionContents, TemplateTaskWriter
         private readonly TaskAccess $access,
         private readonly AuditLog $audit,
         private readonly CreateTask $create,
+        private readonly TaskAssignees $assignees,
     ) {}
 
     /** @var array<string, bool> sub → may be assigned in the project being written */
@@ -105,6 +107,14 @@ final class TemplateTasks implements SectionContents, TemplateTaskWriter
         foreach (array_chunk($tasks, 300) as $chunk) {
             $this->db->table('tasks')->insert($chunk);
         }
+        // A template node has one assignee: the list's primary (ADR-0027).
+        $lists = [];
+        foreach ($tasks as $row) {
+            if (is_string($row['assignee_sub'] ?? null)) {
+                $lists[(string) $row['id']] = [$row['assignee_sub']];
+            }
+        }
+        $this->assignees->seed((string) $context->workspaceId, $lists);
         foreach (array_chunk($links, 500) as $chunk) {
             $this->db->table('project_tasks')->insert($chunk);
         }

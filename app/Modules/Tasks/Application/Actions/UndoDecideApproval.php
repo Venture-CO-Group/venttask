@@ -24,7 +24,8 @@ final class UndoDecideApproval implements Undoable
     {
         $this->writes->db->transaction(function () use ($payload, $context): void {
             [$task] = $this->writes->find($context, (string) $payload['task_id']);
-            if ($task->assignee_sub !== $context->sub) {
+            // Whoever decided takes it back — still one of its assignees (ADR-0027).
+            if (! in_array($context->sub, $task->assignees(), true) || $task->approval_decided_by !== $context->sub) {
                 throw new Forbidden;
             }
             if ($task->version !== (int) $payload['version_after']) {

@@ -140,7 +140,10 @@ final class Timeline
     {
         $data = json_decode((string) $a->data, true) ?: [];
 
-        return array_values(array_filter([$data['before']['assignee_sub'] ?? null, $data['after']['assignee_sub'] ?? null], 'is_string'));
+        // M7.2a: a change of the list names everyone on it before and after.
+        $lists = [...(array) ($data['before']['assignees'] ?? []), ...(array) ($data['after']['assignees'] ?? [])];
+
+        return array_values(array_filter([$data['before']['assignee_sub'] ?? null, $data['after']['assignee_sub'] ?? null, ...$lists], 'is_string'));
     }
 
     /**

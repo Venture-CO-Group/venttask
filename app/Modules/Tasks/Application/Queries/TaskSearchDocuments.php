@@ -32,6 +32,7 @@ final class TaskSearchDocuments
         $rows = $this->db->select(
             "select t.id, t.workspace_id, t.title, t.description_text, t.due_on, t.completed_at, t.deleted_at,
                     r.created_by, r.assignee_sub, r.deleted_at as root_deleted_at,
+                    coalesce((select json_agg(ra.sub) from task_assignees ra where ra.task_id = t.root_id), '[]') as root_assignees,
                     exists (select 1 from project_tasks x where x.task_id = t.root_id) as in_any_project,
                     coalesce((select json_agg(json_build_object('id', p.id, 'name', p.name, 'color', p.color, 'visibility', p.visibility, 'archived', p.archived_at is not null) order by p.name)
                               from project_tasks pt join projects p on p.id = pt.project_id and p.deleted_at is null where pt.task_id = t.root_id), '[]') as projects,
@@ -53,7 +54,8 @@ final class TaskSearchDocuments
             $inProject = $projects !== [];
             $readers = json_decode((string) $row->members, true) ?: [];
             if (! $inProject) {
-                $readers = array_values(array_filter([(string) $row->created_by, (string) ($row->assignee_sub ?? '')]));
+                // A private task: its creator and every assignee of its root (ADR-0027).
+                $readers = array_values(array_filter([(string) $row->created_by, (string) ($row->assignee_sub ?? ''), ...array_map('strval', json_decode((string) $row->root_assignees, true) ?: [])]));
             }
             $documents[] = [
                 'id' => trim((string) $row->id),

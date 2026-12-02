@@ -29,7 +29,7 @@ final class AskApprovalAgain
         return $this->writes->db->transaction(function () use ($context, $taskId, $expectedVersion): Task {
             [$task, $role] = $this->writes->find($context, $taskId);
             $requester = $task->created_by === $context->sub && $role->canComment();
-            if ($task->assignee_sub === $context->sub || ! ($requester || $role->canEditTasks())) {
+            if (in_array($context->sub, $task->assignees(), true) || ! ($requester || $role->canEditTasks())) {
                 throw new Forbidden;
             }
             if ($task->version !== $expectedVersion) {

@@ -173,7 +173,7 @@ paths:
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }]
       responses: { "200": { description: "{ data: Task }" }, "404": { $ref: "#/components/responses/NotFound" } }
     patch:
-      summary: Task módosítása (If-Match); completed true/false; a hozzászóló a saját taskját kipipálhatja
+      summary: "Task módosítása (If-Match); completed true/false; a hozzászóló a saját taskját kipipálhatja. M7.2a (ADR-0027): az assignee_sub írása csak az elsődleges felelőst cseréli (a többi marad; null → a következő lép elő)."
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }, { $ref: "#/components/parameters/IfMatch" }]
       responses:
         "200": { description: "{ data: Task }" }
@@ -184,6 +184,17 @@ paths:
       summary: Lomtárba az altaskokkal együtt + undo_token
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }]
       responses: { "200": { $ref: "#/components/responses/Undo" } }
+  /w/{workspace}/tasks/{task}/assignees:
+    put:
+      summary: "M7.2a (ADR-0027): a felelősök teljes, rendezett listája { assignees: [sub, …] } (0–20, egyedi); az első az elsődleges (= assignee_sub). If-Match kötelező. Minden Task-válasz új assignees[] tömböt kap."
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }, { $ref: "#/components/parameters/IfMatch" }]
+      responses:
+        "200": { description: "{ data: Task }" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { description: "assignee_not_member | assignee_cannot_see (privát projekt: csak tag) | validáció (assignees)" }
+        "428": { $ref: "#/components/responses/Error" }
   /w/{workspace}/tasks/{task}/restore:
     post:
       summary: Visszaállítás a lomtárból (a törlési köteg); törölt szülőnél 422 parent_deleted

@@ -27,6 +27,8 @@ export interface WorkloadTask {
   id: string
   title: string
   assignee_sub: string
+  /** M7.2a: every assignee — the task counts in full for each of them (ADR-0027, H74 (2)). */
+  assignees?: string[]
   project_id: string | null
   start_on: string | null
   due_on: string | null

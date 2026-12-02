@@ -26,6 +26,8 @@ import StatusPill from '@/status/StatusPill.vue'
 import { buildLanes, laneFields, laneKeyOf, laneWrite, NO_LANE, resolveCard, cardOf, type Lane, type ResolvedCard } from '@/project/lanes'
 import type { BoardLane } from '@/project/TaskBoard.vue'
 import { projectSettingsApi } from '@/project/settingsApi'
+import { noteActor } from '@/project/assigneeToasts'
+import { provideBlockedAssignees } from '@/project/cells/assigneeContext'
 import { displayValue, fieldsApi, hueVar, listOf, projectExtrasOf, type CustomField, type Label, type ProjectExtras } from '@/fields/api'
 import { filterByExtras, sortByField } from '@/fields/view'
 import { projectApi, type TaskPayload } from '@/project/api'
@@ -127,6 +129,8 @@ async function toggleMute() {
 const channel = `project.${props.workspace.id}.${props.project.id}`
 const panelRef = ref<{ remote: (change: { id: string; actor: string; change?: string }) => void }>()
 onChanges(channel, (change) => {
+  // M7.2a: a 409 on the assignee list names who changed it last (Figma 182:28746).
+  if (change.type === 'task' && change.actor) noteActor(change.id, members.value.find((m) => m.sub === change.actor)?.name ?? '')
   void board.remote(change)
   if (change.type === 'task') panelRef.value?.remote(change)
   // Labels, field values or field definitions changed: the chips and filters read them again.
@@ -184,6 +188,25 @@ onBeforeUnmount(() => {
   window.removeEventListener('pagehide', flushPrefs)
   flushPrefs()
 })
+
+// M7.2a (Figma 182:28632, rule 2): who may be assigned here (a private project: its members). Read
+// once the person may edit tasks; everyone else in the workspace is shown locked in the pickers. If it
+// cannot be read, nobody is locked — the server's 422 (assignee_cannot_see) still reverts and says why.
+const assignableSubs = ref<string[] | null>(null)
+const blockedAssignees = computed(() => (assignableSubs.value === null ? [] : members.value.map((m) => m.sub).filter((sub) => !assignableSubs.value!.includes(sub))))
+provideBlockedAssignees(blockedAssignees)
+let assignableAsked = false
+async function loadAssignable(): Promise<void> {
+  assignableAsked = true
+  try {
+    assignableSubs.value = (await api.assignable(props.project.id)).data
+  } catch {
+    assignableSubs.value = null
+  }
+}
+watch(() => board.role.value, (role) => {
+  if (!assignableAsked && roleCanEdit(role)) void loadAssignable()
+}, { immediate: true })
 
 onMounted(async () => {
   const [, , loaded] = await Promise.all([
@@ -450,6 +473,11 @@ const sortItems = computed<VtMenuItem[]>(() => [
     (['asc', 'desc'] as const).map((dir) => ({ key: `field:${f.id}:${dir}`, label: t(`project.sort.field_${dir}`, { field: f.name }) })),
   ),
 ])
+/** M7.2a: a cell's new assignee list is its own write (PUT …/assignees); everything else a PATCH. */
+function updateTask(id: string, changes: Record<string, unknown>): void {
+  if (Array.isArray(changes.assignees)) void board.setAssignees(id, changes.assignees as string[])
+  else void board.update(id, changes)
+}
 const groupItems = computed<VtMenuItem[]>(() => (['section', 'assignee', 'priority', 'due'] as const).map((g) => ({ key: g, label: t(`project.group.${g}`) })))
 const statusOptions = computed(() => (['all', 'open', 'done'] as const).map((s) => ({ value: s, label: t(`project.filter.status_${s}`) })))
 const filterOpen = ref(false)
@@ -921,6 +949,8 @@ async function renameProject() {
                 <input type="checkbox" :checked="filter.assignees?.includes(m.sub)" @change="toggleAssignee(m.sub, $event)" />
                 {{ m.name }}
               </label>
+              <!-- M7.2a (Figma 182:28707): a person matches a task whichever assignee they are. -->
+              <p class="filter__hint">{{ t('project.filter.anyAssignee') }}</p>
             </fieldset>
             <fieldset v-if="usedLabels.length > 0" class="filter__row">
               <legend>{{ t('project.filter.labels') }}</legend>
@@ -993,7 +1023,7 @@ async function renameProject() {
       @column="columnAction"
       @toggle-group="toggleGroup"
       @select="select"
-      @update="(id, changes) => board.update(id, changes)"
+      @update="(id, changes) => updateTask(id, changes)"
       @create="createIn"
       @move-key="moveKey"
       @open="showTask"
@@ -1010,7 +1040,7 @@ async function renameProject() {
       :href-of="taskHref"
       :names="peopleNames"
       @open="showTask"
-      @update="(id, changes) => board.update(id, changes)"
+      @update="(id, changes) => updateTask(id, changes)"
       @create="(day, title) => board.create(board.sections.value[0]?.id ?? null, title, { due_on: day })"
     />
     <TaskBoard
@@ -1038,7 +1068,7 @@ async function renameProject() {
       @drop="onDrop"
       @toggle-lane="toggleLane"
       @scroll-x="onBoardScroll"
-      @update="(id, changes) => board.update(id, changes)"
+      @update="(id, changes) => updateTask(id, changes)"
       @create="(sectionId, title) => board.create(sectionId, title)"
       @move-key="moveKey"
       @column="columnAction"
@@ -1363,6 +1393,11 @@ async function renameProject() {
   align-items: center;
   gap: var(--vt-space-2);
   color: var(--vt-text-primary);
+}
+.filter__hint {
+  margin: 0;
+  color: var(--vt-text-tertiary);
+  font: var(--vt-type-caption);
 }
 .link {
   all: unset;

@@ -28,6 +28,7 @@ final class UndoBulkTasks implements Undoable
         private readonly RestoreTask $restore,
         private readonly ProjectAccess $projects,
         private readonly ProjectSections $sections,
+        private readonly TaskAssignees $assignees,
     ) {}
 
     public function undo(array $payload, WorkspaceContext $context): void
@@ -55,11 +56,24 @@ final class UndoBulkTasks implements Undoable
                     $this->restorePlacement($context, $task->id, $item['placement'], $item['placement_after'] ?? null);
                 }
 
+                // ADR-0027: a bulk "assign" puts the whole list back (an older token: the primary only).
+                $list = null;
+                if (array_key_exists('assignees', $fields) || array_key_exists('assignee_sub', $fields)) {
+                    $list = array_key_exists('assignees', $fields)
+                        ? array_values(array_map('strval', (array) $fields['assignees']))
+                        : TaskAssignees::withPrimary($task->assignees(), is_string($fields['assignee_sub']) ? $fields['assignee_sub'] : null);
+                    unset($fields['assignees'], $fields['assignee_sub']);
+                }
                 $before = $task->only(array_keys($fields));
                 foreach ($fields as $field => $value) {
                     $task->{$field} = in_array($field, ['due_at', 'completed_at'], true) && $value !== null ? Carbon::parse((string) $value)->utc() : $value;
                 }
-                if ($task->isDirty()) {
+                if ($list !== null && $list !== $task->assignees()) {
+                    [$was, $now] = $this->assignees->put($task, $list);
+                    $before = [...$before, 'assignee_sub' => $was[0] ?? null, 'assignees' => $was];
+                    $fields = [...$fields, 'assignee_sub' => $now[0] ?? null, 'assignees' => $now];
+                }
+                if ($task->isDirty() || isset($fields['assignees'])) {
                     $task->version++;
                     $task->save();
                     $this->writes->record($context, 'updated', $task->id, $before, $fields);

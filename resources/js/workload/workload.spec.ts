@@ -92,4 +92,16 @@ describe('workload — N8', () => {
     expect(data.people[1]!.cells.map((c) => c.minutes)).toEqual([0, 600])
     expect(data.people[1]!.cells[1]!.tasks).toEqual(['X'])
   })
+
+  it('M7.2a: a task with several assignees weighs in full on each of them (ADR-0027)', () => {
+    const row = (sub: string) => ({ sub, name: sub, guest: false, hours_per_week: 40, working_days: [1, 2, 3, 4, 5], task_limit: null, cells: [cell()] })
+    const data: WorkloadData = {
+      from: '2026-11-30', weeks: [{ start: '2026-11-30', end: '2026-12-06' }],
+      default_mode: 'hours', default_hours: 40, capacity_edit: 'all', project_role: null,
+      people: [row('a'), row('b'), row('c')],
+      tasks: [task({ id: 'X', assignee_sub: 'a', assignees: ['a', 'b'], due_on: '2026-12-02', estimate_minutes: 120 })],
+    }
+    recompute(data, 'UTC')
+    expect(data.people.map((p) => [p.cells[0]!.minutes, p.cells[0]!.count])).toEqual([[120, 1], [120, 1], [0, 0]])
+  })
 })

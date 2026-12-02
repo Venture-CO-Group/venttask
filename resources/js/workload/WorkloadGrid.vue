@@ -5,6 +5,7 @@ import { VtAvatar, VtButton, VtChip, VtEmptyState, VtIcon, VtInput, VtMenu, VtPo
 import { useI18n } from '@/i18n'
 import { HttpError } from '@/http'
 import { shortDate } from '@/project/dates'
+import { replacePrimary } from '@/project/assignees'
 import { workloadApi, type WorkloadCell, type WorkloadData, type WorkloadPerson, type WorkloadTask } from './api'
 import { barOf, cellLevelOf, daysBetween, dueDay, hours, recompute, shiftChanges, topTasks, weekLabel, type Mode } from './workload'
 
@@ -165,13 +166,14 @@ async function move(task: WorkloadTask, how: { weeks?: number; to?: string }, un
   const before = { ...task }
   const index = data.value.tasks.findIndex((x) => x.id === task.id)
   if (index < 0) return
-  data.value.tasks[index] = { ...task, ...(changes as Partial<WorkloadTask>) }
+  // ADR-0027: handing over replaces the primary; the other assignees stay (and keep their load).
+  data.value.tasks[index] = { ...task, ...(changes as Partial<WorkloadTask>), ...(how.to ? { assignees: replacePrimary(task.assignees?.length ? task.assignees : [task.assignee_sub], how.to) } : {}) }
   recompute(data.value, props.timeZone)
   if (selected.value && how.weeks) selected.value = { ...selected.value }
   try {
     const { data: saved } = await api.value.updateTask(task.id, task.version, changes)
     const at = data.value.tasks.findIndex((x) => x.id === task.id)
-    if (at >= 0) data.value.tasks[at] = { ...data.value.tasks[at]!, version: saved.version }
+    if (at >= 0) data.value.tasks[at] = { ...data.value.tasks[at]!, version: saved.version, ...(Array.isArray(saved.assignees) ? { assignees: saved.assignees } : {}) }
     const who = how.to ? data.value.people.find((p) => p.sub === how.to)?.name ?? '' : ''
     const message = how.to && how.weeks ? t('workload.moved.both', { title: task.title, name: who }) : how.to ? t('workload.moved.person', { title: task.title, name: who }) : t('workload.moved.week', { title: task.title })
     if (undo) {

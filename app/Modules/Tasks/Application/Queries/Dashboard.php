@@ -160,10 +160,11 @@ final class Dashboard
             $groups[$key][$done[$task] ? 'done' : 'open']++;
         }
 
+        // ADR-0027: a task counts for each of its assignees, as in the Workload (null = unassigned).
         $byAssignee = $this->db->select(
-            "{$scope} select s.assignee_sub as sub, count(*) filter (where s.completed_at is null) as open, count(*) filter (where {$overdue}) as overdue,
+            "{$scope} select a.sub as sub, count(*) filter (where s.completed_at is null) as open, count(*) filter (where {$overdue}) as overdue,
                     sum(s.estimate_minutes) as estimate
-             from scope s group by s.assignee_sub",
+             from scope s left join task_assignees a on a.task_id = s.id group by a.sub",
             [...$base, ...$overdueBindings],
         );
 
@@ -203,6 +204,7 @@ final class Dashboard
             $timeByTask = [];
             foreach ($this->db->select("{$scope} select s.id, s.title, s.assignee_sub, s.estimate_minutes from scope s", $base) as $r) {
                 $id = trim((string) $r->id);
+                // Logged time stays with the primary assignee: split over the list it would count twice.
                 $sub = $r->assignee_sub === null ? '' : (string) $r->assignee_sub;
                 $loggedBySub[$sub] = ($loggedBySub[$sub] ?? 0) + ($loggedByTask[$id] ?? 0);
                 $logged = $loggedByTask[$id] ?? 0;

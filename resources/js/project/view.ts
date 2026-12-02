@@ -1,4 +1,5 @@
 import type { BoardTask, Section, ViewPreferences } from './types'
+import { assigneesOf, isAssignee } from './assignees'
 
 /** Pure view logic for the list and board: filter, sort, group (M1.2, UI/UX plan 5.3–5.4). */
 
@@ -41,8 +42,9 @@ export function weekOf(today: string, weekStart: number): [string, string] {
 export function filterTasks(tasks: BoardTask[], filter: ViewPreferences['filter'] = {}, me: string, today: string, weekStart: number, timeZone?: string): BoardTask[] {
   const [from, to] = weekOf(today, weekStart)
   return tasks.filter((task) => {
-    if (filter.mine && task.assignee_sub !== me) return false
-    if (filter.assignees?.length && !filter.assignees.includes(task.assignee_sub ?? '')) return false
+    // M7.2a (Figma 182:28707): any assignee matches, not only the primary.
+    if (filter.mine && !isAssignee(task, me)) return false
+    if (filter.assignees?.length && !assigneesOf(task).some((sub) => filter.assignees!.includes(sub))) return false
     if (filter.status === 'open' && task.completed) return false
     if (filter.status === 'done' && !task.completed) return false
     if (filter.overdue && dueState(task, today, timeZone) !== 'overdue') return false

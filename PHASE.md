@@ -1,4 +1,38 @@
-# PHASE — M6 · v1.1
+# PHASE — M7
+
+## M7 — Nézetek, API és automatizáció, együttműködés, AI, doksik (jóváhagyva 2026-12-01)
+
+A teljes terv: `docs/plans/M7-terv.md` (csomagok, elfogadási kritériumok, ADR-0019…0026, DoD, kockázatok,
+becslés ≈ 65 munkanap). A tulajdonos döntései a terv elején. Indulás az M6.12 és az M6.13 merge-e után.
+Éles rendszer: csak bővítő migráció, `*_LIVE` flag nem változik, deploy csomagonként a review után.
+
+**Előzmények élesítve (2026-12-02):** hotfix `sha-21b29cd` (incidens: a ventSSO szerep nélküli
+`role_changed` eseménye tagságot törölt — a tulajdonos és egy admin tagsága kézzel visszaállítva, a javítás
+tesztelve); M6.12 workspace-törlés `sha-9ec5e83`; M6.13 tulajdonosi döntések `sha-6757aa1`. ventSSO v1.12.0
+merge-elve (#46–#49), a tag és a deploy a tulajdonos aláírt tagje után. Figma 21. sor kész (`167:26609`,
+M7.2a: `182:28544`).
+
+| Csomag | Tartalom | Állapot |
+|---|---|---|
+| M7.0 | Előfeltételek, ADR-köteg (0019–0027), Figma 21. sor (a koordinátor rajzolja) | Figma kész; ADR-ek folyamatban |
+| M7.1 | KEK-rotáció (`kid` az envelope-ban, `secrets:rewrap`) | — |
+| M7.2 | Doksi-bővítések: sablon, kép és melléklet, doksi a Jump back in / ⌘K-ban | — |
+| M7.2a | Több felelős egy taskon (a tulajdonos kérése, 2026-12-02) | ✅ kész (2026-12-02), review után merge-re vár. **Séma** (csak bővítő): `task_assignees` (workspace-tábla RLS-sel, PK (task, sub), unique (task, position), position 0–19 CHECK) + kötegelt backfill a `tasks.assignee_sub`-ból; az `assignee_sub` az elsődleges marad, egyetlen író a `TaskAssignees` (architektúra-teszt), éjszakai `tasks:check-assignees` javítja az eltérést. **/v1** (bővítés): minden task-alakban `assignees[]`; új `PUT …/tasks/{id}/assignees` (If-Match kötelező, 409 az aktuálissal, max. 20); a régi `assignee_sub`-írás (PATCH, tömeges assign, follow-up) csak az elsődlegest cseréli, `null` → a következő lép elő; új `GET …/projects/{p}/assignable` (a választó zárolt sorai, szerkesztőnek). **Minden felelősre:** privát task láthatósága, kipipálás hozzászólóként, Saját napom, naptár-feed, határidő- és auto-emlékeztető, valós idejű közönség, keresés-olvasók, személyes export; értesítés csak az újonnan hozzáadottnak („… és még N”); jóváhagyás: bármelyik felelős dönt, az első számít (más döntése után 422 `approval_already_decided`); Terhelés és Irányítópult: a task minden felelősnél teljes súllyal (a naplózott idő az elsődlegesnél marad); export: új „Assignees” CSV-oszlop (a régi oszlopok helye változatlan) és JSON-lista; Asana-import: egy felelős = elsődleges; duplikálás és ismétlődés a teljes listát viszi; tag-átadás és fióktörlés a sort veszi ki (előléptetéssel). **Felület** (`182:28544`): többes választó (keresés, sorrend húzással és billentyűvel, elsődleges jelölés, Hozzám rendelés, Mind törlése, 20-as korlát, privát projektben zárolt nem-tagok), avatar-stack (max. 3 + „+N”) a kártyán, a listán és a panelen, telefonon alsó lap; optimista írás visszaugrással, hibatoast Újra gombbal, 409-nél info-toast; öt nyelv. Tesztek: Pest (MultipleAssigneesTest, RoleMatrix, TenantIsolation, PersonalReferences, AccountErasure, AssigneeWrites arch), Vitest. **Eltérések / nyitott:** a Playwright-spec (`m7-assignees`) megírva, de nem futott (a dev-stack a fő repót szolgálja ki, a worktree sémája nincs a dev DB-n); a Terhelés húzása még az elsődlegest cseréli; a „+N” tooltip az egész stacken. |
+| M7.3 | Mentett nézetek | — |
+| M7.4 | Táblázat nézet | — |
+| M7.5 | Timeline (Gantt) | — |
+| M7.6 | API-kulcsok és nyilvános `/v1` | — |
+| M7.7 | Kimenő webhookok | — |
+| M7.8 | Automatizációk | — |
+| M7.9 | Nyilvános board-link (csak olvasható) | — |
+| M7.10 | CRDT-infra (Yjs a Reverb fölött) | — |
+| M7.11 | Közös leírás-szerkesztés a task-panelen | — |
+| M7.12 | AI: altask-bontás és összefoglaló (ADR-0016 keretében) | — |
+| M7.13 | Task másolása workspace-ek között | — |
+| M7.14 | Claude Teams-projekt összekötése (csak link) | — |
+| M7.15 | Fázis-review, teljes e2e, spec-sync, deploy | — |
+
+# PHASE — M6 · v1.1 (lezárva, élesítve)
 
 ## M6.13 — tulajdonosi döntések (2026-12-01)
 

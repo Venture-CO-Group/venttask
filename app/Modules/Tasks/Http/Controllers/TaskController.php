@@ -13,6 +13,7 @@ use App\Modules\Tasks\Application\Actions\DeleteTask;
 use App\Modules\Tasks\Application\Actions\ManageDependencies;
 use App\Modules\Tasks\Application\Actions\PlaceTask;
 use App\Modules\Tasks\Application\Actions\RestoreTask;
+use App\Modules\Tasks\Application\Actions\TaskAssignees;
 use App\Modules\Tasks\Application\Actions\UpdateTask;
 use App\Modules\Tasks\Application\Queries\Subtasks;
 use App\Modules\Tasks\Application\Queries\TaskAccess;
@@ -70,6 +71,25 @@ final class TaskController
         }
     }
 
+    /**
+     * M7.2a (ADR-0027): PUT …/tasks/{task}/assignees — the whole ordered list (the first is the
+     * primary). If-Match is required (rule 7); a stale version is 409 with the current task.
+     */
+    public function setAssignees(Request $request, string $slug, string $task, WorkspaceContext $context, UpdateTask $update): JsonResponse
+    {
+        // Visibility first: for a task one cannot see every answer is 404, never 422.
+        if ($this->access->roleForId($context, $task) === null) {
+            throw new ResourceNotFound;
+        }
+        $version = IfMatchRequired::versionFrom($request->header('If-Match'));
+        $input = $request->validate([
+            'assignees' => ['present', 'array', 'list', 'max:'.TaskAssignees::MAX],
+            'assignees.*' => ['required', 'string', 'max:255', 'distinct'],
+        ]);
+
+        return $this->respond($context, $update->handle($context, $task, $version, ['assignees' => array_values($input['assignees'])]));
+    }
+
     public function destroy(string $slug, string $task, WorkspaceContext $context, DeleteTask $delete): JsonResponse
     {
         $undo = $delete->handle($context, $task);
@@ -109,6 +129,7 @@ final class TaskController
     public function subtasks(Request $request, string $slug, string $task, WorkspaceContext $context, Subtasks $subtasks): JsonResponse
     {
         $page = $subtasks->handle($context, $task, $request->query('cursor') !== null ? (string) $request->query('cursor') : null);
+        Task::loadAssignees($page['tasks']);
 
         return new JsonResponse([
             'data' => array_map(fn (Task $t): array => TaskView::fields($t), $page['tasks']),

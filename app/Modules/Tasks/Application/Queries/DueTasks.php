@@ -19,12 +19,13 @@ final class DueTasks
         $from = $now->modify("-{$days} day")->format('Y-m-d');
         $to = $now->modify("+{$days} day")->format('Y-m-d');
         $rows = $db->select(
-            "select t.id, t.workspace_id, t.title, t.assignee_sub, t.due_on, t.due_at,
+            // ADR-0027: one row per assignee — every assignee is told, in their own time zone.
+            "select t.id, t.workspace_id, t.title, a.sub as assignee_sub, t.due_on, t.due_at,
                     coalesce((select json_agg(pt.project_id) from project_tasks pt where pt.task_id = t.root_id), '[]') as project_ids
-             from tasks t
-             where t.deleted_at is null and t.completed_at is null and t.assignee_sub is not null
+             from tasks t join task_assignees a on a.task_id = t.id
+             where t.deleted_at is null and t.completed_at is null
                and (t.due_on between ?::date and ?::date or (t.due_at at time zone 'UTC')::date between ?::date and ?::date)
-             order by t.id limit 20000",
+             order by t.id, a.position limit 20000",
             [$from, $to, $from, $to],
         );
 
