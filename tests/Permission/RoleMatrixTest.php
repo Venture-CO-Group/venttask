@@ -353,6 +353,9 @@ $projectMatrix = [
     'view.save_shared' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'view.update_shared' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'view.delete_shared' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    // My own personal view: written while I may comment there (a viewer reads it only).
+    'view.update_personal' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    'view.delete_personal' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
 ];
 
 foreach ($projectRoles as $projectRole) {
@@ -546,6 +549,8 @@ foreach ($projectRoles as $projectRole) {
                 'view.save_shared' => $this->postJson(Api::url($ws, "projects/{$project['id']}/saved-views"), ['name' => 'Ours', 'view_type' => 'board', 'config' => [], 'shared' => true], Api::key()),
                 'view.update_shared' => $this->patchJson(Api::url($ws, 'saved-views/'.rmSharedView($this, $t, $ws, $project['id'])), ['config' => ['group' => 'due']], Api::ifMatch(1)),
                 'view.delete_shared' => $this->deleteJson(Api::url($ws, 'saved-views/'.rmSharedView($this, $t, $ws, $project['id']))),
+                'view.update_personal' => $this->patchJson(Api::url($ws, 'saved-views/'.rmPersonalView($t, $ws, $project['id'])), ['name' => 'Renamed'], Api::ifMatch(1)),
+                'view.delete_personal' => $this->deleteJson(Api::url($ws, 'saved-views/'.rmPersonalView($t, $ws, $project['id']))),
             };
 
             // Visible either way: a refusal is 403, never 404.
@@ -634,6 +639,18 @@ function rmSharedView(object $test, array $t, array $ws, string $projectId): str
     $test->actingAs(Api::user($t['member2']));
     $id = $test->postJson(Api::url($ws, "projects/{$projectId}/saved-views"), ['name' => 'Sprint board', 'view_type' => 'board', 'config' => ['filter' => ['mine' => true]], 'shared' => true], Api::key())->assertCreated()->json('data.id');
     $test->actingAs(Api::user($t['member']));
+
+    return $id;
+}
+
+/** M7.3: a personal view of the member under test (written as it is stored, whatever their role now). */
+function rmPersonalView(array $t, array $ws, string $projectId): string
+{
+    $id = (string) Str::ulid();
+    Api::inScope($ws, $t['owner'], fn () => DB::table('saved_views')->insert([
+        'id' => $id, 'workspace_id' => $ws['id'], 'project_id' => $projectId, 'owner_sub' => $t['member'], 'name' => 'Mine', 'view_type' => 'list',
+        'config' => '{}', 'shared' => false, 'position' => 'a0', 'version' => 1, 'created_at' => now(), 'updated_at' => now(),
+    ]));
 
     return $id;
 }

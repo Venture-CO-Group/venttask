@@ -5,7 +5,7 @@ import { enableAutoUnmount, flushPromises as flushMicrotasks, mount } from '@vue
 // The list, board and panel are async chunks (M6.10 bundle budget): transformed once up front, so
 // their imports land within a flush.
 beforeAll(async () => {
-  await Promise.all([import('@/project/TaskList.vue'), import('@/project/TaskBoard.vue'), import('@/project/TaskPanel.vue')])
+  await Promise.all([import('@/project/TaskList.vue'), import('@/project/TaskBoard.vue'), import('@/project/TaskPanel.vue'), import('@/project/ManageViewsDialog.vue'), import('@/project/SaveViewDialog.vue')])
 })
 /** Let the async components' imports land too. */
 async function flushPromises(): Promise<void> {
@@ -26,7 +26,7 @@ vi.mock('@inertiajs/vue3', async (original) => {
   return {
     ...(await original<typeof import('@inertiajs/vue3')>()),
     usePage: () => ({ props: { shell: { user: { sub: 'me', name: 'Me' }, workspaces: [] }, preferences: { weekStart: 1, timezone: 'UTC' } } }),
-    router: { post: vi.fn() },
+    router: { post: vi.fn(), visit: vi.fn() },
     Head: vue.defineComponent({ render: () => null }),
     Link: vue.defineComponent({ props: { href: { type: String, required: true } }, setup: (p, { slots, attrs }) => () => vue.h('a', { ...attrs, href: p.href }, slots.default?.()) }),
   }
@@ -73,8 +73,15 @@ function stubApi() {
       const id = url.split('/saved-views/')[1]!
       const found = views.find((v) => v.id === id)
       if (!found) return json({ message: 'Not found', code: 'not_found' }, 404)
-      if (method === 'PATCH' && viewConflict) return json({ message: 'Conflict', code: 'version_conflict', current: found }, 409)
-      if (method === 'PATCH') return json({ data: { ...found, ...JSON.parse(String(init.body)), version: Number(found.version) + 1 } })
+      // As the server: a stale If-Match is a 409 with the current view; a write moves the version on.
+      const sent = (init?.headers as Record<string, string> | undefined)?.['If-Match']
+      if (method === 'PATCH' && (viewConflict || sent !== `"${found.version}"`)) return json({ message: 'Conflict', code: 'version_conflict', current: found }, 409)
+      if (method === 'PATCH') {
+        const { after_id: _a, before_id: _b, ...changes } = JSON.parse(String(init.body)) as Record<string, unknown>
+        const next = { ...found, ...changes, version: Number(found.version) + 1 }
+        views = views.map((v) => (v.id === id ? next : v))
+        return json({ data: next })
+      }
       return json({ data: found })
     }
     if (url.includes('/tasks?') || url.endsWith('/tasks')) return json({ role: 'editor', sections, data: [task('a', 'F'), task('b', 'V')], next_cursor: null })
@@ -444,8 +451,146 @@ describe('saved views — M7.3 (Figma 167:26610)', () => {
     await w.findAll('.vt-chip').find((c) => c.text() === 'Only mine')!.trigger('click')
     vi.advanceTimersByTime(600)
     await flushPromises()
-    for (const body of saved) expect(body).toMatchObject({ filter: { week: true } })
+    // Explicit: nothing was saved without my own filter (before the fix, one save dropped it).
+    expect(saved.filter((body) => (body as { filter?: { week?: boolean } }).filter?.week !== true)).toEqual([])
     vi.useRealTimers()
+  })
+
+  /** Opens the view (v3) from its link and changes it here: "Modified". */
+  async function modifiedView(list: Record<string, unknown>[] = [savedView(ID)]) {
+    views = list
+    window.history.replaceState(null, '', `/w/alpha/p/P1?view=${ID}`)
+    const w = render()
+    await flushPromises()
+    await w.findAll('.vt-chip').find((c) => c.text() === 'Only mine')!.trigger('click')
+    expect(w.find('[data-testid="saved-view-modified"]').exists()).toBe(true)
+    return w
+  }
+  /** Someone else saves v4 of the view; the menu reads the list again. */
+  async function colleagueSavesV4(w: ReturnType<typeof render>) {
+    views = views.map((v) => (v.id === ID ? { ...v, version: 4, config: { filter: { week: true } } } : v))
+    await w.get('[data-testid="saved-views-pill"]').trigger('click')
+    await flushPromises()
+  }
+  /** The dialogs are async chunks: wait until one is there (a loaded machine can be slow). */
+  async function element<T extends HTMLElement>(selector: string): Promise<T> {
+    await vi.waitFor(() => expect(document.querySelector(selector)).not.toBeNull())
+    return document.querySelector<T>(selector)!
+  }
+  async function renameInManage(w: ReturnType<typeof render>, name: string) {
+    await w.get('[data-testid="saved-views-manage"]').trigger('click')
+    await flushPromises()
+    ;(await element('[data-testid="manage-view-row"] [data-testid="manage-view-rename"]')).click()
+    await flushPromises()
+    const input = document.querySelector<HTMLInputElement>('[data-testid="manage-view-input"]')!
+    input.value = name
+    input.dispatchEvent(new Event('input'))
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    await flushPromises()
+  }
+
+  it('a modified view keeps the version it was built on: Update sends If-Match "3" and gets the 409', async () => {
+    const w = await modifiedView()
+    await colleagueSavesV4(w)
+    expect(w.find('[data-testid="saved-view-modified"]').exists()).toBe(true)
+    await w.get('[data-testid="saved-view-update"]').trigger('click')
+    await flushPromises()
+    expect(viewWrites.at(-1)).toMatchObject({ method: 'PATCH', ifMatch: '"3"' })
+    expect(useToast().toasts.at(-1)).toMatchObject({ variant: 'error', title: 'Couldn’t update the view' })
+    expect(views[0]).toMatchObject({ version: 4, config: { filter: { week: true } } }) // the colleague's change stands
+  })
+
+  it('a rename does not move a modified view\'s base past someone else\'s change (rule 7)', async () => {
+    const w = await modifiedView()
+    await colleagueSavesV4(w)
+    await renameInManage(w, 'Renamed')
+    expect(viewWrites.at(-1)).toMatchObject({ method: 'PATCH', ifMatch: '"4"', body: { name: 'Renamed' } })
+    expect(w.get('[data-testid="saved-views-pill"]').text()).toContain('Renamed')
+    await w.get('[data-testid="saved-view-update"]').trigger('click')
+    await flushPromises()
+    expect(viewWrites.at(-1)).toMatchObject({ method: 'PATCH', ifMatch: '"3"' }) // the pre-rename base
+    expect(useToast().toasts.at(-1)).toMatchObject({ variant: 'error', title: 'Couldn’t update the view' })
+    expect(views[0]).toMatchObject({ version: 5, config: { filter: { week: true } } })
+  })
+
+  it('my own rename, then Update: no false "someone else changed it"', async () => {
+    const w = await modifiedView()
+    await w.get('[data-testid="saved-views-pill"]').trigger('click')
+    await flushPromises()
+    await renameInManage(w, 'Renamed')
+    await w.get('[data-testid="saved-view-update"]').trigger('click')
+    await flushPromises()
+    expect(viewWrites.map((x) => x.ifMatch)).toEqual(['"3"', '"4"'])
+    expect(useToast().toasts.at(-1)).toMatchObject({ variant: 'success' })
+    expect(views[0]).toMatchObject({ version: 5, name: 'Renamed', config: { filter: { overdue: true, mine: true } } })
+  })
+
+  it('Update clicked while my rename is on its way: sent after it, on top of it — no false 409', async () => {
+    const w = await modifiedView()
+    await w.get('[data-testid="saved-views-pill"]').trigger('click')
+    await flushPromises()
+    await w.get('[data-testid="saved-views-manage"]').trigger('click')
+    await flushPromises()
+    ;(await element('[data-testid="manage-view-rename"]')).click()
+    await flushPromises()
+    const input = await element<HTMLInputElement>('[data-testid="manage-view-input"]')
+    input.value = 'Renamed'
+    input.dispatchEvent(new Event('input'))
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    await w.get('[data-testid="saved-view-update"]').trigger('click') // before the rename's answer
+    expect(w.find('[data-testid="saved-view-modified"]').exists()).toBe(false) // clean at once
+    await flushPromises()
+    expect(viewWrites.map((x) => x.ifMatch)).toEqual(['"3"', '"4"'])
+    expect(useToast().toasts.filter((x) => x.variant === 'error')).toEqual([])
+    expect(views[0]).toMatchObject({ version: 5, name: 'Renamed', config: { filter: { overdue: true, mine: true } } })
+  })
+
+  it('the menu opened while my Update is on its way never takes a newer version over my settings', async () => {
+    const w = await modifiedView()
+    views = views.map((v) => ({ ...v, version: 4, config: { filter: { week: true } } })) // a colleague saved v4
+    await w.get('[data-testid="saved-view-update"]').trigger('click')
+    await w.get('[data-testid="saved-views-pill"]').trigger('click') // the list (v4) is read meanwhile
+    await flushPromises()
+    expect(viewWrites.at(-1)).toMatchObject({ method: 'PATCH', ifMatch: '"3"' })
+    expect(useToast().toasts.at(-1)).toMatchObject({ variant: 'error', title: 'Couldn’t update the view' })
+    // My settings stay on screen ("Only mine" on, not the colleague's "This week"): still Modified.
+    expect(w.findAll('.vt-chip').find((c) => c.text() === 'Only mine')!.classes()).toContain('is-selected')
+    expect(w.find('[data-testid="saved-view-modified"]').exists()).toBe(true)
+    expect(views[0]).toMatchObject({ version: 4, config: { filter: { week: true } } })
+  })
+
+  it('a newer version of another type, untouched here, opens on its own tab', async () => {
+    const { router } = await import('@inertiajs/vue3')
+    views = [savedView(ID)]
+    window.history.replaceState(null, '', `/w/alpha/p/P1?view=${ID}`)
+    const w = render()
+    await flushPromises()
+    views = [savedView(ID, { version: 4, view_type: 'board' })]
+    await w.get('[data-testid="saved-views-pill"]').trigger('click')
+    await flushPromises()
+    expect(router.visit).toHaveBeenCalledWith(`/w/alpha/p/P1/board?view=${ID}`)
+    expect(w.findAll('.row')).toHaveLength(0) // the list page kept the v3 settings meanwhile
+  })
+
+  it('two quick moves go one after the other: the second with the version the first answer gave', async () => {
+    views = [savedView(ID, { position: 'a0' }), savedView('01J0000000000000000000000B', { position: 'a1', version: 7 })]
+    const w = render()
+    await flushPromises()
+    await w.get('[data-testid="saved-views-pill"]').trigger('click')
+    await flushPromises()
+    await w.get('[data-testid="saved-views-manage"]').trigger('click')
+    await flushPromises()
+    await element(`[data-sv-handle="${ID}"]`)
+    const handle = () => document.querySelector<HTMLElement>(`[data-sv-handle="${ID}"]`)!
+    handle().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+    await nextTick()
+    handle().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }))
+    await flushPromises()
+    expect(viewWrites.map((x) => [x.ifMatch, x.body])).toEqual([
+      ['"3"', { after_id: '01J0000000000000000000000B' }],
+      ['"4"', { before_id: '01J0000000000000000000000B' }],
+    ])
+    expect(useToast().toasts.filter((x) => x.variant === 'error')).toEqual([])
   })
 
   it('a commenter on a shared view may only save a personal copy or reset', async () => {

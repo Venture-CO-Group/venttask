@@ -1,4 +1,4 @@
-import { computed, ref, type Ref } from 'vue'
+import { computed, ref, shallowRef, type Ref } from 'vue'
 import { useToast } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 import { HttpError } from '@/http'
@@ -6,7 +6,7 @@ import { useUndo } from '@/composables/useUndo'
 import type { ViewPreferences } from './types'
 import {
   applyConfig, configOf, persistedPrefs, reorder, sameConfig, savedViewsApi, viewKeysOf,
-  type SavedView, type SavedViewMeta, type SavedViewType,
+  type SavedView, type SavedViewConfig, type SavedViewMeta, type SavedViewType,
 } from './savedViews'
 
 const ULID = /^[0-9A-HJKMNP-TV-Z]{26}$/
@@ -38,13 +38,22 @@ export function useSavedViews(options: SavedViewsOptions) {
   const views = ref<SavedView[] | null>(null)
   const meta = ref<SavedViewMeta>({ can_save_personal: false, can_save_shared: false })
   const loadFailed = ref(false)
+  /**
+   * The open view as this screen was built on it: its config and its version are the *base* the
+   * Modified badge compares with and "Update view" sends in If-Match. Only opening a view (activate,
+   * Reload) and the answers to this person's own config writes (Update, Save) move the base; a rename
+   * or a move changes its name and place, and its version only when nobody else wrote in between.
+   * The list (`views`) always holds the newest version known.
+   */
   const active = ref<SavedView | null>(null)
   /** Dev note 5: ?view= of a deleted, foreign or other-workspace view → warning banner. */
   const unavailable = ref(false)
   /** The person's own view settings while a saved view is on. */
   let defaults: ViewPreferences | null = null
 
-  const modified = computed(() => active.value !== null && !sameConfig(active.value.config, configOf(prefs.value)))
+  /** The config an "Update view" on its way will make the base (the screen is clean at once). */
+  const pending = shallowRef<SavedViewConfig | null>(null) // shallow: compared by identity
+  const modified = computed(() => active.value !== null && !sameConfig(pending.value ?? active.value.config, configOf(prefs.value)))
   /** What view_preferences saves now. */
   const persisted = computed<ViewPreferences>(() => (active.value && defaults ? persistedPrefs(prefs.value, defaults) : prefs.value))
 
@@ -56,9 +65,17 @@ export function useSavedViews(options: SavedViewsOptions) {
       loadFailed.value = false
       // The open view as the list has it now (renamed or changed elsewhere).
       const fresh = active.value && views.value.find((v) => v.id === active.value!.id)
-      // Untouched here: the newer view is shown with its settings. Changed here: the screen keeps the
-      // version it was built on, so "Update view" gets the 409 instead of overwriting someone's change.
-      if (fresh && active.value && fresh.version > active.value.version && !modified.value) activate(fresh)
+      if (!fresh || !active.value || fresh.version <= active.value.version) return
+      if (modified.value || pending.value !== null || queues.has(active.value.id)) {
+        // Changed here, or my own write still on its way: the base stays the version the screen was
+        // built on, so "Update view" gets the 409 instead of overwriting someone's change, and my
+        // settings stay on screen; only its name and place follow.
+        active.value = { ...active.value, name: fresh.name, position: fresh.position }
+        return
+      }
+      // Untouched here: the newer view is shown, with its settings — on its own tab if its type changed.
+      if (fresh.view_type !== options.viewType()) return options.navigate(fresh)
+      activate(fresh)
     }).catch(() => {
       loadFailed.value = true
     }).finally(() => {
@@ -76,6 +93,7 @@ export function useSavedViews(options: SavedViewsOptions) {
 
   function activate(view: SavedView) {
     if (active.value === null) defaults = viewKeysOf(prefs.value)
+    pending.value = null
     active.value = view
     unavailable.value = false
     prefs.value = applyConfig(prefs.value, view.config)
@@ -148,13 +166,32 @@ export function useSavedViews(options: SavedViewsOptions) {
   }
 
   function reset() {
-    if (active.value) prefs.value = applyConfig(prefs.value, active.value.config)
+    if (active.value) prefs.value = applyConfig(prefs.value, pending.value ?? active.value.config)
   }
 
-  function replace(view: SavedView) {
+  /** The newest known version of a view, in the list. */
+  function replaceInList(view: SavedView) {
     if (views.value) views.value = views.value.map((v) => (v.id === view.id ? view : v))
+  }
+  /** The list and the open view's base alike (opening, Reload, my own config write). */
+  function replace(view: SavedView) {
+    replaceInList(view)
     if (active.value?.id === view.id) active.value = view
   }
+  /**
+   * The answer to my own rename or move: the list takes it; the open view takes its name and place,
+   * and its version only when the write went on top of the base itself (nobody else's change between)
+   * and left the config as the base has it.
+   */
+  function settle(view: SavedView, sentVersion: number) {
+    replaceInList(view)
+    const base = active.value
+    if (!base || base.id !== view.id) return
+    const onTop = base.version === sentVersion && sameConfig(view.config, base.config)
+    active.value = { ...base, name: view.name, position: view.position, ...(onTop ? { version: view.version } : {}) }
+  }
+  /** The open view's base version, read when a queued write is finally sent. */
+  const baseVersion = (id: string, fallback: number) => (active.value?.id === id ? active.value.version : fallback)
 
   async function reloadActive() {
     const current = active.value
@@ -175,7 +212,12 @@ export function useSavedViews(options: SavedViewsOptions) {
   }
 
   function conflict() {
-    toast({ variant: 'error', title: t('savedViews.toast.conflict'), description: t('savedViews.toast.conflictText'), action: { label: t('actions.reload'), onAction: () => void reloadActive() } })
+    // One toast for a run of refused writes (a rename's 409 and the Update queued behind it).
+    toast({
+      variant: 'error', title: t('savedViews.toast.conflict'), description: t('savedViews.toast.conflictText'),
+      action: { label: t('actions.reload'), onAction: () => void reloadActive() },
+      coalesce: { key: 'saved-view-conflict', render: () => ({ title: t('savedViews.toast.conflict'), description: t('savedViews.toast.conflictText') }) },
+    })
   }
 
   /** "Update view": the open view takes the current settings (If-Match). */
@@ -183,13 +225,15 @@ export function useSavedViews(options: SavedViewsOptions) {
     const before = active.value
     if (!before || !before.can_edit) return
     const config = configOf(prefs.value)
-    replace({ ...before, config })
+    pending.value = config // clean at once (optimistic); the base itself moves with the answer
     try {
-      const { data } = await queued(before.id, () => api.update(before.id, before.version, { config }))
+      // After any rename / move still on its way; If-Match is the base as it is then.
+      const { data } = await queued(before.id, () => api.update(before.id, baseVersion(before.id, before.version), { config }))
+      if (pending.value === config) pending.value = null // a later Update keeps its own
       replace(data)
       toast({ variant: 'success', title: t('savedViews.toast.updated') })
     } catch (error) {
-      replace(before)
+      if (pending.value === config) pending.value = null
       if (error instanceof HttpError && error.status === 409) return conflict()
       toast({ variant: 'error', title: t('savedViews.toast.failed') })
     }
@@ -222,11 +266,17 @@ export function useSavedViews(options: SavedViewsOptions) {
   async function rename(id: string, name: string): Promise<void> {
     const before = views.value?.find((v) => v.id === id)
     if (!before || name.trim() === '' || name.trim() === before.name) return
-    replace({ ...before, name: name.trim() })
+    const renamed = (to: string) => {
+      replaceInList({ ...(views.value?.find((v) => v.id === id) ?? before), name: to })
+      if (active.value?.id === id) active.value = { ...active.value, name: to }
+    }
+    renamed(name.trim())
+    let sent = before.version
     try {
-      replace((await queued(id, () => api.update(id, versionOf(id, before.version), { name: name.trim() }))).data)
+      const { data } = await queued(id, () => api.update(id, (sent = versionOf(id, before.version)), { name: name.trim() }))
+      settle(data, sent)
     } catch (error) {
-      replace(before)
+      renamed(before.name)
       if (error instanceof HttpError && error.status === 409) {
         void load()
         return conflict()
@@ -240,15 +290,15 @@ export function useSavedViews(options: SavedViewsOptions) {
     const view = list?.find((v) => v.id === id)
     if (!list || !view) return false
     views.value = reorder(list, id, target)
+    let sent = view.version
     try {
-      const { data } = await queued(id, () => api.update(id, versionOf(id, view.version), target))
-      replace(data)
+      const { data } = await queued(id, () => api.update(id, (sent = versionOf(id, view.version)), target))
+      settle(data, sent)
       return true
     } catch (error) {
       views.value = list
-      void load()
+      void load() // several moves may have been waiting: the list as the server has it
       if (error instanceof HttpError && error.status === 409) {
-        void load()
         conflict()
         return false
       }

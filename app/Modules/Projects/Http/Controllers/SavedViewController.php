@@ -51,7 +51,9 @@ final class SavedViewController
     {
         [$row, $role] = $data->find($context, $view);
         if (! SavedViewData::canEdit($context, $role, $row)) {
-            throw new Forbidden; // before If-Match and validation: a read-only view says so first
+            // Before If-Match and validation: a read-only view says so first. The deciding check runs
+            // again in the action, on the locked row (SavedViews::update).
+            throw new Forbidden;
         }
         /** @var array{name?: string, view_type?: string, config?: array<string, mixed>, after_id?: string|null, before_id?: string|null} $changes */
         $changes = $request->validate(SavedViewRequest::updating());

@@ -133,6 +133,36 @@ it('refuses an Undo that would go over the limit', function () {
     $this->getJson(Api::url($this->ws, "saved-views/{$id}"))->assertNotFound();
 });
 
+it('an Undo redeemed after the owner lost the right to write it is refused, and the token stays usable', function () {
+    $this->actingAs(Api::user($this->t['owner']));
+    $project = $this->postJson(Api::url($this->ws, 'projects'), ['name' => 'Undo later', 'visibility' => 'private'], Api::key())->json('data.id');
+    Api::addToProject($this->ws, $this->t['owner'], $project, $this->t['member2'], 'commenter');
+    $this->actingAs(Api::user($this->t['member2']));
+    $view = $this->postJson(Api::url($this->ws, "projects/{$project}/saved-views"), ['name' => 'Mine', 'view_type' => 'list', 'config' => [], 'shared' => false], Api::key())->json('data.id');
+    $token = $this->deleteJson(Api::url($this->ws, "saved-views/{$view}"))->assertOk()->json('undo_token');
+    $role = fn (string $to) => Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('project_members')->where('project_id', $project)->where('sub', $this->t['member2'])->update(['role' => $to]));
+
+    $role('viewer');
+    $this->postJson("/api/v1/undo/{$token}")->assertForbidden();
+    $this->getJson(Api::url($this->ws, "saved-views/{$view}"))->assertNotFound();
+    $role('commenter');
+    $this->postJson("/api/v1/undo/{$token}")->assertSuccessful();
+    $this->getJson(Api::url($this->ws, "saved-views/{$view}"))->assertOk();
+});
+
+it('makes every view read-only in an archived project, the owner\'s personal ones too', function () {
+    $mine = svCreate($this, 'Mine')->json('data.id');
+    $shared = svCreate($this, 'Ours', shared: true)->json('data.id');
+    Api::inScope($this->ws, $this->t['member'], fn () => DB::table('projects')->where('id', $this->project)->update(['archived_at' => now()]), 'member');
+
+    foreach ([$mine, $shared] as $id) {
+        $this->getJson(Api::url($this->ws, "saved-views/{$id}"))->assertOk()->assertJsonPath('data.can_edit', false);
+        $this->patchJson(Api::url($this->ws, "saved-views/{$id}"), ['name' => 'Renamed'], Api::ifMatch(1))->assertForbidden();
+        $this->deleteJson(Api::url($this->ws, "saved-views/{$id}"))->assertForbidden();
+    }
+    expect($this->getJson(Api::url($this->ws, "projects/{$this->project}/saved-views"))->json('meta'))->toBe(['can_save_personal' => false, 'can_save_shared' => false]);
+});
+
 it('keeps a personal view read-only for its owner once they can no longer comment', function () {
     $this->actingAs(Api::user($this->t['owner']));
     $project = $this->postJson(Api::url($this->ws, 'projects'), ['name' => 'Downgraded', 'visibility' => 'private'], Api::key())->json('data.id');
