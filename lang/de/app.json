@@ -94,6 +94,8 @@
   "errors": {
     "workspace_limit_reached": "Du kannst höchstens {max} kostenlose Workspaces erstellen.",
     "validation_failed": "Bitte prüfe die markierten Felder.",
+    "claude_project_url": "Füge einen Link wie https://claude.ai/project/… ein (kopiere ihn von der Seite des Claude-Projekts).",
+    "claude_project_label": "Verwende für die Bezeichnung einfachen Text — ohne unsichtbare oder richtungsändernde Zeichen.",
     "quick_add_needs_title": "Die Aufgabe braucht neben Datum, Projekt, Person oder Priorität auch einen Titel.",
     "rich_text_invalid": "Dieser Text kann nicht gespeichert werden: schreib etwas und nutze nur die Formatierung des Editors.",
     "invite_emails_count": "Gib 1 bis 50 Adressen ein.",
@@ -292,6 +294,7 @@
       "list": "Liste",
       "board": "Board",
       "calendar": "Kalender",
+      "table": "Tabelle",
       "workload": "Auslastung",
       "dashboard": "Dashboard",
       "messages": "Nachrichten",
@@ -809,7 +812,8 @@
       "profile": "Profil und Einstellungen",
       "workspaceIntegrations": "Integrationen",
       "ai": "KI",
-      "general": "Allgemein"
+      "general": "Allgemein",
+      "apiKeys": "API-Schlüssel"
     },
     "account": {
       "title": "Meine Daten",
@@ -2638,6 +2642,13 @@
       "failed": "Der Workspace konnte nicht gelöscht werden.",
       "mismatch": "Der Name stimmt nicht überein.",
       "done": "{name} wurde gelöscht. Du kannst ihn {days} Tage lang wiederherstellen."
+    },
+    "publicBoards": {
+      "title": "Öffentliche Board-Links erlauben",
+      "body": "Projekt-Admins können Boards zum Lesen teilen. Ausschalten deaktiviert sofort jeden bestehenden Link.",
+      "toggle": "Öffentliche Board-Links erlauben",
+      "readOnly": "Nur Owner und Admins können das ändern.",
+      "loadFailed": "Diese Einstellung konnte nicht geladen werden"
     }
   },
   "deletedWorkspaces": {
@@ -2656,5 +2667,87 @@
     "limit": "Du hast bereits {max} kostenlose Workspaces. Lösche einen, bevor du diesen wiederherstellst.",
     "back": "Zurück zu ventTask",
     "loadFailed": "Gelöschte Workspaces konnten nicht geladen werden."
+  },
+  "boardlinkMenu": {
+    "share": "Öffentlichen Link teilen…"
+  },
+  "savedViews": {
+    "pill": {
+      "default": "Standard",
+      "label": "Gespeicherte Ansichten",
+      "open": "Gespeicherte Ansichten: {name}"
+    },
+    "menu": {
+      "search": "Ansicht suchen",
+      "default": "Standardansicht",
+      "personal": "Persönlich",
+      "shared": "Mit dem Projekt geteilt",
+      "saveAs": "Als Ansicht speichern…",
+      "update": "„{name}“ aktualisieren",
+      "noChanges": "Keine Änderungen",
+      "manage": "Ansichten verwalten…",
+      "noMatch": "Keine Ansicht passt zu „{query}“.",
+      "guestNote": "Gäste können geteilte Ansichten nutzen, aber nicht speichern oder ändern.",
+      "viewerNote": "Du kannst geteilte Ansichten nutzen, aber in diesem Projekt keine Ansichten speichern.",
+      "loading": "Gespeicherte Ansichten werden geladen…",
+      "loadFailed": "Die gespeicherten Ansichten konnten nicht geladen werden."
+    },
+    "empty": {
+      "title": "Noch keine gespeicherten Ansichten",
+      "text": "Speichere Filter, Sortierung und Gruppierung und kehre mit einem Klick zurück.",
+      "action": "Aktuelle Ansicht speichern"
+    },
+    "modified": "Geändert",
+    "bar": {
+      "label": "Ungespeicherte Änderungen an „{name}“",
+      "update": "Ansicht aktualisieren",
+      "saveAsNew": "Als neue speichern",
+      "saveAsPersonal": "Als persönliche Ansicht speichern",
+      "reset": "Zurücksetzen"
+    },
+    "save": {
+      "title": "Als Ansicht speichern",
+      "name": "Name",
+      "counter": "{count} / {max}",
+      "nameError": "Gib einen Namen ein (1–60 Zeichen).",
+      "who": "Wer sie sehen kann",
+      "onlyMe": "Nur ich",
+      "everyone": "Alle in diesem Projekt",
+      "lock": "Nur Projektbearbeiter können geteilte Ansichten erstellen.",
+      "saves": "Gespeichert wird",
+      "submit": "Ansicht speichern"
+    },
+    "summary": {
+      "filters": "{count, plural, =0 {Keine Filter} one {# Filter} other {# Filter}}",
+      "sort": "Sortierung: {sort}",
+      "lanes": "Bahnen: {by}",
+      "card": "Eigene Kartenfelder"
+    },
+    "manage": {
+      "title": "Ansichten verwalten",
+      "hint": "Zum Umsortieren den Griff ziehen. Enter speichert den Namen, Esc bricht ab.",
+      "shared": "Geteilt",
+      "personal": "Persönlich",
+      "handle": "„{name}“ verschieben",
+      "rename": "„{name}“ umbenennen",
+      "delete": "„{name}“ löschen",
+      "nameLabel": "Neuer Name für „{name}“",
+      "moved": "„{name}“ ist jetzt an Position {position} von {total}.",
+      "empty": "Hier gibt es noch keine Ansichten, die du verwalten kannst."
+    },
+    "toast": {
+      "saved": "Ansicht gespeichert",
+      "updated": "Ansicht aktualisiert",
+      "deleted": "Ansicht gelöscht",
+      "deletedText": "„{name}“ wurde entfernt.",
+      "conflict": "Die Ansicht konnte nicht aktualisiert werden",
+      "conflictText": "Jemand hat diese Ansicht geändert. Lade neu, um den aktuellen Stand zu sehen.",
+      "limit": "Hier sind höchstens 50 Ansichten möglich. Lösche eine, um eine neue zu speichern.",
+      "failed": "Die Ansicht konnte nicht gespeichert werden. Deine Änderung wurde zurückgesetzt."
+    },
+    "unavailable": {
+      "title": "Diese Ansicht ist nicht verfügbar",
+      "text": "Sie wurde gelöscht oder du hast keinen Zugriff mehr. Die Standardansicht wird angezeigt."
+    }
   }
 }

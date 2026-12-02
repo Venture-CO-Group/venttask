@@ -7,20 +7,26 @@ namespace App\Modules\Tasks\Http\Controllers;
 use App\Modules\Tasks\Application\Queries\AssignableMembers;
 use App\Modules\Tasks\Application\Queries\BlockedTasks;
 use App\Modules\Tasks\Application\Queries\ProjectBoard;
+use App\Modules\Tasks\Application\Queries\TaskTime;
 use App\Modules\Tasks\Application\Queries\TaskView;
 use App\Modules\Tasks\Domain\Models\Task;
+use App\Modules\Tasks\Http\Requests\BoardRequest;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 
-/** GET …/projects/{project}/tasks — sections and tasks for the list and the board. */
+/**
+ * GET …/projects/{project}/tasks — sections and tasks for the list and the board; `?view=table` (M7.4)
+ * adds each row's logged minutes (one more query per page, never per row).
+ */
 final class BoardController
 {
-    public function __invoke(Request $request, string $slug, string $project, WorkspaceContext $context, ProjectBoard $board, BlockedTasks $blocked): JsonResponse
+    public function __invoke(BoardRequest $request, string $slug, string $project, WorkspaceContext $context, ProjectBoard $board, BlockedTasks $blocked, TaskTime $time): JsonResponse
     {
         $result = $board->handle($context, $project, $request->query('cursor') !== null ? (string) $request->query('cursor') : null);
         Task::loadAssignees($result['tasks']); // M7.2a: every row's assignees, one query
-        $waiting = $blocked->among(array_map(fn (Task $t): string => (string) $t->id, $result['tasks']));
+        $ids = array_map(fn (Task $t): string => (string) $t->id, $result['tasks']);
+        $waiting = $blocked->among($ids);
+        $logged = $request->query('view') === 'table' ? $time->loggedFor($ids) : null;
 
         return new JsonResponse([
             'role' => $result['role']->value,
@@ -34,6 +40,7 @@ final class BoardController
                 'files' => (int) $t->getAttribute('file_count'),
                 'blocked' => isset($waiting[(string) $t->id]), // waits on an unfinished task (spec 8.1)
                 'cover' => $t->getAttribute('board_cover'), // T7: a clean thumbnail, or null
+                ...($logged === null ? [] : ['logged_minutes' => $logged[(string) $t->id] ?? 0]),
             ], $result['tasks']),
             'next_cursor' => $result['next_cursor'],
         ]);

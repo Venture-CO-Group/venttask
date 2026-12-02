@@ -25,6 +25,7 @@ Schedule::command('workspaces:purge-deleted')->dailyAt('03:35')->withoutOverlapp
 Schedule::command('tasks:purge-trash')->dailyAt('03:45')->onOneServer();
 Schedule::command('tasks:check-assignees')->dailyAt('03:46')->onOneServer(); // M7.2a (ADR-0027): the list ↔ assignee_sub invariant
 Schedule::command('forms:prune')->dailyAt('03:47')->onOneServer(); // M6.6 E3: submitter data after 12 months
+Schedule::command('boards:prune')->hourly()->onOneServer(); // M7.9: revoked public board links (and their sealed tokens) after the Undo window
 Schedule::command('assistant:prune')->dailyAt('03:48')->onOneServer(); // M6.9: AI request rows after 13 months
 Schedule::command('exports:expire')->dailyAt('03:50')->onOneServer();
 Schedule::command('imports:prune')->dailyAt('03:55')->onOneServer(); // GDPR: sources, logs, idle drafts
@@ -46,6 +47,8 @@ Schedule::command('files:rescan')->hourly()->onOneServer();
 Schedule::command('comments:purge')->dailyAt('03:50')->onOneServer();
 // M6.13 (H57 7): a deleted project doc page waits 30 days in the project's doc trash, then goes with its versions.
 Schedule::command('docs:purge')->dailyAt('03:52')->onOneServer();
+// M7.6 (ADR-0020): expired and revoked API keys stay listed 30 days, then go.
+Schedule::command('api-tokens:prune')->dailyAt('03:53')->onOneServer();
 // M7.10 (ADR-0024): CRDT retention — dead epochs and purged tasks' rows on this run, snapshot-covered updates after 7 days.
 Schedule::command('crdt:prune')->dailyAt('03:54')->withoutOverlapping()->onOneServer();
 Schedule::command('notifications:prune')->dailyAt('04:00')->onOneServer(); // spec 18: 90 days

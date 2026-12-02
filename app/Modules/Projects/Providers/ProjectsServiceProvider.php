@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Projects\Providers;
 
 use App\Modules\Accounts\Domain\Events\AccountErased;
+use App\Modules\Projects\Application\Actions\ForgetErasedSavedViews;
 use App\Modules\Projects\Application\Actions\ForgetErasedTemplates;
 use App\Modules\Projects\Application\Actions\ScrubErasedFromFilters;
 use App\Modules\Projects\Application\Queries\StatusUpdateData;
@@ -36,6 +37,7 @@ class ProjectsServiceProvider extends ServiceProvider
         // spec 18 (H33): an account erased in ventSSO.
         Event::listen(AccountErased::class, [ScrubErasedFromFilters::class, 'handle']);
         Event::listen(AccountErased::class, [ForgetErasedTemplates::class, 'handle']); // M6.13 (H19)
+        Event::listen(AccountErased::class, [ForgetErasedSavedViews::class, 'handle']); // M7.3
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
         Project::addGlobalScope('visible', new VisibleProjectsScope);
 

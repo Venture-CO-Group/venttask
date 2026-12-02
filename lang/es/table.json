@@ -1,0 +1,89 @@
+{
+  "label": "Tabla de tareas",
+  "keyboardHint": "Las flechas mueven entre celdas. Enter edita, Esc sale de la celda, Tab va a la celda siguiente, Mayús+Espacio selecciona la fila.",
+  "phoneHint": "Desliza de lado para ver más columnas.",
+  "column": {
+    "title": "Título",
+    "assignees": "Responsable",
+    "due": "Fecha límite",
+    "start": "Fecha de inicio",
+    "section": "Sección",
+    "priority": "Prioridad",
+    "labels": "Etiquetas",
+    "completed": "Completada",
+    "estimate": "Estimación",
+    "logged": "Registrado",
+    "created": "Creada"
+  },
+  "header": {
+    "menu": "Menú de la columna «{column}»",
+    "sortLevel": "Nivel de orden {level}",
+    "resize": "Ancho de la columna «{column}»",
+    "sortAsc": "Orden ascendente",
+    "sortDesc": "Orden descendente",
+    "addSort": "Añadir al orden (luego por…)",
+    "removeSort": "Quitar del orden",
+    "groupBy": "Agrupar por: {column}",
+    "filterBy": "Filtrar por: {column}…",
+    "hide": "Ocultar columna",
+    "moveLeft": "Mover a la izquierda",
+    "moveRight": "Mover a la derecha",
+    "addColumn": "Añadir una columna"
+  },
+  "bar": {
+    "columns": "Columnas",
+    "sort": "Orden: {levels}",
+    "sortNone": "Orden",
+    "levelAsc": "{column} ↑",
+    "levelDesc": "{column} ↓",
+    "group": "Grupo: {group}",
+    "clearSort": "Orden manual"
+  },
+  "picker": {
+    "title": "Columnas",
+    "search": "Buscar una columna",
+    "builtin": "Integradas",
+    "custom": "Campos personalizados",
+    "locked": "El título siempre se muestra.",
+    "moveUp": "Subir «{column}»",
+    "moveDown": "Bajar «{column}»",
+    "drag": "Arrastra «{column}» para reordenar",
+    "noMatch": "Ninguna columna coincide.",
+    "reset": "Restablecer predeterminado",
+    "close": "Cerrar"
+  },
+  "empty": {
+    "filteredTitle": "Ninguna tarea coincide con estos filtros",
+    "filteredText": "Quita un filtro o cambia de vista.",
+    "clear": "Quitar filtros",
+    "noneTitle": "Aún no hay tareas",
+    "noneText": "Añade la primera tarea del proyecto."
+  },
+  "loading": "Cargando tareas…",
+  "readOnly": "Puedes ver esta tarea, pero no editarla.",
+  "cell": {
+    "edit": "{column} de «{title}»",
+    "unassigned": "Sin asignar",
+    "empty": "Vacío",
+    "done": "Completada",
+    "open": "Sin completar",
+    "estimatePlaceholder": "p. ej. 1h 30m",
+    "invalidDuration": "Escribe una duración, como 1h 30m, 90m o 1,5 h.",
+    "noLabels": "Aún no hay etiquetas en este espacio.",
+    "clear": "Borrar",
+    "noSection": "Sin sección"
+  },
+  "toast": {
+    "failed": "No se pudo guardar «{column}»",
+    "reverted": "El cambio se revirtió. Inténtalo de nuevo.",
+    "retry": "Reintentar",
+    "updatedBy": "Actualizado por {name}",
+    "updatedByText": "{name} cambió esta tarea: ves el valor más reciente.",
+    "updatedBySomeone": "Otra persona cambió esta tarea",
+    "latest": "Ves el valor más reciente."
+  },
+  "select": {
+    "all": "Seleccionar todas las tareas visibles",
+    "row": "Seleccionar «{title}»"
+  }
+}

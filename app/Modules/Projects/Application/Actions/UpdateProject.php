@@ -13,6 +13,7 @@ use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Projects\Application\Queries\ProjectView;
 use App\Modules\Projects\Application\Queries\Sidebar;
 use App\Modules\Projects\Domain\Events\ProjectChanged;
+use App\Modules\Projects\Domain\Events\ProjectMadePrivate;
 use App\Modules\Projects\Domain\Models\Project;
 use App\Modules\Projects\Domain\Models\ProjectFolder;
 use App\Modules\Projects\Domain\ProjectColor;
@@ -77,6 +78,10 @@ final class UpdateProject
             $after = $project->only(array_keys($changes)) + ['archived' => $project->archived_at !== null];
             $this->audit->record('project.updated', $context->workspaceId, 'project', $project->id, $before, $after, $context->sub);
             $this->outbox->record(new ProjectChanged('updated', (string) $context->workspaceId, $project->id, $context->sub));
+            // M7.9: made private → its public board link is revoked in this transaction (no revival).
+            if (($before['visibility'] ?? null) === 'workspace' && $project->visibility === 'private') {
+                event(new ProjectMadePrivate((string) $context->workspaceId, $project->id, $context->sub));
+            }
 
             return $project;
         });

@@ -7,6 +7,7 @@ use App\Modules\Tasks\Http\Controllers\CalendarFeedController;
 use App\Modules\Tasks\Http\Controllers\DashboardController;
 use App\Modules\Tasks\Http\Controllers\FocusPageController;
 use App\Modules\Tasks\Http\Controllers\InboundMailWebhookController;
+use App\Modules\Tasks\Http\Controllers\PublicBoardController;
 use App\Modules\Tasks\Http\Controllers\PublicFormController;
 use App\Modules\Tasks\Http\Controllers\TrashController;
 use App\Modules\Tasks\Http\Controllers\WorkloadController;
@@ -39,6 +40,13 @@ Route::prefix('/f/{token}')
         Route::post('/', [PublicFormController::class, 'submit'])->middleware('throttle:60,1,forms')->name('forms.public.submit');
         Route::post('/files/{file}/complete', [PublicFormController::class, 'complete'])->middleware('throttle:60,1,forms')->name('forms.public.complete');
     });
+
+/*
+ * M7.9 (ADR-0023): the read-only public board — outside the web group like /f/: no session, no cookie
+ * of ours. Every request from an address counts, whatever token it tries (no enumeration).
+ */
+Route::get('/b/{token}', PublicBoardController::class)
+    ->where('token', '[A-Za-z0-9_-]{1,64}')->middleware('throttle:60,1,boards')->name('boards.public');
 
 /*
  * M6.8 I1: the personal calendar feed — outside the web group (no session, no cookie of ours: calendar

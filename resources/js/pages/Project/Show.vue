@@ -2,7 +2,7 @@
 import { timer } from '@/time/timer'
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
-import { VtAvatar, VtButton, VtChip, VtIcon, VtInput, VtMenu, VtModal, VtPopover, VtSelect, useToast, type VtMenuItem } from '@venture-co-group/ui'
+import { VtAvatar, VtBadge, VtBanner, VtButton, VtChip, VtIcon, VtInput, VtMenu, VtModal, VtPopover, VtSelect, useToast, type VtMenuItem } from '@venture-co-group/ui'
 import { loadNamespace, useI18n, PSEUDO_LOCALE } from '@/i18n'
 import { defaultWeekStart } from '@/i18n/format'
 import { HttpError } from '@/http'
@@ -20,6 +20,8 @@ import ListSkeleton from '@/components/ListSkeleton.vue'
 import AppShell from '@/layouts/AppShell.vue'
 import type TaskListType from '@/project/TaskList.vue'
 import type TaskBoardType from '@/project/TaskBoard.vue'
+import { levelsOf, resolveColumns, sortRows, type ColumnKey } from '@/project/table/columns'
+import { useTableEdits } from '@/project/table/useTableEdits'
 import BulkBar from '@/project/BulkBar.vue'
 import CardAppearance from '@/project/CardAppearance.vue'
 import StatusPill from '@/status/StatusPill.vue'
@@ -36,7 +38,10 @@ import { todayIn } from '@/project/dates'
 import { useProjectBoard } from '@/project/useProjectBoard'
 import { useTaskMenu, type PanelIntent } from '@/project/useTaskMenu'
 import { filterTasks, groupTasks, newTaskTarget, sortTasks, type TaskGroup } from '@/project/view'
-import { canEdit as roleCanEdit, type BoardTask, type LaneBy, type Member, type ProjectStatus, type ProjectSummary, type ViewPreferences } from '@/project/types'
+import SavedViewsMenu from '@/project/SavedViewsMenu.vue'
+import { useSavedViews } from '@/project/useSavedViews'
+import { configOf, filterCount, stableJson, viewHref } from '@/project/savedViews'
+import { canEdit as roleCanEdit, type SortLevel, type BoardTask, type LaneBy, type Member, type ProjectStatus, type ProjectSummary, type ViewPreferences } from '@/project/types'
 import type { ShellProps, WorkspaceItem } from '@/shell'
 // The list, the board and the task panel are their own chunks: a first visit loads only what it shows (the bundle budget).
 const TaskList = defineAsyncComponent(() => import('@/project/TaskList.vue'))
@@ -45,6 +50,9 @@ const TaskPanel = defineAsyncComponent(() => import('@/project/TaskPanel.vue'))
 
 // The calendar only on its view: its own chunk (spec 19 first-visit budget).
 const TaskCalendar = defineAsyncComponent(() => import('@/project/TaskCalendar.vue'))
+// M7.4 (Figma 167:26614): the Table view and its words (lang/*/table.json) — their own chunk.
+const TaskTable = defineAsyncComponent(() => Promise.all([import('@/project/table/TaskTable.vue'), loadNamespace('table')]).then(([m]) => m))
+const ColumnPicker = defineAsyncComponent(() => import('@/project/table/ColumnPicker.vue'))
 // M6.3 N6: the status dialog carries the rich-text editor — loaded when it first opens.
 const StatusDialog = defineAsyncComponent(() => import('@/status/StatusDialog.vue'))
 // M6.10 (Figma 156:26171, 156:26226): Duplicate project… and Export… from the header ···.
@@ -59,13 +67,21 @@ const MessagesView = defineAsyncComponent(withMsgdocs(() => import('@/messages/M
 const DocsView = defineAsyncComponent(withMsgdocs(() => import('@/docs/DocsView.vue')))
 // M6.6 E3: the project's public forms (project ··· menu) — its own chunk.
 const FormsView = defineAsyncComponent(() => import('@/forms/FormsView.vue'))
+// M7.14 (Figma 167:26650): the Claude project chip — its own chunk, loaded after the page.
+const ClaudeProjectLink = defineAsyncComponent(() => import('@/claude/ClaudeProjectLink.vue'))
+const claudeLink = ref<{ openDialog: () => void; canLink: boolean } | null>(null)
+// M7.9 (Figma 167:26634): Share… — the read-only public board link (project admin), its own chunk.
+const ShareBoardDialog = defineAsyncComponent(() => import('@/boardlink/ShareBoardDialog.vue'))
+// M7.3: the saved views' dialogs — their own chunks, loaded when first opened.
+const SaveViewDialog = defineAsyncComponent(() => import('@/project/SaveViewDialog.vue'))
+const ManageViewsDialog = defineAsyncComponent(() => import('@/project/ManageViewsDialog.vue'))
 
 /**
  * A project's List and Board (M1.2; Figma 113:1488, 113:2009, 113:2662, 113:3350). The data comes
  * from /api/v1; every change is optimistic (useProjectBoard). Filter / sort / group / collapsed
  * sections / board scroll are saved per person and per project.
  */
-const props = defineProps<{ workspace: WorkspaceItem; project: ProjectSummary; view: 'list' | 'board' | 'calendar' | 'messages' | 'docs' | 'workload' | 'dashboard' | 'forms'; projectAdmin?: boolean; calendarEnabled?: boolean }>()
+const props = defineProps<{ workspace: WorkspaceItem; project: ProjectSummary; view: 'list' | 'board' | 'calendar' | 'table' | 'messages' | 'docs' | 'workload' | 'dashboard' | 'forms'; projectAdmin?: boolean; calendarEnabled?: boolean }>()
 const { t, locale: displayLocale } = useI18n()
 const { toast } = useToast()
 const undo = useUndo()
@@ -80,7 +96,8 @@ const today = computed(() => todayIn(timeZone.value))
 const weekStart = computed(() => page.props.preferences?.weekStart ?? defaultWeekStart(locale.value))
 
 const api = projectApi(props.workspace.slug)
-const board = useProjectBoard(props.project.id, api)
+// M7.4: the table reads its rows with the logged time (`?view=table`).
+const board = useProjectBoard(props.project.id, api, { table: props.view === 'table' })
 // M6.3: what this page changes on the project itself (status, card default, version) without a reload.
 const projectState = ref({ status: props.project.status ?? null, card_defaults: props.project.card_defaults ?? null, version: props.project.version })
 const members = ref<Member[]>([])
@@ -156,6 +173,15 @@ const manageable = computed(() => board.role.value === 'admin')
 
 // ---- preferences ---------------------------------------------------------------------------
 const prefs = ref<ViewPreferences>({})
+// M7.3 (Figma 167:26610): a saved view goes over these preferences while it is on; view_preferences
+// keeps saving the person's own (default) view settings — `persisted` — never the saved view's.
+const savedViews = useSavedViews({
+  slug: props.workspace.slug,
+  projectId: props.project.id,
+  viewType: () => (['list', 'board', 'calendar', 'table'].includes(props.view) ? (props.view as 'list' | 'board' | 'calendar' | 'table') : null),
+  prefs,
+  navigate: (view) => router.visit(viewHref(props.workspace.slug, props.project.id, view)),
+})
 let saveTimer: ReturnType<typeof setTimeout> | undefined
 // Only a person's own change is saved: never before the saved settings arrived (a failed load
 // must not overwrite them with defaults), and never the defaults themselves.
@@ -163,8 +189,8 @@ let lastSaved: string | null = null
 async function savePrefs(keepalive = false) {
   clearTimeout(saveTimer)
   saveTimer = undefined
-  const value = prefs.value
-  const json = JSON.stringify(value)
+  const value = savedViews.persisted.value
+  const json = stableJson(value)
   if (lastSaved === null || json === lastSaved) return
   try {
     await api.savePreferences(props.project.id, value, keepalive)
@@ -175,8 +201,8 @@ async function savePrefs(keepalive = false) {
 }
 // A change is saved after a short pause. A later change (a scroll, another click) rides along with
 // the save already waiting instead of postponing it — a choice is never held back by scrolling.
-watch(prefs, (value) => {
-  if (lastSaved === null || JSON.stringify(value) === lastSaved || saveTimer !== undefined) return
+watch(savedViews.persisted, (value) => {
+  if (lastSaved === null || stableJson(value) === lastSaved || saveTimer !== undefined) return
   saveTimer = setTimeout(() => void savePrefs(), 500)
 }, { deep: true })
 // Leaving the page (reload, close, another page) sends a waiting change at once, so it is kept.
@@ -216,14 +242,49 @@ onMounted(async () => {
     api.members().then((r) => (members.value = r.data)).catch(() => toast({ variant: 'error', title: t('project.toast.membersFailed') })),
     api.preferences(props.project.id).then((r) => r.data).catch(() => null),
   ])
-  if (loaded === null) return // settings unknown: show defaults, save nothing
-  // "Done" starts collapsed in the list until the person decides (UI/UX 5.3) — a default, not saved.
-  const initial = loaded.collapsed === undefined ? { ...loaded, collapsed: board.sections.value.filter((s) => s.is_done_column).map((s) => s.id) } : loaded
-  lastSaved = JSON.stringify(initial)
-  // A choice made while the settings were loading wins over them (and is saved by the watcher).
-  prefs.value = { ...initial, ...prefs.value }
-  await nextTick()
-  if (props.view === 'board' && initial.board_scroll) boardRef.value?.scroller?.scrollTo({ left: initial.board_scroll })
+  if (loaded !== null) {
+    // "Done" starts collapsed in the list until the person decides (UI/UX 5.3) — a default, not saved.
+    const initial = loaded.collapsed === undefined ? { ...loaded, collapsed: board.sections.value.filter((s) => s.is_done_column).map((s) => s.id) } : loaded
+    lastSaved = stableJson(initial)
+    // A choice made while the settings were loading wins over them (and is saved by the watcher).
+    prefs.value = { ...initial, ...prefs.value }
+    // A saved view opened before they arrived keeps these as the default (never the empty ones).
+    savedViews.rebaseDefaults(initial)
+    await nextTick()
+    if (props.view === 'board' && initial.board_scroll) boardRef.value?.scroller?.scrollTo({ left: initial.board_scroll })
+  }
+  // M7.3 dev note 1: ?view={id} opens a saved view over the person's settings (settings unknown: over the defaults).
+  if (!pageView.value) await savedViews.fromUrl()
+})
+// The Views pill names the views and knows what this person may save from the first paint.
+onMounted(() => {
+  if (!pageView.value) void savedViews.load()
+})
+
+// ---- M7.3: saved views (Figma 167:26610) -------------------------------------------------------------
+const saveDialog = ref<{ name: string; personalOnly: boolean } | null>(null)
+const manageOpen = ref(false)
+function openSave(kind: 'new' | 'copy' | 'personal') {
+  const active = savedViews.active.value
+  saveDialog.value = { name: kind === 'new' || !active ? '' : active.name, personalOnly: kind === 'personal' }
+}
+async function saveView(name: string, shared: boolean) {
+  saveDialog.value = null
+  await savedViews.create(name, shared)
+}
+function sortLabel(sort: NonNullable<ViewPreferences['sort']>): string {
+  if (sort.field.startsWith('field:')) return t(`project.sort.field_${sort.dir}`, { field: extras.value?.fields.find((f) => f.id === sort.field.slice(6))?.name ?? '' })
+  return sort.field === 'position' ? t('project.sort.position') : t(`project.sort.${sort.field}_${sort.dir}`)
+}
+/** Dev note 2: what the view saves — its type, how many filters, the sort, the grouping, lanes, card. */
+const saveSummary = computed(() => {
+  const config = configOf(prefs.value, props.view === 'table' ? 'table' : null)
+  const parts = [t(`project.views.${pageView.value ? 'list' : props.view}`), t('savedViews.summary.filters', { count: filterCount(config) })]
+  if (config.sort) parts.push(props.view === 'table' ? tableSortLabel.value : t('savedViews.summary.sort', { sort: sortLabel(config.sort) }))
+  if (props.view === 'list' || props.view === 'table') parts.push(t(`project.group.${config.group ?? 'section'}`))
+  if (props.view === 'board' && config.lanes) parts.push(t('savedViews.summary.lanes', { by: config.lanes.by === 'field' ? (laneField.value?.name ?? '') : t(`lanes.by.${config.lanes.by}`) }))
+  if (props.view === 'board' && config.card) parts.push(t('savedViews.summary.card'))
+  return parts.join(' · ')
 })
 
 // UI/UX 5.4: the board remembers where it was scrolled.
@@ -356,12 +417,68 @@ function setFieldFilter(fieldId: string, value: string) {
 const narrowed = computed(() => filterByExtras(board.tasks.value, extras.value, filter.value.labels ?? [], filter.value.fields ?? {}))
 const visibleTasks = computed(() => {
   const filtered = filterTasks(narrowed.value, filter.value, me.value, today.value, weekStart.value, timeZone.value)
+  // M7.4 (dev note 4): the table sorts level after level (three at most).
+  if (props.view === 'table') return sortRows(filtered, tableLevels.value, { locale: locale.value, sections: board.sections.value, extras: extras.value, people: peopleNames.value, timeZone: timeZone.value })
   const sort = prefs.value.sort
   if (!sort?.field.startsWith('field:')) return sortTasks(filtered, sort, locale.value, timeZone.value)
   return sortByField(filtered, extras.value?.fields.find((f) => f.id === sort.field.slice(6)), extras.value?.values ?? {}, sort.dir, locale.value, peopleNames.value)
 })
 const groups = computed<TaskGroup[]>(() => groupTasks(visibleTasks.value, board.sections.value, props.view === 'board' ? 'section' : (prefs.value.group ?? 'section'), today.value, timeZone.value))
 const doneCount = computed(() => board.tasks.value.filter((x) => x.completed).length)
+
+// ---- M7.4: the Table view (Figma 167:26614) — its layout lives in the preferences / a table view ----
+const tableReady = ref(false)
+onMounted(() => {
+  if (props.view === 'table') void loadNamespace('table').then(() => (tableReady.value = true)).catch(() => undefined)
+})
+const tableRef = ref<{ focusTask: (id: string) => Promise<void> }>()
+const tableColumns = computed<ColumnKey[]>(() => resolveColumns(prefs.value.columns, extras.value?.fields ?? []))
+const tableLevels = computed(() => levelsOf(prefs.value))
+const columnName = (key: ColumnKey): string => (key.startsWith('field:') ? (extras.value?.fields.find((f) => f.id === key.slice(6))?.name ?? '') : t(`table.column.${key}`))
+function setTableLayout(patch: { columns?: ColumnKey[]; widths?: Record<string, number> }): void {
+  prefs.value = { ...prefs.value, ...(patch.columns ? { columns: patch.columns } : {}), ...(patch.widths ? { widths: patch.widths } : {}) }
+}
+function resetTableLayout(): void {
+  const { columns: _c, widths: _w, ...rest } = prefs.value
+  prefs.value = rest
+}
+function setTableSort(levels: SortLevel[]): void {
+  // The Table's own levels: the list's sort is never touched from here (review).
+  const { table_sort: _levels, ...rest } = prefs.value
+  prefs.value = { ...rest, ...(levels.length > 0 ? { table_sort: levels } : {}) }
+}
+const columnsOpen = ref(false)
+const tableEdits = useTableEdits({ board, slug: props.workspace.slug, extras, columnName, reloadExtras: () => loadExtras() })
+/** "Sort: Due date ↑, Priority ↓" (Intl joins the levels in the reader's language). */
+const tableSortLabel = computed(() => {
+  if (tableLevels.value.length === 0) return t('table.bar.sortNone')
+  const nameOfField = (field: string) => (field === 'created' ? t('table.column.created') : columnName((field === 'assignee' ? 'assignees' : field) as ColumnKey))
+  const parts = tableLevels.value.map((l) => t(l.dir === 'asc' ? 'table.bar.levelAsc' : 'table.bar.levelDesc', { column: nameOfField(l.field) }))
+  return t('table.bar.sort', { levels: new Intl.ListFormat(locale.value, { type: 'unit', style: 'narrow' }).format(parts) })
+})
+const tableSortItems = computed<VtMenuItem[]>(() => [
+  { key: 'position:asc', label: t('table.bar.clearSort') },
+  ...tableColumns.value.flatMap((key) => {
+    const field = key === 'assignees' ? 'assignee' : key
+    if (key === 'labels' || (key.startsWith('field:') && extras.value?.fields.find((f) => f.id === key.slice(6))?.type === 'multi_select')) return []
+    return [
+      { key: `${field}:asc`, label: t('table.bar.levelAsc', { column: columnName(key) }) },
+      { key: `${field}:desc`, label: t('table.bar.levelDesc', { column: columnName(key) }) },
+    ]
+  }),
+])
+function chooseTableSort(key: string): void {
+  const at = key.lastIndexOf(':')
+  const field = key.slice(0, at)
+  setTableSort(field === 'position' ? [] : [{ field: field as 'due', dir: key.slice(at + 1) as 'asc' }])
+}
+/** A column's "Filter by …": the Filter panel opens (its rows are the filters there are). */
+function filterByColumn(): void {
+  filterOpen.value = true
+}
+function selectAll(ids: string[]): void {
+  selected.value = ids
+}
 
 const groupLabel = (group: TaskGroup): string => {
   if (group.section) return group.section.name
@@ -626,7 +743,7 @@ const boardRef = ref<InstanceType<typeof TaskBoardType>>()
 // Closing the panel (Esc, ×, Back) hands focus back to the task's row or card (UI/UX 5.3).
 watch(openTask, (now) => presence.look(now), { immediate: true }) // others see which task I have open
 watch(openTask, (now, before) => {
-  if (before && !now) void (props.view === 'board' ? boardRef.value?.focusTask(before) : listRef.value?.focusTask(before))
+  if (before && !now) void (props.view === 'board' ? boardRef.value?.focusTask(before) : props.view === 'table' ? tableRef.value?.focusTask(before) : listRef.value?.focusTask(before))
 })
 
 async function announce(text: string) {
@@ -734,7 +851,7 @@ const freshTask = ref<string | null>(null)
 const focusTitleOf = ref<string | null>(null)
 let freshTimer: ReturnType<typeof setTimeout> | undefined
 async function newTask() {
-  const { section_id, ...extra } = newTaskTarget(pageView.value ? 'list' : (props.view as 'list' | 'board' | 'calendar'), groups.value, prefs.value.group, today.value)
+  const { section_id, ...extra } = newTaskTarget(pageView.value || props.view === 'table' ? 'list' : (props.view as 'list' | 'board' | 'calendar'), groups.value, prefs.value.group, today.value)
   const id = await board.create(section_id, t('project.untitledTask'), extra)
   if (!id) return
   freshTask.value = id
@@ -790,7 +907,7 @@ async function openNewTaskMenu(event: MouseEvent) {
   }, button, { align: 'end', label: t('templates.menu.more') })
 }
 async function applyTaskTemplate(tpl: TemplateCard) {
-  const { section_id } = newTaskTarget(pageView.value ? 'list' : (props.view as 'list' | 'board' | 'calendar'), groups.value, prefs.value.group, today.value)
+  const { section_id } = newTaskTarget(pageView.value || props.view === 'table' ? 'list' : (props.view as 'list' | 'board' | 'calendar'), groups.value, prefs.value.group, today.value)
   const sectionId = section_id ?? null
   const id = await board.fromTemplate(sectionId, { title: tpl.title ?? tpl.name, type: tpl.type ?? 'task', subtasks: tpl.subtasks }, async () => {
     const res = await templatesApi(props.workspace.slug).applyToProject(props.project.id, tpl.id, sectionId)
@@ -810,7 +927,7 @@ const opsReady = ref(false)
 function loadOps(): Promise<void> {
   return loadNamespace('projectops').then(() => void (opsReady.value = true)).catch(() => undefined)
 }
-const opsDialog = ref<'duplicate' | 'export' | 'rename' | null>(null)
+const opsDialog = ref<'duplicate' | 'export' | 'rename' | 'share' | null>(null)
 async function openProjectMenu(event: MouseEvent) {
   const button = event.currentTarget as HTMLElement
   await loadOps()
@@ -820,18 +937,23 @@ async function openProjectMenu(event: MouseEvent) {
     { key: 'favorite', label: starred.value ? t('sidebar.menu.unfavorite') : t('sidebar.menu.favorite'), icon: 'star', testid: 'header-menu-favorite' },
     // Closing review (security #3): duplicating copies the content — editors and up.
     ...(!guest && editable.value ? [{ key: 'duplicate', label: t('projectops.header.duplicate'), icon: 'copy' as const, divider: true, testid: 'header-menu-duplicate' }] : []),
+    // M7.14: with no Claude project linked yet, editors link one from here (the chip's menu does the rest).
+    ...(claudeLink.value?.canLink ? [{ key: 'claude', label: t('claudelink.menu.link'), icon: 'sparkle' as const, testid: 'header-menu-claude' }] : []),
     ...(canUseTemplates.value ? [{ key: 'template', label: t('projectops.header.saveTemplate'), icon: 'layers' as const, testid: 'header-menu-template' }] : []),
     { key: 'export', label: t('projectops.header.export'), icon: 'download', testid: 'header-menu-export' },
     // M6.6 E3: the forms are reached from here (lost from the menu in part 4; M6.10 part 6 puts it back).
     ...(props.projectAdmin ? [{ key: 'forms', label: t('forms.menuItem'), icon: 'clipboard' as const, testid: 'header-menu-forms' }] : []),
+    // M7.9: the public board link (ADR-0023) — the project admin's to hand out.
+    ...(props.projectAdmin ? [{ key: 'share', label: t('boardlinkMenu.share'), icon: 'globe' as const, testid: 'header-menu-share' }] : []),
     ...(props.projectAdmin && !props.project.archived ? [{ key: 'archive', label: t('projectops.header.archive'), icon: 'archive' as const, divider: true, testid: 'header-menu-archive' }] : []),
     ...(props.projectAdmin ? [{ key: 'delete', label: t('projectops.header.delete'), icon: 'trash' as const, danger: true, divider: !!props.project.archived, testid: 'header-menu-delete' }] : []),
   ]
   const box = button.getBoundingClientRect()
   contextMenu.openAt(box.left, box.bottom + 4, items, (item) => {
     if (item.key === 'favorite') return void toggleStar()
+    if (item.key === 'claude') return claudeLink.value?.openDialog()
     if (item.key === 'template') return openSaveTemplate('project', props.project.id, props.project.name)
-    if (item.key === 'rename' || item.key === 'duplicate' || item.key === 'export') return void (opsDialog.value = item.key)
+    if (item.key === 'rename' || item.key === 'duplicate' || item.key === 'export' || item.key === 'share') return void (opsDialog.value = item.key)
     if (item.key === 'archive') return void archiveProject()
     if (item.key === 'delete') return void deleteProject()
     if (item.key === 'forms') return void router.visit(`/w/${props.workspace.slug}/p/${props.project.id}/forms`)
@@ -903,6 +1025,7 @@ async function renameProject() {
           <button type="button" class="head__star" aria-haspopup="menu" :aria-label="t('templates.projectMenu.label')" :title="t('templates.projectMenu.label')" data-testid="project-header-menu" @click="openProjectMenu">
             <VtIcon name="chevron-down" :size="18" />
           </button>
+          <ClaudeProjectLink ref="claudeLink" :slug="workspace.slug" subject-type="project" :subject-id="project.id" :backlink="`/w/${workspace.slug}/p/${project.id}`" variant="header" />
           <StatusPill v-if="!isPhone && (projectState.status || projectAdmin)" :status="projectState.status" @open="statusOpen = true" />
         </div>
         <p class="head__meta"><template v-if="project.description">{{ project.description }} · </template>{{ t('project.progress', { done: doneCount, total: board.tasks.value.length }) }}</p>
@@ -927,12 +1050,31 @@ async function renameProject() {
         <Link :href="`/w/${workspace.slug}/p/${project.id}/board`" class="tab" :aria-current="view === 'board' ? 'page' : undefined">{{ t('project.views.board') }}</Link>
         <Link v-if="calendarEnabled !== false" :href="`/w/${workspace.slug}/p/${project.id}/calendar`" class="tab" :aria-current="view === 'calendar' ? 'page' : undefined">{{ t('project.views.calendar') }}</Link>
         <span v-else class="tab is-unavailable" aria-disabled="true" :title="t('calendar.notInPlan')">{{ t('project.views.calendar') }}</span>
+        <Link :href="`/w/${workspace.slug}/p/${project.id}/table`" class="tab" :aria-current="view === 'table' ? 'page' : undefined" data-testid="tab-table">{{ t('project.views.table') }}</Link>
         <Link :href="`/w/${workspace.slug}/p/${project.id}/messages`" class="tab" :aria-current="view === 'messages' ? 'page' : undefined" data-testid="tab-messages">{{ t('project.views.messages') }}</Link>
         <Link :href="`/w/${workspace.slug}/p/${project.id}/docs`" class="tab" :aria-current="view === 'docs' ? 'page' : undefined" data-testid="tab-docs">{{ t('project.views.docs') }}</Link>
         <Link :href="`/w/${workspace.slug}/p/${project.id}/workload`" class="tab" :aria-current="view === 'workload' ? 'page' : undefined" data-testid="tab-workload">{{ t('project.views.workload') }}</Link>
         <Link :href="`/w/${workspace.slug}/p/${project.id}/dashboard`" class="tab" :aria-current="view === 'dashboard' ? 'page' : undefined" data-testid="tab-dashboard">{{ t('project.views.dashboard') }}</Link>
       </nav>
       <div v-if="!pageView" class="tools">
+        <SavedViewsMenu
+          :views="savedViews.views.value"
+          :meta="savedViews.meta.value"
+          :active-id="savedViews.active.value?.id ?? null"
+          :active-name="savedViews.active.value?.name ?? null"
+          :modified="savedViews.modified.value"
+          :can-update="savedViews.active.value?.can_edit === true"
+          :load-failed="savedViews.loadFailed.value"
+          :guest="workspace.role === 'guest'"
+          :locale="locale"
+          @open="savedViews.load"
+          @retry="savedViews.load"
+          @select="savedViews.select"
+          @save-as="openSave('new')"
+          @update="savedViews.update"
+          @manage="manageOpen = true"
+        />
+        <VtBadge v-if="savedViews.modified.value" tone="warning" data-testid="saved-view-modified">{{ t('savedViews.modified') }}</VtBadge>
         <VtChip :selected="!!filter.mine" @update:selected="(v) => setFilter({ mine: v })">{{ t('project.chips.mine') }}</VtChip>
         <VtChip :selected="!!filter.week" @update:selected="(v) => setFilter({ week: v })">{{ t('project.chips.week') }}</VtChip>
         <VtChip :selected="!!filter.overdue" @update:selected="(v) => setFilter({ overdue: v })">{{ t('project.chips.overdue') }}</VtChip>
@@ -975,7 +1117,19 @@ async function renameProject() {
             </p>
           </div>
         </VtPopover>
-        <VtMenu :items="sortItems" :label="t('project.sort.title')" align="end" @select="(item) => { const at = item.key.lastIndexOf(':'); prefs = { ...prefs, sort: { field: item.key.slice(0, at) as 'due', dir: item.key.slice(at + 1) as 'asc' } } }">
+        <template v-if="view === 'table' && tableReady">
+          <VtMenu :items="tableSortItems" :label="t('project.sort.title')" align="end" @select="(item) => chooseTableSort(item.key)">
+            <template #trigger="slot"><button type="button" class="tool" :class="{ 'is-on': tableLevels.length > 0 }" v-bind="slot" data-testid="table-sort"><VtIcon name="list" :size="16" />{{ tableSortLabel }}</button></template>
+          </VtMenu>
+          <VtMenu :items="groupItems" :label="t('project.group.title')" align="end" @select="(item) => (prefs = { ...prefs, group: item.key as 'section' })">
+            <template #trigger="slot"><button type="button" class="tool" v-bind="slot" data-testid="table-group"><VtIcon name="layers" :size="16" />{{ t('table.bar.group', { group: t(`project.group.${prefs.group ?? 'section'}`) }) }}</button></template>
+          </VtMenu>
+          <VtPopover v-model:open="columnsOpen" :label="t('table.picker.title')" placement="bottom-end">
+            <template #trigger><span class="tool" data-testid="table-columns"><VtIcon name="columns" :size="16" />{{ t('table.bar.columns') }}</span></template>
+            <ColumnPicker :columns="tableColumns" :fields="extras?.fields ?? []" :locale="locale" :name-of="columnName" @change="(columns) => setTableLayout({ columns })" @reset="resetTableLayout" @close="columnsOpen = false" />
+          </VtPopover>
+        </template>
+        <VtMenu v-if="view !== 'table'" :items="sortItems" :label="t('project.sort.title')" align="end" @select="(item) => { const at = item.key.lastIndexOf(':'); prefs = { ...prefs, sort: { field: item.key.slice(0, at) as 'due', dir: item.key.slice(at + 1) as 'asc' } } }">
           <template #trigger="slot"><button type="button" class="tool" v-bind="slot"><VtIcon name="sliders" :size="16" />{{ t('project.sort.title') }}</button></template>
         </VtMenu>
         <VtMenu v-if="view === 'board'" :items="laneItems" :label="t('lanes.title')" align="end" @select="(item) => chooseLanes(item.key)">
@@ -997,11 +1151,64 @@ async function renameProject() {
       </div>
     </div>
 
+    <!-- M7.3 dev note 3 (Figma 168:26797): what to do with the changes to the open view. -->
+    <div v-if="!pageView && savedViews.active.value && savedViews.modified.value" class="viewmod" role="group" :aria-label="t('savedViews.bar.label', { name: savedViews.active.value.name })" data-testid="saved-view-changes">
+      <template v-if="savedViews.active.value.can_edit">
+        <VtButton variant="secondary" size="sm" icon="refresh" data-testid="saved-view-update" @click="savedViews.update">{{ t('savedViews.bar.update') }}</VtButton>
+        <VtButton variant="ghost" size="sm" icon="plus" data-testid="saved-view-save-new" @click="openSave('copy')">{{ t('savedViews.bar.saveAsNew') }}</VtButton>
+      </template>
+      <VtButton v-else-if="savedViews.meta.value.can_save_personal" variant="secondary" size="sm" icon="plus" data-testid="saved-view-save-personal" @click="openSave('personal')">{{ t('savedViews.bar.saveAsPersonal') }}</VtButton>
+      <VtButton variant="ghost" size="sm" icon="x" data-testid="saved-view-reset" @click="savedViews.reset">{{ t('savedViews.bar.reset') }}</VtButton>
+    </div>
+    <!-- Dev note 5 (Figma 168:27036): a ?view= that cannot be opened — the default view is shown. -->
+    <VtBanner v-if="!pageView && savedViews.unavailable.value" tone="warning" :title="t('savedViews.unavailable.title')" :description="t('savedViews.unavailable.text')" data-testid="saved-view-unavailable" />
+
     <MessagesView v-if="view === 'messages'" :slug="workspace.slug" :project-id="project.id" :me="me" :people="mentionPeople" :locale="locale" :time-zone="timeZone" />
     <FormsView v-else-if="view === 'forms'" :slug="workspace.slug" :project-id="project.id" :members="members.map((m) => ({ sub: m.sub, name: m.name }))" />
     <DocsView v-else-if="view === 'docs'" :slug="workspace.slug" :project-id="project.id" :people="mentionPeople" :locale="locale" :time-zone="timeZone" :project-admin="project.role === 'admin'" :workspace-admin="workspace.role === 'owner' || workspace.role === 'admin'" :project-private="project.visibility === 'private'" />
     <WorkloadGrid v-else-if="view === 'workload'" :slug="workspace.slug" :project-id="project.id" :me="me" :locale="locale" :time-zone="timeZone ?? 'UTC'" />
     <DashboardView v-else-if="view === 'dashboard'" :slug="workspace.slug" :project-id="project.id" :locale="locale" />
+    <TaskTable
+      v-else-if="view === 'table'"
+      ref="tableRef"
+      :groups="groups"
+      :collapsed="prefs.collapsed ?? []"
+      :selected="selected"
+      :columns="tableColumns"
+      :widths="prefs.widths ?? {}"
+      :levels="tableLevels"
+      :group="prefs.group ?? 'section'"
+      :members="members"
+      :sections="board.sections.value"
+      :labels="labelList"
+      :extras="extras"
+      :can-edit="editable"
+      :today="today"
+      :locale="locale"
+      :week-start="weekStart"
+      :time-zone="timeZone"
+      :me="me"
+      :group-label="groupLabel"
+      :column-name="columnName"
+      :href-of="taskHref"
+      :menu="taskMenu"
+      :fresh="freshTask"
+      :loading="board.loading.value"
+      :filtered="activeFilters > 0"
+      :phone="isPhone"
+      @toggle-group="toggleGroup"
+      @select="select"
+      @select-all="selectAll"
+      @open="showTask"
+      @create="createIn"
+      @edit="tableEdits.edit"
+      @layout="setTableLayout"
+      @sort="setTableSort"
+      @group="(g: 'section' | 'assignee' | 'priority' | 'due') => (prefs = { ...prefs, group: g })"
+      @filter="filterByColumn"
+      @picker="columnsOpen = true"
+      @clear-filters="prefs = { ...prefs, filter: {} }"
+    />
     <ListSkeleton v-else-if="board.loading.value" />
     <TaskList
       v-else-if="view === 'list'"
@@ -1111,6 +1318,7 @@ async function renameProject() {
     <p class="sr" aria-live="polite">{{ announcement }}</p>
 
     <DuplicateProjectDialog v-if="opsDialog === 'duplicate'" :slug="workspace.slug" :project="{ id: project.id, name: project.name }" :today="today" :comments-allowed="project.visibility !== 'private' || projectAdmin" @close="opsDialog = null" />
+    <ShareBoardDialog v-if="opsDialog === 'share'" :slug="workspace.slug" :project="{ id: project.id, name: project.name }" @close="opsDialog = null" />
     <ExportProjectDialog v-if="opsDialog === 'export'" :slug="workspace.slug" :project="{ id: project.id, name: project.name }" :today="today" :workspace-admin="workspace.role === 'owner' || workspace.role === 'admin'" @close="opsDialog = null" />
     <VtModal :open="opsDialog === 'rename'" :title="opsReady ? t('projectops.header.renameTitle') : ''" :close-label="t('shell.dismiss')" @update:open="(v: boolean) => !v && (opsDialog = null)">
       <form data-testid="rename-project" @submit.prevent="renameProject">
@@ -1121,6 +1329,25 @@ async function renameProject() {
         <VtButton :disabled="renameValue.trim() === ''" data-testid="rename-project-save" @click="renameProject">{{ t('projectops.manager.save') }}</VtButton>
       </template>
     </VtModal>
+    <SaveViewDialog
+      v-if="saveDialog"
+      :open="saveDialog !== null"
+      :initial-name="saveDialog.name"
+      :can-share="savedViews.meta.value.can_save_shared"
+      :personal-only="saveDialog.personalOnly"
+      :summary="saveSummary"
+      @close="saveDialog = null"
+      @save="saveView"
+    />
+    <ManageViewsDialog
+      v-if="manageOpen"
+      :open="manageOpen"
+      :views="savedViews.views.value ?? []"
+      @close="manageOpen = false"
+      @rename="savedViews.rename"
+      @move="savedViews.move"
+      @remove="savedViews.remove"
+    />
     <StatusDialog v-if="statusOpen" v-model:open="statusOpen" :slug="workspace.slug" :project-id="project.id" :status="projectState.status" :people="mentionPeople" @status="onStatus" />
 
     <BulkBar
@@ -1344,6 +1571,12 @@ async function renameProject() {
   background: var(--vt-accent-soft);
   color: var(--vt-accent-hover);
   font: var(--vt-type-caption);
+}
+.viewmod {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--vt-space-2);
 }
 .filter {
   display: flex;

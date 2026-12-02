@@ -94,6 +94,8 @@
   "errors": {
     "workspace_limit_reached": "Puedes crear como máximo {max} espacios gratuitos.",
     "validation_failed": "Revisa los campos marcados.",
+    "claude_project_url": "Pega un enlace como https://claude.ai/project/… (cópialo de la página del proyecto de Claude).",
+    "claude_project_label": "Usa texto normal en la etiqueta, sin caracteres invisibles ni de cambio de dirección.",
     "quick_add_needs_title": "La tarea necesita un título además de la fecha, el proyecto, la persona o la prioridad.",
     "rich_text_invalid": "Este texto no se puede guardar: escribe algo y usa solo el formato del editor.",
     "invite_emails_count": "Añade entre 1 y 50 direcciones.",
@@ -292,6 +294,7 @@
       "list": "Lista",
       "board": "Tablero",
       "calendar": "Calendario",
+      "table": "Tabla",
       "workload": "Carga",
       "dashboard": "Panel",
       "messages": "Mensajes",
@@ -809,7 +812,8 @@
       "profile": "Perfil y configuración",
       "workspaceIntegrations": "Integraciones",
       "ai": "IA",
-      "general": "General"
+      "general": "General",
+      "apiKeys": "Claves de API"
     },
     "account": {
       "title": "Mis datos",
@@ -2638,6 +2642,13 @@
       "failed": "No se pudo eliminar el espacio de trabajo.",
       "mismatch": "El nombre no coincide.",
       "done": "{name} se ha eliminado. Puedes restaurarlo durante {days} días."
+    },
+    "publicBoards": {
+      "title": "Permitir enlaces públicos de tableros",
+      "body": "Los administradores de proyectos pueden compartir tableros de solo lectura. Si lo desactivas, todos los enlaces existentes dejan de funcionar al instante.",
+      "toggle": "Permitir enlaces públicos de tableros",
+      "readOnly": "Solo el propietario y los administradores pueden cambiar esto.",
+      "loadFailed": "No se pudo cargar este ajuste"
     }
   },
   "deletedWorkspaces": {
@@ -2656,5 +2667,87 @@
     "limit": "Ya tienes {max} espacios gratuitos. Elimina uno antes de restaurar este.",
     "back": "Volver a ventTask",
     "loadFailed": "No se pudieron cargar los espacios eliminados."
+  },
+  "boardlinkMenu": {
+    "share": "Compartir enlace público…"
+  },
+  "savedViews": {
+    "pill": {
+      "default": "Predeterminada",
+      "label": "Vistas guardadas",
+      "open": "Vistas guardadas: {name}"
+    },
+    "menu": {
+      "search": "Buscar una vista",
+      "default": "Vista predeterminada",
+      "personal": "Personales",
+      "shared": "Compartidas con el proyecto",
+      "saveAs": "Guardar como vista…",
+      "update": "Actualizar «{name}»",
+      "noChanges": "Sin cambios",
+      "manage": "Gestionar vistas…",
+      "noMatch": "Ninguna vista coincide con «{query}».",
+      "guestNote": "Los invitados pueden usar las vistas compartidas, pero no guardarlas ni cambiarlas.",
+      "viewerNote": "Puedes usar las vistas compartidas, pero no guardar vistas en este proyecto.",
+      "loading": "Cargando vistas guardadas…",
+      "loadFailed": "No se pudieron cargar las vistas guardadas."
+    },
+    "empty": {
+      "title": "Aún no hay vistas guardadas",
+      "text": "Guarda filtros, orden y agrupación para volver a ellos con un clic.",
+      "action": "Guardar la vista actual"
+    },
+    "modified": "Modificada",
+    "bar": {
+      "label": "Cambios sin guardar en «{name}»",
+      "update": "Actualizar vista",
+      "saveAsNew": "Guardar como nueva",
+      "saveAsPersonal": "Guardar como vista personal",
+      "reset": "Restablecer"
+    },
+    "save": {
+      "title": "Guardar como vista",
+      "name": "Nombre",
+      "counter": "{count} / {max}",
+      "nameError": "Escribe un nombre (1–60 caracteres).",
+      "who": "Quién puede verla",
+      "onlyMe": "Solo yo",
+      "everyone": "Todo el proyecto",
+      "lock": "Solo los editores del proyecto pueden crear vistas compartidas.",
+      "saves": "Se guarda",
+      "submit": "Guardar vista"
+    },
+    "summary": {
+      "filters": "{count, plural, =0 {Sin filtros} one {# filtro} other {# filtros}}",
+      "sort": "Orden: {sort}",
+      "lanes": "Carriles: {by}",
+      "card": "Campos de tarjeta propios"
+    },
+    "manage": {
+      "title": "Gestionar vistas",
+      "hint": "Arrastra el asa para reordenar. Enter guarda el nombre, Esc cancela.",
+      "shared": "Compartida",
+      "personal": "Personal",
+      "handle": "Mover «{name}»",
+      "rename": "Renombrar «{name}»",
+      "delete": "Eliminar «{name}»",
+      "nameLabel": "Nuevo nombre para «{name}»",
+      "moved": "«{name}» está ahora en la posición {position} de {total}.",
+      "empty": "Aún no hay vistas que puedas gestionar aquí."
+    },
+    "toast": {
+      "saved": "Vista guardada",
+      "updated": "Vista actualizada",
+      "deleted": "Vista eliminada",
+      "deletedText": "Se eliminó «{name}».",
+      "conflict": "No se pudo actualizar la vista",
+      "conflictText": "Alguien cambió esta vista. Recarga para ver la versión más reciente.",
+      "limit": "Aquí puedes tener como máximo 50 vistas. Elimina una para guardar otra.",
+      "failed": "No se pudo guardar la vista. Tu cambio se ha deshecho."
+    },
+    "unavailable": {
+      "title": "Esta vista no está disponible",
+      "text": "Se eliminó o ya no tienes acceso. Se muestra la vista predeterminada."
+    }
   }
 }

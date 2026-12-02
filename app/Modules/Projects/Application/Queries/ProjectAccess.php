@@ -51,6 +51,12 @@ final class ProjectAccess
             : ["exists (select 1 from project_members pm where pm.project_id = {$alias}.id and pm.sub = ? and pm.role = 'admin')", [$context->sub]];
     }
 
+    /** M7.9: whether the project is archived (the caller has checked that it may see it). */
+    public function isArchived(string $projectId): bool
+    {
+        return $this->db->table('projects')->where('id', $projectId)->whereNotNull('archived_at')->exists();
+    }
+
     /** The user's role in the project, or null when they cannot see it (→ 404). */
     public function roleFor(WorkspaceContext $context, string $projectId, bool $withTrashed = false, bool $ignoreArchive = false): ?ProjectRole
     {
