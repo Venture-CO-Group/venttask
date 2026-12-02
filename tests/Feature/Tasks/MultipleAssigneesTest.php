@@ -289,6 +289,22 @@ describe('every assignee (ADR-0027 consequences)', function () {
         }
     });
 
+    it('Dashboard: the estimate counts for every assignee, logged time for whoever logged it (owner, 2026-12-02)', function () {
+        $task = maTask($this);
+        Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('tasks')->where('id', $task['id'])->update(['estimate_minutes' => 120]));
+        maPut($this, $task, [$this->t['member'], $this->t['member2']])->assertOk();
+        $this->actingAs(Api::user($this->t['member2']));
+        $this->postJson(Api::url($this->ws, "tasks/{$task['id']}/time-entries"), ['minutes' => 30], Api::key())->assertCreated();
+        $this->actingAs(Api::user($this->t['admin'])); // logs time without being an assignee
+        $this->postJson(Api::url($this->ws, "tasks/{$task['id']}/time-entries"), ['minutes' => 15], Api::key())->assertCreated();
+        $this->actingAs(Api::user($this->t['member']));
+
+        $rows = collect($this->getJson(Api::url($this->ws, "dashboard?project={$this->project['id']}"))->assertOk()->json('data.time_by_assignee'))->keyBy('sub');
+        expect($rows[$this->t['member']])->toMatchArray(['estimate_minutes' => 120, 'logged_minutes' => 0])
+            ->and($rows[$this->t['member2']])->toMatchArray(['estimate_minutes' => 120, 'logged_minutes' => 30])
+            ->and($rows[$this->t['admin']])->toMatchArray(['estimate_minutes' => 0, 'logged_minutes' => 15]);
+    });
+
     it('lists every assignee on the board with a constant number of queries (no N+1)', function () {
         $url = Api::url($this->ws, "projects/{$this->project['id']}/tasks");
         $count = function () use ($url): int {

@@ -37,6 +37,34 @@ final class Dashboard
     /** M6.10: the estimate-vs-logged card shows at most this many tasks. */
     public const MAX_TIME_TASKS = 8;
 
+    /**
+     * "Estimated vs logged" per person: the estimate of the tasks they are assigned (each in full), the
+     * minutes they logged themselves — someone who only logged time is a row too; null = unassigned.
+     *
+     * @param  list<object>  $byAssignee
+     * @param  array<string, int>  $loggedBySub  author → minutes
+     * @param  callable(?string): array{sub: string|null, name: string|null}  $person
+     * @return list<array<string, mixed>>
+     */
+    private function timeByPerson(array $byAssignee, array $loggedBySub, callable $person): array
+    {
+        $rows = [];
+        foreach ($byAssignee as $r) {
+            $sub = $r->sub === null ? null : (string) $r->sub;
+            $logged = $sub === null ? 0 : ($loggedBySub[$sub] ?? 0);
+            if ($r->estimate !== null || $logged > 0) {
+                $rows[$sub ?? ''] = [...$person($sub), 'estimate_minutes' => (int) ($r->estimate ?? 0), 'logged_minutes' => $logged];
+            }
+        }
+        foreach ($loggedBySub as $sub => $minutes) {
+            if (! isset($rows[(string) $sub]) && $minutes > 0) {
+                $rows[(string) $sub] = [...$person((string) $sub), 'estimate_minutes' => 0, 'logged_minutes' => $minutes];
+            }
+        }
+
+        return array_values($rows);
+    }
+
     public function __construct(
         private readonly ConnectionInterface $db,
         private readonly ProjectAccess $projects,
@@ -197,16 +225,14 @@ final class Dashboard
 
         // T5 (M6.4): logged time, only once it exists; the cards keep their empty state until then.
         $loggedByTask = $this->logged->enabled() ? $this->logged->minutesFor($context, array_map('strval', array_keys($done))) : null;
-        $loggedBySub = null;
+        // M7.2a (owner, 2026-12-02): per person, logged time counts for whoever logged it (the time
+        // entry's author); the estimate counts in full for every assignee.
+        $loggedBySub = $loggedByTask === null ? null : $this->logged->minutesByAuthor($context, array_map('strval', array_keys($done)));
         $timeByTask = null;
         if ($loggedByTask !== null) {
-            $loggedBySub = [];
             $timeByTask = [];
-            foreach ($this->db->select("{$scope} select s.id, s.title, s.assignee_sub, s.estimate_minutes from scope s", $base) as $r) {
+            foreach ($this->db->select("{$scope} select s.id, s.title, s.estimate_minutes from scope s", $base) as $r) {
                 $id = trim((string) $r->id);
-                // Logged time stays with the primary assignee: split over the list it would count twice.
-                $sub = $r->assignee_sub === null ? '' : (string) $r->assignee_sub;
-                $loggedBySub[$sub] = ($loggedBySub[$sub] ?? 0) + ($loggedByTask[$id] ?? 0);
                 $logged = $loggedByTask[$id] ?? 0;
                 if ($r->estimate_minutes !== null || $logged > 0) {
                     $timeByTask[] = ['id' => $id, 'title' => (string) $r->title, 'estimate_minutes' => $r->estimate_minutes === null ? null : (int) $r->estimate_minutes, 'logged_minutes' => $logged];
@@ -221,7 +247,7 @@ final class Dashboard
             $timeByTask = array_slice($timeByTask, 0, self::MAX_TIME_TASKS);
         }
 
-        $subs = array_values(array_filter(array_map(fn (object $r): ?string => $r->sub === null ? null : (string) $r->sub, $byAssignee)));
+        $subs = array_values(array_unique([...array_filter(array_map(fn (object $r): ?string => $r->sub === null ? null : (string) $r->sub, $byAssignee)), ...array_map('strval', array_keys($loggedBySub ?? []))]));
         $names = $this->people->of($subs);
         $person = fn (?string $sub): array => ['sub' => $sub, 'name' => $sub === null ? null : ($names[$sub] ?? '')];
         $rank = function (string $field) use ($byAssignee, $person): array {
@@ -252,11 +278,7 @@ final class Dashboard
             'groups' => $this->groups($projectId, $groups),
             'open_by_assignee' => $rank('open'),
             'overdue_by_assignee' => $rank('overdue'),
-            'time_by_assignee' => $loggedBySub === null ? null : array_values(array_map(fn (object $r): array => [
-                ...$person($r->sub === null ? null : (string) $r->sub),
-                'estimate_minutes' => (int) ($r->estimate ?? 0),
-                'logged_minutes' => $loggedBySub[$r->sub === null ? '' : (string) $r->sub] ?? 0,
-            ], array_filter($byAssignee, fn (object $r): bool => $r->estimate !== null || ($loggedBySub[$r->sub === null ? '' : (string) $r->sub] ?? 0) > 0))),
+            'time_by_assignee' => $loggedBySub === null ? null : $this->timeByPerson($byAssignee, $loggedBySub, $person),
             'time_by_task' => $timeByTask,
             'burnup' => array_map(fn (object $r): array => ['day' => substr((string) $r->day, 0, 10), 'scope' => (int) $r->scope, 'done' => (int) $r->done], $burnup),
             'milestones' => array_map(fn (object $r): array => [
