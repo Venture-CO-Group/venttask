@@ -188,6 +188,8 @@ beforeEach(function () {
         // M6.9: an AI request (no content) and the workspace's AI switch.
         DB::table('ai_requests')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'sub' => $this->other, 'status' => 'planned', 'model' => 'fake', 'tool_names' => '["create_task"]', 'change_count' => 1, 'created_at' => now(), 'updated_at' => now()]);
         DB::table('drive_links')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'task_id' => $task, 'provider' => 'google', 'drive_id' => '1BravoBravoBravo0', 'kind' => 'file', 'name' => 'Bravo doc', 'mime' => 'application/vnd.google-apps.document', 'web_view_link' => 'https://docs.google.com/document/d/1BravoBravoBravo0/edit', 'linked_by' => $this->other, 'created_at' => now(), 'updated_at' => now()]);
+        // M7.14: a Claude project link on B's task.
+        DB::table('claude_project_links')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'task_id' => $task, 'url' => 'https://claude.ai/project/0b6f2c1e-8a4d-4f3b-9d1e-7c2a5b8e9f10', 'label' => 'Bravo research', 'created_by' => $this->other, 'created_at' => now(), 'updated_at' => now()]);
         // M7.10: a CRDT subject on the task's description, one update and one snapshot (bytea).
         // In step with the task's description (its fingerprint): no later change of the task starts a new epoch and drops these rows.
         $fingerprint = (string) DB::selectOne("select md5(coalesce(description::text, '')) as h from tasks where id = ?", [$task])->h;

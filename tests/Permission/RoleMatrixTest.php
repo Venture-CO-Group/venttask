@@ -350,6 +350,12 @@ $projectMatrix = [
     // live (state, pull); who may edit the task writes (updates, snapshots, checkpoints).
     'crdt.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
     'crdt.write' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    // M7.14 (Figma 167:26650 dev note 4): a Claude project link — everyone who sees the project or
+    // task sees the chip; editors and up link, edit and unlink (with an Undo).
+    'claude_link.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    'claude_link.project' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'claude_link.task' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'claude_link.unlink_other' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
 ];
 
 foreach ($projectRoles as $projectRole) {
@@ -454,6 +460,16 @@ foreach ($projectRoles as $projectRole) {
                 })(),
                 'project.duplicate' => $this->postJson(Api::url($ws, "projects/{$project['id']}/duplicate"), ['name' => 'Copy'], Api::key()),
                 'project.export' => $this->postJson(Api::url($ws, "projects/{$project['id']}/exports"), ['format' => 'csv'], Api::key()),
+                'claude_link.read' => $this->getJson(Api::url($ws, "projects/{$project['id']}/claude-link")),
+                'claude_link.project' => $this->putJson(Api::url($ws, "projects/{$project['id']}/claude-link"), ['url' => 'https://claude.ai/project/0b6f2c1e-8a4d-4f3b-9d1e-7c2a5b8e9f10']),
+                'claude_link.task' => $this->putJson(Api::url($ws, "tasks/{$other['id']}/claude-link"), ['url' => 'https://claude.ai/project/0b6f2c1e-8a4d-4f3b-9d1e-7c2a5b8e9f10', 'label' => 'Research']),
+                'claude_link.unlink_other' => (function () use ($ws, $t, $other) {
+                    $this->actingAs(Api::user($t['member2']));
+                    $this->putJson(Api::url($ws, "tasks/{$other['id']}/claude-link"), ['url' => 'https://claude.ai/project/0b6f2c1e-8a4d-4f3b-9d1e-7c2a5b8e9f10'])->assertCreated();
+                    $this->actingAs(Api::user($t['member']));
+
+                    return $this->deleteJson(Api::url($ws, "tasks/{$other['id']}/claude-link"));
+                })(),
                 'crdt.read' => $this->getJson(Api::url($ws, "crdt/task_description/{$other['id']}")),
                 'crdt.write' => $this->postJson(Api::url($ws, "crdt/task_description/{$other['id']}/updates"), ['epoch' => 1, 'client_update_id' => (string) Str::uuid(), 'update' => 'AQ==']),
                 'post.create' => $this->postJson(Api::url($ws, "projects/{$project['id']}/posts"), ['body' => rmWords()], Api::key()),

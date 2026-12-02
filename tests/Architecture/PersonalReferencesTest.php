@@ -31,6 +31,7 @@ const ERASED = [
     'account_org_guests.sub' => 'Accounts: EraseAccount deletes the guest marks',
     'ai_requests.sub' => 'Tasks: ForgetErasedAssistantRequests nulls it',
     'calendar_feeds.sub' => 'Tasks: ForgetErasedIntegrations',
+    'claude_project_links.created_by' => 'Tasks: ForgetErasedClaudeLinks nulls it (the link stays with the workspace)',
     'comment_reactions.sub' => 'Collaboration: ForgetErasedReactions',
     'crdt_snapshots.author_sub' => 'Realtime: ForgetErasedCrdtAuthors nulls it',
     'crdt_subjects.checkpoint_by' => 'Realtime: ForgetErasedCrdtAuthors nulls it',

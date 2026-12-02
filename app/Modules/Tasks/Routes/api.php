@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Tasks\Http\Controllers\AiSettingsController;
 use App\Modules\Tasks\Http\Controllers\AssistantController;
 use App\Modules\Tasks\Http\Controllers\BoardController;
+use App\Modules\Tasks\Http\Controllers\ClaudeProjectLinkController;
 use App\Modules\Tasks\Http\Controllers\DashboardController;
 use App\Modules\Tasks\Http\Controllers\FollowController;
 use App\Modules\Tasks\Http\Controllers\FormController;
@@ -97,6 +98,14 @@ Route::prefix('/api/v1/w/{slug}')
 
         // M6.2 T9: task links in descriptions and comments, resolved for the viewer.
         Route::get('/task-refs', TaskRefController::class)->name('tasks.refs');
+
+        // M7.14 (Figma 167:26650): a Claude project link on a project or a task — link only, no outbound call.
+        Route::get('/projects/{project}/claude-link', [ClaudeProjectLinkController::class, 'showProject'])->name('claude-link.project.show');
+        Route::put('/projects/{project}/claude-link', [ClaudeProjectLinkController::class, 'linkProject'])->middleware('throttle:60,1,claude-link')->name('claude-link.project.link');
+        Route::delete('/projects/{project}/claude-link', [ClaudeProjectLinkController::class, 'unlinkProject'])->middleware('throttle:60,1,claude-link')->name('claude-link.project.unlink');
+        Route::get('/tasks/{task}/claude-link', [ClaudeProjectLinkController::class, 'showTask'])->name('claude-link.task.show');
+        Route::put('/tasks/{task}/claude-link', [ClaudeProjectLinkController::class, 'linkTask'])->middleware('throttle:60,1,claude-link')->name('claude-link.task.link');
+        Route::delete('/tasks/{task}/claude-link', [ClaudeProjectLinkController::class, 'unlinkTask'])->middleware('throttle:60,1,claude-link')->name('claude-link.task.unlink');
 
         Route::post('/quick-add/parse', [MyDayController::class, 'parse'])->name('tasks.quick-add.parse');
         Route::post('/quick-add', [MyDayController::class, 'quickAdd'])->middleware('idempotent')->name('tasks.quick-add');
