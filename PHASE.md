@@ -3,7 +3,7 @@
 ## M7 — Nézetek, API és automatizáció, együttműködés, AI, doksik (jóváhagyva 2026-12-01)
 
 A teljes terv: `docs/plans/M7-terv.md` (csomagok, elfogadási kritériumok, ADR-0019…0026, DoD, kockázatok,
-becslés ≈ 61 munkanap). A tulajdonos döntései a terv elején. Indulás az M6.12 és az M6.13 merge-e után.
+becslés ≈ 65 munkanap). A tulajdonos döntései a terv elején. Indulás az M6.12 és az M6.13 merge-e után.
 Éles rendszer: csak bővítő migráció, `*_LIVE` flag nem változik, deploy csomagonként a review után.
 
 | Csomag | Tartalom | Állapot |
@@ -11,6 +11,7 @@ becslés ≈ 61 munkanap). A tulajdonos döntései a terv elején. Indulás az M
 | M7.0 | Előfeltételek, ADR-köteg (0019–0026), Figma 21. sor (a koordinátor rajzolja) | következik |
 | M7.1 | KEK-rotáció (`kid` az envelope-ban, `secrets:rewrap`) | — |
 | M7.2 | Doksi-bővítések: sablon, kép és melléklet, doksi a Jump back in / ⌘K-ban | — |
+| M7.2a | Több felelős egy taskon (a tulajdonos kérése, 2026-12-02) | — |
 | M7.3 | Mentett nézetek | — |
 | M7.4 | Táblázat nézet | — |
 | M7.5 | Timeline (Gantt) | — |

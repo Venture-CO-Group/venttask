@@ -180,6 +180,29 @@ Sorrend-logika:
 
 ---
 
+### M7.2a — Több felelős egy taskon (a tulajdonos kérése, 2026-12-02)
+
+**Miért itt:** a Táblázat, a Timeline, a Terhelés, az automatizációk és a webhookok mind a felelősre épülnek —
+ezért a nézetek és az API előtt készül.
+
+**Scope:** egy taskhoz több felelős (`task_assignees`, workspace-tábla RLS-sel, sorrenddel); a meglévő
+`tasks.assignee_sub` az **elsődleges felelős** marad (a `/v1` csak bővül: az `assignee` mező változatlan
+jelentésű, új `assignees[]` tömb); felület: a felelős-választó többes kijelölés (avatar-stack a kártyán, a listán
+és a panelen), szűrők és a „Rám osztva” minden felelősre; értesítések (kiosztás) minden új felelősnek; Saját
+napom, Terhelés (a task minden felelősnél számít), export / import (Asana több felelős nincs, marad egy),
+fióktörlés (`task_assignees` sor törlődik), keresés-index, workspace-közi másolás.
+
+**Elfogadási kritériumok:** (1) egy taskon 1–N felelős, sorrenddel, az első az elsődleges; (2) a régi kliens és
+a `/v1` hívó változatlanul működik (`assignee` = elsődleges, írása az elsődlegest cseréli); (3) minden felelős
+látja a taskot a Saját napomban és a „Rám osztva” szűrőben, értesítést kap; (4) privát projektnél csak a
+projekt tagja lehet felelős (2. szabály); (5) If-Match / 409 a felelős-lista írásánál is (7. szabály);
+(6) optimista felület visszaugrással (6. szabály); (7) TenantIsolation, RoleMatrix, öt nyelv, mobil.
+
+**Séma:** expand-only — új `task_assignees (workspace_id, task_id, sub, position, created_at)`, backfill a meglévő
+`assignee_sub`-ból kötegekben; az `assignee_sub` marad (elsődleges), dual-write a váltás alatt.
+**ADR:** ADR-0027 „Több felelős” (elsődleges + lista, /v1-kompatibilitás, Terhelés-számítás).
+**Figma:** hiányzik → a 21. sorba kerül (többes felelős-választó, avatar-stack, szűrő). **Becslés:** 4 nap.
+
 ### M7.3 — Mentett nézetek
 
 **Scope:**
@@ -876,6 +899,7 @@ Csomagonként ugyanaz a lánc, a fázis elején kötegelt architektúra-munkáva
 | M7.0 | 2 |
 | M7.1 KEK | 2,5 |
 | M7.2 Doksik | 4 |
+| M7.2a Több felelős | 4 |
 | M7.3 Mentett nézetek | 3 |
 | M7.4 Táblázat | 4 |
 | M7.5 Timeline | 5 |
@@ -889,7 +913,7 @@ Csomagonként ugyanaz a lánc, a fázis elején kötegelt architektúra-munkáva
 | M7.13 Workspace-közi másolás | 3,5 |
 | M7.14 Claude-link | 1,5 |
 | M7.15 Review / e2e / deploy | 3 |
-| **Összesen** | **≈ 61 munkanap** |
+| **Összesen** | **≈ 65 munkanap** |
 
 - Kockázati tartalékkal: **≈ 70 munkanap**.
 - Ebben nincs benne a Figma 21. sorának elkészítése (ember / design).
