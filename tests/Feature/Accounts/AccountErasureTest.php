@@ -232,6 +232,10 @@ it('M6.13 (H19): leaves no personal reference behind — followers, mentions, re
             ->and($unassigned->workspace_id)->toBe($wid)
             ->and(json_decode((string) $unassigned->after, true))->toMatchArray(['assignee_sub' => null, 'reason' => 'account_erased'])
             ->and($owner->table('audit_logs')->where('action', 'task.unassigned')->where('subject_id', $done)->exists())->toBeFalse();
+        // Re-review nit: the form's assignee too.
+        $form_audit = $owner->table('audit_logs')->where('action', 'form.assignee_cleared')->where('subject_id', $form)->first();
+        expect($form_audit)->not->toBeNull()->and($form_audit->actor_sub)->toBe('system:erasure')->and($form_audit->workspace_id)->toBe($wid)
+            ->and(json_decode((string) $form_audit->after, true))->toMatchArray(['assignee_sub' => null, 'reason' => 'account_erased']);
         $cleared = $owner->table('audit_logs')->where('action', 'task.field_cleared')->where('subject_id', $open)->first();
         expect($cleared)->not->toBeNull()->and($cleared->actor_sub)->toBe('system:erasure')
             ->and(json_decode((string) $cleared->after, true))->toMatchArray(['field_id' => $field, 'reason' => 'account_erased']);

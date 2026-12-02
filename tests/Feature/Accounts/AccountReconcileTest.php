@@ -55,7 +55,12 @@ function rcCheck(array $answers, ?bool $default = true, ?ArrayObject $asked = nu
 function rcProfiles(int $count): array
 {
     DB::table('user_profiles')->whereNull('erased_at')->update(['erased_at' => now()]);
-    $subs = array_map(fn () => Tenancy::sub(), range(1, $count));
+    // ventSSO ids (numeric): only those can be the canary.
+    $subs = [];
+    while (count($subs) < $count) {
+        $subs[(string) random_int(10 ** 12, 10 ** 17)] = true;
+    }
+    $subs = array_map('strval', array_keys($subs));
     foreach ($subs as $i => $sub) {
         Tenancy::profile($sub);
         DB::table('user_profiles')->where('sub', $sub)->update(['updated_at' => now()->subMinutes($i)]);
@@ -135,6 +140,21 @@ it('aborts when the canary (the most recently active account) is not reported as
     }
 });
 
+it('picks as canary the newest profile with a ventSSO id — never a non-numeric sub or one without updated_at', function () {
+    [$canary] = rcProfiles(3);
+    $local = Tenancy::sub(); // not a ventSSO id
+    Tenancy::profile($local);
+    DB::table('user_profiles')->where('sub', $local)->update(['updated_at' => now()->addHour()]);
+    $undated = '99999999999999999';
+    Tenancy::profile($undated);
+    DB::table('user_profiles')->where('sub', $undated)->update(['updated_at' => null]);
+    $asked = new ArrayObject;
+    app()->instance(SsoAccountCheck::class, rcCheck([$local => false, $undated => false], true, $asked));
+
+    $this->artisan('accounts:reconcile')->assertSuccessful();
+    expect($asked->getArrayCopy()[0])->toBe($canary);
+});
+
 it('aborts on more "gone" answers than 2 % of the accounts (at least 3), changing nothing', function () {
     $subs = rcProfiles(60); // 2 % of 60 → the floor of 3
     $gone = array_slice($subs, 1, 4);
@@ -162,12 +182,12 @@ it('never erases more than 25 in a run, whatever 2 % would allow', function () {
 });
 
 it('trips the circuit breaker after five answers in a row are missing', function () {
-    $subs = rcProfiles(8);
-    DB::table('user_profiles')->where('sub', $subs[7])->update(['reconcile_suspect_at' => now()->subDays(2)]);
-    app()->instance(SsoAccountCheck::class, rcCheck([$subs[0] => true, $subs[7] => false], null));
+    $subs = rcProfiles(12); // 11 asked after the canary, one answered: at least five in a row are not
+    DB::table('user_profiles')->where('sub', $subs[11])->update(['reconcile_suspect_at' => now()->subDays(2)]);
+    app()->instance(SsoAccountCheck::class, rcCheck([$subs[0] => true, $subs[11] => false], null));
 
     $this->artisan('accounts:reconcile')->assertFailed();
-    expect(rcErased($subs[7]))->toBeFalse();
+    expect(rcErased($subs[11]))->toBeFalse();
 });
 
 it('asks at most --max-checks accounts a run, the least recently checked first', function () {

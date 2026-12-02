@@ -61,7 +61,12 @@ final class ReconcileAccounts
         }
 
         // Canary: someone surely alive must answer "exists" — else ventSSO (or our view of it) is wrong tonight.
-        $canary = (string) (clone $profiles)->orderByDesc('updated_at')->orderByDesc('sub')->value('sub');
+        // Re-review nit: only a ventSSO id can answer (numeric, int64-safe); a row without updated_at is never the newest.
+        $canary = (string) (clone $profiles)->whereRaw("sub ~ '^[1-9][0-9]{0,17}\$'")
+            ->orderByRaw('updated_at desc nulls last')->orderByDesc('sub')->value('sub');
+        if ($canary === '') {
+            return $this->abort($result, 'canary', 0);
+        }
         $first = $this->check->existsMany([$canary]);
         if ($first === null) {
             return $this->abort($result, 'unavailable', 0);
@@ -90,6 +95,9 @@ final class ReconcileAccounts
             foreach ($batch as $sub) {
                 $answer = $batchAnswers[$sub] ?? null;
                 $answers[$sub] = $answer;
+                // Circuit breaker (re-review nit): ventSSO answers every id it is asked, so a run of
+                // accounts without an answer means something is off (ids that are not ventSSO's, a
+                // partial outage behind a 200) — stop before a skewed run decides anything.
                 $silent = $answer === null ? $silent + 1 : 0;
                 if ($silent >= self::BREAKER) {
                     return $this->abort($result, 'breaker', count($answers));

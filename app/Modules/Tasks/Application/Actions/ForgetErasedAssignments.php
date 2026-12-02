@@ -39,9 +39,23 @@ final class ForgetErasedAssignments
         $sub = $event->sub;
         $owner = DB::connection('pgsql_owner');
         $owner->table('task_followers')->where('sub', $sub)->delete();
-        $owner->table('forms')->where('assignee_sub', $sub)->update(['assignee_sub' => null, 'updated_at' => now()]);
 
-        // Which workspaces hold their open work: a cross-workspace look (owner); the writes run scoped.
+        // Which workspaces hold their forms and open work: a cross-workspace look (owner); the writes run scoped.
+        $formWorkspaces = $owner->table('forms')->where('assignee_sub', $sub)
+            ->distinct()->pluck('workspace_id')->map(fn ($id): string => trim((string) $id))->all();
+        foreach ($formWorkspaces as $workspaceId) {
+            // Re-review nit: a form's new submissions no longer go to them — audited like the tasks.
+            $this->scope->run(WorkspaceContext::scoped(self::ACTOR, $workspaceId, 'owner'), function () use ($workspaceId, $sub): void {
+                $ids = $this->db->table('forms')->where('assignee_sub', $sub)->orderBy('id')->lockForUpdate()
+                    ->pluck('id')->map(fn ($id): string => trim((string) $id))->all();
+                foreach ($ids as $formId) {
+                    $this->db->table('forms')->where('id', $formId)->update(['assignee_sub' => null, 'updated_at' => now()]);
+                    $this->audit->record('form.assignee_cleared', $workspaceId, 'form', $formId,
+                        ['assignee_sub' => $sub], ['assignee_sub' => null, 'reason' => 'account_erased'], self::ACTOR);
+                }
+            });
+        }
+
         $workspaces = $owner->table('tasks')->where('assignee_sub', $sub)->whereNull('completed_at')
             ->distinct()->pluck('workspace_id')->map(fn ($id): string => trim((string) $id))->all();
         foreach ($workspaces as $workspaceId) {

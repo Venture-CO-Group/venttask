@@ -166,7 +166,7 @@ final class VentSsoIdentityDirectory implements IdentityDirectory
     /** ventSSO's user ids are integers; a ventTask sub is that id as a string. */
     private static function userId(string $sub): int
     {
-        if (preg_match('/^[1-9][0-9]{0,18}$/', $sub) !== 1) {
+        if (preg_match('/^[1-9][0-9]{0,17}$/', $sub) !== 1) {
             throw new InvalidArgumentException('Not a ventSSO user id.');
         }
 

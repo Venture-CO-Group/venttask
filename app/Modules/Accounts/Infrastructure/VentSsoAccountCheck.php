@@ -38,7 +38,7 @@ final class VentSsoAccountCheck implements SsoAccountCheck
         $ids = [];
         foreach ($subs as $sub) {
             $answers[$sub] = null;
-            if (preg_match('/^[1-9][0-9]{0,18}$/', $sub) === 1) {
+            if (preg_match('/^[1-9][0-9]{0,17}$/', $sub) === 1) {
                 $ids[] = $sub;
             }
         }
