@@ -227,7 +227,7 @@ csak a tulajdonos jóváhagyásával jöhet.
 - [x] Playwright öt nyelven, asztalin és mobilon, sötét és világos témán (teljes suite, 2026-11-30)
 - [x] `TenantIsolation`, `ModuleBoundaries`, `RoleMatrix`, `I18nCoverage` zöld
 - [x] `HUMAN-QUEUE.md` új tételei dátummal (Google Cloud, VAPID, ventMail inbound + digest-sablon, ventSSO profil-API, venture-design világos téma, Claude API-kulcs és keret, ÁSZF/DPA AI-kiegészítés)
-- [ ] `make check` zöld, tag `m6`; utána push + deploy
+- [x] `make check` zöld, tag `m6`; utána push + deploy (2026-11-30, majd M6.10 / M6.11 is élesítve)
 
 A brief csomagonkénti tagje (`m6.0`) és PR-ja a tulajdonosi felülírás miatt elmarad: egy ág, egy `m6` tag.
 
