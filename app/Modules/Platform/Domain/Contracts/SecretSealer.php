@@ -17,7 +17,14 @@ use App\Modules\Platform\Domain\Secret;
  */
 interface SecretSealer
 {
+    public const UNAVAILABLE_LIBRARY = 'crypto_library';
+
+    public const UNAVAILABLE_KEY_RING = 'key_ring';
+
     public function available(): bool;
+
+    /** Why available() is false — the crypto-core library / FFI, or the key ring — or null when it is available. */
+    public function unavailableReason(): ?string;
 
     /** @throws SealRefused */
     public function seal(Secret $secret, string $aad): string;

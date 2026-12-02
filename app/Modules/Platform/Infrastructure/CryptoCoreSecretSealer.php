@@ -54,6 +54,15 @@ final class CryptoCoreSecretSealer implements SecretSealer
         return $this->crypto !== null && $this->ring->usable();
     }
 
+    public function unavailableReason(): ?string
+    {
+        return match (true) {
+            $this->crypto === null => self::UNAVAILABLE_LIBRARY,
+            ! $this->ring->usable() => self::UNAVAILABLE_KEY_RING,
+            default => null,
+        };
+    }
+
     public function seal(Secret $secret, string $aad): string
     {
         [$crypto, $kid, $kek] = $this->ready();

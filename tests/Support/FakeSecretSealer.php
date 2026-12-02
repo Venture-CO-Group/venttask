@@ -41,6 +41,11 @@ final class FakeSecretSealer implements SecretSealer
         return new Secret(substr($plain, strlen($aad) + 1));
     }
 
+    public function unavailableReason(): ?string
+    {
+        return null;
+    }
+
     public function needsRewrap(string $sealed): bool
     {
         return false;

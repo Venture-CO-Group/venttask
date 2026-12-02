@@ -14,11 +14,12 @@ use Illuminate\Support\Facades\DB;
  */
 final class KekStatusQuery
 {
-    public const INVALID = 'invalid';
+    public const INVALID = '(invalid)'; // not a possible kid (KeyRing::KID_PATTERN)
 
     public function __construct(
         private readonly SecretSealer $sealer,
         private readonly SealedColumns $columns,
+        private readonly int $batch = 1000,
     ) {}
 
     /** @return array<string, array<string, int>> column => kid => rows */
@@ -31,13 +32,13 @@ final class KekStatusQuery
             $after = '';
             do {
                 $rows = $owner->table($column->table)->select(['id', $column->column])
-                    ->whereNotNull($column->column)->where('id', '>', $after)->orderBy('id')->limit(1000)->get();
+                    ->whereNotNull($column->column)->where('id', '>', $after)->orderBy('id')->limit($this->batch)->get();
                 foreach ($rows as $row) {
                     $after = (string) $row->id;
                     $kid = $this->sealer->keyIdOf((string) $row->{$column->column}) ?? self::INVALID;
                     $counts[$kid] = ($counts[$kid] ?? 0) + 1;
                 }
-            } while ($rows->count() === 1000);
+            } while ($rows->count() === $this->batch);
             ksort($counts);
             $result[$column->name()] = $counts;
         }

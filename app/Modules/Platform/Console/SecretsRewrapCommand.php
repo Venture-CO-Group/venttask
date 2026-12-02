@@ -18,7 +18,7 @@ use Illuminate\Console\Command;
  */
 final class SecretsRewrapCommand extends Command
 {
-    protected $signature = 'secrets:rewrap {--dry-run : re-wrap and verify every row without writing}';
+    protected $signature = 'secrets:rewrap {--dry-run : re-wrap and verify every row without writing} {--operator= : who runs it, kept in the audit row (default: the OS user)}';
 
     protected $description = 'Re-wrap every sealed secret under the active key-encryption key (ADR-0019)';
 
@@ -26,13 +26,19 @@ final class SecretsRewrapCommand extends Command
     {
         $dryRun = (bool) $this->option('dry-run');
         if (! $sealer->available()) {
-            $this->error('The key ring is not usable: check VENTTASK_TOKEN_KEK(S) and VENTTASK_TOKEN_KEK_ACTIVE (nothing was changed).');
+            $this->error(SecretsKekStatusCommand::unavailableMessage($sealer).' Nothing was changed.');
 
             return self::FAILURE;
         }
         $this->line(($dryRun ? 'dry run — nothing is written; ' : '').'active kid: '.$sealer->activeKeyId());
         try {
-            $result = $rewrap->run($dryRun, fn (string $column, array $tally) => $this->line("  {$column}: {$tally['scanned']} scanned…"));
+            $osUser = self::osUser();
+            $operator = trim((string) $this->option('operator'));
+            $result = $rewrap->run(
+                $dryRun,
+                fn (string $column, array $tally) => $this->line("  {$column}: {$tally['scanned']} scanned…"),
+                ['operator' => mb_substr($operator !== '' ? $operator : $osUser, 0, 120), 'os_user' => $osUser],
+            );
         } catch (SealRefused) {
             $this->error('The key ring is not usable (nothing was changed).');
 
@@ -51,5 +57,18 @@ final class SecretsRewrapCommand extends Command
         }
 
         return self::SUCCESS;
+    }
+
+    private static function osUser(): string
+    {
+        if (function_exists('posix_geteuid') && function_exists('posix_getpwuid')) {
+            $entry = posix_getpwuid(posix_geteuid());
+            if (is_array($entry) && $entry['name'] !== '') {
+                return $entry['name'];
+            }
+        }
+        $user = getenv('USER');
+
+        return is_string($user) && $user !== '' ? $user : 'unknown';
     }
 }

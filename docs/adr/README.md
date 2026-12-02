@@ -20,7 +20,7 @@
 | [0016](0016-ai-asszisztens-csak-tervet-ad-ember-hagyja-jova.md) | AI-asszisztens: csak tervet ad, ember hagyja jóvá | elfogadva (Tamás, 2026-11-29); eltérés 2026-11-30: közvetlen, cserélhető driver |
 | [0017](0017-titkok-tarolasa-app-key-vagy-kek.md) | Titkok tárolása: APP_KEY vagy KEK | elfogadva (M6 záró review, 2026-11-30) |
 | [0018](0018-opcionalis-if-match-cimke-es-mezoirasnal.md) | Opcionális If-Match a címke- és mezőírásnál (/v1) | elfogadva (M6 záró review, 2026-11-30) |
-| [0019](0019-kek-rotacio.md) | KEK-rotáció: kid az envelope-ban, kulcsgyűrű, újracsomagolás | javasolt (M7.0) |
+| [0019](0019-kek-rotacio.md) | KEK-rotáció: kid az envelope-ban, kulcsgyűrű, újracsomagolás | elfogadva (2026-12-02) |
 | [0020](0020-api-kulcs.md) | Személyes API-kulcs a /v1-hez | javasolt (M7.0); az irány a tulajdonosé (2026-12-01) |
 | [0021](0021-webhook-alairas-es-kezbesites.md) | Kimenő webhookok: aláírás és kézbesítés | javasolt (M7.0) |
 | [0022](0022-automatizacio-modell-es-hurokvedelem.md) | Automatizáció-modell és hurokvédelem | javasolt (M7.0); depth ≤ 3 a tulajdonosé (2026-12-01) |

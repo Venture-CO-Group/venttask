@@ -22,7 +22,7 @@ final class SecretsKekStatusCommand extends Command
     public function handle(KekStatusQuery $status, SecretSealer $sealer): int
     {
         if (! $sealer->available()) {
-            $this->error('The key ring is not usable: check VENTTASK_TOKEN_KEK(S) and VENTTASK_TOKEN_KEK_ACTIVE.');
+            $this->error(self::unavailableMessage($sealer));
 
             return self::FAILURE;
         }
@@ -60,5 +60,12 @@ final class SecretsKekStatusCommand extends Command
         }
 
         return $orphans === [] ? self::SUCCESS : self::FAILURE;
+    }
+
+    public static function unavailableMessage(SecretSealer $sealer): string
+    {
+        return $sealer->unavailableReason() === SecretSealer::UNAVAILABLE_LIBRARY
+            ? 'The crypto-core library is not loaded (CRYPTO_CORE_LIBRARY, PHP FFI): nothing can be sealed or opened here.'
+            : 'The key ring is not usable: check VENTTASK_TOKEN_KEK, VENTTASK_TOKEN_KEKS and VENTTASK_TOKEN_KEK_ACTIVE.';
     }
 }

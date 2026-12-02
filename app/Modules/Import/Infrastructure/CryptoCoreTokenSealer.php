@@ -13,9 +13,10 @@ use Throwable;
 
 /**
  * ADR-0010 for the Asana token: the platform's envelope encryption (@venture/crypto-core, the
- * key-encryption key VENTTASK_TOKEN_KEK, a fresh data key per token) with the run id as associated
+ * key-encryption key ring VENTTASK_TOKEN_KEK*, a fresh data key per token) with the run id as associated
  * data, so a sealed token moved to another run does not open. Since M6.8 the envelope itself lives in
- * Platform (the SecretSealer contract, shared with the Google Drive refresh token); the format is unchanged.
+ * Platform (the SecretSealer contract, shared with the Google Drive refresh token). Since M7.1 (ADR-0019)
+ * new tokens are written as envelope v2 with the active key id; v1 tokens still open (as kid k0).
  */
 final class CryptoCoreTokenSealer implements TokenSealer
 {

@@ -45,7 +45,11 @@ ismeri. Leállás nem kell. A példa a `k0` → `k1` cserét mutatja; a követke
 1. **Kiinduló állapot:** `dc --profile ops run --rm ops artisan secrets:kek-status` — kilépési kód 0, a
    gyűrű `k0`, aktív `k0`. Az első éles futásnál vesd össze a darabszámokat egy közvetlen
    `select count(*) … where <oszlop> is not null`-lal (owner szereppel) a két táblán — egyezniük kell.
-   Legyen friss adatbázis-mentés.
+   (Élesben ellenőrizve 2026-12-02: az `import_runs` RLS-e nem FORCE, az `oauth_connections`-ön nincs
+   RLS, így az owner szerep minden sort lát.) Legyen friss adatbázis-mentés. A `secrets:rewrap` minden
+   valódi (nem próba-) futása egy `secrets.rewrapped` audit-sort ír (szereplő `ops`, `--operator` vagy az
+   OS-felhasználó, aktív kid, oszloponkénti számok, a hibás sorok azonosítói); add meg az
+   `--operator=<azonosító>`-t (nem nevet).
 2. **Új, frissen generált kulcs a titoktárba (a szerver `.env`-jébe), kiírás nélkül** — soha ne egy
    meglévő kulcs másolata (ugyanaz a kulcs két kid alatt → a gyűrű használhatatlan). A `.env` 600-as jogú
    marad, a meglévő `VENTTASK_TOKEN_KEKS` érték megmarad, az új bejegyzés hozzáfűződik (a sorban ne legyen
