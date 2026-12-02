@@ -152,6 +152,9 @@ for (const locale of LOCALES) {
           await expect(page.getByTestId('docs-from-template').or(page.getByTestId('doc-add-menu'))).toBeVisible()
           if (theme === 'dark') await page.getByTestId('docs-from-template').click()
           else {
+            // The first page opens on its own (a phone scrolls to it): only then the menu, so nothing closes it.
+            await expect(page.getByTestId('doc-title')).toBeVisible()
+            await page.waitForTimeout(400)
             await page.getByTestId('doc-add-menu').click()
             await page.getByRole('menuitem', { name: md(l, 'templates.newFromTemplate') }).click()
           }
