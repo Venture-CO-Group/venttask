@@ -191,7 +191,7 @@ it('does not retry a timed-out attempt when 5 s or less are left', function () {
 
 it('stays within what the Messages API accepts for tool schemas (incident 2026-12-02)', function () {
     // Strict tools are limited to 24 optional parameters in all; ours have more, so none is strict.
-    $tools = \App\Modules\Tasks\Domain\Assistant\AssistantTools::definitions();
+    $tools = AssistantTools::definitions();
     $strict = collect($tools)->filter(fn (array $t): bool => ($t['strict'] ?? false) === true);
     $optional = $strict->sum(fn (array $t): int => count($t['input_schema']['properties']) - count($t['input_schema']['required']));
     expect($optional)->toBeLessThanOrEqual(24);
