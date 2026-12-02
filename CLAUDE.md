@@ -16,7 +16,7 @@ Login: venture/socialite-ventsso. Saját users/password tábla NINCS.
 
 ## Modulok
 Platform · Tenancy · Accounts · Projects · Tasks · Fields · Collaboration · Files · Notifications ·
-Search · Import · Export · Billing · Localization · Realtime
+Search · Import · Export · Billing · Localization · Realtime · Api (ADR-0020)
 Modul csak Domain\Contracts-on, domain eventen vagy Application\Queries-en át hívhat másikat.
 
 ## A tíz nem felülírható szabály

@@ -14,10 +14,10 @@ Route::prefix('/api/v1/w/{slug}')
         'project' => '[0-9A-HJKMNP-TV-Z]{26}', 'post' => '[0-9A-HJKMNP-TV-Z]{26}', 'reply' => '[0-9A-HJKMNP-TV-Z]{26}', 'doc' => '[0-9A-HJKMNP-TV-Z]{26}', 'version' => '[0-9A-HJKMNP-TV-Z]{26}', 'file' => '[0-9A-HJKMNP-TV-Z]{26}', 'pin' => '[0-9A-HJKMNP-TV-Z]{26}'])
     ->middleware(['web', 'auth', 'throttle:600,1,api', 'workspace.scoped'])
     ->group(function (): void {
-        Route::get('/tasks/{task}/timeline', [CommentController::class, 'timeline'])->name('tasks.timeline');
-        Route::post('/tasks/{task}/comments', [CommentController::class, 'store'])->middleware('idempotent')->name('comments.store');
-        Route::patch('/comments/{comment}', [CommentController::class, 'update'])->name('comments.update');
-        Route::delete('/comments/{comment}', [CommentController::class, 'destroy'])->name('comments.destroy');
+        Route::get('/tasks/{task}/timeline', [CommentController::class, 'timeline'])->middleware('api.token')->name('tasks.timeline');
+        Route::post('/tasks/{task}/comments', [CommentController::class, 'store'])->middleware('idempotent')->middleware('api.token')->name('comments.store');
+        Route::patch('/comments/{comment}', [CommentController::class, 'update'])->middleware('api.token')->name('comments.update');
+        Route::delete('/comments/{comment}', [CommentController::class, 'destroy'])->middleware('api.token')->name('comments.destroy');
         Route::put('/comments/{comment}/pin', [CommentController::class, 'pin'])->name('comments.pin');
         Route::delete('/comments/{comment}/pin', [CommentController::class, 'unpin'])->name('comments.unpin');
         Route::put('/comments/{comment}/reactions', [CommentController::class, 'react'])->name('comments.react');

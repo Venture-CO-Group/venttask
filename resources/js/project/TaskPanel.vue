@@ -40,6 +40,8 @@ const FollowUpDialog = defineAsyncComponent(() => import('@/tasklevel/FollowUpDi
 const ParentPicker = defineAsyncComponent(() => import('@/tasklevel/ParentPicker.vue'))
 // M7.12 (ADR-0025): Claude's breakdown / summary card — its own chunk and words, loaded on the first ask.
 const TaskAiPanel = defineAsyncComponent(() => import('@/assistant/TaskAiPanel.vue'))
+// M7.14 (Figma 167:26650): the Claude project chip under the title — its own chunk.
+const ClaudeProjectLink = defineAsyncComponent(() => import('@/claude/ClaudeProjectLink.vue'))
 
 /**
  * Task detail panel (Figma 114:3248, UI/UX 5.6, spec 8.2): 620 px from the right; the view behind
@@ -507,6 +509,7 @@ function addSubtask() {
           @blur="saveTitle"
         />
       </div>
+      <div class="panel__claude"><ClaudeProjectLink :key="task.id" :slug="slug" subject-type="task" :subject-id="task.id" :backlink="`/w/${slug}?task=${task.id}`" /></div>
       <TaskAiPanel
         v-if="aiMode"
         :key="aiMode"
@@ -1004,6 +1007,13 @@ function addSubtask() {
   color: var(--vt-text-tertiary);
   font: var(--vt-type-caption);
   font-weight: var(--vt-weight-medium);
+}
+.panel__claude {
+  display: flex;
+  min-width: 0;
+}
+.panel__claude:empty {
+  display: none;
 }
 .panel__kind {
   display: flex;

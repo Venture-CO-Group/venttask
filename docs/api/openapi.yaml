@@ -1,12 +1,36 @@
 openapi: 3.1.0
 info:
   title: ventTask API
-  version: 0.6.0
-  description: Kontraktus-váz. A végpontok a csomagokkal együtt töltődnek fel (spec 17. fejezet).
+  version: 0.9.0
+  description: |
+    Kontraktus-váz. A végpontok a csomagokkal együtt töltődnek fel (spec 17. fejezet).
+
+    **Személyes API-kulcs (M7.6, ADR-0020).** `Authorization: Bearer vtk_…` — a Beállítások · API-kulcsok
+    oldalon kiadott, workspace-hez kötött kulcs. Session, cookie és CSRF nélkül fut, a kulcs gazdájának
+    élő jogaival (a privát projekt és task a gazda láthatósága szerint). Csak az `x-api-token: true`
+    jelölésű végpontok fogadják; minden más 404. Hibák: 401 `api_token_invalid` (visszavont, lejárt,
+    ismeretlen vagy hibás kulcs, vagy a gazda már nem tag; `WWW-Authenticate: Bearer`), 403
+    `api_token_read_only` (`read` kulcs nem GET/HEAD kérésen), 402 `api_not_entitled` (írás az
+    `api.enabled` jogosultság nélkül), 404 (más workspace slugja, vagy nem jelölt végpont), 429
+    `too_many_requests` (600 kérés / perc / kulcs). Az `Idempotency-Key` és az If-Match szabálya
+    kulccsal is ugyanaz. A törlések válaszának `undo_token`-je kulccsal nem váltható be (a `/undo/{token}`
+    csak session); kulccsal a visszaút a `…/restore` végpont. A hibás kulcsos próbálkozások ügyfél-címenként
+    percenként korlátozottak (429). Kulcsos kérésnél a hibaválasz mindig JSON, az `Accept` fejléctől függetlenül.
+
+    Kulccsal elérhető útvonalak (`/w/{workspace}/…`): `projects` (GET, POST), `projects/{project}` (GET,
+    PATCH, DELETE), `projects/{project}/archive`, `/restore` (POST), `projects/{project}/sections` (POST),
+    `projects/{project}/tasks` (GET), `projects/{project}/members` (GET), `sections/{section}` (PATCH,
+    DELETE), `tasks` (GET, POST), `tasks/{task}` (GET, PATCH, DELETE), `tasks/{task}/assignees` (PUT), `tasks/{task}/restore`, `/move` (POST),
+    `tasks/{task}/subtasks`, `/timeline`, `/dependencies` (GET), `tasks/{task}/dependencies`, `/labels`
+    (PUT), `tasks/{task}/comments` (POST), `comments/{comment}` (PATCH, DELETE), `labels` (GET, POST),
+    `labels/{label}` (PATCH, DELETE), `members` (GET), `task-refs` (GET). Nem érhető el kulccsal: a
+    `me/*`, az asszisztens, az integrációk, az API-kulcsok kezelése, az export és az import, a tagok és
+    meghívók kezelése, a lomtár ürítése, a workspace törlése.
 servers:
   - url: https://task.ventureco.app/api/v1
   - url: http://localhost:8070/api/v1
-# Hitelesítés: a ventSSO-belépéssel kapott munkamenet (cookie + X-XSRF-TOKEN); API-token v1.1.
+# Hitelesítés: a ventSSO-belépéssel kapott munkamenet (cookie + X-XSRF-TOKEN); a jelölt végpontokon
+# személyes API-kulcs is (bearerAuth, M7.6).
 security:
   - ventsso: []
 paths:
@@ -40,10 +64,14 @@ paths:
       responses: { "200": { description: OK } }
   /w/{workspace}/projects:
     get:
+      security: [{ ventsso: [] }, { bearerAuth: [] }]
+      x-api-token: true
       summary: Látható projektek (cursor-lapozás, next_cursor); ?archived=1
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Cursor" }]
       responses: { "200": { description: "{ data: Project[], next_cursor }" } }
     post:
+      security: [{ ventsso: [] }, { bearerAuth: [] }]
+      x-api-token: true
       summary: Projekt létrehozása (owner/admin/member; vendég 403), opcionálisan sablonból
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/IdempotencyKey" }]
       requestBody:
@@ -65,10 +93,14 @@ paths:
         "422": { $ref: "#/components/responses/Error" }
   /w/{workspace}/projects/{project}:
     get:
+      security: [{ ventsso: [] }, { bearerAuth: [] }]
+      x-api-token: true
       summary: Egy projekt (a felhasználó projekt-szerepével)
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
       responses: { "200": { description: "{ data: Project }" }, "404": { $ref: "#/components/responses/NotFound" } }
     patch:
+      security: [{ ventsso: [] }, { bearerAuth: [] }]
+      x-api-token: true
       summary: Beállítások, archiválás (projekt-admin; If-Match)
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }, { $ref: "#/components/parameters/IfMatch" }]
       responses:
@@ -76,25 +108,35 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
         "428": { $ref: "#/components/responses/Error" }
     delete:
+      security: [{ ventsso: [] }, { bearerAuth: [] }]
+      x-api-token: true
       summary: Lomtárba (30 nap) + undo_token
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
       responses: { "200": { $ref: "#/components/responses/Undo" } }
   /w/{workspace}/projects/{project}/restore:
     post:
+      security: [{ ventsso: [] }, { bearerAuth: [] }]
+      x-api-token: true
       summary: Visszaállítás a lomtárból (projekt-admin)
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }, { $ref: "#/components/parameters/IdempotencyKey" }]
       responses: { "200": { description: "{ data: Project }" } }
   /w/{workspace}/projects/{project}/sections:
     post:
+      security: [{ ventsso: [] }, { bearerAuth: [] }]
+      x-api-token: true
       summary: Szekció (projekt-admin); after_id / before_id
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }, { $ref: "#/components/parameters/IdempotencyKey" }]
       responses: { "201": { description: "{ data: Section }" } }
   /w/{workspace}/sections/{section}:
     patch:
+      security: [{ ventsso: [] }, { bearerAuth: [] }]
+      x-api-token: true
       summary: Átnevezés, kész-oszlop, WIP-limit (wip_limit, csak jelzés), áthelyezés (after_id / before_id)
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { in: path, name: section, required: true, schema: { type: string } }]
       responses: { "200": { description: "{ data: Section }" } }
     delete:
+      security: [{ ventsso: [] }, { bearerAuth: [] }]
+      x-api-token: true
       summary: Üres szekció törlése; taskkal 422 section_not_empty
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { in: path, name: section, required: true, schema: { type: string } }]
       responses: { "204": { description: Törölve }, "422": { $ref: "#/components/responses/Error" } }
@@ -105,16 +147,44 @@ paths:
       responses: { "200": { description: OK }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" } }
   /w/{workspace}/projects/{project}/tasks:
     get:
-      summary: "Lista és board: { role, sections[], data: Task[] (section_id, position, subtasks), next_cursor }"
-      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }, { $ref: "#/components/parameters/Cursor" }]
-      responses: { "200": { description: OK }, "404": { $ref: "#/components/responses/NotFound" } }
+      security: [{ ventsso: [] }, { bearerAuth: [] }]
+      x-api-token: true
+      summary: "Lista és board: { role, sections[], data: Task[] (section_id, position, subtasks), next_cursor }. M7.4: ?view=table — minden sor `logged_minutes` mezőt is kap (a task és élő altaskjai rögzített perce; oldalanként egy lekérdezés)"
+      parameters:
+        - { $ref: "#/components/parameters/Workspace" }
+        - { $ref: "#/components/parameters/Project" }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { name: view, in: query, required: false, schema: { type: string, enum: [table] } }
+      responses: { "200": { description: OK }, "404": { $ref: "#/components/responses/NotFound" }, "422": { $ref: "#/components/responses/Error" } }
   /w/{workspace}/trash:
     get:
       summary: "Lomtár: { projects[] (projekt-admin), tasks[] (törlésenként egy sor) }"
       parameters: [{ $ref: "#/components/parameters/Workspace" }]
       responses: { "200": { description: OK } }
   /w/{workspace}/tasks:
+    get:
+      security: [{ ventsso: [] }, { bearerAuth: [] }]
+      x-api-token: true
+      summary: "M7.6: a workspace látható taskjai (1–2. szabály: privát projekt és más privát taskja soha), a legrégebbi elöl, cursor-lapozás. { data: TaskListItem[], next_cursor }"
+      parameters:
+        - { $ref: "#/components/parameters/Workspace" }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+        - { in: query, name: assignee, schema: { type: string }, description: "\"me\" vagy egy sub — bármelyik felelős (ADR-0027), nem csak az elsődleges" }
+        - { in: query, name: project, schema: { type: string, description: ULID }, description: "a task gyökere ebben a projektben van (altaskok is)" }
+        - { in: query, name: section, schema: { type: string, description: ULID } }
+        - { in: query, name: completed, schema: { enum: ["true", "false"] } }
+        - { in: query, name: due_before, schema: { type: string, format: date }, description: "határidő-nap ≤ (időpontos határidő: UTC-napja)" }
+        - { in: query, name: due_after, schema: { type: string, format: date }, description: "határidő-nap ≥" }
+        - { in: query, name: updated_since, schema: { type: string, format: date-time } }
+        - { in: query, name: "labels[]", schema: { type: array, items: { type: string } }, description: "bármelyik címke" }
+      responses:
+        "200":
+          description: "{ data: [{ id, title, type, priority, parent_id, project_ids (csak a hívónak látható projektek), section_id, assignee_sub, assignees, start_on, due_on, due_at, completed, completed_at, label_ids, created_by, created_at, updated_at, version }], next_cursor }"
+        "422": { $ref: "#/components/responses/Error" }
     post:
+      security: [{ ventsso: [] }, { bearerAuth: [] }]
+      x-api-token: true
       summary: Task létrehozása — projektben (project_id, section_id), altaskként (parent_id) vagy privátként
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/IdempotencyKey" }]
       requestBody:
@@ -164,7 +234,7 @@ paths:
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
       responses: { "200": { description: "{ data: ViewPreferences }" } }
     put:
-      summary: Mentés (zárt séma, max. 4 KB)
+      summary: "Mentés (zárt séma, max. 4 KB). M7.4: + columns (≤ 60, beépített kulcs vagy field:{id}), widths ({oszlop: 48–640}) — saját oszlopban, max. 8 KB —, table_sort (a táblázat saját rendezése, ≤ 3 szint: due, start, priority, title, created, section, assignee, completed, estimate, logged, field:{id}) — a lista `sort`-ja változatlan"
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
       responses: { "200": { description: "{ data: ViewPreferences }" }, "422": { $ref: "#/components/responses/Error" } }
   /w/{workspace}/projects/{project}/saved-views:
@@ -203,15 +273,21 @@ paths:
       responses: { "200": { $ref: "#/components/responses/Undo" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" } }
   /w/{workspace}/members:
     get:
+      security: [{ ventsso: [] }, { bearerAuth: [] }]
+      x-api-token: true
       summary: "A workspace tagjai a választókhoz ({ sub, name, role }); vendég csak önmagát látja"
       parameters: [{ $ref: "#/components/parameters/Workspace" }]
       responses: { "200": { description: "{ data: Member[] }" } }
   /w/{workspace}/tasks/{task}:
     get:
+      security: [{ ventsso: [] }, { bearerAuth: [] }]
+      x-api-token: true
       summary: "Egy task (projektjei, altask-számláló, szerep); ETag = verzió. M7.10: `description_version` — a leírás saját verziója (a közös szerkesztés checkpointja csak ezt lépteti)"
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }]
       responses: { "200": { description: "{ data: Task }" }, "404": { $ref: "#/components/responses/NotFound" } }
     patch:
+      security: [{ ventsso: [] }, { bearerAuth: [] }]
+      x-api-token: true
       summary: "Task módosítása (If-Match); completed true/false; a hozzászóló a saját taskját kipipálhatja. M7.2a (ADR-0027): az assignee_sub írása csak az elsődleges felelőst cseréli (a többi marad; null → a következő lép elő). M7.10 (ADR-0024): ha a törzsben `description` van, az If-Match-Description opcionális (a leírás verziója; ha jön és elavult: 409 version_conflict, ha hibás alakú: 428 if_match_description_required; ha nem jön, csak az If-Match érvényes, mint eddig). Leírás-változás mindkét verziót lépteti, és új CRDT-epochot indít."
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }, { $ref: "#/components/parameters/IfMatch" }, { $ref: "#/components/parameters/IfMatchDescription" }]
       responses:
@@ -220,6 +296,8 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
         "428": { $ref: "#/components/responses/Error" }
     delete:
+      security: [{ ventsso: [] }, { bearerAuth: [] }]
+      x-api-token: true
       summary: Lomtárba az altaskokkal együtt + undo_token
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }]
       responses: { "200": { $ref: "#/components/responses/Undo" } }
@@ -265,16 +343,22 @@ paths:
       responses: { "200": { description: "{ data: { epoch } }" } }
   /w/{workspace}/tasks/{task}/restore:
     post:
+      security: [{ ventsso: [] }, { bearerAuth: [] }]
+      x-api-token: true
       summary: Visszaállítás a lomtárból (a törlési köteg); törölt szülőnél 422 parent_deleted
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }, { $ref: "#/components/parameters/IdempotencyKey" }]
       responses: { "200": { description: "{ data: Task }" } }
   /w/{workspace}/tasks/{task}/move:
     post:
+      security: [{ ventsso: [] }, { bearerAuth: [] }]
+      x-api-token: true
       summary: "Áthelyezés: project_id + section_id + after_id/before_id; altasknál csak after_id/before_id. Kész-oszlopba húzva a task kész, onnan kihúzva újranyílik."
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }]
       responses: { "200": { description: "{ data: Task }" } }
   /w/{workspace}/tasks/{task}/subtasks:
     get:
+      security: [{ ventsso: [] }, { bearerAuth: [] }]
+      x-api-token: true
       summary: Altaskok sorrendben
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }]
       responses: { "200": { description: "{ data: Task[] }" } }
@@ -366,6 +450,8 @@ paths:
       responses: { "200": { description: "{ undo_token, undo_expires_at }" }, "404": { $ref: "#/components/responses/NotFound" } }
   /w/{workspace}/projects/{project}/archive:
     post:
+      security: [{ ventsso: [] }, { bearerAuth: [] }]
+      x-api-token: true
       summary: "M6.1: archiválás az oldalsáv menüjéből (projekt-admin) + undo_token"
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
       responses: { "200": { description: "{ data: Project, undo_token, undo_expires_at }" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" } }
@@ -384,6 +470,33 @@ paths:
       summary: Megnyitottam ezt a projektet (nem látható → 404)
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
       responses: { "204": { description: "rögzítve" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /w/{workspace}/api-tokens:
+    get:
+      summary: "Beállítások · API-kulcsok (csak session): a tag a sajátjait, owner / admin mindenkiét látja; vendég 404. A titok soha, csak a prefix (vtk_ + 4 jel). { data: ApiToken[], can_see_all }"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }]
+      responses: { "200": { description: OK }, "404": { $ref: "#/components/responses/NotFound" } }
+    post:
+      summary: "Új kulcs (csak session; magának, vendég 404). A válasz egyszer, utoljára adja a titkot: { data: ApiToken, token }. Idempotency-Key: a hatás egyszer fut, az ismétlés 409 idempotency_not_replayable (a titkot nem tároljuk)."
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, scope]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 60 }
+                scope: { enum: [read, write] }
+                expires_at: { type: [string, "null"], format: date-time, description: "legfeljebb 365 nap; null / hiányzik = 90 nap; lejárat nélküli kulcs nincs" }
+      responses:
+        "201": { description: "{ data: ApiToken, token }" }
+        "402": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /w/{workspace}/api-tokens/{token}:
+    delete:
+      summary: "Visszavonás (a gazda vagy owner / admin; tagnak más kulcsa 404) — azonnal 401; { data: ApiToken, undo_token, undo_expires_at }; a felület 10 s-ig kínálja a Visszavonást, a szerver az undo token ideje alatt (60 s, ADR-0005) fogadja"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { in: path, name: token, required: true, schema: { type: string, description: ULID } }]
+      responses: { "200": { $ref: "#/components/responses/Undo" }, "404": { $ref: "#/components/responses/NotFound" } }
   /w/{workspace}/recent/docs/{doc}:
     put:
       summary: "M7.2 (a): megnyitottam ezt a doksit (lomtárban lévő, nem látható projekté vagy más workspace-é → 404)"
@@ -455,6 +568,34 @@ paths:
                     next_steps: { type: array, maxItems: 5, items: { type: string, maxLength: 280 } }
                     open_questions: { type: array, maxItems: 5, items: { type: string, maxLength: 280 } }
       responses: { "201": { description: "{ data: { comment_id } }" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" }, "422": { $ref: "#/components/responses/Error" } }
+  /w/{workspace}/projects/{project}/claude-link:
+    get:
+      summary: "M7.14: a projekthez kötött Claude-projekt linkje (csak link: a szerver soha nem hívja a Claude-ot, nincs állapot, előnézet, ikon). Aki látja a projektet, olvas; meta.can_edit: szerkesztő és fölötte (archivált projektnél false)"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
+      responses: { "200": { description: "{ data: ClaudeProjectLink | null, meta: { can_edit } }" }, "404": { $ref: "#/components/responses/NotFound" } }
+    put:
+      summary: "Köt vagy szerkeszt (projektenként egy link) { url, label? } — url csak `https://claude.ai/project/<uuid>` (kisbetűs UUID, semmi előtte / utána), különben 422 errors.url; label ≤ 120 karakter, vezérlőkarakter nélkül. Szerkesztő+ (403). Új link 201, szerkesztés 200. Idempotens (PUT)"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
+      requestBody: { content: { application/json: { schema: { type: object, required: [url], properties: { url: { type: string, maxLength: 64 }, label: { type: [string, "null"], maxLength: 120 } } } } } }
+      responses: { "200": { description: "{ data: ClaudeProjectLink, meta: { can_edit: true } }" }, "201": { description: "{ data: ClaudeProjectLink, meta: { can_edit: true } }" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" }, "422": { $ref: "#/components/responses/Error" } }
+    delete:
+      summary: "Leválasztás (szerkesztő+) + undo_token; nincs link: 404"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
+      responses: { "200": { $ref: "#/components/responses/Undo" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /w/{workspace}/tasks/{task}/claude-link:
+    get:
+      summary: "M7.14: ugyanez taskra (a task láthatósága szerint — privát task csak a jogosultnak, különben 404)"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }]
+      responses: { "200": { description: "{ data: ClaudeProjectLink | null, meta: { can_edit } }" }, "404": { $ref: "#/components/responses/NotFound" } }
+    put:
+      summary: "Köt vagy szerkeszt (taskonként egy link), a projekt-változat szabályaival"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }]
+      requestBody: { content: { application/json: { schema: { type: object, required: [url], properties: { url: { type: string, maxLength: 64 }, label: { type: [string, "null"], maxLength: 120 } } } } } }
+      responses: { "200": { description: "{ data: ClaudeProjectLink, meta: { can_edit: true } }" }, "201": { description: "{ data: ClaudeProjectLink, meta: { can_edit: true } }" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" }, "422": { $ref: "#/components/responses/Error" } }
+    delete:
+      summary: "Leválasztás (szerkesztő+) + undo_token; nincs link: 404"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }]
+      responses: { "200": { $ref: "#/components/responses/Undo" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" } }
   /w/{workspace}/projects/{project}/public-link:
     get:
       summary: "M7.9 (ADR-0023): a projekt nyilvános, csak olvasható board-linkje (projekt-admin; más 403, nem látható 404). available=false + reason: private | archived | workspace_disabled — ha közben él link (archivált projekt, kikapcsolt workspace), az is jön, dormant: true-val (csak kikapcsolható); priváttá tételkor a link végleg visszavonódik. A link a lepecsételt másolatból újra megjelenik; Cache-Control: no-store"
@@ -490,6 +631,11 @@ paths:
       responses: { "200": { description: "{ data: { enabled, can_manage } }" }, "403": { $ref: "#/components/responses/Error" }, "422": { $ref: "#/components/responses/Error" } }
 components:
   securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: "vtk_ + 43 base62 + 6 base62 CRC32 (ADR-0020)"
+      description: Személyes API-kulcs; csak az x-api-token jelölésű végpontokon.
     ventsso:
       type: oauth2
       flows:
@@ -592,14 +738,16 @@ components:
         group: { type: string, enum: [section, assignee, priority, due] }
         lanes: { type: object, properties: { by: { type: string, enum: [none, assignee, priority, label, field] }, field: { type: string, nullable: true } } }
         card: { type: object, nullable: true }
-        columns: { type: array, maxItems: 60, items: { type: string }, description: "M7.4 — addig 422 (prohibited)" }
+        columns: { type: array, maxItems: 60, items: { type: string }, description: "M7.4: a táblázat látható oszlopai sorrendben (title, assignees, due, start, section, priority, labels, completed, estimate, logged, field:{id}) — csak table nézetben" }
+        widths: { type: object, additionalProperties: { type: integer, minimum: 48, maximum: 640 }, description: "M7.4: oszlopszélesség px-ben — csak table nézetben" }
+        table_sort: { type: array, maxItems: 3, items: { type: object, properties: { field: { type: string }, dir: { type: string, enum: [asc, desc] } } }, description: "M7.4: a táblázat rendezési szintjei — csak table nézetben" }
         zoom: { type: string, enum: [day, week, month, quarter], description: "M7.5 — addig 422 (prohibited)" }
     SavedViewInput:
       type: object
       required: [name, view_type, config]
       properties:
         name: { type: string, minLength: 1, maxLength: 60 }
-        view_type: { type: string, enum: [list, board, calendar] }
+        view_type: { type: string, enum: [list, board, calendar, table] }
         config: { $ref: "#/components/schemas/SavedViewConfig" }
         shared: { type: boolean, default: false }
     SavedView:
@@ -624,3 +772,15 @@ components:
         message: { type: string }
         code: { type: string }
         errors: { type: object, additionalProperties: true }
+    ClaudeProjectLink:
+      type: object
+      description: "M7.14: egy Claude (Team) projekt linkje — ki kötötte, nem része"
+      required: [id, subject_type, subject_id, url, label, created_at, updated_at]
+      properties:
+        id: { type: string, description: ULID }
+        subject_type: { type: string, enum: [project, task] }
+        subject_id: { type: string, description: ULID }
+        url: { type: string, pattern: "^https://claude\\.ai/project/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" }
+        label: { type: [string, "null"], maxLength: 120 }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }

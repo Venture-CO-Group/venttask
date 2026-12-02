@@ -1,5 +1,5 @@
 import { idempotencyKey, requestJson } from '@/http'
-import type { CardAppearance, LaneBy, ViewPreferences } from './types'
+import type { CardAppearance, LaneBy, SortLevel, ViewPreferences } from './types'
 
 /**
  * M7.3 (Figma 167:26610): saved views — the /v1 calls and the pure logic. A view holds the view
@@ -15,8 +15,11 @@ export interface SavedViewConfig {
   group?: ViewPreferences['group']
   lanes?: { by: LaneBy; field?: string | null }
   card?: CardAppearance | null
-  /** M7.4 / M7.5: the table's columns and the timeline's zoom (kept as they are). */
+  /** M7.4: the table's visible columns in order, their widths and its own sort levels (a table view only). */
   columns?: string[]
+  widths?: Record<string, number>
+  table_sort?: SortLevel[]
+  /** M7.5: the timeline's zoom (kept as it is). */
   zoom?: 'day' | 'week' | 'month' | 'quarter'
 }
 
@@ -42,7 +45,10 @@ export interface SavedViewMeta {
 }
 
 /** The preference keys a view carries; everything else stays the person's. */
-export const VIEW_KEYS = ['filter', 'sort', 'group', 'lanes', 'card'] as const
+export const VIEW_KEYS = ['filter', 'sort', 'table_sort', 'group', 'lanes', 'card', 'columns', 'widths'] as const
+
+/** M7.4: what only a table view carries (another type would hold it unseen — the server refuses it). */
+export const TABLE_KEYS = ['columns', 'widths', 'table_sort'] as const
 type ViewKey = (typeof VIEW_KEYS)[number]
 
 export const NAME_MAX = 60
@@ -74,17 +80,26 @@ export function normalizeConfig(source: SavedViewConfig): SavedViewConfig {
   if (f.status && f.status !== 'all') filter.status = f.status
   if (Object.keys(filter).length > 0) out.filter = filter
   if (source.sort && source.sort.field !== 'position') out.sort = { field: source.sort.field, dir: source.sort.dir }
+  if (source.table_sort?.length) out.table_sort = source.table_sort.map((l) => ({ field: l.field, dir: l.dir }))
   if (source.group && source.group !== 'section') out.group = source.group
   if (source.lanes && source.lanes.by !== 'none') out.lanes = { by: source.lanes.by, ...(source.lanes.field ? { field: source.lanes.field } : {}) }
   if (source.card) out.card = { ...source.card }
   if (source.columns) out.columns = [...source.columns]
+  if (source.widths && Object.keys(source.widths).length > 0) out.widths = { ...source.widths }
   if (source.zoom) out.zoom = source.zoom
   return out
 }
 
-/** The view settings of the current preferences, as a view saves them. */
-export function configOf(prefs: ViewPreferences & Pick<SavedViewConfig, 'columns' | 'zoom'>): SavedViewConfig {
-  return normalizeConfig(prefs)
+/**
+ * The view settings of the current preferences, as a view of `type` saves them: the table's own
+ * settings (columns, widths, then-by levels) only in a table view (M7.4).
+ */
+export function configOf(prefs: ViewPreferences & Pick<SavedViewConfig, 'zoom'>, type?: SavedViewType | null): SavedViewConfig {
+  const config = normalizeConfig(prefs)
+  if (type !== 'table') for (const key of TABLE_KEYS) delete config[key]
+  // A table view sorts by its own levels: the list's sort would ride along unseen.
+  else delete config.sort
+  return config
 }
 
 /** One text per meaning: keys sorted, the filter's lists sorted (their order means nothing). */
@@ -115,6 +130,9 @@ export function applyConfig(prefs: ViewPreferences, config: SavedViewConfig): Vi
   if (c.group) out.group = c.group
   if (c.lanes) out.lanes = { ...c.lanes, collapsed: [] }
   if (c.card) out.card = c.card
+  if (c.table_sort) out.table_sort = c.table_sort
+  if (c.columns) out.columns = c.columns
+  if (c.widths) out.widths = c.widths
   return out
 }
 

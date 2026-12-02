@@ -90,6 +90,10 @@ $implemented = [
     'ai.summary_own' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 403],
     // M6.12 (spec 5.1): only the owner deletes the workspace (another workspace's: 404, WorkspaceDeletionTest).
     'workspace.delete' => ['owner' => true, 'admin' => 403, 'member' => 403, 'guest' => 403],
+    // M7.6 (ADR-0020): personal API keys — everyone but a guest makes their own (a guest has none: 404);
+    // owners and admins see and revoke everyone's, a member never sees another's (404).
+    'api_token.manage_own' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 404],
+    'api_token.manage_other' => ['owner' => true, 'admin' => true, 'member' => 404, 'guest' => 404],
 ];
 /** Acceptance criteria of later packages: each becomes a real cell with its feature. */
 $pending = [
@@ -196,6 +200,14 @@ function workspaceAction(object $test, string $action, string $role): bool|int
         })(),
         'workspace.delete' => $test->postJson(Api::url($t['ws'], 'deletion'), ['name' => 'Alpha'], Api::key()),
         'templates.new_project' => $test->postJson(Api::url($t['ws'], 'projects/from-template'), ['template' => 'starter:kanban'], Api::key()),
+        'api_token.manage_own' => $test->postJson(Api::url($t['ws'], 'api-tokens'), ['name' => "K-{$role}", 'scope' => 'read'], Api::key()),
+        'api_token.manage_other' => (function () use ($test, $t, $role) {
+            $test->actingAs(Api::user($t['member2']));
+            $id = $test->postJson(Api::url($t['ws'], 'api-tokens'), ['name' => 'Theirs', 'scope' => 'read'], Api::key())->assertCreated()->json('data.id');
+            $test->actingAs(Api::user($t[$role]));
+
+            return $test->deleteJson(Api::url($t['ws'], "api-tokens/{$id}"));
+        })(),
         'doc_templates.save_workspace' => (function () use ($test, $t, $role) {
             $test->actingAs(Api::user($t['owner']));
             $doc = $test->postJson(Api::url($t['ws'], "projects/{$test->open['id']}/docs"), ['title' => 'Kickoff'], Api::key())->assertCreated()->json('data.id');
@@ -390,6 +402,12 @@ $projectMatrix = [
     // M7.12 (ADR-0025): a breakdown is for who may create subtasks; a summary for whoever sees the task.
     'ai.breakdown' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'ai.summary' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    // M7.14 (Figma 167:26650 dev note 4): a Claude project link — everyone who sees the project or
+    // task sees the chip; editors and up link, edit and unlink (with an Undo).
+    'claude_link.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    'claude_link.project' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'claude_link.task' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'claude_link.unlink_other' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
 ];
 
 foreach ($projectRoles as $projectRole) {
@@ -494,6 +512,16 @@ foreach ($projectRoles as $projectRole) {
                 })(),
                 'project.duplicate' => $this->postJson(Api::url($ws, "projects/{$project['id']}/duplicate"), ['name' => 'Copy'], Api::key()),
                 'project.export' => $this->postJson(Api::url($ws, "projects/{$project['id']}/exports"), ['format' => 'csv'], Api::key()),
+                'claude_link.read' => $this->getJson(Api::url($ws, "projects/{$project['id']}/claude-link")),
+                'claude_link.project' => $this->putJson(Api::url($ws, "projects/{$project['id']}/claude-link"), ['url' => 'https://claude.ai/project/0b6f2c1e-8a4d-4f3b-9d1e-7c2a5b8e9f10']),
+                'claude_link.task' => $this->putJson(Api::url($ws, "tasks/{$other['id']}/claude-link"), ['url' => 'https://claude.ai/project/0b6f2c1e-8a4d-4f3b-9d1e-7c2a5b8e9f10', 'label' => 'Research']),
+                'claude_link.unlink_other' => (function () use ($ws, $t, $other) {
+                    $this->actingAs(Api::user($t['member2']));
+                    $this->putJson(Api::url($ws, "tasks/{$other['id']}/claude-link"), ['url' => 'https://claude.ai/project/0b6f2c1e-8a4d-4f3b-9d1e-7c2a5b8e9f10'])->assertCreated();
+                    $this->actingAs(Api::user($t['member']));
+
+                    return $this->deleteJson(Api::url($ws, "tasks/{$other['id']}/claude-link"));
+                })(),
                 'crdt.read' => $this->getJson(Api::url($ws, "crdt/task_description/{$other['id']}")),
                 'crdt.write' => $this->postJson(Api::url($ws, "crdt/task_description/{$other['id']}/updates"), ['epoch' => 1, 'client_update_id' => (string) Str::uuid(), 'update' => 'AQ==']),
                 'post.create' => $this->postJson(Api::url($ws, "projects/{$project['id']}/posts"), ['body' => rmWords()], Api::key()),

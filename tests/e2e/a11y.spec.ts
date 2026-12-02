@@ -27,6 +27,7 @@ async function screens(page: Page) {
     labels: `/w/${ws.slug}/settings/labels`,
     trash: `/w/${ws.slug}/settings/trash`,
     'import & export': `/w/${ws.slug}/settings/import-export`,
+    'api keys': `/w/${ws.slug}/settings/api-keys`,
     import: `/w/${ws.slug}/import`,
     'new workspace': '/workspaces/new',
     welcome: `/w/${ws.slug}/welcome`,

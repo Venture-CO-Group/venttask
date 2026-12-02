@@ -95,6 +95,8 @@
   "errors": {
     "workspace_limit_reached": "Legfeljebb {max} ingyenes workspace-t hozhatsz létre.",
     "validation_failed": "Ellenőrizd a megjelölt mezőket.",
+    "claude_project_url": "Ilyen linket illessz be: https://claude.ai/project/… (a Claude-projekt oldaláról másold ki).",
+    "claude_project_label": "A felirat sima szöveg legyen — láthatatlan vagy írásirányt váltó karakter nélkül.",
     "quick_add_needs_title": "A feladatnak kell cím is a dátumon, projekten, személyen vagy prioritáson túl.",
     "rich_text_invalid": "Ez a szöveg nem menthető: írj bele valamit, és csak a szerkesztő formázásait használd.",
     "invite_emails_count": "1–50 címet adj meg.",
@@ -293,6 +295,7 @@
       "list": "Lista",
       "board": "Board",
       "calendar": "Naptár",
+      "table": "Táblázat",
       "workload": "Terhelés",
       "dashboard": "Dashboard",
       "messages": "Üzenetek",
@@ -810,7 +813,8 @@
       "profile": "Profil és beállítások",
       "workspaceIntegrations": "Integrációk",
       "ai": "AI",
-      "general": "Általános"
+      "general": "Általános",
+      "apiKeys": "API-kulcsok"
     },
     "account": {
       "title": "Saját adataim",

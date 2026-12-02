@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Tasks\Http\Controllers\AiSettingsController;
 use App\Modules\Tasks\Http\Controllers\AssistantController;
 use App\Modules\Tasks\Http\Controllers\BoardController;
+use App\Modules\Tasks\Http\Controllers\ClaudeProjectLinkController;
 use App\Modules\Tasks\Http\Controllers\DashboardController;
 use App\Modules\Tasks\Http\Controllers\FollowController;
 use App\Modules\Tasks\Http\Controllers\FormController;
@@ -56,7 +57,7 @@ Route::prefix('/api/v1/w/{slug}')
         Route::post('/forms/{form}/duplicate', [FormController::class, 'duplicate'])->middleware('idempotent')->name('forms.duplicate');
         Route::post('/forms/{form}/link', [FormController::class, 'regenerate'])->name('forms.regenerate');
         Route::delete('/forms/{form}', [FormController::class, 'destroy'])->name('forms.destroy');
-        Route::get('/projects/{project}/tasks', BoardController::class)->name('projects.board');
+        Route::get('/projects/{project}/tasks', BoardController::class)->middleware('api.token')->name('projects.board');
         // M7.2a (rule 2): who may be assigned here — the assignee picker locks the others.
         Route::get('/projects/{project}/assignable', [BoardController::class, 'assignable'])->name('projects.assignable');
         // M6.3 N8, N9: the Workload and the Dashboard (a project via ?project=, else the workspace).
@@ -69,18 +70,20 @@ Route::prefix('/api/v1/w/{slug}')
         Route::delete('/trash/tasks/{task}', [TrashController::class, 'purgeTask'])->name('trash.tasks.purge');
         Route::delete('/trash/projects/{project}', [TrashController::class, 'purgeProject'])->name('trash.projects.purge');
 
-        Route::post('/tasks', [TaskController::class, 'store'])->middleware('idempotent')->name('tasks.store');
+        // M7.6 (owner decision 2026-12-02): the workspace's visible tasks, filtered — the API's task list.
+        Route::get('/tasks', [TaskController::class, 'index'])->middleware('api.token')->name('tasks.index');
+        Route::post('/tasks', [TaskController::class, 'store'])->middleware('idempotent')->middleware('api.token')->name('tasks.store');
         Route::post('/tasks/bulk', [TaskController::class, 'bulk'])->middleware('idempotent')->name('tasks.bulk');
-        Route::get('/tasks/{task}', [TaskController::class, 'show'])->name('tasks.show');
-        Route::patch('/tasks/{task}', [TaskController::class, 'update'])->name('tasks.update');
+        Route::get('/tasks/{task}', [TaskController::class, 'show'])->middleware('api.token')->name('tasks.show');
+        Route::patch('/tasks/{task}', [TaskController::class, 'update'])->middleware('api.token')->name('tasks.update');
         // M7.2a (ADR-0027): the ordered assignee list, If-Match required.
-        Route::put('/tasks/{task}/assignees', [TaskController::class, 'setAssignees'])->name('tasks.assignees');
-        Route::delete('/tasks/{task}', [TaskController::class, 'destroy'])->name('tasks.destroy');
-        Route::post('/tasks/{task}/restore', [TaskController::class, 'restore'])->middleware('idempotent')->name('tasks.restore');
-        Route::post('/tasks/{task}/move', [TaskController::class, 'move'])->middleware('idempotent')->name('tasks.move');
-        Route::get('/tasks/{task}/subtasks', [TaskController::class, 'subtasks'])->name('tasks.subtasks');
-        Route::get('/tasks/{task}/dependencies', [TaskController::class, 'dependencies'])->name('tasks.dependencies');
-        Route::put('/tasks/{task}/dependencies', [TaskController::class, 'setDependencies'])->name('tasks.dependencies.set');
+        Route::put('/tasks/{task}/assignees', [TaskController::class, 'setAssignees'])->middleware('api.token')->name('tasks.assignees');
+        Route::delete('/tasks/{task}', [TaskController::class, 'destroy'])->middleware('api.token')->name('tasks.destroy');
+        Route::post('/tasks/{task}/restore', [TaskController::class, 'restore'])->middleware('idempotent')->middleware('api.token')->name('tasks.restore');
+        Route::post('/tasks/{task}/move', [TaskController::class, 'move'])->middleware('idempotent')->middleware('api.token')->name('tasks.move');
+        Route::get('/tasks/{task}/subtasks', [TaskController::class, 'subtasks'])->middleware('api.token')->name('tasks.subtasks');
+        Route::get('/tasks/{task}/dependencies', [TaskController::class, 'dependencies'])->middleware('api.token')->name('tasks.dependencies');
+        Route::put('/tasks/{task}/dependencies', [TaskController::class, 'setDependencies'])->middleware('api.token')->name('tasks.dependencies.set');
         Route::put('/tasks/{task}/follow', FollowController::class)->name('tasks.follow');
         Route::delete('/tasks/{task}/follow', FollowController::class)->name('tasks.unfollow');
         Route::post('/tasks/{task}/projects', [TaskController::class, 'addProject'])->middleware('idempotent')->name('tasks.projects.store');
@@ -108,7 +111,15 @@ Route::prefix('/api/v1/w/{slug}')
         Route::get('/time-entries/export', [TimeController::class, 'export'])->name('time.export');
 
         // M6.2 T9: task links in descriptions and comments, resolved for the viewer.
-        Route::get('/task-refs', TaskRefController::class)->name('tasks.refs');
+        Route::get('/task-refs', TaskRefController::class)->middleware('api.token')->name('tasks.refs');
+
+        // M7.14 (Figma 167:26650): a Claude project link on a project or a task — link only, no outbound call.
+        Route::get('/projects/{project}/claude-link', [ClaudeProjectLinkController::class, 'showProject'])->name('claude-link.project.show');
+        Route::put('/projects/{project}/claude-link', [ClaudeProjectLinkController::class, 'linkProject'])->middleware('throttle:60,1,claude-link')->name('claude-link.project.link');
+        Route::delete('/projects/{project}/claude-link', [ClaudeProjectLinkController::class, 'unlinkProject'])->middleware('throttle:60,1,claude-link')->name('claude-link.project.unlink');
+        Route::get('/tasks/{task}/claude-link', [ClaudeProjectLinkController::class, 'showTask'])->name('claude-link.task.show');
+        Route::put('/tasks/{task}/claude-link', [ClaudeProjectLinkController::class, 'linkTask'])->middleware('throttle:60,1,claude-link')->name('claude-link.task.link');
+        Route::delete('/tasks/{task}/claude-link', [ClaudeProjectLinkController::class, 'unlinkTask'])->middleware('throttle:60,1,claude-link')->name('claude-link.task.unlink');
 
         Route::post('/quick-add/parse', [MyDayController::class, 'parse'])->name('tasks.quick-add.parse');
         Route::post('/quick-add', [MyDayController::class, 'quickAdd'])->middleware('idempotent')->name('tasks.quick-add');

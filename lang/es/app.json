@@ -95,6 +95,8 @@
   "errors": {
     "workspace_limit_reached": "Puedes crear como máximo {max} espacios gratuitos.",
     "validation_failed": "Revisa los campos marcados.",
+    "claude_project_url": "Pega un enlace como https://claude.ai/project/… (cópialo de la página del proyecto de Claude).",
+    "claude_project_label": "Usa texto normal en la etiqueta, sin caracteres invisibles ni de cambio de dirección.",
     "quick_add_needs_title": "La tarea necesita un título además de la fecha, el proyecto, la persona o la prioridad.",
     "rich_text_invalid": "Este texto no se puede guardar: escribe algo y usa solo el formato del editor.",
     "invite_emails_count": "Añade entre 1 y 50 direcciones.",
@@ -293,6 +295,7 @@
       "list": "Lista",
       "board": "Tablero",
       "calendar": "Calendario",
+      "table": "Tabla",
       "workload": "Carga",
       "dashboard": "Panel",
       "messages": "Mensajes",
@@ -810,7 +813,8 @@
       "profile": "Perfil y configuración",
       "workspaceIntegrations": "Integraciones",
       "ai": "IA",
-      "general": "General"
+      "general": "General",
+      "apiKeys": "Claves de API"
     },
     "account": {
       "title": "Mis datos",
