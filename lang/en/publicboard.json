@@ -1,0 +1,22 @@
+{
+  "meta": {
+    "title": "Board"
+  },
+  "skip": "Skip to the board",
+  "readOnly": "Read-only",
+  "updated": "{workspace} · updated {when}",
+  "updatedReadOnly": "Read-only · updated {when}",
+  "noSection": "No section",
+  "tasks": "{count, plural, one {# task} other {# tasks}}",
+  "empty": "Nothing here yet",
+  "done": "Done",
+  "due": "Due",
+  "assignees": "Assignees",
+  "more": "+{count}",
+  "madeWith": "Made with {app}",
+  "createOwn": "Create your own board",
+  "missing": {
+    "title": "This link isn’t available",
+    "body": "It may have been turned off or replaced. Ask the person who shared it for a new link."
+  }
+}

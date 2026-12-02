@@ -20,6 +20,11 @@ return [
             'driver' => 'session',
             'provider' => 'profiles',
         ],
+        // M7.6 (ADR-0020): a Bearer `vtk_…` key on /api/v1 — no session, no cookie (Api module).
+        'api_token' => [
+            'driver' => 'api_token',
+            'provider' => 'profiles',
+        ],
     ],
 
     'providers' => [

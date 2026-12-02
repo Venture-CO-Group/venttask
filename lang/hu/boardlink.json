@@ -1,0 +1,35 @@
+{
+  "title": "„{name}” megosztása",
+  "public": "Nyilvános link (csak olvasható)",
+  "publicHint": "Aki ismeri a linket, bejelentkezés nélkül megnézheti ezt a táblát.",
+  "offHint": "Szakaszt, címet, kész állapotot és az általad engedett mezőket mutat. Leírást, kommentet, fájlt, e-mail-címet és privát feladatot soha.",
+  "private": "Privát projektnek nem lehet nyilvános linkje.",
+  "workspaceOff": "Ebben a munkaterületen a nyilvános táblalinkek ki vannak kapcsolva. Kérdezz meg egy adminisztrátort.",
+  "urlLabel": "Nyilvános link",
+  "copy": "Másolás",
+  "copied": "Link kimásolva",
+  "copyFailed": "A linket nem sikerült kimásolni",
+  "showTitle": "Mi látszik a nyilvános táblán",
+  "options": {
+    "assignees": "Felelősök",
+    "assigneesHint": "Csak monogram — név és e-mail-cím soha.",
+    "due": "Határidők",
+    "labels": "Címkék"
+  },
+  "regenerate": "Új link készítése",
+  "turnOff": "Kikapcsolás",
+  "regenerated": "Új nyilvános link készült",
+  "regeneratedBody": "A régi link már nem működik. Az újat oszd meg a nézőkkel.",
+  "turnedOff": "Nyilvános link kikapcsolva",
+  "turnedOffBody": "A link mostantól azt mutatja, hogy nem érhető el.",
+  "changedElsewhere": "Valaki más is módosította a beállításokat — a legfrissebbet mutatjuk.",
+  "loadFailed": "A megosztási beállításokat nem sikerült betölteni",
+  "errors": {
+    "board_link_private_project": "Privát projektnek nem lehet nyilvános linkje.",
+    "board_link_disabled": "Ebben a munkaterületen a nyilvános táblalinkek ki vannak kapcsolva.",
+    "board_link_not_in_plan": "A nyilvános táblalink nem része ennek a csomagnak. A meglévő link tovább működik — kikapcsolni továbbra is lehet.",
+    "board_link_archived": "Archivált projektnek nem lehet nyilvános linkje. Előbb állítsd vissza."
+  },
+  "archived": "Archivált projektnek nem lehet nyilvános linkje. Előbb állítsd vissza.",
+  "dormant": "A link él, és újra megnyílik, ha ez megváltozik. Kapcsold ki, ha végleg le akarod állítani."
+}

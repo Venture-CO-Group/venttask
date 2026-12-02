@@ -1,0 +1,82 @@
+{
+  "title": "API-Schlüssel",
+  "subtitle": "Persönliche Schlüssel für die ventTask-API (/api/v1). Ein Schlüssel handelt mit deiner Rolle in diesem Workspace — nie mit mehr.",
+  "create": "API-Schlüssel erstellen",
+  "columns": {
+    "name": "Name",
+    "key": "Schlüssel",
+    "scope": "Berechtigung",
+    "lastUsed": "Zuletzt genutzt",
+    "expires": "Läuft ab",
+    "actions": "Aktionen"
+  },
+  "scope": {
+    "read": "Lesen",
+    "write": "Lesen und schreiben"
+  },
+  "status": {
+    "expired": "Abgelaufen",
+    "revoked": "Widerrufen"
+  },
+  "never": "Nie",
+  "revokedBy": "von {name} · {date}",
+  "revokedBySystem": "automatisch · {date}",
+  "expiresSoon": "Läuft in 7 Tagen ab",
+  "revoke": "Widerrufen",
+  "revokeNamed": "„{name}“ widerrufen",
+  "footnote": "Nach dem Erstellen ist nur der Anfang des Schlüssels sichtbar. Schlüssel, die in 7 Tagen ablaufen, sind markiert. Abgelaufene und widerrufene Schlüssel bleiben 30 Tage für das Audit hier, dann verschwinden sie.",
+  "adminNote": "Inhaber und Admins sehen und widerrufen die Schlüssel aller Mitglieder — nie das Geheimnis.",
+  "ownerUsed": "{name} · zuletzt genutzt {when}",
+  "ownerNever": "{name} · nie genutzt",
+  "deletedUser": "Gelöschter Benutzer",
+  "empty": {
+    "title": "Noch keine API-Schlüssel",
+    "body": "Mit einem Schlüssel nutzt du ventTask aus Skripten, Zapier oder eigenen Tools."
+  },
+  "loadFailed": "Die API-Schlüssel konnten nicht geladen werden.",
+  "loading": "API-Schlüssel werden geladen…",
+  "dialog": {
+    "title": "API-Schlüssel erstellen",
+    "name": "Name",
+    "namePlaceholder": "z. B. Zapier-Sync",
+    "nameError": "Gib dem Schlüssel einen Namen (1–60 Zeichen).",
+    "access": "Zugriff",
+    "readOnly": "Nur lesen",
+    "readWrite": "Lesen und schreiben",
+    "accessHint": "Mit Lesen und schreiben kann der Schlüssel Aufgaben erstellen und ändern, die du bearbeiten darfst. Nur lesen beantwortet nur GET-Anfragen (PATCH → 403).",
+    "expires": "Läuft ab",
+    "days": "{count, plural, one {# Tag} other {# Tage}} · {date}",
+    "custom": "Eigenes Datum",
+    "customDay": "Ablaufdatum",
+    "expiresHint": "30, 90, 180 oder 365 Tage oder ein eigenes Datum — höchstens 365 Tage.",
+    "expiresError": "Wähle ein Datum innerhalb von 365 Tagen.",
+    "cancel": "Abbrechen",
+    "submit": "Schlüssel erstellen",
+    "close": "Schließen"
+  },
+  "createFailed": {
+    "title": "Der Schlüssel konnte nicht erstellt werden",
+    "body": "Nichts wurde gespeichert. Versuche es erneut."
+  },
+  "notEntitled": "API-Zugriff gehört nicht zum Plan dieses Workspace.",
+  "reveal": {
+    "title": "Dein neuer API-Schlüssel",
+    "warning": "Kopiere ihn jetzt — du siehst ihn nicht wieder.",
+    "warningBody": "Wir speichern nur einen Hash. Wenn du ihn verlierst, widerrufe diesen Schlüssel und erstelle einen neuen.",
+    "secret": "Der neue API-Schlüssel",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "copyFailed": "Kopieren fehlgeschlagen. Markiere den Schlüssel und kopiere ihn von Hand.",
+    "usage": "So verwendest du ihn",
+    "done": "Fertig",
+    "confirmTitle": "Ohne Kopieren schließen?",
+    "confirmBody": "Du siehst diesen Schlüssel nicht wieder — trotzdem schließen?",
+    "confirmClose": "Trotzdem schließen",
+    "confirmBack": "Zurück"
+  },
+  "revoked": {
+    "title": "Schlüssel widerrufen",
+    "body": "„{name}“ funktioniert nicht mehr."
+  },
+  "revokeFailed": "Der Schlüssel konnte nicht widerrufen werden."
+}

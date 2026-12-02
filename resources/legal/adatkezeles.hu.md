@@ -4,7 +4,7 @@
 
 Hatályos: [dátum a közzétételkor]
 
-Utolsó módosítás: 2026. november 30. (AI-asszisztens, nyilvános űrlapok, Google Drive, böngésző-értesítés, e-mailből feladat)
+Utolsó módosítás: 2026. december 2. (nyilvános táblalink); előtte 2026. november 30. (AI-asszisztens, nyilvános űrlapok, Google Drive, böngésző-értesítés, e-mailből feladat)
 
 Ez a tájékoztató elmondja, milyen személyes adatot kezelünk, amikor a ventTaskot (task.ventureco.app) használod, miért, meddig, kinek adjuk át, és mit tehetsz, ha kérdésed vagy kérésed van. Az (EU) 2016/679 rendelet (GDPR) 13. és 14. cikke szerinti tájékoztatás.
 
@@ -58,6 +58,15 @@ Egy munkaterület nyilvános űrlapot tehet közzé, például kérések fogadá
 - IP-cím: nem tároljuk. A tömeges beküldés ellen az IP-cím egyirányú lenyomatával (hash) számolunk, legfeljebb egy órán át.
 - Visszaigazoló e-mail: ha az Ügyfél bekapcsolja, a megadott e-mail-címre visszaigazolást küldünk a kérés címével és hivatkozási számával, a ventMail útján (a Venture CO Group Kft. saját szolgáltatása).
 - Sütik: az űrlap oldalán is a 9. pont érvényes.
+
+### Nyilvános táblalink
+
+Egy munkaterület egy projekt tábláját csak olvasható, nyilvános linken megmutathatja. Ez a rész arról szól, mi látszik ilyenkor, és mit kezelünk annak az adatából, aki a linket megnyitja.
+
+- Adatkezelő: a táblán megjelenő adatoké az Ügyfél, amelyik a linket bekapcsolta (a projekt adminisztrátora útján); mi adatfeldolgozóként járunk el.
+- Ami látszik: a munkaterület és a projekt neve, a szekciók neve, a feladatok címe és készültsége, és csak ha az adminisztrátor bekapcsolja: a felelősök monogramja, a határidők és a címkék. Név, e-mail-cím, leírás, hozzászólás, fájl és privát feladat soha. Kis csapatban a monogram is azonosíthat valakit — ha a munkaterületen dolgozol, és a monogramod megjelenik egy nyilvános táblán, a projekt adminisztrátoránál kérheted, hogy kapcsolja ki.
+- Aki a linket megnyitja: nem kell bejelentkeznie, sütit nem állítunk be, és az IP-címét nem tároljuk; a túlterhelés ellen az IP-címhez kötött számlálót legfeljebb egy percig tartjuk. Az oldalt keresők nem indexelik, és továbblépéskor nem küld hivatkozó címet (referrert).
+- A link bármikor megszűnhet: az adminisztrátor kikapcsolhatja vagy újragenerálhatja, a munkaterület tulajdonosa vagy adminisztrátora az összes nyilvános linket letilthatja, és ha a projektet priváttá teszik, a linkje azonnal megszűnik.
 
 ## 4. Miért és milyen jogalapon?
 
