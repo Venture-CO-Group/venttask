@@ -110,6 +110,20 @@ describe('avatar menu — M6.1', () => {
     expect(reload).not.toHaveBeenCalled()
   })
 
+  it('sends me to ventSSO for the language when it comes from there (M6.13, H42)', async () => {
+    const open = vi.fn()
+    vi.stubGlobal('open', open)
+    ;(page.props.preferences as Record<string, unknown>).sso = { locale: true, timezone: false }
+    const w = render()
+    await w.get('[data-testid="avatar-button"]').trigger('click')
+    await nextTick()
+    item('menu-language')!.click()
+    await flushPromises()
+    expect(item('menu-language-de')).toBeNull()
+    expect(open).toHaveBeenCalledWith(expect.stringContaining('https://sso.example/account/profile?return_to='), '_blank', 'noopener')
+    expect(calls).toEqual([])
+  })
+
   it('puts the language back with an error toast when saving fails', async () => {
     fail = true
     const w = render()

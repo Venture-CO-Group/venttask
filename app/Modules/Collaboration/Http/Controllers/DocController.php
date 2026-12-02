@@ -89,6 +89,18 @@ final class DocController
         return new JsonResponse(['undo_token' => $undo->token, 'undo_expires_at' => $undo->expiresAt->format(DATE_ATOM)]);
     }
 
+    /** M6.13 (H57 7): the project's doc trash — pages deleted in the last 30 days. */
+    public function trash(string $slug, string $project, WorkspaceContext $context, DocPages $pages): JsonResponse
+    {
+        return new JsonResponse($pages->trash($context, $project), 200, self::NO_STORE);
+    }
+
+    /** M6.13 (H57 7): a page back from the trash, with the subpages deleted together with it. */
+    public function untrash(string $slug, string $doc, WorkspaceContext $context, ProjectDocs $docs): JsonResponse
+    {
+        return new JsonResponse(['data' => $docs->restoreFromTrash($context, $doc)]);
+    }
+
     public function versions(string $slug, string $doc, WorkspaceContext $context, DocPages $pages): JsonResponse
     {
         return new JsonResponse(['data' => $pages->versions($context, $doc)], 200, self::NO_STORE);

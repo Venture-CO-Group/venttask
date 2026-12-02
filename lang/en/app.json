@@ -741,6 +741,7 @@
       "project_post": "{name} posted a message in {task}",
       "post_reply": "{name} replied to a message in {task}",
       "post_mentioned": "{name} mentioned you in a message in {task}",
+      "doc_mentioned": "{name} mentioned you in the doc “{doc}” in {task}",
       "form_submitted": "New form response: {task}",
       "pin_commented": "{name} commented on {file} #{number} in {task}",
       "pin_mentioned": "{name} mentioned you on {file} #{number} in {task}",
@@ -831,6 +832,7 @@
       "security": "Password, 2FA, sessions →"
     },
     "appearance": {
+      "fromSso": "From your Venture account (ventSSO).",
       "theme": {
         "label": "Theme",
         "dark": "Dark",
@@ -905,6 +907,7 @@
       "project_post": "{name} posted a message in {task}",
       "post_reply": "{name} replied to a message in {task}",
       "post_mentioned": "{name} mentioned you in a message in {task}",
+      "doc_mentioned": "{name} mentioned you in the doc “{doc}” in {task}",
       "form_submitted": "New form response: {task}",
       "project_export_ready": "Your project export is ready — the link works for 24 h",
       "project_export_failed": "Your project export could not be prepared"
@@ -1560,7 +1563,8 @@
       "undone": "This import was undone: what it created is in the trash.",
       "undoneToast": "Import undone",
       "undoFailed": "The import could not be undone.",
-      "logFailed": "The log could not be downloaded."
+      "logFailed": "The log could not be downloaded.",
+      "actualTime": "{count, plural, one {Asana's actual time ({hours} h) on # task was logged in your name.} other {Asana's actual time ({hours} h) on # tasks was logged in your name.}}"
     },
     "warnings": {
       "pending_assignees": "{count, plural, one {# invited person} other {# invited people}}: their tasks are unassigned until they join",
@@ -1595,6 +1599,9 @@
         "import_api_unavailable": "The token import is not switched on here yet.",
         "failed": "Something went wrong with Asana. Try again."
       }
+    },
+    "actualTime": {
+      "note": "Actual time imported from Asana"
     }
   },
   "importExport": {
@@ -1960,7 +1967,8 @@
         "projects": "Projects it is in"
       },
       "submit": "Duplicate",
-      "done": "Task duplicated"
+      "done": "Task duplicated",
+      "choicesFailed": "Your copy options were not saved."
     },
     "followUp": {
       "menu": "Create follow-up task…",
@@ -2192,7 +2200,8 @@
       "hours": "{load} h / {capacity} h",
       "count": "{count, plural, one {# task} other {# tasks}}",
       "aria": "{name}, {week}: {value}, {state}",
-      "ariaAway": "{name}, {week}: out of office"
+      "ariaAway": "{name}, {week}: out of office",
+      "countOf": "{count} / {limit, plural, one {# task} other {# tasks}}"
     },
     "level": {
       "ok": "within capacity",
@@ -2243,7 +2252,11 @@
       "saved": "Capacity of {name}: {hours} h / week",
       "header": "{name} · capacity",
       "days": "Working days",
-      "noDays": "Choose at least one working day."
+      "noDays": "Choose at least one working day.",
+      "limitLabel": "Task limit per week",
+      "limitNone": "No limit",
+      "limitHint": "Above the limit, the week shows as overloaded in task count. Empty: no limit.",
+      "limitInvalid": "Enter a whole number of tasks between 1 and 999, or leave it empty."
     },
     "allProjects": "All projects",
     "projectFilter": "Project",

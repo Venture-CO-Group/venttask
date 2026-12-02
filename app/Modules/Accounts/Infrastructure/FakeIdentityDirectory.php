@@ -44,6 +44,9 @@ class FakeIdentityDirectory implements IdentityDirectory
 
     private bool $failProfileWrites = false;
 
+    /** @var array<string, array<string, mixed>> sub => what ventSSO would answer (tests; not persisted) */
+    private array $users = [];
+
     public function __construct(private readonly ?Repository $store = null)
     {
         /** @var array{organizations?: array<string, string>, members?: array<string, array<string, string>>, invitations?: array<string, array{org_id: string, email: string, role: string, locale: string}>, created_by_key?: array<string, string>}|null $state */
@@ -173,5 +176,20 @@ class FakeIdentityDirectory implements IdentityDirectory
             throw new IdentityUnavailable;
         }
         $this->profileWrites[$idempotencyKey] ??= ['sub' => $sub, 'fields' => $fields];
+    }
+
+    /**
+     * Tests: what ventSSO's Admin API answers for this person (M6.13).
+     *
+     * @param  array<string, mixed>  $user
+     */
+    public function setUser(string $sub, array $user): void
+    {
+        $this->users[$sub] = $user;
+    }
+
+    public function userProfile(string $sub): ?array
+    {
+        return $this->users[$sub] ?? null;
     }
 }

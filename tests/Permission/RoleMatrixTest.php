@@ -304,6 +304,9 @@ $projectMatrix = [
     // M6.10 (extra 8, Figma 157:26356): duplicate and "Move to…" are writing the tree, editors and up.
     'doc.duplicate' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'doc.move' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    // M6.13 (H57 7): the doc trash — who may delete pages sees and restores them.
+    'doc.trash' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'doc.untrash' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     // M6.6 E3: public forms — the project admin (and workspace owner / admin) only; the link is theirs to hand out.
     'form.manage' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
     'form.read' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
@@ -459,6 +462,15 @@ foreach ($projectRoles as $projectRole) {
                     $this->actingAs(Api::user($t['member']));
 
                     return $this->postJson(Api::url($ws, "docs/{$doc}/versions/{$first}/restore"), [], Api::ifMatch(2));
+                })(),
+                'doc.trash' => $this->getJson(Api::url($ws, "projects/{$project['id']}/docs/trash")),
+                'doc.untrash' => (function () use ($ws, $t, $project) {
+                    $doc = rmOthersDoc($this, $t, $ws, $project['id']);
+                    $this->actingAs(Api::user($t['member2']));
+                    $this->deleteJson(Api::url($ws, "docs/{$doc}"))->assertOk();
+                    $this->actingAs(Api::user($t['member']));
+
+                    return $this->postJson(Api::url($ws, "docs/{$doc}/restore"));
                 })(),
                 'form.manage' => $this->postJson(Api::url($ws, "projects/{$project['id']}/forms"), ['name' => 'Intake'], Api::key()),
                 'form.read' => $this->getJson(Api::url($ws, "projects/{$project['id']}/forms")),

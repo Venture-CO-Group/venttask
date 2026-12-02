@@ -86,6 +86,7 @@ final class Workload
         $tasks = $this->tasks($context, $projectId, $subs, $first, $last, $zone);
         $capacity = $this->capacityOf($subs);
         $daysOf = $this->workingDaysOf($subs);
+        $limits = $this->taskLimitsOf($subs);
         $away = $this->away->rangesFor($subs, $first, $last);
 
         $rows = [];
@@ -103,7 +104,7 @@ final class Workload
                     'tasks' => [],
                 ];
             }
-            $rows[$sub] = ['sub' => (string) $sub, 'name' => $person['name'], 'guest' => $person['guest'], 'hours_per_week' => $capacity[$sub] ?? self::DEFAULT_HOURS, 'working_days' => self::daysOf($daysOf[(string) $sub] ?? self::DEFAULT_DAYS), 'cells' => $cells];
+            $rows[$sub] = ['sub' => (string) $sub, 'name' => $person['name'], 'guest' => $person['guest'], 'hours_per_week' => $capacity[$sub] ?? self::DEFAULT_HOURS, 'working_days' => self::daysOf($daysOf[(string) $sub] ?? self::DEFAULT_DAYS), 'task_limit' => $limits[(string) $sub] ?? null, 'cells' => $cells];
         }
 
         $estimated = false;
@@ -313,6 +314,22 @@ final class Workload
 
         return $this->db->table('member_capacity')->whereIn('sub', $subs)->pluck('working_days', 'sub')
             ->mapWithKeys(fn ($m, $s): array => [(string) $s => (int) $m])->all();
+    }
+
+    /**
+     * M6.13 (H54 (3)): the weekly task limits of those who set one (others: none — no count-mode signal).
+     *
+     * @param  list<string>  $subs
+     * @return array<string, int>
+     */
+    private function taskLimitsOf(array $subs): array
+    {
+        if ($subs === []) {
+            return [];
+        }
+
+        return $this->db->table('member_capacity')->whereIn('sub', $subs)->whereNotNull('task_limit')->pluck('task_limit', 'sub')
+            ->mapWithKeys(fn ($l, $s): array => [(string) $s => (int) $l])->all();
     }
 
     /**

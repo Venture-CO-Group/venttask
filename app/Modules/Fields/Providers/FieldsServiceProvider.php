@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Modules\Fields\Providers;
 
+use App\Modules\Accounts\Domain\Events\AccountErased;
+use App\Modules\Fields\Application\Actions\ForgetErasedFieldValues;
 use App\Modules\Fields\Domain\Contracts\FieldImports;
 use App\Modules\Fields\Domain\Contracts\TaskCopies;
 use App\Modules\Fields\Domain\Contracts\TemplateFields;
 use App\Modules\Fields\Infrastructure\DatabaseFieldImports;
 use App\Modules\Fields\Infrastructure\DatabaseTaskCopies;
 use App\Modules\Fields\Infrastructure\DatabaseTemplateFields;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 class FieldsServiceProvider extends ServiceProvider
@@ -24,6 +27,7 @@ class FieldsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
+        Event::listen(AccountErased::class, [ForgetErasedFieldValues::class, 'handle']); // M6.13 (H19)
         if (! $this->app->routesAreCached()) {
             $this->loadRoutesFrom(__DIR__.'/../Routes/api.php');
             $this->loadRoutesFrom(__DIR__.'/../Routes/web.php');

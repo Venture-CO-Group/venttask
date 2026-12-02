@@ -96,5 +96,23 @@
   },
   "page": {
     "placeholder": "Írd az oldalt… / blokkok, @ említés, # feladat linkelése"
+  },
+  "trash": {
+    "open": "Lomtár",
+    "title": "Törölt oldalak",
+    "subtitle": "{days, plural, one {A törölt oldalak # napig maradnak itt, utána az előzményeikkel együtt végleg törlődnek.} other {A törölt oldalak # napig maradnak itt, utána az előzményeikkel együtt végleg törlődnek.}}",
+    "columns": {
+      "page": "Oldal",
+      "deletedBy": "Törölte",
+      "expires": "Végleg törlődik"
+    },
+    "subpages": "{count, plural, one {# aloldallal} other {# aloldallal}}",
+    "restore": "Visszaállítás",
+    "restoreItem": "„{title}” visszaállítása",
+    "none": "A lomtár üres.",
+    "back": "Vissza az oldalakhoz",
+    "loadFailed": "Nem sikerült betölteni a törölt oldalakat.",
+    "restored": "„{title}” visszakerült",
+    "restoreFailed": "Nem sikerült visszaállítani: „{title}”."
   }
 }

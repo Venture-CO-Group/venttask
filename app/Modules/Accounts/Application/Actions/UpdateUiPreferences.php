@@ -18,7 +18,7 @@ final class UpdateUiPreferences
     public function __construct(private readonly AccountSettings $settings) {}
 
     /**
-     * @param  array{theme?: string, density?: string, date_format?: string, toast_seconds?: int, reduce_motion?: bool|null, pomodoro?: array<string, int|bool>}  $changes
+     * @param  array{theme?: string, density?: string, date_format?: string, toast_seconds?: int, reduce_motion?: bool|null, pomodoro?: array<string, int|bool>, duplicate?: array<string, bool>}  $changes
      * @return array<string, mixed> AccountSettings::ui
      */
     public function handle(string $sub, array $changes): array
@@ -29,6 +29,9 @@ final class UpdateUiPreferences
             $prefs = is_array($profile->getAttribute('ui_prefs')) ? $profile->getAttribute('ui_prefs') : [];
             if (isset($changes['pomodoro']) && is_array($prefs['pomodoro'] ?? null)) {
                 $changes['pomodoro'] = [...$prefs['pomodoro'], ...$changes['pomodoro']]; // M6.10: the switches stay when only the lengths come
+            }
+            if (isset($changes['duplicate']) && is_array($prefs['duplicate'] ?? null)) {
+                $changes['duplicate'] = [...$prefs['duplicate'], ...$changes['duplicate']]; // M6.13: the other ticks stay
             }
             $profile->forceFill(['ui_prefs' => [...$prefs, ...array_intersect_key($changes, array_flip(AccountSettings::UI_KEYS))]])->save();
         });

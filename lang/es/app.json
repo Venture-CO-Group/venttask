@@ -741,6 +741,7 @@
       "project_post": "{name} publicó un mensaje en {task}",
       "post_reply": "{name} respondió a un mensaje en {task}",
       "post_mentioned": "{name} te mencionó en un mensaje en {task}",
+      "doc_mentioned": "{name} te mencionó en el documento «{doc}» en {task}",
       "form_submitted": "Nueva respuesta de formulario: {task}",
       "pin_commented": "{name} comentó {file} #{number} en {task}",
       "pin_mentioned": "{name} te mencionó en {file} #{number} de {task}",
@@ -831,6 +832,7 @@
       "security": "Contraseña, 2FA, sesiones →"
     },
     "appearance": {
+      "fromSso": "De tu cuenta de Venture (ventSSO).",
       "theme": {
         "label": "Tema",
         "dark": "Oscuro",
@@ -905,6 +907,7 @@
       "project_post": "{name} publicó un mensaje en {task}",
       "post_reply": "{name} respondió a un mensaje en {task}",
       "post_mentioned": "{name} te mencionó en un mensaje en {task}",
+      "doc_mentioned": "{name} te mencionó en el documento «{doc}» en {task}",
       "form_submitted": "Nueva respuesta de formulario: {task}",
       "project_export_ready": "Tu exportación del proyecto está lista: el enlace funciona 24 h",
       "project_export_failed": "No se pudo preparar tu exportación del proyecto"
@@ -1560,7 +1563,8 @@
       "undone": "Esta importación se deshizo: lo que creó está en la papelera.",
       "undoneToast": "Importación deshecha",
       "undoFailed": "No se pudo deshacer la importación.",
-      "logFailed": "No se pudo descargar el registro."
+      "logFailed": "No se pudo descargar el registro.",
+      "actualTime": "{count, plural, one {El tiempo real de Asana ({hours} h, # tarea) se registró a tu nombre.} other {El tiempo real de Asana ({hours} h, # tareas) se registró a tu nombre.}}"
     },
     "warnings": {
       "pending_assignees": "{count, plural, one {# persona invitada} other {# personas invitadas}}: sus tareas quedan sin responsable hasta que se unan",
@@ -1595,6 +1599,9 @@
         "import_api_unavailable": "La importación con token aún no está activada aquí.",
         "failed": "Algo salió mal con Asana. Inténtalo de nuevo."
       }
+    },
+    "actualTime": {
+      "note": "Tiempo real importado de Asana"
     }
   },
   "importExport": {
@@ -1960,7 +1967,8 @@
         "projects": "Todos sus proyectos"
       },
       "submit": "Duplicar",
-      "done": "Tarea duplicada"
+      "done": "Tarea duplicada",
+      "choicesFailed": "No se guardaron tus opciones de copia."
     },
     "followUp": {
       "menu": "Crear tarea de seguimiento…",
@@ -2192,7 +2200,8 @@
       "hours": "{load} h / {capacity} h",
       "count": "{count, plural, one {# tarea} other {# tareas}}",
       "aria": "{name}, {week}: {value}, {state}",
-      "ariaAway": "{name}, {week}: fuera de la oficina"
+      "ariaAway": "{name}, {week}: fuera de la oficina",
+      "countOf": "{count} / {limit, plural, one {# tarea} other {# tareas}}"
     },
     "level": {
       "ok": "dentro de la capacidad",
@@ -2243,7 +2252,11 @@
       "saved": "Capacidad de {name}: {hours} h / semana",
       "header": "{name} · capacidad",
       "days": "Días laborables",
-      "noDays": "Elige al menos un día laborable."
+      "noDays": "Elige al menos un día laborable.",
+      "limitLabel": "Límite de tareas por semana",
+      "limitNone": "Sin límite",
+      "limitHint": "Por encima del límite, la semana aparece sobrecargada en el recuento de tareas. Vacío: sin límite.",
+      "limitInvalid": "Introduce un número entero entre 1 y 999 o déjalo vacío."
     },
     "allProjects": "Todos los proyectos",
     "projectFilter": "Proyecto",

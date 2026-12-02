@@ -56,4 +56,10 @@ final class NullIdentityDirectory implements IdentityDirectory
     {
         throw new ProfileFieldReadOnly(array_keys($fields));
     }
+
+    /** No ventSSO: nobody to ask (M6.13). */
+    public function userProfile(string $sub): ?array
+    {
+        return null;
+    }
 }

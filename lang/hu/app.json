@@ -741,6 +741,7 @@
       "project_post": "{name} üzenetet írt: {task}",
       "post_reply": "{name} válaszolt egy üzenetre: {task}",
       "post_mentioned": "{name} megemlített egy üzenetben: {task}",
+      "doc_mentioned": "{name} megemlített a(z) „{doc}” oldalon: {task}",
       "form_submitted": "Új űrlapválasz: {task}",
       "pin_commented": "{name} megjegyzést írt: {file} #{number} – {task}",
       "pin_mentioned": "{name} megemlített: {file} #{number} – {task}",
@@ -831,6 +832,7 @@
       "security": "Jelszó, 2FA, munkamenetek →"
     },
     "appearance": {
+      "fromSso": "A Venture-fiókodból (ventSSO).",
       "theme": {
         "label": "Téma",
         "dark": "Sötét",
@@ -905,6 +907,7 @@
       "project_post": "{name} üzenetet írt: {task}",
       "post_reply": "{name} válaszolt egy üzenetre: {task}",
       "post_mentioned": "{name} megemlített egy üzenetben: {task}",
+      "doc_mentioned": "{name} megemlített a(z) „{doc}” oldalon: {task}",
       "form_submitted": "Új űrlapválasz: {task}",
       "project_export_ready": "Elkészült a projektexportod — a link 24 óráig él",
       "project_export_failed": "A projektexportod nem készült el"
@@ -1560,7 +1563,8 @@
       "undone": "Ezt az importot visszavontad: amit létrehozott, a lomtárban van.",
       "undoneToast": "Az import visszavonva",
       "undoFailed": "Az importot nem sikerült visszavonni.",
-      "logFailed": "A naplót nem sikerült letölteni."
+      "logFailed": "A naplót nem sikerült letölteni.",
+      "actualTime": "{count, plural, one {Az Asana tényleges ideje ({hours} óra, # feladat) a te nevedre lett rögzítve.} other {Az Asana tényleges ideje ({hours} óra, # feladat) a te nevedre lett rögzítve.}}"
     },
     "warnings": {
       "pending_assignees": "{count} meghívott ember: a taskjaik felelős nélkül maradnak, amíg nem csatlakoznak",
@@ -1595,6 +1599,9 @@
         "import_api_unavailable": "A tokenes import itt még nincs bekapcsolva.",
         "failed": "Hiba történt az Asanával. Próbáld újra."
       }
+    },
+    "actualTime": {
+      "note": "Asanából importált tényleges idő"
     }
   },
   "importExport": {
@@ -1960,7 +1967,8 @@
         "projects": "Az összes projektje"
       },
       "submit": "Duplikálás",
-      "done": "Feladat duplikálva"
+      "done": "Feladat duplikálva",
+      "choicesFailed": "A másolási beállításaidat nem sikerült menteni."
     },
     "followUp": {
       "menu": "Follow-up feladat…",
@@ -2192,7 +2200,8 @@
       "hours": "{load} ó / {capacity} ó",
       "count": "{count, plural, one {# task} other {# task}}",
       "aria": "{name}, {week}: {value}, {state}",
-      "ariaAway": "{name}, {week}: szabadságon"
+      "ariaAway": "{name}, {week}: szabadságon",
+      "countOf": "{count} / {limit, plural, one {# task} other {# task}}"
     },
     "level": {
       "ok": "a kapacitáson belül",
@@ -2243,7 +2252,11 @@
       "saved": "{name} kapacitása: heti {hours} ó",
       "header": "{name} · kapacitás",
       "days": "Munkanapok",
-      "noDays": "Válassz legalább egy munkanapot."
+      "noDays": "Válassz legalább egy munkanapot.",
+      "limitLabel": "Taskkorlát hetente",
+      "limitNone": "Nincs korlát",
+      "limitHint": "A korlát fölött a hét túlterheltnek látszik a taskszám nézetben. Üresen: nincs korlát.",
+      "limitInvalid": "Adj meg 1 és 999 közötti egész számot, vagy hagyd üresen."
     },
     "allProjects": "Minden projekt",
     "projectFilter": "Projekt",

@@ -741,6 +741,7 @@
       "project_post": "{name} hat eine Nachricht in {task} gepostet",
       "post_reply": "{name} hat auf eine Nachricht in {task} geantwortet",
       "post_mentioned": "{name} hat dich in einer Nachricht in {task} erwähnt",
+      "doc_mentioned": "{name} hat dich im Dokument „{doc}“ in {task} erwähnt",
       "form_submitted": "Neue Formularantwort: {task}",
       "pin_commented": "{name} hat {file} #{number} in {task} kommentiert",
       "pin_mentioned": "{name} hat dich bei {file} #{number} in {task} erwähnt",
@@ -831,6 +832,7 @@
       "security": "Passwort, 2FA, Sitzungen →"
     },
     "appearance": {
+      "fromSso": "Aus deinem Venture-Konto (ventSSO).",
       "theme": {
         "label": "Design",
         "dark": "Dunkel",
@@ -905,6 +907,7 @@
       "project_post": "{name} hat eine Nachricht in {task} gepostet",
       "post_reply": "{name} hat auf eine Nachricht in {task} geantwortet",
       "post_mentioned": "{name} hat dich in einer Nachricht in {task} erwähnt",
+      "doc_mentioned": "{name} hat dich im Dokument „{doc}“ in {task} erwähnt",
       "form_submitted": "Neue Formularantwort: {task}",
       "project_export_ready": "Dein Projektexport ist fertig — der Link gilt 24 h",
       "project_export_failed": "Dein Projektexport konnte nicht vorbereitet werden"
@@ -1560,7 +1563,8 @@
       "undone": "Dieser Import wurde rückgängig gemacht: Was er angelegt hat, liegt im Papierkorb.",
       "undoneToast": "Import rückgängig gemacht",
       "undoFailed": "Der Import konnte nicht rückgängig gemacht werden.",
-      "logFailed": "Das Protokoll konnte nicht heruntergeladen werden."
+      "logFailed": "Das Protokoll konnte nicht heruntergeladen werden.",
+      "actualTime": "{count, plural, one {Die tatsächliche Zeit aus Asana ({hours} Std., # Aufgabe) wurde auf deinen Namen erfasst.} other {Die tatsächliche Zeit aus Asana ({hours} Std., # Aufgaben) wurde auf deinen Namen erfasst.}}"
     },
     "warnings": {
       "pending_assignees": "{count, plural, one {# eingeladene Person} other {# eingeladene Personen}}: ihre Aufgaben bleiben bis zum Beitritt ohne Zuständigkeit",
@@ -1595,6 +1599,9 @@
         "import_api_unavailable": "Der Token-Import ist hier noch nicht eingeschaltet.",
         "failed": "Mit Asana ist etwas schiefgelaufen. Versuche es noch einmal."
       }
+    },
+    "actualTime": {
+      "note": "Aus Asana importierte tatsächliche Zeit"
     }
   },
   "importExport": {
@@ -1960,7 +1967,8 @@
         "projects": "Alle ihre Projekte"
       },
       "submit": "Duplizieren",
-      "done": "Aufgabe dupliziert"
+      "done": "Aufgabe dupliziert",
+      "choicesFailed": "Deine Kopieroptionen wurden nicht gespeichert."
     },
     "followUp": {
       "menu": "Folgeaufgabe erstellen…",
@@ -2192,7 +2200,8 @@
       "hours": "{load} Std. / {capacity} Std.",
       "count": "{count, plural, one {# Aufgabe} other {# Aufgaben}}",
       "aria": "{name}, {week}: {value}, {state}",
-      "ariaAway": "{name}, {week}: abwesend"
+      "ariaAway": "{name}, {week}: abwesend",
+      "countOf": "{count} / {limit, plural, one {# Aufgabe} other {# Aufgaben}}"
     },
     "level": {
       "ok": "innerhalb der Kapazität",
@@ -2243,7 +2252,11 @@
       "saved": "Kapazität von {name}: {hours} Std. / Woche",
       "header": "{name} · Kapazität",
       "days": "Arbeitstage",
-      "noDays": "Wähle mindestens einen Arbeitstag."
+      "noDays": "Wähle mindestens einen Arbeitstag.",
+      "limitLabel": "Aufgabenlimit pro Woche",
+      "limitNone": "Kein Limit",
+      "limitHint": "Über dem Limit erscheint die Woche in der Aufgabenzählung als überlastet. Leer: kein Limit.",
+      "limitInvalid": "Gib eine ganze Zahl zwischen 1 und 999 ein oder lass das Feld leer."
     },
     "allProjects": "Alle Projekte",
     "projectFilter": "Projekt",

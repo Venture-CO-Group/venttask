@@ -15,8 +15,18 @@ export function level(minutes: number, capacity: number): Level {
   return share > 1 ? 'over' : share > 0.8 ? 'warn' : 'ok'
 }
 
-/** The bar's value against its scale: hours against the capacity; tasks against the busiest cell. */
-export function barOf(cell: WorkloadCell, mode: Mode, maxCount: number): { value: number; max: number } {
+/**
+ * A cell's level in either mode. Task count (M6.13, H54 (3)): against the person's weekly task limit
+ * with the same thresholds as hours; no limit — no signal (always 'ok', as before).
+ */
+export function cellLevelOf(cell: WorkloadCell, mode: Mode, taskLimit: number | null): Level {
+  if (mode === 'hours') return level(cell.minutes, cell.capacity_minutes)
+  return taskLimit === null ? 'ok' : level(cell.count, taskLimit)
+}
+
+/** The bar's value against its scale: hours against the capacity; tasks against the limit, else the busiest cell. */
+export function barOf(cell: WorkloadCell, mode: Mode, maxCount: number, taskLimit: number | null = null): { value: number; max: number } {
+  if (mode === 'count' && taskLimit !== null) return { value: Math.min(cell.count, taskLimit), max: taskLimit }
   if (mode === 'count') return { value: cell.count, max: Math.max(1, maxCount) }
   return { value: Math.min(cell.minutes, Math.max(cell.capacity_minutes, 1)), max: Math.max(cell.capacity_minutes, 1) }
 }
