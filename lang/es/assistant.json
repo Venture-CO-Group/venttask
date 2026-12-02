@@ -128,5 +128,51 @@
     "resetsMonth": "Se reinicia el {date}",
     "limits": "Los límites están fijados para este servidor; para cambiarlos, contacta con el equipo de ventTask.",
     "loadFailed": "No se pudieron cargar los ajustes de IA."
+  },
+  "taskai": {
+    "comment": {
+      "nextSteps": "Próximos pasos",
+      "openQuestions": "Preguntas abiertas"
+    },
+    "menu": {
+      "label": "Preguntar a Claude",
+      "breakdown": "Dividir en subtareas",
+      "summarize": "Resumir",
+      "guest": "Claude no está disponible para invitados."
+    },
+    "breakdown": {
+      "title": "Dividir con Claude",
+      "parent": "Principal: {title} · usa el título y la descripción",
+      "count": "{count, plural, one {Subtarea sugerida · #} other {Subtareas sugeridas · #}}",
+      "list": "Subtareas sugeridas",
+      "due": "{count, plural, =0 {Vence hoy} one {Vence en # día} other {Vence en # días}}",
+      "note": "No se crea nada hasta que lo apliques. Máximo 20 subtareas; títulos de hasta 200 caracteres; solo se ofrecen como responsables los miembros del proyecto de la tarea.",
+      "apply": "Aplicar {count}",
+      "applied": "{count, plural, one {# subtarea añadida} other {# subtareas añadidas}}",
+      "undoHint": "Se puede deshacer durante 60 segundos."
+    },
+    "summary": {
+      "title": "Resumen",
+      "badge": "Generado por IA",
+      "source": "De la descripción y los últimos 50 comentarios que puedes ver",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "copyFailed": "No se pudo copiar el resumen",
+      "insert": "Insertar como comentario",
+      "inserted": "Resumen añadido como comentario"
+    },
+    "loading": {
+      "breakdown": "Claude lo está dividiendo…",
+      "summary": "Claude está resumiendo…"
+    },
+    "failed": {
+      "breakdown": "Claude no pudo terminar la división",
+      "summary": "Claude no pudo terminar el resumen",
+      "body": "No se cambió nada. Inténtalo de nuevo en un momento."
+    },
+    "error": {
+      "expired": "Esta vista previa ha caducado o la tarea ha cambiado. No se ha cambiado nada.",
+      "askAgain": "Preguntar de nuevo a Claude"
+    }
   }
 }

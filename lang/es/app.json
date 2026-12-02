@@ -70,7 +70,8 @@
     "undoExpired": "Ya no se puede deshacer. El cambio se mantiene.",
     "undoFailed": "No se pudo deshacer. Comprueba tu conexión e inténtalo de nuevo.",
     "sessionExpired": "Tu sesión ha caducado. Recarga la página para continuar.",
-    "undoConflict": "No se puede deshacer: alguien cambió estas tareas mientras tanto. No se cambió nada."
+    "undoConflict": "No se puede deshacer: alguien cambió estas tareas mientras tanto. No se cambió nada.",
+    "genericError": "Algo salió mal. Inténtalo de nuevo."
   },
   "workspace": {
     "create": {
@@ -585,7 +586,8 @@
       "save": "Guardar",
       "imported": "Importado de Asana",
       "external": "Autor externo",
-      "copied": "Copiado"
+      "copied": "Copiado",
+      "aiAssisted": "Asistido por IA"
     },
     "reaction": {
       "toggle": "Reacción {emoji}, {count}",

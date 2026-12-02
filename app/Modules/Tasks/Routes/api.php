@@ -31,6 +31,11 @@ Route::prefix('/api/v1/w/{slug}')
         // Extra 7: Workspace settings → AI (usage against the monthly and daily quotas).
         Route::get('/assistant/settings', [AiSettingsController::class, 'show'])->name('assistant.settings');
         Route::post('/assistant/requests/{aiRequest}/apply', [AssistantController::class, 'apply'])->where('aiRequest', '[0-9A-HJKMNP-TV-Z]{26}')->middleware(['idempotent:secret', 'throttle:30,1,assistant'])->name('assistant.apply');
+        // M7.12 (ADR-0025): a task's subtask breakdown (Apply: the route above) and its summary (nothing
+        // written until "Insert as comment", which posts the very summary that was shown).
+        Route::post('/assistant/tasks/{task}/breakdown', [AssistantController::class, 'breakdown'])->where('task', '[0-9A-HJKMNP-TV-Z]{26}')->middleware(['idempotent:secret', 'throttle:30,1,assistant'])->name('assistant.breakdown');
+        Route::post('/assistant/tasks/{task}/summary', [AssistantController::class, 'summary'])->where('task', '[0-9A-HJKMNP-TV-Z]{26}')->middleware(['idempotent:secret', 'throttle:30,1,assistant'])->name('assistant.summary');
+        Route::post('/assistant/requests/{aiRequest}/comment', [AssistantController::class, 'insertSummary'])->where('aiRequest', '[0-9A-HJKMNP-TV-Z]{26}')->middleware(['idempotent:secret', 'throttle:30,1,assistant'])->name('assistant.comment');
         // M6.8 I1 / I2: my own calendar feed and e-mail-to-task address (Settings · Integrations). Personal
         // (keyed by me, every workspace), but under the open workspace so Regenerate / Turn off carry an Undo.
         Route::get('/me/integrations', [IntegrationsController::class, 'show'])->name('integrations.show');

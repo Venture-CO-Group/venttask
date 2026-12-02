@@ -194,7 +194,7 @@ describe('Ask ventTask — M6.9 (Figma 148:24987, 148:25288; states 162:26520)',
     release(new Response('{}'))
   })
 
-  it('gives up after 30 s with the error state — the prompt is kept', async () => {
+  it('waits past the server\'s 90 s deadline, then gives up at 105 s with the error state — the prompt is kept', async () => {
     vi.useFakeTimers()
     try {
       vi.stubGlobal('fetch', vi.fn((_url: string, init: RequestInit) => new Promise<Response>((_resolve, reject) => {
@@ -202,7 +202,12 @@ describe('Ask ventTask — M6.9 (Figma 148:24987, 148:25288; states 162:26520)',
       })))
       await open()
       q<HTMLElement>('[data-testid="assistant-send"]')!.click()
-      await vi.advanceTimersByTimeAsync(30_000)
+      // Still waiting after the server's whole-call deadline: its answer may still arrive (and counts).
+      await vi.advanceTimersByTimeAsync(95_000)
+      await flushPromises()
+      expect(q('[data-testid="assistant-error"]')).toBeNull()
+      expect(q('[data-testid="assistant-busy"]')).not.toBeNull()
+      await vi.advanceTimersByTimeAsync(10_000)
       await flushPromises()
       expect(q('[data-testid="assistant-error"]')!.dataset.kind).toBe('failed')
       expect(q('[data-testid="assistant-error"]')!.textContent).toContain('Claude couldn’t finish the plan')
