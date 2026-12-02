@@ -911,6 +911,8 @@ async function renameProject() {
         <VtAvatar v-for="m in presence.others.value" :key="m.sub" :name="m.name" size="sm" :title="m.name" :alt="m.name" />
       </span>
       <button type="button" class="head__mute" :aria-pressed="muted" :aria-label="t(muted ? 'inbox.unmute' : 'inbox.mute')" :title="t(muted ? 'inbox.unmute' : 'inbox.mute')" @click="toggleMute"><VtIcon :name="muted ? 'bell' : 'bell'" :size="16" /><span class="sr">{{ t(muted ? 'inbox.unmute' : 'inbox.mute') }}</span><span v-if="muted" class="head__muted">{{ t('inbox.muted') }}</span></button>
+      <!-- M7.8: the project's automations — for everyone who sees the project (the admin manages them there). -->
+      <Link :href="`/w/${workspace.slug}/p/${project.id}/automations`" class="head__mute" :aria-label="t('project.automations')" :title="t('project.automations')" data-testid="project-automations"><VtIcon name="zap" :size="16" /></Link>
       <Link v-if="projectAdmin" :href="`/w/${workspace.slug}/p/${project.id}/settings`" class="head__mute" :aria-label="t('project.settings')" :title="t('project.settings')"><VtIcon name="sliders" :size="16" /></Link>
       <span v-if="editable" class="split">
         <VtButton icon="plus" data-testid="project-new-task" @click="newTask">{{ t('project.newTask') }}</VtButton>

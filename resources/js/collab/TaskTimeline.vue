@@ -315,6 +315,7 @@ defineExpose({ reload: load })
           <VtIcon :name="(iconOf(item) as 'activity')" :size="14" class="activity__icon" />
           <span class="activity__text">
             <span v-for="(line, i) in sentences(item)" :key="i" class="activity__line">{{ line }}</span>
+            <span v-if="item.automation" class="activity__line" data-test="activity-automation">{{ t('collab.activity.automation', { name: item.automation.name }) }}</span>
           </span>
           <time class="activity__time" :datetime="item.created_at">{{ item.kind === 'task_ref' ? dateOf(dayIn(item.created_at)) : when(item.created_at) }}</time>
         </div>

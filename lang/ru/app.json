@@ -528,7 +528,8 @@
       "latestKept": "Показан последний список — ваше изменение не применено.",
       "cannotSee": "В закрытом проекте исполнителем может быть только его участник.",
       "notWorkspaceMember": "Исполнителем может быть только участник рабочего пространства."
-    }
+    },
+    "automations": "Автоматизации"
   },
   "realtime": {
     "changed": "{name} {field, select, title {изменил(а) название} assignee {изменил(а) исполнителя} due {изменил(а) срок} start {изменил(а) дату начала} priority {изменил(а) приоритет} status {изменил(а) статус} other {изменил(а) задачу}}",
@@ -667,7 +668,8 @@
       "pin_subtask": "{name} сделал(а) подзадачу из {file} #{number}",
       "aiCreated": "{name} создал(а) это с помощью ventTask AI",
       "aiChanged": "ventTask AI изменил это от имени {name}",
-      "assignees": "{name} изменил(а) исполнителей"
+      "assignees": "{name} изменил(а) исполнителей",
+      "automation": "Автоматизация «{name}»"
     },
     "at": "{time}"
   },
@@ -787,7 +789,9 @@
       "project_export_failed": "Не удалось подготовить экспорт {task}",
       "doc_file_infected": "Заражённый файл удалён: {file} в документе «{doc}» в {task}",
       "webhook_failing": "Вебхук отключён: доставка не удаётся 3 дня — {endpoint}",
-      "webhook_orphaned": "Вебхук отключён: его создатель больше не администратор — {endpoint}"
+      "webhook_orphaned": "Вебхук отключён: его создатель больше не администратор — {endpoint}",
+      "automation_paused": "Автоматизация на паузе · {rule}",
+      "automation_notice": "Автоматизация «{rule}» ({name}): {task}"
     },
     "toast": {
       "loadFailed": "Не удалось загрузить «Входящие».",
@@ -956,7 +960,9 @@
       "project_export_failed": "Не удалось подготовить ваш экспорт проекта",
       "doc_file_infected": "Заражённый файл удалён: {file} в документе «{doc}» в {task}",
       "webhook_failing": "Вебхук отключён: доставка не удаётся 3 дня — {endpoint}",
-      "webhook_orphaned": "Вебхук отключён: его создатель больше не администратор — {endpoint}"
+      "webhook_orphaned": "Вебхук отключён: его создатель больше не администратор — {endpoint}",
+      "automation_paused": "Автоматизация «{rule}» на паузе",
+      "automation_notice": "Автоматизация «{rule}»: {task}"
     },
     "context": "Рабочее пространство: {workspace}",
     "open": "Открыть в ventTask",
@@ -1201,7 +1207,8 @@
       "general": "Общие",
       "members": "Участники",
       "sections": "Разделы",
-      "danger": "Опасная зона"
+      "danger": "Опасная зона",
+      "automations": "Автоматизации"
     },
     "visibility": {
       "workspace": "Пространство — любой в {workspace} может присоединиться",
@@ -2656,5 +2663,9 @@
     "limit": "У вас уже {max} бесплатных пространства. Удалите одно, прежде чем восстанавливать это.",
     "back": "Назад в ventTask",
     "loadFailed": "Не удалось загрузить удалённые пространства."
+  },
+  "projectAutomations": {
+    "title": "{name} · Автоматизации",
+    "overline": "Автоматизации проекта"
   }
 }

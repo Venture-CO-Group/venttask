@@ -1,0 +1,195 @@
+{
+  "title": "Automations",
+  "subtitle": "Rules run as their creator when something happens in this project.",
+  "new": "New rule",
+  "loadFailed": "Could not load the automations.",
+  "readOnly": "Only project admins can create or change automations.",
+  "toggle": "“{name}” on or off",
+  "copyName": "Copy of {name}",
+  "empty": {
+    "title": "No automations yet",
+    "body": "Let ventTask do the routine: assign, move, complete or notify when something happens."
+  },
+  "badge": {
+    "runs": "{count, plural, one {# run · 24 h} other {# runs · 24 h}}",
+    "loop": "Paused · loop",
+    "access": "Paused · access"
+  },
+  "paused": {
+    "title": "“{name}” is paused",
+    "rateLine": "Paused automatically: ran more than 100 times in a minute.",
+    "accessLine": "Paused: {name} can no longer edit this project.",
+    "erasedLine": "Paused: its creator's account was deleted.",
+    "rateBody": "It ran more than 100 times in a minute. Two rules may be undoing each other — check them before resuming. Chains also stop after 3 levels.",
+    "accessBody": "Its creator {name} can no longer edit this project, so it can't run on their behalf. Resume re-checks access.",
+    "erasedBody": "Its creator's account was deleted, so it can't run on anyone's behalf. Edit it to run it as you.",
+    "edit": "Edit rule",
+    "resume": "Resume",
+    "delete": "Delete rule"
+  },
+  "menu": {
+    "label": "Actions for “{name}”",
+    "edit": "Edit",
+    "log": "Run log",
+    "duplicate": "Duplicate",
+    "delete": "Delete"
+  },
+  "toast": {
+    "saved": "Rule saved.",
+    "created": "Rule created.",
+    "conflict": "Someone else changed this rule — here is the latest version.",
+    "saveFailed": "Could not save the rule.",
+    "failed": "That didn't work. Nothing was changed.",
+    "resumed": "Rule resumed.",
+    "duplicated": "Rule duplicated — the copy is switched off.",
+    "deleted": "“{name}” deleted."
+  },
+  "editor": {
+    "newTitle": "New rule",
+    "editTitle": "Edit rule",
+    "name": "Name",
+    "when": "When",
+    "if": "If · {count} / {max}",
+    "then": "Then · {count} / {max}",
+    "trigger": "Trigger",
+    "section": "Section",
+    "field": "Field",
+    "daysBefore": "Days before the due date",
+    "daysAfter": "Days from today",
+    "pick": "Pick…",
+    "pickSection": "Pick a section…",
+    "conditionField": "Condition {n}: field",
+    "conditionOp": "Condition {n}: operator",
+    "conditionValue": "Condition {n}: value",
+    "removeCondition": "Remove condition {n}",
+    "addCondition": "Add condition",
+    "actionType": "Action {n}",
+    "actionValue": "Action {n}: value",
+    "removeAction": "Remove action {n}",
+    "addAction": "Add action",
+    "max": "{max} / {max} — maximum reached.",
+    "commentPlaceholder": "Comment text",
+    "subtaskPlaceholder": "Subtask title",
+    "runsAs": "Runs as you ({name}) with your current access. Doesn't run during imports. Own changes don't retrigger it.",
+    "save": "Save rule"
+  },
+  "triggers": {
+    "task_created": "Task created",
+    "task_moved_to_section": "Task moved to section",
+    "task_completed": "Task completed",
+    "field_changed": "Field changed",
+    "due_approaching": "Due date approaching",
+    "comment_added": "Comment added"
+  },
+  "actions": {
+    "assign": "Assign",
+    "move_to_section": "Move to section",
+    "set_field": "Set field",
+    "add_label": "Add label",
+    "set_due_relative": "Set due date (relative)",
+    "complete": "Complete the task",
+    "add_comment": "Add comment",
+    "notify": "Notify",
+    "create_subtask": "Create subtask"
+  },
+  "fields": {
+    "priority": "Priority",
+    "assignee": "Assignee",
+    "due_date": "Due date",
+    "labels": "Labels"
+  },
+  "conditionFields": {
+    "priority": "Priority",
+    "assignee": "Assignee",
+    "label": "Labels",
+    "section": "Section",
+    "due_date": "Due date",
+    "title": "Title"
+  },
+  "ops": {
+    "is": "is",
+    "is_not": "is not",
+    "is_empty": "is empty",
+    "is_not_empty": "is set",
+    "contains": "contains",
+    "not_contains": "doesn't contain",
+    "overdue": "is overdue"
+  },
+  "notify": {
+    "assignees": "Assignees",
+    "followers": "Followers",
+    "task_creator": "Task creator"
+  },
+  "summary": {
+    "rule": "When {when} → {then}",
+    "withConditions": "When {when}, if {count, plural, one {# condition matches} other {# conditions match}} → {then}",
+    "trigger": {
+      "created": "a task is created",
+      "moved": "a task moves to {section}",
+      "completed": "a task is completed",
+      "field": "{field} changes",
+      "due": "{count, plural, =0 {a task is due today} one {a task is due in # day} other {a task is due in # days}}",
+      "comment": "a comment is added"
+    },
+    "action": {
+      "assign": "assign {name}",
+      "move": "move to {section}",
+      "label": "add label {label}",
+      "priority": "set priority to {priority}",
+      "field": "set {field}",
+      "due": "{count, plural, =0 {due today} one {due in # day} other {due in # days}}",
+      "complete": "complete the task",
+      "comment": "add a comment",
+      "subtask": "add subtask “{title}”",
+      "notify": "notify {name}",
+      "notify_assignees": "notify the assignees",
+      "notify_followers": "notify the followers",
+      "notify_task_creator": "notify the task's creator"
+    },
+    "unknown": "(removed)",
+    "someone": "someone"
+  },
+  "log": {
+    "title": "Run log (30 days)",
+    "of": "Run log · {name}",
+    "allRules": "All rules",
+    "filter": "Filter runs",
+    "all": "All",
+    "failed": "Failed · {count}",
+    "conflicts": "Conflicts · {count}",
+    "empty": "No runs in the last 30 days.",
+    "loadFailed": "Could not load the run log.",
+    "more": "Load more",
+    "note": "Skipped = conditions didn't match or the event was caused by this rule. Conflict = 409, retried once. No task content in the log beyond the title you can see.",
+    "hiddenTask": "A task you can't see",
+    "columns": {
+      "status": "Status",
+      "task": "Task",
+      "rule": "Rule",
+      "depth": "Depth",
+      "time": "Time"
+    },
+    "status": {
+      "success": "Success",
+      "skipped": "Skipped",
+      "conflict": "Conflict",
+      "failed": "Failed",
+      "stopped": "Stopped · depth {depth}"
+    }
+  },
+  "errors": {
+    "trigger": "Pick a trigger.",
+    "required": "Pick a value.",
+    "value": "Check this value.",
+    "too_many": "At most 5.",
+    "no_actions": "Add at least one action.",
+    "name": "Give the rule a name (at most 120 characters).",
+    "days": "Pick 0–30 days.",
+    "conditions": "Check the conditions.",
+    "section": "A section is not this project's.",
+    "label": "A label no longer exists.",
+    "field": "A field is not this project's.",
+    "person": "Someone here can't be assigned in this project.",
+    "creator_access": "Its creator still can't edit this project — edit the rule to run it as you."
+  }
+}

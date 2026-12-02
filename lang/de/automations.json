@@ -1,0 +1,195 @@
+{
+  "title": "Automatisierungen",
+  "subtitle": "Regeln laufen im Namen ihres Erstellers, wenn in diesem Projekt etwas passiert.",
+  "new": "Neue Regel",
+  "loadFailed": "Die Automatisierungen konnten nicht geladen werden.",
+  "readOnly": "Nur Projekt-Admins können Automatisierungen anlegen oder ändern.",
+  "toggle": "„{name}“ ein- oder ausschalten",
+  "copyName": "Kopie von {name}",
+  "empty": {
+    "title": "Noch keine Automatisierungen",
+    "body": "Überlass ventTask die Routine: zuweisen, verschieben, abschließen oder benachrichtigen, wenn etwas passiert."
+  },
+  "badge": {
+    "runs": "{count, plural, one {# Lauf · 24 h} other {# Läufe · 24 h}}",
+    "loop": "Pausiert · Schleife",
+    "access": "Pausiert · Zugriff"
+  },
+  "paused": {
+    "title": "„{name}“ ist pausiert",
+    "rateLine": "Automatisch pausiert: mehr als 100 Läufe in einer Minute.",
+    "accessLine": "Pausiert: {name} kann dieses Projekt nicht mehr bearbeiten.",
+    "erasedLine": "Pausiert: das Konto des Erstellers wurde gelöscht.",
+    "rateBody": "Die Regel lief mehr als 100-mal in einer Minute. Vielleicht heben sich zwei Regeln gegenseitig auf — prüfe sie, bevor du fortsetzt. Ketten stoppen außerdem nach 3 Ebenen.",
+    "accessBody": "Ihr Ersteller {name} kann dieses Projekt nicht mehr bearbeiten, daher kann sie nicht in seinem Namen laufen. Fortsetzen prüft den Zugriff erneut.",
+    "erasedBody": "Das Konto des Erstellers wurde gelöscht, daher kann sie in niemandes Namen laufen. Bearbeite sie, damit sie in deinem Namen läuft.",
+    "edit": "Regel bearbeiten",
+    "resume": "Fortsetzen",
+    "delete": "Regel löschen"
+  },
+  "menu": {
+    "label": "Aktionen für „{name}“",
+    "edit": "Bearbeiten",
+    "log": "Laufprotokoll",
+    "duplicate": "Duplizieren",
+    "delete": "Löschen"
+  },
+  "toast": {
+    "saved": "Regel gespeichert.",
+    "created": "Regel angelegt.",
+    "conflict": "Jemand anderes hat diese Regel geändert — hier ist die neueste Version.",
+    "saveFailed": "Die Regel konnte nicht gespeichert werden.",
+    "failed": "Das hat nicht geklappt. Nichts wurde geändert.",
+    "resumed": "Regel fortgesetzt.",
+    "duplicated": "Regel dupliziert — die Kopie ist ausgeschaltet.",
+    "deleted": "„{name}“ gelöscht."
+  },
+  "editor": {
+    "newTitle": "Neue Regel",
+    "editTitle": "Regel bearbeiten",
+    "name": "Name",
+    "when": "Wenn",
+    "if": "Falls · {count} / {max}",
+    "then": "Dann · {count} / {max}",
+    "trigger": "Auslöser",
+    "section": "Abschnitt",
+    "field": "Feld",
+    "daysBefore": "Tage vor dem Fälligkeitsdatum",
+    "daysAfter": "Tage ab heute",
+    "pick": "Auswählen…",
+    "pickSection": "Abschnitt auswählen…",
+    "conditionField": "Bedingung {n}: Feld",
+    "conditionOp": "Bedingung {n}: Operator",
+    "conditionValue": "Bedingung {n}: Wert",
+    "removeCondition": "Bedingung {n} entfernen",
+    "addCondition": "Bedingung hinzufügen",
+    "actionType": "Aktion {n}",
+    "actionValue": "Aktion {n}: Wert",
+    "removeAction": "Aktion {n} entfernen",
+    "addAction": "Aktion hinzufügen",
+    "max": "{max} / {max} — Maximum erreicht.",
+    "commentPlaceholder": "Kommentartext",
+    "subtaskPlaceholder": "Titel der Unteraufgabe",
+    "runsAs": "Läuft in deinem Namen ({name}) mit deinen aktuellen Rechten. Läuft nicht während eines Imports. Eigene Änderungen lösen sie nicht erneut aus.",
+    "save": "Regel speichern"
+  },
+  "triggers": {
+    "task_created": "Aufgabe erstellt",
+    "task_moved_to_section": "Aufgabe in Abschnitt verschoben",
+    "task_completed": "Aufgabe erledigt",
+    "field_changed": "Feld geändert",
+    "due_approaching": "Fälligkeit naht",
+    "comment_added": "Kommentar hinzugefügt"
+  },
+  "actions": {
+    "assign": "Zuweisen",
+    "move_to_section": "In Abschnitt verschieben",
+    "set_field": "Feld setzen",
+    "add_label": "Label hinzufügen",
+    "set_due_relative": "Fälligkeit setzen (relativ)",
+    "complete": "Aufgabe abschließen",
+    "add_comment": "Kommentar hinzufügen",
+    "notify": "Benachrichtigen",
+    "create_subtask": "Unteraufgabe anlegen"
+  },
+  "fields": {
+    "priority": "Priorität",
+    "assignee": "Zuständig",
+    "due_date": "Fälligkeit",
+    "labels": "Labels"
+  },
+  "conditionFields": {
+    "priority": "Priorität",
+    "assignee": "Zuständig",
+    "label": "Labels",
+    "section": "Abschnitt",
+    "due_date": "Fälligkeit",
+    "title": "Titel"
+  },
+  "ops": {
+    "is": "ist",
+    "is_not": "ist nicht",
+    "is_empty": "ist leer",
+    "is_not_empty": "ist gesetzt",
+    "contains": "enthält",
+    "not_contains": "enthält nicht",
+    "overdue": "ist überfällig"
+  },
+  "notify": {
+    "assignees": "Zuständige",
+    "followers": "Folgende",
+    "task_creator": "Ersteller der Aufgabe"
+  },
+  "summary": {
+    "rule": "Wenn {when} → {then}",
+    "withConditions": "Wenn {when}, falls {count, plural, one {# Bedingung zutrifft} other {# Bedingungen zutreffen}} → {then}",
+    "trigger": {
+      "created": "eine Aufgabe erstellt wird",
+      "moved": "eine Aufgabe nach {section} kommt",
+      "completed": "eine Aufgabe erledigt wird",
+      "field": "sich {field} ändert",
+      "due": "{count, plural, =0 {eine Aufgabe heute fällig ist} one {eine Aufgabe in # Tag fällig ist} other {eine Aufgabe in # Tagen fällig ist}}",
+      "comment": "ein Kommentar hinzukommt"
+    },
+    "action": {
+      "assign": "{name} zuweisen",
+      "move": "nach {section} verschieben",
+      "label": "Label {label} hinzufügen",
+      "priority": "Priorität auf {priority} setzen",
+      "field": "{field} setzen",
+      "due": "{count, plural, =0 {heute fällig} one {fällig in # Tag} other {fällig in # Tagen}}",
+      "complete": "Aufgabe abschließen",
+      "comment": "Kommentar hinzufügen",
+      "subtask": "Unteraufgabe „{title}“ anlegen",
+      "notify": "{name} benachrichtigen",
+      "notify_assignees": "Zuständige benachrichtigen",
+      "notify_followers": "Folgende benachrichtigen",
+      "notify_task_creator": "Ersteller der Aufgabe benachrichtigen"
+    },
+    "unknown": "(entfernt)",
+    "someone": "jemand"
+  },
+  "log": {
+    "title": "Laufprotokoll (30 Tage)",
+    "of": "Laufprotokoll · {name}",
+    "allRules": "Alle Regeln",
+    "filter": "Läufe filtern",
+    "all": "Alle",
+    "failed": "Fehlgeschlagen · {count}",
+    "conflicts": "Konflikte · {count}",
+    "empty": "Keine Läufe in den letzten 30 Tagen.",
+    "loadFailed": "Das Laufprotokoll konnte nicht geladen werden.",
+    "more": "Mehr laden",
+    "note": "Übersprungen = Bedingungen trafen nicht zu oder das Ereignis kam von dieser Regel. Konflikt = 409, einmal wiederholt. Das Protokoll enthält keinen Aufgabeninhalt außer dem Titel, den du sehen darfst.",
+    "hiddenTask": "Eine Aufgabe, die du nicht sehen kannst",
+    "columns": {
+      "status": "Status",
+      "task": "Aufgabe",
+      "rule": "Regel",
+      "depth": "Tiefe",
+      "time": "Zeit"
+    },
+    "status": {
+      "success": "Erfolgreich",
+      "skipped": "Übersprungen",
+      "conflict": "Konflikt",
+      "failed": "Fehlgeschlagen",
+      "stopped": "Gestoppt · Tiefe {depth}"
+    }
+  },
+  "errors": {
+    "trigger": "Wähle einen Auslöser.",
+    "required": "Wähle einen Wert.",
+    "value": "Prüfe diesen Wert.",
+    "too_many": "Höchstens 5.",
+    "no_actions": "Füge mindestens eine Aktion hinzu.",
+    "name": "Gib der Regel einen Namen (höchstens 120 Zeichen).",
+    "days": "Wähle 0–30 Tage.",
+    "conditions": "Prüfe die Bedingungen.",
+    "section": "Ein Abschnitt gehört nicht zu diesem Projekt.",
+    "label": "Ein Label existiert nicht mehr.",
+    "field": "Ein Feld gehört nicht zu diesem Projekt.",
+    "person": "Jemand hier kann in diesem Projekt nicht zugewiesen werden.",
+    "creator_access": "Ihr Ersteller kann das Projekt weiterhin nicht bearbeiten — bearbeite die Regel, damit sie in deinem Namen läuft."
+  }
+}

@@ -528,7 +528,8 @@
       "latestKept": "Ves la lista más reciente. Tu cambio no se aplicó.",
       "cannotSee": "Solo los miembros de este proyecto privado pueden ser responsables.",
       "notWorkspaceMember": "Solo los miembros de este espacio de trabajo pueden ser responsables."
-    }
+    },
+    "automations": "Automatizaciones"
   },
   "realtime": {
     "changed": "{name} cambió {field, select, title {el título} assignee {el responsable} due {la fecha límite} start {la fecha de inicio} priority {la prioridad} status {el estado} other {la tarea}}",
@@ -667,7 +668,8 @@
       "pin_subtask": "{name} convirtió {file} #{number} en subtarea",
       "aiCreated": "{name} lo creó con ventTask AI",
       "aiChanged": "ventTask AI lo cambió en nombre de {name}",
-      "assignees": "{name} cambió los responsables"
+      "assignees": "{name} cambió los responsables",
+      "automation": "Automatización «{name}»"
     },
     "at": "{time}"
   },
@@ -787,7 +789,9 @@
       "project_export_failed": "No se pudo preparar la exportación de {task}",
       "doc_file_infected": "Archivo infectado eliminado: {file} en el documento «{doc}» de {task}",
       "webhook_failing": "Webhook desactivado tras 3 días de entregas fallidas: {endpoint}",
-      "webhook_orphaned": "Webhook desactivado: quien lo creó ya no es administrador — {endpoint}"
+      "webhook_orphaned": "Webhook desactivado: quien lo creó ya no es administrador — {endpoint}",
+      "automation_paused": "Automatización en pausa · {rule}",
+      "automation_notice": "Automatización «{rule}» de {name}: {task}"
     },
     "toast": {
       "loadFailed": "No se pudo cargar la bandeja.",
@@ -956,7 +960,9 @@
       "project_export_failed": "No se pudo preparar tu exportación del proyecto",
       "doc_file_infected": "Archivo infectado eliminado: {file} en el documento «{doc}» de {task}",
       "webhook_failing": "Webhook desactivado tras 3 días de entregas fallidas: {endpoint}",
-      "webhook_orphaned": "Webhook desactivado: quien lo creó ya no es administrador — {endpoint}"
+      "webhook_orphaned": "Webhook desactivado: quien lo creó ya no es administrador — {endpoint}",
+      "automation_paused": "Automatización «{rule}» en pausa",
+      "automation_notice": "Automatización «{rule}»: {task}"
     },
     "context": "En el espacio de trabajo {workspace}",
     "open": "Abrir en ventTask",
@@ -1201,7 +1207,8 @@
       "general": "General",
       "members": "Miembros",
       "sections": "Secciones",
-      "danger": "Zona de peligro"
+      "danger": "Zona de peligro",
+      "automations": "Automatizaciones"
     },
     "visibility": {
       "workspace": "Espacio — cualquiera en {workspace} puede unirse",
@@ -2656,5 +2663,9 @@
     "limit": "Ya tienes {max} espacios gratuitos. Elimina uno antes de restaurar este.",
     "back": "Volver a ventTask",
     "loadFailed": "No se pudieron cargar los espacios eliminados."
+  },
+  "projectAutomations": {
+    "title": "{name} · Automatizaciones",
+    "overline": "Automatizaciones del proyecto"
   }
 }

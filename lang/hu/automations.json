@@ -1,0 +1,195 @@
+{
+  "title": "Automatizációk",
+  "subtitle": "A szabályok a létrehozójuk nevében futnak, ha valami történik a projektben.",
+  "new": "Új szabály",
+  "loadFailed": "Nem sikerült betölteni az automatizációkat.",
+  "readOnly": "Automatizációt csak a projekt adminjai hozhatnak létre vagy módosíthatnak.",
+  "toggle": "„{name}” be- vagy kikapcsolása",
+  "copyName": "{name} – másolat",
+  "empty": {
+    "title": "Még nincs automatizáció",
+    "body": "Bízd a ventTaskra a rutint: kiosztás, mozgatás, lezárás vagy értesítés, ha valami történik."
+  },
+  "badge": {
+    "runs": "{count, plural, one {# futás · 24 óra} other {# futás · 24 óra}}",
+    "loop": "Szünetel · hurok",
+    "access": "Szünetel · jogosultság"
+  },
+  "paused": {
+    "title": "„{name}” szünetel",
+    "rateLine": "Automatikusan leállt: egy perc alatt több mint 100-szor futott.",
+    "accessLine": "Szünetel: {name} már nem szerkesztheti ezt a projektet.",
+    "erasedLine": "Szünetel: a létrehozó fiókját törölték.",
+    "rateBody": "Egy perc alatt több mint 100-szor futott. Lehet, hogy két szabály kioltja egymást — nézd át őket, mielőtt folytatod. A láncok 3 szint után is megállnak.",
+    "accessBody": "A létrehozója, {name} már nem szerkesztheti ezt a projektet, ezért a nevében nem futhat. A Folytatás újra ellenőrzi a jogosultságot.",
+    "erasedBody": "A létrehozó fiókját törölték, így senki nevében nem futhat. Szerkeszd, hogy a te nevedben fusson.",
+    "edit": "Szabály szerkesztése",
+    "resume": "Folytatás",
+    "delete": "Szabály törlése"
+  },
+  "menu": {
+    "label": "Műveletek: „{name}”",
+    "edit": "Szerkesztés",
+    "log": "Futásnapló",
+    "duplicate": "Duplikálás",
+    "delete": "Törlés"
+  },
+  "toast": {
+    "saved": "Szabály mentve.",
+    "created": "Szabály létrehozva.",
+    "conflict": "Valaki más módosította a szabályt — ez a legfrissebb változat.",
+    "saveFailed": "Nem sikerült menteni a szabályt.",
+    "failed": "Nem sikerült. Semmi nem változott.",
+    "resumed": "A szabály újra fut.",
+    "duplicated": "Szabály duplikálva — a másolat ki van kapcsolva.",
+    "deleted": "„{name}” törölve."
+  },
+  "editor": {
+    "newTitle": "Új szabály",
+    "editTitle": "Szabály szerkesztése",
+    "name": "Név",
+    "when": "Amikor",
+    "if": "Ha · {count} / {max}",
+    "then": "Akkor · {count} / {max}",
+    "trigger": "Indító esemény",
+    "section": "Szekció",
+    "field": "Mező",
+    "daysBefore": "Ennyi nappal a határidő előtt",
+    "daysAfter": "Ennyi nap mától",
+    "pick": "Válassz…",
+    "pickSection": "Válassz szekciót…",
+    "conditionField": "{n}. feltétel: mező",
+    "conditionOp": "{n}. feltétel: művelet",
+    "conditionValue": "{n}. feltétel: érték",
+    "removeCondition": "{n}. feltétel törlése",
+    "addCondition": "Feltétel hozzáadása",
+    "actionType": "{n}. művelet",
+    "actionValue": "{n}. művelet: érték",
+    "removeAction": "{n}. művelet törlése",
+    "addAction": "Művelet hozzáadása",
+    "max": "{max} / {max} — elérted a maximumot.",
+    "commentPlaceholder": "Megjegyzés szövege",
+    "subtaskPlaceholder": "Részfeladat címe",
+    "runsAs": "A te nevedben ({name}) fut, a jelenlegi jogosultságoddal. Import alatt nem fut. A saját változtatásai nem indítják újra.",
+    "save": "Szabály mentése"
+  },
+  "triggers": {
+    "task_created": "Feladat létrejött",
+    "task_moved_to_section": "Feladat szekcióba került",
+    "task_completed": "Feladat kész",
+    "field_changed": "Mező megváltozott",
+    "due_approaching": "Közeleg a határidő",
+    "comment_added": "Új megjegyzés"
+  },
+  "actions": {
+    "assign": "Kiosztás",
+    "move_to_section": "Áthelyezés szekcióba",
+    "set_field": "Mező beállítása",
+    "add_label": "Címke hozzáadása",
+    "set_due_relative": "Határidő (relatív)",
+    "complete": "Feladat lezárása",
+    "add_comment": "Megjegyzés hozzáadása",
+    "notify": "Értesítés",
+    "create_subtask": "Részfeladat létrehozása"
+  },
+  "fields": {
+    "priority": "Prioritás",
+    "assignee": "Felelős",
+    "due_date": "Határidő",
+    "labels": "Címkék"
+  },
+  "conditionFields": {
+    "priority": "Prioritás",
+    "assignee": "Felelős",
+    "label": "Címkék",
+    "section": "Szekció",
+    "due_date": "Határidő",
+    "title": "Cím"
+  },
+  "ops": {
+    "is": "egyenlő",
+    "is_not": "nem egyenlő",
+    "is_empty": "üres",
+    "is_not_empty": "ki van töltve",
+    "contains": "tartalmazza",
+    "not_contains": "nem tartalmazza",
+    "overdue": "lejárt"
+  },
+  "notify": {
+    "assignees": "Felelősök",
+    "followers": "Követők",
+    "task_creator": "A feladat létrehozója"
+  },
+  "summary": {
+    "rule": "Amikor {when} → {then}",
+    "withConditions": "Amikor {when}, ha {count} feltétel teljesül → {then}",
+    "trigger": {
+      "created": "létrejön egy feladat",
+      "moved": "egy feladat a(z) {section} szekcióba kerül",
+      "completed": "egy feladat elkészül",
+      "field": "megváltozik: {field}",
+      "due": "{count, plural, =0 {egy feladat határideje ma van} one {egy feladat határideje # nap múlva van} other {egy feladat határideje # nap múlva van}}",
+      "comment": "megjegyzés érkezik"
+    },
+    "action": {
+      "assign": "kiosztás neki: {name}",
+      "move": "áthelyezés ide: {section}",
+      "label": "címke: {label}",
+      "priority": "prioritás: {priority}",
+      "field": "{field} beállítása",
+      "due": "{count, plural, =0 {határidő ma} one {határidő # nap múlva} other {határidő # nap múlva}}",
+      "complete": "a feladat lezárása",
+      "comment": "megjegyzés hozzáadása",
+      "subtask": "részfeladat: „{title}”",
+      "notify": "értesítés: {name}",
+      "notify_assignees": "a felelősök értesítése",
+      "notify_followers": "a követők értesítése",
+      "notify_task_creator": "a feladat létrehozójának értesítése"
+    },
+    "unknown": "(törölve)",
+    "someone": "valaki"
+  },
+  "log": {
+    "title": "Futásnapló (30 nap)",
+    "of": "Futásnapló · {name}",
+    "allRules": "Minden szabály",
+    "filter": "Futások szűrése",
+    "all": "Mind",
+    "failed": "Hibás · {count}",
+    "conflicts": "Ütközés · {count}",
+    "empty": "Az elmúlt 30 napban nem volt futás.",
+    "loadFailed": "Nem sikerült betölteni a futásnaplót.",
+    "more": "Továbbiak",
+    "note": "Kihagyva = a feltételek nem teljesültek, vagy az eseményt maga a szabály okozta. Ütközés = 409, egy újrapróba után. A napló a látható címen túl nem tárol feladattartalmat.",
+    "hiddenTask": "Számodra nem látható feladat",
+    "columns": {
+      "status": "Állapot",
+      "task": "Feladat",
+      "rule": "Szabály",
+      "depth": "Mélység",
+      "time": "Idő"
+    },
+    "status": {
+      "success": "Sikeres",
+      "skipped": "Kihagyva",
+      "conflict": "Ütközés",
+      "failed": "Hibás",
+      "stopped": "Leállt · {depth}. mélység"
+    }
+  },
+  "errors": {
+    "trigger": "Válassz indító eseményt.",
+    "required": "Válassz értéket.",
+    "value": "Ellenőrizd ezt az értéket.",
+    "too_many": "Legfeljebb 5.",
+    "no_actions": "Adj meg legalább egy műveletet.",
+    "name": "Adj nevet a szabálynak (legfeljebb 120 karakter).",
+    "days": "0–30 nap közötti értéket válassz.",
+    "conditions": "Ellenőrizd a feltételeket.",
+    "section": "Egy szekció nem ehhez a projekthez tartozik.",
+    "label": "Egy címke már nem létezik.",
+    "field": "Egy mező nem ehhez a projekthez tartozik.",
+    "person": "Valakit itt nem lehet kiosztani ebben a projektben.",
+    "creator_access": "A létrehozó továbbra sem szerkesztheti a projektet — szerkeszd a szabályt, hogy a te nevedben fusson."
+  }
+}

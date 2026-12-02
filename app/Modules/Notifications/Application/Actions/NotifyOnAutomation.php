@@ -44,9 +44,12 @@ final class NotifyOnAutomation
     {
         $this->processed->once('notifications', $event->eventId, function () use ($event): void {
             $this->scope->run(WorkspaceContext::scoped(self::ACTOR, $event->workspaceId, 'owner'), function () use ($event): void {
-                $projects = $this->facts->of($event->taskId)['project_ids'] ?? [];
-                $this->notify->people($event->eventId, $event->workspaceId, 'automation_notice', $event->taskId, $event->actorSub, $event->recipients, $projects, [
-                    'rule' => $event->ruleName,
+                $task = $this->facts->of($event->taskId);
+                if ($task === null) {
+                    return;
+                }
+                $this->notify->people($event->eventId, $event->workspaceId, 'automation_notice', $event->taskId, $event->actorSub, $event->recipients, $task['project_ids'], [
+                    'rule' => $event->ruleName, 'title' => $task['title'],
                 ]);
             });
         });

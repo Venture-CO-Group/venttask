@@ -38,6 +38,8 @@ export interface ActivityItem {
   source?: { id: string; title: string; kind?: 'task' | 'doc' | 'message' }
   /** M6.9: an AI plan's line — it created the task (else it changed it). */
   created?: boolean
+  /** M7.8 (ADR-0022): the automation rule that wrote this on behalf of its creator. */
+  automation?: { name: string }
 }
 
 export type TimelineItem = CommentItem | ActivityItem
