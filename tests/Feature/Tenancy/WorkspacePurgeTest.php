@@ -98,7 +98,6 @@ function purgeLeftovers(object $owner, string $workspaceId): array
     return $left;
 }
 
-
 it('erases a workspace deleted more than 30 days ago — rows, files, search documents — and keeps the audit trail and a tombstone', function () {
     $this->owner->table('account_org_guests')->insertOrIgnore(['org_id' => $this->ws['org_id'], 'sub' => $this->t['guest'], 'created_at' => now()]);
     $this->postJson(Api::url($this->ws, 'deletion'), ['name' => 'Alpha'], Api::key())->assertOk();

@@ -67,7 +67,7 @@ final class PurgeWorkspaceNowCommand extends Command
     {
         if (function_exists('posix_geteuid') && function_exists('posix_getpwuid')) {
             $entry = posix_getpwuid(posix_geteuid());
-            if (is_array($entry) && is_string($entry['name'] ?? null) && $entry['name'] !== '') {
+            if (is_array($entry) && $entry['name'] !== '') {
                 return $entry['name'];
             }
         }
