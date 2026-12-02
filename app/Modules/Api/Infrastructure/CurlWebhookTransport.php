@@ -7,6 +7,7 @@ namespace App\Modules\Api\Infrastructure;
 use App\Modules\Api\Domain\Contracts\WebhookTransport;
 use App\Modules\Api\Domain\PinnedRequest;
 use App\Modules\Api\Domain\TransportResult;
+use Illuminate\Support\Facades\Log;
 
 /**
  * The live webhook sender (ADR-0021), on curl directly so every SSRF guard is explicit:
@@ -46,7 +47,13 @@ final class CurlWebhookTransport implements WebhookTransport
         $duration = (int) round((hrtime(true) - $started) / 1_000_000);
         $errno = curl_errno($handle);
         $status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
+        $connected = (string) curl_getinfo($handle, CURLINFO_PRIMARY_IP);
         curl_close($handle);
+        if ($connected !== '' && $connected !== $request->ip) {
+            Log::warning('webhook_pin_mismatch', ['event' => 'webhook_pin_mismatch']);
+
+            return TransportResult::failed('address_blocked', $duration);
+        }
 
         if ($errno === 0 || ($capped && $errno === CURLE_WRITE_ERROR && $status > 0)) {
             return new TransportResult($status > 0 ? $status : null, $duration, $status > 0 ? null : 'network_failed');
@@ -72,6 +79,8 @@ final class CurlWebhookTransport implements WebhookTransport
         return [
             CURLOPT_URL => $request->url,
             CURLOPT_RESOLVE => ["{$request->host}:{$request->port}:{$ip}"],
+            // Any host, any port → the checked address: even a name curl spells differently never resolves on its own.
+            CURLOPT_CONNECT_TO => ["::{$ip}:{$request->port}"],
             CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
             CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
             CURLOPT_FOLLOWLOCATION => false,

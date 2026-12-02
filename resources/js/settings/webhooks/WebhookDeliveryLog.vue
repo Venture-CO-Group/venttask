@@ -59,8 +59,10 @@ async function retry(d: Delivery): Promise<void> {
     toast({ variant: 'success', title: t('webhooks.toast.requeued') })
   } catch (e) {
     Object.assign(d, before)
-    const expired = e instanceof HttpError && e.code === 'webhook_payload_expired'
-    toast({ variant: 'error', title: expired ? t('webhooks.log.expired') : t('webhooks.log.retryFailed'), ...(expired ? {} : { action: { label: t('webhooks.ping.retry'), onAction: () => void retry(d) } }) })
+    const code = e instanceof HttpError ? e.code : null
+    const final = code === 'webhook_payload_expired' || code === 'webhook_owner_changed'
+    const title = code === 'webhook_payload_expired' ? t('webhooks.log.expired') : code === 'webhook_owner_changed' ? t('webhooks.log.ownerChanged') : t('webhooks.log.retryFailed')
+    toast({ variant: 'error', title, ...(final ? {} : { action: { label: t('webhooks.ping.retry'), onAction: () => void retry(d) } }) })
   }
 }
 </script>

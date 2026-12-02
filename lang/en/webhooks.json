@@ -6,6 +6,7 @@
   "waiting": "Outgoing connections are not open on this server yet — events wait in the queue.",
   "notInPlan": "Webhooks are not part of this workspace's plan. Existing endpoints stay as they are.",
   "limit": "A workspace has at most {max} endpoints.",
+  "projectsFailed": "Could not load the projects for the filter.",
   "columns": {
     "endpoint": "Endpoint",
     "events": "Events",
@@ -123,7 +124,8 @@
     "expired": "This delivery is older than 7 days and cannot be sent again.",
     "more": "Show more",
     "details": "Details",
-    "close": "Close the delivery log"
+    "close": "Close the delivery log",
+    "ownerChanged": "This delivery was prepared for the endpoint's previous owner and cannot be sent again."
   },
   "ping": {
     "ok": "Test ping delivered",
@@ -142,7 +144,8 @@
     "network_failed": "Network error.",
     "egress_off": "Outgoing connections are not open on this server yet.",
     "http": "The endpoint answered {code}.",
-    "creator_lost_access": "The endpoint's creator is no longer an admin."
+    "creator_lost_access": "The endpoint's creator is no longer an admin.",
+    "owner_changed": "Prepared for the endpoint's previous owner — not sent."
   },
   "toast": {
     "created": "Endpoint added",

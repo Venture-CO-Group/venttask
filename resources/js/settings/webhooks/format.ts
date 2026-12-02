@@ -32,7 +32,7 @@ export function reason(code: string | null, t: Translate): string {
   if (!code) return ''
   const http = /^http_(\d{3})$/.exec(code)
   if (http) return t('webhooks.reasons.http', { code: http[1] })
-  const known = ['timeout', 'connection_failed', 'tls_failed', 'dns_failed', 'address_blocked', 'url_rejected', 'network_failed', 'egress_off', 'creator_lost_access']
+  const known = ['timeout', 'connection_failed', 'tls_failed', 'dns_failed', 'address_blocked', 'url_rejected', 'network_failed', 'egress_off', 'creator_lost_access', 'owner_changed']
   return known.includes(code) ? t(`webhooks.reasons.${code}`) : t('webhooks.reasons.network_failed')
 }
 

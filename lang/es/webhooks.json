@@ -6,6 +6,7 @@
   "waiting": "Las conexiones salientes aún no están abiertas en este servidor: los eventos esperan en la cola.",
   "notInPlan": "Los webhooks no forman parte del plan de este espacio de trabajo. Los endpoints existentes se quedan como están.",
   "limit": "Un espacio de trabajo tiene como máximo {max} endpoints.",
+  "projectsFailed": "No se pudieron cargar los proyectos del filtro.",
   "columns": {
     "endpoint": "Endpoint",
     "events": "Eventos",
@@ -123,7 +124,8 @@
     "expired": "Esta entrega tiene más de 7 días y ya no se puede reenviar.",
     "more": "Mostrar más",
     "details": "Detalles",
-    "close": "Cerrar el registro de entregas"
+    "close": "Cerrar el registro de entregas",
+    "ownerChanged": "Esta entrega se preparó para quien tenía antes el endpoint y no se puede volver a enviar."
   },
   "ping": {
     "ok": "Ping de prueba entregado",
@@ -142,7 +144,8 @@
     "network_failed": "Error de red.",
     "egress_off": "Las conexiones salientes aún no están abiertas en este servidor.",
     "http": "El endpoint respondió {code}.",
-    "creator_lost_access": "Quien creó el endpoint ya no es administrador."
+    "creator_lost_access": "Quien creó el endpoint ya no es administrador.",
+    "owner_changed": "Preparada para quien tenía antes el endpoint: no se envió."
   },
   "toast": {
     "created": "Endpoint añadido",

@@ -6,6 +6,7 @@
   "waiting": "A szerver kimenő kapcsolatai még nincsenek megnyitva — az események a sorban várnak.",
   "notInPlan": "A webhook nem része ennek a munkaterületnek a csomagjában. A meglévő endpointok változatlanok maradnak.",
   "limit": "Egy munkaterületen legfeljebb {max} endpoint lehet.",
+  "projectsFailed": "Nem sikerült betölteni a projekteket a szűrőhöz.",
   "columns": {
     "endpoint": "Endpoint",
     "events": "Események",
@@ -123,7 +124,8 @@
     "expired": "Ez a kézbesítés 7 napnál régebbi, már nem küldhető újra.",
     "more": "Továbbiak",
     "details": "Részletek",
-    "close": "Kézbesítési napló bezárása"
+    "close": "Kézbesítési napló bezárása",
+    "ownerChanged": "Ezt a kézbesítést az endpoint előző gazdájának készítettük, nem küldhető újra."
   },
   "ping": {
     "ok": "A teszt-ping megérkezett",
@@ -142,7 +144,8 @@
     "network_failed": "Hálózati hiba.",
     "egress_off": "A szerver kimenő kapcsolatai még nincsenek megnyitva.",
     "http": "Az endpoint válasza: {code}.",
-    "creator_lost_access": "Az endpoint létrehozója már nem admin."
+    "creator_lost_access": "Az endpoint létrehozója már nem admin.",
+    "owner_changed": "Az endpoint előző gazdájának készült — nem ment ki."
   },
   "toast": {
     "created": "Endpoint hozzáadva",

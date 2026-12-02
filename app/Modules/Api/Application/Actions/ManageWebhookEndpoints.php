@@ -182,6 +182,10 @@ final class ManageWebhookEndpoints
     public function restore(WorkspaceContext $context, string $endpointId): void
     {
         $this->authorize($context);
+        $this->db->select('select pg_advisory_xact_lock(hashtext(?))', ['venttask:webhooks:'.$context->workspaceId]);
+        if ($this->db->table('webhook_endpoints')->where('workspace_id', $context->workspaceId)->whereNull('deleted_at')->count() >= self::MAX_ENDPOINTS) {
+            throw WebhookRefused::tooMany(self::MAX_ENDPOINTS);
+        }
         $restored = $this->db->table('webhook_endpoints')->where('id', $endpointId)->whereNotNull('deleted_at')
             ->update(['deleted_at' => null, 'deleted_by' => null, 'version' => $this->db->raw('version + 1'), 'updated_at' => now()]);
         if ($restored === 0) {
@@ -193,7 +197,8 @@ final class ManageWebhookEndpoints
     /** "Send test ping": a signed `ping` right now, through the same egress rule; nothing is stored. */
     public function ping(WorkspaceContext $context, string $endpointId): TransportResult
     {
-        $endpoint = $this->find($context, $endpointId);
+        // No row lock: the request's transaction must not hold the endpoint for the 5 s on the network.
+        $endpoint = $this->find($context, $endpointId, lock: false);
         $id = (string) Str::ulid();
         $workspace = $this->db->table('workspaces')->where('id', $context->workspaceId)->value('slug');
         $body = json_encode([
@@ -216,13 +221,17 @@ final class ManageWebhookEndpoints
      */
     public function retry(WorkspaceContext $context, string $endpointId, string $deliveryId): array
     {
-        $this->find($context, $endpointId);
+        $endpoint = $this->find($context, $endpointId);
         $delivery = $this->db->table('webhook_deliveries')->where('id', $deliveryId)->where('endpoint_id', $endpointId)->lockForUpdate()->first();
         if ($delivery === null) {
             throw new ResourceNotFound;
         }
         if ($delivery->payload === null) {
             throw WebhookRefused::payloadGone();
+        }
+        if ($delivery->built_for !== $endpoint->created_by) {
+            // Built with the rights of whoever owned the endpoint then (security review B1): never resent to the new owner's URL.
+            throw WebhookRefused::ownerChanged();
         }
         $update = in_array($delivery->status, ['pending', 'retrying'], true)
             ? ['next_attempt_at' => now(), 'updated_at' => now()]
@@ -241,10 +250,10 @@ final class ManageWebhookEndpoints
     }
 
     /** The live (not deleted) endpoint, locked; 404 for a non-admin or an unknown id. */
-    public function find(WorkspaceContext $context, string $endpointId): object
+    public function find(WorkspaceContext $context, string $endpointId, bool $lock = true): object
     {
         $this->authorize($context);
-        $endpoint = $this->db->table('webhook_endpoints')->where('id', $endpointId)->whereNull('deleted_at')->lockForUpdate()->first();
+        $endpoint = $this->db->table('webhook_endpoints')->where('id', $endpointId)->whereNull('deleted_at')->when($lock, fn ($q) => $q->lockForUpdate())->first();
         if ($endpoint === null) {
             throw new ResourceNotFound;
         }

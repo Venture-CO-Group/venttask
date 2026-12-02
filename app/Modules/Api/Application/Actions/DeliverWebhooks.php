@@ -60,7 +60,7 @@ final class DeliverWebhooks
      * @param  Closure(WorkspaceContext): (array<string, mixed>|null)  $data
      * @return int deliveries queued
      */
-    public function enqueue(string $workspaceId, string $eventId, string $type, array $projectIds, Closure $data): int
+    public function enqueue(string $workspaceId, string $eventId, string $type, array $projectIds, Closure $data, ?string $occurredAt = null): int
     {
         $workspace = $this->db->table('workspaces')->where('id', $workspaceId)->first(['id', 'slug', 'deleted_at']);
         if ($workspace === null || $workspace->deleted_at !== null) {
@@ -87,13 +87,14 @@ final class DeliverWebhooks
             $body = json_encode([
                 'id' => $eventId,
                 'type' => $type,
-                'created_at' => now()->utc()->toIso8601ZuluString(),
+                // When it happened (the outbox row), not when it was queued: receivers order by it.
+                'created_at' => $occurredAt ?? now()->utc()->toIso8601ZuluString(),
                 'workspace' => ['id' => $workspaceId, 'slug' => (string) $workspace->slug],
                 'data' => $payload,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
             $inserted = $this->db->table('webhook_deliveries')->insertOrIgnore([
                 'id' => $id, 'workspace_id' => $workspaceId, 'endpoint_id' => (string) $endpoint->id, 'event_id' => $eventId,
-                'event_type' => $type, 'status' => 'pending', 'attempts' => 0, 'next_attempt_at' => now(), 'payload' => $body,
+                'event_type' => $type, 'status' => 'pending', 'attempts' => 0, 'next_attempt_at' => now(), 'payload' => $body, 'built_for' => (string) $endpoint->created_by,
                 'created_at' => now(), 'updated_at' => now(),
             ]);
             if ($inserted > 0) {
@@ -133,6 +134,7 @@ final class DeliverWebhooks
         $claim = $this->scope->run($context, function () use ($workspaceId, $deliveryId): ?array {
             $delivery = $this->db->table('webhook_deliveries')->where('id', $deliveryId)
                 ->whereIn('status', ['pending', 'retrying'])->where('next_attempt_at', '<=', now())
+                ->where(fn ($q) => $q->whereNull('leased_until')->orWhere('leased_until', '<', now()))
                 ->lock('for update skip locked')->first();
             if ($delivery === null || $delivery->payload === null) {
                 return null;
@@ -147,7 +149,13 @@ final class DeliverWebhooks
 
                 return null;
             }
-            $this->db->table('webhook_deliveries')->where('id', $deliveryId)->update(['next_attempt_at' => now()->addSeconds(self::LEASE_SECONDS)]);
+            if ($delivery->built_for !== $endpoint->created_by) {
+                // Built with someone else's rights (the endpoint changed hands since): never sent (security review B1).
+                $this->db->table('webhook_deliveries')->where('id', $deliveryId)->update(['status' => 'failed', 'next_attempt_at' => null, 'payload' => null, 'error_code' => 'owner_changed', 'updated_at' => now()]);
+
+                return null;
+            }
+            $this->db->table('webhook_deliveries')->where('id', $deliveryId)->update(['leased_until' => now()->addSeconds(self::LEASE_SECONDS)]);
 
             return ['delivery' => $delivery, 'endpoint' => $endpoint];
         });
@@ -191,20 +199,28 @@ final class DeliverWebhooks
     private function record(object $endpoint, object $delivery, TransportResult $result): void
     {
         $attempts = (int) $delivery->attempts + 1;
-        $base = ['attempts' => $attempts, 'last_attempt_at' => now(), 'response_code' => $result->status, 'duration_ms' => $result->durationMs, 'error_code' => $result->ok() ? null : ($result->error ?? 'http_'.$result->status), 'updated_at' => now()];
+        $base = ['attempts' => $attempts, 'last_attempt_at' => now(), 'leased_until' => null, 'response_code' => $result->status, 'duration_ms' => $result->durationMs, 'error_code' => $result->ok() ? null : ($result->error ?? 'http_'.$result->status), 'updated_at' => now()];
+        // Compare-and-set on the attempt count: a resend that started the count over meanwhile is not overwritten.
+        $row = fn () => $this->db->table('webhook_deliveries')->where('id', $delivery->id)->where('attempts', (int) $delivery->attempts);
         if ($result->ok()) {
-            $this->db->table('webhook_deliveries')->where('id', $delivery->id)->update([...$base, 'status' => 'succeeded', 'next_attempt_at' => null, 'error_code' => null]);
+            $row()->update([...$base, 'status' => 'succeeded', 'next_attempt_at' => null, 'error_code' => null]);
             $this->db->table('webhook_endpoints')->where('id', $endpoint->id)->whereNotNull('failing_since')->update(['failing_since' => null, 'updated_at' => now()]);
 
             return;
         }
         $last = $attempts >= self::MAX_ATTEMPTS;
         $wait = (int) round(self::BACKOFF[min($attempts, count(self::BACKOFF)) - 1] * (0.9 + random_int(0, 200) / 1000));
-        $this->db->table('webhook_deliveries')->where('id', $delivery->id)->update([
+        $row()->update([
             ...$base, 'status' => $last ? 'failed' : 'retrying', 'next_attempt_at' => $last ? null : now()->addSeconds($wait),
         ]);
         Log::info('webhook_delivery_failed', ['event' => 'webhook_delivery_failed', 'workspace_id' => (string) $endpoint->workspace_id, 'endpoint_id' => (string) $endpoint->id, 'delivery_id' => (string) $delivery->id, 'attempts' => $attempts, 'status' => $result->status, 'error' => $result->error]);
-        $this->db->table('webhook_endpoints')->where('id', $endpoint->id)->whereNull('failing_since')->update(['failing_since' => now(), 'updated_at' => now()]);
+        // "3 days of failures in a row": a streak broken by a quiet day (no attempt in the 24 h before
+        // this one) starts again, so one stray error after a long silence does not switch it off.
+        $recent = $this->db->table('webhook_deliveries')->where('endpoint_id', $endpoint->id)->where('id', '!=', $delivery->id)
+            ->where('last_attempt_at', '>=', now()->subDay())->exists();
+        $this->db->table('webhook_endpoints')->where('id', $endpoint->id)
+            ->when($recent, fn ($q) => $q->whereNull('failing_since'))
+            ->update(['failing_since' => now(), 'updated_at' => now()]);
         $this->disableIfFailing((string) $endpoint->id);
     }
 

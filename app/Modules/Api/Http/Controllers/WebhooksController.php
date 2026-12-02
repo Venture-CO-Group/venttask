@@ -95,7 +95,7 @@ final class WebhooksController
 
     public function deliveries(Request $request, string $slug, string $endpoint, WorkspaceContext $context, ManageWebhookEndpoints $manage, WebhookDeliveryLog $log): JsonResponse
     {
-        $manage->find($context, $endpoint);
+        $manage->find($context, $endpoint, lock: false);
         $filter = $request->query('filter') === 'failed' ? 'failed' : 'all';
         $cursor = $request->query('cursor');
 

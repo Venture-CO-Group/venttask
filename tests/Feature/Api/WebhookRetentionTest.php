@@ -45,7 +45,7 @@ function whDelivery(object $test, string $endpoint, array $row): string
     $id = (string) Str::ulid();
     $test->owner->table('webhook_deliveries')->insert([
         'id' => $id, 'workspace_id' => $test->ws['id'], 'endpoint_id' => $endpoint, 'event_id' => (string) Str::ulid(), 'event_type' => 'task.created',
-        'status' => 'pending', 'attempts' => 0, 'next_attempt_at' => now(), 'payload' => '{"a":1}', 'created_at' => now(), 'updated_at' => now(), ...$row,
+        'status' => 'pending', 'attempts' => 0, 'next_attempt_at' => now(), 'payload' => '{"a":1}', 'built_for' => $test->t['admin'], 'created_at' => now(), 'updated_at' => now(), ...$row,
     ]);
 
     return $id;
@@ -69,6 +69,18 @@ it('drops payloads after 7 days, log rows after 30, deleted endpoints after a da
         ->and($rows->has($month))->toBeFalse()
         ->and($this->owner->table('webhook_endpoints')->where('id', $gone)->exists())->toBeFalse()
         ->and($this->owner->table('webhook_endpoints')->where('id', $live)->exists())->toBeTrue();
+});
+
+it('drops the previous secret once its 24-hour overlap is over', function () {
+    $endpoint = whMake($this);
+    $this->owner->table('webhook_endpoints')->where('id', $endpoint)->update(['previous_secret_sealed' => 'old-envelope', 'previous_until' => now()->subMinute()]);
+    $live = whMake($this);
+    $this->owner->table('webhook_endpoints')->where('id', $live)->update(['previous_secret_sealed' => 'still-signing', 'previous_until' => now()->addHour()]);
+
+    Artisan::call('webhooks:prune');
+
+    expect($this->owner->table('webhook_endpoints')->where('id', $endpoint)->value('previous_secret_sealed'))->toBeNull()
+        ->and($this->owner->table('webhook_endpoints')->where('id', $live)->value('previous_secret_sealed'))->toBe('still-signing');
 });
 
 it('switches off an endpoint failing for 3 days and one whose creator lost the admin role, in the nightly sweep', function () {
@@ -103,8 +115,12 @@ it('queues only what is due, live and in a live workspace (webhooks:dispatch)', 
 it('spec 18: an erased creator\'s endpoints lose the creator and switch off; the other admins hear it', function () {
     $endpoint = whMake($this);
     $this->owner->table('webhook_endpoints')->where('id', $endpoint)->update(['deleted_by' => $this->t['admin']]);
+    $queued = whDelivery($this, $endpoint, []);
 
     event(new AccountErased($this->t['admin'], null, null));
+
+    $delivery = $this->owner->table('webhook_deliveries')->where('id', $queued)->first();
+    expect($delivery->built_for)->toBeNull()->and($delivery->payload)->toBeNull()->and($delivery->status)->toBe('failed');
 
     $row = $this->owner->table('webhook_endpoints')->where('id', $endpoint)->first();
     expect($row->created_by)->toBeNull()

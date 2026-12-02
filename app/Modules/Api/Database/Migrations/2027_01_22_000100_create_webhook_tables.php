@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Schema;
  * - webhook_deliveries: one row per (endpoint, event) — the unique pair keeps one event from being
  *   queued twice for an endpoint. The body is stored byte for byte (text, not jsonb: a retry sends
  *   the same bytes) for 7 days, then nulled (webhooks:prune). No response body is ever stored.
+ *   built_for: whose rights built the body — it goes out only while that person owns the endpoint.
  */
 return new class extends Migration
 {
@@ -56,6 +57,10 @@ return new class extends Migration
             $table->unsignedSmallInteger('attempts')->default(0);
             $table->timestampTz('next_attempt_at')->nullable();
             $table->timestampTz('last_attempt_at')->nullable();
+            // Whose rights the body was built with (security review B1): sent only while that person still owns the endpoint.
+            $table->string('built_for', 255)->nullable();
+            // A worker holds the row while it sends (the lease is apart from the schedule: Retry now cannot cut in).
+            $table->timestampTz('leased_until')->nullable();
             $table->unsignedSmallInteger('response_code')->nullable();
             $table->unsignedInteger('duration_ms')->nullable();
             $table->string('error_code', 32)->nullable();

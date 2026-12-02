@@ -430,12 +430,14 @@ paths:
       responses: { "200": { description: "{ data: { items: [{ id, delivery_id, event_type, status: pending|retrying|succeeded|failed, attempts, max_attempts: 8, response_code, duration_ms, error_code, next_attempt_at, last_attempt_at, created_at, payload_kept }], failed, next_cursor } }" }, "404": { $ref: "#/components/responses/NotFound" } }
   /w/{workspace}/webhooks/{endpoint}/deliveries/{delivery}/retry:
     post:
-      summary: "M7.7: „Újra most” (ütemezett újrapróba azonnal) / „Újraküldés” (kézbesített vagy feladott: ugyanaz a body és delivery-id, a kísérletek elölről). 7 nap után 422 webhook_payload_expired"
+      summary: "M7.7: „Újra most” (ütemezett újrapróba azonnal) / „Újraküldés” (kézbesített vagy feladott: ugyanaz a body és delivery-id, a kísérletek elölről). 7 nap után 422 webhook_payload_expired; az endpoint előző gazdájának készült body 422 webhook_owner_changed"
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Endpoint" }, { name: delivery, in: path, required: true, schema: { type: string } }]
       responses: { "200": { description: "{ data: { id, status, attempts } }" }, "404": { $ref: "#/components/responses/NotFound" }, "422": { $ref: "#/components/responses/Error" } }
 # M7.7 (ADR-0021): what ventTask POSTs to an endpoint. Every event has the same envelope; `data` is the
 # /v1 resource (it may only gain fields) seen with the endpoint creator's rights at the moment it was
-# queued — a private project or task they cannot see is never sent.
+# queued — a private project or task they cannot see is never sent. What belongs to one viewer is left
+# out of a task: following, reminders, role, submission (a project: role). A body is sent only while
+# the person it was built for still owns the endpoint (else 422 webhook_owner_changed on a resend).
 #
 # Headers: X-VentTask-Event (type), X-VentTask-Delivery (dlv_<ULID>; deduplicate on it — delivery is
 # at least once, order is not guaranteed: use data.version / created_at), X-VentTask-Signature.

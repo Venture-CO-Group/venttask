@@ -315,6 +315,54 @@ describe('retries, rotation and switching off', function () {
         expect(collect($inbox)->firstWhere('kind', 'webhook_failing'))->toMatchArray(['endpoint' => 'hooks.example.com/in', 'link' => "/w/{$this->ws['slug']}/settings/webhooks"]);
     });
 
+    it('never sends a body built for the previous owner once another admin took the endpoint over (security B1)', function () {
+        $this->wire->live = false;
+        $this->actingAs(Api::user($this->t['owner']));
+        $id = (string) whCreate($this, ['events' => ['task.created']], 'owner')->json('data.id');
+        $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Owner only'], Api::key())->assertCreated();
+        whDrain($this);
+        $queued = whDeliveries($this)[0];
+        expect($queued->built_for)->toBe($this->t['owner']);
+
+        $this->actingAs(Api::user($this->t['admin']));
+        $this->patchJson(Api::url($this->ws, "webhooks/{$id}"), ['url' => 'https://other.example.com/mine'], Api::ifMatch(1))->assertOk();
+        $this->postJson(Api::url($this->ws, "webhooks/{$id}/deliveries/{$queued->id}/retry"))->assertStatus(422)->assertJsonPath('code', 'webhook_owner_changed');
+        $this->wire->live = true;
+        whDrain($this);
+
+        $d = whDeliveries($this)[0];
+        expect($this->wire->sent)->toBe([])
+            ->and($d->status)->toBe('failed')
+            ->and($d->error_code)->toBe('owner_changed')
+            ->and($d->payload)->toBeNull();
+    });
+
+    it('starts the failing streak again after a quiet day, so one stray error does not switch it off', function () {
+        $this->wire->answer(new TransportResult(500, 20));
+        $id = (string) whCreate($this, ['events' => ['task.created']])->json('data.id');
+        Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('webhook_endpoints')->where('id', $id)->update(['failing_since' => now()->subDays(10)]));
+        $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'After the silence'], Api::key());
+        whDrain($this);
+
+        $row = whRow($this, $id);
+        expect($row->disabled_at)->toBeNull()
+            ->and(CarbonImmutable::parse($row->failing_since)->diffInMinutes(now(), true))->toBeLessThan(1);
+    });
+
+    it('switches off at the failure that completes 3 days in a row, and tells the creator', function () {
+        $this->wire->answer(new TransportResult(503, 20));
+        $id = (string) whCreate($this, ['events' => ['task.created']])->json('data.id');
+        $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'First'], Api::key());
+        whDrain($this);
+        Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('webhook_endpoints')->where('id', $id)->update(['failing_since' => now()->subDays(3)->subMinute()]));
+        $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Second'], Api::key());
+        whDrain($this);
+        whDrain($this);
+
+        expect(whRow($this, $id)->disabled_reason)->toBe('failing')
+            ->and(collect($this->getJson('/api/v1/me/inbox')->json('items'))->pluck('kind')->all())->toContain('webhook_failing');
+    });
+
     it('re-enables a switched-off endpoint: the streak starts again and waiting deliveries go', function () {
         $id = (string) whCreate($this, ['events' => ['task.created']])->json('data.id');
         Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('webhook_endpoints')->where('id', $id)->update(['disabled_at' => now(), 'disabled_reason' => 'failing', 'failing_since' => now()->subDays(4)]));

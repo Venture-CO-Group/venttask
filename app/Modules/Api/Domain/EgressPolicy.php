@@ -21,7 +21,7 @@ final class EgressPolicy
 
     public const MAX_URL = 2048;
 
-    /** Names that only ever mean "this machine" or "this network". */
+    /** Names that only ever mean "this machine" or "this network" — a convenience; the address check is the guard. */
     private const LOCAL_SUFFIXES = ['localhost', 'local', 'internal', 'localdomain', 'home.arpa', 'lan', 'intranet', 'corp'];
 
     /** IPv4 ranges never reachable from a webhook. */
@@ -63,12 +63,10 @@ final class EgressPolicy
         if (str_starts_with($host, '[') || filter_var($host, FILTER_VALIDATE_IP) !== false) {
             throw WebhookUrlRejected::because('ip_literal');
         }
-        if (preg_match('/[^\x20-\x7e]/', $host) === 1) {
-            $ascii = function_exists('idn_to_ascii') ? idn_to_ascii($host, IDNA_DEFAULT, INTL_IDNA_VARIANT_UTS46) : false;
-            if (! is_string($ascii)) {
-                throw WebhookUrlRejected::because('invalid');
-            }
-            $host = strtolower($ascii);
+        // An internationalised name only in its ASCII (punycode) form: the address checked and pinned and the
+        // name curl connects to must be the very same string (security review B2).
+        if (preg_match('/[^\x20-\x7e]/', $url) === 1) {
+            throw WebhookUrlRejected::because('invalid');
         }
         // A DNS name of at least two labels whose last label starts with a letter: this refuses every
         // numeric spelling of an address (2130706433, 0x7f.1, 0177.0.0.1) without parsing them.

@@ -37,6 +37,8 @@ final class EndWebhooksOfCreator
     {
         $owner = DB::connection('pgsql_owner');
         $owner->table('webhook_endpoints')->where('deleted_by', $event->sub)->update(['deleted_by' => null]);
+        // Whose rights built a body: gone with the person (such a body is never sent again — no owner matches null).
+        $owner->table('webhook_deliveries')->where('built_for', $event->sub)->update(['built_for' => null, 'payload' => null, 'next_attempt_at' => null, 'status' => DB::raw("case when status in ('pending', 'retrying') then 'failed' else status end")]);
         $workspaces = $owner->table('webhook_endpoints')->where('created_by', $event->sub)->distinct()->pluck('workspace_id')->map(fn ($id): string => trim((string) $id))->all();
         foreach ($workspaces as $workspaceId) {
             $this->in($workspaceId, function () use ($workspaceId, $event): void {

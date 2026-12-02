@@ -8,8 +8,8 @@ use App\Modules\Accounts\Application\Queries\ProfileNames;
 use App\Modules\Api\Domain\WebhookEvents;
 use App\Modules\Collaboration\Application\Queries\CommentPayload;
 use App\Modules\Collaboration\Domain\Events\CommentChanged;
+use App\Modules\Platform\Application\Queries\OutboxEventTime;
 use App\Modules\Platform\Domain\Contracts\EventSubscriptions;
-use App\Modules\Platform\Domain\Contracts\ProcessedEvents;
 use App\Modules\Projects\Application\Queries\ProjectPayload;
 use App\Modules\Projects\Domain\Events\ProjectChanged;
 use App\Modules\Tasks\Application\Queries\TaskFacts;
@@ -41,7 +41,7 @@ final class EnqueueWebhooks
         private readonly ProjectPayload $projects,
         private readonly MembershipRole $roles,
         private readonly ProfileNames $names,
-        private readonly ProcessedEvents $processed,
+        private readonly OutboxEventTime $times,
     ) {}
 
     public function subscribe(EventSubscriptions $subscriptions): void
@@ -65,7 +65,7 @@ final class EnqueueWebhooks
             $projects = array_values(array_unique([...$facts['project_ids'], ...$event->formerProjectIds]));
             $this->deliver->enqueue($event->workspaceId, $eventId, $type, $projects, $type === 'task.deleted'
                 ? fn (WorkspaceContext $c): ?array => $this->tasks->visibleEvenTrashed($c, $event->taskId) ? ['id' => $event->taskId] : null
-                : fn (WorkspaceContext $c): ?array => $this->tasks->of($c, $event->taskId));
+                : fn (WorkspaceContext $c): ?array => $this->tasks->of($c, $event->taskId), $this->times->of($eventId));
         });
     }
 
@@ -77,7 +77,7 @@ final class EnqueueWebhooks
         }
         $this->in($event->workspaceId, function () use ($event, $eventId, $type): void {
             $projects = $this->facts->of($event->taskId)['project_ids'] ?? [];
-            $this->deliver->enqueue($event->workspaceId, $eventId, $type, $projects, fn (WorkspaceContext $c): ?array => $this->comments->of($c, $event->taskId, $event->commentId));
+            $this->deliver->enqueue($event->workspaceId, $eventId, $type, $projects, fn (WorkspaceContext $c): ?array => $this->comments->of($c, $event->taskId, $event->commentId), $this->times->of($eventId));
         });
     }
 
@@ -87,14 +87,15 @@ final class EnqueueWebhooks
         if ($type === null) {
             return;
         }
-        $this->in($event->workspaceId, fn () => $this->deliver->enqueue($event->workspaceId, $eventId, $type, [$event->projectId], fn (WorkspaceContext $c): ?array => $this->projects->of($c, $event->projectId)));
+        $this->in($event->workspaceId, fn () => $this->deliver->enqueue($event->workspaceId, $eventId, $type, [$event->projectId], fn (WorkspaceContext $c): ?array => $this->projects->of($c, $event->projectId), $this->times->of($eventId)));
     }
 
     /** member.joined: who joined, their role and how (an invitation or the invite link). */
     public function memberJoined(MemberJoined $event): void
     {
+        // Not an outbox event (HUMAN-QUEUE H77 (7)): it gets an id of its own and is queued right here.
         $eventId = (string) Str::ulid();
-        $this->processed->once(self::CONSUMER, $eventId, fn () => $this->in($event->workspaceId, function () use ($event, $eventId): void {
+        $this->in($event->workspaceId, function () use ($event, $eventId): void {
             $role = $this->roles->of($event->sub, $event->workspaceId);
             if ($role === null) {
                 return;
@@ -103,7 +104,7 @@ final class EnqueueWebhooks
             $this->deliver->enqueue($event->workspaceId, $eventId, 'member.joined', [], fn (WorkspaceContext $c): array => [
                 'sub' => $event->sub, 'name' => $name, 'role' => $role, 'via' => $event->via,
             ]);
-        }));
+        });
     }
 
     /** @param \Closure(): mixed $work */

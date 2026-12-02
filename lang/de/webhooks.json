@@ -6,6 +6,7 @@
   "waiting": "Ausgehende Verbindungen sind auf diesem Server noch nicht freigegeben — Ereignisse warten in der Warteschlange.",
   "notInPlan": "Webhooks sind nicht Teil des Tarifs dieses Workspace. Bestehende Endpoints bleiben unverändert.",
   "limit": "Ein Workspace hat höchstens {max} Endpoints.",
+  "projectsFailed": "Die Projekte für den Filter konnten nicht geladen werden.",
   "columns": {
     "endpoint": "Endpoint",
     "events": "Ereignisse",
@@ -123,7 +124,8 @@
     "expired": "Diese Zustellung ist älter als 7 Tage und kann nicht erneut gesendet werden.",
     "more": "Mehr anzeigen",
     "details": "Details",
-    "close": "Zustellprotokoll schließen"
+    "close": "Zustellprotokoll schließen",
+    "ownerChanged": "Diese Zustellung wurde für die frühere Person erstellt, der der Endpoint gehörte, und kann nicht erneut gesendet werden."
   },
   "ping": {
     "ok": "Test-Ping zugestellt",
@@ -142,7 +144,8 @@
     "network_failed": "Netzwerkfehler.",
     "egress_off": "Ausgehende Verbindungen sind auf diesem Server noch nicht freigegeben.",
     "http": "Der Endpoint hat mit {code} geantwortet.",
-    "creator_lost_access": "Die Person, die den Endpoint erstellt hat, ist kein Admin mehr."
+    "creator_lost_access": "Die Person, die den Endpoint erstellt hat, ist kein Admin mehr.",
+    "owner_changed": "Für die frühere Person erstellt, der der Endpoint gehörte — nicht gesendet."
   },
   "toast": {
     "created": "Endpoint hinzugefügt",

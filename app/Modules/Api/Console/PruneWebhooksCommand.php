@@ -33,6 +33,9 @@ final class PruneWebhooksCommand extends Command
             ->update(['payload' => null, 'next_attempt_at' => null, 'status' => DB::raw("case when status in ('pending', 'retrying') then 'failed' else status end"), 'updated_at' => now()]);
         $rows = $owner->table('webhook_deliveries')->where('created_at', '<', now()->subDays(self::LOG_DAYS))->delete();
         $endpoints = $owner->table('webhook_endpoints')->whereNotNull('deleted_at')->where('deleted_at', '<', now()->subDay())->delete();
+        // ADR-0021: after the 24-hour overlap the old secret is gone for good.
+        $owner->table('webhook_endpoints')->whereNotNull('previous_until')->where('previous_until', '<', now())
+            ->update(['previous_secret_sealed' => null, 'previous_until' => null]);
 
         $live = $owner->table('webhook_endpoints')->whereNull('deleted_at')->whereNull('disabled_at')->get(['id', 'workspace_id'])
             ->groupBy(fn (object $e): string => trim((string) $e->workspace_id));

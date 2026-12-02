@@ -18,7 +18,7 @@ Route::middleware(['web', 'auth'])->group(function (): void {
             // The answer carries the new secret once: never replayed from the idempotency store.
             Route::post('/', [WebhooksController::class, 'store'])->middleware(['idempotent:secret', 'throttle:20,1,webhook-write'])->name('webhooks.store');
             Route::patch('/{endpoint}', [WebhooksController::class, 'update'])->middleware('throttle:20,1,webhook-write')->name('webhooks.update');
-            Route::put('/{endpoint}/active', [WebhooksController::class, 'active'])->name('webhooks.active');
+            Route::put('/{endpoint}/active', [WebhooksController::class, 'active'])->middleware('throttle:20,1,webhook-write')->name('webhooks.active');
             Route::post('/{endpoint}/rotate', [WebhooksController::class, 'rotate'])->middleware(['idempotent:secret', 'throttle:10,1,webhook-rotate'])->name('webhooks.rotate');
             Route::delete('/{endpoint}', [WebhooksController::class, 'destroy'])->name('webhooks.destroy');
             // A ping reaches out to the URL at once: a few a minute per person.

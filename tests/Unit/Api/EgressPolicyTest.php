@@ -39,6 +39,8 @@ dataset('refused urls', [
     'single label' => ['https://intranethost/x', 'invalid'],
     'spaces' => ['https://hooks.example.com/a b', 'invalid'],
     'empty' => ['', 'invalid'],
+    // B2: an internationalised name only as punycode — the checked and the connected name are one string.
+    'unicode host' => ['https://faß.example/hook', 'invalid'],
 ]);
 
 it('refuses the URL', function (string $url, string $reason) {
@@ -118,6 +120,8 @@ it('pins curl to the checked address with TLS on the name, https only, no redire
 
     expect($v4[CURLOPT_RESOLVE])->toBe(['ok.example.com:8443:93.184.216.34'])
         ->and($v6[CURLOPT_RESOLVE])->toBe(['ok.example.com:443:[2606:4700::6810:84e5]'])
+        ->and($v4[CURLOPT_CONNECT_TO])->toBe(['::93.184.216.34:8443'])
+        ->and($v6[CURLOPT_CONNECT_TO])->toBe(['::[2606:4700::6810:84e5]:443'])
         ->and($v4[CURLOPT_FOLLOWLOCATION])->toBeFalse()
         ->and($v4[CURLOPT_MAXREDIRS])->toBe(0)
         ->and($v4[CURLOPT_PROTOCOLS])->toBe(CURLPROTO_HTTPS)

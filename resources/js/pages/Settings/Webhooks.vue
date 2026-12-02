@@ -59,7 +59,11 @@ onMounted(async () => {
   await loadNamespace('webhooks').catch(() => undefined)
   ready.value = true
   await load()
-  projects.value = await projectOptions(props.workspace.slug).catch(() => [])
+  try {
+    projects.value = await projectOptions(props.workspace.slug)
+  } catch {
+    toast({ variant: 'error', title: t('webhooks.projectsFailed') })
+  }
 })
 
 const endpoints = computed(() => state.value?.endpoints ?? [])
@@ -427,8 +431,10 @@ function disabledText(e: WebhookEndpoint): string {
 .wh__row--off {
   opacity: 0.55;
 }
+/* The open row is marked with an accent edge, not a tint: a tinted row would push the status badge's
+   text under 4.5:1 in the light theme. */
 .wh__row--selected {
-  background: var(--vt-surface-2);
+  box-shadow: inset calc(var(--vt-space-1) / 2) 0 0 var(--vt-accent-line);
 }
 .wh__url {
   min-width: 0;

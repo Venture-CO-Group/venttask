@@ -27,6 +27,7 @@ final class CommentPayload
     public function of(WorkspaceContext $context, string $taskId, string $commentId): ?array
     {
         $comment = $this->db->table('comments')->where('id', $commentId)->whereNull('deleted_at')
+            ->where(fn ($q) => $q->where('task_id', $taskId)->orWhereNotNull('pin_id')) // on that task (or a pin on its file)
             ->first(['id', 'author_sub', 'body', 'version', 'created_at']);
         if ($comment === null || $this->tasks->roleForId($context, $taskId) === null) {
             return null;
