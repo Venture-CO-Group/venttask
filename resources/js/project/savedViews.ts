@@ -17,7 +17,9 @@ export interface SavedViewConfig {
   card?: CardAppearance | null
   /** M7.4 / M7.5: the table's columns and the timeline's zoom (kept as they are). */
   columns?: string[]
-  zoom?: 'day' | 'week' | 'month' | 'quarter'
+  zoom?: 'day' | 'week' | 'month'
+  /** M7.5: the Timeline's own grouping. */
+  timeline_group?: 'section' | 'assignee'
 }
 
 export interface SavedView {
@@ -42,7 +44,7 @@ export interface SavedViewMeta {
 }
 
 /** The preference keys a view carries; everything else stays the person's. */
-export const VIEW_KEYS = ['filter', 'sort', 'group', 'lanes', 'card'] as const
+export const VIEW_KEYS = ['filter', 'sort', 'group', 'lanes', 'card', 'zoom', 'timeline_group'] as const
 type ViewKey = (typeof VIEW_KEYS)[number]
 
 export const NAME_MAX = 60
@@ -78,13 +80,19 @@ export function normalizeConfig(source: SavedViewConfig): SavedViewConfig {
   if (source.lanes && source.lanes.by !== 'none') out.lanes = { by: source.lanes.by, ...(source.lanes.field ? { field: source.lanes.field } : {}) }
   if (source.card) out.card = { ...source.card }
   if (source.columns) out.columns = [...source.columns]
-  if (source.zoom) out.zoom = source.zoom
+  if (source.zoom && source.zoom !== 'week') out.zoom = source.zoom
+  if (source.timeline_group && source.timeline_group !== 'section') out.timeline_group = source.timeline_group
   return out
 }
 
-/** The view settings of the current preferences, as a view saves them. */
-export function configOf(prefs: ViewPreferences & Pick<SavedViewConfig, 'columns' | 'zoom'>): SavedViewConfig {
-  return normalizeConfig(prefs)
+/** M7.5: the keys only a timeline view carries (the server refuses them on any other type). */
+export const TIMELINE_KEYS = ['zoom', 'timeline_group'] as const
+
+/** The view settings of the current preferences, as a view of this type saves them. */
+export function configOf(prefs: ViewPreferences & Pick<SavedViewConfig, 'columns'>, type: SavedViewType | null = null): SavedViewConfig {
+  const config = normalizeConfig(prefs)
+  if (type !== 'timeline') for (const key of TIMELINE_KEYS) delete config[key]
+  return config
 }
 
 /** One text per meaning: keys sorted, the filter's lists sorted (their order means nothing). */
@@ -115,6 +123,8 @@ export function applyConfig(prefs: ViewPreferences, config: SavedViewConfig): Vi
   if (c.group) out.group = c.group
   if (c.lanes) out.lanes = { ...c.lanes, collapsed: [] }
   if (c.card) out.card = c.card
+  if (c.zoom) out.zoom = c.zoom
+  if (c.timeline_group) out.timeline_group = c.timeline_group
   return out
 }
 

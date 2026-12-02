@@ -173,7 +173,7 @@ paths:
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
       responses: { "200": { description: "{ data: SavedView[], meta: { can_save_personal, can_save_shared } }" }, "404": { $ref: "#/components/responses/NotFound" } }
     post:
-      summary: "M7.3: nézet mentése { name (1–60), view_type (list|board|calendar), config, shared }; megosztott: szerkesztő+; legfeljebb 50 személyes / fő / projekt és 50 megosztott / projekt (422 saved_views_limit)"
+      summary: "M7.3: nézet mentése { name (1–60), view_type (list|board|calendar|timeline), config, shared }; megosztott: szerkesztő+; legfeljebb 50 személyes / fő / projekt és 50 megosztott / projekt (422 saved_views_limit)"
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }, { $ref: "#/components/parameters/IdempotencyKey" }]
       requestBody:
         content: { application/json: { schema: { $ref: "#/components/schemas/SavedViewInput" } } }
@@ -505,13 +505,14 @@ components:
         lanes: { type: object, properties: { by: { type: string, enum: [none, assignee, priority, label, field] }, field: { type: string, nullable: true } } }
         card: { type: object, nullable: true }
         columns: { type: array, maxItems: 60, items: { type: string }, description: "M7.4 — addig 422 (prohibited)" }
-        zoom: { type: string, enum: [day, week, month, quarter], description: "M7.5 — addig 422 (prohibited)" }
+        zoom: { type: string, enum: [day, week, month], description: "M7.5 — csak timeline nézeten (máshol 422)" }
+        timeline_group: { type: string, enum: [section, assignee], description: "M7.5 — csak timeline nézeten (máshol 422)" }
     SavedViewInput:
       type: object
       required: [name, view_type, config]
       properties:
         name: { type: string, minLength: 1, maxLength: 60 }
-        view_type: { type: string, enum: [list, board, calendar] }
+        view_type: { type: string, enum: [list, board, calendar, timeline] }
         config: { $ref: "#/components/schemas/SavedViewConfig" }
         shared: { type: boolean, default: false }
     SavedView:

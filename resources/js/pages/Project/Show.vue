@@ -169,7 +169,7 @@ const prefs = ref<ViewPreferences>({})
 const savedViews = useSavedViews({
   slug: props.workspace.slug,
   projectId: props.project.id,
-  viewType: () => (['list', 'board', 'calendar'].includes(props.view) ? (props.view as 'list' | 'board' | 'calendar') : null),
+  viewType: () => (['list', 'board', 'calendar', 'timeline'].includes(props.view) ? (props.view as 'list' | 'board' | 'calendar' | 'timeline') : null),
   prefs,
   navigate: (view) => router.visit(viewHref(props.workspace.slug, props.project.id, view)),
 })
@@ -269,12 +269,14 @@ function sortLabel(sort: NonNullable<ViewPreferences['sort']>): string {
 }
 /** Dev note 2: what the view saves — its type, how many filters, the sort, the grouping, lanes, card. */
 const saveSummary = computed(() => {
-  const config = configOf(prefs.value)
+  const config = configOf(prefs.value, props.view === 'timeline' ? 'timeline' : null)
   const parts = [t(`project.views.${pageView.value ? 'list' : props.view}`), t('savedViews.summary.filters', { count: filterCount(config) })]
   if (config.sort) parts.push(t('savedViews.summary.sort', { sort: sortLabel(config.sort) }))
   if (props.view === 'list') parts.push(t(`project.group.${config.group ?? 'section'}`))
   if (props.view === 'board' && config.lanes) parts.push(t('savedViews.summary.lanes', { by: config.lanes.by === 'field' ? (laneField.value?.name ?? '') : t(`lanes.by.${config.lanes.by}`) }))
   if (props.view === 'board' && config.card) parts.push(t('savedViews.summary.card'))
+  // M7.5: the Timeline's zoom and grouping (its own words, loaded with the view).
+  if (props.view === 'timeline') parts.push(t(`timeline.zoomLevel.${config.zoom ?? 'week'}`), t('timeline.group', { by: t(`timeline.groupBy.${config.timeline_group ?? 'section'}`) }))
   return parts.join(' · ')
 })
 

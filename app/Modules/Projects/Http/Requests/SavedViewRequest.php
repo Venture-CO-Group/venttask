@@ -16,10 +16,13 @@ use Illuminate\Validation\Rule;
  */
 final class SavedViewRequest extends FormRequest
 {
-    /** What the API accepts now; table and timeline come with their views (the schema allows them). */
-    public const TYPES = ['list', 'board', 'calendar'];
+    /** What the API accepts now; the table comes with its view (the schema allows it). M7.5: timeline. */
+    public const TYPES = ['list', 'board', 'calendar', 'timeline'];
 
-    public const CONFIG_KEYS = ['filter', 'sort', 'group', 'lanes', 'card', 'columns', 'zoom'];
+    public const CONFIG_KEYS = ['filter', 'sort', 'group', 'lanes', 'card', 'columns', 'zoom', 'timeline_group'];
+
+    /** M7.5: config keys only a timeline view carries. */
+    public const TIMELINE_KEYS = ['zoom', 'timeline_group'];
 
     /** The table's CHECK (octet_length(config::text) <= 16384), with room for jsonb's own spacing. */
     public const CONFIG_BYTES = 12000;
@@ -50,6 +53,9 @@ final class SavedViewRequest extends FormRequest
             'name' => ['sometimes', ...array_slice($rules['name'], 1)],
             'view_type' => ['sometimes', Rule::in(self::TYPES)],
             ...self::config(required: false),
+            // The view's type may not be in the request: the action checks the timeline keys against the stored one.
+            'config.zoom' => ['sometimes', Rule::in(['day', 'week', 'month'])],
+            'config.timeline_group' => ['sometimes', Rule::in(['section', 'assignee'])],
             'after_id' => ['sometimes', 'nullable', 'string', $ulid],
             'before_id' => ['sometimes', 'nullable', 'string', $ulid],
         ];
@@ -78,7 +84,9 @@ final class SavedViewRequest extends FormRequest
         // carry them unseen (always "Modified", dropped on Update). M7.4 / M7.5 open them for their type.
         $out['config.columns'] = ['sometimes', 'prohibited', 'list', 'max:60'];
         $out['config.columns.*'] = ['string', 'distinct', 'regex:/^([a-z_]{1,32}|field:[0-9A-HJKMNP-TV-Z]{26})$/'];
-        $out['config.zoom'] = ['sometimes', 'prohibited', Rule::in(['day', 'week', 'month', 'quarter'])];
+        // M7.5: the timeline's zoom and grouping — on a timeline view only (a list would carry them unseen).
+        $out['config.zoom'] = ['sometimes', 'prohibited_unless:view_type,timeline', Rule::in(['day', 'week', 'month'])];
+        $out['config.timeline_group'] = ['sometimes', 'prohibited_unless:view_type,timeline', Rule::in(['section', 'assignee'])];
         // Security review: a list is a list (a keyed object would slip its keys past the item rules and
         // past the erasure's scrub), and the whole config fits the table's 16 KB check (422, not 500).
         foreach (['filter.assignees', 'filter.labels', 'card.fields'] as $list) {
