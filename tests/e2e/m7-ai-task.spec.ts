@@ -128,7 +128,10 @@ for (const locale of LOCALES) {
       await sparkle(page).click()
       await expect(page.getByRole('menuitem')).toHaveText([as(l, 'taskai.menu.breakdown'), as(l, 'taskai.menu.summarize')])
       await shot(page, 'entry-sparkle', l, isMobile)
-      await page.keyboard.press('Escape')
+      // Close the menu: Esc on a keyboard; on a phone (no Esc key — the sheet itself takes Esc) tap ✨ again.
+      if (isMobile) await sparkle(page).click()
+      else await page.keyboard.press('Escape')
+      await expect(page.getByRole('menuitem')).toHaveCount(0)
       await page.getByRole('button', { name: msg(l, 'project.panel.more') }).click()
       const items = page.getByRole('menuitem')
       await expect(items.nth(0)).toHaveText(as(l, 'taskai.menu.breakdown'))
@@ -149,7 +152,7 @@ for (const locale of LOCALES) {
       await openTask(page)
       await choose(page, l, 'breakdown')
       await expect(card(page).getByRole('heading', { name: as(l, 'taskai.breakdown.title') })).toBeVisible()
-      expect(sent.breakdown[0]).toEqual({ locale: l })
+      await expect.poll(() => sent.breakdown[0]).toEqual({ locale: l }) // the route handler may record it after the heading shows
       await expect(page.getByTestId('task-ai-parent')).toHaveText(as(l, 'taskai.breakdown.parent', { title: parentTitle() }))
       await expect(page.getByTestId('task-ai-count')).toHaveText(as(l, 'taskai.breakdown.count', { count: 5 }))
       const rows = page.getByTestId('task-ai-row')

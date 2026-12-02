@@ -146,7 +146,7 @@
       "count": "{count, plural, one {Vorgeschlagene Teilaufgabe · #} other {Vorgeschlagene Teilaufgaben · #}}",
       "list": "Vorgeschlagene Teilaufgaben",
       "due": "{count, plural, =0 {Fällig heute} one {Fällig in # Tag} other {Fällig in # Tagen}}",
-      "note": "Es wird nichts erstellt, bis du übernimmst. Höchstens 20 Teilaufgaben; Titel ≤ 200 Zeichen; nur Workspace-Mitglieder werden als Zuständige vorgeschlagen.",
+      "note": "Es wird nichts erstellt, bis du übernimmst. Höchstens 20 Teilaufgaben; Titel ≤ 200 Zeichen; nur Mitglieder des Projekts der Aufgabe werden als Zuständige vorgeschlagen.",
       "apply": "{count} übernehmen",
       "applied": "{count, plural, one {# Teilaufgabe hinzugefügt} other {# Teilaufgaben hinzugefügt}}",
       "undoHint": "60 Sekunden lang rückgängig zu machen."
@@ -169,6 +169,10 @@
       "breakdown": "Claude konnte die Aufteilung nicht abschließen",
       "summary": "Claude konnte die Zusammenfassung nicht abschließen",
       "body": "Es wurde nichts geändert. Versuche es gleich noch einmal."
+    },
+    "error": {
+      "expired": "Diese Vorschau ist abgelaufen oder die Aufgabe hat sich geändert. Es wurde nichts geändert.",
+      "askAgain": "Claude erneut fragen"
     }
   }
 }

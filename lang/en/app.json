@@ -70,7 +70,8 @@
     "undoExpired": "Too late to undo. The change is kept.",
     "undoFailed": "Could not undo. Check your connection and try again.",
     "sessionExpired": "Your session expired. Reload the page to continue.",
-    "undoConflict": "Could not undo: someone changed these tasks in the meantime. Nothing was changed."
+    "undoConflict": "Could not undo: someone changed these tasks in the meantime. Nothing was changed.",
+    "genericError": "Something went wrong. Try again."
   },
   "workspace": {
     "create": {

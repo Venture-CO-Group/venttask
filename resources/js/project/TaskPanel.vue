@@ -237,7 +237,9 @@ const page = (() => {
     return null
   }
 })()
-const aiOn = computed(() => page?.props?.shell?.ai === true && !isGuest.value)
+// The shell's `ai` is the OPEN workspace's switch: a task of another workspace (opened from a
+// cross-workspace list) gets no AI entries rather than a card that says "turned off" (review NIT).
+const aiOn = computed(() => page?.props?.shell?.ai === true && !isGuest.value && (page?.url ?? '').startsWith(`/w/${props.slug}/`))
 const aiMode = ref<'breakdown' | 'summary' | null>(null)
 // The menu entries' words live in the lazy `assistant` namespace: the entries appear once it is there
 // (the catalogue is not reactive, so this flag is what re-renders them).
@@ -326,6 +328,18 @@ function setAssignees(list: string[]) {
 const dueOpen = ref(false)
 const projectOpen = ref(false)
 const newSubtask = ref('')
+
+/**
+ * Closing the Claude card (Discard, ×, Esc, after Apply / Insert) removes the focused element: give the
+ * focus back to an entry point — ✨, else the ··· trigger — so a keyboard user keeps their place.
+ */
+async function closeAi() {
+  aiMode.value = null
+  await nextTick()
+  const opener = document.querySelector<HTMLElement>('[data-testid="task-ai-menu"]')
+    ?? document.querySelector<HTMLElement>('[data-testid="task-more"]')
+  opener?.focus()
+}
 
 async function onMenu(item: VtMenuItem) {
   if (item.key === 'ai:breakdown' || item.key === 'ai:summary') {
@@ -463,7 +477,7 @@ function addSubtask() {
         <template #trigger="slot"><button type="button" class="icon" v-bind="slot" :aria-label="t('assistant.taskai.menu.label')" :title="t('assistant.taskai.menu.label')" data-testid="task-ai-menu"><VtIcon name="sparkle" :size="16" /></button></template>
       </VtMenu>
       <VtMenu v-if="task" :items="menuItems" :label="t('project.panel.more')" align="end" @select="onMenu">
-        <template #trigger="slot"><button type="button" class="icon" v-bind="slot" :aria-label="t('project.panel.more')"><VtIcon name="more" :size="16" /></button></template>
+        <template #trigger="slot"><button type="button" class="icon" v-bind="slot" :aria-label="t('project.panel.more')" data-testid="task-more"><VtIcon name="more" :size="16" /></button></template>
       </VtMenu>
       <button v-if="task" type="button" class="icon" :aria-pressed="!!task.following" :aria-label="t(task.following ? 'inbox.unfollow' : 'inbox.follow')" :title="t(task.following ? 'inbox.unfollow' : 'inbox.follow')" @click="toggleFollow"><VtIcon :name="task.following ? 'eye' : 'eye-off'" :size="16" /></button>
       <button type="button" class="icon panel__close" :aria-label="t('project.panel.close')" @click="emit('close')"><VtIcon name="x" :size="16" /></button>
@@ -504,7 +518,7 @@ function addSubtask() {
         :is-admin="isAdmin"
         :on-changed="refreshSubtasks"
         :on-inserted="() => timeline?.reload()"
-        @close="aiMode = null"
+        @close="closeAi"
       />
       <p v-if="isApproval || task.type === 'milestone'" class="panel__kind">
         <span class="panel__kindname">{{ t(`tasklevel.type.${task.type}`) }}</span>

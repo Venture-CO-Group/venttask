@@ -154,7 +154,9 @@ describe('Break down with Claude (Figma 167:26642)', () => {
     const w = await open('breakdown', { onChanged: changed })
     answer = (url) => (url.endsWith('/apply') ? new Response(JSON.stringify({ message: 'raw', errors: {}, code: 'ai_plan_invalid' }), { status: 422 }) : new Response('{}'))
     await click('[data-testid="task-ai-apply"]')
-    expect(toasts().map((x) => [x.variant, x.title])).toEqual([['error', 'This plan can no longer be applied. Send the prompt again.']])
+    // An expired / changed preview: no prompt to resend here — the toast offers to ask Claude again.
+    expect(toasts().map((x) => [x.variant, x.title])).toEqual([['error', 'This preview has expired or the task changed. Nothing was changed.']])
+    expect(toasts()[0].action?.label).toBe('Ask Claude again')
     expect(w.emitted('close')).toBeUndefined()
     expect(changed).not.toHaveBeenCalled()
     expect(qa('[data-testid="task-ai-row"]')).toHaveLength(5)

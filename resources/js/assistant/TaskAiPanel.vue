@@ -37,7 +37,9 @@ const { toast } = useToast()
 const undo = useUndo()
 const api = computed(() => assistantApi(props.slug))
 
-const TIMEOUT_MS = 30_000
+// Longer than the server's whole-call deadline (venttask.ai.deadline_seconds, 90 s) plus a margin, so
+// the client never gives up on an answer the server still delivers — and counts (review SHOULD).
+const TIMEOUT_MS = 105_000
 const UNDO_MS = 60_000
 
 type Failure = { kind: 'failed' | 'daily' | 'monthly' | 'off' | 'unavailable'; text?: string; resetsAt?: Date }
@@ -54,7 +56,14 @@ let controller: AbortController | null = null
 let timer: ReturnType<typeof setTimeout> | null = null
 
 onMounted(async () => {
-  await loadNamespace('assistant').catch(() => undefined)
+  try {
+    await loadNamespace('assistant')
+  } catch {
+    // Without its words the card would show raw keys: say so and close (rule 6).
+    toast({ variant: 'error', title: t('toast.genericError') })
+    emit('close')
+    return
+  }
   ready.value = true
   await run()
 })
@@ -135,9 +144,14 @@ function resetText(f: Failure): string {
 /** A refused Apply / Insert stays a toast: the preview is still on screen to try again. */
 function refusal(error: unknown): string {
   const code = error instanceof HttpError ? error.code : null
-  const known = ['ai_disabled', 'ai_unavailable', 'ai_quota_exceeded', 'ai_daily_quota', 'ai_rate_limited', 'ai_busy', 'ai_plan_too_large', 'ai_plan_invalid', 'ai_failed']
-  if (error instanceof HttpError && error.status === 409) return t('assistant.error.conflict')
+  const known = ['ai_disabled', 'ai_unavailable', 'ai_quota_exceeded', 'ai_daily_quota', 'ai_rate_limited', 'ai_busy', 'ai_plan_too_large', 'ai_failed']
   return code && known.includes(code) ? t(`assistant.error.${code}`) : t('assistant.error.generic')
+}
+/** An expired or changed preview (422 ai_plan_invalid, 409): there is no prompt here — offer to ask Claude again. */
+function refuse(error: unknown): void {
+  const stale = error instanceof HttpError && (error.status === 409 || error.code === 'ai_plan_invalid')
+  if (stale) toast({ variant: 'error', title: t('assistant.taskai.error.expired'), action: { label: t('assistant.taskai.error.askAgain'), onAction: () => void run() } })
+  else toast({ variant: 'error', title: refusal(error) })
 }
 
 // ---- breakdown --------------------------------------------------------------------------------
@@ -180,7 +194,7 @@ async function apply() {
     props.onChanged?.()
   } catch (error) {
     // The server rolled the whole thing back: nothing was created (rule 6).
-    toast({ variant: 'error', title: refusal(error) })
+    refuse(error)
   } finally {
     working.value = false
   }
@@ -218,7 +232,7 @@ async function insert() {
     toast({ variant: 'success', title: t('assistant.taskai.summary.inserted') })
     props.onInserted?.()
   } catch (error) {
-    toast({ variant: 'error', title: refusal(error) })
+    refuse(error)
   } finally {
     working.value = false
   }

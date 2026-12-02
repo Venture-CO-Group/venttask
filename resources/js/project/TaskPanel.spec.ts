@@ -9,9 +9,10 @@ enableAutoUnmount(afterEach)
 
 // M7.12: the shell's shared `ai` prop (workspace has AI on and I am not a guest).
 let shellAi: boolean | undefined
+let pageUrl = '/w/alpha/p/P1'
 vi.mock('@inertiajs/vue3', async (original) => ({
   ...(await original<typeof import('@inertiajs/vue3')>()),
-  usePage: () => ({ props: { shell: { ai: shellAi } } }),
+  usePage: () => ({ url: pageUrl, props: { shell: { ai: shellAi } } }),
 }))
 
 const task: TaskPayload = {
@@ -222,6 +223,19 @@ describe('Claude entries (M7.12, Figma 167:26642)', () => {
     expect(menus(w).flatMap(aiKeys)).toEqual([])
   })
 
+  it('a task of another workspace than the open one: no AI entries (the shell flag is the open workspace\'s)', async () => {
+    shellAi = true
+    pageUrl = '/me/day'
+    try {
+      const { w } = render()
+      await flushPromises()
+      expect(w.find('[data-testid="task-ai-menu"]').exists()).toBe(false)
+      expect(menus(w).flatMap(aiKeys)).toEqual([])
+    } finally {
+      pageUrl = '/w/alpha/p/P1'
+    }
+  })
+
   it('a guest: no entries even when the flag is on, only the muted "not available to guests" line', async () => {
     shellAi = true
     const { w } = render({}, { members: members('guest') })
@@ -260,6 +274,8 @@ describe('Claude entries (M7.12, Figma 167:26642)', () => {
       expect(document.querySelector('[data-testid="task-ai"]')).toBeNull()
       expect(asked()).toHaveLength(1)
       expect(w.emitted('close')).toBeUndefined()
+      // The focus goes back to an entry point (✨), not to <body> (review SHOULD).
+      expect(document.activeElement?.getAttribute('data-testid')).toBe('task-ai-menu')
     } finally {
       vi.unstubAllGlobals()
     }

@@ -146,7 +146,7 @@
       "count": "{count, plural, one {Javasolt részfeladat · #} other {Javasolt részfeladatok · #}}",
       "list": "Javasolt részfeladatok",
       "due": "{count, plural, =0 {Határidő: ma} one {Határidő: # nap múlva} other {Határidő: # nap múlva}}",
-      "note": "Amíg nem alkalmazod, semmi nem jön létre. Legfeljebb 20 részfeladat; a címek legfeljebb 200 karakteresek; felelősnek csak a workspace tagjai ajánlhatók.",
+      "note": "Amíg nem alkalmazod, semmi nem jön létre. Legfeljebb 20 részfeladat; a címek legfeljebb 200 karakteresek; felelősnek csak a feladat projektjének tagjai ajánlhatók.",
       "apply": "Alkalmaz: {count}",
       "applied": "{count, plural, one {# részfeladat hozzáadva} other {# részfeladat hozzáadva}}",
       "undoHint": "60 másodpercig visszavonható."
@@ -169,6 +169,10 @@
       "breakdown": "Claude nem tudta befejezni a bontást",
       "summary": "Claude nem tudta befejezni az összefoglalót",
       "body": "Semmi nem változott. Próbáld újra egy kis idő múlva."
+    },
+    "error": {
+      "expired": "Ez az előnézet lejárt, vagy a feladat közben megváltozott. Semmi nem változott.",
+      "askAgain": "Kérd újra Claude-tól"
     }
   }
 }

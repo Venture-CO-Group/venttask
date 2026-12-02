@@ -146,7 +146,7 @@
       "count": "{count, plural, one {Suggested subtask · #} other {Suggested subtasks · #}}",
       "list": "Suggested subtasks",
       "due": "{count, plural, =0 {Due today} one {Due in # day} other {Due in # days}}",
-      "note": "Nothing is created until you apply. Max 20 subtasks; titles ≤ 200 characters; only workspace members are offered as assignees.",
+      "note": "Nothing is created until you apply. Max 20 subtasks; titles ≤ 200 characters; only members of the task’s project are offered as assignees.",
       "apply": "Apply {count}",
       "applied": "{count, plural, one {# subtask added} other {# subtasks added}}",
       "undoHint": "Undo within 60 seconds."
@@ -169,6 +169,10 @@
       "breakdown": "Claude couldn’t finish the breakdown",
       "summary": "Claude couldn’t finish the summary",
       "body": "Nothing was changed. Try again in a moment."
+    },
+    "error": {
+      "expired": "This preview has expired or the task changed. Nothing was changed.",
+      "askAgain": "Ask Claude again"
     }
   }
 }

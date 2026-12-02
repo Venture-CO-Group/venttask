@@ -70,7 +70,8 @@
     "undoExpired": "Ezt már nem lehet visszavonni. A változás megmarad.",
     "undoFailed": "Nem sikerült visszavonni. Ellenőrizd a kapcsolatot, és próbáld újra.",
     "sessionExpired": "A munkameneted lejárt. A folytatáshoz töltsd újra az oldalt.",
-    "undoConflict": "Nem lehet visszavonni: valaki közben módosította ezeket a feladatokat. Semmi nem változott."
+    "undoConflict": "Nem lehet visszavonni: valaki közben módosította ezeket a feladatokat. Semmi nem változott.",
+    "genericError": "Valami hiba történt. Próbáld újra."
   },
   "workspace": {
     "create": {
