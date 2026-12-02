@@ -137,11 +137,16 @@ final class VentSsoIdentityDirectory implements IdentityDirectory
         }
     }
 
-    /** M6.13 (H42): the Admin API's user (scope admin:users:read — on the key: HUMAN-QUEUE H42). */
+    /**
+     * M6.13 (H42): the Admin API's user. Owner decision 2026-12-02: with the narrow profile key
+     * (scope admin:users:profile:write — ventSSO v1.12 lets it GET /users/{id} for users of
+     * ventTask's app: the six profile fields, id, version), never a global admin:users:read.
+     * Anyone else is 404 there: not our user, skipped silently.
+     */
     public function userProfile(string $sub): ?array
     {
         try {
-            $response = $this->admin('admin:users:read')->get('/users/'.self::userId($sub));
+            $response = $this->admin('admin:users:profile:write')->get('/users/'.self::userId($sub));
         } catch (InvalidArgumentException) {
             return null; // not a ventSSO id
         } catch (Throwable $e) {

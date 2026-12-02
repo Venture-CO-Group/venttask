@@ -10,6 +10,7 @@ use App\Modules\Accounts\Infrastructure\VentSsoIdentityDirectory;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Two\User as SocialiteUser;
 use Tests\Support\Tenancy;
@@ -148,7 +149,7 @@ it('review S4: reads the ventSSO Admin API user (v1.12 UserResource names) on us
     ]);
     app()->forgetInstance(IdentityDirectory::class);
     app()->instance(IdentityDirectory::class, app(VentSsoIdentityDirectory::class));
-    cache()->forget('ventsso-admin-token:admin:users:read');
+    cache()->forget('ventsso-admin-token:admin:users:profile:write');
     // The live shape (ventSSO PR #46): no photo field; the OIDC names only for zoneinfo.
     Http::fake([
         'sso.example.test/oauth/token' => Http::response(['access_token' => 'tok']),
@@ -174,6 +175,31 @@ it('review S4: reads the ventSSO Admin API user (v1.12 UserResource names) on us
     expect($row->sso_locale)->toBeNull()->and($row->sso_timezone)->toBeNull()
         ->and($row->locale)->toBe('hu')->and($row->timezone)->toBe('Europe/Budapest');
     Http::assertSent(fn ($request) => $request->url() === "https://sso.example.test/api/admin/v1/users/{$sub}");
+    // Owner decision 2026-12-02: the narrow profile key, never a global admin:users:read.
+    Http::assertSent(fn ($request) => str_ends_with($request->url(), '/oauth/token') && $request['scope'] === 'admin:users:profile:write');
+    Http::assertNotSent(fn ($request) => str_ends_with($request->url(), '/oauth/token') && $request['scope'] === 'admin:users:read');
+});
+
+it('re-review 4: skips silently a user.updated for someone who is not a user of the ventTask app in ventSSO (404)', function () {
+    $sub = (string) random_int(100_000_000, 999_999_999);
+    Tenancy::profile($sub);
+    config([
+        'venttask.live_flags.ventsso' => true,
+        'venttask.ventsso.base_url' => 'https://sso.example.test',
+        'venttask.ventsso.admin_client_id' => 'id',
+        'venttask.ventsso.admin_client_secret' => 'secret',
+    ]);
+    app()->instance(IdentityDirectory::class, app(VentSsoIdentityDirectory::class));
+    cache()->forget('ventsso-admin-token:admin:users:profile:write');
+    Http::fake([
+        'sso.example.test/oauth/token' => Http::response(['access_token' => 'tok']),
+        "sso.example.test/api/admin/v1/users/{$sub}" => Http::response(['error' => 'not_found'], 404),
+    ]);
+    Log::spy();
+
+    expect(mirrorHook($this, 'user.updated', ['user' => $sub])->status())->toBe(204)
+        ->and(mirrored($sub)->name)->toBe('Test '.$sub);
+    Log::shouldNotHaveReceived('warning');
 });
 
 it('has a Null directory that knows nobody', function () {
