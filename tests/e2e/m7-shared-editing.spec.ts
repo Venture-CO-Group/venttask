@@ -156,6 +156,7 @@ for (const locale of LOCALES) {
         const json = (await response.json()) as { data: Record<string, unknown> }
         await route.fulfill({ response, json: { data: { ...json.data, can_edit: false } } })
       })
+      await useLocale(page, l) // the account's language is shared: make sure it is still this one
       await page.goto(url)
       await expect(shared(page).getByTestId('crdt-readonly')).toHaveText(msg(l, 'collab.crdt.readOnly'))
       await expect(area(page)).toHaveAttribute('contenteditable', 'false')
