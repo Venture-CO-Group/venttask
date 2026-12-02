@@ -60,7 +60,12 @@ export function useSavedViews(options: SavedViewsOptions) {
   let loading: Promise<void> | null = null
   function load(): Promise<void> {
     loading ??= api.list(options.projectId).then(({ data, meta: m }) => {
-      views.value = Array.isArray(data) ? data : []
+      // A list read before one of my writes answered must not step a view back to an older version.
+      const known = new Map((views.value ?? []).map((v) => [v.id, v]))
+      views.value = (Array.isArray(data) ? data : []).map((v) => {
+        const mine = known.get(v.id)
+        return mine && mine.version > v.version ? mine : v
+      })
       meta.value = m ?? { can_save_personal: false, can_save_shared: false }
       loadFailed.value = false
       // The open view as the list has it now (renamed or changed elsewhere).
@@ -91,7 +96,10 @@ export function useSavedViews(options: SavedViewsOptions) {
     window.history.replaceState(window.history.state, '', url)
   }
 
+  /** Moves on each time a view is opened: a queued Update built on an earlier opening knows it. */
+  let generation = 0
   function activate(view: SavedView) {
+    generation++
     if (active.value === null) defaults = viewKeysOf(prefs.value)
     pending.value = null
     active.value = view
@@ -193,9 +201,12 @@ export function useSavedViews(options: SavedViewsOptions) {
   /** The open view's base version, read when a queued write is finally sent. */
   const baseVersion = (id: string, fallback: number) => (active.value?.id === id ? active.value.version : fallback)
 
+  let reloading = false
   async function reloadActive() {
     const current = active.value
-    if (!current) return
+    // A merged conflict toast runs every merged action: one Reload is enough.
+    if (!current || reloading) return
+    reloading = true
     try {
       const { data } = await api.get(current.id)
       replace(data)
@@ -208,6 +219,8 @@ export function useSavedViews(options: SavedViewsOptions) {
         return
       }
       toast({ variant: 'error', title: t('toast.saveFailed') })
+    } finally {
+      reloading = false
     }
   }
 
@@ -225,12 +238,16 @@ export function useSavedViews(options: SavedViewsOptions) {
     const before = active.value
     if (!before || !before.can_edit) return
     const config = configOf(prefs.value)
+    const opened = generation
     pending.value = config // clean at once (optimistic); the base itself moves with the answer
     try {
-      // After any rename / move still on its way; If-Match is the base as it is then.
-      const { data } = await queued(before.id, () => api.update(before.id, baseVersion(before.id, before.version), { config }))
+      // After any rename / move still on its way; If-Match is the base as it is then — unless the view
+      // was opened again meanwhile (reselected, Reload): then the version this config was built on, so
+      // a newer one from someone else answers 409 instead of being overwritten.
+      const { data } = await queued(before.id, () => api.update(before.id, generation === opened ? baseVersion(before.id, before.version) : before.version, { config }))
       if (pending.value === config) pending.value = null // a later Update keeps its own
-      replace(data)
+      if (generation === opened) replace(data)
+      else replaceInList(data)
       toast({ variant: 'success', title: t('savedViews.toast.updated') })
     } catch (error) {
       if (pending.value === config) pending.value = null

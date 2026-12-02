@@ -54,6 +54,8 @@ let assignable: string[] | null = null
 let views: Record<string, unknown>[] = []
 let viewWrites: { method: string; url: string; body: unknown; ifMatch: string | null }[] = []
 let viewConflict = false
+/** Holds every PATCH until released (a write still on its way). */
+let holdPatch: Promise<void> | null = null
 const savedView = (id: string, over: Record<string, unknown> = {}) => ({
   id, project_id: 'P1', name: `View ${id}`, view_type: 'list', config: { filter: { overdue: true }, sort: { field: 'title', dir: 'desc' } },
   shared: true, mine: false, can_edit: true, position: 'a0', version: 3, created_at: null, updated_at: null, ...over,
@@ -70,6 +72,7 @@ function stubApi() {
         const body = JSON.parse(String(init.body))
         return json({ data: savedView('01NEWVIEW0000000000000000A', { ...body, mine: true, version: 1 }) }, 201)
       }
+      if (method === 'PATCH' && holdPatch) await holdPatch // the server answers once released
       const id = url.split('/saved-views/')[1]!
       const found = views.find((v) => v.id === id)
       if (!found) return json({ message: 'Not found', code: 'not_found' }, 404)
@@ -129,6 +132,7 @@ afterEach(() => {
   views = []
   viewWrites = []
   viewConflict = false
+  holdPatch = null
   window.history.replaceState(null, '', '/')
 })
 
@@ -570,6 +574,49 @@ describe('saved views — M7.3 (Figma 167:26610)', () => {
     await flushPromises()
     expect(router.visit).toHaveBeenCalledWith(`/w/alpha/p/P1/board?view=${ID}`)
     expect(w.findAll('.row')).toHaveLength(0) // the list page kept the v3 settings meanwhile
+  })
+
+  it('the list read while my Update waits never puts a colleague\'s version on screen (held answer)', async () => {
+    const w = await modifiedView()
+    let release: () => void = () => undefined
+    holdPatch = new Promise<void>((resolve) => (release = resolve))
+    await w.get('[data-testid="saved-view-update"]').trigger('click')
+    await flushPromises()
+    views = views.map((v) => ({ ...v, version: 4, config: { filter: { week: true } } })) // a colleague saves v4 meanwhile
+    await w.get('[data-testid="saved-views-pill"]').trigger('click')
+    await flushPromises()
+    // The list (v4) arrived while my Update was on its way: my settings stay, no switch to v4.
+    expect(w.findAll('.vt-chip').find((c) => c.text() === 'This week')!.classes()).not.toContain('is-selected')
+    expect(w.findAll('.vt-chip').find((c) => c.text() === 'Only mine')!.classes()).toContain('is-selected')
+    release()
+    holdPatch = null
+    await flushPromises()
+    expect(viewWrites.at(-1)).toMatchObject({ method: 'PATCH', ifMatch: '"3"' })
+    expect(views[0]).toMatchObject({ version: 4, config: { filter: { week: true } } }) // 409: theirs stands
+    expect(w.find('[data-testid="saved-view-modified"]').exists()).toBe(true)
+  })
+
+  it('a view opened again while my Update waits: the Update keeps the version it was built on (no overwrite)', async () => {
+    const w = await modifiedView()
+    await w.get('[data-testid="saved-views-pill"]').trigger('click')
+    await flushPromises()
+    let release: () => void = () => undefined
+    holdPatch = new Promise<void>((resolve) => (release = resolve))
+    await renameInManage(w, 'Renamed') // sent with "3", held
+    await w.get('[data-testid="saved-view-update"]').trigger('click') // queued behind the rename
+    views = views.map((v) => ({ ...v, version: 4, config: { filter: { week: true } } })) // a colleague's v4
+    await w.get('[data-testid="saved-views-pill"]').trigger('click')
+    await flushPromises()
+    await w.get(`[data-view="${ID}"]`).trigger('click') // I open it again: v4 on screen
+    await flushPromises()
+    release()
+    holdPatch = null
+    await flushPromises()
+    // Neither write went through on top of the colleague's v4 with my old settings.
+    expect(viewWrites.filter((x) => x.ifMatch === '"4"')).toEqual([])
+    expect(views[0]).toMatchObject({ version: 4, config: { filter: { week: true } } })
+    // Two refused writes, one conflict toast.
+    expect(useToast().toasts.filter((x) => x.variant === 'error')).toHaveLength(1)
   })
 
   it('two quick moves go one after the other: the second with the version the first answer gave', async () => {
