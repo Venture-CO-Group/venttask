@@ -219,6 +219,11 @@ return [
         'library' => env('CRYPTO_CORE_LIBRARY'),
         // Base64 32-byte key-encryption key for sealed tokens (ADR-0010). Never in the repo.
         'token_kek' => env('VENTTASK_TOKEN_KEK'),
+        // ADR-0019 key ring: VENTTASK_TOKEN_KEK above is kid "k0"; more keys as `kid:base64` pairs,
+        // comma separated (kid = 1–16 of a–z, 0–9), and the kid new secrets are sealed with (default k0).
+        // Runbook: docs/runbooks/deploy.md (KEK rotation). Never in the repo.
+        'token_keks' => env('VENTTASK_TOKEN_KEKS'),
+        'token_kek_active' => env('VENTTASK_TOKEN_KEK_ACTIVE', 'k0'),
     ],
 
     /*

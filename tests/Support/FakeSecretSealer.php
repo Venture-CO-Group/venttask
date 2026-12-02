@@ -40,4 +40,36 @@ final class FakeSecretSealer implements SecretSealer
 
         return new Secret(substr($plain, strlen($aad) + 1));
     }
+
+    public function unavailableReason(): ?string
+    {
+        return null;
+    }
+
+    public function needsRewrap(string $sealed): bool
+    {
+        return false;
+    }
+
+    public function rewrap(string $sealed, string $aad): string
+    {
+        $this->open($sealed, $aad);
+
+        return $sealed;
+    }
+
+    public function keyIdOf(string $sealed): ?string
+    {
+        return 'fake';
+    }
+
+    public function activeKeyId(): ?string
+    {
+        return 'fake';
+    }
+
+    public function keyIds(): array
+    {
+        return ['fake'];
+    }
 }

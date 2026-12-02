@@ -18,7 +18,7 @@ már az új formátumba kerülnek, ezért a rotáció előre jön.
 
 ## Döntés
 
-- **Envelope v2:** `{v:2, kid, dek, ct}`. A `kid` rövid ASCII azonosító (`^[a-z0-9]{1,16}$`). A
+- **Envelope v2:** `{v:2, kid, dek, ct}`. A `kid` rövid ASCII azonosító (`^[a-z0-9]{1,16}$`). Ugyanaz a kulcs két kid alatt érvénytelen gyűrű (security review, 2026-12-02). A
   `dek`, a `ct` és az **aad változatlan** jelentésű: a v1 → v2 váltás csak a csomagolásról szól, a
   titok kötése a sorhoz nem változik.
 - **Kulcsgyűrű a configban:** `VENTTASK_TOKEN_KEKS` (kid → base64 32 bájtos kulcs) és
@@ -37,7 +37,7 @@ már az új formátumba kerülnek, ezért a rotáció előre jön.
   aad-építővel — `oauth_connections.refresh_token_sealed`, `import_runs.token_sealed`, később
   `webhook_endpoints.secret_sealed`. Új lepecsételt oszlop csak a regiszterbe vétellel kerülhet be
   (architektúra-teszt).
-- **`secrets:rewrap`** (Horizon-job, 500-as kötegek, `--dry-run`): a regiszter minden során, ahol
+- **`secrets:rewrap`** (konzolparancs az `ops` konténerben — a Horizon élesben csak az app szerepet ismeri, a parancsnak az owner szerep kell (M7.1 megvalósítás, 2026-12-02); 500-as kötegek, `--dry-run`): a regiszter minden során, ahol
   `needsRewrap()`, újracsomagol, majd **a regiszter aad-jával teljes `open()`-nel ellenőriz**, és csak
   siker után ír. Soronként külön tranzakció, optimista feltétellel (`WHERE <oszlop> = <régi érték>`):
   közben megváltozott sort kihagy, a következő futás felveszi. Hibás sor a régi kid-en marad, és
@@ -45,7 +45,7 @@ már az új formátumba kerülnek, ezért a rotáció előre jön.
 - **`secrets:kek-status`:** lepecsételt oszloponként és kid-enként darabszám (titkot nem ír ki); nem nulla
   kilépési kód, ha van sor a gyűrűben nem szereplő kid-en.
 - **A régi KEK kivétele emberi lépés**, és csak akkor, ha a `kek-status` a régi kid-en minden oszlopban
-  **0**-t mutat (runbook: `docs/runbooks/kek-rotation.md`: új kulcs → a gyűrűbe → aktívvá tétel → rewrap
+  **0**-t mutat (runbook: `docs/runbooks/deploy.md`, „KEK-rotáció” fejezet: új kulcs → a gyűrűbe → aktívvá tétel → rewrap
   → status = 0 → a régi kid kivétele → deploy).
 - **KAT-vektorok kötelezők** (venture-security, kripto-szabály): (1) a meglévő v1 Asana-KAT `k0`-val nyílik;
   (2) rögzített KEK-gyűrűvel, rögzített adatkulccsal és a pinelt crypto-core verzióval készült v2-vektor
