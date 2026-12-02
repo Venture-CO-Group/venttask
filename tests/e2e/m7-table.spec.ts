@@ -101,9 +101,9 @@ for (const locale of LOCALES) {
       await page.getByTestId('table-columns').click()
       await expect(page.getByTestId('column-picker')).toBeVisible()
       await shot(page, 'picker', l, isMobile)
-      const saved = page.waitForRequest((r) => r.url().endsWith(`/projects/${project.id}/view-preferences`) && r.method() === 'PUT')
+      const saved = page.waitForRequest((r) => r.url().endsWith(`/projects/${project.id}/view-preferences`) && r.method() === 'PUT' && ((r.postDataJSON() as { columns?: string[] }).columns ?? []).includes('start'))
       await page.getByTestId('column-toggle-start').check()
-      expect(((await saved).postDataJSON() as { columns: string[] }).columns).toContain('start')
+      await saved
       await expect(page.getByTestId('col-start')).toBeVisible()
       await page.keyboard.press('Escape')
       await page.reload()
