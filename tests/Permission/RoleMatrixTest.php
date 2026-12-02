@@ -356,6 +356,10 @@ $projectMatrix = [
     // My own personal view: written while I may comment there (a viewer reads it only).
     'view.update_personal' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
     'view.delete_personal' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    // M7.10 (ADR-0024): shared editing of a task description — whoever sees the task follows it
+    // live (state, pull); who may edit the task writes (updates, snapshots, checkpoints).
+    'crdt.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    'crdt.write' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
 ];
 
 foreach ($projectRoles as $projectRole) {
@@ -460,6 +464,8 @@ foreach ($projectRoles as $projectRole) {
                 })(),
                 'project.duplicate' => $this->postJson(Api::url($ws, "projects/{$project['id']}/duplicate"), ['name' => 'Copy'], Api::key()),
                 'project.export' => $this->postJson(Api::url($ws, "projects/{$project['id']}/exports"), ['format' => 'csv'], Api::key()),
+                'crdt.read' => $this->getJson(Api::url($ws, "crdt/task_description/{$other['id']}")),
+                'crdt.write' => $this->postJson(Api::url($ws, "crdt/task_description/{$other['id']}/updates"), ['epoch' => 1, 'client_update_id' => (string) Str::uuid(), 'update' => 'AQ==']),
                 'post.create' => $this->postJson(Api::url($ws, "projects/{$project['id']}/posts"), ['body' => rmWords()], Api::key()),
                 'post.read' => $this->getJson(Api::url($ws, "projects/{$project['id']}/posts")),
                 'post.edit_own' => (function () use ($ws, $project) {

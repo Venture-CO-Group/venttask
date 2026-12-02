@@ -278,7 +278,7 @@ describe('context minimisation (ADR-0016)', function () {
         // A private task of the owner's (no project) and a described task in the shared project.
         $this->actingAs(Api::user($this->t['owner']));
         $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Owner private errand'], Api::key())->assertCreated();
-        $this->patchJson(Api::url($this->ws, "tasks/{$this->hero['id']}"), ['description' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Draft text secret-in-description']]]]]], Api::ifMatch((int) $this->hero['version']))->assertOk();
+        $this->patchJson(Api::url($this->ws, "tasks/{$this->hero['id']}"), ['description' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Draft text secret-in-description']]]]]], Api::ifMatchDescription((int) $this->hero['version'], 1))->assertOk();
         $this->ai->willPlan([['name' => 'create_task', 'input' => ['ref' => 't1', 'title' => 'x']]]);
 
         aiPlan($this, 'Tidy up Website relaunch and the owner private errand', as: $this->t['member'])->assertOk();

@@ -79,3 +79,60 @@ kanonikus, validált állapotnak máshonnan kell jönnie.
 - **Operational Transformation saját szerverrel:** saját algoritmus és szerverállapot; a Tiptap-ökoszisztéma
   a Yjs-re épít.
 - **A zárolás megtartása:** nem teljesíti a közös szerkesztés célját.
+
+## Megvalósítás (M7.10, 2026-12-02)
+
+- **Plusz tábla: `crdt_subjects`** (bérlői, RLS) — subjectenként egy sor: ennek a sorzárja osztja a
+  monoton `seq`-et, itt van az aktuális `epoch`, és a kanonikus JSON ujjlenyomata
+  (`md5(description::text)`), amire az epoch épül. Más ujjlenyomat = más úton változott → új epoch.
+- **Útvonalak:** `/api/v1/w/{slug}/crdt/task_description/{task}` (`GET` állapot, `GET/POST /updates`,
+  `POST /snapshots`, `POST /checkpoint`, `POST /reset`). A `doc` subject a jogosultságban és a
+  csatornán ismert, HTTP-útvonala nincs. Minden a `venttask.features.crdt` mögött (alapból ki).
+- **Seed:** üres epochot csak az első szerkesztő tölt fel a kanonikus JSON-ból (`if_empty`, különben
+  409 `crdt_not_empty`, a vesztes a nyertesét tölti be) — nincs közös kliens-id.
+- **Betölthetetlen állapot:** a szerkesztő kliense `POST /reset`-tel új epochot kér (rate limit,
+  csak a saját epochjára); az olvasó a kanonikus szöveget mutatja hibajelzéssel.
+- **DoS-korlátok:** update ≤ 64 KB, ≤ 4 MB/perc/tag; snapshot ≤ 1 MB, csak ha a szerver kérte
+  (`snapshot_due`), mindig csak a legutolsó marad; a legutóbbi snapshot óta 16 MB fölött új epoch;
+  egy pull ≤ 2 MB.
+- **Megőrzés (`crdt:prune`, naponta):** a halott epoch sorai azonnal, a snapshot előtti update-ek
+  7 nap után; a más úton változott szövegű (pl. törölt fiók említése átcímkézve) és a 30 napnál
+  régebbi, tétlen epoch újraindul a kanonikusból — így a régi napló nem őriz törölt szöveget.
+- **Jogvesztés:** a szerveroldali `revoked` üzenet (ADR-0012 M3.1 TODO) még nincs — a kliens a
+  következő kérés 404/403-ánál zárja a csatornát és a presence-t. A szerveroldali küldés az M7.11
+  dokumentált követő feladata (tulajdonosi döntés, 2026-12-02).
+
+## Tulajdonosi döntések (2026-12-02)
+
+1. **`@tiptap/y-tiptap` 3.3.1** (a collaboration kötelező peerje) jóváhagyva, pinelve.
+2. **`crdt_subjects` tábla**, 3. **`POST …/reset` és `if_empty`**, 6. **törlés utáni takarítás a
+   napi `crdt:prune`-ban**, 7. **a CRDT-update nem része a személyes adat exportjának** (rövid életű
+   bináris napló), 8. **awareness a csatorna presence-változatán** (`presence-crdt.*`, a küldőt a
+   Reverb hitelesíti): így marad, ahogy megépült.
+4. **Külön leírás-verzió:** `tasks.description_version` (bővítő, alapértéke 1, backfill nélkül).
+   - A CRDT-checkpoint **csak** a `description_version`-t lépteti, a `tasks.version`-t nem — gépelés
+     közben a panel más mezőinek If-Match PATCH-e nem kap 409-et. Ugyanaz a szöveg újra semmit nem léptet.
+   - Minden más leírás-írás mindkettőt lépteti, és új epochot indít (mint eddig): a `PATCH` kifejezetten,
+     minden más út (import, törlés utáni átcímkézés, bejövő levél…) egy `tasks` triggeren át
+     (`tasks_description_version`: ha a leírás változott és az író nem léptette, +1).
+   - A task-erőforrás új mezője `description_version` (csak bővítés).
+   - **`PATCH /tasks/{id}` `description`-nel: opcionális `If-Match-Description`** fejléc a leírás
+     verziójával (külön fejléc, nem az If-Match újraértelmezése — a két verzió független marad), az
+     ADR-0018 mintájára, mert a `/v1`-et bővíteni szabad, szűkíteni nem (a koordinátor döntése,
+     2026-12-02, az M7.6 külső hívói miatt): ha jön és elavult, 409 `version_conflict` a `current`
+     állapottal; ha hibás alakú, 428 `if_match_description_required`; ha nem jön, az írás a régi módon
+     megy át (csak az If-Match a `version`-nel), mindkét verziót lépteti és új epochot indít — a
+     közben checkpointolt szöveget ilyenkor felülírja, ahogy a régi kliens eddig is. OpenAPI 0.4.0.
+   - A ventTask kliense a leírás mentésekor küldi; az offline sor 409-feloldása a saját,
+     érintetlen leírás-változást az aktuális `description_version`-re teszi.
+5. A szerveroldali `revoked` küldés az M7.11 követő feladata.
+
+## Újra-review után (2026-12-02)
+
+- Új epochnál a régi epoch naplója azonnal törlődik (nem éjjel); a jelzés csak commit után megy.
+- A seed (`if_empty`, a teljes kanonikus szöveg egy update-ben) a snapshot-korlátig (1 MB) mehet;
+  minden más update 64 KB.
+- A checkpoint 422-je (allowlist, méret) nem indít resetet: a szöveg marad és szinkronizál, a
+  felület jelzi, hogy leírásként nem mentődött. Írásnál a 403 olvasó módot jelent, nem kizárást.
+- Elfogadott maradék kockázat: a snapshot ellenőrizetlen bináris állapot, amit csak a később
+  csatlakozó tölt be; a kanonikus szöveg ettől függetlenül csak az allowlisten át változik.

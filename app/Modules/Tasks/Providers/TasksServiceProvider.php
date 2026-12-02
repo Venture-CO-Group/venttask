@@ -22,6 +22,7 @@ use App\Modules\Tasks\Console\PruneAssistantRequestsCommand;
 use App\Modules\Tasks\Console\PruneFormSubmissionsCommand;
 use App\Modules\Tasks\Console\PurgeTrashCommand;
 use App\Modules\Tasks\Domain\Contracts\ClaudeAssistant;
+use App\Modules\Tasks\Domain\Contracts\CrdtDescriptions;
 use App\Modules\Tasks\Domain\Contracts\Followers;
 use App\Modules\Tasks\Domain\Contracts\InboundMail;
 use App\Modules\Tasks\Domain\Contracts\LoggedTime;
@@ -36,6 +37,7 @@ use App\Modules\Tasks\Domain\Models\Task;
 use App\Modules\Tasks\Infrastructure\ActionSubtaskWriter;
 use App\Modules\Tasks\Infrastructure\Assistant\AnthropicClaudeAssistant;
 use App\Modules\Tasks\Infrastructure\Assistant\NullClaudeAssistant;
+use App\Modules\Tasks\Infrastructure\DatabaseCrdtDescriptions;
 use App\Modules\Tasks\Infrastructure\DatabaseFollowers;
 use App\Modules\Tasks\Infrastructure\DatabaseLoggedTime;
 use App\Modules\Tasks\Infrastructure\DatabaseMemberHandover;
@@ -66,6 +68,7 @@ class TasksServiceProvider extends ServiceProvider
         // M6.3 N9 / M6.4 T5: the Dashboard's time cards read the time entries.
         $this->app->bind(LoggedTime::class, DatabaseLoggedTime::class);
         $this->app->bind(TaskVersions::class, DatabaseTaskVersions::class);
+        $this->app->bind(CrdtDescriptions::class, DatabaseCrdtDescriptions::class); // M7.10
         $this->app->bind(SubtaskWriter::class, ActionSubtaskWriter::class); // M6.6 E4
         // M6.8 I2: e-mail to task through ventMail's inbound routing (VENTMAIL_INBOUND_LIVE, H40); Null until then.
         // M6.9: the AI assistant's model — Null until CLAUDE_LIVE (HUMAN-QUEUE H44).
