@@ -5,8 +5,8 @@ import { call, errorToast, LOCALES, msg, msgIn, refuseNext, unique, useLocale, w
 /**
  * M7.6 (ADR-0020; Figma 167:26622 + dev notes 1–5) in en, hu, de, ru and es, desktop and phone: Settings →
  * API keys — create a read key through the dialog, the one-time reveal (closing without copying asks
- * first), the key works from a clean client with no cookie (Bearer only) and reads only, revoke through
- * the confirm dialog → the key answers 401 at once; a refused revoke jumps back with an error toast;
+ * first), the key works from a clean client with no cookie (Bearer only) and reads only, revoke (no confirm
+ * dialog, a 10 s Undo toast) → the key answers 401 at once; a refused revoke jumps back with an error toast;
  * the page and the dialog pass the WCAG audit and never scroll sideways.
  */
 const k = (l: Locale, key: string, values: Record<string, string | number> = {}) => msgIn('apikeys', l, key, values)
@@ -62,10 +62,14 @@ for (const locale of LOCALES) {
         expect((await write.json()).code).toBe('api_token_read_only')
         expect((await api.get(`/api/v1/w/${ws.slug}/api-tokens`, { headers: auth })).status()).toBe(404) // never key management
 
+        // The usage example's own call: the workspace's task list, with the key alone.
+        const tasks = await api.get(`/api/v1/w/${ws.slug}/tasks?limit=5`, { headers: auth })
+        expect(tasks.status()).toBe(200)
+        expect(Array.isArray((await tasks.json()).data)).toBe(true)
+
+        // Revoke: at once, no confirm dialog (rule 4), a 10 s Undo toast.
         await row.getByTestId('api-key-revoke').click()
-        const confirm = page.getByRole('dialog', { name: k(l, 'revokeDialog.title', { name }) })
-        await expect(confirm).toContainText(k(l, 'revokeDialog.body'))
-        await confirm.getByTestId('api-key-revoke-yes').click()
+        await expect(page.getByRole('dialog')).toHaveCount(0)
         await expect(row).toHaveAttribute('data-status', 'revoked')
         await expect(page.locator('.vt-toast').filter({ hasText: k(l, 'revoked.title') })).toBeVisible()
         const gone = await api.get(`/api/v1/w/${ws.slug}/projects`, { headers: auth })
@@ -76,7 +80,7 @@ for (const locale of LOCALES) {
       }
     })
 
-    test('a refused revoke jumps back with an error toast; the page and the dialog pass the WCAG audit', async ({ page }) => {
+    test('a refused revoke jumps back with an error toast; the page and the create dialog pass the WCAG audit', async ({ page }) => {
       test.setTimeout(90_000)
       const ws = await workspace(page)
       const made = await call<{ data: { id: string; name: string } }>(page, 'POST', `/api/v1/w/${ws.slug}/api-tokens`, { name: unique('E2E refused'), scope: 'read' })
@@ -100,8 +104,6 @@ for (const locale of LOCALES) {
 
       await refuseNext(page, 'DELETE', /\/api-tokens\//)
       await row.getByTestId('api-key-revoke').click()
-      await check('confirm')
-      await page.getByTestId('api-key-revoke-yes').click()
       await expect(errorToast(page)).toContainText(k(l, 'revokeFailed'))
       await expect(row).toHaveAttribute('data-status', 'active')
 

@@ -74,12 +74,6 @@
     "confirmClose": "Close anyway",
     "confirmBack": "Go back"
   },
-  "revokeDialog": {
-    "title": "Revoke “{name}”?",
-    "body": "Apps using this key stop working at once. You can undo it for 10 seconds; after that it’s final.",
-    "confirm": "Revoke key",
-    "cancel": "Cancel"
-  },
   "revoked": {
     "title": "Key revoked",
     "body": "“{name}” no longer works."

@@ -6,6 +6,7 @@ namespace App\Modules\Api\Application\Actions;
 
 use App\Modules\Accounts\Domain\Events\AccountErased;
 use App\Modules\Tenancy\Domain\Events\MemberLeft;
+use App\Modules\Tenancy\Domain\Events\MemberRoleChanged;
 use App\Modules\Tenancy\Domain\Events\WorkspaceDeleted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -28,6 +29,18 @@ final class EndApiTokensWithAccess
         $count = $this->tokens->revokeAllOf($event->workspaceId, $event->sub, 'member_left');
         if ($count > 0) {
             Log::info('api_tokens_revoked', ['event' => 'api_tokens_revoked', 'workspace_id' => $event->workspaceId, 'reason' => 'member_left', 'count' => $count]);
+        }
+    }
+
+    /** Owner decision 2026-12-02: a member who becomes a guest loses their keys at once (a guest holds none). */
+    public function roleChanged(MemberRoleChanged $event): void
+    {
+        if ($event->to !== 'guest') {
+            return;
+        }
+        $count = $this->tokens->revokeAllOf($event->workspaceId, $event->sub, 'became_guest');
+        if ($count > 0) {
+            Log::info('api_tokens_revoked', ['event' => 'api_tokens_revoked', 'workspace_id' => $event->workspaceId, 'reason' => 'became_guest', 'count' => $count]);
         }
     }
 

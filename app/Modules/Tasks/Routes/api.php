@@ -57,6 +57,8 @@ Route::prefix('/api/v1/w/{slug}')
         Route::delete('/trash/tasks/{task}', [TrashController::class, 'purgeTask'])->name('trash.tasks.purge');
         Route::delete('/trash/projects/{project}', [TrashController::class, 'purgeProject'])->name('trash.projects.purge');
 
+        // M7.6 (owner decision 2026-12-02): the workspace's visible tasks, filtered — the API's task list.
+        Route::get('/tasks', [TaskController::class, 'index'])->middleware('api.token')->name('tasks.index');
         Route::post('/tasks', [TaskController::class, 'store'])->middleware('idempotent')->middleware('api.token')->name('tasks.store');
         Route::post('/tasks/bulk', [TaskController::class, 'bulk'])->middleware('idempotent')->name('tasks.bulk');
         Route::get('/tasks/{task}', [TaskController::class, 'show'])->middleware('api.token')->name('tasks.show');

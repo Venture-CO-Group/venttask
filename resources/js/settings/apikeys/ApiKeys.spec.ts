@@ -27,7 +27,7 @@ enableAutoUnmount(afterEach)
  * M7.6 — Workspace settings → API keys (Figma 167:26622 + dev notes 1–5): the list (prefix only,
  * scope badge, last used, expiry warning ≤ 7 days, dimmed expired / revoked rows), the create dialog
  * (inline errors, Idempotency-Key, a refusal keeps it open with a toast), the one-time reveal (Copy →
- * Copied, close without copying asks first, the secret leaves the DOM), revoke (confirm → dims at once,
+ * Copied, close without copying asks first, the secret leaves the DOM), revoke (no confirm: dims at once,
  * Undo for 10 s; a refusal jumps back with an error toast), empty and error states.
  */
 const NOW = new Date('2026-12-02T10:00:00Z')
@@ -172,6 +172,7 @@ describe('create and the one-time reveal (dev notes 2–3)', () => {
 
     expect(q('[data-testid="api-key-secret"]')!.textContent).toBe(SECRET)
     expect(q('[data-testid="api-key-usage"]')!.textContent).toContain('Authorization: Bearer vtk_…')
+    expect(q('[data-testid="api-key-usage"]')!.textContent).toContain('/api/v1/w/alpha/tasks')
     expect(q('[data-testid="api-key-usage"]')!.textContent).not.toContain(SECRET)
     await click('[data-testid="api-key-done"]')
     expect(q('[data-testid="api-key-close-confirm"]')!.textContent).toContain('You won’t see this key again — close anyway?')
@@ -213,11 +214,10 @@ describe('create and the one-time reveal (dev notes 2–3)', () => {
 })
 
 describe('revoke (dev note 4)', () => {
-  it('confirms, dims the row at once and offers Undo for 10 seconds', async () => {
+  it('revokes at once — no confirm dialog (rule 4) — dims the row and offers Undo for 10 seconds', async () => {
     await render()
     await click('[data-testid="api-key-revoke"]')
-    expect(q('[data-testid="api-key-revoke-confirm"]')!.textContent).toContain('stop working at once')
-    await click('[data-testid="api-key-revoke-yes"]')
+    expect(q('[role="dialog"]')).toBeNull()
     expect(calls.find((c) => c.method === 'DELETE')!.url).toBe('/api/v1/w/alpha/api-tokens/01KEY0000000000000000000A1')
     expect(qa('[data-testid="api-key-row"]')[0]!.dataset.status).toBe('revoked')
     const toast = useToast().toasts.find((x) => x.title === 'Key revoked')
@@ -230,7 +230,6 @@ describe('revoke (dev note 4)', () => {
     failWith.revoke = 500
     await render()
     await click('[data-testid="api-key-revoke"]')
-    await click('[data-testid="api-key-revoke-yes"]')
     expect(qa('[data-testid="api-key-row"]')[0]!.dataset.status).toBe('active')
     expect(useToast().toasts.map((x) => x.title)).toContain('Couldn’t revoke the key.')
   })

@@ -74,12 +74,6 @@
     "confirmClose": "Cerrar de todos modos",
     "confirmBack": "Volver"
   },
-  "revokeDialog": {
-    "title": "¿Revocar «{name}»?",
-    "body": "Las apps que usan esta clave dejan de funcionar al instante. Puedes deshacerlo durante 10 segundos; después es definitivo.",
-    "confirm": "Revocar clave",
-    "cancel": "Cancelar"
-  },
   "revoked": {
     "title": "Clave revocada",
     "body": "«{name}» ya no funciona."

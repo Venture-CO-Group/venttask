@@ -42,10 +42,12 @@ final class AuthenticateApiToken
     public function handle(Request $request, Closure $next): Response
     {
         $header = (string) $request->headers->get('Authorization', '');
-        if (preg_match('/^Bearer(?:\s+(.*))?$/is', $header, $match) !== 1) {
+        // Owner decision 2026-12-02 (H76 (9)): only a `vtk_` value makes a key request; any other Bearer
+        // value is left untouched — no key path, the request goes on as it would without it.
+        if (preg_match('/^(?i:bearer)\s+(vtk_\S*)\s*$/', $header, $match) !== 1) {
             return $next($request);
         }
-        $token = trim((string) ($match[1] ?? ''));
+        $token = $match[1];
 
         // A key request carries no session: a cookie sent along is ignored, whatever it holds.
         $request->cookies->replace([]);

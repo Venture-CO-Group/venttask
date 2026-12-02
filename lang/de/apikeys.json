@@ -74,12 +74,6 @@
     "confirmClose": "Trotzdem schließen",
     "confirmBack": "Zurück"
   },
-  "revokeDialog": {
-    "title": "„{name}“ widerrufen?",
-    "body": "Apps mit diesem Schlüssel funktionieren sofort nicht mehr. Du kannst es 10 Sekunden lang rückgängig machen, danach ist es endgültig.",
-    "confirm": "Schlüssel widerrufen",
-    "cancel": "Abbrechen"
-  },
   "revoked": {
     "title": "Schlüssel widerrufen",
     "body": "„{name}“ funktioniert nicht mehr."

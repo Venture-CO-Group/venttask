@@ -19,9 +19,8 @@ use Illuminate\Database\ConnectionInterface;
  */
 final class RestoreApiToken implements Undoable
 {
-    /** The toast offers Undo for 10 s (dev note 4); a few seconds more cover a slow network, no longer. */
-    public const WINDOW_SECONDS = 15;
-
+    // The toast offers Undo for 10 s (dev note 4); the server accepts it for the undo token's own
+    // window (ADR-0005, 60 s) — owner decision 2026-12-02.
     public function __construct(
         private readonly ConnectionInterface $db,
         private readonly AuditLog $audit,
@@ -36,7 +35,6 @@ final class RestoreApiToken implements Undoable
         }
         $row = $this->db->table('api_tokens')->where('id', $id)->lockForUpdate()->first();
         if ($row === null || $row->revoked_by !== $context->sub || $row->revoked_at === null || now()->greaterThanOrEqualTo($row->expires_at)
-            || now()->subSeconds(self::WINDOW_SECONDS)->greaterThan($row->revoked_at)
             || (! ApiTokenList::seesAll($context) && $row->owner_sub !== $context->sub)) {
             throw new ResourceNotFound;
         }

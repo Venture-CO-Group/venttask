@@ -26,7 +26,7 @@ watch(
 )
 
 const origin = typeof window === 'undefined' ? '' : window.location.origin
-const usage = computed(() => `curl -H "Authorization: Bearer vtk_…" ${origin}/api/v1/w/${props.slug}/projects`)
+const usage = computed(() => `curl -H "Authorization: Bearer vtk_…" ${origin}/api/v1/w/${props.slug}/tasks`)
 
 async function copy(): Promise<void> {
   try {

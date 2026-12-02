@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { Head } from '@inertiajs/vue3'
-import { VtAvatar, VtBadge, VtButton, VtEmptyState, VtIcon, VtModal, VtSkeleton, useToast } from '@venture-co-group/ui'
+import { VtAvatar, VtBadge, VtButton, VtEmptyState, VtIcon, VtSkeleton, useToast } from '@venture-co-group/ui'
 import { loadNamespace, useI18n } from '@/i18n'
 import { useFormat } from '@/composables/useFormat'
 import { useMediaQuery } from '@/composables/useMediaQuery'
@@ -17,8 +17,8 @@ import type { WorkspaceItem } from '@/shell'
 /**
  * Workspace settings → API keys (M7.6, ADR-0020; Figma 167:26622 + dev notes 1–5). A member manages
  * their own keys; an owner / admin sees every member's (with whose it is) and revokes any; a guest has
- * no page (404). The list shows the prefix only. Create → one-time reveal; Revoke → confirm (danger) →
- * the key is gone at once, with a 10-second Undo (rule 4). Optimistic: the row dims at once and jumps
+ * no page (404). The list shows the prefix only. Create → one-time reveal; Revoke → the key is gone at
+ * once, with a 10-second Undo toast and no confirm dialog (rule 4's closed list; owner decision 2026-12-02). Optimistic: the row dims at once and jumps
  * back with an error toast if the server refuses (rule 6). Empty, loading and error states.
  */
 const props = defineProps<{ workspace: WorkspaceItem }>()
@@ -36,7 +36,6 @@ const keys = ref<ApiKey[]>([])
 const seesAll = ref(false)
 const creating = ref(false)
 const revealed = ref<string | null>(null)
-const confirmRevoke = ref<ApiKey | null>(null)
 
 async function load(): Promise<void> {
   loading.value = true
@@ -69,7 +68,6 @@ function closeReveal(): void {
 }
 
 async function revoke(key: ApiKey): Promise<void> {
-  confirmRevoke.value = null
   const before = { ...key }
   // By id, not by a position taken before the await: a reload may have reordered the list since (review N1).
   const put = (row: ApiKey) => {
@@ -168,7 +166,7 @@ const asCards = computed(() => seesAll.value || narrow.value)
                 </p>
               </div>
               <span class="ak__pill"><VtBadge :tone="badge(k).tone" :dot="badge(k).dot">{{ badge(k).label }}</VtBadge></span>
-              <VtButton v-if="k.can_revoke" variant="ghost" size="sm" :aria-label="t('apikeys.revokeNamed', { name: k.name })" data-testid="api-key-revoke" @click="confirmRevoke = k">{{ t('apikeys.revoke') }}</VtButton>
+              <VtButton v-if="k.can_revoke" variant="ghost" size="sm" :aria-label="t('apikeys.revokeNamed', { name: k.name })" data-testid="api-key-revoke" @click="revoke(k)">{{ t('apikeys.revoke') }}</VtButton>
             </li>
           </ul>
 
@@ -195,7 +193,7 @@ const asCards = computed(() => seesAll.value || narrow.value)
                     {{ expiryText(k) }}<VtIcon v-if="soon(k)" name="clock" :size="12" :aria-label="t('apikeys.expiresSoon')" />
                   </td>
                   <td>
-                    <VtButton v-if="k.can_revoke" variant="ghost" size="sm" icon="ban" :aria-label="t('apikeys.revokeNamed', { name: k.name })" data-testid="api-key-revoke" @click="confirmRevoke = k">{{ t('apikeys.revoke') }}</VtButton>
+                    <VtButton v-if="k.can_revoke" variant="ghost" size="sm" icon="ban" :aria-label="t('apikeys.revokeNamed', { name: k.name })" data-testid="api-key-revoke" @click="revoke(k)">{{ t('apikeys.revoke') }}</VtButton>
                   </td>
                 </tr>
               </tbody>
@@ -210,18 +208,6 @@ const asCards = computed(() => seesAll.value || narrow.value)
 
     <ApiKeyCreateDialog v-model:open="creating" :slug="workspace.slug" @created="created" />
     <ApiKeyRevealDialog :token="revealed" :slug="workspace.slug" @close="closeReveal" />
-    <VtModal
-      :open="confirmRevoke !== null"
-      :title="confirmRevoke ? t('apikeys.revokeDialog.title', { name: confirmRevoke.name }) : ''"
-      :close-label="t('apikeys.dialog.close')"
-      @update:open="(v: boolean) => { if (!v) confirmRevoke = null }"
-    >
-      <p class="ak__sub" data-testid="api-key-revoke-confirm">{{ t('apikeys.revokeDialog.body') }}</p>
-      <template #footer>
-        <VtButton variant="ghost" @click="confirmRevoke = null">{{ t('apikeys.revokeDialog.cancel') }}</VtButton>
-        <VtButton variant="danger" icon="ban" data-testid="api-key-revoke-yes" @click="confirmRevoke && revoke(confirmRevoke)">{{ t('apikeys.revokeDialog.confirm') }}</VtButton>
-      </template>
-    </VtModal>
   </AppShell>
 </template>
 

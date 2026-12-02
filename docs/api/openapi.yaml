@@ -20,7 +20,7 @@ info:
     Kulccsal elérhető útvonalak (`/w/{workspace}/…`): `projects` (GET, POST), `projects/{project}` (GET,
     PATCH, DELETE), `projects/{project}/archive`, `/restore` (POST), `projects/{project}/sections` (POST),
     `projects/{project}/tasks` (GET), `projects/{project}/members` (GET), `sections/{section}` (PATCH,
-    DELETE), `tasks` (POST), `tasks/{task}` (GET, PATCH, DELETE), `tasks/{task}/restore`, `/move` (POST),
+    DELETE), `tasks` (GET, POST), `tasks/{task}` (GET, PATCH, DELETE), `tasks/{task}/assignees` (PUT), `tasks/{task}/restore`, `/move` (POST),
     `tasks/{task}/subtasks`, `/timeline`, `/dependencies` (GET), `tasks/{task}/dependencies`, `/labels`
     (PUT), `tasks/{task}/comments` (POST), `comments/{comment}` (PATCH, DELETE), `labels` (GET, POST),
     `labels/{label}` (PATCH, DELETE), `members` (GET), `task-refs` (GET). Nem érhető el kulccsal: a
@@ -158,6 +158,26 @@ paths:
       parameters: [{ $ref: "#/components/parameters/Workspace" }]
       responses: { "200": { description: OK } }
   /w/{workspace}/tasks:
+    get:
+      security: [{ ventsso: [] }, { bearerAuth: [] }]
+      x-api-token: true
+      summary: "M7.6: a workspace látható taskjai (1–2. szabály: privát projekt és más privát taskja soha), a legrégebbi elöl, cursor-lapozás. { data: TaskListItem[], next_cursor }"
+      parameters:
+        - { $ref: "#/components/parameters/Workspace" }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+        - { in: query, name: assignee, schema: { type: string }, description: "\"me\" vagy egy sub — bármelyik felelős (ADR-0027), nem csak az elsődleges" }
+        - { in: query, name: project, schema: { type: string, description: ULID }, description: "a task gyökere ebben a projektben van (altaskok is)" }
+        - { in: query, name: section, schema: { type: string, description: ULID } }
+        - { in: query, name: completed, schema: { enum: ["true", "false"] } }
+        - { in: query, name: due_before, schema: { type: string, format: date }, description: "határidő-nap ≤ (időpontos határidő: UTC-napja)" }
+        - { in: query, name: due_after, schema: { type: string, format: date }, description: "határidő-nap ≥" }
+        - { in: query, name: updated_since, schema: { type: string, format: date-time } }
+        - { in: query, name: "labels[]", schema: { type: array, items: { type: string } }, description: "bármelyik címke" }
+      responses:
+        "200":
+          description: "{ data: [{ id, title, type, priority, parent_id, project_ids (csak a hívónak látható projektek), section_id, assignee_sub, assignees, start_on, due_on, due_at, completed, completed_at, label_ids, created_by, created_at, updated_at, version }], next_cursor }"
+        "422": { $ref: "#/components/responses/Error" }
     post:
       security: [{ ventsso: [] }, { bearerAuth: [] }]
       x-api-token: true
@@ -407,7 +427,7 @@ paths:
         "422": { $ref: "#/components/responses/Error" }
   /w/{workspace}/api-tokens/{token}:
     delete:
-      summary: "Visszavonás (a gazda vagy owner / admin; tagnak más kulcsa 404) — azonnal 401; { data: ApiToken, undo_token, undo_expires_at }, 10 s-ig visszavonható"
+      summary: "Visszavonás (a gazda vagy owner / admin; tagnak más kulcsa 404) — azonnal 401; { data: ApiToken, undo_token, undo_expires_at }; a felület 10 s-ig kínálja a Visszavonást, a szerver az undo token ideje alatt (60 s, ADR-0005) fogadja"
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { in: path, name: token, required: true, schema: { type: string, description: ULID } }]
       responses: { "200": { $ref: "#/components/responses/Undo" }, "404": { $ref: "#/components/responses/NotFound" } }
 components:

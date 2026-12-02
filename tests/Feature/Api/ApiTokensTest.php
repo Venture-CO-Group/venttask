@@ -185,12 +185,23 @@ describe('Bearer requests — the owner\'s live permissions, no session', functi
         $unknown = ApiTokenFormat::generate();
         $mistyped = substr($unknown, 0, -1).($unknown[-1] === 'A' ? 'B' : 'A');
 
-        foreach ([$revoked, $expired, $unknown, $mistyped, 'vtk_nope', 'not-a-key'] as $token) {
+        foreach ([$revoked, $expired, $unknown, $mistyped, 'vtk_nope'] as $token) {
             $this->getJson(Api::url($this->ws, 'projects'), bearer($token))
                 ->assertUnauthorized()
                 ->assertExactJson(['message' => 'The API key is not valid.', 'errors' => [], 'code' => 'api_token_invalid'])
                 ->assertHeader('WWW-Authenticate', 'Bearer');
         }
+    });
+
+    it('leaves any other Bearer value alone: no key path, the request goes on as without it (owner decision 2026-12-02)', function () {
+        // Signed in: the session answers; a proxy's Bearer header changes nothing.
+        $this->actingAs(Api::user($this->t['member']));
+        $this->getJson(Api::url($this->ws, 'projects'), bearer('eyJhbGciOiJSUzI1NiJ9.proxy'))->assertOk();
+        $this->getJson('/me/workspaces', bearer('not-a-key'))->assertOk();
+        // Not signed in: the usual sign-in refusal, not the key's.
+        app('auth')->forgetGuards();
+        $res = $this->getJson(Api::url($this->ws, 'projects'), bearer('not-a-key'))->assertUnauthorized();
+        expect($res->json('code'))->not->toBe('api_token_invalid');
     });
 
     it('answers a script that does not ask for JSON (curl) in the JSON error format, never with a redirect or a page', function () {
@@ -384,11 +395,14 @@ describe('a key dies with its owner\'s access (dev note 4)', function () {
         $this->getJson(Api::url($this->ws, 'projects'), bearer($token))->assertUnauthorized();
     });
 
-    it('is dead and revoked once its owner becomes a guest', function () {
+    it('is revoked the moment its owner becomes a guest (owner decision 2026-12-02)', function () {
         $token = keyFor($this, $this->t['member']);
         $this->actingAs(Api::user($this->t['owner']))->patchJson(Api::url($this->ws, "members/{$this->t['member']}"), ['role' => 'guest'])->assertOk();
         app('auth')->forgetGuards();
 
+        // At the role change itself, before any use of the key.
+        $row = Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('api_tokens')->first());
+        expect($row->revoked_at)->not->toBeNull()->and($row->revoked_by)->toBe('system');
         $this->getJson(Api::url($this->ws, 'projects'), bearer($token))->assertUnauthorized();
         $this->actingAs(Api::user($this->t['owner']))->patchJson(Api::url($this->ws, "members/{$this->t['member']}"), ['role' => 'member'])->assertOk();
         app('auth')->forgetGuards();

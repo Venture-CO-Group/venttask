@@ -74,12 +74,6 @@
     "confirmClose": "Bezárás így is",
     "confirmBack": "Vissza"
   },
-  "revokeDialog": {
-    "title": "Visszavonod: „{name}”?",
-    "body": "A kulcsot használó alkalmazások azonnal leállnak. 10 másodpercig visszacsinálhatod, utána végleges.",
-    "confirm": "Kulcs visszavonása",
-    "cancel": "Mégse"
-  },
   "revoked": {
     "title": "Kulcs visszavonva",
     "body": "„{name}” már nem működik."

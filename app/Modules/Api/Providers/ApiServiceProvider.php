@@ -10,6 +10,7 @@ use App\Modules\Api\Console\PruneApiTokensCommand;
 use App\Modules\Api\Http\Middleware\AllowApiToken;
 use App\Modules\Api\Http\Middleware\StartSessionUnlessApiKey;
 use App\Modules\Tenancy\Domain\Events\MemberLeft;
+use App\Modules\Tenancy\Domain\Events\MemberRoleChanged;
 use App\Modules\Tenancy\Domain\Events\WorkspaceDeleted;
 use Illuminate\Auth\RequestGuard;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
@@ -51,6 +52,7 @@ class ApiServiceProvider extends ServiceProvider
         $this->app['router']->aliasMiddleware('api.token', AllowApiToken::class);
 
         Event::listen(MemberLeft::class, [EndApiTokensWithAccess::class, 'left']);
+        Event::listen(MemberRoleChanged::class, [EndApiTokensWithAccess::class, 'roleChanged']);
         Event::listen(WorkspaceDeleted::class, [EndApiTokensWithAccess::class, 'deleted']);
         Event::listen(AccountErased::class, [EndApiTokensWithAccess::class, 'erased']); // spec 18
 
