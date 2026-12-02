@@ -79,3 +79,27 @@ kanonikus, validált állapotnak máshonnan kell jönnie.
 - **Operational Transformation saját szerverrel:** saját algoritmus és szerverállapot; a Tiptap-ökoszisztéma
   a Yjs-re épít.
 - **A zárolás megtartása:** nem teljesíti a közös szerkesztés célját.
+
+## Megvalósítás (M7.10, 2026-12-02)
+
+- **Plusz tábla: `crdt_subjects`** (bérlői, RLS) — subjectenként egy sor: ennek a sorzárja osztja a
+  monoton `seq`-et, itt van az aktuális `epoch`, és a kanonikus JSON ujjlenyomata
+  (`md5(description::text)`), amire az epoch épül. Más ujjlenyomat = más úton változott → új epoch.
+- **Útvonalak:** `/api/v1/w/{slug}/crdt/task_description/{task}` (`GET` állapot, `GET/POST /updates`,
+  `POST /snapshots`, `POST /checkpoint`, `POST /reset`). A `doc` subject a jogosultságban és a
+  csatornán ismert, HTTP-útvonala nincs. Minden a `venttask.features.crdt` mögött (alapból ki).
+- **Seed:** üres epochot csak az első szerkesztő tölt fel a kanonikus JSON-ból (`if_empty`, különben
+  409 `crdt_not_empty`, a vesztes a nyertesét tölti be) — nincs közös kliens-id.
+- **Betölthetetlen állapot:** a szerkesztő kliense `POST /reset`-tel új epochot kér (rate limit,
+  csak a saját epochjára); az olvasó a kanonikus szöveget mutatja hibajelzéssel.
+- **DoS-korlátok:** update ≤ 64 KB, ≤ 4 MB/perc/tag; snapshot ≤ 1 MB, csak ha a szerver kérte
+  (`snapshot_due`), mindig csak a legutolsó marad; a legutóbbi snapshot óta 16 MB fölött új epoch;
+  egy pull ≤ 2 MB.
+- **Megőrzés (`crdt:prune`, naponta):** a halott epoch sorai azonnal, a snapshot előtti update-ek
+  7 nap után; a más úton változott szövegű (pl. törölt fiók említése átcímkézve) és a 30 napnál
+  régebbi, tétlen epoch újraindul a kanonikusból — így a régi napló nem őriz törölt szöveget.
+- **Ismert, M7.11 előtt eldöntendő:** a checkpoint lépteti a `tasks.version`-t (a 7. szabály
+  szerint), így gépelés közben a panel más mezőinek If-Match PATCH-e 409-et kaphat — a meglévő
+  offline-sor 409-feloldása (ADR-0012) kezeli; ha nem elég, külön `description_version`.
+  A jogvesztéskor a szerveroldali `revoked` üzenet (ADR-0012 M3.1 TODO) még nincs: a kliens a
+  következő kérés 404/403-ánál zárja a csatornát és a presence-t.

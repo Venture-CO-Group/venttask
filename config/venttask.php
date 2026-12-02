@@ -121,11 +121,21 @@ return [
         // Past this many updates since the last snapshot, the next writer is asked for one.
         'snapshot_every' => 500,
         'pull_limit' => 500,
+        // A pull answers at most this many bytes of updates (the first one always); the rest on the next pull.
+        'pull_bytes' => 2_097_152,
+        // Past this many bytes since the last snapshot the log restarts from the canonical text (new epoch).
+        'max_bytes_since_snapshot' => 16_777_216,
+        // An epoch older than this restarts from the canonical text at night once idle (spec 18: no
+        // deleted words or erased names linger in the log).
+        'max_epoch_age_days' => 30,
         // Per member, per minute (every subject together). A client sends at most ~5 batches a second.
         'updates_per_minute' => (int) env('VENTTASK_CRDT_UPDATES_PER_MINUTE', 600),
+        'bytes_per_minute' => 4_194_304,
         'snapshots_per_minute' => 6,
         'checkpoints_per_minute' => 30,
-        // Updates a snapshot covers, and those of a dead epoch, are dropped after this many days.
+        // A client that cannot load the shared state asks for a new epoch (its editors' unsaved typing goes).
+        'resets_per_minute' => 3,
+        // Updates a snapshot covers are dropped after this many days (a dead epoch's at once).
         'retention_days' => 7,
         // A person's checkpoints within this many minutes make one line in the task's activity.
         'activity_fold_minutes' => 15,

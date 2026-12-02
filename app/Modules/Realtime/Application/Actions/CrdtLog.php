@@ -39,7 +39,7 @@ final class CrdtLog
     public function state(WorkspaceContext $context, string $type, string $id): array
     {
         $access = $this->read($context, $type, $id);
-        [$subject, $reset] = $this->db->transaction(fn (): array => $this->open($context, $type, $id));
+        [$subject, $reset] = $this->current($context, $type, $id);
         $this->afterReset($context, $type, $id, $subject, $reset);
         $log = $this->log($type, $id, $subject, 0);
         $canonical = $type === 'task_description' ? $this->descriptions->canonical($id) : null;
@@ -56,7 +56,7 @@ final class CrdtLog
     {
         $this->read($context, $type, $id);
         [$epoch, $after] = [self::int($epoch, 'epoch', 1), self::int($after, 'after', 0)];
-        [$subject, $reset] = $this->db->transaction(fn (): array => $this->open($context, $type, $id));
+        [$subject, $reset] = $this->current($context, $type, $id);
         $this->afterReset($context, $type, $id, $subject, $reset);
         if ((int) $subject->epoch !== $epoch) {
             throw CrdtRefused::epochChanged((int) $subject->epoch);
@@ -83,16 +83,35 @@ final class CrdtLog
             throw CrdtRefused::updateTooLarge($max);
         }
         $this->throttle('update', $context->sub, (int) config('venttask.crdt.updates_per_minute', 600));
+        $this->throttleBytes($context->sub, strlen($bytes));
+        // The first update of an epoch (the seed from the canonical text) only goes in while the
+        // epoch is empty: two editors opening it at once — one seed wins, the other reloads.
+        $ifEmpty = ($input['if_empty'] ?? false) === true;
 
-        [$result, $subject, $reset] = $this->db->transaction(function () use ($context, $type, $id, $epoch, $clientId, $bytes): array {
+        [$result, $subject, $reset] = $this->db->transaction(function () use ($context, $type, $id, $epoch, $clientId, $bytes, $ifEmpty): array {
             [$subject, $reset] = $this->open($context, $type, $id);
             // The same update again (a retry after a lost answer): its seq, nothing new.
-            $seen = $this->db->table('crdt_updates')->where('subject_type', $type)->where('subject_id', $id)->where('client_update_id', $clientId)->value('seq');
+            $seen = $this->db->table('crdt_updates')->where('subject_type', $type)->where('subject_id', $id)->where('client_update_id', $clientId)->first(['seq', 'epoch']);
             if ($seen !== null) {
-                return [['seq' => (int) $seen, 'epoch' => (int) $subject->epoch, 'snapshot_due' => $this->snapshotDue($subject), 'created' => false], $subject, $reset];
+                // Kept in an epoch that is over: the client must start again like any other writer of it.
+                if ((int) $seen->epoch !== (int) $subject->epoch) {
+                    return [null, $subject, $reset];
+                }
+
+                return [['seq' => (int) $seen->seq, 'epoch' => (int) $seen->epoch, 'snapshot_due' => $this->snapshotDue($subject), 'created' => false], $subject, $reset];
             }
             if ((int) $subject->epoch !== $epoch) {
                 return [null, $subject, $reset];
+            }
+            if ($ifEmpty && $this->db->table('crdt_updates')->where('subject_type', $type)->where('subject_id', $id)->where('epoch', $epoch)->exists()) {
+                return [CrdtRefused::notEmpty(), $subject, $reset];
+            }
+            // Past the byte budget since the last snapshot: the log starts again from the canonical text.
+            $budget = (int) config('venttask.crdt.max_bytes_since_snapshot', 16_777_216);
+            if ((int) $subject->bytes_since_snapshot + strlen($bytes) > $budget) {
+                $this->bump($subject, $this->fingerprint($type, $id));
+
+                return [null, $subject, true];
             }
             $seq = (int) $subject->last_seq + 1;
             $this->db->insert(
@@ -100,7 +119,8 @@ final class CrdtLog
                 [(string) Str::ulid(), $context->workspaceId, $type, $id, $epoch, $seq, base64_encode($bytes), $clientId, $context->sub],
             );
             $this->db->table('crdt_subjects')->where('id', $subject->id)->update([
-                'last_seq' => $seq, 'updates_since_snapshot' => (int) $subject->updates_since_snapshot + 1, 'updated_at' => now(),
+                'last_seq' => $seq, 'updates_since_snapshot' => (int) $subject->updates_since_snapshot + 1,
+                'bytes_since_snapshot' => (int) $subject->bytes_since_snapshot + strlen($bytes), 'updated_at' => now(),
             ]);
             $subject->last_seq = $seq;
             $subject->updates_since_snapshot = (int) $subject->updates_since_snapshot + 1;
@@ -108,6 +128,9 @@ final class CrdtLog
             return [['seq' => $seq, 'epoch' => $epoch, 'snapshot_due' => $this->snapshotDue($subject), 'created' => true], $subject, $reset];
         });
         $this->afterReset($context, $type, $id, $subject, $reset);
+        if ($result instanceof CrdtRefused) {
+            throw $result;
+        }
         if ($result === null) {
             throw CrdtRefused::epochChanged((int) $subject->epoch);
         }
@@ -142,12 +165,24 @@ final class CrdtLog
             if ($upto <= (int) $subject->snapshot_seq) {
                 return [null, $subject, $reset]; // an older or the same compaction: nothing to keep
             }
+            // Only when the server asked for one (snapshot_due): a snapshot is unvalidated state that
+            // late joiners load, so nobody uploads one at will.
+            if (! $this->snapshotDue($subject)) {
+                return [CrdtRefused::snapshotNotDue(), $subject, $reset];
+            }
             $this->db->insert(
                 'insert into crdt_snapshots (id, workspace_id, subject_type, subject_id, epoch, upto_seq, state, author_sub, created_at) values (?, ?, ?, ?, ?, ?, decode(?, \'base64\'), ?, now())',
                 [(string) Str::ulid(), $context->workspaceId, $type, $id, $epoch, $upto, base64_encode($bytes), $context->sub],
             );
-            $since = (int) $this->db->table('crdt_updates')->where('subject_type', $type)->where('subject_id', $id)->where('epoch', $epoch)->where('seq', '>', $upto)->count();
-            $this->db->table('crdt_subjects')->where('id', $subject->id)->update(['snapshot_seq' => $upto, 'updates_since_snapshot' => $since, 'updated_at' => now()]);
+            // Only the latest snapshot is kept: an earlier one is superseded at once (B2).
+            $this->db->table('crdt_snapshots')->where('subject_type', $type)->where('subject_id', $id)->where('upto_seq', '<', $upto)->delete();
+            $since = $this->db->selectOne(
+                'select count(*) as n, coalesce(sum(octet_length("update")), 0) as b from crdt_updates where subject_type = ? and subject_id = ? and epoch = ? and seq > ?',
+                [$type, $id, $epoch, $upto],
+            );
+            $this->db->table('crdt_subjects')->where('id', $subject->id)->update([
+                'snapshot_seq' => $upto, 'updates_since_snapshot' => (int) $since->n, 'bytes_since_snapshot' => (int) $since->b, 'updated_at' => now(),
+            ]);
 
             return [null, $subject, $reset];
         });
@@ -222,6 +257,35 @@ final class CrdtLog
     }
 
     /**
+     * An editor's client could not load the shared state (a broken update or snapshot — the
+     * server never reads them): start a new epoch from the canonical JSON for everyone (ADR-0024).
+     * Only for the epoch the client is in — a later one already restarted. Rate-limited.
+     *
+     * @param  array<string, mixed>  $input  epoch
+     */
+    public function restart(WorkspaceContext $context, string $type, string $id, array $input): int
+    {
+        $this->write($context, $type, $id);
+        $epoch = self::int($input['epoch'] ?? null, 'epoch', 1);
+        $this->throttle('reset', $context->sub, (int) config('venttask.crdt.resets_per_minute', 3));
+        [$subject, $reset] = $this->db->transaction(function () use ($context, $type, $id, $epoch): array {
+            [$subject, $reset] = $this->open($context, $type, $id);
+            if (! $reset && (int) $subject->epoch === $epoch) {
+                $this->bump($subject, $this->fingerprint($type, $id));
+                $reset = true;
+            }
+
+            return [$subject, $reset];
+        });
+        if ($reset) {
+            Log::info('crdt_restart_requested', ['event' => 'crdt_restart_requested', 'workspace_id' => $context->workspaceId, 'subject' => $type, 'subject_id' => $id, 'actor' => $context->sub]);
+        }
+        $this->afterReset($context, $type, $id, $subject, $reset);
+
+        return (int) $subject->epoch;
+    }
+
+    /**
      * After any committed change of the subject (TaskChanged): if its description is no longer
      * what the epoch was built on, start a new epoch and tell the listeners (crdt.reset).
      */
@@ -233,6 +297,53 @@ final class CrdtLog
         }
         [$subject, $reset] = $this->db->transaction(fn (): array => $this->open($context, $type, $id));
         $this->afterReset($context, $type, $id, $subject, $reset);
+    }
+
+    /**
+     * Retention (PruneCrdt, inside the workspace's scope): a new epoch from the canonical text when
+     * the text changed another way, or when the epoch began before $cutoff and nobody wrote since
+     * $idleSince — so the old log becomes a dead epoch and goes.
+     *
+     * @return bool whether a new epoch began
+     */
+    public function expire(WorkspaceContext $context, string $type, string $id, \DateTimeInterface $cutoff, \DateTimeInterface $idleSince): bool
+    {
+        [$subject, $reset] = $this->db->transaction(function () use ($context, $type, $id, $cutoff, $idleSince): array {
+            [$subject, $reset] = $this->open($context, $type, $id);
+            if ($reset) {
+                return [$subject, true];
+            }
+            $ages = $this->db->selectOne(
+                'select min(created_at) as first, max(created_at) as last from crdt_updates where subject_type = ? and subject_id = ? and epoch = ?',
+                [$type, $id, (int) $subject->epoch],
+            );
+            if ($ages?->first !== null && strtotime((string) $ages->first) < $cutoff->getTimestamp() && strtotime((string) $ages->last) < $idleSince->getTimestamp()) {
+                $this->bump($subject, $this->fingerprint($type, $id));
+
+                return [$subject, true];
+            }
+
+            return [$subject, false];
+        });
+        $this->afterReset($context, $type, $id, $subject, $reset);
+
+        return $reset;
+    }
+
+    /**
+     * For readers: the row without a lock while it is in step with the canonical text; only a
+     * missing row or a changed text takes the locked path (create / new epoch).
+     *
+     * @return array{0: object, 1: bool}
+     */
+    private function current(WorkspaceContext $context, string $type, string $id): array
+    {
+        $subject = $this->db->table('crdt_subjects')->where('subject_type', $type)->where('subject_id', $id)->first();
+        if ($subject !== null && $subject->canonical_hash === $this->fingerprint($type, $id)) {
+            return [$subject, false];
+        }
+
+        return $this->db->transaction(fn (): array => $this->open($context, $type, $id));
     }
 
     /**
@@ -265,9 +376,10 @@ final class CrdtLog
         $subject->canonical_hash = $fingerprint;
         $subject->snapshot_seq = 0;
         $subject->updates_since_snapshot = 0;
+        $subject->bytes_since_snapshot = 0;
         $subject->checkpoint_seq = (int) $subject->last_seq;
         $this->db->table('crdt_subjects')->where('id', $subject->id)->update([
-            'epoch' => $subject->epoch, 'canonical_hash' => $fingerprint, 'snapshot_seq' => 0, 'updates_since_snapshot' => 0,
+            'epoch' => $subject->epoch, 'canonical_hash' => $fingerprint, 'snapshot_seq' => 0, 'updates_since_snapshot' => 0, 'bytes_since_snapshot' => 0,
             'checkpoint_seq' => $subject->checkpoint_seq, 'updated_at' => now(),
         ]);
     }
@@ -295,13 +407,28 @@ final class CrdtLog
                 $after = (int) $row->upto_seq;
             }
         }
+        // At most pull_limit updates and pull_bytes (the first one always): the rest on the next pull.
         $limit = max(1, (int) config('venttask.crdt.pull_limit', 500));
-        $rows = $this->db->select(
-            'select seq, encode("update", \'base64\') as "update" from crdt_updates where subject_type = ? and subject_id = ? and epoch = ? and seq > ? order by seq limit ?',
+        $budget = max(1, (int) config('venttask.crdt.pull_bytes', 2_097_152));
+        $sizes = $this->db->select(
+            'select seq, octet_length("update") as size from crdt_updates where subject_type = ? and subject_id = ? and epoch = ? and seq > ? order by seq limit ?',
             [$type, $id, $epoch, $after, $limit + 1],
         );
-        $more = count($rows) > $limit;
-        $updates = array_map(fn (object $r): array => ['seq' => (int) $r->seq, 'update' => str_replace("\n", '', (string) $r->update)], array_slice($rows, 0, $limit));
+        $take = 0;
+        $total = 0;
+        foreach ($sizes as $row) {
+            if ($take >= $limit || ($take > 0 && $total + (int) $row->size > $budget)) {
+                break;
+            }
+            $total += (int) $row->size;
+            $take++;
+        }
+        $more = $take < count($sizes);
+        $rows = $take === 0 ? [] : $this->db->select(
+            'select seq, encode("update", \'base64\') as "update" from crdt_updates where subject_type = ? and subject_id = ? and epoch = ? and seq > ? and seq <= ? order by seq',
+            [$type, $id, $epoch, $after, (int) $sizes[$take - 1]->seq],
+        );
+        $updates = array_map(fn (object $r): array => ['seq' => (int) $r->seq, 'update' => str_replace("\n", '', (string) $r->update)], $rows);
 
         return ['epoch' => $epoch, 'seq' => (int) $subject->last_seq, 'snapshot' => $snapshot, 'updates' => $updates, 'more' => $more];
     }
@@ -338,19 +465,35 @@ final class CrdtLog
         RateLimiter::hit($key, 60);
     }
 
+    /** Bytes per member per minute (B2): request counts alone would let 64 KB updates pile up. */
+    private function throttleBytes(string $sub, int $bytes): void
+    {
+        $scale = app()->environment('local') ? max(1, (int) config('venttask.throttle_multiplier', 1)) : 1;
+        $max = max(1, (int) config('venttask.crdt.bytes_per_minute', 4_194_304) * $scale);
+        $key = "crdt:bytes:{$sub}";
+        if (RateLimiter::attempts($key) + $bytes > $max) {
+            throw CrdtRefused::rateLimited(RateLimiter::availableIn($key));
+        }
+        RateLimiter::increment($key, 60, $bytes);
+    }
+
     private function afterReset(WorkspaceContext $context, string $type, string $id, object $subject, bool $reset): void
     {
         if ($reset) {
             Log::info('crdt_epoch_reset', ['event' => 'crdt_epoch_reset', 'workspace_id' => $context->workspaceId, 'subject' => $type, 'subject_id' => $id, 'epoch' => (int) $subject->epoch]);
-            $this->signal(new CrdtSignal('crdt.reset', (string) $context->workspaceId, $type, $id, (int) $subject->last_seq, (int) $subject->epoch));
+            // To everyone, the tab that caused it too (it may hold an editor of the old epoch).
+            $this->signal(new CrdtSignal('crdt.reset', (string) $context->workspaceId, $type, $id, (int) $subject->last_seq, (int) $subject->epoch), false);
         }
     }
 
     /** Best effort, after the commit: a lost signal costs a moment, the next pull or reconnect catches up. */
-    private function signal(CrdtSignal $signal): void
+    private function signal(CrdtSignal $signal, bool $toOthers = true): void
     {
         try {
-            broadcast($signal)->toOthers();
+            $pending = broadcast($signal);
+            if ($toOthers) {
+                $pending->toOthers();
+            }
         } catch (Throwable $e) {
             Log::warning('crdt_signal_failed', ['event' => 'crdt_signal_failed', 'exception' => $e::class]);
         }

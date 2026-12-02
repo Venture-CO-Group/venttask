@@ -10,9 +10,13 @@ use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * M7.10 (ADR-0024) retention, one workspace at a time in its scope: updates a snapshot covers and
- * those of a dead epoch go after N days (7), and so do superseded snapshots; the CRDT rows of a
- * task that no longer exists (purged from the trash) go at once.
+ * M7.10 (ADR-0024) retention, one workspace at a time in its scope (daily):
+ * 1. the CRDT rows of a task that no longer exists (purged from the trash) go;
+ * 2. a subject whose text changed another way (an import, an erased person's mentions relabelled
+ *    — spec 18) or whose epoch is older than 30 days and idle starts a new epoch from the
+ *    canonical text, so its old log is a dead epoch;
+ * 3. a dead epoch's updates and snapshots go at once; superseded snapshots too; updates a
+ *    snapshot covers go after 7 days.
  */
 final class PruneCrdt
 {
@@ -22,6 +26,7 @@ final class PruneCrdt
         private readonly ConnectionInterface $db,
         private readonly WorkspaceScope $scope,
         private readonly TaskIds $tasks,
+        private readonly CrdtLog $log,
     ) {}
 
     /** @return list<string> workspaces with any CRDT subject (owner connection) */
@@ -34,8 +39,10 @@ final class PruneCrdt
     public function workspace(string $workspaceId): int
     {
         $cutoff = now()->subDays(max(1, (int) config('venttask.crdt.retention_days', 7)));
+        $maxAge = now()->subDays(max(1, (int) config('venttask.crdt.max_epoch_age_days', 30)));
+        $context = WorkspaceContext::scoped(self::ACTOR, $workspaceId, 'owner');
 
-        return $this->scope->run(WorkspaceContext::scoped(self::ACTOR, $workspaceId, 'owner'), function () use ($cutoff): int {
+        return $this->scope->run($context, function () use ($context, $cutoff, $maxAge): int {
             $removed = 0;
             $taskSubjects = $this->db->table('crdt_subjects')->where('subject_type', 'task_description')->pluck('subject_id')->map(fn ($id): string => trim((string) $id))->all();
             foreach (array_chunk($taskSubjects, 1000) as $chunk) {
@@ -45,18 +52,20 @@ final class PruneCrdt
                         $removed += $this->db->table($table)->where('subject_type', 'task_description')->whereIn('subject_id', $gone)->delete();
                     }
                 }
+                foreach (array_diff($chunk, $gone) as $id) {
+                    $this->log->expire($context, 'task_description', $id, $maxAge, now()->subHour());
+                }
             }
             $removed += $this->db->delete(
                 'delete from crdt_updates u using crdt_subjects s
-                 where s.subject_type = u.subject_type and s.subject_id = u.subject_id and u.created_at < ?
-                   and (u.epoch < s.epoch or u.seq <= s.snapshot_seq)',
+                 where s.subject_type = u.subject_type and s.subject_id = u.subject_id
+                   and (u.epoch < s.epoch or (u.seq <= s.snapshot_seq and u.created_at < ?))',
                 [$cutoff],
             );
             $removed += $this->db->delete(
                 'delete from crdt_snapshots n using crdt_subjects s
-                 where s.subject_type = n.subject_type and s.subject_id = n.subject_id and n.created_at < ?
+                 where s.subject_type = n.subject_type and s.subject_id = n.subject_id
                    and (n.epoch < s.epoch or n.upto_seq < s.snapshot_seq)',
-                [$cutoff],
             );
 
             return $removed;

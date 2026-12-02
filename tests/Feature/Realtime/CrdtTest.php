@@ -245,6 +245,102 @@ describe('epoch reset', function () {
     });
 });
 
+describe('review hardening', function () {
+    it('lets an editor ask for a new epoch when the shared state cannot be loaded — once per epoch', function () {
+        crdtAppend($this, 'garbage');
+        Event::fake([CrdtSignal::class]);
+        $this->postJson($this->base.'/reset', ['epoch' => 1])->assertOk()->assertJsonPath('data.epoch', 2);
+        Event::assertDispatched(CrdtSignal::class, fn (CrdtSignal $s): bool => $s->broadcastWith()['type'] === 'crdt.reset' && $s->broadcastWith()['epoch'] === 2);
+        // A second client of the same broken epoch does not restart the new one.
+        $this->postJson($this->base.'/reset', ['epoch' => 1])->assertOk()->assertJsonPath('data.epoch', 2);
+        expect($this->getJson($this->base)->json('data.updates'))->toBe([]);
+
+        $this->actingAs(Api::user($this->t['guest']));
+        $this->postJson($this->base.'/reset', ['epoch' => 2])->assertNotFound();
+    });
+
+    it('refuses a reset from a reader and rate-limits it', function () {
+        $private = $this->postJson(Api::url($this->ws, 'projects'), ['name' => 'Secret', 'visibility' => 'private'], Api::key())->json('data');
+        $task = $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Inside', 'project_id' => $private['id']], Api::key())->json('data');
+        Api::addToProject($this->ws, $this->t['owner'], $private['id'], $this->t['member2'], 'viewer');
+        $this->actingAs(Api::user($this->t['member2']));
+        $this->postJson(Api::url($this->ws, "crdt/task_description/{$task['id']}/reset"), ['epoch' => 1])->assertForbidden();
+
+        $this->actingAs(Api::user($this->t['member']));
+        config(['venttask.crdt.resets_per_minute' => 1]);
+        RateLimiter::clear('crdt:reset:'.$this->t['member']);
+        $this->postJson($this->base.'/reset', ['epoch' => 1])->assertOk();
+        $this->postJson($this->base.'/reset', ['epoch' => 2])->assertStatus(429);
+        RateLimiter::clear('crdt:reset:'.$this->t['member']);
+    });
+
+    it('takes a seed only into an empty epoch (if_empty): the second opener reloads', function () {
+        $seed = fn (string $b) => $this->postJson($this->base.'/updates', ['epoch' => 1, 'client_update_id' => (string) Str::uuid(), 'update' => base64_encode($b), 'if_empty' => true]);
+        $seed('first seed')->assertCreated();
+        $seed('second seed')->assertStatus(409)->assertJsonPath('code', 'crdt_not_empty');
+        expect($this->getJson($this->base)->json('data.updates'))->toHaveCount(1);
+    });
+
+    it('answers a retry kept in a dead epoch with the epoch change, not a stale success', function () {
+        $id = (string) Str::uuid();
+        crdtAppend($this, 'x', 1, $id)->assertCreated();
+        $this->postJson($this->base.'/reset', ['epoch' => 1])->assertOk();
+        crdtAppend($this, 'x', 1, $id)->assertStatus(409)->assertJsonPath('epoch', 2);
+    });
+
+    it('restarts the log from the canonical text past the byte budget since the last snapshot', function () {
+        config(['venttask.crdt.max_bytes_since_snapshot' => 100]);
+        crdtAppend($this, str_repeat('a', 60))->assertCreated();
+        crdtAppend($this, str_repeat('b', 60))->assertStatus(409)->assertJsonPath('code', 'crdt_epoch_changed')->assertJsonPath('epoch', 2);
+        crdtAppend($this, str_repeat('c', 60), 2)->assertCreated();
+    });
+
+    it('rate-limits the bytes a member sends', function () {
+        config(['venttask.crdt.bytes_per_minute' => 100]);
+        RateLimiter::clear('crdt:bytes:'.$this->t['member']);
+        crdtAppend($this, str_repeat('a', 60))->assertCreated();
+        crdtAppend($this, str_repeat('b', 60))->assertStatus(429)->assertJsonPath('code', 'crdt_rate_limited');
+        RateLimiter::clear('crdt:bytes:'.$this->t['member']);
+    });
+
+    it('answers a pull with at most pull_bytes (always one update), the rest with more = true', function () {
+        config(['venttask.crdt.pull_bytes' => 100]);
+        foreach (['a', 'b', 'c'] as $c) {
+            crdtAppend($this, str_repeat($c, 60))->assertCreated();
+        }
+        $first = $this->getJson($this->base.'/updates?epoch=1&after=0')->json('data');
+        expect(array_column($first['updates'], 'seq'))->toBe([1])->and($first['more'])->toBeTrue();
+        $next = $this->getJson($this->base.'/updates?epoch=1&after=1')->json('data');
+        expect(array_column($next['updates'], 'seq'))->toBe([2])->and($next['more'])->toBeTrue();
+    });
+
+    it('takes a snapshot only when it asked for one, and keeps only the latest', function () {
+        config(['venttask.crdt.snapshot_every' => 2]);
+        crdtAppend($this);
+        $this->postJson($this->base.'/snapshots', ['epoch' => 1, 'upto_seq' => 1, 'state' => 'AQ=='])->assertStatus(409)->assertJsonPath('code', 'crdt_snapshot_not_due');
+        crdtAppend($this);
+        $this->postJson($this->base.'/snapshots', ['epoch' => 1, 'upto_seq' => 2, 'state' => 'AQ=='])->assertCreated();
+        crdtAppend($this);
+        crdtAppend($this);
+        $this->postJson($this->base.'/snapshots', ['epoch' => 1, 'upto_seq' => 4, 'state' => 'Ag=='])->assertCreated();
+        expect(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('crdt_snapshots')->pluck('upto_seq')->map(fn ($v) => (int) $v)->all()))->toBe([4]);
+    });
+
+    it('drops the log of a text changed another way at night — no erased name stays in it (spec 18)', function () {
+        crdtAppend($this, 'Mentions @Erased Person');
+        Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('tasks')->where('id', $this->task['id'])->update(['description' => json_encode(crdtWords('Deleted user'))]));
+        app(PruneCrdt::class)->workspace($this->ws['id']);
+        expect(Api::inScope($this->ws, $this->t['owner'], fn () => [DB::table('crdt_updates')->count(), DB::table('crdt_subjects')->value('epoch')]))->toBe([0, 2]);
+    });
+
+    it('restarts an idle epoch older than 30 days at night', function () {
+        crdtAppend($this);
+        Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('crdt_updates')->update(['created_at' => now()->subDays(31)]));
+        app(PruneCrdt::class)->workspace($this->ws['id']);
+        expect(Api::inScope($this->ws, $this->t['owner'], fn () => [DB::table('crdt_updates')->count(), DB::table('crdt_subjects')->value('epoch')]))->toBe([0, 2]);
+    });
+});
+
 describe('snapshots and retention', function () {
     it('asks for a snapshot past the threshold, keeps it, and serves it to a late joiner', function () {
         config(['venttask.crdt.snapshot_every' => 3]);
@@ -300,6 +396,7 @@ describe('snapshots and retention', function () {
 });
 
 it('forgets the author of updates, snapshots and checkpoints of an erased account', function () {
+    config(['venttask.crdt.snapshot_every' => 1]);
     crdtAppend($this);
     $this->postJson($this->base.'/snapshots', ['epoch' => 1, 'upto_seq' => 1, 'state' => 'AQ=='])->assertCreated();
     $this->postJson($this->base.'/checkpoint', ['epoch' => 1, 'seq' => 1, 'description' => crdtWords('Mine')])->assertOk();

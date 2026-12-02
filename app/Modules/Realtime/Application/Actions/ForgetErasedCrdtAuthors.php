@@ -9,8 +9,9 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Spec 18 (M7.10): an erased account is no longer the author of any CRDT update, snapshot or
- * checkpoint. The updates themselves stay until retention drops them (they carry no identity:
- * a Yjs client id is random per session); every workspace at once, as the owner role.
+ * checkpoint (every workspace at once, as the owner role). The logs themselves carry no identity
+ * (a Yjs client id is random per session); where the erasure relabelled a mention in a description,
+ * the nightly crdt:prune sees the changed text, starts a new epoch and drops the old log.
  */
 final class ForgetErasedCrdtAuthors
 {

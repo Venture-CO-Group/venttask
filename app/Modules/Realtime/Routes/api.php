@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Route;
  * (venttask.crdt.subjects), its id named like everywhere else ({task}, {doc}) so the 404 walkers
  * walk it with real ids. Workspace-scoped (TenantIsolationTest); the feature flag is checked per
  * request (off: 404). No Idempotency-Key: an update is idempotent on its client_update_id, a
- * snapshot on (epoch, upto_seq), a checkpoint on (epoch, seq).
+ * snapshot on (epoch, upto_seq), a checkpoint on (epoch, seq), a reset on its epoch.
  */
 $params = ['task_description' => 'task', 'doc' => 'doc'];
 
@@ -30,5 +30,7 @@ Route::prefix('/api/v1/w/{slug}/crdt')
             $defaults(Route::post("{$path}/updates", [CrdtController::class, 'append'])->name("crdt.{$subject}.append"));
             $defaults(Route::post("{$path}/snapshots", [CrdtController::class, 'snapshot'])->name("crdt.{$subject}.snapshot"));
             $defaults(Route::post("{$path}/checkpoint", [CrdtController::class, 'checkpoint'])->name("crdt.{$subject}.checkpoint"));
+            // A client that cannot load the shared state asks for a new epoch from the canonical text.
+            $defaults(Route::post("{$path}/reset", [CrdtController::class, 'restart'])->name("crdt.{$subject}.reset"));
         }
     });

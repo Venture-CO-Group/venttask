@@ -26,6 +26,8 @@ class FakeServer {
   revoked = new Set<string>()
   snapshotEvery = 500
   appendCalls = 0
+  resetCalls = 0
+  checkpointSeq = 0
 
   transport(who: string, canEdit = true): CrdtTransport {
     const guard = () => {
@@ -53,13 +55,14 @@ class FakeServer {
         if (epoch !== this.epoch) throw new HttpError(409, 'crdt_epoch_changed', { epoch: this.epoch })
         return slice(after)
       },
-      append: async (epoch, id, update) => {
+      append: async (epoch, id, update, ifEmpty) => {
         this.appendCalls++
         guard()
         if (!canEdit) throw new HttpError(403, null)
         const seen = this.log.find((u) => u.id === id)
         if (seen) return { seq: seen.seq, epoch: this.epoch, snapshot_due: false }
         if (epoch !== this.epoch) throw new HttpError(409, 'crdt_epoch_changed', { epoch: this.epoch })
+        if (ifEmpty && this.log.some((u) => u.epoch === this.epoch)) throw new HttpError(409, 'crdt_not_empty')
         if (update.length > 65_536) throw new HttpError(413, 'crdt_update_too_large')
         const seq = ++this.lastSeq
         this.log.push({ seq, epoch, id, update })
@@ -74,9 +77,17 @@ class FakeServer {
       checkpoint: async (epoch, seq, description) => {
         guard()
         if (epoch !== this.epoch) throw new HttpError(409, 'crdt_epoch_changed', { epoch: this.epoch })
+        if (seq < this.checkpointSeq) throw new HttpError(409, 'crdt_stale_checkpoint')
+        this.checkpointSeq = seq
         this.checkpoints.push({ seq, description })
         this.canonical = description
         return { version: ++this.version, checkpoint_seq: seq }
+      },
+      reset: async (epoch) => {
+        guard()
+        this.resetCalls++
+        if (epoch === this.epoch) this.replace(this.canonical ?? { type: 'doc', content: [] }, false)
+        return this.epoch
       },
     }
   }
@@ -92,9 +103,9 @@ class FakeServer {
   }
 
   /** A write from elsewhere (/v1 PATCH, the assistant): a new epoch and crdt.reset. */
-  replace(description: Record<string, unknown>) {
+  replace(description: Record<string, unknown>, newVersion = true) {
     this.canonical = description
-    this.version++
+    if (newVersion) this.version++
     this.epoch++
     for (const c of this.channels) c.emit({ type: 'crdt.reset', subject: 'task_description', id: 'T', seq: this.lastSeq, epoch: this.epoch })
   }
@@ -120,7 +131,10 @@ class FakeChannel implements CrdtChannel {
   link(s: LinkState) {
     this.links.forEach((h) => h(s))
   }
-  close() {}
+  closed = false
+  close() {
+    this.closed = true
+  }
 }
 
 const schema = getSchema([StarterKit])
@@ -269,10 +283,14 @@ describe('CRDT session (M7.10)', () => {
   it('closes for good when access is gone (404): revoked, nothing more is sent', async () => {
     const a = open('anna')
     await a.start()
+    let revoked = 0
+    a.onRevoked(() => revoked++)
     server.revoked.add('anna')
     typeInto(a, 'Too late')
     await settle()
     expect(a.status.value).toBe('revoked')
+    expect(server.channels.find((c) => c.who === 'anna')!.closed).toBe(true)
+    expect(revoked).toBe(1)
     const calls = server.appendCalls
     typeInto(a, ' again')
     await vi.advanceTimersByTimeAsync(1_000)
@@ -286,6 +304,12 @@ describe('CRDT session (M7.10)', () => {
     await settle()
     expect(a.status.value).toBe('error')
     expect(a.lastError.value).toBe('crdt_update_too_large')
+    // Back on the canonical text: later changes are not stuck behind the refused one.
+    expect(text(a)).not.toContain('xxxx')
+    typeInto(a, 'small')
+    await settle()
+    expect(server.log.at(-1)?.epoch).toBe(a.epoch.value)
+    expect(a.status.value).toBe('synced')
   })
 
   it('checkpoints the Tiptap JSON after 5 s idle, with the seq it covers', async () => {
@@ -338,6 +362,65 @@ describe('CRDT session (M7.10)', () => {
     typeInto(viewer, 'mine')
     await settle()
     expect(server.log.map((u) => u.id)).toHaveLength(1)
+  })
+
+  it('recovers from a broken update in the log: an editor asks for a new epoch from the canonical text', async () => {
+    server.canonical = words('Canonical')
+    const a = open('anna')
+    await a.start()
+    await settle()
+    // A broken update lands in the log (the server never reads them).
+    server.log.push({ seq: ++server.lastSeq, epoch: server.epoch, id: 'bad', update: new Uint8Array([1, 2]) })
+    const fresh = open('bence')
+    await fresh.start()
+    await settle()
+    expect(server.resetCalls).toBe(1)
+    expect(fresh.epoch.value).toBe(2)
+    expect(fresh.lastError.value).toBe('crdt_corrupt')
+    expect(text(fresh)).toContain('Canonical')
+    expect(['synced', 'syncing']).toContain(fresh.status.value)
+  })
+
+  it('shows a reader the canonical text when the shared state is broken — and says so', async () => {
+    server.canonical = words('Canonical')
+    server.log.push({ seq: ++server.lastSeq, epoch: server.epoch, id: 'bad', update: new Uint8Array([1, 2]) })
+    const viewer = open('viktor', { canEdit: false })
+    await viewer.start()
+    await settle()
+    expect(server.resetCalls).toBe(0)
+    expect(viewer.status.value).toBe('error')
+    expect(viewer.lastError.value).toBe('crdt_corrupt')
+    expect(text(viewer)).toContain('Canonical')
+  })
+
+  it('lets only one of two editors who open an untouched text at once seed it', async () => {
+    server.canonical = words('Canonical')
+    const a = open('anna')
+    const b = open('bence')
+    await Promise.all([a.start(), b.start()])
+    await settle()
+    await a.pull()
+    await b.pull()
+    expect(server.log).toHaveLength(1)
+    expect(text(a)).toBe(text(b))
+    expect(text(a).match(/Canonical/g)).toHaveLength(1)
+  })
+
+  it('checkpoints with a seq that covers its own sent changes even when others wrote in between', async () => {
+    const a = open('anna')
+    const b = open('bence')
+    await a.start()
+    await b.start()
+    typeInto(a, 'Anna ')
+    typeInto(b, 'Bence ')
+    await settle()
+    await b.checkpoint()
+    typeInto(a, 'more ')
+    await settle()
+    await a.checkpoint()
+    const last = server.checkpoints.at(-1)!
+    expect(last.seq).toBe(server.lastSeq)
+    expect(JSON.stringify(last.description)).toContain('more')
   })
 
   it('drives two Tiptap editors bound to their sessions to the same document', async () => {

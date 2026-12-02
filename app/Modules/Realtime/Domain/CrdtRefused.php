@@ -6,6 +6,7 @@ namespace App\Modules\Realtime\Domain;
 
 use App\Modules\Platform\Domain\Contracts\HasErrorCode;
 use App\Modules\Platform\Domain\Contracts\HasErrorContext;
+use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /** A CRDT write the server will not take (ADR-0024), with a stable code and, where useful, the current epoch. */
@@ -51,9 +52,30 @@ final class CrdtRefused extends HttpException implements HasErrorCode, HasErrorC
         return new self(429, 'crdt_rate_limited', 'Too many changes; try again shortly.', [], ['Retry-After' => (string) max(1, $retryAfter)]);
     }
 
+    /** The seed lost the race: another editor's first update is already in this epoch. */
+    public static function notEmpty(): self
+    {
+        return new self(409, 'crdt_not_empty', 'Someone else opened it first; reload it.');
+    }
+
+    public static function snapshotNotDue(): self
+    {
+        return new self(409, 'crdt_snapshot_not_due', 'No snapshot is needed now.');
+    }
+
     public static function unsupported(): self
     {
         return new self(422, 'crdt_checkpoint_unsupported', 'This kind of text is not saved from shared editing yet.');
+    }
+
+    /**
+     * The same body the exception renderer makes ({ ...context, message, errors, code }) — but as a
+     * plain response: a refusal that follows a new epoch (a reset, the byte budget) must not roll
+     * the request's transaction back (RunsRequestInScope rolls back a response with an exception).
+     */
+    public function toResponse(): JsonResponse
+    {
+        return new JsonResponse([...$this->context, 'message' => $this->getMessage(), 'errors' => (object) [], 'code' => $this->errorCode], $this->getStatusCode(), $this->getHeaders());
     }
 
     public function errorCode(): string

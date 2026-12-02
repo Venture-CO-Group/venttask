@@ -12,7 +12,9 @@ import { httpTransport, type CrdtSubject } from './transport'
  * Status: loading → synced / syncing; offline (keeps the changes, sends them when back);
  * reconnecting (the socket is away); error (a write was refused for good — say so, offer Retry);
  * revoked (no access any more: the session is closed); unavailable (the feature is off: fall back).
- * Awareness (cursors) is bridgeAwareness() over echoPresence(), see awareness.ts.
+ * Awareness (cursors) is bridgeAwareness() over echoPresence(), see awareness.ts — close it on
+ * session.onRevoked() (the session closes its own channel then) so a person who lost access
+ * leaves the presence list at once.
  */
 export interface UseCrdtSyncOptions extends Partial<Omit<CrdtSessionOptions, 'transport' | 'channel'>> {
   workspace: { id: string; slug: string }
