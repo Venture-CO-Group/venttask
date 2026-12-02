@@ -811,7 +811,8 @@
       "workspaceIntegrations": "Integrations",
       "ai": "AI",
       "webhooks": "Webhooks",
-      "general": "General"
+      "general": "General",
+      "apiKeys": "API keys"
     },
     "account": {
       "title": "My data",
@@ -2638,6 +2639,13 @@
       "failed": "The workspace could not be deleted.",
       "mismatch": "The name does not match.",
       "done": "{name} was deleted. You can restore it for {days} days."
+    },
+    "publicBoards": {
+      "title": "Allow public board links",
+      "body": "Project admins can share read-only boards. Turning this off disables every existing link at once.",
+      "toggle": "Allow public board links",
+      "readOnly": "Only owners and admins can change this.",
+      "loadFailed": "This setting couldn’t be loaded"
     }
   },
   "deletedWorkspaces": {
@@ -2656,5 +2664,87 @@
     "limit": "You already have {max} free workspaces. Delete one before restoring this.",
     "back": "Back to ventTask",
     "loadFailed": "Deleted workspaces could not be loaded."
+  },
+  "boardlinkMenu": {
+    "share": "Share public link…"
+  },
+  "savedViews": {
+    "pill": {
+      "default": "Default",
+      "label": "Saved views",
+      "open": "Saved views: {name}"
+    },
+    "menu": {
+      "search": "Find a view",
+      "default": "Default view",
+      "personal": "Personal",
+      "shared": "Shared with project",
+      "saveAs": "Save as view…",
+      "update": "Update “{name}”",
+      "noChanges": "No changes",
+      "manage": "Manage views…",
+      "noMatch": "No views match “{query}”.",
+      "guestNote": "Guests can use shared views but cannot save or change them.",
+      "viewerNote": "You can use shared views but cannot save views in this project.",
+      "loading": "Loading saved views…",
+      "loadFailed": "Couldn’t load the saved views."
+    },
+    "empty": {
+      "title": "No saved views yet",
+      "text": "Save filters, sort and grouping to come back in one click.",
+      "action": "Save current view"
+    },
+    "modified": "Modified",
+    "bar": {
+      "label": "Unsaved changes to “{name}”",
+      "update": "Update view",
+      "saveAsNew": "Save as new",
+      "saveAsPersonal": "Save as personal view",
+      "reset": "Reset"
+    },
+    "save": {
+      "title": "Save as view",
+      "name": "Name",
+      "counter": "{count} / {max}",
+      "nameError": "Enter a name (1–60 characters).",
+      "who": "Who can see it",
+      "onlyMe": "Only me",
+      "everyone": "Everyone in this project",
+      "lock": "Only project editors can create shared views.",
+      "saves": "Saves",
+      "submit": "Save view"
+    },
+    "summary": {
+      "filters": "{count, plural, =0 {No filters} one {# filter} other {# filters}}",
+      "sort": "Sort: {sort}",
+      "lanes": "Swimlanes: {by}",
+      "card": "Own card fields"
+    },
+    "manage": {
+      "title": "Manage views",
+      "hint": "Drag the handle to reorder. Rename saves on Enter, Esc cancels.",
+      "shared": "Shared",
+      "personal": "Personal",
+      "handle": "Move “{name}”",
+      "rename": "Rename “{name}”",
+      "delete": "Delete “{name}”",
+      "nameLabel": "New name for “{name}”",
+      "moved": "“{name}” is now {position} of {total}.",
+      "empty": "There are no views you can manage here yet."
+    },
+    "toast": {
+      "saved": "View saved",
+      "updated": "View updated",
+      "deleted": "View deleted",
+      "deletedText": "“{name}” was removed.",
+      "conflict": "Couldn’t update the view",
+      "conflictText": "Someone changed this view. Reload to see the latest.",
+      "limit": "You can keep at most 50 views here. Delete one to save another.",
+      "failed": "Couldn’t save the view. Your change was rolled back."
+    },
+    "unavailable": {
+      "title": "This view isn’t available",
+      "text": "It was deleted or you no longer have access. Showing the default view."
+    }
   }
 }

@@ -8,6 +8,7 @@ use App\Modules\Tenancy\Http\Controllers\HomeController;
 use App\Modules\Tenancy\Http\Controllers\InvitationPageController;
 use App\Modules\Tenancy\Http\Controllers\MembersController;
 use App\Modules\Tenancy\Http\Controllers\MyWorkspacesController;
+use App\Modules\Tenancy\Http\Controllers\PublicBoardSettingsController;
 use App\Modules\Tenancy\Http\Controllers\WorkspaceDeletionController;
 use App\Modules\Tenancy\Http\Controllers\WorkspaceHomeController;
 use App\Modules\Tenancy\Http\Controllers\WorkspaceIntegrationsController;
@@ -62,6 +63,9 @@ Route::middleware(['web', 'auth'])->group(function (): void {
         ->middleware(['throttle:120,1,api', ScopeToWorkspace::class])
         ->group(function (): void {
             Route::get('/workspace-integrations', [WorkspaceIntegrationsController::class, 'show'])->name('workspace-integrations.show');
+            // M7.9 (ADR-0023): "Allow public board links" — members read it, owners and admins change it.
+            Route::get('/public-board-settings', [PublicBoardSettingsController::class, 'show'])->name('public-board-settings.show');
+            Route::patch('/public-board-settings', [PublicBoardSettingsController::class, 'update'])->name('public-board-settings.update');
             // M6.12 (spec 5.1): the owner deletes the workspace (typed name; 30-day export / restore window).
             Route::post('/deletion', [WorkspaceDeletionController::class, 'destroy'])->middleware(['idempotent', 'throttle:10,1,workspace-delete'])->name('workspace.delete');
             Route::post('/workspace-integrations/google_drive/check', [WorkspaceIntegrationsController::class, 'check'])->middleware('throttle:12,1,google-check')->name('workspace-integrations.google-check');
@@ -72,7 +76,7 @@ Route::middleware(['web', 'auth'])->group(function (): void {
     Route::get('/api/v1/w/{slug}/members', WorkspaceMembersController::class)
         ->where(['slug' => '[a-z0-9-]{1,64}'])
         ->middleware(['throttle:600,1,api', ScopeToWorkspace::class])
-        ->name('workspace.members');
+        ->middleware('api.token')->name('workspace.members');
 
     // Settings · Members (spec 5.3–5.4), walked by the 404 test like every workspace route.
     Route::prefix('/api/v1/w/{slug}')

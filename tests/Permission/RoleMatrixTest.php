@@ -83,9 +83,16 @@ $implemented = [
     'drive.account' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => true],
     // M6.9: the Claude AI switch is the owners' and admins'; once on, everyone but a guest asks it.
     'ai.toggle' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 403],
+    // M7.9 (ADR-0023): "Allow public board links" — owners and admins switch it; members read it, guests have no settings.
+    'public_boards.toggle' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 403],
+    'public_boards.read' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 404],
     'ai.use' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 403],
     // M6.12 (spec 5.1): only the owner deletes the workspace (another workspace's: 404, WorkspaceDeletionTest).
     'workspace.delete' => ['owner' => true, 'admin' => 403, 'member' => 403, 'guest' => 403],
+    // M7.6 (ADR-0020): personal API keys — everyone but a guest makes their own (a guest has none: 404);
+    // owners and admins see and revoke everyone's, a member never sees another's (404).
+    'api_token.manage_own' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 404],
+    'api_token.manage_other' => ['owner' => true, 'admin' => true, 'member' => 404, 'guest' => 404],
     // M7.7 (ADR-0021): webhooks are the owners' and admins'; for anyone else they do not exist (404).
     'webhooks.manage' => ['owner' => true, 'admin' => true, 'member' => 404, 'guest' => 404],
     'webhooks.create' => ['owner' => true, 'admin' => true, 'member' => 404, 'guest' => 404],
@@ -160,6 +167,8 @@ function workspaceAction(object $test, string $action, string $role): bool|int
         'integrations.workspace_read' => $test->getJson(Api::url($t['ws'], 'workspace-integrations')),
         'drive.account' => $test->getJson(Api::url($t['ws'], 'me/drive')),
         'ai.toggle' => $test->patchJson(Api::url($t['ws'], 'workspace-integrations/ai'), ['enabled' => true]),
+        'public_boards.toggle' => $test->patchJson(Api::url($t['ws'], 'public-board-settings'), ['enabled' => false]),
+        'public_boards.read' => $test->getJson(Api::url($t['ws'], 'public-board-settings')),
         'ai.use' => (function () use ($test, $t, $role) {
             $ai = new FakeClaudeAssistant;
             $ai->willPlan([['name' => 'create_task', 'input' => ['ref' => 't1', 'title' => 'From AI', 'project_id' => $test->open['id']]]]);
@@ -187,6 +196,14 @@ function workspaceAction(object $test, string $action, string $role): bool|int
             return $test->postJson(Api::url($t['ws'], 'webhooks'), ['url' => 'https://hooks.example.com/in', 'events' => ['task.created']], Api::key());
         })(),
         'templates.new_project' => $test->postJson(Api::url($t['ws'], 'projects/from-template'), ['template' => 'starter:kanban'], Api::key()),
+        'api_token.manage_own' => $test->postJson(Api::url($t['ws'], 'api-tokens'), ['name' => "K-{$role}", 'scope' => 'read'], Api::key()),
+        'api_token.manage_other' => (function () use ($test, $t, $role) {
+            $test->actingAs(Api::user($t['member2']));
+            $id = $test->postJson(Api::url($t['ws'], 'api-tokens'), ['name' => 'Theirs', 'scope' => 'read'], Api::key())->assertCreated()->json('data.id');
+            $test->actingAs(Api::user($t[$role]));
+
+            return $test->deleteJson(Api::url($t['ws'], "api-tokens/{$id}"));
+        })(),
         'doc_templates.save_workspace' => (function () use ($test, $t, $role) {
             $test->actingAs(Api::user($t['owner']));
             $doc = $test->postJson(Api::url($t['ws'], "projects/{$test->open['id']}/docs"), ['title' => 'Kickoff'], Api::key())->assertCreated()->json('data.id');
@@ -348,6 +365,12 @@ $projectMatrix = [
     'form.read' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
     // M6.10 extra 9: duplicating a form hands out a new public link — the form's managers only.
     'form.duplicate' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    // M7.9 (ADR-0023): the public board link — the project admin (and workspace owner / admin) only: they hand it out.
+    'board_link.create' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    'board_link.read' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    'board_link.manage' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    'board_link.update' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    'board_link.disable' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
     // M6.6 E4: proofing — everyone who sees the task reads the pins; commenters and up pin and reply; the
     // pin's author or an editor resolves; an editor makes a subtask; the author or the project admin deletes.
     'pin.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
@@ -358,6 +381,16 @@ $projectMatrix = [
     'pin.kind_other' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'pin.subtask' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'pin.delete_other' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    // M7.3 (Figma 167:26610 dev notes 2–4): saved views — everyone who sees the project reads the shared
+    // ones; commenters and up keep personal ones; editors and up save, change, reorder and delete shared ones.
+    'view.read_shared' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    'view.save_personal' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    'view.save_shared' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'view.update_shared' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'view.delete_shared' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    // My own personal view: written while I may comment there (a viewer reads it only).
+    'view.update_personal' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    'view.delete_personal' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
     // M7.10 (ADR-0024): shared editing of a task description — whoever sees the task follows it
     // live (state, pull); who may edit the task writes (updates, snapshots, checkpoints).
     'crdt.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
@@ -545,6 +578,33 @@ foreach ($projectRoles as $projectRole) {
 
                     return $this->postJson(Api::url($ws, "forms/{$form}/duplicate"), ['name' => 'Copy of Intake'], Api::key());
                 })(),
+                // A private project has no public link at all: these three use a workspace-visible one.
+                'board_link.create' => $this->postJson(Api::url($ws, 'projects/'.rmOpenProject($this, $t, $ws, $projectRole).'/public-link'), [], Api::key()),
+                'board_link.read' => $this->getJson(Api::url($ws, 'projects/'.rmOpenProject($this, $t, $ws, $projectRole).'/public-link')),
+                'board_link.manage' => (function () use ($ws, $t, $projectRole) {
+                    $open = rmOpenProject($this, $t, $ws, $projectRole);
+                    $this->actingAs(Api::user($t['owner']));
+                    $this->postJson(Api::url($ws, "projects/{$open}/public-link"), [], Api::key())->assertSuccessful();
+                    $this->actingAs(Api::user($t['member']));
+
+                    return $this->postJson(Api::url($ws, "projects/{$open}/public-link/regenerate"), [], Api::key());
+                })(),
+                'board_link.update' => (function () use ($ws, $t, $projectRole) {
+                    $open = rmOpenProject($this, $t, $ws, $projectRole);
+                    $this->actingAs(Api::user($t['owner']));
+                    $this->postJson(Api::url($ws, "projects/{$open}/public-link"), [], Api::key())->assertSuccessful();
+                    $this->actingAs(Api::user($t['member']));
+
+                    return $this->patchJson(Api::url($ws, "projects/{$open}/public-link"), ['show_assignees' => true], Api::ifMatch(1));
+                })(),
+                'board_link.disable' => (function () use ($ws, $t, $projectRole) {
+                    $open = rmOpenProject($this, $t, $ws, $projectRole);
+                    $this->actingAs(Api::user($t['owner']));
+                    $this->postJson(Api::url($ws, "projects/{$open}/public-link"), [], Api::key())->assertSuccessful();
+                    $this->actingAs(Api::user($t['member']));
+
+                    return $this->deleteJson(Api::url($ws, "projects/{$open}/public-link"));
+                })(),
                 'pin.read' => $this->getJson(Api::url($ws, 'files/'.rmCleanImage($t, $ws, $other['id']).'/pins')),
                 'pin.create' => $this->postJson(Api::url($ws, 'files/'.rmCleanImage($t, $ws, $other['id']).'/pins'), ['x' => 0.5, 'y' => 0.5, 'body' => rmWords()], Api::key()),
                 'pin.reply' => $this->postJson(Api::url($ws, 'pins/'.rmOthersPin($this, $t, $ws, $other['id']).'/comments'), ['body' => rmWords()], Api::key()),
@@ -552,6 +612,13 @@ foreach ($projectRoles as $projectRole) {
                 'pin.kind_other' => $this->putJson(Api::url($ws, 'pins/'.rmOthersPin($this, $t, $ws, $other['id']).'/kind'), ['kind' => 'changes']),
                 'pin.subtask' => $this->postJson(Api::url($ws, 'pins/'.rmOthersPin($this, $t, $ws, $other['id']).'/subtask')),
                 'pin.delete_other' => $this->deleteJson(Api::url($ws, 'pins/'.rmOthersPin($this, $t, $ws, $other['id']))),
+                'view.read_shared' => $this->getJson(Api::url($ws, 'saved-views/'.rmSharedView($this, $t, $ws, $project['id']))),
+                'view.save_personal' => $this->postJson(Api::url($ws, "projects/{$project['id']}/saved-views"), ['name' => 'Mine', 'view_type' => 'list', 'config' => ['group' => 'due'], 'shared' => false], Api::key()),
+                'view.save_shared' => $this->postJson(Api::url($ws, "projects/{$project['id']}/saved-views"), ['name' => 'Ours', 'view_type' => 'board', 'config' => [], 'shared' => true], Api::key()),
+                'view.update_shared' => $this->patchJson(Api::url($ws, 'saved-views/'.rmSharedView($this, $t, $ws, $project['id'])), ['config' => ['group' => 'due']], Api::ifMatch(1)),
+                'view.delete_shared' => $this->deleteJson(Api::url($ws, 'saved-views/'.rmSharedView($this, $t, $ws, $project['id']))),
+                'view.update_personal' => $this->patchJson(Api::url($ws, 'saved-views/'.rmPersonalView($t, $ws, $project['id'])), ['name' => 'Renamed'], Api::ifMatch(1)),
+                'view.delete_personal' => $this->deleteJson(Api::url($ws, 'saved-views/'.rmPersonalView($t, $ws, $project['id']))),
             };
 
             // Visible either way: a refusal is 403, never 404.
@@ -572,6 +639,17 @@ function rmOthersPost(object $test, array $t, array $ws, string $projectId): str
 {
     $test->actingAs(Api::user($t['member2']));
     $id = $test->postJson(Api::url($ws, "projects/{$projectId}/posts"), ['body' => rmWords()], Api::key())->assertCreated()->json('data.id');
+    $test->actingAs(Api::user($t['member']));
+
+    return $id;
+}
+
+/** M7.9: a workspace-visible project by member2 with member in $role; the caller acts as member again. */
+function rmOpenProject(object $test, array $t, array $ws, string $role): string
+{
+    $test->actingAs(Api::user($t['member2']));
+    $id = (string) $test->postJson(Api::url($ws, 'projects'), ['name' => 'Open roles', 'template' => 'kanban'], Api::key())->assertCreated()->json('data.id');
+    Api::addToProject($ws, $t['owner'], $id, $t['member'], $role);
     $test->actingAs(Api::user($t['member']));
 
     return $id;
@@ -630,6 +708,28 @@ function rmOthersPin(object $test, array $t, array $ws, string $taskId): string
     $test->actingAs(Api::user($t['member2']));
     $id = $test->postJson(Api::url($ws, 'files/'.rmCleanImage($t, $ws, $taskId).'/pins'), ['x' => 0.5, 'y' => 0.5, 'body' => rmWords()], Api::key())->assertCreated()->json('data.id');
     $test->actingAs(Api::user($t['member']));
+
+    return $id;
+}
+
+/** M7.3: a shared saved view by the project's owner (member2); the caller acts as member again. */
+function rmSharedView(object $test, array $t, array $ws, string $projectId): string
+{
+    $test->actingAs(Api::user($t['member2']));
+    $id = $test->postJson(Api::url($ws, "projects/{$projectId}/saved-views"), ['name' => 'Sprint board', 'view_type' => 'board', 'config' => ['filter' => ['mine' => true]], 'shared' => true], Api::key())->assertCreated()->json('data.id');
+    $test->actingAs(Api::user($t['member']));
+
+    return $id;
+}
+
+/** M7.3: a personal view of the member under test (written as it is stored, whatever their role now). */
+function rmPersonalView(array $t, array $ws, string $projectId): string
+{
+    $id = (string) Str::ulid();
+    Api::inScope($ws, $t['owner'], fn () => DB::table('saved_views')->insert([
+        'id' => $id, 'workspace_id' => $ws['id'], 'project_id' => $projectId, 'owner_sub' => $t['member'], 'name' => 'Mine', 'view_type' => 'list',
+        'config' => '{}', 'shared' => false, 'position' => 'a0', 'version' => 1, 'created_at' => now(), 'updated_at' => now(),
+    ]));
 
     return $id;
 }

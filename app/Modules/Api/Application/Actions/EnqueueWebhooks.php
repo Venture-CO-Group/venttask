@@ -93,7 +93,7 @@ final class EnqueueWebhooks
     /** member.joined: who joined, their role and how (an invitation or the invite link). */
     public function memberJoined(MemberJoined $event): void
     {
-        // Not an outbox event (HUMAN-QUEUE H77 (7)): it gets an id of its own and is queued right here.
+        // Not an outbox event (HUMAN-QUEUE H80 (7)): it gets an id of its own and is queued right here.
         $eventId = (string) Str::ulid();
         $this->in($event->workspaceId, function () use ($event, $eventId): void {
             $role = $this->roles->of($event->sub, $event->workspaceId);

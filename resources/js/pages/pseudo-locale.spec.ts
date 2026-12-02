@@ -42,6 +42,7 @@ const fixtures: Record<string, Record<string, unknown>> = {
   'Settings/Integrations': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
   'Settings/Webhooks': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
   'Settings/Ai': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
+  'Settings/ApiKeys': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
   // M6.12: Settings · General with the owner's Danger zone, and the owner's deleted workspaces.
   'Settings/General': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' }, retentionDays: 30 },
   'Workspace/Deleted': { deleted: [{ id: '01K', slug: 'alpha', name: 'Alpha', deleted_at: '2026-12-01T10:00:00Z', purge_after: '2026-12-31T10:00:00Z' }], retentionDays: 30, maxFree: 3 },

@@ -88,3 +88,43 @@ ismeri. Leállás nem kell. A példa a `k0` → `k1` cserét mutatja; a követke
 
 Visszalépés: a 8. lépés előtt bármikor `VENTTASK_TOKEN_KEK_ACTIVE=k0` + újraindítás — a `k1`-re
 csomagolt sorok tovább nyílnak, mert a `k1` a gyűrűben marad.
+
+## Kimenő webhookok — egress és tűzfal (M7.7, ADR-0021)
+
+A webhookot a `horizon` konténer `webhooks` supervisorja küldi (`config/horizon.php`, élesben 2 folyamat).
+**A `WEBHOOKS_LIVE=true` élesben már be van állítva (a tulajdonos döntése, 2026-12-02): a kód a deploy
+pillanatában élesedik, ezért a tűzfal-lépés a deploy ELŐTT kell.**
+
+Az alkalmazás saját védelme (`App\Modules\Api\Infrastructure\SafeHttpClient`, mentéskor és minden
+kísérletnél): csak `https`, 443 / 8443, IP-literál, nem-ASCII és helyi név tiltva; DNS után **minden**
+A / AAAA nyilvános (loopback, RFC 1918, link-local + 169.254.169.254, CGNAT, 0/8, multicast, fenntartott;
+IPv6 csak 2000::/3); a kapcsolat az ellenőrzött IP-re pinnelve (`CURLOPT_RESOLVE` + `CURLOPT_CONNECT_TO`,
+`CURLINFO_PRIMARY_IP` ellenőrzés), átirányítás és proxy nincs, 5 s, 64 KB olvasás. A tűzfal a második
+védvonal, ha az alkalmazás-szintű ellenőrzés valaha hibázna.
+
+1. **Host-tűzfal a konténerek kimenő forgalmára** (Docker: a `DOCKER-USER` lánc; a compose-háló és a
+   `products-db` háló saját alhálózatát hagyd szabadon, különben a Postgres / Redis / Meilisearch elérhetetlen):
+   ```sh
+   # a compose-hálók (ellenőrizd: docker network inspect venttask_default products-db edge)
+   OWN="172.18.0.0/16 172.19.0.0/16 172.20.0.0/16"
+   for net in $OWN; do iptables -I DOCKER-USER -d "$net" -j RETURN; done
+   iptables -A DOCKER-USER -d 169.254.0.0/16 -j DROP        # felhő-metaadat, link-local
+   iptables -A DOCKER-USER -d 10.0.0.0/8 -j DROP
+   iptables -A DOCKER-USER -d 172.16.0.0/12 -j DROP          # a saját hálók fent RETURN-nel kivéve
+   iptables -A DOCKER-USER -d 192.168.0.0/16 -j DROP
+   iptables -A DOCKER-USER -d 100.64.0.0/10 -j DROP
+   # IPv6-ban ugyanez az ip6tables DOCKER-USER láncán: fc00::/7, fe80::/10 DROP
+   ```
+   A host saját szolgáltatásai (SSH, a Docker-gateway címén figyelő portok) ne legyenek elérhetők a
+   konténerekből; a nyilvános internet felé a 443 és a 8443 (és a DNS) kell.
+2. **DNS:** a szerver resolvere ne split-horizon belső resolver legyen (ha az, a belső zónák privát
+   címre oldódnak — ezt a kód tiltja, de legyen dokumentálva).
+3. **Deploy után:** `php artisan horizon:terminate` (az új `webhooks` supervisor induljon), majd
+   `php artisan webhooks:dispatch` kézzel egyszer — a kimenet „N queued”, nem „egress off”.
+4. **Ellenőrzés:** Beállítások · Webhookok → egy teszt-endpoint (pl. egy saját `https://` fogadó) →
+   „Teszt-ping küldése” → „A teszt-ping megérkezett”. Egy `https://169.254.169.254/` vagy belső nevű URL
+   mentése 422-t ad.
+5. **Ütemezés:** `webhooks:dispatch` percenként, `webhooks:prune` 03:55-kor (`routes/console.php`).
+
+Visszalépés: `WEBHOOKS_LIVE=false` + újraindítás — semmi nem megy ki, a kézbesítések a sorban várnak
+(kísérlet nem számít, semmi nem kapcsol ki), a teszt-ping „egress_off”-ot ad.

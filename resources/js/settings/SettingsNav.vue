@@ -29,6 +29,8 @@ const sections = computed(() => {
           { key: 'workspaceIntegrations', icon: 'plug', href: `${base}/workspace-integrations` },
           // Extra 7: Workspace settings → AI (the Claude assistant's switch and its limits).
           { key: 'ai', icon: 'sparkle', href: `${base}/ai` },
+          // M7.6 (Figma 167:26622): my personal API keys (owners and admins see everyone's).
+          { key: 'apiKeys', icon: 'key', href: `${base}/api-keys` },
           // M7.7 (ADR-0021): outgoing webhooks — owners and admins only (anyone else: 404).
           ...(props.workspace.role === 'owner' || props.workspace.role === 'admin' ? [{ key: 'webhooks', icon: 'webhook' as VtIconName, href: `${base}/webhooks` }] : []),
         ]

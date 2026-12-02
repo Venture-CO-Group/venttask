@@ -18,7 +18,7 @@ uses(TestCase::class);
  * covers those: notifications.data goes with the person's notifications (ForgetErasedNotifications)
  * and other people's lines name a system or deleted actor; mentions inside Tiptap bodies (comments,
  * descriptions, docs, posts) are relabelled "Deleted user" (RelabelErasedMentions,
- * RelabelErasedInDescriptions); saved view filters are scrubbed (ScrubErasedFromFilters);
+ * RelabelErasedInDescriptions); saved view filters are scrubbed (ScrubErasedFromFilters, and ForgetErasedSavedViews for saved_views.config);
  * user_profiles.ui_prefs is reset by EraseAccount; audit_logs before / after keep ids only
  * (append-only trail). A new JSON field holding subs needs its own erasure step and test.
  */
@@ -29,6 +29,7 @@ const ERASED = [
     'oauth_connections.account_email' => 'Files: ForgetCloudDrive deletes the connection',
     'user_profiles.email' => 'Accounts: EraseAccount nulls it at once',
     'account_org_guests.sub' => 'Accounts: EraseAccount deletes the guest marks',
+    'api_tokens.owner_sub' => 'Api: EndApiTokensWithAccess::erased deletes the erased person\'s keys (M7.6)',
     'ai_requests.sub' => 'Tasks: ForgetErasedAssistantRequests nulls it',
     'calendar_feeds.sub' => 'Tasks: ForgetErasedIntegrations',
     'comment_reactions.sub' => 'Collaboration: ForgetErasedReactions',
@@ -53,6 +54,8 @@ const ERASED = [
     'project_templates.owner_sub' => 'Projects: ForgetErasedTemplates deletes the personal ones; a workspace or project template stays with the workspace (author shown as "Deleted user")',
     'push_subscriptions.sub' => 'Notifications: ForgetErasedNotifications',
     'recent_items.sub' => 'Search: ForgetErasedRecents',
+    // M7.3: personal views go (with the membership too); a shared one stays with the project, its author nulled; filters scrubbed.
+    'saved_views.owner_sub' => 'Projects: ForgetErasedSavedViews deletes the personal ones and nulls the author of shared ones; ProjectMemberships::forget deletes the personal ones; taken out of one project only (undoable), they stay behind its 404 and come back with the membership',
     'sidebar_preferences.sub' => 'Tenancy: ForgetErasedMember → ProjectMemberships::forget, per workspace',
     'task_field_values.value_sub' => 'Fields: ForgetErasedFieldValues empties person fields',
     'task_followers.sub' => 'Tasks: ForgetErasedAssignments',
@@ -83,6 +86,7 @@ const KEPT_ON_PURPOSE = [
     'time_entries.sub' => 'the project\'s logged minutes stay (notes are emptied, running timer goes)',
     'workspaces.created_by_sub' => 'who created the workspace: history, shown as "Deleted user"',
     // Authorship and history (review S2): the workspace's record of who did what, shown as "Deleted user" (spec 18).
+    'api_tokens.revoked_by' => 'M7.6: who revoked someone\'s key (an admin, or "system") — security history; the row goes 30 days after (api-tokens:prune)',
     'comments.deleted_by' => 'moderation history: who removed a comment',
     'comments.pinned_by' => 'who pinned a comment: history',
     'custom_fields.created_by' => 'authorship of a workspace field',
@@ -98,6 +102,7 @@ const KEPT_ON_PURPOSE = [
     'forms.created_by' => 'authorship of a form',
     'forms.deleted_by' => 'trash history; goes with the form',
     'import_runs.created_by' => 'who ran an import: the run is the undo record',
+    'public_board_links.created_by' => 'who turned a public board link on: history; goes with the project',
     'invitations.accepted_by' => 'membership history: who accepted',
     'invitations.invited_by' => 'membership history: who invited',
     'invite_links.created_by' => 'who made an invite link: history',
