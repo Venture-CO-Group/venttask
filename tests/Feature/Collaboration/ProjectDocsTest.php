@@ -236,11 +236,13 @@ describe('page operations — M6.10 extra 8 (Figma 157:26356)', function () {
 });
 
 describe('schema — E1/E2', function () {
-    it('lets a file belong to a task or a post — exactly one (M6.10 extra 1), validated', function () {
-        foreach (['files_one_owner', 'files_post_id_foreign'] as $name) {
+    it('lets a file belong to a task, a post or (M7.2) a doc — exactly one (M6.10 extra 1), validated', function () {
+        foreach (['files_one_owner_v2', 'files_post_id_foreign', 'files_doc_id_foreign'] as $name) {
             expect(DB::selectOne('select convalidated from pg_constraint where conname = ?', [$name])->convalidated)->toBeTrue();
         }
-        expect(DB::selectOne("select pg_get_constraintdef(oid) as def from pg_constraint where conname = 'files_one_owner'")->def)->toContain('num_nonnulls(task_id, post_id)');
+        expect(DB::selectOne("select pg_get_constraintdef(oid) as def from pg_constraint where conname = 'files_one_owner_v2'")->def)->toContain('num_nonnulls(task_id, post_id, doc_id)')
+            // M7.2: the narrower two-owner CHECK was dropped in its own migration (the relaxing step).
+            ->and(DB::selectOne("select count(*) as c from pg_constraint where conname = 'files_one_owner'")->c)->toBe(0);
     });
 
     it('makes comments.task_id nullable with post_id (and, since M6.6 B, pin_id) and a CHECK that exactly one is set', function () {

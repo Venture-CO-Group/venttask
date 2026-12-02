@@ -10,8 +10,10 @@ import type { DocNode } from './api'
  * M6.10 (Figma 157:26356 + dev note 4): its ··· menu — Add sub-page, Rename (in place), Duplicate,
  * Copy link, Move to…, Delete page. Dragging reorders (a page dropped on another goes before it, at
  * that page's level); Alt+↑ / Alt+↓ on a page is the keyboard twin, Move to… changes its level.
+ * M7.2 (b), Figma 167:26654 (page tree ··· menu, dev notes 1–2): "New page ▾" → New page from
+ * template; ··· → Save as template… (for whoever may save one: a project admin or a workspace admin).
  */
-const props = defineProps<{ nodes: DocNode[]; active: string | null; canEdit: boolean; trashOpen?: boolean }>()
+const props = defineProps<{ nodes: DocNode[]; active: string | null; canEdit: boolean; trashOpen?: boolean; canSaveTemplate?: boolean }>()
 const emit = defineEmits<{
   trash: []
   open: [id: string]
@@ -22,6 +24,8 @@ const emit = defineEmits<{
   duplicate: [id: string]
   copyLink: [id: string]
   moveTo: [id: string]
+  fromTemplate: []
+  saveTemplate: [id: string]
 }>()
 const { t } = useI18n()
 const menu = useContextMenu()
@@ -37,6 +41,7 @@ function openMenu(event: MouseEvent, n: DocNode) {
     ...(n.parent_id === null ? [{ key: 'sub', label: t('msgdocs.tree.addSub'), icon: 'plus' as const, testid: 'doc-menu-sub' }] : []),
     { key: 'rename', label: t('msgdocs.tree.rename'), icon: 'edit', testid: 'doc-menu-rename' },
     { key: 'duplicate', label: t('msgdocs.tree.duplicate'), icon: 'copy', testid: 'doc-menu-duplicate' },
+    ...(props.canSaveTemplate ? [{ key: 'template', label: t('msgdocs.templates.save'), icon: 'layout' as const, testid: 'doc-menu-template' }] : []),
     { key: 'link', label: t('msgdocs.menu.copyLink'), icon: 'link', testid: 'doc-menu-link' },
     { key: 'moveTo', label: t('msgdocs.tree.moveTo'), icon: 'folder', testid: 'doc-menu-move' },
     { key: 'delete', label: t('msgdocs.tree.delete'), icon: 'trash', danger: true, divider: true, testid: 'doc-menu-delete' },
@@ -45,10 +50,21 @@ function openMenu(event: MouseEvent, n: DocNode) {
     if (item.key === 'sub') emit('create', n.id)
     else if (item.key === 'rename') void startRename(n)
     else if (item.key === 'duplicate') emit('duplicate', n.id)
+    else if (item.key === 'template') emit('saveTemplate', n.id)
     else if (item.key === 'link') emit('copyLink', n.id)
     else if (item.key === 'moveTo') emit('moveTo', n.id)
     else if (item.key === 'delete') emit('remove', n.id)
   }, button, { align: 'end', label: t('docs.tree.actions', { title: n.title }) })
+}
+
+/** M7.2 (b): "New page ▾" — a blank page or one from a template. */
+function openNewMenu(event: MouseEvent) {
+  const button = event.currentTarget as HTMLElement
+  const box = button.getBoundingClientRect()
+  menu.openAt(box.right, box.bottom + 4, [
+    { key: 'blank', label: t('msgdocs.templates.newPage'), icon: 'plus', testid: 'doc-new-blank' },
+    { key: 'template', label: t('msgdocs.templates.newFromTemplate'), icon: 'copy', testid: 'doc-new-template' },
+  ], (item) => (item.key === 'template' ? emit('fromTemplate') : emit('create', null)), button, { align: 'end', label: t('msgdocs.templates.newMenu') })
 }
 
 // ---- rename in place ----------------------------------------------------------------------------------
@@ -99,7 +115,10 @@ function drop(target: DocNode) {
   <nav class="tree" :aria-label="t('docs.tree.label')" data-testid="doc-tree">
     <div class="tree__head">
       <span class="tree__title">{{ t('docs.tree.title') }}</span>
-      <button v-if="canEdit" type="button" class="icon" :aria-label="t('docs.tree.add')" :title="t('docs.tree.add')" data-testid="doc-add" @click="emit('create', null)"><VtIcon name="plus" :size="14" /></button>
+      <span v-if="canEdit" class="tree__add">
+        <button type="button" class="icon" :aria-label="t('docs.tree.add')" :title="t('docs.tree.add')" data-testid="doc-add" @click="emit('create', null)"><VtIcon name="plus" :size="14" /></button>
+        <button type="button" class="icon" aria-haspopup="menu" :aria-label="t('msgdocs.templates.newMenu')" :title="t('msgdocs.templates.newMenu')" data-testid="doc-add-menu" @click="openNewMenu"><VtIcon name="chevron-down" :size="12" /></button>
+      </span>
     </div>
     <p v-if="nodes.length === 0" class="tree__empty">{{ t('docs.tree.empty') }}</p>
     <ul class="tree__list">
@@ -153,6 +172,10 @@ function drop(target: DocNode) {
 </template>
 
 <style scoped>
+.tree__add {
+  display: inline-flex;
+  gap: var(--vt-space-1);
+}
 .tree {
   display: grid;
   min-width: 0;

@@ -160,6 +160,15 @@ final class WorkspaceExports
                 ->whereNull('f.deleted_at')->where('f.upload_status', 'complete')->where('f.scan_status', '!=', 'infected')
                 ->orderBy('f.created_at')->get(['f.id', 'f.post_id', 'p.project_id', 'f.name', 'f.bytes', 'f.mime', 'f.created_at']));
         }
+        // M7.2 (c): the images and attachments on the docs of those projects — a live page's, each
+        // listed under its page's project (project_id, doc_id; no task).
+        $docFiles = collect();
+        foreach (array_chunk(array_values($visible), 1000) as $chunk) {
+            $docFiles = $docFiles->merge($this->db->table('files as f')->join('project_docs as d', 'd.id', '=', 'f.doc_id')
+                ->whereIn('d.project_id', $chunk)->whereNull('d.deleted_at')
+                ->whereNull('f.deleted_at')->where('f.upload_status', 'complete')->where('f.scan_status', '!=', 'infected')
+                ->orderBy('f.created_at')->get(['f.id', 'f.doc_id', 'd.project_id', 'f.name', 'f.bytes', 'f.mime', 'f.created_at']));
+        }
         $download = fn (object $f): string => rtrim((string) config('app.url'), '/')."/api/v1/w/{$slug}/files/{$f->id}/download";
 
         return [[
@@ -173,8 +182,10 @@ final class WorkspaceExports
                     'download' => $download($f)])->all(),
                 ...$postFiles->map(fn (object $f): array => ['id' => (string) $f->id, 'task_id' => null, 'post_id' => trim((string) $f->post_id), 'project_id' => trim((string) $f->project_id),
                     'name' => (string) $f->name, 'bytes' => (int) $f->bytes, 'mime' => (string) $f->mime, 'download' => $download($f)])->all(),
+                ...$docFiles->map(fn (object $f): array => ['id' => (string) $f->id, 'task_id' => null, 'doc_id' => trim((string) $f->doc_id), 'project_id' => trim((string) $f->project_id),
+                    'name' => (string) $f->name, 'bytes' => (int) $f->bytes, 'mime' => (string) $f->mime, 'download' => $download($f)])->all(),
             ],
-        ], ['projects' => count($projects), 'tasks' => $tasks, 'members' => count($members), 'attachments' => $files->count() + $postFiles->count()]];
+        ], ['projects' => count($projects), 'tasks' => $tasks, 'members' => count($members), 'attachments' => $files->count() + $postFiles->count() + $docFiles->count()]];
     }
 
     /** @param  array<string, mixed>  $values */

@@ -999,7 +999,7 @@ async function renameProject() {
 
     <MessagesView v-if="view === 'messages'" :slug="workspace.slug" :project-id="project.id" :me="me" :people="mentionPeople" :locale="locale" :time-zone="timeZone" />
     <FormsView v-else-if="view === 'forms'" :slug="workspace.slug" :project-id="project.id" :members="members.map((m) => ({ sub: m.sub, name: m.name }))" />
-    <DocsView v-else-if="view === 'docs'" :slug="workspace.slug" :project-id="project.id" :people="mentionPeople" :locale="locale" :time-zone="timeZone" />
+    <DocsView v-else-if="view === 'docs'" :slug="workspace.slug" :project-id="project.id" :people="mentionPeople" :locale="locale" :time-zone="timeZone" :project-admin="project.role === 'admin'" :workspace-admin="workspace.role === 'owner' || workspace.role === 'admin'" :project-private="project.visibility === 'private'" />
     <WorkloadGrid v-else-if="view === 'workload'" :slug="workspace.slug" :project-id="project.id" :me="me" :locale="locale" :time-zone="timeZone ?? 'UTC'" />
     <DashboardView v-else-if="view === 'dashboard'" :slug="workspace.slug" :project-id="project.id" :locale="locale" />
     <ListSkeleton v-else-if="board.loading.value" />

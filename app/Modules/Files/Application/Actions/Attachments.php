@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Files\Application\Actions;
 
 use App\Modules\Billing\Domain\Contracts\Billing;
+use App\Modules\Collaboration\Application\Queries\DocFacts;
 use App\Modules\Collaboration\Application\Queries\PostFacts;
 use App\Modules\Collaboration\Domain\Contracts\ActivityLog;
 use App\Modules\Files\Application\Jobs\ForgetUploadKey;
@@ -43,6 +44,12 @@ use Illuminate\Validation\ValidationException;
  * each, and the plan's limit); the uploader or a project admin removes (Undo); everyone who sees
  * the project downloads, and only once ventSec said clean (rule 9). A deleted post takes its files
  * out of sight with it (404) — they are not deleted.
+ *
+ * M7.2 (c, Figma 167:26654 dev notes 3–4): a file can belong to a project doc — an image or an
+ * attachment on the page. Editors and up attach (at most 20 a page, 50 MB each, and the plan's
+ * limit) and remove (Undo); everyone who sees the project downloads, only once ventSec said clean
+ * (rule 9). The page's project decides who sees the file — also while the page waits in the doc
+ * trash (a duplicated page points at the original's files); purged with the page.
  */
 final class Attachments
 {
@@ -59,11 +66,84 @@ final class Attachments
         private readonly StorageUsage $usage,
         private readonly PostFacts $posts,
         private readonly ProjectAccess $projects,
+        private readonly DocFacts $docs,
     ) {}
 
     public const POST_MAX_FILES = 10;
 
     public const POST_MAX_MB = 50;
+
+    public const DOC_MAX_FILES = 20;
+
+    public const DOC_MAX_MB = 50;
+
+    /** M7.2 (c): an upload not (yet) on the saved page still counts for a day — the draft that holds it. */
+    public const DOC_DRAFT_HOURS = 24;
+
+    /**
+     * M7.2 (c): a file for a project doc (an image or an attachment), by an editor of its project.
+     *
+     * @param  array{name: mixed, mime: mixed, bytes: mixed}  $input
+     * @return array{0: string, 1: PresignedUpload}
+     */
+    public function startForDoc(WorkspaceContext $context, string $docId, array $input): array
+    {
+        return $this->db->transaction(function () use ($context, $docId, $input): array {
+            $doc = $this->docs->live([$docId])[$docId] ?? throw new ResourceNotFound;
+            $role = $this->projects->roleFor($context, $doc['project_id']) ?? throw new ResourceNotFound;
+            if (! $role->canEditTasks()) {
+                throw new Forbidden;
+            }
+            if (! $this->storageStatus->available()) {
+                throw FileRefused::unavailable();
+            }
+            $valid = Validator::make($input, [
+                'name' => ['required', 'string', 'min:1', 'max:255'],
+                'mime' => ['required', 'string', 'max:127', 'regex:/^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/i'],
+                'bytes' => ['required', 'integer', 'min:1'],
+            ])->validate();
+            $name = self::cleanName((string) $valid['name']);
+            $mime = (string) $valid['mime'];
+            $bytes = (int) $valid['bytes'];
+            if (in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), (array) config('venttask.files.blocked_extensions'), true)) {
+                throw FileRefused::blockedType();
+            }
+            if ($bytes > self::DOC_MAX_MB * 1024 * 1024) {
+                throw FileRefused::docTooLarge(self::DOC_MAX_MB);
+            }
+            $limits = $this->billing->entitlementsFor((string) $context->workspaceId);
+            if ($bytes > $limits->int('file.max_mb') * 1024 * 1024) {
+                throw FileRefused::tooLarge();
+            }
+            // Twenty per page: the page row is the lock, so two uploads at once cannot both be the
+            // twenty-first. What counts: every live file its saved body refers to (also a duplicated
+            // page's references to the original's files — review), and this page's uploads of the
+            // last day (an unsaved draft may hold them); a save above twenty is refused too
+            // (ProjectDocs). A file taken off the page frees its place once that day is over.
+            $this->docs->lock($docId);
+            $onPage = $this->docs->fileRefs($docId);
+            $count = $this->db->table('files')->whereNull('deleted_at')
+                ->where(fn ($q) => $q->whereIn('id', $onPage === [] ? [''] : $onPage)
+                    ->orWhere(fn ($own) => $own->where('doc_id', $docId)->where('created_at', '>=', now()->subHours(self::DOC_DRAFT_HOURS))))
+                ->count();
+            if ($count >= self::DOC_MAX_FILES) {
+                throw FileRefused::docTooMany(self::DOC_MAX_FILES);
+            }
+            $this->db->select('select pg_advisory_xact_lock(hashtext(?))', ['venttask:files:quota:'.$context->workspaceId]);
+            if ($this->usage->bytes((string) $context->workspaceId) + $bytes > $limits->int('storage.gb') * 1024 * 1024 * 1024) {
+                throw FileRefused::overQuota();
+            }
+            $id = (string) Str::ulid();
+            $key = $context->workspaceId.'/docs/'.$docId.'/'.$id; // no file name in the key (spec 9)
+            $this->db->table('files')->insert([
+                'id' => $id, 'workspace_id' => $context->workspaceId, 'task_id' => null, 'doc_id' => $docId, 'uploaded_by' => $context->sub,
+                'name' => mb_substr($name, 0, 255), 'mime' => mb_substr($mime, 0, 127), 'bytes' => $bytes, 'storage_key' => $key,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+
+            return [$id, $this->storage->presignUpload($key, $mime, $bytes)];
+        });
+    }
 
     /**
      * M6.10 (extra 1): a file for the person's own post.
@@ -308,7 +388,8 @@ final class Attachments
         $status = ScanStatus::from((string) $file->scan_status);
         // M6.6 E3: an outsider's file (a public form) opens only once ventSec said clean (rule 9).
         // M6.10: a post's file too — it is shown to the whole project, so only a clean one opens.
-        $strict = ($file->origin ?? null) !== null || ($file->post_id ?? null) !== null;
+        // M7.2: a doc's file too (Figma 167:26654 dev note 3: infected never opens, scanning waits).
+        $strict = ($file->origin ?? null) !== null || ($file->post_id ?? null) !== null || ($file->doc_id ?? null) !== null;
         if (! $status->allowsDownload() || ($strict && $status !== ScanStatus::Clean)) {
             throw $status === ScanStatus::Infected ? FileRefused::infected() : FileRefused::scanning();
         }
@@ -334,9 +415,12 @@ final class Attachments
             $file = $this->find($context, $fileId);
             $role = $this->ownerRole($context, $file);
             // A task's file: its uploader or an editor. A post's file: its uploader or a project admin (like the post).
-            $allowed = ($file->post_id ?? null) === null
-                ? $file->uploaded_by === $context->sub || $role->canEditTasks()
-                : ($file->uploaded_by === $context->sub && $role->canComment()) || $role->canManage();
+            // M7.2: a doc's file — whoever may edit the page (editors and up).
+            $allowed = match (true) {
+                ($file->doc_id ?? null) !== null => $role->canEditTasks(),
+                ($file->post_id ?? null) === null => $file->uploaded_by === $context->sub || $role->canEditTasks(),
+                default => ($file->uploaded_by === $context->sub && $role->canComment()) || $role->canManage(),
+            };
             if (! $allowed) {
                 throw new Forbidden;
             }
@@ -376,9 +460,17 @@ final class Attachments
         return $file;
     }
 
-    /** The person's role where the file lives: its task, or its post's project (a deleted post: 404). */
+    /**
+     * The person's role where the file lives: its task, or its post's project (a deleted post: 404),
+     * or its doc's project (M7.2 — also while the page is in the doc trash; a purged one: 404).
+     */
     private function ownerRole(WorkspaceContext $context, object $file): ProjectRole
     {
+        if (($file->doc_id ?? null) !== null) {
+            $project = $this->docs->projectOf(trim((string) $file->doc_id)) ?? throw new ResourceNotFound;
+
+            return $this->projects->roleFor($context, $project) ?? throw new ResourceNotFound;
+        }
         if (($file->post_id ?? null) === null) {
             return $this->roleOn($context, (string) $file->task_id);
         }
@@ -390,25 +482,29 @@ final class Attachments
     /** @return array<string, string> what the audit says the file belongs to */
     private static function owner(object $file): array
     {
-        return ($file->post_id ?? null) === null ? ['task_id' => trim((string) $file->task_id)] : ['post_id' => trim((string) $file->post_id)];
+        return match (true) {
+            ($file->doc_id ?? null) !== null => ['doc_id' => trim((string) $file->doc_id)],
+            ($file->post_id ?? null) !== null => ['post_id' => trim((string) $file->post_id)],
+            default => ['task_id' => trim((string) $file->task_id)],
+        };
     }
 
     /**
-     * A task's timeline only — a post has none.
+     * A task's timeline only — a post or a doc has none.
      *
      * @param  array<string, string>|null  $before
      * @param  array<string, string>|null  $after
      */
     private function activity(WorkspaceContext $context, object $file, string $kind, ?array $before, ?array $after): void
     {
-        if (($file->post_id ?? null) === null) {
+        if (($file->post_id ?? null) === null && ($file->doc_id ?? null) === null) {
             $this->activities->record($context, (string) $file->task_id, $kind, $before, $after);
         }
     }
 
     private static function changed(string $kind, WorkspaceContext $context, object $file): FileChanged
     {
-        return new FileChanged($kind, (string) $context->workspaceId, trim((string) ($file->task_id ?? '')), (string) $file->id, (string) $context->sub, postId: trim((string) ($file->post_id ?? '')));
+        return new FileChanged($kind, (string) $context->workspaceId, trim((string) ($file->task_id ?? '')), (string) $file->id, (string) $context->sub, postId: trim((string) ($file->post_id ?? '')), docId: trim((string) ($file->doc_id ?? '')));
     }
 
     private function roleOn(WorkspaceContext $context, string $taskId): ProjectRole

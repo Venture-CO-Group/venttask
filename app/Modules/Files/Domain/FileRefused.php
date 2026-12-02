@@ -42,6 +42,18 @@ final class FileRefused extends HttpException implements HasErrorCode
         return new self(422, 'post_files_limit', "A post takes at most {$max} files.");
     }
 
+    /** M7.2 (c): a doc page takes files of at most 50 MB (Figma 167:26654 dev note 4), whatever the plan. */
+    public static function docTooLarge(int $mb): self
+    {
+        return new self(422, 'doc_file_too_large', "A page takes files of at most {$mb} MB.");
+    }
+
+    /** M7.2 (c): at most twenty files on one page. */
+    public static function docTooMany(int $max): self
+    {
+        return new self(422, 'doc_files_limit', "A page takes at most {$max} files.");
+    }
+
     public static function overQuota(): self
     {
         return new self(402, 'storage_quota_exceeded', 'This workspace has no storage left for this file.');

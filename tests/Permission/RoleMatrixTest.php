@@ -70,6 +70,8 @@ $implemented = [
     'templates.save_personal' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 404],
     'templates.manage_workspace' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 404],
     'templates.new_project' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 403],
+    // M7.2 (b): a doc saved for the whole workspace — owners and admins (Figma 167:26654 dev note 2); a guest does not see the open project (404).
+    'doc_templates.save_workspace' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 404],
     // M6.8 I1 / I2: my own calendar feed and e-mail address — every role (a guest's feed has only what they see).
     'integrations.manage' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => true],
     // M6.8 G1: the workspace's own integrations — owners and admins change them, members read them,
@@ -173,6 +175,13 @@ function workspaceAction(object $test, string $action, string $role): bool|int
         })(),
         'workspace.delete' => $test->postJson(Api::url($t['ws'], 'deletion'), ['name' => 'Alpha'], Api::key()),
         'templates.new_project' => $test->postJson(Api::url($t['ws'], 'projects/from-template'), ['template' => 'starter:kanban'], Api::key()),
+        'doc_templates.save_workspace' => (function () use ($test, $t, $role) {
+            $test->actingAs(Api::user($t['owner']));
+            $doc = $test->postJson(Api::url($t['ws'], "projects/{$test->open['id']}/docs"), ['title' => 'Kickoff'], Api::key())->assertCreated()->json('data.id');
+            $test->actingAs(Api::user($t[$role]));
+
+            return $test->postJson(Api::url($t['ws'], "docs/{$doc}/templates"), ['name' => 'Kickoff', 'scope' => 'workspace'], Api::key());
+        })(),
     };
     if ($response->status() === 299) {
         return false; // answered, but without what only admins see
@@ -313,6 +322,15 @@ $projectMatrix = [
     // M6.13 (H57 7): the doc trash — who may delete pages sees and restores them.
     'doc.trash' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'doc.untrash' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    // M7.2 (b, c): a page from a template and images / attachments on a page are writing the page
+    // (editors and up); everyone who reads the page sees and downloads its clean files; "This
+    // project" templates are the project admin's (Figma 167:26654 dev notes 1–4).
+    'doc.from_template' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'doc.save_template_project' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    'doc.attach' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'doc.file_remove' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'doc.file_states' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    'doc.file_download' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
     // M6.6 E3: public forms — the project admin (and workspace owner / admin) only; the link is theirs to hand out.
     'form.manage' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
     'form.read' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
@@ -483,6 +501,23 @@ foreach ($projectRoles as $projectRole) {
 
                     return $this->postJson(Api::url($ws, "docs/{$doc}/restore"));
                 })(),
+                'doc.from_template' => $this->postJson(Api::url($ws, "projects/{$project['id']}/docs"), ['title' => 'Retro', 'template' => 'starter:retro'], Api::key()),
+                'doc.save_template_project' => $this->postJson(Api::url($ws, 'docs/'.rmOthersDoc($this, $t, $ws, $project['id']).'/templates'), ['name' => 'Kickoff', 'scope' => 'project'], Api::key()),
+                'doc.attach' => $this->postJson(Api::url($ws, 'docs/'.rmOthersDoc($this, $t, $ws, $project['id']).'/files'), ['name' => 'a.png', 'mime' => 'image/png', 'bytes' => 3], Api::key()),
+                'doc.file_remove' => $this->deleteJson(Api::url($ws, 'files/'.rmDocFile($t, $ws, rmOthersDoc($this, $t, $ws, $project['id'])))),
+                'doc.file_states' => (function () use ($ws, $t, $project) {
+                    $doc = rmOthersDoc($this, $t, $ws, $project['id']);
+
+                    return $this->getJson(Api::url($ws, "docs/{$doc}/files?ids=".rmDocFile($t, $ws, $doc)));
+                })(),
+                'doc.file_download' => (function () use ($ws, $t, $project) {
+                    app()->instance(FileStorage::class, $storage = new FakeFileStorage);
+                    $doc = rmOthersDoc($this, $t, $ws, $project['id']);
+                    $file = rmDocFile($t, $ws, $doc);
+                    $storage->put("{$ws['id']}/docs/{$doc}/{$file}/final", 'ten bytes!', 'application/pdf');
+
+                    return $this->getJson(Api::url($ws, "files/{$file}/download"));
+                })(),
                 'form.manage' => $this->postJson(Api::url($ws, "projects/{$project['id']}/forms"), ['name' => 'Intake'], Api::key()),
                 'form.read' => $this->getJson(Api::url($ws, "projects/{$project['id']}/forms")),
                 'form.duplicate' => (function () use ($ws, $t, $project) {
@@ -554,6 +589,18 @@ function rmPostFile(array $t, array $ws, string $postId): string
     Api::inScope($ws, $t['owner'], fn () => DB::table('files')->insert([
         'id' => $id, 'workspace_id' => $ws['id'], 'task_id' => null, 'post_id' => $postId, 'uploaded_by' => $t['member2'], 'name' => 'brief.pdf', 'mime' => 'application/pdf', 'bytes' => 10,
         'storage_key' => "{$ws['id']}/posts/{$postId}/{$id}/final", 'upload_status' => 'complete', 'scan_status' => 'clean', 'created_at' => now(), 'updated_at' => now(),
+    ]));
+
+    return $id;
+}
+
+/** M7.2 (c): a clean file on a doc page, uploaded by the project's owner (member2). */
+function rmDocFile(array $t, array $ws, string $docId): string
+{
+    $id = (string) Str::ulid();
+    Api::inScope($ws, $t['owner'], fn () => DB::table('files')->insert([
+        'id' => $id, 'workspace_id' => $ws['id'], 'task_id' => null, 'doc_id' => $docId, 'uploaded_by' => $t['member2'], 'name' => 'brief.pdf', 'mime' => 'application/pdf', 'bytes' => 10,
+        'storage_key' => "{$ws['id']}/docs/{$docId}/{$id}/final", 'upload_status' => 'complete', 'scan_status' => 'clean', 'created_at' => now(), 'updated_at' => now(),
     ]));
 
     return $id;

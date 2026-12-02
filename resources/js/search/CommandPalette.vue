@@ -82,6 +82,8 @@ function recentItem(item: RecentItem): VtCommandItem {
       : item.project
         ? t('search.recent.taskMeta', { project: item.project.name, ago: when })
         : t('search.recent.privateTaskMeta', { ago: when })
+  // M7.2 (a), Figma 167:26654 dev note 5: "Doc · project · when".
+  if (item.type === 'doc') return { id: `recent:doc:${item.id}:${item.project?.id ?? ''}`, label: item.title, description: t('search.recent.docMeta', { project: item.project?.name ?? '', ago: when }) }
   return { id: `recent:${item.type}:${item.id}`, label: item.icon && item.type === 'project' ? `${item.icon} ${item.title}` : item.title, description }
 }
 const hint = (id: string) => keycaps(shortcutById(id).keys[0]).join(' ')
@@ -208,8 +210,8 @@ function onSelect(item: VtCommandItem) {
   const [kind, id] = [item.id.slice(0, item.id.indexOf(':')), item.id.slice(item.id.indexOf(':') + 1)]
   const r = results.value
   if (kind === 'recent') {
-    const [type, itemId] = id.split(':')
-    router.visit(type === 'task' ? `/w/${props.workspace.slug}?task=${itemId}` : `/w/${props.workspace.slug}/p/${itemId}`)
+    const [type, itemId, projectId] = id.split(':')
+    router.visit(type === 'task' ? `/w/${props.workspace.slug}?task=${itemId}` : type === 'doc' ? `/w/${props.workspace.slug}/p/${projectId}/docs?doc=${itemId}` : `/w/${props.workspace.slug}/p/${itemId}`)
   } else if (kind === 'task') {
     const task = r?.tasks.find((x) => x.id === id)
     if (task) router.visit(`/w/${task.workspace.slug}?task=${task.id}`)

@@ -31,6 +31,14 @@ describe('Jump back in', () => {
     expect(rows[3].text()).toContain('task · yesterday')
   })
 
+  it('M7.2 (a): shows an opened doc with its project, linking into the Docs tab (Figma 167:26654)', () => {
+    const w = render([{ type: 'doc', id: 'D1', title: 'Launch brief', opened_at: ago(120), project: { id: 'P1', name: 'Website relaunch' } }])
+    const row = w.findAllComponents(RouterLinkStub)[0]!
+    expect(row.attributes('href') ?? (row.vm.$attrs.href as string)).toBe('/w/alpha/p/P1/docs?doc=D1')
+    expect(row.text()).toContain('Launch brief')
+    expect(row.text()).toContain('Doc · Website relaunch')
+  })
+
   it('speaks the person\'s language', () => {
     const w = render(items.slice(0, 1), 'hu')
     expect(w.get('h2').text()).toBe('Folytasd, ahol abbahagytad')
