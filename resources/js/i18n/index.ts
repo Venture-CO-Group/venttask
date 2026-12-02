@@ -61,15 +61,16 @@ export function loadLocale(locale: string): Promise<void> {
 // the decision (lang/*/approvals.json). Part 4: time tracking's entries, CSV, Pomodoro settings, the
 // timer elsewhere and the phone pill (lang/*/timetrack.json); the template manager, Duplicate project…
 // and Export… (lang/*/projectops.json). Part 5: Messages' and Docs' Figma states — post menus, files,
-// reactions, the doc toolbar, tree menu, Move to…, history and compare (lang/*/msgdocs.json).
+// reactions, the doc toolbar, tree menu, Move to…, history and compare (lang/*/msgdocs.json). M7.9: the
+// project's Share dialog — the read-only public board link (lang/*/boardlink.json).
 // M7.6: Workspace settings → API keys (lang/*/apikeys.json).
 const namespaces = import.meta.glob<Messages>(
-  ['../../../lang/*/formeditor.json', '../../../lang/*/proofing.json', '../../../lang/*/notifsettings.json', '../../../lang/*/integrations.json', '../../../lang/*/assistant.json', '../../../lang/*/iconpicker.json', '../../../lang/*/folders.json', '../../../lang/*/approvals.json', '../../../lang/*/timetrack.json', '../../../lang/*/projectops.json', '../../../lang/*/msgdocs.json', '../../../lang/*/apikeys.json'],
+  ['../../../lang/*/formeditor.json', '../../../lang/*/proofing.json', '../../../lang/*/notifsettings.json', '../../../lang/*/integrations.json', '../../../lang/*/assistant.json', '../../../lang/*/iconpicker.json', '../../../lang/*/folders.json', '../../../lang/*/approvals.json', '../../../lang/*/timetrack.json', '../../../lang/*/projectops.json', '../../../lang/*/msgdocs.json', '../../../lang/*/boardlink.json', '../../../lang/*/apikeys.json'],
   { import: 'default' },
 )
 const loadingNamespaces = new Map<string, Promise<void>>()
 /** Makes a lazy namespace (`formeditor`, `proofing`) available; its keys are `{namespace}.{key}`. */
-export function loadNamespace(namespace: 'formeditor' | 'proofing' | 'notifsettings' | 'integrations' | 'assistant' | 'iconpicker' | 'folders' | 'approvals' | 'timetrack' | 'projectops' | 'msgdocs' | 'apikeys'): Promise<void> {
+export function loadNamespace(namespace: 'formeditor' | 'proofing' | 'notifsettings' | 'integrations' | 'assistant' | 'iconpicker' | 'folders' | 'approvals' | 'timetrack' | 'projectops' | 'msgdocs' | 'boardlink' | 'apikeys'): Promise<void> {
   let pending = loadingNamespaces.get(namespace)
   if (!pending) {
     const files = Object.entries(namespaces).filter(([path]) => path.endsWith(`/${namespace}.json`))

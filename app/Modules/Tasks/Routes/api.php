@@ -11,6 +11,7 @@ use App\Modules\Tasks\Http\Controllers\FormController;
 use App\Modules\Tasks\Http\Controllers\IntegrationsController;
 use App\Modules\Tasks\Http\Controllers\InternalTodayController;
 use App\Modules\Tasks\Http\Controllers\MyDayController;
+use App\Modules\Tasks\Http\Controllers\PublicBoardLinkController;
 use App\Modules\Tasks\Http\Controllers\TaskController;
 use App\Modules\Tasks\Http\Controllers\TaskLevelController;
 use App\Modules\Tasks\Http\Controllers\TaskRefController;
@@ -36,6 +37,12 @@ Route::prefix('/api/v1/w/{slug}')
         Route::delete('/me/integrations/{kind}', [IntegrationsController::class, 'revoke'])->whereIn('kind', ['calendar', 'email'])->middleware('throttle:30,1,integrations')->name('integrations.revoke');
         Route::patch('/me/integrations/calendar', [IntegrationsController::class, 'updateCalendar'])->name('integrations.calendar.update');
         Route::patch('/me/integrations/email', [IntegrationsController::class, 'updateEmail'])->name('integrations.email.update');
+        // M7.9 (ADR-0023): a project's read-only public board link (project admin; the answer carries the link).
+        Route::get('/projects/{project}/public-link', [PublicBoardLinkController::class, 'show'])->name('public-link.show');
+        Route::post('/projects/{project}/public-link', [PublicBoardLinkController::class, 'store'])->middleware('idempotent:secret')->name('public-link.store');
+        Route::post('/projects/{project}/public-link/regenerate', [PublicBoardLinkController::class, 'regenerate'])->middleware('idempotent:secret')->name('public-link.regenerate');
+        Route::patch('/projects/{project}/public-link', [PublicBoardLinkController::class, 'update'])->name('public-link.update');
+        Route::delete('/projects/{project}/public-link', [PublicBoardLinkController::class, 'destroy'])->name('public-link.destroy');
         // M6.6 E3: a project's public forms (owner, admin, project admin).
         Route::get('/projects/{project}/forms', [FormController::class, 'index'])->name('forms.index');
         Route::post('/projects/{project}/forms', [FormController::class, 'store'])->middleware('idempotent')->name('forms.store');

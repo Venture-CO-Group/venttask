@@ -99,6 +99,7 @@ const KEPT_ON_PURPOSE = [
     'forms.created_by' => 'authorship of a form',
     'forms.deleted_by' => 'trash history; goes with the form',
     'import_runs.created_by' => 'who ran an import: the run is the undo record',
+    'public_board_links.created_by' => 'who turned a public board link on: history; goes with the project',
     'invitations.accepted_by' => 'membership history: who accepted',
     'invitations.invited_by' => 'membership history: who invited',
     'invite_links.created_by' => 'who made an invite link: history',

@@ -19,6 +19,7 @@ use App\Modules\Projects\Application\Actions\SaveViewPreferences;
 use App\Modules\Projects\Application\Actions\StatusUpdates;
 use App\Modules\Search\Application\Actions\RecordRecentItem;
 use App\Modules\Tasks\Application\Actions\ManageForms;
+use App\Modules\Tasks\Application\Actions\ManagePublicBoardLinks;
 use App\Modules\Tasks\Application\Actions\PlanMyDay;
 use App\Modules\Tasks\Application\Actions\SetMemberCapacity;
 use App\Modules\Tasks\Application\Actions\TrackTime;
@@ -193,6 +194,8 @@ beforeEach(function () {
         // M7.6: a personal API key (its hash only).
         DB::table('api_tokens')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'owner_sub' => $this->other, 'name' => 'Probe key', 'prefix' => 'vtk_Prob', 'token_hash' => hash('sha256', 'probe'.Str::random(8)), 'scopes' => '["read"]', 'expires_at' => now()->addDays(90), 'created_at' => now(), 'updated_at' => now()]);
         DB::table('drive_links')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'task_id' => $task, 'provider' => 'google', 'drive_id' => '1BravoBravoBravo0', 'kind' => 'file', 'name' => 'Bravo doc', 'mime' => 'application/vnd.google-apps.document', 'web_view_link' => 'https://docs.google.com/document/d/1BravoBravoBravo0/edit', 'linked_by' => $this->other, 'created_at' => now(), 'updated_at' => now()]);
+        // M7.9: the project's public board link (its token as a hash and a sealed copy).
+        app(ManagePublicBoardLinks::class)->enable(app(WorkspaceContext::class), $project->id);
         // M7.10: a CRDT subject on the task's description, one update and one snapshot (bytea).
         // In step with the task's description (its fingerprint): no later change of the task starts a new epoch and drops these rows.
         $fingerprint = (string) DB::selectOne("select md5(coalesce(description::text, '')) as h from tasks where id = ?", [$task])->h;

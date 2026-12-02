@@ -1,0 +1,22 @@
+{
+  "meta": {
+    "title": "Tábla"
+  },
+  "skip": "Ugrás a táblához",
+  "readOnly": "Csak olvasható",
+  "updated": "{workspace} · frissítve: {when}",
+  "updatedReadOnly": "Csak olvasható · frissítve: {when}",
+  "noSection": "Szakasz nélkül",
+  "tasks": "{count, plural, one {# feladat} other {# feladat}}",
+  "empty": "Még nincs itt semmi",
+  "done": "Kész",
+  "due": "Határidő",
+  "assignees": "Felelősök",
+  "more": "+{count}",
+  "madeWith": "Készült ezzel: {app}",
+  "createOwn": "Készítsd el a saját tábládat",
+  "missing": {
+    "title": "Ez a link nem érhető el",
+    "body": "Lehet, hogy kikapcsolták vagy lecserélték. Kérj új linket attól, aki megosztotta."
+  }
+}

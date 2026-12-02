@@ -62,6 +62,8 @@ const MessagesView = defineAsyncComponent(withMsgdocs(() => import('@/messages/M
 const DocsView = defineAsyncComponent(withMsgdocs(() => import('@/docs/DocsView.vue')))
 // M6.6 E3: the project's public forms (project ··· menu) — its own chunk.
 const FormsView = defineAsyncComponent(() => import('@/forms/FormsView.vue'))
+// M7.9 (Figma 167:26634): Share… — the read-only public board link (project admin), its own chunk.
+const ShareBoardDialog = defineAsyncComponent(() => import('@/boardlink/ShareBoardDialog.vue'))
 // M7.3: the saved views' dialogs — their own chunks, loaded when first opened.
 const SaveViewDialog = defineAsyncComponent(() => import('@/project/SaveViewDialog.vue'))
 const ManageViewsDialog = defineAsyncComponent(() => import('@/project/ManageViewsDialog.vue'))
@@ -860,7 +862,7 @@ const opsReady = ref(false)
 function loadOps(): Promise<void> {
   return loadNamespace('projectops').then(() => void (opsReady.value = true)).catch(() => undefined)
 }
-const opsDialog = ref<'duplicate' | 'export' | 'rename' | null>(null)
+const opsDialog = ref<'duplicate' | 'export' | 'rename' | 'share' | null>(null)
 async function openProjectMenu(event: MouseEvent) {
   const button = event.currentTarget as HTMLElement
   await loadOps()
@@ -874,6 +876,8 @@ async function openProjectMenu(event: MouseEvent) {
     { key: 'export', label: t('projectops.header.export'), icon: 'download', testid: 'header-menu-export' },
     // M6.6 E3: the forms are reached from here (lost from the menu in part 4; M6.10 part 6 puts it back).
     ...(props.projectAdmin ? [{ key: 'forms', label: t('forms.menuItem'), icon: 'clipboard' as const, testid: 'header-menu-forms' }] : []),
+    // M7.9: the public board link (ADR-0023) — the project admin's to hand out.
+    ...(props.projectAdmin ? [{ key: 'share', label: t('boardlinkMenu.share'), icon: 'globe' as const, testid: 'header-menu-share' }] : []),
     ...(props.projectAdmin && !props.project.archived ? [{ key: 'archive', label: t('projectops.header.archive'), icon: 'archive' as const, divider: true, testid: 'header-menu-archive' }] : []),
     ...(props.projectAdmin ? [{ key: 'delete', label: t('projectops.header.delete'), icon: 'trash' as const, danger: true, divider: !!props.project.archived, testid: 'header-menu-delete' }] : []),
   ]
@@ -881,7 +885,7 @@ async function openProjectMenu(event: MouseEvent) {
   contextMenu.openAt(box.left, box.bottom + 4, items, (item) => {
     if (item.key === 'favorite') return void toggleStar()
     if (item.key === 'template') return openSaveTemplate('project', props.project.id, props.project.name)
-    if (item.key === 'rename' || item.key === 'duplicate' || item.key === 'export') return void (opsDialog.value = item.key)
+    if (item.key === 'rename' || item.key === 'duplicate' || item.key === 'export' || item.key === 'share') return void (opsDialog.value = item.key)
     if (item.key === 'archive') return void archiveProject()
     if (item.key === 'delete') return void deleteProject()
     if (item.key === 'forms') return void router.visit(`/w/${props.workspace.slug}/p/${props.project.id}/forms`)
@@ -1191,6 +1195,7 @@ async function renameProject() {
     <p class="sr" aria-live="polite">{{ announcement }}</p>
 
     <DuplicateProjectDialog v-if="opsDialog === 'duplicate'" :slug="workspace.slug" :project="{ id: project.id, name: project.name }" :today="today" :comments-allowed="project.visibility !== 'private' || projectAdmin" @close="opsDialog = null" />
+    <ShareBoardDialog v-if="opsDialog === 'share'" :slug="workspace.slug" :project="{ id: project.id, name: project.name }" @close="opsDialog = null" />
     <ExportProjectDialog v-if="opsDialog === 'export'" :slug="workspace.slug" :project="{ id: project.id, name: project.name }" :today="today" :workspace-admin="workspace.role === 'owner' || workspace.role === 'admin'" @close="opsDialog = null" />
     <VtModal :open="opsDialog === 'rename'" :title="opsReady ? t('projectops.header.renameTitle') : ''" :close-label="t('shell.dismiss')" @update:open="(v: boolean) => !v && (opsDialog = null)">
       <form data-testid="rename-project" @submit.prevent="renameProject">

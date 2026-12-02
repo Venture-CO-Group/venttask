@@ -460,6 +460,8 @@ return [
         'views.calendar' => true,
         'custom_fields.enabled' => true,
         'private_projects.enabled' => true,
+        // M7.9 (ADR-0023): fails open until billing; without it no new public board link (rule 10: existing ones stay).
+        'public_board_links.enabled' => true,
         'trash.retention_days' => 30,
         // M7.6 (ADR-0020): personal API keys — open until billing exists (owner decision 2026-12-01).
         'api.enabled' => true,
