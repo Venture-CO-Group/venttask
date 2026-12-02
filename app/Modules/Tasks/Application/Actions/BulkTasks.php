@@ -72,7 +72,7 @@ final class BulkTasks
         $completion = ['completed_at' => $task->completed_at?->utc()->toIso8601ZuluString(), 'completed_by' => $task->completed_by];
 
         return match ($action) {
-            'assign' => ['assignee_sub' => $task->assignee_sub],
+            'assign' => ['assignees' => $task->assignees()], // ADR-0027: the Undo puts the whole list back
             'due' => ['due_on' => $task->due_on?->format('Y-m-d'), 'due_at' => $task->due_at?->utc()->toIso8601ZuluString()],
             'priority' => ['priority' => $task->priority],
             'complete', 'move' => $completion,

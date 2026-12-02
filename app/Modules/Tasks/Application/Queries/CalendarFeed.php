@@ -116,7 +116,8 @@ final class CalendarFeed
             $zone = $this->clock->timeZone($sub);
 
             $rows = Task::query()->withoutGlobalScope('visible')
-                ->where('tasks.assignee_sub', $sub)
+                // ADR-0027: assigned to me as any of its assignees.
+                ->whereExists(fn ($a) => $a->selectRaw('1')->from('task_assignees as ta')->whereColumn('ta.task_id', 'tasks.id')->where('ta.sub', $sub))
                 ->whereNull('tasks.completed_at')
                 ->where(fn ($q) => $q->whereNotNull('tasks.due_on')->orWhereNotNull('tasks.due_at'))
                 ->whereRaw('('.implode(' or ', $clauses).')', $bindings)

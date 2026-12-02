@@ -109,20 +109,22 @@ final class Workload
 
         $estimated = false;
         foreach ($tasks as $task) {
-            $sub = (string) $task['assignee_sub'];
-            if (! isset($rows[$sub])) {
-                continue;
-            }
-            $estimated = $estimated || $task['estimate_minutes'] !== null;
-            foreach ($this->spread($task['start'], $task['due'], $start, $weeks, $daysOf[$sub] ?? self::DEFAULT_DAYS) as $week => $share) {
-                $cell = &$rows[$sub]['cells'][$week];
-                $cell['minutes'] += (int) round(($task['estimate_minutes'] ?? 0) * $share);
-                $cell['count']++;
-                if ($task['estimate_minutes'] === null) {
-                    $cell['unestimated']++;
+            // ADR-0027 (owner, 2026-12-02): a task counts in full for every one of its assignees.
+            foreach ($task['assignees'] as $sub) {
+                if (! isset($rows[$sub])) {
+                    continue;
                 }
-                $cell['tasks'][] = $task['id'];
-                unset($cell);
+                $estimated = $estimated || $task['estimate_minutes'] !== null;
+                foreach ($this->spread($task['start'], $task['due'], $start, $weeks, $daysOf[$sub] ?? self::DEFAULT_DAYS) as $week => $share) {
+                    $cell = &$rows[$sub]['cells'][$week];
+                    $cell['minutes'] += (int) round(($task['estimate_minutes'] ?? 0) * $share);
+                    $cell['count']++;
+                    if ($task['estimate_minutes'] === null) {
+                        $cell['unestimated']++;
+                    }
+                    $cell['tasks'][] = $task['id'];
+                    unset($cell);
+                }
             }
         }
 
@@ -170,9 +172,9 @@ final class Workload
 
         // A project: its explicit members and whoever has a task in it — of the workspace's people.
         $explicit = $this->db->table('project_members')->where('project_id', $projectId)->pluck('sub')->map(fn ($s): string => (string) $s)->all();
-        $assigned = array_map(fn (object $r): string => (string) $r->assignee_sub, $this->db->select(
-            "select distinct t.assignee_sub from tasks t
-             where t.root_id = any(?::char(26)[]) and t.workspace_id = ? and t.deleted_at is null and t.completed_at is null and t.assignee_sub is not null
+        $assigned = array_map(fn (object $r): string => (string) $r->sub, $this->db->select(
+            "select distinct a.sub from tasks t join task_assignees a on a.task_id = t.id
+             where t.root_id = any(?::char(26)[]) and t.workspace_id = ? and t.deleted_at is null and t.completed_at is null
                and coalesce(t.due_on, (t.due_at at time zone 'UTC')::date) >= ?::date and coalesce(t.start_on, t.due_on, (t.due_at at time zone 'UTC')::date) <= ?::date",
             [self::pgArray($this->roots($context, $projectId)), $context->workspaceId, $first, $last],
         ));
@@ -185,7 +187,7 @@ final class Workload
      * The open, dated tasks of these people that touch the range and the viewer can see.
      *
      * @param  list<string>  $subs
-     * @return array<string, array{id: string, title: string, assignee_sub: string, project_id: string|null, start_on: string|null, due_on: string|null, due_at: string|null, estimate_minutes: int|null, version: int, can_edit: bool, start: string, due: string}>
+     * @return array<string, array{id: string, title: string, assignee_sub: string, assignees: list<string>, project_id: string|null, start_on: string|null, due_on: string|null, due_at: string|null, estimate_minutes: int|null, version: int, can_edit: bool, start: string, due: string}>
      */
     private function tasks(WorkspaceContext $context, ?string $projectId, array $subs, string $first, string $last, DateTimeZone $zone): array
     {
@@ -197,16 +199,17 @@ final class Workload
         // due_at is an instant: the viewer's own calendar day decides its week.
         $rows = $this->db->select(
             'select t.id, t.title, t.assignee_sub, t.start_on, t.due_on, t.due_at, t.estimate_minutes, t.version, t.root_id, t.created_by,
-                    coalesce(t.due_on, (t.due_at at time zone ?)::date) as due_day
+                    coalesce(t.due_on, (t.due_at at time zone ?)::date) as due_day,
+                    array_to_json(array(select a.sub from task_assignees a where a.task_id = t.id and a.sub = any(?::text[]) order by a.position)) as shown
              from tasks t
              where t.root_id = any(?::char(26)[]) and t.workspace_id = ? and t.deleted_at is null and t.completed_at is null
-               and t.assignee_sub = any(?::text[])
+               and exists (select 1 from task_assignees x where x.task_id = t.id and x.sub = any(?::text[]))
                and (t.due_on is not null or t.due_at is not null)
                and coalesce(t.due_on, (t.due_at at time zone ?)::date) >= ?::date
                and coalesce(t.start_on, t.due_on, (t.due_at at time zone ?)::date) <= ?::date
              order by due_day, t.id
              limit '.self::MAX_TASKS,
-            [$zone->getName(), self::pgArray($roots), $context->workspaceId, self::pgArray($subs, true), $zone->getName(), $first, $zone->getName(), $last],
+            [$zone->getName(), self::pgArray($subs, true), self::pgArray($roots), $context->workspaceId, self::pgArray($subs, true), $zone->getName(), $first, $zone->getName(), $last],
         );
         // Each task's (root's) first project, for the side list's link and the edit right.
         $projectOf = [];
@@ -232,6 +235,8 @@ final class Workload
                 'id' => $id,
                 'title' => (string) $r->title,
                 'assignee_sub' => (string) $r->assignee_sub,
+                // The people of this view it counts for (every assignee, ADR-0027).
+                'assignees' => array_values(array_map('strval', (array) json_decode((string) $r->shown, true))),
                 'project_id' => $pid,
                 'start_on' => $startOn,
                 'due_on' => $r->due_on === null ? null : substr((string) $r->due_on, 0, 10),
@@ -268,7 +273,8 @@ final class Workload
             ->map(fn ($id): string => trim((string) $id))->all();
         if ($projectId === null) {
             $mine = $this->db->table('tasks')->whereNull('parent_id')->whereNull('deleted_at')
-                ->where(fn ($q) => $q->where('created_by', $context->sub)->orWhere('assignee_sub', $context->sub))
+                ->where(fn ($q) => $q->where('created_by', $context->sub)
+                    ->orWhereExists(fn ($a) => $a->selectRaw('1')->from('task_assignees as ta')->whereColumn('ta.task_id', 'tasks.id')->where('ta.sub', $context->sub)))
                 ->pluck('id')->map(fn ($id): string => trim((string) $id))->all();
             $placed = [];
             foreach (array_chunk($mine, 1000) as $chunk) {

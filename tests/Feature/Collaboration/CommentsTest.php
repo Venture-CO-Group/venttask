@@ -157,8 +157,8 @@ describe('activity and description — M2.1', function () {
 
         $lines = collect(timeline($this)['items'])->where('type', 'activity')->values();
         expect($lines->pluck('kind')->all())->toBe(['created', 'updated'])
-            ->and($lines[1]['before'])->toEqual(['assignee_sub' => null, 'due_on' => null])
-            ->and($lines[1]['after'])->toEqual(['assignee_sub' => $this->t['member'], 'due_on' => '2026-12-05'])
+            ->and($lines[1]['before'])->toEqual(['assignee_sub' => null, 'assignees' => [], 'due_on' => null])
+            ->and($lines[1]['after'])->toEqual(['assignee_sub' => $this->t['member'], 'assignees' => [$this->t['member']], 'due_on' => '2026-12-05'])
             ->and($lines[1]['people'])->toHaveKey($this->t['member'])
             ->and(timeline($this, '?filter=comments')['items'])->toBe([]);
 

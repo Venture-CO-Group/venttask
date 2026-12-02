@@ -55,7 +55,14 @@ final class ProjectExport
         }
         $ids = array_map(fn (object $t): string => trim((string) $t->id), $tasks);
 
-        $people = array_values(array_unique(array_filter(array_map(fn (object $t): ?string => $t->assignee_sub, $tasks))));
+        // M7.2a (ADR-0027): every assignee in order; "assignee" stays the primary.
+        $lists = [];
+        foreach (array_chunk($ids, 1000) as $chunk) {
+            foreach ($this->db->table('task_assignees')->whereIn('task_id', $chunk)->orderBy('task_id')->orderBy('position')->get(['task_id', 'sub']) as $a) {
+                $lists[trim((string) $a->task_id)][] = (string) $a->sub;
+            }
+        }
+        $people = array_values(array_unique(array_filter([...array_map(fn (object $t): ?string => $t->assignee_sub, $tasks), ...array_merge([], ...array_values($lists))])));
         $names = $this->names->of($people);
         $emails = in_array($context->role, ['owner', 'admin'], true) ? array_map(fn (array $c): ?string => $c['email'], $this->accounts->contacts($people)) : [];
         $labels = $this->grouped($this->db->table('task_labels as tl')->join('labels as l', 'l.id', '=', 'tl.label_id')->whereIn('tl.task_id', $ids)->whereNull('l.deleted_at')->get(['tl.task_id', 'l.name']), 'name');
@@ -68,7 +75,7 @@ final class ProjectExport
         return [
             'project' => ['id' => trim((string) $project->id), 'name' => (string) $project->name],
             'fields' => array_map(fn (object $f): array => ['id' => (string) $f->id, 'name' => (string) $f->name, 'type' => (string) $f->type], $fields),
-            'tasks' => array_map(function (object $t) use ($names, $emails, $labels, $blockers, $values, $comments, $byId): array {
+            'tasks' => array_map(function (object $t) use ($names, $emails, $labels, $blockers, $values, $comments, $byId, $lists): array {
                 $id = trim((string) $t->id);
                 $parent = $t->parent_id === null ? null : trim((string) $t->parent_id);
 
@@ -80,6 +87,7 @@ final class ProjectExport
                     'parent_id' => $parent,
                     'parent_title' => $parent !== null && isset($byId[$parent]) ? (string) $byId[$parent]->title : null,
                     'assignee' => $t->assignee_sub === null ? null : ['sub' => (string) $t->assignee_sub, 'name' => $names[$t->assignee_sub] ?? '', 'email' => $emails[$t->assignee_sub] ?? null],
+                    'assignees' => array_map(fn (string $sub): array => ['sub' => $sub, 'name' => $names[$sub] ?? '', 'email' => $emails[$sub] ?? null], $lists[$id] ?? []),
                     'start_on' => $t->start_on,
                     'due_on' => $t->due_on,
                     'due_at' => $t->due_at === null ? null : (new \DateTimeImmutable((string) $t->due_at))->format('Y-m-d\TH:i:s\Z'),

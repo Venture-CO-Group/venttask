@@ -21,12 +21,18 @@ function payload(): WorkloadData {
   }
 }
 let fail = false
+let shared = false
+let fullAssignees = ['anna', 'bence', 'kata']
+let serverVersion = 3
 let loadFails = false
 let noEstimates = false
 let calls: { method: string; url: string; headers: Record<string, string>; body: unknown }[] = []
 
 beforeEach(() => {
   fail = false
+  shared = false
+  fullAssignees = ['anna', 'bence', 'kata']
+  serverVersion = 3
   loadFails = false
   noEstimates = false
   calls = []
@@ -38,8 +44,21 @@ beforeEach(() => {
       if (loadFails) return json({ message: 'down', code: 'server_error' }, 500)
       const data = payload()
       if (noEstimates) data.tasks = data.tasks.map((task) => ({ ...task, estimate_minutes: null }))
+      if (shared) {
+        // M7.2a: T1 is Anna's and Bence's (Kata is on it too, but not shown here).
+        data.tasks = data.tasks.map((task) => ({ ...task, assignees: ['anna', 'bence'] }))
+        data.people[1]!.cells[0] = cell({ minutes: 2760, count: 1, tasks: ['T1'] })
+        data.people.push({ sub: 'dora', name: 'Dóra Tóth', guest: false, hours_per_week: 40, working_days: [1, 2, 3, 4, 5], task_limit: null, cells: [cell(), cell()] })
+      }
       return json({ data })
     }
+    if (init.method === 'PUT' && url.endsWith('/tasks/T1/assignees')) {
+      if (fail) return json({ message: 'no', code: 'forbidden' }, 403)
+      fullAssignees = (JSON.parse(String(init.body)) as { assignees: string[] }).assignees
+      serverVersion++
+      return json({ data: { id: 'T1', version: serverVersion, assignee_sub: fullAssignees[0], assignees: fullAssignees } })
+    }
+    if ((init.method ?? 'GET') === 'GET' && url.endsWith('/tasks/T1')) return json({ data: { id: 'T1', version: serverVersion, assignee_sub: fullAssignees[0], assignees: fullAssignees } })
     if (init.method === 'PATCH') return fail ? json({ message: 'no', code: 'forbidden' }, 403) : json({ data: { id: 'T1', version: 4 } })
     return json({ data: {} })
   }))
@@ -91,8 +110,11 @@ describe('WorkloadGrid — N8 (Figma 141:21436)', () => {
 
   it('puts the task back with an error toast when the server refuses', async () => {
     fail = true
+    fullAssignees = ['anna']
     const w = render()
     await flushPromises()
+    // Anna's row is the one handing over (M7.2a: the source row decides).
+    await w.get('[data-cell="0:0"]').trigger('click')
     const vm = w.vm as unknown as { $: { setupState: { onMenu: (t: unknown, k: string) => void; data: WorkloadData } } }
     vm.$.setupState.onMenu(vm.$.setupState.data.tasks[0], 'to:bence')
     await flushPromises()
@@ -191,5 +213,58 @@ describe('WorkloadGrid — N8 (Figma 141:21436)', () => {
     expect(w.find('[data-cell="0:0"]').attributes('data-level')).toBe('ok')
     expect(useToast().toasts.at(-1)?.variant).toBe('error')
   })
-})
 
+  describe('M7.2a: a task with several assignees (ADR-0027)', () => {
+    const open = async (w: ReturnType<typeof render>, row: number) => {
+      await w.get(`[data-cell="${row}:0"]`).trigger('click')
+      return w.get('[data-testid="workload-side"]')
+    }
+    const drop = async (w: ReturnType<typeof render>, target: string) => {
+      const item = w.get('[data-testid="workload-side"] li')
+      const transfer = { data: {} as Record<string, string>, setData(k: string, v: string) { this.data[k] = v }, getData(k: string) { return this.data[k] ?? '' }, effectAllowed: '' }
+      await item.trigger('dragstart', { dataTransfer: transfer })
+      await w.get(`[data-cell="${target}"]`).trigger('drop', { dataTransfer: transfer })
+      await flushPromises()
+    }
+
+    it('Bence moves it a week later in his own row: only the dates — the list is never written', async () => {
+      shared = true
+      const w = render()
+      await flushPromises()
+      await open(w, 1)
+      await drop(w, '1:1')
+      expect(calls.filter((c) => c.method === 'PUT')).toEqual([])
+      const patch = calls.find((c) => c.method === 'PATCH')!
+      expect(patch.body).toEqual({ due_on: '2026-12-09' })
+      expect(patch.body).not.toHaveProperty('assignee_sub')
+    })
+
+    it('Bence hands it to Dóra: Dóra takes his place, Anna and Kata stay; Undo puts the whole list back', async () => {
+      shared = true
+      const w = render()
+      await flushPromises()
+      await open(w, 1)
+      await drop(w, '2:0')
+      const puts = calls.filter((c) => c.method === 'PUT')
+      expect(puts.map((c) => c.body)).toEqual([{ assignees: ['anna', 'dora', 'kata'] }])
+      expect(puts[0]!.headers['If-Match']).toBe('"3"')
+      expect(calls.some((c) => c.method === 'PATCH')).toBe(false)
+      expect(w.get('[data-cell="2:0"]').text()).toContain('46 h')
+      expect(w.get('[data-cell="0:0"]').text()).toContain('46 h')
+
+      useToast().toasts.at(-1)!.action!.onAction()
+      await flushPromises()
+      const again = calls.filter((c) => c.method === 'PUT')
+      expect(again.at(-1)!.body).toEqual({ assignees: ['anna', 'bence', 'kata'] })
+    })
+
+    it('handing over to someone already on it just takes the giver off', async () => {
+      shared = true
+      const w = render()
+      await flushPromises()
+      await open(w, 1)
+      await drop(w, '0:0')
+      expect(calls.filter((c) => c.method === 'PUT').map((c) => c.body)).toEqual([{ assignees: ['anna', 'kata'] }])
+    })
+  })
+})

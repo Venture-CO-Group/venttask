@@ -10,6 +10,8 @@ use App\Modules\Platform\Application\Jobs\DrainOutboxSoon;
 use App\Modules\Platform\Console\DrainOutboxCommand;
 use App\Modules\Platform\Console\PruneCommand;
 use App\Modules\Platform\Console\RekeyPositionsCommand;
+use App\Modules\Platform\Console\SecretsKekStatusCommand;
+use App\Modules\Platform\Console\SecretsRewrapCommand;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Platform\Domain\Contracts\Outbox;
 use App\Modules\Platform\Domain\Contracts\ProcessedEvents;
@@ -19,6 +21,7 @@ use App\Modules\Platform\Domain\Contracts\Signatures;
 use App\Modules\Platform\Domain\Contracts\UndoTokens;
 use App\Modules\Platform\Domain\Events\OutboxRecorded;
 use App\Modules\Platform\Domain\RequestId;
+use App\Modules\Platform\Domain\SealedColumns;
 use App\Modules\Platform\Http\Middleware\Idempotent;
 use App\Modules\Platform\Http\Middleware\RequireServiceToken;
 use App\Modules\Platform\Infrastructure\CryptoCoreSecretSealer;
@@ -43,6 +46,8 @@ class PlatformServiceProvider extends ServiceProvider
         $this->app->singleton(Signatures::class, fn (): Signatures => CryptoCoreSignatures::fromConfig());
         // ADR-0010: stored secrets (the Asana token, M6.8 the Google refresh token) under VENTTASK_TOKEN_KEK.
         $this->app->singleton(SecretSealer::class, fn (): SecretSealer => CryptoCoreSecretSealer::fromConfig());
+        // ADR-0019: the owning modules register their sealed columns (resolving callbacks) for the KEK rotation.
+        $this->app->singleton(SealedColumns::class);
         $this->app->scoped(RequestId::class);
         $this->app->bind(AuditLog::class, DatabaseAuditLog::class);
         $this->app->bind(Outbox::class, DatabaseOutbox::class);
@@ -62,7 +67,7 @@ class PlatformServiceProvider extends ServiceProvider
         $this->app['router']->aliasMiddleware('service.token', RequireServiceToken::class);
 
         if ($this->app->runningInConsole()) {
-            $this->commands([DrainOutboxCommand::class, PruneCommand::class, RekeyPositionsCommand::class]);
+            $this->commands([DrainOutboxCommand::class, PruneCommand::class, RekeyPositionsCommand::class, SecretsKekStatusCommand::class, SecretsRewrapCommand::class]);
         }
 
         self::assertSafeTrustedProxies(config('trustedproxy.proxies'));

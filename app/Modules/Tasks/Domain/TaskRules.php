@@ -55,6 +55,16 @@ final class TaskRules extends HttpException implements HasErrorCode
         return new self('Only an approval takes a decision.', 'not_an_approval');
     }
 
+    public static function approvalDecidedByOther(): self
+    {
+        return new self('Another assignee has already decided this approval.', 'approval_already_decided');
+    }
+
+    public static function tooManyAssignees(): self
+    {
+        return new self('A task has at most 20 assignees.', 'too_many_assignees');
+    }
+
     public static function approvalNotDecided(): self
     {
         return new self('Only a decided approval can be asked again.', 'approval_not_decided');

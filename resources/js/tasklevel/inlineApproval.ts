@@ -13,6 +13,8 @@ export interface ApprovalTask {
   version: number
   completed: boolean
   assignee_sub?: string | null
+  /** M7.2a: every assignee (any of them decides — owner decision). */
+  assignees?: string[]
   approval_status?: ApprovalStatus | null
   approval_decided_by?: string | null
   approval_decided_at?: string | null
@@ -31,6 +33,11 @@ export function useInlineApproval(me: () => string, changed: () => void) {
   const undo = useUndo()
 
   function failed(error: unknown): void {
+    // M7.2a: another assignee decided first — news, not a failure; the row reads the task again.
+    if (error instanceof HttpError && error.code === 'approval_already_decided') {
+      toast({ variant: 'info', title: t('tasklevel.errors.approval_already_decided') })
+      return
+    }
     const conflict = error instanceof HttpError && error.status === 409
     toast({ variant: conflict ? 'info' : 'error', title: t(conflict ? 'project.toast.conflict' : 'toast.saveFailed') })
   }
@@ -47,7 +54,7 @@ export function useInlineApproval(me: () => string, changed: () => void) {
     } catch (error) {
       Object.assign(task, before)
       failed(error)
-      if (error instanceof HttpError && error.status === 409) changed()
+      if (error instanceof HttpError && (error.status === 409 || error.code === 'approval_already_decided')) changed()
     }
   }
 

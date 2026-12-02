@@ -56,7 +56,8 @@ final class MyDay
             ->leftJoin('my_day_entries as e', function ($join) use ($sub): void {
                 $join->on('e.task_id', '=', 'tasks.id')->where('e.sub', '=', $sub);
             })
-            ->where(fn ($q) => $q->where('tasks.assignee_sub', $sub)->orWhereNotNull('e.id')
+            // M7.2a: any of its assignees, not only the primary.
+            ->where(fn ($q) => $q->whereExists(fn ($a) => $a->selectRaw('1')->from('task_assignees as ta')->whereColumn('ta.task_id', 'tasks.id')->where('ta.sub', $sub))->orWhereNotNull('e.id')
                 ->orWhere(fn ($r) => $r->where('tasks.type', 'approval')->where('tasks.created_by', $sub)->where('tasks.approval_status', 'rejected')))
             ->where(fn ($q) => $q->whereNull('tasks.completed_at')->orWhere('tasks.completed_at', '>=', $dayStartUtc))
             ->whereRaw($visibleSql, $bindings)
@@ -65,6 +66,7 @@ final class MyDay
             ->orderByRaw('coalesce(e.my_day_date, tasks.due_on, (tasks.due_at at time zone ?)::date) asc nulls last', [$zone->getName()])
             ->orderBy('tasks.id')
             ->limit(1000)->get();
+        Task::loadAssignees($rows);
 
         $chips = $this->projectChips($rows->all(), $contexts);
         $byId = array_column($chosen, null, 'id');
@@ -86,7 +88,7 @@ final class MyDay
                 if ($todayish) {
                     $blocks['done'][] = $item;
                 }
-            } elseif ($due !== null && $due < $todayIso && $task->assignee_sub === $sub && ($planned === null || $planned > $todayIso)) {
+            } elseif ($due !== null && $due < $todayIso && in_array($sub, $task->assignees(), true) && ($planned === null || $planned > $todayIso)) {
                 $blocks['overdue'][] = $item;
             } elseif (($planned !== null && $planned <= $todayIso) || $due === $todayIso) {
                 $blocks['today'][] = $item;

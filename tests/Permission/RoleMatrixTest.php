@@ -246,6 +246,12 @@ $projectMatrix = [
     // M6.2: the approval's assignee decides (like completing their own task); nobody decides for them.
     'approval.decide_own' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
     'approval.decide_other' => ['admin' => false, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    // M7.2a (owner, 2026-12-02): any of its assignees decides — the second one too.
+    'approval.decide_secondary' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => false],
+    // M7.2a (ADR-0027): the assignee list is a task edit (PUT …/assignees).
+    'task.assignees' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    // M7.2a: the picker's "who may be assigned here" — for those who assign.
+    'task.assignable' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     // M6.10: after a rejection an editor (or the requester, see TaskLevelTest) asks for the decision again.
     'approval.ask_again' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'task.convert' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
@@ -356,6 +362,8 @@ foreach ($projectRoles as $projectRole) {
             $other = $this->postJson(Api::url($ws, 'tasks'), ['title' => 'Other', 'project_id' => $project['id'], 'section_id' => $sections[0]['id']], Api::key())->json('data');
             $askMe = $this->postJson(Api::url($ws, 'tasks'), ['title' => 'Approve', 'type' => 'approval', 'project_id' => $project['id'], 'assignee_sub' => $t['member']], Api::key())->json('data');
             $askOther = $this->postJson(Api::url($ws, 'tasks'), ['title' => 'Approve', 'type' => 'approval', 'project_id' => $project['id'], 'assignee_sub' => $t['member2']], Api::key())->json('data');
+            $askBoth = $this->postJson(Api::url($ws, 'tasks'), ['title' => 'Approve together', 'type' => 'approval', 'project_id' => $project['id'], 'assignee_sub' => $t['member2']], Api::key())->json('data');
+            $this->putJson(Api::url($ws, "tasks/{$askBoth['id']}/assignees"), ['assignees' => [$t['member2'], $t['member']]], Api::ifMatch(1))->assertOk();
 
             $this->actingAs(Api::user($t['member']));
             $response = match ($action) {
@@ -372,6 +380,9 @@ foreach ($projectRoles as $projectRole) {
                 'field.define' => $this->postJson(Api::url($ws, "projects/{$project['id']}/fields"), ['name' => 'F', 'type' => 'text'], Api::key()),
                 'approval.decide_own' => $this->postJson(Api::url($ws, "tasks/{$askMe['id']}/approval"), ['decision' => 'approved'], Api::ifMatch(1)),
                 'approval.decide_other' => $this->postJson(Api::url($ws, "tasks/{$askOther['id']}/approval"), ['decision' => 'approved'], Api::ifMatch(1)),
+                'approval.decide_secondary' => $this->postJson(Api::url($ws, "tasks/{$askBoth['id']}/approval"), ['decision' => 'approved'], Api::ifMatch(2)),
+                'task.assignable' => $this->getJson(Api::url($ws, "projects/{$project['id']}/assignable")),
+                'task.assignees' => $this->putJson(Api::url($ws, "tasks/{$other['id']}/assignees"), ['assignees' => [$t['member2'], $t['member']]], Api::ifMatch(1)),
                 'approval.ask_again' => (function () use ($ws, $t, $askOther) {
                     $this->actingAs(Api::user($t['member2']));
                     $this->postJson(Api::url($ws, "tasks/{$askOther['id']}/approval"), ['decision' => 'rejected'], Api::ifMatch(1))->assertOk();

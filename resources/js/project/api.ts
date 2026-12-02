@@ -8,6 +8,8 @@ export interface TaskPayload {
   id: string
   title: string
   assignee_sub: string | null
+  /** M7.2a (ADR-0027): every assignee in order; [0] === assignee_sub, [] when unassigned. */
+  assignees?: string[]
   priority: Priority
   start_on: string | null
   due_on: string | null
@@ -88,6 +90,9 @@ export function projectApi(slug: string) {
     // `queue`: offline, the write waits on this device and is sent later (offline/queue.ts).
     updateTask: (id: string, version: number, changes: Record<string, unknown>, queue?: QueueOptions) =>
       requestJson<{ data: TaskPayload }>('PATCH', `${base}/tasks/${id}`, changes, { 'If-Match': `"${version}"` }, queue),
+    /** M7.2a: the whole ordered list (0–20 subs); If-Match required, 409 carries the current task. */
+    setAssignees: (id: string, version: number, assignees: string[], queue?: QueueOptions) =>
+      requestJson<{ data: TaskPayload }>('PUT', `${base}/tasks/${id}/assignees`, { assignees }, { 'If-Match': `"${version}"` }, queue),
     moveTask: (id: string, body: { project_id: string; section_id: string | null; after_id?: string | null; before_id?: string | null }, queue?: QueueOptions) =>
       requestJson<{ data: TaskPayload }>('POST', `${base}/tasks/${id}/move`, body, idempotencyKey(), queue),
     createTask: (body: Record<string, unknown>, queue?: QueueOptions) => requestJson<{ data: TaskPayload }>('POST', `${base}/tasks`, body, idempotencyKey(), queue),
@@ -109,6 +114,8 @@ export function projectApi(slug: string) {
     savePreferences: (projectId: string, prefs: ViewPreferences, keepalive = false) =>
       requestJson<{ data: ViewPreferences }>('PUT', `${base}/projects/${projectId}/view-preferences`, prefs, {}, undefined, keepalive ? { keepalive: true } : undefined),
     members: () => requestJson<{ data: Member[] }>('GET', `${base}/members`),
+    /** M7.2a: the subs that may be assigned in this project (a private one: its members); editors and up. */
+    assignable: (projectId: string) => requestJson<{ data: string[] }>('GET', `${base}/projects/${projectId}/assignable`),
     // M6.2 part A (spec 23.2): the actions part B's context menu also calls.
     convertTask: (id: string, version: number, to: 'task' | 'milestone' | 'approval' | 'subtask', parentId?: string) =>
       requestJson<{ data: TaskPayload } & UndoAnswer>('POST', `${base}/tasks/${id}/convert`, { to, ...(parentId ? { parent_id: parentId } : {}) }, { 'If-Match': `"${version}"` }),

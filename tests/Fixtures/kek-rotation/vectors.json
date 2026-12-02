@@ -1,0 +1,26 @@
+{
+    "_comment": "ADR-0019 KAT vectors, made once with @venture/crypto-core v0.2.1 (2026-12-02); keys and the v2 data key are fixed test values. Never regenerate: a library or envelope change that breaks them must fail.",
+    "keks": {
+        "k0": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+        "k1": "CQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQk="
+    },
+    "v1": {
+        "envelope": "eyJ2IjoxLCJkZWsiOiJvbXJjWVhuNm92XC9TWks2b1dtdkVSQTNcL25pOUp0U3lxR0hhTk45YjhmMkpnQUIzNU10bHJ4WHZ0XC9uWGRjdWpzYXk1anJybTJPRURtZXp3a1hqQ2QrbCtxaVlIVDdsbHEiLCJjdCI6IlJKT1hEbGpmMkV6cDMyb3BadHUrUlV5Nk9sVjBsSXZUSkRBMEQ3cGl2YXBIbXk4T3hWaXNpNmY2XC9tOW5manBGVHlSalRTTUxsS0lCZnk3MXEyV3VcL1E9PSJ9",
+        "kid": "k0",
+        "aad": "venttask:import:kat:v1",
+        "plaintext": "2/kat/known-answer-token"
+    },
+    "v2": {
+        "envelope": "eyJ2IjoyLCJraWQiOiJrMSIsImRlayI6ImwxQ0FmZjNFekNZYXRzQ1oyT2JLb3d3d21qRVZ0V0JzWk4wcExDZHFld3RoOHBJQ2lid1wvbWxOWUFrc0VxaDdxZjU4RThxSis0M2YwY0dRUWk3Nk1pK2NcL21GQW1WaE9XIiwiY3QiOiIrTytzWlJ2N0JjcStBUzlSWERRMFp3eVYwdFwvV21VcGJKWkZZVHRpcUhvbHVEVnRRaCtrXC9uSENFNzdMTmtsK2tcL2pxRlJnR09jSGdkM0diVUlaeEkifQ==",
+        "kid": "k1",
+        "dek": "ERERERERERERERERERERERERERERERERERERERERERE=",
+        "aad": "venttask:oauth:google:kat-sub:01KATV2000000000000000000",
+        "plaintext": "1//kat-v2-refresh-token"
+    },
+    "rewrapped_v1": {
+        "envelope": "eyJ2IjoyLCJraWQiOiJrMSIsImRlayI6InpRMEVQdDJBSTRXaG1YWmxxMFR6bWFUSHdReFlVV1hXWEIwYmdtNkQrcEdFTVdJYktuS2Foc3VGM01WYU1Xakk5VXJaSXVrNFdrWkhRQkFnU1dnZTNuWGRHcElMbTM3MyIsImN0IjoiUkpPWERsamYyRXpwMzJvcFp0dStSVXk2T2xWMGxJdlRKREEwRDdwaXZhcEhteThPeFZpc2k2ZjZcL205bmZqcEZUeVJqVFNNTGxLSUJmeTcxcTJXdVwvUT09In0=",
+        "kid": "k1",
+        "aad": "venttask:import:kat:v1",
+        "plaintext": "2/kat/known-answer-token"
+    }
+}

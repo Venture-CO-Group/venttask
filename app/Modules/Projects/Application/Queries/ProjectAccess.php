@@ -94,6 +94,31 @@ final class ProjectAccess
         return $roles;
     }
 
+    /**
+     * M7.2a: of these workspace members, who can see the project — the rule of rolesFor, with two
+     * queries for any number of people (the assignee picker's locked rows).
+     *
+     * @param  list<array{sub: string, role: string}>  $members  workspace members and their workspace roles
+     * @return list<string> subs
+     */
+    public function whoSees(string $workspaceId, string $projectId, array $members): array
+    {
+        $project = $this->db->table('projects')->where('id', $projectId)->whereNull('deleted_at')->first(['visibility', 'member_default_role', 'archived_at']);
+        if ($project === null) {
+            return [];
+        }
+        $explicit = $this->db->table('project_members')->where('project_id', $projectId)->pluck('role', 'sub')->all();
+        $out = [];
+        foreach ($members as $m) {
+            $row = (object) [...(array) $project, 'role' => $explicit[$m['sub']] ?? null];
+            if (self::resolve(WorkspaceContext::scoped($m['sub'], $workspaceId, $m['role']), $row) !== null) {
+                $out[] = $m['sub'];
+            }
+        }
+
+        return $out;
+    }
+
     private static function resolve(WorkspaceContext $context, object $row, bool $ignoreArchive = false): ?ProjectRole
     {
         $explicit = $row->role !== null ? ProjectRole::from((string) $row->role) : null;

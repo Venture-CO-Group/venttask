@@ -9,6 +9,8 @@ import type { BoardTask, ProjectRole, Section } from './types'
 import type { Change } from '@/realtime/channels'
 import { pendingFields, QueuedOffline } from '@/offline/queue'
 import { baseOf, changeKind, taskWrite } from '@/offline/labels'
+import { assigneesOf, replacePrimary, sameAssignees, withAssignees } from './assignees'
+import { assigneeToast, isConflict } from './assigneeToasts'
 
 /**
  * The list / board state of one project, with optimistic changes (CLAUDE.md rule 6): the screen
@@ -33,6 +35,8 @@ export interface ProjectBoard {
   ordered: (sectionId: string | null) => BoardTask[]
   overLimit: (sectionId: string) => boolean
   update: (id: string, changes: Partial<BoardTask> & Record<string, unknown>) => Promise<void>
+  /** M7.2a: the whole ordered assignee list (PUT, If-Match) — optimistic, reverts with a Retry toast. */
+  setAssignees: (id: string, list: string[]) => Promise<void>
   move: (id: string, sectionId: string | null, at: { afterId?: string | null; beforeId?: string | null }) => Promise<boolean>
   /** The saved id, or null (failed: the row is gone and a toast said so; offline: it waits in the queue). */
   create: (sectionId: string | null, title: string, extra?: CreateExtra) => Promise<string | null>
@@ -98,6 +102,8 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
     Object.assign(local, {
       title: data.title, assignee_sub: data.assignee_sub, priority: data.priority, start_on: data.start_on,
       due_on: data.due_on, due_at: data.due_at, completed: data.completed, completed_at: data.completed_at,
+      // M7.2a: an older answer without the list keeps its primary as the whole list.
+      assignees: assigneesOf(data),
       version: data.version, ...(data.subtasks ? { subtasks: data.subtasks } : {}),
       ...(typeof data.comments === 'number' ? { comments: data.comments } : {}),
       ...(typeof data.files === 'number' ? { files: data.files } : {}),
@@ -139,7 +145,9 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
     if (local && id.startsWith('tmp-')) notYet()
     if (!local || id.startsWith('tmp-')) return Promise.resolve()
     const snapshot = { ...local }
-    Object.assign(local, changes, 'completed' in changes ? { completed_at: changes.completed ? new Date().toISOString() : null } : {})
+    // ADR-0027: `assignee_sub` replaces the primary; the other assignees stay (and show so at once).
+    const list = 'assignee_sub' in changes && !('assignees' in changes) ? { assignees: replacePrimary(assigneesOf(local), (changes.assignee_sub as string | null) ?? null) } : {}
+    Object.assign(local, changes, list, 'completed' in changes ? { completed_at: changes.completed ? new Date().toISOString() : null } : {})
     const run = (queues.get(id) ?? Promise.resolve()).then(async () => {
       try {
         const { data } = await api.updateTask(id, task(id)?.version ?? snapshot.version, changes, taskWrite(changeKind(changes), snapshot.title, baseOf(snapshot, changes)))
@@ -156,10 +164,39 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
         // Only this change's fields jump back; a later pending change stays on screen.
         const row = task(id)
         if (row) {
-          for (const key of Object.keys(changes) as (keyof BoardTask)[]) (row as unknown as Record<string, unknown>)[key] = snapshot[key]
+          for (const key of [...Object.keys(changes), ...Object.keys(list)] as (keyof BoardTask)[]) (row as unknown as Record<string, unknown>)[key] = snapshot[key]
           if ('completed' in changes) row.completed_at = snapshot.completed_at
         }
         toast({ variant: 'error', title: t('toast.saveFailed') })
+      }
+    })
+    queues.set(id, run)
+    return run
+  }
+
+  function setAssignees(id: string, list: string[]): Promise<void> {
+    const local = task(id)
+    if (local && id.startsWith('tmp-')) notYet()
+    if (!local || id.startsWith('tmp-')) return Promise.resolve()
+    const before = assigneesOf(local)
+    if (sameAssignees(before, list)) return Promise.resolve()
+    const title = local.title
+    Object.assign(local, withAssignees(list))
+    const run = (queues.get(id) ?? Promise.resolve()).then(async () => {
+      try {
+        const { data } = await api.setAssignees(id, task(id)?.version ?? local.version, list, taskWrite('changed', title, { assignees: before }))
+        apply(id, data)
+      } catch (error) {
+        if (error instanceof QueuedOffline) return
+        // 409: the latest list stays (the server's), and the toast says who changed it.
+        if (isConflict(error)) {
+          apply(id, (error as HttpError).body!.current as TaskPayload)
+        } else {
+          // Only this write jumps back — not a later list someone picked meanwhile.
+          const row = task(id)
+          if (row && sameAssignees(assigneesOf(row), list)) Object.assign(row, withAssignees(before))
+        }
+        toast(assigneeToast(t, error, id, () => void setAssignees(id, list)))
       }
     })
     queues.set(id, run)
@@ -270,7 +307,7 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
     // The screen first (rule 6); the server's truth after.
     for (const local of ids.map((id) => task(id)).filter((x): x is BoardTask => x !== undefined)) {
       if (action === 'delete') tasks.value = tasks.value.filter((x) => x.id !== local.id)
-      else if (action === 'assign') local.assignee_sub = (value?.assignee_sub as string | null) ?? null
+      else if (action === 'assign') Object.assign(local, withAssignees(replacePrimary(assigneesOf(local), (value?.assignee_sub as string | null) ?? null)))
       else if (action === 'priority') local.priority = value?.priority as BoardTask['priority']
       else if (action === 'complete') local.completed = Boolean(value?.completed)
       else if (action === 'due') Object.assign(local, { due_on: value?.due_on ?? null, due_at: value?.due_at ?? null })
@@ -338,12 +375,12 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
       return
     }
     tasks.value.push({
-      id: data.id, title: data.title, assignee_sub: data.assignee_sub, priority: data.priority, start_on: data.start_on,
+      id: data.id, title: data.title, assignee_sub: data.assignee_sub, assignees: assigneesOf(data), priority: data.priority, start_on: data.start_on,
       due_on: data.due_on, due_at: data.due_at, completed: data.completed, completed_at: data.completed_at, version: data.version,
       created_at: data.created_at ?? null, section_id: placement.section_id, position: placement.position,
       subtasks: data.subtasks ?? { total: 0, done: 0 },
     } as BoardTask)
   }
 
-  return { role, sections, tasks, loading, load, task, ordered, overLimit, update, move, create, remove, fromTemplate, bulk, applyServer: (data) => apply(data.id, data), remote }
+  return { role, sections, tasks, loading, load, task, ordered, overLimit, update, setAssignees, move, create, remove, fromTemplate, bulk, applyServer: (data) => apply(data.id, data), remote }
 }

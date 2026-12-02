@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Import\Providers;
 
 use App\Modules\Accounts\Domain\Events\AccountErased;
+use App\Modules\Import\Application\Actions\AsanaConnection;
 use App\Modules\Import\Application\Actions\AssignOnJoin;
 use App\Modules\Import\Application\Actions\ForgetErasedHandOvers;
 use App\Modules\Import\Console\ForgetImportTokensCommand;
@@ -15,6 +16,8 @@ use App\Modules\Import\Infrastructure\CryptoCoreTokenSealer;
 use App\Modules\Import\Infrastructure\HttpAsanaApi;
 use App\Modules\Import\Infrastructure\NullTokenSealer;
 use App\Modules\Platform\Domain\Contracts\SecretSealer;
+use App\Modules\Platform\Domain\SealedColumn;
+use App\Modules\Platform\Domain\SealedColumns;
 use App\Modules\Tenancy\Domain\Events\MemberJoined;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Event;
@@ -25,6 +28,11 @@ class ImportServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // ADR-0019: the Asana token is a sealed column of the KEK rotation.
+        $this->app->resolving(SealedColumns::class, fn (SealedColumns $columns) => $columns->register(new SealedColumn(
+            'import_runs', 'token_sealed', ['workspace_id'],
+            fn (object $row): string => AsanaConnection::aadFor((string) $row->workspace_id, (string) $row->id),
+        )));
         $this->app->bind(AsanaApi::class, fn ($app): AsanaApi => new HttpAsanaApi(
             $app->make(Factory::class),
             (string) config('venttask.asana.api_base_url'),

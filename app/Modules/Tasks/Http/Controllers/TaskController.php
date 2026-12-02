@@ -20,6 +20,7 @@ use App\Modules\Tasks\Application\Queries\TaskView;
 use App\Modules\Tasks\Domain\Models\Task;
 use App\Modules\Tasks\Http\Requests\BulkTaskRequest;
 use App\Modules\Tasks\Http\Requests\PlaceTaskRequest;
+use App\Modules\Tasks\Http\Requests\SetAssigneesRequest;
 use App\Modules\Tasks\Http\Requests\TaskRequest;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Http\JsonResponse;
@@ -70,6 +71,17 @@ final class TaskController
         }
     }
 
+    /**
+     * M7.2a (ADR-0027): PUT …/tasks/{task}/assignees — the whole ordered list (the first is the
+     * primary). If-Match is required (rule 7); a stale version is 409 with the current task.
+     */
+    public function setAssignees(SetAssigneesRequest $request, string $slug, string $task, WorkspaceContext $context, UpdateTask $update): JsonResponse
+    {
+        $version = IfMatchRequired::versionFrom($request->header('If-Match'));
+
+        return $this->respond($context, $update->handle($context, $task, $version, ['assignees' => $request->assignees()]));
+    }
+
     public function destroy(string $slug, string $task, WorkspaceContext $context, DeleteTask $delete): JsonResponse
     {
         $undo = $delete->handle($context, $task);
@@ -109,6 +121,7 @@ final class TaskController
     public function subtasks(Request $request, string $slug, string $task, WorkspaceContext $context, Subtasks $subtasks): JsonResponse
     {
         $page = $subtasks->handle($context, $task, $request->query('cursor') !== null ? (string) $request->query('cursor') : null);
+        Task::loadAssignees($page['tasks']);
 
         return new JsonResponse([
             'data' => array_map(fn (Task $t): array => TaskView::fields($t), $page['tasks']),

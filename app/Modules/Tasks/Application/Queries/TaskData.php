@@ -45,9 +45,9 @@ final class TaskData implements PersonalDataSource
 
         $rows = $this->db->select(
             "select tasks.id, tasks.workspace_id, tasks.title, tasks.due_on, tasks.completed_at, tasks.created_at,
-                    (tasks.created_by = ?) as created, (tasks.assignee_sub = ?) as assigned, {$visible} as visible
+                    (tasks.created_by = ?) as created, exists (select 1 from task_assignees ta where ta.task_id = tasks.id and ta.sub = ?) as assigned, {$visible} as visible
                from tasks
-              where tasks.deleted_at is null and (tasks.created_by = ? or tasks.assignee_sub = ?)
+              where tasks.deleted_at is null and (tasks.created_by = ? or exists (select 1 from task_assignees tb where tb.task_id = tasks.id and tb.sub = ?))
               order by tasks.created_at",
             [$sub, $sub, ...$bindings, $sub, $sub],
         );

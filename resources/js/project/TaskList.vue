@@ -8,7 +8,8 @@ import { longPress, type TaskMenuBinding } from './useTaskMenu'
 import { sectionMenuItems } from './taskMenu'
 import { useContextMenu } from '@/composables/useContextMenu'
 import { isTyping } from '@/composables/useHotkeys'
-import AssigneeCell from './cells/AssigneeCell.vue'
+import AssigneesCell from './cells/AssigneesCell.vue'
+import { assigneesOf } from './assignees'
 import DueCell from './cells/DueCell.vue'
 import PriorityCell from './cells/PriorityCell.vue'
 import TaskLead from '@/tasklevel/TaskLead.vue'
@@ -311,7 +312,7 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
               <PriorityCell :priority="row.task.priority" :task-title="row.task.title" :disabled="!canEdit" @change="(p: Priority) => emit('update', row.task.id, { priority: p })" />
             </span>
             <span class="list__who" role="gridcell">
-              <AssigneeCell :assignee="row.task.assignee_sub" :members="members" :task-title="row.task.title" :disabled="!canEdit" @change="(sub) => emit('update', row.task.id, { assignee_sub: sub })" />
+              <AssigneesCell :assignees="assigneesOf(row.task)" :members="members" :me="me" :task-title="row.task.title" :disabled="!canEdit" @change="(list) => emit('update', row.task.id, { assignees: list })" />
             </span>
           </div>
 
@@ -431,9 +432,10 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
 }
 .list__who {
   display: flex;
-  width: var(--vt-space-6);
+  /* M7.2a (Figma 182:28657): room for three avatars and “+N”. */
+  width: calc(var(--vt-space-10) * 2);
   flex: none;
-  justify-content: center;
+  justify-content: flex-start;
 }
 /* M6.2: the row's ··· — at the end of the title cell on hover / focus, always there on touch screens. */
 .row__more {
