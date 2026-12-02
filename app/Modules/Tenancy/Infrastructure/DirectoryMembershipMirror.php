@@ -168,6 +168,8 @@ final class DirectoryMembershipMirror implements MembershipMirror
      */
     private function applyToDeleted(string $sub, array $ssoRoles): void
     {
+        // No MemberRoleChanged / MemberLeft here on purpose: a deleted workspace's API keys were all
+        // revoked with it (WorkspaceDeleted) and a restore does not bring them back (M7.6).
         $changes = [];
         foreach ($this->db->select('select workspace_id, org_id, role from venttask_deleted_memberships_of(?)', [$sub]) as $row) {
             $now = $ssoRoles[(string) $row->org_id] ?? null;

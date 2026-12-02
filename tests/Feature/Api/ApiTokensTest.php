@@ -204,6 +204,17 @@ describe('Bearer requests — the owner\'s live permissions, no session', functi
         expect($res->json('code'))->not->toBe('api_token_invalid');
     });
 
+    it('never lets something that starts like a key fall back to the session (security re-review M1)', function () {
+        $token = keyFor($this, $this->t['member'], 'read');
+        $this->actingAs(Api::user($this->t['member']));
+        foreach (["Bearer {$token} extra", "Bearer {$token}, Bearer {$token}", 'bearer VTK_'.substr($token, 4), "Bearer vtk_x\ty"] as $header) {
+            $this->getJson(Api::url($this->ws, 'projects'), ['Authorization' => $header])
+                ->assertUnauthorized()->assertJsonPath('code', 'api_token_invalid');
+        }
+        // Spelled with another case or surrounding blanks, a well-formed key is still the key.
+        $this->getJson(Api::url($this->ws, 'projects'), ['Authorization' => "  BEARER {$token} "])->assertOk();
+    });
+
     it('answers a script that does not ask for JSON (curl) in the JSON error format, never with a redirect or a page', function () {
         $token = keyFor($this, $this->t['member']);
         app('auth')->forgetGuards();

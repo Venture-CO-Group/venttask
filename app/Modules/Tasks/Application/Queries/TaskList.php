@@ -11,6 +11,8 @@ use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
+use UnexpectedValueException;
 
 /**
  * M7.6 (owner decision 2026-12-02): the workspace's tasks the caller may see — the API's task list,
@@ -32,11 +34,29 @@ final class TaskList
      */
     public function handle(WorkspaceContext $context, array $filters, int $limit): array
     {
+        // A project or section filter names something the caller must see: an invisible one (a private
+        // project they are not in, another workspace's) matches nothing — a visible task that also sits
+        // in it must not tell that it exists (rule 2; security re-review S1).
+        if (isset($filters['section'])) {
+            $sectionProject = $this->db->table('sections')->where('id', $filters['section'])->value('project_id');
+            if (! is_string($sectionProject) || $this->projects->rolesFor($context, [trim($sectionProject)]) === []) {
+                return ['data' => [], 'next_cursor' => null];
+            }
+        }
+        if (isset($filters['project']) && $this->projects->rolesFor($context, [$filters['project']]) === []) {
+            return ['data' => [], 'next_cursor' => null];
+        }
+
         $query = Task::query()->orderBy('id');
         $this->filter($query, $context, $filters);
-        /** @var CursorPaginator<int, Task> $page */
-        $page = $query->cursorPaginate($limit);
-        $tasks = $page->items();
+        try {
+            /** @var CursorPaginator<int, Task> $page */
+            $page = $query->cursorPaginate($limit);
+            $tasks = $page->items();
+        } catch (UnexpectedValueException) {
+            // A cursor that was not ours (no id in it): the request is wrong, not the server (re-review M2).
+            throw ValidationException::withMessages(['cursor' => 'The cursor is not valid.']);
+        }
 
         return ['data' => $this->present($context, $tasks), 'next_cursor' => $page->nextCursor()?->encode()];
     }

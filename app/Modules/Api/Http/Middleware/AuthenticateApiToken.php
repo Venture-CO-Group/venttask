@@ -44,10 +44,13 @@ final class AuthenticateApiToken
         $header = (string) $request->headers->get('Authorization', '');
         // Owner decision 2026-12-02 (H76 (9)): only a `vtk_` value makes a key request; any other Bearer
         // value is left untouched — no key path, the request goes on as it would without it.
-        if (preg_match('/^(?i:bearer)\s+(vtk_\S*)\s*$/', $header, $match) !== 1) {
+        // Decided loosely (anything that starts like a key, in any case, with extra words or a second
+        // header joined in), checked strictly: such a request never falls back to the session — a value
+        // that is not exactly one well-formed key is refused with 401 (security re-review M1).
+        if (preg_match('/^\s*bearer\s+vtk_/i', $header) !== 1) {
             return $next($request);
         }
-        $token = $match[1];
+        $token = preg_match('/^\s*bearer\s+(vtk_[0-9A-Za-z]+)\s*$/i', $header, $match) === 1 ? $match[1] : 'malformed';
 
         // A key request carries no session: a cookie sent along is ignored, whatever it holds.
         $request->cookies->replace([]);

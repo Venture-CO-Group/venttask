@@ -106,6 +106,26 @@ it('pages with a cursor and refuses bad filters with 422', function () {
     $this->getJson(Api::url($this->ws, 'tasks?project=nope'))->assertStatus(422);
     // A project of another workspace or an invisible one simply matches nothing.
     expect(listIds($this, 'project=01JAAAAAAAAAAAAAAAAAAAAAAA'))->toBe([]);
+    // Only ISO date-times for updated_since; a cursor that is not ours is the request's fault (422, not 500).
+    $this->getJson(Api::url($this->ws, 'tasks?updated_since=tomorrow'))->assertStatus(422);
+    $this->getJson(Api::url($this->ws, 'tasks?cursor='.urlencode(base64_encode('{"x":1}'))))->assertStatus(422)->assertJsonValidationErrors('cursor');
+});
+
+it('never tells that a private project or its section exists — a visible task that also sits in it is not found through it (rule 2)', function () {
+    // member2's private project; the task is in the open project too, so the member sees the task.
+    $this->actingAs(Api::user($this->t['member2']));
+    $secret = $this->postJson(Api::url($this->ws, 'projects'), ['name' => 'Secret', 'visibility' => 'private'], Api::key())->json('data.id');
+    $secretSection = $this->postJson(Api::url($this->ws, "projects/{$secret}/sections"), ['name' => 'Hidden column'], Api::key())->assertCreated()->json('data.id');
+    $both = listTask($this, ['title' => 'Shared', 'project_id' => $this->project['id']]);
+    $this->postJson(Api::url($this->ws, "tasks/{$both}/projects"), ['project_id' => $secret, 'section_id' => $secretSection], Api::key())->assertSuccessful();
+    expect(listIds($this, 'project='.$secret))->toBe([$both])
+        ->and(listIds($this, 'section='.$secretSection))->toBe([$both]);
+
+    $this->actingAs(Api::user($this->t['member']));
+    $row = collect($this->getJson(Api::url($this->ws, 'tasks'))->json('data'))->firstWhere('id', $both);
+    expect($row['project_ids'])->toBe([$this->project['id']])
+        ->and(listIds($this, 'project='.$secret))->toBe([])
+        ->and(listIds($this, 'section='.$secretSection))->toBe([]);
 });
 
 it('answers an API key with the same list (the usage example of the reveal dialog)', function () {

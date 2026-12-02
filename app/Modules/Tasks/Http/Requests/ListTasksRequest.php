@@ -26,11 +26,19 @@ final class ListTasksRequest extends FormRequest
             'completed' => ['sometimes', 'in:true,false,1,0'],
             'due_before' => ['sometimes', 'date_format:Y-m-d'],
             'due_after' => ['sometimes', 'date_format:Y-m-d'],
-            'updated_since' => ['sometimes', 'date'],
+            // ISO 8601 only (no "tomorrow", "+1 week": re-review M3).
+            'updated_since' => ['sometimes', 'date_format:Y-m-d\TH:i:s\Z,Y-m-d\TH:i:sP,Y-m-d\TH:i:s.u\Z,Y-m-d\TH:i:s.uP'],
             'labels' => ['sometimes', 'array', 'max:20'],
             'labels.*' => ['string', self::ULID],
             'limit' => ['sometimes', 'integer', 'min:1', 'max:100'],
-            'cursor' => ['sometimes', 'string', 'max:1024'],
+            // Only a cursor this list gave out: { id, _pointsToNextItems } (re-review M2 — a forged one is 422, not 500).
+            'cursor' => ['sometimes', 'string', 'max:1024', function (string $attribute, mixed $value, \Closure $fail): void {
+                $decoded = is_string($value) ? json_decode((string) base64_decode(strtr($value, '-_', '+/'), true), true) : null;
+                if (! is_array($decoded) || array_keys($decoded) !== ['id', '_pointsToNextItems']
+                    || ! is_string($decoded['id']) || ! is_bool($decoded['_pointsToNextItems'])) {
+                    $fail('The cursor is not valid.');
+                }
+            }],
         ];
     }
 
