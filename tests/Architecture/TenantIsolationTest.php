@@ -191,6 +191,8 @@ beforeEach(function () {
         DB::table('workspace_integrations')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'kind' => 'google_drive', 'enabled' => true, 'allowed_domains' => '["bravo.example"]', 'created_at' => now(), 'updated_at' => now()]);
         // M6.9: an AI request (no content) and the workspace's AI switch.
         DB::table('ai_requests')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'sub' => $this->other, 'status' => 'planned', 'model' => 'fake', 'tool_names' => '["create_task"]', 'change_count' => 1, 'created_at' => now(), 'updated_at' => now()]);
+        // M7.6: a personal API key (its hash only).
+        DB::table('api_tokens')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'owner_sub' => $this->other, 'name' => 'Probe key', 'prefix' => 'vtk_Prob', 'token_hash' => hash('sha256', 'probe'.Str::random(8)), 'scopes' => '["read"]', 'expires_at' => now()->addDays(90), 'created_at' => now(), 'updated_at' => now()]);
         DB::table('drive_links')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'task_id' => $task, 'provider' => 'google', 'drive_id' => '1BravoBravoBravo0', 'kind' => 'file', 'name' => 'Bravo doc', 'mime' => 'application/vnd.google-apps.document', 'web_view_link' => 'https://docs.google.com/document/d/1BravoBravoBravo0/edit', 'linked_by' => $this->other, 'created_at' => now(), 'updated_at' => now()]);
         // M7.9: the project's public board link (its token as a hash and a sealed copy).
         app(ManagePublicBoardLinks::class)->enable(app(WorkspaceContext::class), $project->id);
@@ -393,6 +395,19 @@ describe('tenant isolation (ADR-0002) — M0.3', function () {
         // The owner-role lookup answers only about the sub it is given.
         expect(DB::selectOne('select count(*) as c from venttask_running_timer(?)', [$this->u])->c)->toBe(1)
             ->and(trim((string) DB::selectOne('select workspace_id from venttask_running_timer(?)', [$this->u])->workspace_id))->toBe($this->a['id']);
+    });
+
+    it('answers the owner-role key lookup only for the exact hash of a live key (M7.6)', function () {
+        $token = hash('sha256', 'probe-live');
+        app(WorkspaceScope::class)->run(WorkspaceContext::scoped($this->other, $this->b['id'], 'owner'), fn () => DB::table('api_tokens')->insert([
+            'id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'owner_sub' => $this->other, 'name' => 'Live', 'prefix' => 'vtk_Live',
+            'token_hash' => $token, 'scopes' => '["read"]', 'expires_at' => now()->addDay(), 'created_at' => now(), 'updated_at' => now(),
+        ]));
+        // Without a scope the table itself shows nothing; the lookup answers the one exact hash only.
+        expect(DB::selectOne('select count(*) as c from api_tokens')->c)->toBe(0)
+            ->and(DB::selectOne('select count(*) as c from venttask_api_token_for(?, ?)', [$token, now()])->c)->toBe(1)
+            ->and(DB::selectOne('select count(*) as c from venttask_api_token_for(?, ?)', ['%', now()])->c)->toBe(0)
+            ->and(DB::selectOne('select count(*) as c from venttask_api_token_for(?, ?)', [substr($token, 0, 63), now()])->c)->toBe(0);
     });
 
     it('has no users table and no password column', function () {

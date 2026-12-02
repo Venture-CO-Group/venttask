@@ -87,6 +87,8 @@ it('erases an account: name and address go, its own rows go, what it wrote stays
     $feed = (string) $this->postJson(Api::url($ws, 'me/integrations/calendar'), [], Api::key())->assertCreated()->json('data.calendar.url');
     config(['venttask.features.mail_in' => true]);
     $this->postJson(Api::url($ws, 'me/integrations/email'), [], Api::key())->assertCreated();
+    // M7.6: a personal API key.
+    $apiKey = (string) $this->postJson(Api::url($ws, 'api-tokens'), ['name' => 'Script', 'scope' => 'read'], Api::key())->assertCreated()->json('token');
     // Someone else mentions them by name.
     $this->actingAs(Api::user($t['owner']));
     $name = (string) DB::table('user_profiles')->where('sub', $gone)->value('name');
@@ -123,6 +125,8 @@ it('erases an account: name and address go, its own rows go, what it wrote stays
             ->and($owner->table('push_subscriptions')->where('sub', $gone)->count())->toBe(0)
             ->and($owner->table('calendar_feeds')->where('sub', $gone)->count())->toBe(0)
             ->and($owner->table('inbound_addresses')->where('sub', $gone)->count())->toBe(0)
+            ->and($owner->table('api_tokens')->where('owner_sub', $gone)->count())->toBe(0)
+            ->and($this->getJson(Api::url($ws, 'projects'), ['Authorization' => 'Bearer '.$apiKey])->getStatusCode())->toBe(401)
             ->and($this->get((string) parse_url($feed, PHP_URL_PATH))->getStatusCode())->toBe(404)
             ->and($owner->table('idempotency_keys')->where('sub', $gone)->count())->toBe(0)
             ->and($owner->table('favorites')->where('sub', $gone)->count())->toBe(0)
@@ -167,6 +171,7 @@ it('erases an account: name and address go, its own rows go, what it wrote stays
         }
         $owner->table('calendar_feeds')->where('sub', $gone)->delete();
         $owner->table('inbound_addresses')->where('sub', $gone)->delete();
+        $owner->table('api_tokens')->where('workspace_id', $ws['id'])->delete();
     }
 });
 

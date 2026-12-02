@@ -16,9 +16,11 @@ use App\Modules\Tasks\Application\Actions\RestoreTask;
 use App\Modules\Tasks\Application\Actions\UpdateTask;
 use App\Modules\Tasks\Application\Queries\Subtasks;
 use App\Modules\Tasks\Application\Queries\TaskAccess;
+use App\Modules\Tasks\Application\Queries\TaskList;
 use App\Modules\Tasks\Application\Queries\TaskView;
 use App\Modules\Tasks\Domain\Models\Task;
 use App\Modules\Tasks\Http\Requests\BulkTaskRequest;
+use App\Modules\Tasks\Http\Requests\ListTasksRequest;
 use App\Modules\Tasks\Http\Requests\PlaceTaskRequest;
 use App\Modules\Tasks\Http\Requests\SetAssigneesRequest;
 use App\Modules\Tasks\Http\Requests\TaskRequest;
@@ -32,6 +34,12 @@ final class TaskController
         private readonly TaskAccess $access,
         private readonly TaskView $view,
     ) {}
+
+    /** M7.6: the workspace's tasks the caller may see, filtered, cursor-paginated (session or API key). */
+    public function index(ListTasksRequest $request, WorkspaceContext $context, TaskList $list): JsonResponse
+    {
+        return new JsonResponse($list->handle($context, $request->filters(), $request->limit()));
+    }
 
     public function store(TaskRequest $request, WorkspaceContext $context, CreateTask $create): JsonResponse
     {

@@ -18,8 +18,9 @@ final class EndErasedSession
     {
         $user = $request->user();
         if ($user instanceof UserProfile && $user->getAttribute('erased_at') !== null) {
-            Auth::logout();
+            // M7.6: a key request (no session) has nothing to log out of — the request guard just refuses.
             if ($request->hasSession()) {
+                Auth::logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
             }

@@ -5,6 +5,10 @@ declare(strict_types=1);
 use App\Http\Middleware\ConvertEmptyStringsToNullExceptRichText;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Modules\Accounts\Http\Middleware\EndErasedSession;
+use App\Modules\Api\Http\Middleware\AuthenticateApiToken;
+use App\Modules\Api\Http\Middleware\ShareErrorsUnlessApiKey;
+use App\Modules\Api\Http\Middleware\StartSessionUnlessApiKey;
+use App\Modules\Api\Http\Middleware\ValidateCsrfTokenUnlessApiKey;
 use App\Modules\Localization\Domain\SupportedLocale;
 use App\Modules\Localization\Http\Middleware\SetLocale;
 use App\Modules\Platform\Domain\Contracts\HasErrorCode;
@@ -20,11 +24,14 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Validation\ValidationException;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -40,6 +47,14 @@ return Application::configure(basePath: dirname(__DIR__))
             EndErasedSession::class,
             SetLocale::class,
             HandleInertiaRequests::class,
+        ], prepend: [
+            // M7.6 (ADR-0020): a Bearer `vtk_…` key — checked first, on `api.token` routes only (else 404).
+            AuthenticateApiToken::class,
+        ], replace: [
+            // …and such a request runs with no session, no session cookie and no CSRF check.
+            StartSession::class => StartSessionUnlessApiKey::class,
+            ShareErrorsFromSession::class => ShareErrorsUnlessApiKey::class,
+            ValidateCsrfToken::class => ValidateCsrfTokenUnlessApiKey::class,
         ]);
 
         $middleware->prepend(AssignRequestId::class);
