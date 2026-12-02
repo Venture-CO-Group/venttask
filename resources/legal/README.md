@@ -30,6 +30,8 @@ A szövegben a nyitott kérdéseket `[ellenőrizendő]` (angolul `[to be verifie
 
 10. Nyilvános táblalink (2026-12-02, M7.9, HUMAN-QUEUE H79): a tulajdonos kérésére írt és általa jóváhagyott (2026-12-02) új szöveg — ÁSZF 2. („A nyilvános táblalink”) és 7. pont, adatkezelési tájékoztató 3. pont („Nyilvános táblalink”), adatfeldolgozói megállapodás 2. és 3. pont. A következő teljes jogi felülvizsgálatnál: kerüljön-e a nyilvános oldalra a ventTask adatkezelési tájékoztatójának linkje.
 
+11. Kimenő webhookok (2026-12-02, M7.7, HUMAN-QUEUE H80): a tulajdonos által előre jóváhagyott (2026-12-02) új szöveg — ÁSZF 2. („Kimenő webhookok”) és 7. pont, adatkezelési tájékoztató 3. („Kimenő webhookok”), 5. és 6. pont, adatfeldolgozói megállapodás 2. és 3. pont. A fogadó rendszer nem további adatfeldolgozó, hanem az Ügyfél választása (az oda továbbított adatoknak az Ügyfél az adatkezelője). A következő teljes jogi felülvizsgálatnál: kell-e az Ügyfélnek külön nyilatkozatot tennie (például a végpont mentésekor) arról, hogy a fogadó rendszer felé van jogalapja.
+
 ## Öt nyelv
 
 A felület öt nyelvén (en, hu, de, ru, es) a változatok az oldalak elkészítésekor, a jóváhagyott magyar szövegből készülnek.

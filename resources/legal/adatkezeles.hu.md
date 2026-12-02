@@ -4,7 +4,7 @@
 
 Hatályos: [dátum a közzétételkor]
 
-Utolsó módosítás: 2026. december 2. (nyilvános táblalink); előtte 2026. november 30. (AI-asszisztens, nyilvános űrlapok, Google Drive, böngésző-értesítés, e-mailből feladat)
+Utolsó módosítás: 2026. december 2. (nyilvános táblalink, kimenő webhookok); előtte 2026. november 30. (AI-asszisztens, nyilvános űrlapok, Google Drive, böngésző-értesítés, e-mailből feladat)
 
 Ez a tájékoztató elmondja, milyen személyes adatot kezelünk, amikor a ventTaskot (task.ventureco.app) használod, miért, meddig, kinek adjuk át, és mit tehetsz, ha kérdésed vagy kérésed van. Az (EU) 2016/679 rendelet (GDPR) 13. és 14. cikke szerinti tájékoztatás.
 
@@ -68,6 +68,15 @@ Egy munkaterület egy projekt tábláját csak olvasható, nyilvános linken meg
 - Aki a linket megnyitja: nem kell bejelentkeznie, sütit nem állítunk be, és az IP-címét nem tároljuk; a túlterhelés ellen az IP-címhez kötött számlálót legfeljebb egy percig tartjuk. Az oldalt keresők nem indexelik, és továbblépéskor nem küld hivatkozó címet (referrert).
 - A link bármikor megszűnhet: az adminisztrátor kikapcsolhatja vagy újragenerálhatja, a munkaterület tulajdonosa vagy adminisztrátora az összes nyilvános linket letilthatja, és ha a projektet priváttá teszik, a linkje azonnal megszűnik.
 
+### Kimenő webhookok
+
+A munkaterület tulajdonosa vagy adminisztrátora beállíthatja, hogy a ventTask bizonyos eseményekről egy általa választott külső rendszernek (webhook-végpontnak) értesítést küldjön.
+
+- Adatkezelő: a kiküldött adatoké a munkaterületet használó Ügyfél; mi adatfeldolgozóként küldjük ki, a fogadó rendszer pedig az Ügyfél választása, nem a mi adatfeldolgozónk. Hogy ott mi történik az adatokkal, azt az Ügyfél (és a fogadó rendszer üzemeltetője) határozza meg — ha erről kérdésed van, a munkaterület adminisztrátoránál érdeklődj.
+- Ami kimehet rólad: a nevedet és azonosítódat (ha te írtad a hozzászólást, te vagy a felelős, vagy te csatlakoztál a munkaterülethez), a hozzászólásod szövegét, és a feladatokban, projektekben szereplő adatokat — de csak azt, amit a végpontot beállító személy a munkaterületen láthat. Az e-mail-címed nem megy ki. Importáláskor nem küldünk semmit.
+- Meddig őrizzük: a kiküldött adatot 7 napig (hogy a sikertelen kézbesítés újraküldhető legyen), a kézbesítési naplót (az esemény típusa, időpont, válaszkód — tartalom nélkül) 30 napig. A fogadó rendszer válaszának tartalmát nem tároljuk.
+- Biztonság: minden kérés aláírt (HMAC-SHA256) és titkosított kapcsolaton (HTTPS) megy, csak nyilvános internetcímre; a végpont titkos kulcsát titkosítva tároljuk.
+
 ## 4. Miért és milyen jogalapon?
 
 - A Venture-fiókkal való belépés, a profil, a tagságok, a meghívók és az értesítések kezelése, a szolgáltatás nyújtása: szerződés teljesítése (GDPR 6. cikk (1) b)).
@@ -89,6 +98,7 @@ Egy munkaterület egy projekt tábláját csak olvasható, nyilvános linken meg
 - Böngésző-értesítés feliratkozása: kijelentkezésig (az adott eszközé), illetve amíg ki nem kapcsolod vagy a fiókodat nem törlöd.
 - Google Drive-kapcsolat: amíg le nem választod, vagy a fiókodat nem törlöd; leválasztáskor a hozzáférést a Google-nél is visszavonjuk.
 - Törölt munkaterület: 30 napig még exportálható, utána véglegesen töröljük, a tárolt fájlokkal együtt.
+- Kimenő webhookok: a kiküldött adat 7 napig, a kézbesítési napló (tartalom nélkül) 30 napig.
 - Napi adatbázis-mentések: 30 napig, módosítás és törlés ellen védett (object lock) tárolóban; a mentéseket csak helyreállításra használjuk.
 - Számviteli bizonylatok (fizetős csomagok esetén): a számviteli jogszabályok szerinti ideig. [ellenőrizendő a fizetős csomagok bevezetésekor.]
 
@@ -105,7 +115,7 @@ Személyes adatot nem adunk el, és hirdetési célra nem használunk. Hatóság
 
 A keresőmotort (Meilisearch) és a valós idejű kiszolgálót (Laravel Reverb) a saját szervereinken üzemeltetjük; ezek nem külső szolgáltatók.
 
-Nem adatfeldolgozóink, de a te döntésed alapján kapcsolatba kerülnek a szolgáltatással: a Google (ha a Google-fiókodat összekapcsolod; a fiókodra a Google saját feltételei vonatkoznak, munkaterület-tartalmat nem küldünk neki), és a böngésződ értesítési szolgáltatója (például Google, Mozilla, Apple, Microsoft), amelyen csak tartalom nélküli jelzés megy át.
+Nem adatfeldolgozóink, de a te döntésed alapján kapcsolatba kerülnek a szolgáltatással: a Google (ha a Google-fiókodat összekapcsolod; a fiókodra a Google saját feltételei vonatkoznak, munkaterület-tartalmat nem küldünk neki), és a böngésződ értesítési szolgáltatója (például Google, Mozilla, Apple, Microsoft), amelyen csak tartalom nélküli jelzés megy át. Szintén nem adatfeldolgozónk az a külső rendszer, amelyet a munkaterület tulajdonosa vagy adminisztrátora webhook-végpontként beállít: oda az Ügyfél utasítására és felelősségére küldünk adatot (3. pont, „Kimenő webhookok”).
 
 ## 7. Adattovábbítás az EU-n kívülre
 

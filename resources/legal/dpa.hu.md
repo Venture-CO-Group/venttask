@@ -4,7 +4,7 @@
 
 Hatályos: [dátum a közzétételkor]
 
-Utolsó módosítás: 2026. december 2. (nyilvános táblalink); előtte 2026. november 30. (AI-asszisztens, nyilvános űrlapok, Google Drive, böngésző-értesítés, e-mailből feladat)
+Utolsó módosítás: 2026. december 2. (nyilvános táblalink, kimenő webhookok); előtte 2026. november 30. (AI-asszisztens, nyilvános űrlapok, Google Drive, böngésző-értesítés, e-mailből feladat)
 
 ## 1. A felek és a megállapodás tárgya
 
@@ -19,7 +19,7 @@ Nem tartoznak a Megállapodás alá azok az adatok, amelyeknek a ventTask maga a
 
 ## 2. Az adatkezelés jellege, célja és időtartama
 
-- Tárgy és cél: a ventTask az Ügyfél megbízásából, a feladat- és projektkezelő szolgáltatás nyújtásához kezeli a munkaterület tartalmát: projektek és feladatok kezelése, hozzászólások, fájlmellékletek, értesítések, keresés, Asana-import és export, nyilvános űrlapok, nyilvános (csak olvasható) táblalink, feladat e-mailből, Google Drive-linkek, böngésző-értesítések, és ha az Ügyfél bekapcsolja, az AI-asszisztens.
+- Tárgy és cél: a ventTask az Ügyfél megbízásából, a feladat- és projektkezelő szolgáltatás nyújtásához kezeli a munkaterület tartalmát: projektek és feladatok kezelése, hozzászólások, fájlmellékletek, értesítések, keresés, Asana-import és export, nyilvános űrlapok, nyilvános (csak olvasható) táblalink, kimenő webhookok, feladat e-mailből, Google Drive-linkek, böngésző-értesítések, és ha az Ügyfél bekapcsolja, az AI-asszisztens.
 - Jelleg: tárolás, rendszerezés, lekérdezés, keresési index készítése, megjelenítés, értesítések kiküldése, import, export, törlés; bekapcsolt AI-asszisztensnél a kérés és a minimalizált adatok továbbítása az AI-szolgáltatónak (3. pont).
 - Időtartam: az ÁSZF szerinti szerződés hatálya alatt, és a megszűnése után a 10. pontban írt ideig.
 
@@ -43,6 +43,13 @@ Nem tartoznak a Megállapodás alá azok az adatok, amelyeknek a ventTask maga a
 - Ami a linkkel bárki számára láthatóvá válik: a munkaterület és a projekt neve, a szekciók neve, a feladatok címe és készültsége, és csak ha az Ügyfél bekapcsolja: a felelősök monogramja, a határidők és a címkék. Feladat leírása, hozzászólás, fájl, egyedi mező, név, e-mail-cím, altfeladat és privát feladat soha.
 - Privát projekthez link nem kapcsolható be; a priváttá tett projekt linkje azonnal megszűnik. Az Ügyfél a linket bármikor újragenerálhatja vagy kikapcsolhatja, és a munkaterületen az összes nyilvános linket letilthatja.
 - A link titkos részét csak lenyomatként (hash) és titkosított másolatban tároljuk, naplóba nem kerül. A megnyitóról nem tárolunk adatot (süti és IP-cím nincs; a túlterhelés elleni számláló legfeljebb egy percig él); az oldal nem indexelhető, és nem küld hivatkozó címet.
+
+### Kimenő webhookok
+
+- Csak akkor működik, ha az Ügyfél (a munkaterület tulajdonosa vagy adminisztrátora) végpontot állít be; a végpont címe, az események köre és a projektszűrő az Ügyfél utasítása (4. pont). A végpont mögötti rendszer az Ügyfél választása, nem további adatfeldolgozó (7. pont): az oda továbbított adatoknak az Ügyfél az adatkezelője, és ő felel a továbbítás jogalapjáért.
+- Ami kimegy: az esemény típusa és ideje, a munkaterület azonosítója és az esemény adata a `/v1` API formájában (feladat, hozzászólás, projekt, új tag — nevek és azonosítók, a tartalommal), de csak az, amit a végpontot beállító személy láthat; privát projekt és privát feladat, amelyet nem lát, nem megy ki. E-mail-cím nem megy ki; importálás közben semmi nem megy ki.
+- Biztonság: aláírt kérések (HMAC-SHA256, a kulcs titkosítva tárolva, cseréjekor 24 órás átfedéssel), HTTPS, csak nyilvános internetcímre (443 / 8443), a cím minden kézbesítés előtti újraellenőrzésével, átirányítás nélkül.
+- Megőrzés: a kiküldött adat 7 napig (újraküldéshez), a kézbesítési napló (tartalom nélkül) 30 napig; a fogadó válaszának tartalmát nem tároljuk. Legfeljebb 8 újrapróba nagyjából egy napon át; 3 napnyi folyamatos hiba után, illetve ha a beállító már nem adminisztrátor, a végpont kikapcsol.
 
 ### AI-asszisztens
 

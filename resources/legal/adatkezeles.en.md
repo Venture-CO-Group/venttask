@@ -4,7 +4,7 @@
 
 Effective: [date of publication]
 
-Last amended: 2 December 2026 (public board link); before that 30 November 2026 (AI assistant, public forms, Google Drive, browser notifications, task from e-mail)
+Last amended: 2 December 2026 (public board link, outgoing webhooks); before that 30 November 2026 (AI assistant, public forms, Google Drive, browser notifications, task from e-mail)
 
 This notice explains what personal data we process when you use ventTask (task.ventureco.app), why, for how long, to whom we disclose it, and what you can do if you have a question or request. It is the information required by Articles 13 and 14 of Regulation (EU) 2016/679 (GDPR).
 
@@ -68,6 +68,15 @@ A workspace can show a project's board through a public, read-only link. This pa
 - The person opening the link: does not need to sign in; we set no cookies and do not store their IP address; to prevent overload we keep a counter tied to the IP address for at most one minute. The page is not indexed by search engines and sends no referrer when the visitor moves on.
 - The link can end at any time: the admin can turn it off or regenerate it, the workspace owner or an admin can turn off all public links, and if the project is made private its link ends at once.
 
+### Outgoing webhooks
+
+A workspace owner or admin can have ventTask send notices about certain events to an external system of their choice (a webhook endpoint).
+
+- Controller: the Customer using the workspace is the controller of the data sent; we send it as a processor, and the receiving system is the Customer's choice, not our processor. What happens to the data there is decided by the Customer (and whoever runs the receiving system) — if you have a question about it, ask the workspace admin.
+- What about you may leave: your name and identifier (if you wrote a comment, are an assignee, or joined the workspace), the text of your comment, and the data in tasks and projects — but only what the person who set up the endpoint can see in the workspace. Your e-mail address is not sent. Nothing is sent during an import.
+- How long we keep it: the data sent for 7 days (so a failed delivery can be resent), the delivery log (event type, time, response code — no content) for 30 days. We do not store the content of the receiving system's answers.
+- Security: every request is signed (HMAC-SHA256) and goes over an encrypted connection (HTTPS), only to public internet addresses; the endpoint's secret key is stored encrypted.
+
 ## 4. Why, and on what legal basis?
 
 - Sign-in with the Venture account, profile, memberships, invitations, notifications, providing the service: performance of a contract (Article 6(1)(b) GDPR).
@@ -89,6 +98,7 @@ A workspace can show a project's board through a public, read-only link. This pa
 - Browser notification subscription: until you sign out (for that device), turn it off or delete your account.
 - Google Drive connection: until you disconnect it or delete your account; on disconnecting we also revoke the access at Google.
 - Deleted workspace: can still be exported for 30 days, then permanently deleted, together with the stored files.
+- Outgoing webhooks: the data sent for 7 days, the delivery log (no content) for 30 days.
 - Daily database backups: 30 days, in storage protected against modification and deletion (object lock); backups are used only for restoration.
 - Accounting records (with paid plans): for the period required by accounting law. [to be verified when paid plans are introduced.]
 
@@ -105,7 +115,7 @@ We never sell personal data and never use it for advertising. We disclose data t
 
 The search engine (Meilisearch) and the real-time server (Laravel Reverb) run on our own servers; they are not external providers.
 
-Not our processors, but connected to the service by your own choice: Google (if you connect your Google account; Google's own terms apply to that account, and we send it no workspace content), and your browser's push service (for example Google, Mozilla, Apple, Microsoft), through which only a signal without content passes.
+Not our processors, but connected to the service by your own choice: Google (if you connect your Google account; Google's own terms apply to that account, and we send it no workspace content), and your browser's push service (for example Google, Mozilla, Apple, Microsoft), through which only a signal without content passes. Nor is the external system a workspace owner or admin sets up as a webhook endpoint our processor: we send data there on the Customer's instruction and responsibility (section 3, "Outgoing webhooks").
 
 ## 7. Transfers outside the EU
 
