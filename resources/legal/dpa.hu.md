@@ -4,7 +4,7 @@
 
 Hatályos: [dátum a közzétételkor]
 
-Utolsó módosítás: 2026. december 2. (AI: altask-bontás és feladat-összefoglaló); előtte 2026. november 30. (AI-asszisztens, nyilvános űrlapok, Google Drive, böngésző-értesítés, e-mailből feladat)
+Utolsó módosítás: 2026. december 2. (AI: altask-bontás és feladat-összefoglaló; nyilvános táblalink); előtte 2026. november 30. (AI-asszisztens, nyilvános űrlapok, Google Drive, böngésző-értesítés, e-mailből feladat)
 
 ## 1. A felek és a megállapodás tárgya
 
@@ -19,7 +19,7 @@ Nem tartoznak a Megállapodás alá azok az adatok, amelyeknek a ventTask maga a
 
 ## 2. Az adatkezelés jellege, célja és időtartama
 
-- Tárgy és cél: a ventTask az Ügyfél megbízásából, a feladat- és projektkezelő szolgáltatás nyújtásához kezeli a munkaterület tartalmát: projektek és feladatok kezelése, hozzászólások, fájlmellékletek, értesítések, keresés, Asana-import és export, nyilvános űrlapok, feladat e-mailből, Google Drive-linkek, böngésző-értesítések, és ha az Ügyfél bekapcsolja, az AI-asszisztens.
+- Tárgy és cél: a ventTask az Ügyfél megbízásából, a feladat- és projektkezelő szolgáltatás nyújtásához kezeli a munkaterület tartalmát: projektek és feladatok kezelése, hozzászólások, fájlmellékletek, értesítések, keresés, Asana-import és export, nyilvános űrlapok, nyilvános (csak olvasható) táblalink, feladat e-mailből, Google Drive-linkek, böngésző-értesítések, és ha az Ügyfél bekapcsolja, az AI-asszisztens.
 - Jelleg: tárolás, rendszerezés, lekérdezés, keresési index készítése, megjelenítés, értesítések kiküldése, import, export, törlés; bekapcsolt AI-asszisztensnél a kérés és a minimalizált adatok továbbítása az AI-szolgáltatónak (3. pont).
 - Időtartam: az ÁSZF szerinti szerződés hatálya alatt, és a megszűnése után a 10. pontban írt ideig.
 
@@ -36,6 +36,13 @@ Nem tartoznak a Megállapodás alá azok az adatok, amelyeknek a ventTask maga a
 - A csatolt fájlokat kártevőszűrésen futtatjuk, mielőtt bárki megnyithatná őket.
 - A beküldő IP-címét nem tároljuk; a visszaélések ellen legfeljebb egy órán át az IP-cím egyirányú lenyomatával (hash) számolunk.
 - A beküldő a munkaterülethez nem kap hozzáférést. Ha az Ügyfél bekapcsolja, a beküldő visszaigazoló e-mailt kap a ventMail útján.
+
+### Nyilvános táblalink
+
+- Csak akkor működik, ha az Ügyfél (a projekt adminisztrátora, vagy a munkaterület tulajdonosa vagy adminisztrátora) a projekthez bekapcsolta; a bekapcsolás és a megosztás az Ügyfél utasítása (4. pont). A link megosztásáért az Ügyfél felel.
+- Ami a linkkel bárki számára láthatóvá válik: a munkaterület és a projekt neve, a szekciók neve, a feladatok címe és készültsége, és csak ha az Ügyfél bekapcsolja: a felelősök monogramja, a határidők és a címkék. Feladat leírása, hozzászólás, fájl, egyedi mező, név, e-mail-cím, altfeladat és privát feladat soha.
+- Privát projekthez link nem kapcsolható be; a priváttá tett projekt linkje azonnal megszűnik. Az Ügyfél a linket bármikor újragenerálhatja vagy kikapcsolhatja, és a munkaterületen az összes nyilvános linket letilthatja.
+- A link titkos részét csak lenyomatként (hash) és titkosított másolatban tároljuk, naplóba nem kerül. A megnyitóról nem tárolunk adatot (süti és IP-cím nincs; a túlterhelés elleni számláló legfeljebb egy percig él); az oldal nem indexelhető, és nem küld hivatkozó címet.
 
 ### AI-asszisztens
 

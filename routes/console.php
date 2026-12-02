@@ -25,6 +25,7 @@ Schedule::command('workspaces:purge-deleted')->dailyAt('03:35')->withoutOverlapp
 Schedule::command('tasks:purge-trash')->dailyAt('03:45')->onOneServer();
 Schedule::command('tasks:check-assignees')->dailyAt('03:46')->onOneServer(); // M7.2a (ADR-0027): the list ↔ assignee_sub invariant
 Schedule::command('forms:prune')->dailyAt('03:47')->onOneServer(); // M6.6 E3: submitter data after 12 months
+Schedule::command('boards:prune')->hourly()->onOneServer(); // M7.9: revoked public board links (and their sealed tokens) after the Undo window
 Schedule::command('assistant:prune')->dailyAt('03:48')->onOneServer(); // M6.9: AI request rows after 13 months
 Schedule::command('exports:expire')->dailyAt('03:50')->onOneServer();
 Schedule::command('imports:prune')->dailyAt('03:55')->onOneServer(); // GDPR: sources, logs, idle drafts

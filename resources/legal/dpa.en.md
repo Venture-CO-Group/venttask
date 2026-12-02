@@ -4,7 +4,7 @@
 
 Effective: [date of publication]
 
-Last amended: 2 December 2026 (AI: subtask breakdown and task summary); before that 30 November 2026 (AI assistant, public forms, Google Drive, browser notifications, task from e-mail)
+Last amended: 2 December 2026 (AI: subtask breakdown and task summary; public board link); before that 30 November 2026 (AI assistant, public forms, Google Drive, browser notifications, task from e-mail)
 
 ## 1. The parties and the subject of the agreement
 
@@ -19,7 +19,7 @@ The Agreement does not cover data for which ventTask itself is the controller (u
 
 ## 2. Nature, purpose and duration of the processing
 
-- Subject and purpose: ventTask processes the workspace content on the Customer's behalf in order to provide the task and project management service: managing projects and tasks, comments, file attachments, notifications, search, Asana import and export, public forms, task from e-mail, Google Drive links, browser notifications and, if the Customer turns it on, the AI assistant.
+- Subject and purpose: ventTask processes the workspace content on the Customer's behalf in order to provide the task and project management service: managing projects and tasks, comments, file attachments, notifications, search, Asana import and export, public forms, the public (read-only) board link, task from e-mail, Google Drive links, browser notifications and, if the Customer turns it on, the AI assistant.
 - Nature: storage, organisation, retrieval, building a search index, display, sending notifications, import, export, erasure; with the AI assistant turned on, sending the request and minimised data to the AI provider (section 3).
 - Duration: for the term of the contract under the Terms, and after its termination for the period set out in section 10.
 
@@ -36,6 +36,13 @@ The Agreement does not cover data for which ventTask itself is the controller (u
 - Attached files are scanned for malware before anyone can open them.
 - The submitter's IP address is not stored; against abuse we count with a one-way fingerprint (hash) of the IP address, for at most one hour.
 - The submitter gets no access to the workspace. If the Customer turns it on, the submitter receives a confirmation e-mail through ventMail.
+
+### Public board link
+
+- It works only if the Customer (the project admin, or the workspace owner or an admin) has turned it on for the project; turning it on and sharing it are the Customer's instructions (section 4). The Customer is responsible for sharing the link.
+- What the link makes visible to anyone: the workspace and project names, the section names, the task titles and whether they are done, and only if the Customer turns them on: the assignees' initials, due dates and labels. Never task descriptions, comments, files, custom fields, names, e-mail addresses, subtasks or private tasks.
+- A private project cannot have a link; a project made private loses its link at once. The Customer can regenerate or turn off the link at any time and can turn off all public links in the workspace.
+- The secret part of the link is stored only as a hash and an encrypted copy, and never logged. We store nothing about the person opening it (no cookies, no IP address; the overload counter lives for at most one minute); the page is not indexable and sends no referrer.
 
 ### AI assistant
 

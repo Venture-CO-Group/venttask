@@ -4,7 +4,7 @@
 
 Effective: [date of publication]
 
-Last amended: 2 December 2026 (AI: subtask breakdown and task summary); before that 30 November 2026 (AI assistant, public forms, Google Drive, browser notifications, task from e-mail)
+Last amended: 2 December 2026 (AI: subtask breakdown and task summary; public board link); before that 30 November 2026 (AI assistant, public forms, Google Drive, browser notifications, task from e-mail)
 
 ## 1. The parties and the scope of this document
 
@@ -31,6 +31,7 @@ ventTask is an online task and project management service. Its main features:
 - notifications and search;
 - importing data from Asana, and exporting data;
 - public forms whose submissions become tasks;
+- a public, read-only link that shows a project's board without signing in (see below);
 - integrations: calendar feed, task from e-mail, Google Drive links, browser notifications;
 - an AI assistant the Customer can turn on (see below);
 - the interface is available in five languages (English, Hungarian, German, Russian, Spanish).
@@ -44,6 +45,15 @@ ventTask processes your content with artificial intelligence only if the Custome
 - On an open task the assistant can also propose up to 20 subtasks ("Break down into subtasks") and write a summary of the task ("Summarize"). The subtasks are created only when the user clicks "Apply", and can be undone for a short time. A summary writes nothing: it goes somewhere only if the user inserts it as a comment in their own name with "Insert as comment" (marked "AI-assisted"), or copies it.
 - A proposal or a summary may be wrong or incomplete. The user decides whether to apply or insert it and should check it first.
 - By turning it on, the Customer instructs that the request and minimised workspace data be processed by Anthropic, PBC as a sub-processor. Exactly what is sent and what is not, and what we store and for how long, is set out in the DPA and the Privacy Notice. Under the terms agreed with it, Anthropic may not use the data to train its models.
+
+### The public board link
+
+- A project admin (and the workspace owner or an admin) can turn on a public, read-only link for the project. Anyone who has the link can view the project's board without signing in; they cannot change anything on it and get no access to the workspace.
+- The public page shows the workspace and project names, the section names, the task titles and whether each task is done, and only what the admin turns on separately: the assignees' initials (never their names or e-mail addresses), due dates and labels. It never shows task descriptions, comments, files, custom fields, subtasks or private tasks.
+- A private project cannot have a public link. If a project is made private, its public link ends at once and for good. The link of an archived or trashed project does not open until the project is restored.
+- The workspace owner or an admin can turn off all public board links in the workspace at once; none of them opens then, and no new one can be made.
+- The admin can regenerate the link (the old link stops at once) or turn it off at any time. We do not offer the public page to search engines for indexing, and the page sends no referrer when a visitor moves on from it.
+- The Customer is responsible for sharing the link and for the content shown on the board being fit to make public (section 7).
 
 ## 3. Registration and sign-in
 
@@ -88,6 +98,7 @@ You may not use ventTask:
 - The Customer is responsible for holding the necessary rights to the uploaded content and for that content not being unlawful.
 - Uploaded files are scanned for malware; downloads are always delivered as files (attachments).
 - Public forms: the Customer is the controller of the data submitted through a form. The public page refers to the Privacy Notice; the Customer is responsible for the form asking only for the data it needs, and for the processing having a legal basis.
+- Public board link: the Customer (the project admin) decides whether to share the link and is responsible for the content shown on the board — the task titles and, if turned on, the assignees' initials, due dates and labels — being fit to make public. In a small team even initials can identify someone; this is worth weighing before turning on assignees.
 
 ## 8. Data processing
 

@@ -2,6 +2,8 @@
 # approved excluding exactly these files):
 # - InitEnvScriptTest: made-up DB passwords written to a temp dir to test deploy/init-env.sh;
 # - PushTest / m6-push.spec: the public P-256 key and auth value of the RFC 8291 Web Push example.
+# - ApiKeys.spec.ts (2026-12-02, owner approved): a made-up `vtk_…` API key used as a UI fixture;
+# - Api/Routes/web.php (2026-12-02, owner approved): the Crockford ULID route pattern, not a secret.
 # Keep this list narrow: only these files, never a directory.
 version: 2
 secret:
@@ -9,3 +11,5 @@ secret:
     - tests/Feature/Platform/InitEnvScriptTest.php
     - tests/Feature/Notifications/PushTest.php
     - tests/e2e/m6-push.spec.ts
+    - resources/js/settings/apikeys/ApiKeys.spec.ts
+    - app/Modules/Api/Routes/web.php

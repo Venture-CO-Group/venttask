@@ -4,7 +4,7 @@
 
 Hatályos: [dátum a közzétételkor]
 
-Utolsó módosítás: 2026. december 2. (AI: altask-bontás és feladat-összefoglaló); előtte 2026. november 30. (AI-asszisztens, nyilvános űrlapok, Google Drive, böngésző-értesítés, e-mailből feladat)
+Utolsó módosítás: 2026. december 2. (AI: altask-bontás és feladat-összefoglaló; nyilvános táblalink); előtte 2026. november 30. (AI-asszisztens, nyilvános űrlapok, Google Drive, böngésző-értesítés, e-mailből feladat)
 
 ## 1. A felek és a dokumentum hatálya
 
@@ -31,6 +31,7 @@ A ventTask online feladat- és projektkezelő szolgáltatás. Főbb funkciói:
 - értesítések és keresés;
 - adatok importja az Asanából, és az adatok exportja;
 - nyilvános űrlapok, amelyek beküldéséből feladat lesz;
+- egy projekt tábláját bejelentkezés nélkül, csak olvasásra megmutató nyilvános link (lásd alább);
 - integrációk: naptár-feed, feladat e-mailből, Google Drive-linkek, böngésző-értesítések;
 - az Ügyfél által bekapcsolható AI-asszisztens (lásd alább);
 - a felület öt nyelven (angol, magyar, német, orosz, spanyol) érhető el.
@@ -44,6 +45,15 @@ A ventTask a tartalmaidat mesterséges intelligenciával csak akkor dolgozza fel
 - Egy megnyitott feladatnál az asszisztens két további dolgot tud: javaslatot ad legfeljebb 20 alfeladatra („Bontás alfeladatokra”), és összefoglalót ír a feladatról („Összefoglalás”). Az alfeladatok csak az „Alkalmaz” gombra jönnek létre, és rövid ideig visszavonhatók. Az összefoglaló semmit nem ír: csak akkor kerül bárhová, ha a felhasználó a „Beszúrás kommentként” gombbal a saját nevében hozzászólásként beszúrja (ez „AI által segített” jelölést kap), vagy kimásolja.
 - A javaslat és az összefoglaló hibás vagy hiányos lehet. Az alkalmazásról és a beszúrásról a felhasználó dönt; ellenőrizze, mielőtt alkalmazza vagy beszúrja.
 - A bekapcsolással az Ügyfél utasítást ad arra, hogy a kérést és a munkaterület minimalizált adatait az Anthropic, PBC további adatfeldolgozóként feldolgozza. Hogy pontosan mi megy el és mi nem, mit tárolunk és meddig, azt az Adatfeldolgozói megállapodás és az adatkezelési tájékoztató írja le. Az Anthropic az adatokat a vele kötött feltételek szerint nem használhatja modelljei tanítására.
+
+### A nyilvános táblalink
+
+- A projekt adminisztrátora (és a munkaterület tulajdonosa vagy adminisztrátora) a projekthez nyilvános, csak olvasható linket kapcsolhat be. Aki a linket ismeri, bejelentkezés nélkül megnézheti a projekt tábláját; a táblán semmit nem módosíthat, és a munkaterülethez nem kap hozzáférést.
+- A nyilvános oldalon látszik: a munkaterület és a projekt neve, a szekciók neve, a feladatok címe és az, hogy készen vannak-e, valamint csak az, amit az adminisztrátor külön bekapcsol: a felelősök monogramja (nevük és e-mail-címük soha), a határidők és a címkék. Soha nem látszik: a feladat leírása, hozzászólás, fájl, egyedi mező, altfeladat és privát feladat.
+- Privát projekthez nyilvános link nem kapcsolható be. Ha egy projektet priváttá tesznek, a nyilvános linkje azonnal és véglegesen megszűnik. Archivált vagy lomtárba tett projekt linkje addig nem nyílik meg, amíg a projektet vissza nem állítják.
+- A munkaterület tulajdonosa vagy adminisztrátora a munkaterületen az összes nyilvános táblalinket egyszerre letilthatja; ilyenkor egyik sem nyílik meg, és új sem készíthető.
+- A linket az adminisztrátor bármikor újragenerálhatja (a régi link azonnal megszűnik) vagy kikapcsolhatja. A nyilvános oldalt a keresőknek nem adjuk át indexelésre, és az oldalról továbblépve nem küldünk hivatkozó címet (referrert).
+- A link megosztásáért és azért, hogy a táblán megjelenő tartalom nyilvánosságra hozható, az Ügyfél felel (7. pont).
 
 ## 3. Regisztráció és belépés
 
@@ -88,6 +98,7 @@ A ventTaskot nem használhatod:
 - Az Ügyfél felel azért, hogy a feltöltött tartalomhoz megvannak a szükséges jogai, és hogy az nem jogellenes.
 - A feltöltött fájlokat kártevőszűrésen futtatjuk; a letöltés mindig fájlként (mellékletként) történik.
 - Nyilvános űrlap: az űrlapon beküldött adatoknak az Ügyfél az adatkezelője. A nyilvános oldal az adatkezelési tájékoztatóra hivatkozik; az Ügyfél felel azért, hogy az űrlap csak a szükséges adatot kérje, és hogy az adatkezelésnek legyen jogalapja.
+- Nyilvános táblalink: a link megosztásáról az Ügyfél (a projekt adminisztrátora) dönt, és ő felel azért, hogy a táblán megjelenő tartalom — a feladatok címe, és ha bekapcsolja, a felelősök monogramja, a határidők és a címkék — nyilvánosságra hozható. Kis csapatban a monogram is azonosíthat valakit; ezt a felelősök megjelenítésének bekapcsolása előtt érdemes mérlegelni.
 
 ## 8. Adatkezelés
 

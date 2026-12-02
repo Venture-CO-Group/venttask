@@ -18,7 +18,7 @@ uses(TestCase::class);
  * covers those: notifications.data goes with the person's notifications (ForgetErasedNotifications)
  * and other people's lines name a system or deleted actor; mentions inside Tiptap bodies (comments,
  * descriptions, docs, posts) are relabelled "Deleted user" (RelabelErasedMentions,
- * RelabelErasedInDescriptions); saved view filters are scrubbed (ScrubErasedFromFilters);
+ * RelabelErasedInDescriptions); saved view filters are scrubbed (ScrubErasedFromFilters, and ForgetErasedSavedViews for saved_views.config);
  * user_profiles.ui_prefs is reset by EraseAccount; audit_logs before / after keep ids only
  * (append-only trail). A new JSON field holding subs needs its own erasure step and test.
  */
@@ -53,6 +53,8 @@ const ERASED = [
     'project_templates.owner_sub' => 'Projects: ForgetErasedTemplates deletes the personal ones; a workspace or project template stays with the workspace (author shown as "Deleted user")',
     'push_subscriptions.sub' => 'Notifications: ForgetErasedNotifications',
     'recent_items.sub' => 'Search: ForgetErasedRecents',
+    // M7.3: personal views go (with the membership too); a shared one stays with the project, its author nulled; filters scrubbed.
+    'saved_views.owner_sub' => 'Projects: ForgetErasedSavedViews deletes the personal ones and nulls the author of shared ones; ProjectMemberships::forget deletes the personal ones; taken out of one project only (undoable), they stay behind its 404 and come back with the membership',
     'sidebar_preferences.sub' => 'Tenancy: ForgetErasedMember → ProjectMemberships::forget, per workspace',
     'task_field_values.value_sub' => 'Fields: ForgetErasedFieldValues empties person fields',
     'task_followers.sub' => 'Tasks: ForgetErasedAssignments',
@@ -95,6 +97,7 @@ const KEPT_ON_PURPOSE = [
     'forms.created_by' => 'authorship of a form',
     'forms.deleted_by' => 'trash history; goes with the form',
     'import_runs.created_by' => 'who ran an import: the run is the undo record',
+    'public_board_links.created_by' => 'who turned a public board link on: history; goes with the project',
     'invitations.accepted_by' => 'membership history: who accepted',
     'invitations.invited_by' => 'membership history: who invited',
     'invite_links.created_by' => 'who made an invite link: history',
