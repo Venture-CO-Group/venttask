@@ -111,6 +111,7 @@ const KEPT_ON_PURPOSE = [
     'tasks.created_by' => 'authorship of a task',
     'tasks.deleted_by' => 'trash history; goes with the task (30-day purge)',
     'workspace_integrations.updated_by' => 'who last changed an integration: history',
+    'workspaces.deleted_by' => 'M6.12: who deleted the workspace — the 30-day restore window\'s record; PurgeWorkspaces nulls it (tombstone)',
 ];
 
 it('knows what erasure does with every column that holds a person', function () {
