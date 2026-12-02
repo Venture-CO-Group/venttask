@@ -1,9 +1,9 @@
 # Realtime
 
-Reverb-csatornák és jogosultságaik, jelenlét.
+Reverb-csatornák és jogosultságaik, jelenlét; M7.10: CRDT-infra (Yjs-update napló REST-en, vékony jelzés, kanonikus checkpoint — ADR-0024).
 
-**Táblák:** —
-**Fázis:** M1.5
+**Táblák:** crdt_subjects, crdt_updates, crdt_snapshots
+**Fázis:** M1.5, M7.10
 
 ## Határok
 

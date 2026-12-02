@@ -75,6 +75,10 @@ return [
         // blockers, HUMAN-QUEUE H40). Off: no Settings card, the inbound webhook and the personal
         // address API are 404, no address is made. The code stays so it can come back.
         'mail_in' => (bool) env('VENTTASK_MAIL_IN', false),
+        // M7.10 (ADR-0024): shared editing over CRDT (Yjs updates over REST + a thin Reverb signal).
+        // Off: the /crdt endpoints are 404, the crdt.* channels refuse everyone, the client never loads
+        // the Yjs chunk. The task description switches to it in M7.11.
+        'crdt' => (bool) env('VENTTASK_CRDT', false),
     ],
 
     // Local e2e only: multiplies the literal `throttle:N,M` limits when APP_ENV=local (the Playwright
@@ -106,6 +110,25 @@ return [
     // Realtime (ADR-0012): the queue connection that carries broadcasts (sync in tests).
     'realtime' => [
         'queue_connection' => env('REALTIME_QUEUE_CONNECTION', 'redis-realtime'),
+    ],
+
+    // M7.10 (ADR-0024): CRDT limits. The server never reads a Yjs update; it only bounds and orders them.
+    'crdt' => [
+        // The subjects with HTTP routes. 'doc' is known to the store and the channel but not wired (M7: backlog).
+        'subjects' => ['task_description'],
+        'max_update_bytes' => 65536,
+        'max_snapshot_bytes' => 1048576,
+        // Past this many updates since the last snapshot, the next writer is asked for one.
+        'snapshot_every' => 500,
+        'pull_limit' => 500,
+        // Per member, per minute (every subject together). A client sends at most ~5 batches a second.
+        'updates_per_minute' => (int) env('VENTTASK_CRDT_UPDATES_PER_MINUTE', 600),
+        'snapshots_per_minute' => 6,
+        'checkpoints_per_minute' => 30,
+        // Updates a snapshot covers, and those of a dead epoch, are dropped after this many days.
+        'retention_days' => 7,
+        // A person's checkpoints within this many minutes make one line in the task's activity.
+        'activity_fold_minutes' => 15,
     ],
 
     // Search (spec 7.6): Meilisearch index names start with this (one engine, several environments).

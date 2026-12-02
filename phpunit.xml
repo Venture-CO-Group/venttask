@@ -40,6 +40,8 @@
         <env name="DB_DATABASE" value="venttask_test" force="true"/>
         <!-- The AI ledger runs in the test's own transaction; AssistantLedgerTest uses the real pgsql_ai. -->
         <env name="VENTTASK_AI_LEDGER_CONNECTION" value="pgsql" force="true"/>
+        <!-- M7.10: the CRDT endpoints and channels are tested switched on (production: off until M7.11). -->
+        <env name="VENTTASK_CRDT" value="true" force="true"/>
         <env name="MAIL_MAILER" value="array" force="true"/>
         <env name="QUEUE_CONNECTION" value="sync" force="true"/>
         <env name="SESSION_DRIVER" value="array" force="true"/>

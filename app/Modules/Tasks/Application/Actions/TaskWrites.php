@@ -58,11 +58,14 @@ final class TaskWrites
     /**
      * @param  array<string, mixed>|null  $before
      * @param  array<string, mixed>|null  $after
+     * @param  bool  $activity  false: audit and outbox only (M7.10: a shared-editing checkpoint within a sitting)
      */
-    public function record(WorkspaceContext $context, string $kind, string $taskId, ?array $before, ?array $after): void
+    public function record(WorkspaceContext $context, string $kind, string $taskId, ?array $before, ?array $after, bool $activity = true): void
     {
         $this->audit->record("task.{$kind}", $context->workspaceId, 'task', $taskId, $before, $after, $context->sub);
-        $this->activities->record($context, $taskId, $kind, $before, $after);
+        if ($activity) {
+            $this->activities->record($context, $taskId, $kind, $before, $after);
+        }
         // Who follows (spec 8.1): its creator, and whoever it is assigned to.
         if ($kind === 'created') {
             $this->followers->add($context, $taskId, array_values(array_filter([$context->sub, is_string($after['assignee_sub'] ?? null) ? $after['assignee_sub'] : null])));
