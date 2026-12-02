@@ -14,7 +14,6 @@ use App\Modules\Tasks\Domain\Models\ProjectTask;
 use App\Modules\Tasks\Domain\Models\Task;
 use App\Modules\Tasks\Domain\TaskRules;
 use App\Modules\Tasks\Domain\TaskType;
-use App\Modules\Tenancy\Application\Queries\MembershipRole;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Support\Str;
 
@@ -27,9 +26,9 @@ final class CreateTask
     public function __construct(
         private readonly TaskWrites $writes,
         private readonly ProjectAccess $projects,
-        private readonly MembershipRole $members,
         private readonly ProjectSections $sections,
         private readonly TaskDates $dates,
+        private readonly TaskAssignees $assignees,
     ) {}
 
     /** @param  array<string, mixed>  $data  validated StoreTaskRequest */
@@ -66,7 +65,14 @@ final class CreateTask
             }
             $this->dates->check($context->sub, $data['start_on'] ?? null, $data['due_on'] ?? null, $data['due_at'] ?? null);
             // After the permission checks: membership of an account is not probed by the refused.
-            $this->checkAssignee($context, $data['assignee_sub'] ?? null, $projectId !== null ? [(string) $projectId] : $this->projectsOfRoot($rootId));
+            // M7.2a: a whole list (a duplicate, a copy), or the one assignee of the /v1 create.
+            $assignees = array_key_exists('assignees', $data) && is_array($data['assignees'])
+                ? array_values(array_unique(array_map('strval', $data['assignees'])))
+                : array_values(array_filter([isset($data['assignee_sub']) ? (string) $data['assignee_sub'] : null]));
+            if (count($assignees) > TaskAssignees::MAX) {
+                throw TaskRules::tooManyAssignees();
+            }
+            $this->assignees->check($context, $assignees, $projectId !== null ? [(string) $projectId] : $this->projectsOfRoot($rootId));
 
             $task = Task::query()->create([
                 'id' => $id,
@@ -77,7 +83,7 @@ final class CreateTask
                 'type' => $type = (string) ($data['type'] ?? 'task'),
                 'approval_status' => TaskType::initialStatus($type),
                 'follow_up_of' => $data['follow_up_of'] ?? null,
-                'assignee_sub' => $data['assignee_sub'] ?? null,
+                'assignee_sub' => $assignees[0] ?? null,
                 'priority' => $data['priority'] ?? 'none',
                 'start_on' => $data['start_on'] ?? null,
                 'due_on' => $data['due_on'] ?? null,
@@ -85,6 +91,9 @@ final class CreateTask
                 'position' => $position,
                 'created_by' => $context->sub,
             ]);
+
+            $this->assignees->seed((string) $context->workspaceId, [$task->id => $assignees]);
+            $task->rememberAssignees($assignees);
 
             if ($projectId !== null) {
                 $this->writes->lockList('project:'.$projectId);
@@ -100,7 +109,7 @@ final class CreateTask
                 ]);
             }
 
-            $this->writes->record($context, 'created', $task->id, null, ['title' => $task->title, 'project_id' => $projectId, 'parent_id' => $parentId, 'assignee_sub' => $task->assignee_sub, ...($type !== 'task' ? ['type' => $type] : [])]);
+            $this->writes->record($context, 'created', $task->id, null, ['title' => $task->title, 'project_id' => $projectId, 'parent_id' => $parentId, 'assignee_sub' => $task->assignee_sub, 'assignees' => $assignees, ...($type !== 'task' ? ['type' => $type] : [])]);
 
             return $task->refresh();
         });
@@ -124,7 +133,7 @@ final class CreateTask
     }
 
     /**
-     * The assignee must be a workspace member and see at least one of the task's projects (a task
+     * One assignee (TaskAssignees::check). The assignee must be a workspace member and see at least one of the task's projects (a task
      * in projects they cannot see would reach them through My Day / Inbox later). A private task
      * may be given to any member: assigning it is what shares it with them.
      *
@@ -135,13 +144,7 @@ final class CreateTask
         if ($sub === null) {
             return;
         }
-        $role = $this->members->of((string) $sub, (string) $context->workspaceId);
-        if ($role === null) {
-            throw TaskRules::notAMember();
-        }
-        if ($projectIds !== [] && $this->projects->rolesFor(WorkspaceContext::scoped((string) $sub, (string) $context->workspaceId, $role), $projectIds) === []) {
-            throw TaskRules::assigneeCannotSee();
-        }
+        $this->assignees->check($context, [(string) $sub], $projectIds);
     }
 
     /** @return list<string> */

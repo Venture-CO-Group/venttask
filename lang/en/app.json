@@ -313,7 +313,8 @@
       "saved": "Saved per person, per project",
       "labels": "Labels",
       "any": "Any",
-      "checked": "Checked"
+      "checked": "Checked",
+      "anyAssignee": "Any assignee — not only the primary"
     },
     "sort": {
       "title": "Sort",
@@ -491,7 +492,42 @@
       "markComplete": "Mark complete",
       "markIncomplete": "Mark incomplete"
     },
-    "untitledTask": "Untitled task"
+    "untitledTask": "Untitled task",
+    "assignees": {
+      "field": "Assignees",
+      "pick": "Assignees of {title}",
+      "assigned": "Assigned · {count}",
+      "primary": "Primary",
+      "members": "Project members",
+      "dragHint": "Drag the handle or press Alt+Arrow Up / Down to reorder — the first one is the primary assignee.",
+      "sheetHint": "Long-press the handle to reorder, or use the arrows. The first one is the primary assignee.",
+      "assignMe": "Assign to me",
+      "clearAll": "Clear all",
+      "done": "Done",
+      "assign": "Assign",
+      "sheetTitle": "{count, plural, =0 {Assignees} other {Assignees · #}}",
+      "remove": "Remove {name}",
+      "moveUp": "Move {name} up",
+      "moveDown": "Move {name} down",
+      "handle": "Reorder {name}",
+      "moved": "{name} is now number {position} of {count}.",
+      "max": "At most {max} assignees. Remove someone to add another.",
+      "notMember": "Not a member of this private project",
+      "privateNote": "Only members of this private project can be assigned. Add them to the project first.",
+      "readOnly": "You can’t change assignees on this task.",
+      "stack": "{others, plural, =0 {Assigned to {primary}} one {Assigned to {primary} and # other} other {Assigned to {primary} and # others}}",
+      "more": "{count, plural, one {# more assignee} other {# more assignees}}",
+      "summaryMany": "{primary} (primary), {rest}",
+      "summaryMore": "{primary} (primary), {rest} +{hidden}",
+      "failed": "Couldn’t change assignees",
+      "reverted": "The list was reverted. Try again.",
+      "retry": "Retry",
+      "changedBy": "Assignees changed by {name}",
+      "changedBySomeone": "Someone else changed the assignees",
+      "latestKept": "Showing the latest list — your change wasn’t applied.",
+      "cannotSee": "Only members of this private project can be assigned.",
+      "notWorkspaceMember": "Only members of this workspace can be assigned."
+    }
   },
   "realtime": {
     "changed": "{name} changed {field, select, title {the title} assignee {the assignee} due {the due date} start {the start date} priority {the priority} status {the status} other {the task}}",
@@ -629,7 +665,8 @@
       "pin_resolved": "{name} resolved {file} #{number}",
       "pin_subtask": "{name} made {file} #{number} a subtask",
       "aiCreated": "{name} created this with ventTask AI",
-      "aiChanged": "ventTask AI changed this on behalf of {name}"
+      "aiChanged": "ventTask AI changed this on behalf of {name}",
+      "assignees": "{name} changed the assignees"
     },
     "at": "{time}"
   },
@@ -752,7 +789,8 @@
       "loadFailed": "Could not load your Inbox.",
       "done": "Marked as done",
       "later": "You will see it again tomorrow morning."
-    }
+    },
+    "with": "{others, plural, =0 {With {name}} one {With {name} and # other} other {With {name} and # others}}"
   },
   "settings": {
     "nav": {
@@ -2048,7 +2086,8 @@
       "reminder_in_past": "Pick a moment in the future.",
       "too_many_reminders": "This task already has as many reminders as it may.",
       "not_an_approval": "Only an approval takes a decision.",
-      "cover_not_allowed": "Only a clean image of this task can be its cover."
+      "cover_not_allowed": "Only a clean image of this task can be its cover.",
+      "approval_already_decided": "Another assignee already decided. You see their decision."
     }
   },
   "richtext": {

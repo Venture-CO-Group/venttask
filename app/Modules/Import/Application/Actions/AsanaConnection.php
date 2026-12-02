@@ -184,7 +184,13 @@ final class AsanaConnection
     /** The sealed token opens only for this run of this workspace. */
     private function aad(WorkspaceContext $context, string $runId): string
     {
-        return "venttask:import:{$context->workspaceId}:{$runId}";
+        return self::aadFor((string) $context->workspaceId, $runId);
+    }
+
+    /** ADR-0019: the same aad for the KEK rotation's SealedColumns registry. */
+    public static function aadFor(string $workspaceId, string $runId): string
+    {
+        return "venttask:import:{$workspaceId}:{$runId}";
     }
 
     private function draft(WorkspaceContext $context, string $runId): void

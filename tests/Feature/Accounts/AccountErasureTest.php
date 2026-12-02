@@ -183,6 +183,9 @@ it('M6.13 (H19): leaves no personal reference behind — followers, mentions, re
     $project = $this->postJson(Api::url($ws, 'projects'), ['name' => 'Kept', 'visibility' => 'workspace'], Api::key())->assertCreated()->json('data.id');
     $open = $this->postJson(Api::url($ws, 'tasks'), ['title' => 'Open', 'project_id' => $project, 'assignee_sub' => $gone], Api::key())->assertCreated()->json('data.id');
     $done = $this->postJson(Api::url($ws, 'tasks'), ['title' => 'Done', 'project_id' => $project, 'assignee_sub' => $gone], Api::key())->assertCreated()->json('data.id');
+    // M7.2a (ADR-0027): on a task with several assignees only their row goes; the next one steps up.
+    $together = $this->postJson(Api::url($ws, 'tasks'), ['title' => 'Together', 'project_id' => $project], Api::key())->assertCreated()->json('data.id');
+    $this->putJson(Api::url($ws, "tasks/{$together}/assignees"), ['assignees' => [$gone, $t['admin']]], Api::ifMatch(1))->assertOk();
     $comment = $this->postJson(Api::url($ws, "tasks/{$open}/comments"), ['body' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Hello']]]]]], Api::key())->assertCreated()->json('data.id');
     $post = $this->postJson(Api::url($ws, "projects/{$project}/posts"), ['body' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'News']]]]]], Api::key())->assertCreated()->json('data.id');
 
@@ -224,7 +227,11 @@ it('M6.13 (H19): leaves no personal reference behind — followers, mentions, re
             // open work is unassigned; its version moves on once per write (the unassignment, the emptied person field)
             ->and($owner->table('tasks')->where('id', $open)->value('assignee_sub'))->toBeNull()
             ->and((int) $owner->table('tasks')->where('id', $open)->value('version'))->toBe($openVersion + 2)
-            ->and($owner->table('tasks')->where('id', $done)->value('assignee_sub'))->toBe($gone);
+            ->and($owner->table('tasks')->where('id', $done)->value('assignee_sub'))->toBe($gone)
+            ->and($owner->table('task_assignees')->where('task_id', $open)->count())->toBe(0)
+            ->and($owner->table('task_assignees')->where('task_id', $done)->pluck('sub')->all())->toBe([$gone])
+            ->and($owner->table('task_assignees')->where('task_id', $together)->orderBy('position')->pluck('sub')->all())->toBe([$t['admin']])
+            ->and($owner->table('tasks')->where('id', $together)->value('assignee_sub'))->toBe($t['admin']);
         $profile = $owner->table('user_profiles')->where('sub', $gone)->first();
         expect($profile->sso_organizations)->toBeNull()->and($profile->sso_organizations_at)->toBeNull()
             ->and($profile->sso_locale)->toBeNull()->and($profile->sso_timezone)->toBeNull();
@@ -249,7 +256,7 @@ it('M6.13 (H19): leaves no personal reference behind — followers, mentions, re
             ->and(collect($events)->filter(fn ($e) => str_ends_with((string) $e, 'TaskFieldsChanged'))->count())->toBe(1);
         $changed = $owner->table('outbox')->whereRaw("payload->>'task_id' = ?", [$open])->whereRaw("payload->>'actor_sub' = 'system:erasure'")->where('event', 'like', '%TaskChanged')->value('payload');
         // The erased account is told nothing (no former subs to notify).
-        expect(json_decode((string) $changed, true))->toMatchArray(['kind' => 'updated', 'fields' => ['assignee_sub'], 'values' => ['assignee_sub' => null], 'former_subs' => []]);
+        expect(json_decode((string) $changed, true))->toMatchArray(['kind' => 'updated', 'fields' => ['assignee_sub', 'assignees'], 'values' => ['assignee_sub' => null, 'assignees' => [], 'assignees_added' => []], 'former_subs' => []]);
     } finally {
         $owner->table('outbox')->whereRaw("payload->>'actor_sub' = 'system:erasure'")->delete();
         foreach (['forms', 'project_templates', 'custom_fields', 'comments', 'project_posts', 'activities'] as $table) {

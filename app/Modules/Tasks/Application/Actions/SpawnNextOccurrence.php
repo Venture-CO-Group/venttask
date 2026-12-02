@@ -29,6 +29,7 @@ final class SpawnNextOccurrence
         private readonly TaskWrites $writes,
         private readonly ProjectSections $sections,
         private readonly UserClock $clock,
+        private readonly TaskAssignees $assignees,
     ) {}
 
     public function handle(WorkspaceContext $context, Task $task): ?Task
@@ -84,15 +85,22 @@ final class SpawnNextOccurrence
                 'position' => Positions::place($db->table('project_tasks')->where('project_id', $placement->project_id)->where('section_id', $sectionId), null, null, 'task_id'),
             ]);
         }
-        // Its subtasks, open again, in their order.
-        foreach (Task::query()->where('parent_id', $task->id)->orderBy('position')->get() as $sub) {
+        // Its subtasks, open again, in their order — each with the same assignees (ADR-0027).
+        $lists = [$id => $task->assignees()];
+        $subtasks = Task::query()->where('parent_id', $task->id)->orderBy('position')->get();
+        Task::loadAssignees($subtasks);
+        foreach ($subtasks as $sub) {
+            $subId = (string) Str::ulid();
             Task::query()->create([
-                'id' => (string) Str::ulid(), 'workspace_id' => $context->workspaceId, 'parent_id' => $id, 'root_id' => $id,
+                'id' => $subId, 'workspace_id' => $context->workspaceId, 'parent_id' => $id, 'root_id' => $id,
                 'title' => $sub->title, 'assignee_sub' => $sub->assignee_sub, 'priority' => $sub->priority, 'position' => $sub->position, 'created_by' => $sub->created_by,
             ]);
+            $lists[$subId] = $sub->assignees();
         }
+        $this->assignees->seed((string) $context->workspaceId, $lists);
+        $copy->rememberAssignees($lists[$id]);
         $db->table('task_recurrences')->where('dedupe_key', "recur:{$task->id}:{$base->format('Y-m-d')}")->update(['next_task_id' => $id]);
-        $this->writes->record($context, 'created', $id, null, ['title' => $copy->title, 'assignee_sub' => $copy->assignee_sub, 'recurred_from' => $task->id]);
+        $this->writes->record($context, 'created', $id, null, ['title' => $copy->title, 'assignee_sub' => $copy->assignee_sub, 'assignees' => $lists[$id], 'recurred_from' => $task->id]);
 
         return $copy;
     }

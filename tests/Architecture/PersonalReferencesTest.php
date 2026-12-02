@@ -54,6 +54,8 @@ const ERASED = [
     'sidebar_preferences.sub' => 'Tenancy: ForgetErasedMember → ProjectMemberships::forget, per workspace',
     'task_field_values.value_sub' => 'Fields: ForgetErasedFieldValues empties person fields',
     'task_followers.sub' => 'Tasks: ForgetErasedAssignments',
+    // M7.2a (ADR-0027): open tasks lose the row (the next steps up); a done one keeps it, like assignee_sub (H71).
+    'task_assignees.sub' => 'Tasks: ForgetErasedAssignments',
     'task_reminders.sub' => 'Tasks: ForgetErasedReminders',
     'tasks.assignee_sub' => 'Tasks: ForgetErasedAssignments unassigns open tasks; completed tasks keep the history as "Deleted user" (owner decision 2026-12-01, HUMAN-QUEUE H19)',
     'undo_tokens.sub' => 'Platform: ForgetErasedKeys',

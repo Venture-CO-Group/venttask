@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { useAwayWarning } from '@/settings/away'
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { VtAvatar, VtIcon, VtMenu, VtPopover, useToast, type VtMenuItem } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 import { isTyping } from '@/composables/useHotkeys'
-import AssigneePicker from './cells/AssigneePicker.vue'
+import AssigneesField from './cells/AssigneesField.vue'
+import { assigneesOf, isAssignee } from './assignees'
 import DuePicker from './cells/DuePicker.vue'
 import { shortDate, utcToZoned } from './dates'
 import { useTaskDetail } from './useTaskDetail'
@@ -84,6 +84,7 @@ watch(() => props.taskId, (id) => void detail.open(id), { immediate: true })
 const level = useTaskLevel(props.api, detail, {
   reload: () => (props.onTasksChanged ? props.onTasksChanged() : emit('reload')),
   open: (id) => (props.onOpenTask ? props.onOpenTask(id) : emit('open', id)),
+  me: () => props.me,
 })
 
 // M6.4 T5: the task's time — estimate and logged rows, the time section, the stopwatch (T).
@@ -150,7 +151,8 @@ function onKeydown(event: KeyboardEvent) {
 
 // ---- derived ----------------------------------------------------------------------------------
 const canEdit = computed(() => task.value?.role === 'admin' || task.value?.role === 'editor')
-const canComplete = computed(() => canEdit.value || (task.value?.role === 'commenter' && task.value.assignee_sub === props.me))
+// M7.2a: a commenter who is any of the assignees may tick it off (spec 5.2, ADR-0027).
+const canComplete = computed(() => canEdit.value || (task.value?.role === 'commenter' && isAssignee(task.value, props.me)))
 const canComment = computed(() => task.value?.role === 'admin' || task.value?.role === 'editor' || task.value?.role === 'commenter')
 
 // ---- description (spec 8.1): allowlisted Tiptap JSON, saved when leaving the editor ------------------
@@ -291,14 +293,9 @@ function saveTitle() {
   void detail.update({ title: value })
 }
 
-const assigneeOpen = ref(false)
-// M6.1: someone out of office is assigned anyway; the warning offers the person who covers.
-const warnAway = useAwayWarning()
-function chooseAssignee(sub: string | null) {
-  assigneeOpen.value = false
-  if (sub === task.value?.assignee_sub) return
-  void detail.update({ assignee_sub: sub })
-  warnAway(props.members.find((m) => m.sub === sub), (delegate) => void detail.update({ assignee_sub: delegate }))
+// M7.2a: the whole ordered list (the field warns about someone out of office itself, M6.1).
+function setAssignees(list: string[]) {
+  void detail.setAssignees(list)
 }
 const dueOpen = ref(false)
 const projectOpen = ref(false)
@@ -337,7 +334,8 @@ const reminderOpen = ref(false)
 const deciding = ref(false)
 const isApproval = computed(() => task.value?.type === 'approval')
 // Figma 138:18792: the assignee decides in the bar; "Mark complete" in the header gives way to it.
-const decidesHere = computed(() => isApproval.value && task.value?.assignee_sub === props.me && canComplete.value)
+// Owner decision (M7.2a): any of the assignees decides; the first decision counts.
+const decidesHere = computed(() => isApproval.value && isAssignee(task.value, props.me) && canComplete.value)
 const requester = computed(() => props.members.find((m) => m.sub === task.value?.created_by)?.name ?? null)
 async function decide(decision: Decision, comment: string) {
   deciding.value = true
@@ -470,7 +468,7 @@ function addSubtask() {
         :locale="locale"
         :time-zone="timeZone"
         :can-undo="task.approval_decided_by === me && !!undoFor(task.id)"
-        :can-ask-again="task.assignee_sub !== me && (task.approval_status === 'rejected' || task.approval_status === 'changes_requested') && (canEdit || (task.created_by === me && task.role !== 'viewer'))"
+        :can-ask-again="!isAssignee(task, me) && (task.approval_status === 'rejected' || task.approval_status === 'changes_requested') && (canEdit || (task.created_by === me && task.role !== 'viewer'))"
         :busy="deciding"
         @undo="level.takeBack(undoFor(task.id) ?? '')"
         @ask-again="level.askAgain()"
@@ -482,13 +480,9 @@ function addSubtask() {
       </p>
 
       <dl class="fields">
-        <dt><VtIcon name="user" :size="14" /><span class="fields__label">{{ t('project.column.assignee') }}</span></dt>
+        <dt><VtIcon name="user" :size="14" /><span class="fields__label">{{ t('project.assignees.field') }}</span></dt>
         <dd>
-          <VtPopover v-if="canEdit" v-model:open="assigneeOpen" :label="t('project.assignee.pick', { title: task.title })">
-            <template #trigger><span class="value" :class="{ 'is-empty': !assignee }" :title="assignee?.name">{{ assignee?.name ?? t('project.assignee.none') }}</span></template>
-            <AssigneePicker :assignee="task.assignee_sub" :members="members" :me="me" @choose="chooseAssignee" />
-          </VtPopover>
-          <span v-else class="value">{{ assignee?.name ?? t('project.assignee.none') }}</span>
+          <AssigneesField :assignees="assigneesOf(task)" :members="members" :me="me" :can-edit="canEdit" :task-title="task.title" :projects="task.projects" @change="setAssignees" />
         </dd>
 
         <dt><VtIcon name="calendar" :size="14" /><span class="fields__label">{{ t('project.column.due') }}</span></dt>

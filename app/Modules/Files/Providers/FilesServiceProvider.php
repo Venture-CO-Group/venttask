@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Files\Providers;
 
 use App\Modules\Accounts\Domain\Events\AccountErased;
+use App\Modules\Files\Application\Actions\CloudDriveConnections;
 use App\Modules\Files\Application\Actions\ForgetCloudDrive;
 use App\Modules\Files\Application\Queries\CloudDriveData;
 use App\Modules\Files\Application\Queries\FileData;
@@ -28,6 +29,8 @@ use App\Modules\Files\Infrastructure\NullMalwareScanner;
 use App\Modules\Files\Infrastructure\StorageFileImports;
 use App\Modules\Files\Infrastructure\VentSec\VentSecScanner;
 use App\Modules\Files\Infrastructure\WasabiS3Storage;
+use App\Modules\Platform\Domain\SealedColumn;
+use App\Modules\Platform\Domain\SealedColumns;
 use App\Modules\Tenancy\Domain\Events\MemberLeft;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Cache;
@@ -40,6 +43,11 @@ class FilesServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // ADR-0019: the Google refresh token is a sealed column of the KEK rotation.
+        $this->app->resolving(SealedColumns::class, fn (SealedColumns $columns) => $columns->register(new SealedColumn(
+            'oauth_connections', 'refresh_token_sealed', ['provider', 'sub'],
+            fn (object $row): string => CloudDriveConnections::aad((string) $row->provider, (string) $row->sub, (string) $row->id),
+        )));
         $this->app->bind(FileImports::class, StorageFileImports::class);
         $this->app->bind(TaskFileBytes::class, DatabaseTaskFileBytes::class);
         $this->app->bind(PostFileBytes::class, DatabasePostFileBytes::class);

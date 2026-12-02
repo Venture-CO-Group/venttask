@@ -27,7 +27,7 @@ final class NotifyOnTaskChange
 
     public function handle(TaskChanged $event): void
     {
-        $watched = array_intersect($event->fields, ['assignee_sub', 'completed', 'due_on', 'due_at']);
+        $watched = array_intersect($event->fields, ['assignee_sub', 'assignees', 'completed', 'due_on', 'due_at']);
         $decided = $event->kind === 'approval' && is_string($event->values['approval_status'] ?? null);
         $askedAgain = $event->kind === 'approval_asked';
         if (! $decided && ! $askedAgain && ($watched === [] || ! in_array($event->kind, ['created', 'updated'], true))) {
@@ -49,17 +49,25 @@ final class NotifyOnTaskChange
 
                     return;
                 }
-                if ($askedAgain) {
-                    // M6.10 "Ask again": the one asked hears it as when it was first assigned to them.
-                    if (is_string($task['assignee_sub'])) {
-                        $send('assigned', [$task['assignee_sub']]);
+                // M7.2a (Figma 182:28746): "… with Bence and 2 others" — the others on it, per recipient.
+                $assigned = function (array $to, array $all) use ($send): void {
+                    foreach ($to as $sub) {
+                        $others = array_values(array_filter($all, fn (string $s): bool => $s !== $sub));
+                        $send('assigned', [$sub], $others === [] ? [] : ['with_sub' => $others[0], 'with_others' => count($others) - 1]);
                     }
+                };
+                if ($askedAgain) {
+                    // M6.10 "Ask again": those asked hear it as when it was first assigned to them.
+                    $assigned($task['assignees'], $task['assignees']);
 
                     return;
                 }
-                // The one this change assigned it to — a later reassignment has its own event.
-                if (is_string($values['assignee_sub'] ?? null)) {
-                    $send('assigned', [$values['assignee_sub']]);
+                // Those this change assigned it to (ADR-0027: only the newly added) — a later
+                // reassignment has its own event. An event written before M7.2a names the primary only.
+                if (is_array($values['assignees_added'] ?? null)) {
+                    $assigned(array_values(array_map('strval', $values['assignees_added'])), array_values(array_map('strval', (array) ($values['assignees'] ?? []))));
+                } elseif (is_string($values['assignee_sub'] ?? null)) {
+                    $assigned([$values['assignee_sub']], $task['assignees']);
                 }
                 if ($event->kind === 'updated') {
                     $followers = $this->followers->of($event->taskId);

@@ -117,6 +117,8 @@ beforeEach(function () {
         app(SaveViewPreferences::class)->handle(app(WorkspaceContext::class), $project->id, ['group' => 'section']);
         $task = DB::table('tasks')->where('workspace_id', $this->b['id'])->value('id');
         app(PlanMyDay::class)->plan(app(WorkspaceContext::class), (string) $task);
+        // M7.2a: task_assignees (the one write path).
+        app(UpdateTask::class)->handle(app(WorkspaceContext::class), (string) $task, (int) DB::table('tasks')->where('id', $task)->value('version'), ['assignees' => [$this->other]]);
         // comments, mentions, comment_reactions (activities: written by the template's task writes).
         $comment = app(Comments::class)->post(app(WorkspaceContext::class), (string) $task, [
             'type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'mention', 'attrs' => ['id' => $this->other, 'label' => 'Other']]]]],

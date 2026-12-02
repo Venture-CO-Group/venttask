@@ -23,6 +23,7 @@ Schedule::command('files:purge --form-uploads')->everyFiveMinutes()->withoutOver
 // M6.12 (spec 18): workspaces deleted more than 30 days ago: rows, files and search documents erased.
 Schedule::command('workspaces:purge-deleted')->dailyAt('03:35')->withoutOverlapping()->onOneServer();
 Schedule::command('tasks:purge-trash')->dailyAt('03:45')->onOneServer();
+Schedule::command('tasks:check-assignees')->dailyAt('03:46')->onOneServer(); // M7.2a (ADR-0027): the list ↔ assignee_sub invariant
 Schedule::command('forms:prune')->dailyAt('03:47')->onOneServer(); // M6.6 E3: submitter data after 12 months
 Schedule::command('assistant:prune')->dailyAt('03:48')->onOneServer(); // M6.9: AI request rows after 13 months
 Schedule::command('exports:expire')->dailyAt('03:50')->onOneServer();

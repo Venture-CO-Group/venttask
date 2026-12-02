@@ -22,6 +22,9 @@ use Illuminate\Support\Facades\DB;
  * Review B2: the unassignment is a task write like any other — per workspace inside its scope,
  * audited (`task.unassigned`, actor system:erasure, reason account_erased) and announced through
  * the outbox (search index, dashboard cache, realtime). The erased person is told nothing.
+ *
+ * M7.2a (ADR-0027): on an open task with several assignees only their row goes; the others close
+ * up and, if they were the primary, the next one steps up.
  */
 final class ForgetErasedAssignments
 {
@@ -32,6 +35,7 @@ final class ForgetErasedAssignments
         private readonly WorkspaceScope $scope,
         private readonly AuditLog $audit,
         private readonly Outbox $outbox,
+        private readonly TaskAssignees $assignees,
     ) {}
 
     public function handle(AccountErased $event): void
@@ -56,19 +60,22 @@ final class ForgetErasedAssignments
             });
         }
 
-        $workspaces = $owner->table('tasks')->where('assignee_sub', $sub)->whereNull('completed_at')
-            ->distinct()->pluck('workspace_id')->map(fn ($id): string => trim((string) $id))->all();
+        $open = fn (ConnectionInterface $db) => $db->table('tasks')->whereNull('completed_at')
+            ->where(fn ($q) => $q->where('assignee_sub', $sub)
+                ->orWhereExists(fn ($a) => $a->selectRaw('1')->from('task_assignees as ta')->whereColumn('ta.task_id', 'tasks.id')->where('ta.sub', $sub)));
+        $workspaces = $open($owner)->distinct()->pluck('workspace_id')->map(fn ($id): string => trim((string) $id))->all();
         foreach ($workspaces as $workspaceId) {
-            $this->scope->run(WorkspaceContext::scoped(self::ACTOR, $workspaceId, 'owner'), function () use ($workspaceId, $sub): void {
-                $ids = $this->db->table('tasks')->where('assignee_sub', $sub)->whereNull('completed_at')
-                    ->orderBy('id')->lockForUpdate()->pluck('id')->map(fn ($id): string => trim((string) $id))->all();
+            $this->scope->run(WorkspaceContext::scoped(self::ACTOR, $workspaceId, 'owner'), function () use ($workspaceId, $sub, $open): void {
+                $ids = $open($this->db)->orderBy('id')->lockForUpdate()->pluck('id')->map(fn ($id): string => trim((string) $id))->all();
                 foreach ($ids as $taskId) {
-                    $this->db->table('tasks')->where('id', $taskId)
-                        ->update(['assignee_sub' => null, 'version' => DB::raw('version + 1'), 'updated_at' => now()]);
+                    $before = array_map('strval', $this->db->table('task_assignees')->where('task_id', $taskId)->orderBy('position')->pluck('sub')->all());
+                    $after = array_values(array_filter($before, fn (string $s): bool => $s !== $sub));
+                    $this->assignees->putRow($workspaceId, $taskId, $after);
                     $this->audit->record('task.unassigned', $workspaceId, 'task', $taskId,
-                        ['assignee_sub' => $sub], ['assignee_sub' => null, 'reason' => 'account_erased'], self::ACTOR);
+                        ['assignee_sub' => $before[0] ?? $sub, 'assignees' => $before === [] ? [$sub] : $before],
+                        ['assignee_sub' => $after[0] ?? null, 'assignees' => $after, 'reason' => 'account_erased'], self::ACTOR);
                     // No former subs: nobody is notified about it — least of all the erased account.
-                    $this->outbox->record(new TaskChanged('updated', $workspaceId, $taskId, self::ACTOR, '', [], [], ['assignee_sub'], ['assignee_sub' => null]));
+                    $this->outbox->record(new TaskChanged('updated', $workspaceId, $taskId, self::ACTOR, '', [], [], ['assignee_sub', 'assignees'], ['assignee_sub' => $after[0] ?? null, 'assignees' => $after, 'assignees_added' => []]));
                 }
             });
         }

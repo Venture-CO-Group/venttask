@@ -13,8 +13,8 @@ use Illuminate\Database\ConnectionInterface;
 /**
  * Task visibility (ADR-0003): a task follows its root (top-level ancestor).
  * - The root is in projects: visible when one of them is visible; the strongest project role wins.
- * - The root is in no project: a private task — its creator (editor rights) and its assignee
- *   (may complete it) only; workspace admins do not see others' private tasks (spec 4).
+ * - The root is in no project: a private task — its creator (editor rights) and its assignees
+ *   (any of them, ADR-0027; may complete it) only; workspace admins do not see others' private tasks (spec 4).
  */
 final class TaskAccess
 {
@@ -31,7 +31,8 @@ final class TaskAccess
         return [
             "(exists (select 1 from project_tasks vpt join projects vp on vp.id = vpt.project_id where vpt.task_id = {$alias}.root_id and {$projectSql})
               or (not exists (select 1 from project_tasks vpt2 where vpt2.task_id = {$alias}.root_id)
-                  and exists (select 1 from tasks vr where vr.id = {$alias}.root_id and (vr.created_by = ? or vr.assignee_sub = ?))))",
+                  and (exists (select 1 from tasks vr where vr.id = {$alias}.root_id and vr.created_by = ?)
+                       or exists (select 1 from task_assignees va where va.task_id = {$alias}.root_id and va.sub = ?))))",
             [...$projectBindings, $context->sub, $context->sub],
         ];
     }
@@ -56,11 +57,11 @@ final class TaskAccess
             return $best;
         }
 
-        return match ($context->sub) {
-            $root->created_by => ProjectRole::Editor,
-            $root->assignee_sub => ProjectRole::Commenter,
-            default => null,
-        };
+        if ($context->sub === $root->created_by) {
+            return ProjectRole::Editor;
+        }
+
+        return in_array($context->sub, $root->assignees(), true) ? ProjectRole::Commenter : null;
     }
 
     /**
@@ -76,11 +77,11 @@ final class TaskAccess
         return $task === null ? null : $this->roleFor($context, $task);
     }
 
-    /** Complete / reopen: editors, and a commenter on a task assigned to them (spec 5.2). */
+    /** Complete / reopen: editors, and a commenter on a task assigned to them — as any of its assignees (spec 5.2, ADR-0027). */
     public static function canComplete(?ProjectRole $role, Task $task, WorkspaceContext $context): bool
     {
         return ($role?->canEditTasks() ?? false)
-            || ($role === ProjectRole::Commenter && $task->assignee_sub === $context->sub);
+            || ($role === ProjectRole::Commenter && in_array($context->sub, $task->assignees(), true));
     }
 
     /**

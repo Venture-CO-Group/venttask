@@ -45,6 +45,8 @@ Route::prefix('/api/v1/w/{slug}')
         Route::post('/forms/{form}/link', [FormController::class, 'regenerate'])->name('forms.regenerate');
         Route::delete('/forms/{form}', [FormController::class, 'destroy'])->name('forms.destroy');
         Route::get('/projects/{project}/tasks', BoardController::class)->middleware('api.token')->name('projects.board');
+        // M7.2a (rule 2): who may be assigned here — the assignee picker locks the others.
+        Route::get('/projects/{project}/assignable', [BoardController::class, 'assignable'])->name('projects.assignable');
         // M6.3 N8, N9: the Workload and the Dashboard (a project via ?project=, else the workspace).
         Route::get('/workload', [WorkloadController::class, 'index'])->name('workload.index');
         Route::put('/capacity/{sub}', [WorkloadController::class, 'capacity'])->where('sub', '[A-Za-z0-9:._@|-]{1,255}')->name('capacity.update');
@@ -59,6 +61,8 @@ Route::prefix('/api/v1/w/{slug}')
         Route::post('/tasks/bulk', [TaskController::class, 'bulk'])->middleware('idempotent')->name('tasks.bulk');
         Route::get('/tasks/{task}', [TaskController::class, 'show'])->middleware('api.token')->name('tasks.show');
         Route::patch('/tasks/{task}', [TaskController::class, 'update'])->middleware('api.token')->name('tasks.update');
+        // M7.2a (ADR-0027): the ordered assignee list, If-Match required.
+        Route::put('/tasks/{task}/assignees', [TaskController::class, 'setAssignees'])->middleware('api.token')->name('tasks.assignees');
         Route::delete('/tasks/{task}', [TaskController::class, 'destroy'])->middleware('api.token')->name('tasks.destroy');
         Route::post('/tasks/{task}/restore', [TaskController::class, 'restore'])->middleware('idempotent')->middleware('api.token')->name('tasks.restore');
         Route::post('/tasks/{task}/move', [TaskController::class, 'move'])->middleware('idempotent')->middleware('api.token')->name('tasks.move');

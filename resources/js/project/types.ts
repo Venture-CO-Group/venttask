@@ -14,6 +14,8 @@ export interface BoardTask {
   id: string
   title: string
   assignee_sub: string | null
+  /** M7.2a (ADR-0027): every assignee in order; [0] === assignee_sub (an older answer may omit it). */
+  assignees?: string[]
   priority: Priority
   start_on: string | null
   due_on: string | null

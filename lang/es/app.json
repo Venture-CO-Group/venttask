@@ -313,7 +313,8 @@
       "saved": "Guardado por persona y por proyecto",
       "labels": "Etiquetas",
       "any": "Cualquiera",
-      "checked": "Marcado"
+      "checked": "Marcado",
+      "anyAssignee": "Cualquier responsable, no solo el principal"
     },
     "sort": {
       "title": "Ordenar",
@@ -491,7 +492,42 @@
       "markComplete": "Marcar como completada",
       "markIncomplete": "Marcar como pendiente"
     },
-    "untitledTask": "Tarea sin título"
+    "untitledTask": "Tarea sin título",
+    "assignees": {
+      "field": "Responsables",
+      "pick": "Responsables de {title}",
+      "assigned": "Asignados · {count}",
+      "primary": "Principal",
+      "members": "Miembros del proyecto",
+      "dragHint": "Arrastra el asa o pulsa Alt + flecha arriba / abajo para reordenar. La primera persona es la responsable principal.",
+      "sheetHint": "Mantén pulsada el asa o usa las flechas para reordenar. La primera persona es la responsable principal.",
+      "assignMe": "Asignarme",
+      "clearAll": "Quitar todos",
+      "done": "Listo",
+      "assign": "Asignar",
+      "sheetTitle": "{count, plural, =0 {Responsables} other {Responsables · #}}",
+      "remove": "Quitar a {name}",
+      "moveUp": "Subir a {name}",
+      "moveDown": "Bajar a {name}",
+      "handle": "Reordenar a {name}",
+      "moved": "{name} ahora es el número {position} de {count}.",
+      "max": "Como máximo {max} responsables. Quita a alguien para añadir a otra persona.",
+      "notMember": "No es miembro de este proyecto privado",
+      "privateNote": "Solo los miembros de este proyecto privado pueden ser responsables. Añade primero a la persona al proyecto.",
+      "readOnly": "No puedes cambiar los responsables de esta tarea.",
+      "stack": "{others, plural, =0 {Responsable: {primary}} one {Responsables: {primary} y # persona más} other {Responsables: {primary} y # personas más}}",
+      "more": "{count, plural, one {# responsable más} other {# responsables más}}",
+      "summaryMany": "{primary} (principal), {rest}",
+      "summaryMore": "{primary} (principal), {rest} +{hidden}",
+      "failed": "No se pudieron cambiar los responsables",
+      "reverted": "La lista se restableció. Inténtalo de nuevo.",
+      "retry": "Reintentar",
+      "changedBy": "{name} cambió los responsables",
+      "changedBySomeone": "Otra persona cambió los responsables",
+      "latestKept": "Ves la lista más reciente. Tu cambio no se aplicó.",
+      "cannotSee": "Solo los miembros de este proyecto privado pueden ser responsables.",
+      "notWorkspaceMember": "Solo los miembros de este espacio de trabajo pueden ser responsables."
+    }
   },
   "realtime": {
     "changed": "{name} cambió {field, select, title {el título} assignee {el responsable} due {la fecha límite} start {la fecha de inicio} priority {la prioridad} status {el estado} other {la tarea}}",
@@ -629,7 +665,8 @@
       "pin_resolved": "{name} resolvió {file} #{number}",
       "pin_subtask": "{name} convirtió {file} #{number} en subtarea",
       "aiCreated": "{name} lo creó con ventTask AI",
-      "aiChanged": "ventTask AI lo cambió en nombre de {name}"
+      "aiChanged": "ventTask AI lo cambió en nombre de {name}",
+      "assignees": "{name} cambió los responsables"
     },
     "at": "{time}"
   },
@@ -752,7 +789,8 @@
       "loadFailed": "No se pudo cargar la bandeja.",
       "done": "Marcado como hecho",
       "later": "Lo verás de nuevo mañana por la mañana."
-    }
+    },
+    "with": "{others, plural, =0 {Con {name}} one {Con {name} y # persona más} other {Con {name} y # personas más}}"
   },
   "settings": {
     "nav": {
@@ -2048,7 +2086,8 @@
       "reminder_in_past": "Elige un momento en el futuro.",
       "too_many_reminders": "Esta tarea ya tiene el máximo de recordatorios.",
       "not_an_approval": "Solo una aprobación necesita una decisión.",
-      "cover_not_allowed": "Solo una imagen revisada de esta tarea puede ser su portada."
+      "cover_not_allowed": "Solo una imagen revisada de esta tarea puede ser su portada.",
+      "approval_already_decided": "Otro responsable ya decidió. Ves su decisión."
     }
   },
   "richtext": {

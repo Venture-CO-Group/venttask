@@ -28,7 +28,9 @@ final class TaskAudience
 
         return [
             'project_ids' => array_values(array_unique($projects)),
-            'subs' => array_values(array_unique(array_filter([...$planners, is_string($task->assignee_sub) ? $task->assignee_sub : null]))),
+            // ADR-0027: every assignee (whoever was taken off is in the event's former subs).
+            'subs' => array_values(array_unique(array_filter([...$planners, is_string($task->assignee_sub) ? $task->assignee_sub : null,
+                ...$this->db->table('task_assignees')->where('task_id', $taskId)->pluck('sub')->map(fn ($sub): string => (string) $sub)->all()]))),
         ];
     }
 }
