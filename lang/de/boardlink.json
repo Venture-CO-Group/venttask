@@ -1,0 +1,32 @@
+{
+  "title": "„{name}“ teilen",
+  "public": "Öffentlicher Link (nur lesen)",
+  "publicHint": "Wer den Link hat, kann dieses Board ohne Anmeldung ansehen.",
+  "offHint": "Zeigt Abschnitt, Titel, Erledigt-Status und die Felder, die du erlaubst. Nie Beschreibungen, Kommentare, Dateien, E-Mail-Adressen oder private Aufgaben.",
+  "private": "Private Projekte können keinen öffentlichen Link haben.",
+  "workspaceOff": "Öffentliche Board-Links sind in diesem Workspace ausgeschaltet. Frag einen Admin.",
+  "urlLabel": "Öffentlicher Link",
+  "copy": "Kopieren",
+  "copied": "Link kopiert",
+  "copyFailed": "Der Link konnte nicht kopiert werden",
+  "showTitle": "Auf dem öffentlichen Board zeigen",
+  "options": {
+    "assignees": "Zuständige",
+    "assigneesHint": "Nur Initialen — nie Namen oder E-Mail-Adressen.",
+    "due": "Fälligkeiten",
+    "labels": "Labels"
+  },
+  "regenerate": "Link neu erstellen",
+  "turnOff": "Ausschalten",
+  "regenerated": "Öffentlicher Link neu erstellt",
+  "regeneratedBody": "Der alte Link funktioniert nicht mehr. Teile den neuen mit deinen Lesern.",
+  "turnedOff": "Öffentlicher Link ausgeschaltet",
+  "turnedOffBody": "Der Link zeigt jetzt „nicht verfügbar“.",
+  "changedElsewhere": "Jemand anderes hat diese Einstellungen geändert — der neueste Stand wird gezeigt.",
+  "loadFailed": "Die Freigabe-Einstellungen konnten nicht geladen werden",
+  "errors": {
+    "board_link_private_project": "Private Projekte können keinen öffentlichen Link haben.",
+    "board_link_disabled": "Öffentliche Board-Links sind in diesem Workspace ausgeschaltet.",
+    "board_link_not_in_plan": "Öffentliche Board-Links sind nicht Teil dieses Tarifs. Der bestehende Link funktioniert weiter."
+  }
+}

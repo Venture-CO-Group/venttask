@@ -2633,6 +2633,13 @@
       "failed": "The workspace could not be deleted.",
       "mismatch": "The name does not match.",
       "done": "{name} was deleted. You can restore it for {days} days."
+    },
+    "publicBoards": {
+      "title": "Allow public board links",
+      "body": "Project admins can share read-only boards. Turning this off disables every existing link at once.",
+      "toggle": "Allow public board links",
+      "readOnly": "Only owners and admins can change this.",
+      "loadFailed": "This setting couldn’t be loaded"
     }
   },
   "deletedWorkspaces": {
@@ -2651,5 +2658,8 @@
     "limit": "You already have {max} free workspaces. Delete one before restoring this.",
     "back": "Back to ventTask",
     "loadFailed": "Deleted workspaces could not be loaded."
+  },
+  "boardlinkMenu": {
+    "share": "Share public link…"
   }
 }

@@ -1,0 +1,322 @@
+/*
+ * M7.9 — the read-only public board (Figma 167:26634: 177:28034 desktop, 177:28141 phone, 177:28182
+ * the 404). Server-rendered outside the app shell; this stylesheet and public-board.ts are all it
+ * loads. Every value is a @venture-co-group/design token; light and dark follow data-theme.
+ * text/tertiary of the Figma is text/secondary here (AA on surface/1 — the H43 precedent).
+ */
+@import '@venture-co-group/design/tokens.css';
+@import '@venture-co-group/design/fonts.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  margin: 0;
+  padding: var(--vt-space-6);
+  background: var(--vt-bg-base);
+  color: var(--vt-text-primary);
+  font: var(--vt-type-body-s);
+  font-family: var(--vt-font-body);
+  -webkit-font-smoothing: antialiased;
+}
+a {
+  color: inherit;
+}
+:focus-visible {
+  outline: 2px solid var(--vt-accent);
+  outline-offset: 2px;
+}
+.vt-icon {
+  flex: none;
+}
+.pb-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.pb-skip {
+  position: absolute;
+  top: var(--vt-space-2);
+  left: var(--vt-space-2);
+  z-index: var(--vt-z-overlay);
+  padding: var(--vt-space-2) var(--vt-space-3);
+  border-radius: var(--vt-radius-md);
+  background: var(--vt-surface-3);
+  transform: translateY(-200%);
+}
+.pb-skip:focus {
+  transform: none;
+}
+
+/* header (177:28035) */
+.pb-top {
+  display: flex;
+  align-items: center;
+  gap: var(--vt-space-3);
+  margin-bottom: var(--vt-space-5);
+}
+.pb-appicon {
+  --app: var(--vt-app-task);
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--vt-space-8);
+  height: var(--vt-space-8);
+  border: 1px solid var(--app);
+  border-radius: calc(var(--vt-space-8) * 9 / 32);
+  background-image: linear-gradient(135deg, color-mix(in srgb, var(--app) 32%, transparent) 25%, color-mix(in srgb, var(--app) 10%, transparent) 75%);
+  color: var(--app);
+}
+.pb-heading {
+  flex: 1;
+  min-width: 0;
+}
+.pb-title {
+  margin: 0;
+  font: var(--vt-type-heading-h2);
+  font-family: var(--vt-font-display);
+  overflow-wrap: anywhere;
+}
+.pb-meta {
+  margin: 0;
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-caption);
+}
+.pb-meta--narrow {
+  display: none;
+}
+.pb-badge {
+  flex: none;
+  padding: calc(var(--vt-space-1) - 1px) var(--vt-space-2);
+  border-radius: var(--vt-radius-full);
+  background: var(--vt-surface-3);
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-caption);
+}
+
+/* columns by section (177:28045) */
+.pb-board {
+  display: grid;
+  flex: 1;
+  /* three columns fill the width (177:28045); more scroll sideways, fewer keep their width */
+  grid-auto-columns: minmax(calc(var(--vt-space-14) * 4), calc((100% - var(--vt-space-4) * 2) / 3));
+  grid-auto-flow: column;
+  align-items: start;
+  gap: var(--vt-space-4);
+  overflow-x: auto;
+}
+.pb-column {
+  min-width: 0;
+}
+.pb-column__head {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--vt-space-1) + var(--vt-space-1) / 2);
+  margin-bottom: calc(var(--vt-space-2) + var(--vt-space-1) / 2);
+  list-style: none;
+}
+.pb-column__head::-webkit-details-marker {
+  display: none;
+}
+.pb-column__chevron {
+  display: none;
+  color: var(--vt-text-secondary);
+}
+.pb-column__name {
+  margin: 0;
+  font: var(--vt-type-body-s-medium);
+  overflow-wrap: anywhere;
+}
+.pb-column__count {
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-caption);
+}
+.pb-cards {
+  display: grid;
+  gap: calc(var(--vt-space-2) + var(--vt-space-1) / 2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pb-empty {
+  margin: 0;
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-caption);
+}
+/* a card does not open (dev note 4): no pointer, no hover */
+.pb-card {
+  display: grid;
+  gap: var(--vt-space-2);
+  padding: var(--vt-space-3);
+  border: 1px solid var(--vt-border-subtle);
+  border-radius: var(--vt-radius-md);
+  background: var(--vt-surface-1);
+}
+.pb-card__title {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--vt-space-1) + var(--vt-space-1) / 2);
+  margin: 0;
+  font: var(--vt-type-body-s-medium);
+  overflow-wrap: anywhere;
+}
+.pb-card[data-done] .pb-card__title {
+  color: var(--vt-text-secondary);
+}
+.pb-card__check {
+  display: inline-flex;
+  padding-top: 2px;
+  color: var(--vt-status-success);
+}
+.pb-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--vt-space-1) + var(--vt-space-1) / 2);
+}
+.pb-due {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--vt-space-1) + var(--vt-space-1) / 2);
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-caption);
+}
+.pb-label {
+  padding: 2px var(--vt-space-2);
+  border-radius: var(--vt-radius-full);
+  background: color-mix(in srgb, var(--tag) 22%, transparent);
+  color: var(--vt-text-primary);
+  font: var(--vt-type-caption);
+}
+.pb-people {
+  display: inline-flex;
+  margin-left: auto;
+}
+.pb-avatar {
+  display: inline-grid;
+  place-items: center;
+  min-width: calc(var(--vt-space-5) + var(--vt-space-1));
+  height: calc(var(--vt-space-5) + var(--vt-space-1));
+  margin-left: calc(var(--vt-space-1) * -1);
+  padding: 0 var(--vt-space-1);
+  border: 1px solid var(--vt-surface-1);
+  border-radius: var(--vt-radius-full);
+  background: var(--vt-surface-3);
+  color: var(--vt-text-primary);
+  font: var(--vt-type-caption);
+}
+
+/* footer (177:28134) */
+.pb-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(var(--vt-space-1) + var(--vt-space-1) / 2);
+  margin: var(--vt-space-5) 0 0;
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-caption);
+}
+.pb-brand {
+  color: var(--vt-app-task);
+}
+/* app/task on the light background is 2.4:1 — below AA for text: the light theme writes it in text/primary */
+[data-theme='light'] .pb-brand {
+  color: var(--vt-text-primary);
+}
+.pb-foot__own {
+  color: var(--vt-text-secondary);
+  text-decoration: none;
+}
+.pb-foot__own::before {
+  content: '· ';
+}
+.pb-foot__own:hover {
+  text-decoration: underline;
+}
+
+/* the one 404 page (177:28182) */
+.pb-missing {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  flex: 1;
+  gap: calc(var(--vt-space-2) + var(--vt-space-1) / 2);
+  text-align: center;
+}
+.pb-missing__icon {
+  color: var(--vt-text-secondary);
+}
+.pb-missing__title {
+  margin: 0;
+  font: var(--vt-type-heading-h3);
+}
+.pb-missing__body {
+  max-width: calc(var(--vt-space-14) * 6);
+  margin: 0;
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-body-s);
+}
+.pb-missing .pb-foot {
+  margin-top: 0;
+}
+
+/* phone (177:28141): sections stacked and collapsible, one line per task with its due date */
+@media (max-width: 640px) {
+  body {
+    padding: var(--vt-space-4);
+  }
+  .pb-top {
+    margin-bottom: var(--vt-space-3);
+  }
+  .pb-title {
+    font: var(--vt-type-body-s-medium);
+  }
+  .pb-badge,
+  .pb-meta--wide,
+  .pb-foot__own {
+    display: none;
+  }
+  .pb-meta--narrow {
+    display: block;
+  }
+  .pb-board {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    overflow-x: visible;
+  }
+  .pb-column__head {
+    min-height: calc(var(--vt-space-10) + var(--vt-space-1));
+    margin-bottom: 0;
+    cursor: pointer;
+  }
+  .pb-column__chevron {
+    display: inline-flex;
+    transition: transform var(--vt-motion-fast-duration) var(--vt-motion-fast-easing);
+  }
+  .pb-column:not([open]) .pb-column__chevron {
+    transform: rotate(-90deg);
+  }
+  .pb-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .pb-card__meta {
+    flex-wrap: nowrap;
+  }
+  .pb-label {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pb-column__chevron {
+    transition: none;
+  }
+}

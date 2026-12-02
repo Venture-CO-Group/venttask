@@ -1,0 +1,32 @@
+{
+  "title": "Compartir «{name}»",
+  "public": "Enlace público (solo lectura)",
+  "publicHint": "Cualquiera con el enlace puede ver este tablero sin iniciar sesión.",
+  "offHint": "Muestra la sección, el título, si está hecha y los campos que permitas. Nunca descripciones, comentarios, archivos, correos ni tareas privadas.",
+  "private": "Los proyectos privados no pueden tener un enlace público.",
+  "workspaceOff": "Los enlaces públicos de tableros están desactivados en este espacio de trabajo. Pregunta a un administrador.",
+  "urlLabel": "Enlace público",
+  "copy": "Copiar",
+  "copied": "Enlace copiado",
+  "copyFailed": "No se pudo copiar el enlace",
+  "showTitle": "Mostrar en el tablero público",
+  "options": {
+    "assignees": "Responsables",
+    "assigneesHint": "Solo iniciales: nunca nombres ni correos.",
+    "due": "Fechas de vencimiento",
+    "labels": "Etiquetas"
+  },
+  "regenerate": "Generar enlace nuevo",
+  "turnOff": "Desactivar",
+  "regenerated": "Enlace público regenerado",
+  "regeneratedBody": "El enlace anterior dejó de funcionar. Comparte el nuevo con quienes lo vean.",
+  "turnedOff": "Enlace público desactivado",
+  "turnedOffBody": "Ahora el enlace muestra «no disponible».",
+  "changedElsewhere": "Otra persona cambió estos ajustes; se muestran los más recientes.",
+  "loadFailed": "No se pudieron cargar los ajustes para compartir",
+  "errors": {
+    "board_link_private_project": "Los proyectos privados no pueden tener un enlace público.",
+    "board_link_disabled": "Los enlaces públicos de tableros están desactivados en este espacio de trabajo.",
+    "board_link_not_in_plan": "Los enlaces públicos de tableros no forman parte de este plan. El enlace actual sigue funcionando."
+  }
+}

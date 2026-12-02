@@ -1,0 +1,22 @@
+{
+  "meta": {
+    "title": "Tablero"
+  },
+  "skip": "Ir al tablero",
+  "readOnly": "Solo lectura",
+  "updated": "{workspace} · actualizado {when}",
+  "updatedReadOnly": "Solo lectura · actualizado {when}",
+  "noSection": "Sin sección",
+  "tasks": "{count, plural, one {# tarea} other {# tareas}}",
+  "empty": "Aún no hay nada aquí",
+  "done": "Hecha",
+  "due": "Vence",
+  "assignees": "Responsables",
+  "more": "+{count}",
+  "madeWith": "Hecho con {app}",
+  "createOwn": "Crea tu propio tablero",
+  "missing": {
+    "title": "Este enlace no está disponible",
+    "body": "Puede que se haya desactivado o sustituido. Pide un enlace nuevo a quien lo compartió."
+  }
+}
