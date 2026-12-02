@@ -194,13 +194,15 @@ onBeforeUnmount(() => {
 // cannot be read, nobody is locked — the server's 422 (assignee_cannot_see) still reverts and says why.
 const assignableSubs = ref<string[] | null>(null)
 const blockedAssignees = computed(() => (assignableSubs.value === null ? [] : members.value.map((m) => m.sub).filter((sub) => !assignableSubs.value!.includes(sub))))
-provideBlockedAssignees(blockedAssignees)
+provideBlockedAssignees(props.project.id, blockedAssignees)
 let assignableAsked = false
 async function loadAssignable(): Promise<void> {
   assignableAsked = true
   try {
     assignableSubs.value = (await api.assignable(props.project.id)).data
-  } catch {
+  } catch (error) {
+    // Not silent: nobody is locked (the server still refuses a non-member), and the console says why.
+    console.warn('[ventTask] could not read who may be assigned in this project; nobody is shown locked', error)
     assignableSubs.value = null
   }
 }

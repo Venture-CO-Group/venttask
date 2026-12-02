@@ -6,6 +6,8 @@ import AssigneesPicker from './AssigneesPicker.vue'
 import AssigneeStack from './AssigneeStack.vue'
 import AssigneesCell from './AssigneesCell.vue'
 import AssigneesField from './AssigneesField.vue'
+import { provideBlockedAssignees } from './assigneeContext'
+import { computed, defineComponent, h } from 'vue'
 import type { Member } from '../types'
 
 /* M7.2a (Figma 182:28549, 182:28632, 182:28657, 182:28787): the multi-select picker and the stacks. */
@@ -174,5 +176,32 @@ describe('the cell and the panel field', () => {
     w.findComponent(AssigneesPicker).vm.$emit('change', ['anna'])
     await flushPromises()
     expect(useToast().toasts).toHaveLength(0)
+  })
+})
+
+describe('the private-project lock follows where the task lives (rule 2)', () => {
+  const field = (projects: { project_id: string }[] | null) =>
+    mount(defineComponent({
+      setup() {
+        provideBlockedAssignees('P1', computed(() => ['dora']))
+        return () => h(AssigneesField, { assignees: ['anna'], members, canEdit: true, taskTitle: 'Hero', projects })
+      },
+    }), { global: global(), attachTo: document.body })
+  const dora = async (w: ReturnType<typeof field>) => {
+    await w.get('[data-testid="assignees-trigger"]').trigger('click')
+    await flushPromises()
+    return document.querySelector('[data-testid="assignee-option"][data-sub="dora"]')!
+  }
+
+  it('locks in a task that lives in this project alone', async () => {
+    expect((await dora(field([{ project_id: 'P1' }]))).classList.contains('is-blocked')).toBe(true)
+  })
+
+  it('locks nobody in a task that is also in another project, or whose projects are unknown', async () => {
+    expect((await dora(field([{ project_id: 'P1' }, { project_id: 'P2' }]))).classList.contains('is-blocked')).toBe(false)
+  })
+
+  it('locks nobody when the task’s projects are unknown', async () => {
+    expect((await dora(field(null))).classList.contains('is-blocked')).toBe(false)
   })
 })

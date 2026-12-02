@@ -34,14 +34,9 @@ final class AssignableMembers
             throw new Forbidden;
         }
 
-        $out = [];
-        foreach ($this->members->handle($context) as $member) {
-            $scoped = WorkspaceContext::scoped($member['sub'], (string) $context->workspaceId, $member['role']);
-            if ($this->projects->rolesFor($scoped, [$projectId]) !== []) {
-                $out[] = $member['sub'];
-            }
-        }
+        // One rule, a constant number of queries however many members (no N+1).
+        $members = array_map(fn (array $m): array => ['sub' => $m['sub'], 'role' => $m['role']], $this->members->handle($context));
 
-        return $out;
+        return $this->projects->whoSees((string) $context->workspaceId, $projectId, $members);
     }
 }

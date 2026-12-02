@@ -5,7 +5,7 @@ import { VtAvatar, VtButton, VtChip, VtEmptyState, VtIcon, VtInput, VtMenu, VtPo
 import { useI18n } from '@/i18n'
 import { HttpError } from '@/http'
 import { shortDate } from '@/project/dates'
-import { replacePrimary } from '@/project/assignees'
+import { handOverAssignee } from '@/project/assignees'
 import { workloadApi, type WorkloadCell, type WorkloadData, type WorkloadPerson, type WorkloadTask } from './api'
 import { barOf, cellLevelOf, daysBetween, dueDay, hours, recompute, shiftChanges, topTasks, weekLabel, type Mode } from './workload'
 
@@ -124,7 +124,9 @@ const taskDates = (task: WorkloadTask) => {
 }
 const taskHref = (task: WorkloadTask) => (task.project_id ? `/w/${props.slug}/p/${task.project_id}?task=${task.id}` : `/w/${props.slug}?task=${task.id}`)
 function menuOf(task: WorkloadTask): VtMenuItem[] {
-  const people = (data.value?.people ?? []).filter((p) => p.sub !== task.assignee_sub && !p.guest)
+  // M7.2a: the side list is one person's (the selected row) — they hand over to someone not on the task.
+  const on = listOf(task)
+  const people = (data.value?.people ?? []).filter((p) => p.sub !== selected.value?.sub && !on.includes(p.sub) && !p.guest)
   return [
     { key: 'week:-1', label: t('workload.side.earlier') },
     { key: 'week:1', label: t('workload.side.later') },
@@ -133,7 +135,7 @@ function menuOf(task: WorkloadTask): VtMenuItem[] {
 }
 function onMenu(task: WorkloadTask, key: string) {
   if (key.startsWith('week:')) void move(task, { weeks: Number(key.slice(5)) })
-  else if (key.startsWith('to:')) void move(task, { to: key.slice(3) })
+  else if (key.startsWith('to:') && selected.value) void move(task, { from: selected.value.sub, to: key.slice(3) })
 }
 
 // ---- drag a task from the side list onto a cell ---------------------------------------------------
@@ -153,31 +155,62 @@ function onDrop(event: DragEvent, person: WorkloadPerson, week: number) {
   const task = id ? taskMap.value.get(id) : undefined
   if (!task || !selected.value) return
   const weeks = week - selected.value.week
-  void move(task, { weeks, to: person.sub === task.assignee_sub ? undefined : person.sub })
+  // M7.2a: the row it came from decides — its own row (any assignee's) is only a new week.
+  void move(task, { weeks, from: selected.value.sub, to: person.sub })
 }
 
+/** The task's assignees as Workload knows them (only the people it shows). */
+const listOf = (task: WorkloadTask): string[] => (task.assignees?.length ? task.assignees : task.assignee_sub ? [task.assignee_sub] : [])
+
 /**
- * Reschedule (whole weeks) and / or hand over: shown at once, the task PATCH with the version the
- * Workload read; refused — back where it was, with the reason; done — an Undo.
+ * Reschedule (whole weeks) and / or hand over: shown at once, then written with If-Match (rule 7);
+ * refused — back where it was, with the reason; done — an Undo.
+ *
+ * M7.2a (ADR-0027): a hand-over moves the task from one person's row (`from`) to another's (`to`):
+ * the full list is read (Workload knows only the people it shows), `to` takes `from`'s place, the
+ * others stay — PUT …/assignees, then the dates with the version that gave. A move within the same
+ * row is only a new week: the assignees are never written. `list` (Undo) puts a whole list back.
  */
-async function move(task: WorkloadTask, how: { weeks?: number; to?: string }, undo = true): Promise<void> {
-  if (!data.value || !task.can_edit || (!how.weeks && !how.to)) return
-  const changes: Record<string, unknown> = { ...(how.weeks ? shiftChanges(task, how.weeks) : {}), ...(how.to ? { assignee_sub: how.to } : {}) }
+async function move(task: WorkloadTask, how: { weeks?: number; from?: string; to?: string; list?: string[] }, undo = true): Promise<void> {
+  const handover = how.list !== undefined || (!!how.from && !!how.to && how.from !== how.to)
+  if (!data.value || !task.can_edit || (!how.weeks && !handover)) return
+  const dates = how.weeks ? shiftChanges(task, how.weeks) : {}
   const before = { ...task }
   const index = data.value.tasks.findIndex((x) => x.id === task.id)
   if (index < 0) return
-  // ADR-0027: handing over replaces the primary; the other assignees stay (and keep their load).
-  data.value.tasks[index] = { ...task, ...(changes as Partial<WorkloadTask>), ...(how.to ? { assignees: replacePrimary(task.assignees?.length ? task.assignees : [task.assignee_sub], how.to) } : {}) }
+  const shown = data.value.people.map((p) => p.sub)
+  const local = how.list ? how.list.filter((s) => shown.includes(s)) : handover ? handOverAssignee(listOf(task), how.from!, how.to!) : listOf(task)
+  data.value.tasks[index] = { ...task, ...(dates as Partial<WorkloadTask>), ...(handover ? { assignees: local, assignee_sub: local[0] ?? task.assignee_sub } : {}) }
   recompute(data.value, props.timeZone)
   if (selected.value && how.weeks) selected.value = { ...selected.value }
+  let previous: string[] | null = null
+  let listSaved = false
   try {
-    const { data: saved } = await api.value.updateTask(task.id, task.version, changes)
+    let version = task.version
+    let saved: string[] | null = null
+    if (handover) {
+      const { data: full } = await api.value.getTask(task.id)
+      // Someone changed it since Workload read it: the same answer as a 409 (rule 7).
+      if (full.version !== task.version) throw new HttpError(409, 'version_conflict', { current: full })
+      previous = full.assignees ?? (full.assignee_sub ? [full.assignee_sub] : [])
+      const next = how.list ?? handOverAssignee(previous, how.from!, how.to!)
+      const { data: put } = await api.value.setAssignees(task.id, version, next)
+      listSaved = true
+      version = put.version
+      saved = put.assignees ?? next
+    }
+    if (how.weeks) version = (await api.value.updateTask(task.id, version, dates)).data.version
     const at = data.value.tasks.findIndex((x) => x.id === task.id)
-    if (at >= 0) data.value.tasks[at] = { ...data.value.tasks[at]!, version: saved.version, ...(Array.isArray(saved.assignees) ? { assignees: saved.assignees } : {}) }
-    const who = how.to ? data.value.people.find((p) => p.sub === how.to)?.name ?? '' : ''
-    const message = how.to && how.weeks ? t('workload.moved.both', { title: task.title, name: who }) : how.to ? t('workload.moved.person', { title: task.title, name: who }) : t('workload.moved.week', { title: task.title })
+    if (at >= 0) {
+      const list = saved?.filter((s) => shown.includes(s))
+      data.value.tasks[at] = { ...data.value.tasks[at]!, version, ...(list ? { assignees: list, assignee_sub: saved![0] ?? data.value.tasks[at]!.assignee_sub } : {}) }
+      recompute(data.value, props.timeZone)
+    }
+    const who = how.to && handover ? data.value.people.find((p) => p.sub === how.to)?.name ?? '' : ''
+    const message = who && how.weeks ? t('workload.moved.both', { title: task.title, name: who }) : who ? t('workload.moved.person', { title: task.title, name: who }) : t('workload.moved.week', { title: task.title })
     if (undo) {
-      toast({ variant: 'undo', duration: 8000, title: message, action: { label: t('actions.undo'), onAction: () => void moveBack(task.id, before) } })
+      const back = previous
+      toast({ variant: 'undo', duration: 8000, title: message, action: { label: t('actions.undo'), onAction: () => void moveBack(task.id, before, back) } })
     }
   } catch (error) {
     const at = data.value.tasks.findIndex((x) => x.id === task.id)
@@ -185,14 +218,16 @@ async function move(task: WorkloadTask, how: { weeks?: number; to?: string }, un
     recompute(data.value, props.timeZone)
     const conflict = error instanceof HttpError && error.status === 409
     toast({ variant: conflict ? 'info' : 'error', title: conflict ? t('project.toast.conflict') : t('toast.saveFailed') })
-    if (conflict) void load()
+    // A conflict, or the list saved but the dates refused: read the truth again.
+    if (conflict || listSaved) void load()
   }
 }
-async function moveBack(id: string, before: WorkloadTask) {
+/** Undo: the dates it had, and — after a hand-over — the whole list it had (never just a primary). */
+async function moveBack(id: string, before: WorkloadTask, list: string[] | null) {
   const now = taskMap.value.get(id)
   if (!now) return
   const weeks = before.due_on && now.due_on ? Math.round(daysBetween(now.due_on, before.due_on) / 7) : before.due_at && now.due_at ? Math.round((Date.parse(before.due_at) - Date.parse(now.due_at)) / (7 * 86_400_000)) : 0
-  await move(now, { weeks: weeks || undefined, to: before.assignee_sub !== now.assignee_sub ? before.assignee_sub : undefined }, false)
+  await move(now, { weeks: weeks || undefined, ...(list ? { list } : {}) }, false)
 }
 
 // ---- capacity -------------------------------------------------------------------------------------

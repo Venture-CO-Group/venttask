@@ -7,12 +7,14 @@ use App\Modules\Export\Application\Actions\ExportFiles;
 use App\Modules\Export\Application\Queries\ProjectExport;
 use App\Modules\Platform\Application\Actions\DrainOutbox;
 use App\Modules\Tasks\Application\Actions\ForgetErasedAssignments;
+use App\Modules\Tasks\Application\Actions\RepairAssigneeDrift;
 use App\Modules\Tasks\Application\Actions\TaskAssignees;
 use App\Modules\Tasks\Domain\Contracts\MemberHandover;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\Api;
 use Tests\Support\Tenancy;
@@ -116,6 +118,60 @@ describe('the list — PUT …/assignees (ADR-0027)', function () {
     });
 });
 
+describe('who may change the list (security review)', function () {
+    it('does not let an assignee of a private task hand it on (commenter → 403)', function () {
+        $private = $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Mine'], Api::key())->assertCreated()->json('data');
+        maPut($this, $private, [$this->t['member'], $this->t['member2']])->assertOk();
+
+        $this->actingAs(Api::user($this->t['member2']));
+        maPut($this, $private, [$this->t['member'], $this->t['member2'], $this->t['admin']], 2)->assertForbidden();
+        // Even a malformed body: the right is checked first.
+        $this->putJson(Api::url($this->ws, "tasks/{$private['id']}/assignees"), ['assignees' => 'x'], Api::ifMatch(2))->assertForbidden();
+    });
+
+    it('answers 404 — never 422 — for a task in a private project one cannot see', function () {
+        $secretProject = $this->postJson(Api::url($this->ws, 'projects'), ['name' => 'Secret', 'visibility' => 'private'], Api::key())->json('data');
+        $secret = maTask($this, ['project_id' => $secretProject['id']]);
+
+        $this->actingAs(Api::user($this->t['member2']));
+        $this->putJson(Api::url($this->ws, "tasks/{$secret['id']}/assignees"), ['assignees' => 'not-a-list'], Api::ifMatch(1))->assertNotFound();
+        $this->getJson(Api::url($this->ws, "projects/{$secretProject['id']}/assignable"))->assertNotFound();
+    });
+
+    it('checks only who is new: an assignee who lost access stays on when the primary is replaced', function () {
+        $task = maTask($this);
+        maPut($this, $task, [$this->t['member'], $this->t['member2']])->assertOk();
+        // The project turns private; member2 is not one of its members.
+        $this->patchJson(Api::url($this->ws, "projects/{$this->project['id']}"), ['visibility' => 'private'], Api::ifMatch($this->project['version'] ?? 1))->assertOk();
+        $r = $this->patchJson(Api::url($this->ws, "tasks/{$task['id']}"), ['assignee_sub' => $this->t['owner']], Api::ifMatch(2))->assertOk()->json('data');
+        expect($r['assignees'])->toBe([$this->t['owner'], $this->t['member2']]);
+        // …but it does not see the task, and no notification reaches them about it.
+        $this->actingAs(Api::user($this->t['member2']));
+        $this->getJson(Api::url($this->ws, "tasks/{$task['id']}"))->assertNotFound();
+    });
+
+    it('lists the assignable people with a constant number of queries (no N+1)', function () {
+        $url = Api::url($this->ws, "projects/{$this->project['id']}/assignable");
+        $count = function () use ($url): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->getJson($url)->assertOk();
+            $n = count(DB::getQueryLog());
+            DB::disableQueryLog();
+
+            return $n;
+        };
+        $small = $count();
+        foreach (range(1, 15) as $i) {
+            $sub = Tenancy::sub();
+            Tenancy::profile($sub);
+            Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('workspace_members')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->ws['id'], 'sub' => $sub, 'role' => 'member', 'created_at' => now(), 'updated_at' => now()]));
+        }
+        expect($count())->toBe($small)
+            ->and($this->getJson($url)->json('data'))->toHaveCount(5 - 1 + 15); // everyone but the guest
+    });
+});
+
 describe('old /v1 clients (contract)', function () {
     it('PATCH assignee_sub replaces only the primary; the others stay; null promotes the next', function () {
         $task = maTask($this, ['assignee_sub' => $this->t['member']]);
@@ -161,9 +217,13 @@ describe('old /v1 clients (contract)', function () {
         $repaired = Api::inScope($this->ws, $this->t['owner'], function () use ($task): int {
             DB::table('tasks')->where('id', $task['id'])->update(['assignee_sub' => $this->t['admin']]);
 
-            return app(TaskAssignees::class)->repair(DB::connection());
+            return app(RepairAssigneeDrift::class)->handle(DB::connection());
         });
-        expect($repaired)->toBe(1)->and(maRows($this, $task['id']))->toBe([$this->t['admin'], $this->t['member'], $this->t['member2']]);
+        // "Replace the primary", as the old code meant: the one taken off loses the task (rule 2).
+        expect($repaired)->toBe(1)->and(maRows($this, $task['id']))->toBe([$this->t['admin'], $this->t['member2']]);
+        $after = Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('tasks')->where('id', $task['id'])->first(['assignee_sub', 'version']));
+        expect($after->assignee_sub)->toBe($this->t['admin'])->and((int) $after->version)->toBe(3)
+            ->and(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('audit_logs')->where('action', 'task.assignees_repaired')->where('subject_id', $task['id'])->value('actor_sub')))->toBe('system:assignees');
         expect(Artisan::call('tasks:check-assignees'))->toBe(0);
     });
 });

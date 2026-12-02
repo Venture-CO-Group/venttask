@@ -15,13 +15,22 @@ import type { Member } from '../types'
  * "Anna (primary), Bence, Tamás +2"; unassigned: "Unassigned" and Assign; without the edit right the
  * stack and a lock note, no picker. Opens the multi-select picker (a bottom sheet on a phone).
  */
-const props = defineProps<{ assignees: string[]; members: Member[]; canEdit: boolean; me?: string; taskTitle: string; blocked?: string[] }>()
+const props = defineProps<{
+  assignees: string[]
+  members: Member[]
+  canEdit: boolean
+  me?: string
+  taskTitle: string
+  blocked?: string[]
+  /** The task's projects: the private-project lock applies only to a task in this project alone. */
+  projects?: { project_id: string }[] | null
+}>()
 const emit = defineEmits<{ change: [list: string[]] }>()
 const { t, locale } = useI18n()
 const open = ref(false)
 const isPhone = useMediaQuery('(max-width: 767.98px)')
 const warnAway = useAssigneeAwayWarning()
-const injected = useBlockedAssignees()
+const injected = useBlockedAssignees(() => props.projects)
 const blockedSubs = computed(() => props.blocked ?? injected.value)
 
 const people = computed(() => namesOf(props.assignees, props.members, t('lanes.formerMember')))

@@ -25,7 +25,7 @@ final class DueTasks
              from tasks t join task_assignees a on a.task_id = t.id
              where t.deleted_at is null and t.completed_at is null
                and (t.due_on between ?::date and ?::date or (t.due_at at time zone 'UTC')::date between ?::date and ?::date)
-             order by t.id, a.position limit 20000",
+             order by t.id, a.position limit 60000",
             [$from, $to, $from, $to],
         );
 

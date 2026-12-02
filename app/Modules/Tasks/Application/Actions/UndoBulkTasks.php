@@ -63,6 +63,8 @@ final class UndoBulkTasks implements Undoable
                         ? array_values(array_map('strval', (array) $fields['assignees']))
                         : TaskAssignees::withPrimary($task->assignees(), is_string($fields['assignee_sub']) ? $fields['assignee_sub'] : null);
                     unset($fields['assignees'], $fields['assignee_sub']);
+                    // Rule 2: nobody comes back who may no longer be assigned here.
+                    $list = $this->assignees->stillAssignable($context, $task, $list);
                 }
                 $before = $task->only(array_keys($fields));
                 foreach ($fields as $field => $value) {

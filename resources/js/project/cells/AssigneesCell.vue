@@ -21,13 +21,15 @@ const props = defineProps<{
   taskTitle: string
   me?: string
   blocked?: string[]
+  /** The task's projects, when known (board and list rows carry none: nobody is locked there). */
+  projects?: { project_id: string }[] | null
 }>()
 const emit = defineEmits<{ change: [list: string[]] }>()
 const { t } = useI18n()
 const open = ref(false)
 const isPhone = useMediaQuery('(max-width: 767.98px)')
 const warnAway = useAssigneeAwayWarning()
-const injected = useBlockedAssignees()
+const injected = useBlockedAssignees(() => props.projects)
 const blockedSubs = computed(() => props.blocked ?? injected.value)
 
 const label = computed(() => t('project.assignees.pick', { title: props.taskTitle }))

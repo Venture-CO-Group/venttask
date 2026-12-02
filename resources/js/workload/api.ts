@@ -69,5 +69,10 @@ export function workloadApi(slug: string) {
     /** Reschedule / hand over: the task PATCH, with the version the Workload read (If-Match, rule 7). */
     updateTask: (id: string, version: number, changes: Record<string, unknown>) =>
       requestJson<{ data: { id: string; version: number } & Record<string, unknown> }>('PATCH', `${base}/tasks/${id}`, changes, { 'If-Match': `"${version}"` }),
+    /** M7.2a: the whole task — its full assignee list (Workload's `assignees` holds only the people shown). */
+    getTask: (id: string) => requestJson<{ data: { id: string; version: number; assignee_sub: string | null; assignees?: string[] } }>('GET', `${base}/tasks/${id}`),
+    /** M7.2a: hand over = the whole ordered list again (PUT, If-Match). */
+    setAssignees: (id: string, version: number, assignees: string[]) =>
+      requestJson<{ data: { id: string; version: number; assignee_sub: string | null; assignees?: string[] } }>('PUT', `${base}/tasks/${id}/assignees`, { assignees }, { 'If-Match': `"${version}"` }),
   }
 }

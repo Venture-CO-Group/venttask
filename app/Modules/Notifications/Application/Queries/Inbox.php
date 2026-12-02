@@ -100,7 +100,8 @@ final class Inbox
                 'project' => $project,
                 'status' => is_string($data['status'] ?? null) ? $data['status'] : null,
                 'excerpt' => $data['excerpt'] ?? null,
-                'with' => is_string($data['with_sub'] ?? null) ? ['name' => $people[$data['with_sub']] ?? '', 'others' => (int) ($data['with_others'] ?? 0)] : null,
+                // Someone without a name (an erased account) is not named: the line has no "with" then.
+                'with' => is_string($data['with_sub'] ?? null) && ($people[$data['with_sub']] ?? '') !== '' ? ['name' => $people[$data['with_sub']], 'others' => (int) ($data['with_others'] ?? 0)] : null,
                 // An infected file's name (H65 3: the line names it).
                 'file' => is_string($data['file'] ?? null) ? $data['file'] : null,
                 // M6.13 (H57 4): the doc page a mention was written in.

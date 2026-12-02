@@ -482,7 +482,7 @@ function addSubtask() {
       <dl class="fields">
         <dt><VtIcon name="user" :size="14" /><span class="fields__label">{{ t('project.assignees.field') }}</span></dt>
         <dd>
-          <AssigneesField :assignees="assigneesOf(task)" :members="members" :me="me" :can-edit="canEdit" :task-title="task.title" @change="setAssignees" />
+          <AssigneesField :assignees="assigneesOf(task)" :members="members" :me="me" :can-edit="canEdit" :task-title="task.title" :projects="task.projects" @change="setAssignees" />
         </dd>
 
         <dt><VtIcon name="calendar" :size="14" /><span class="fields__label">{{ t('project.column.due') }}</span></dt>

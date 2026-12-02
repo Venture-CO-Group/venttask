@@ -68,6 +68,32 @@ final class TaskAssignees
     }
 
     /**
+     * A list put back (an Undo): whoever is not on the task now and may no longer be assigned to it
+     * (left the workspace, or the private project) is left out instead of failing the whole Undo.
+     *
+     * @param  list<string>  $subs
+     * @return list<string>
+     */
+    public function stillAssignable(WorkspaceContext $context, Task $task, array $subs): array
+    {
+        $current = $task->assignees();
+        $projectIds = array_map('strval', $this->db->table('project_tasks')->where('task_id', $task->root_id)->pluck('project_id')->all());
+
+        return array_values(array_filter($subs, function (string $sub) use ($context, $current, $projectIds): bool {
+            if (in_array($sub, $current, true)) {
+                return true;
+            }
+            try {
+                $this->check($context, [$sub], $projectIds);
+
+                return true;
+            } catch (TaskRules) {
+                return false;
+            }
+        }));
+    }
+
+    /**
      * Writes the task's whole ordered list and sets the model's `assignee_sub`; the caller saves the
      * task (version + 1) in the same transaction.
      *
@@ -132,32 +158,6 @@ final class TaskAssignees
     }
 
     /**
-     * The nightly check (ADR-0027): tasks whose list and mirror disagree — e.g. assigned by the old
-     * code between the deploy steps — get the mirror's primary at the front of their list.
-     *
-     * @return int how many tasks were repaired
-     */
-    public function repair(ConnectionInterface $owner, int $limit = 5000): int
-    {
-        $drifted = $owner->select(
-            'select t.id, t.workspace_id, t.assignee_sub from tasks t
-              where t.assignee_sub is distinct from (select a.sub from task_assignees a where a.task_id = t.id and a.position = 0)
-              order by t.id limit ?',
-            [$limit],
-        );
-        foreach ($drifted as $row) {
-            $taskId = trim((string) $row->id);
-            $list = array_map('strval', $owner->table('task_assignees')->where('task_id', $taskId)->orderBy('position')->pluck('sub')->all());
-            $primary = $row->assignee_sub === null ? null : (string) $row->assignee_sub;
-            // The mirror was written last (the old code knows no list): it wins, the rest stays behind it.
-            $fixed = $primary === null ? [] : array_values(array_unique([$primary, ...$list]));
-            $this->rows(trim((string) $row->workspace_id), $taskId, self::normalise($fixed), $owner);
-        }
-
-        return count($drifted);
-    }
-
-    /**
      * @param  list<string>  $subs
      * @return list<string>
      */
@@ -167,9 +167,9 @@ final class TaskAssignees
     }
 
     /** @param  list<string>  $subs */
-    private function rows(string $workspaceId, string $taskId, array $subs, ?ConnectionInterface $db = null): void
+    private function rows(string $workspaceId, string $taskId, array $subs): void
     {
-        $db ??= $this->db;
+        $db = $this->db;
         // The whole list is rewritten: positions stay dense and (task, position) unique.
         $db->table('task_assignees')->where('task_id', $taskId)->delete();
         $rows = [];

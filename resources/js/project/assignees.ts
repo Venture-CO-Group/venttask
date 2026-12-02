@@ -76,6 +76,18 @@ export function replacePrimary(list: string[], sub: string | null): string[] {
   return [sub, ...rest.filter((s) => s !== sub)]
 }
 
+/**
+ * Workload hand-over (M7.2a): `from` gives the task to `to` — `to` takes `from`'s place in the list
+ * (the others stay, in order); if `to` is already on it, `from` just leaves; if `from` was not on it,
+ * `to` joins at the end.
+ */
+export function handOverAssignee(list: string[], from: string, to: string): string[] {
+  if (from === to) return list
+  if (list.includes(to)) return list.filter((s) => s !== from)
+  if (!list.includes(from)) return list.length >= MAX_ASSIGNEES ? list : [...list, to]
+  return list.map((s) => (s === from ? to : s))
+}
+
 export const sameAssignees = (a: string[], b: string[]): boolean => a.length === b.length && a.every((s, i) => s === b[i])
 
 /** The names behind the subs, in order; someone no longer here keeps their sub's place (never dropped). */

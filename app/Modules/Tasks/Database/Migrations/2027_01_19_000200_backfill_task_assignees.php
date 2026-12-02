@@ -15,6 +15,9 @@ return new class extends Migration
 {
     private const BATCH = 2000;
 
+    /** Each batch commits on its own: no one long transaction, no long lock (review S2). */
+    public $withinTransaction = false;
+
     public function up(): void
     {
         $after = '';

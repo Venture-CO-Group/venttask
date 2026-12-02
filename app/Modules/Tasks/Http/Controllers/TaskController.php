@@ -13,7 +13,6 @@ use App\Modules\Tasks\Application\Actions\DeleteTask;
 use App\Modules\Tasks\Application\Actions\ManageDependencies;
 use App\Modules\Tasks\Application\Actions\PlaceTask;
 use App\Modules\Tasks\Application\Actions\RestoreTask;
-use App\Modules\Tasks\Application\Actions\TaskAssignees;
 use App\Modules\Tasks\Application\Actions\UpdateTask;
 use App\Modules\Tasks\Application\Queries\Subtasks;
 use App\Modules\Tasks\Application\Queries\TaskAccess;
@@ -21,6 +20,7 @@ use App\Modules\Tasks\Application\Queries\TaskView;
 use App\Modules\Tasks\Domain\Models\Task;
 use App\Modules\Tasks\Http\Requests\BulkTaskRequest;
 use App\Modules\Tasks\Http\Requests\PlaceTaskRequest;
+use App\Modules\Tasks\Http\Requests\SetAssigneesRequest;
 use App\Modules\Tasks\Http\Requests\TaskRequest;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Http\JsonResponse;
@@ -75,19 +75,11 @@ final class TaskController
      * M7.2a (ADR-0027): PUT …/tasks/{task}/assignees — the whole ordered list (the first is the
      * primary). If-Match is required (rule 7); a stale version is 409 with the current task.
      */
-    public function setAssignees(Request $request, string $slug, string $task, WorkspaceContext $context, UpdateTask $update): JsonResponse
+    public function setAssignees(SetAssigneesRequest $request, string $slug, string $task, WorkspaceContext $context, UpdateTask $update): JsonResponse
     {
-        // Visibility first: for a task one cannot see every answer is 404, never 422.
-        if ($this->access->roleForId($context, $task) === null) {
-            throw new ResourceNotFound;
-        }
         $version = IfMatchRequired::versionFrom($request->header('If-Match'));
-        $input = $request->validate([
-            'assignees' => ['present', 'array', 'list', 'max:'.TaskAssignees::MAX],
-            'assignees.*' => ['required', 'string', 'max:255', 'distinct'],
-        ]);
 
-        return $this->respond($context, $update->handle($context, $task, $version, ['assignees' => array_values($input['assignees'])]));
+        return $this->respond($context, $update->handle($context, $task, $version, ['assignees' => $request->assignees()]));
     }
 
     public function destroy(string $slug, string $task, WorkspaceContext $context, DeleteTask $delete): JsonResponse

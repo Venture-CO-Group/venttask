@@ -47,7 +47,9 @@ final class DecideApproval
                 throw TaskRules::notAnApproval();
             }
             // The first decision counts; the other assignees see it. Who decided may still change it.
-            if ($task->approval_status !== 'pending' && $task->approval_decided_by !== null && $task->approval_decided_by !== $context->sub) {
+            // An approval decided before M6.10 has no decider on record: with several assignees it counts as another's.
+            $decider = $task->approval_decided_by;
+            if ($task->approval_status !== 'pending' && $decider !== $context->sub && ($decider !== null || count($task->assignees()) > 1)) {
                 throw TaskRules::approvalDecidedByOther();
             }
 

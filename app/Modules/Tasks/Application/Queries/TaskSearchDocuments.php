@@ -55,7 +55,7 @@ final class TaskSearchDocuments
             $readers = json_decode((string) $row->members, true) ?: [];
             if (! $inProject) {
                 // A private task: its creator and every assignee of its root (ADR-0027).
-                $readers = array_values(array_filter([(string) $row->created_by, (string) ($row->assignee_sub ?? ''), ...array_map('strval', json_decode((string) $row->root_assignees, true) ?: [])]));
+                $readers = array_values(array_filter([(string) $row->created_by, ...array_map('strval', json_decode((string) $row->root_assignees, true) ?: [])]));
             }
             $documents[] = [
                 'id' => trim((string) $row->id),

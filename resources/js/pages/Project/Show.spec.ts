@@ -105,7 +105,7 @@ describe('who may be assigned — M7.2a (Figma 182:28632, rule 2)', () => {
     return document.querySelector('[data-testid="assignees-picker"]')!
   }
 
-  it('an editor’s pickers lock everyone the project’s assignable list leaves out', async () => {
+  it('an editor’s page reads the project’s assignable list; a row (its projects unknown) locks nobody', async () => {
     extraMembers = [{ sub: 'kata', name: 'Kata Tóth', role: 'member' }]
     assignable = ['me']
     const w = render()
@@ -113,15 +113,16 @@ describe('who may be assigned — M7.2a (Figma 182:28632, rule 2)', () => {
     const fetched = (fetch as unknown as { mock: { calls: [string][] } }).mock.calls.map((c) => c[0])
     expect(fetched).toContain('/api/v1/w/alpha/projects/P1/assignable')
     const picker = await pickerOf(w)
-    expect(picker.querySelector('[data-sub="kata"]')?.classList.contains('is-blocked')).toBe(true)
-    expect(picker.querySelector('[data-sub="me"]')?.classList.contains('is-blocked')).toBe(false)
-    expect(picker.querySelector('[data-testid="assignees-private-note"]')).not.toBeNull()
+    expect(picker.querySelector('[data-sub="kata"]')?.classList.contains('is-blocked')).toBe(false)
   })
 
-  it('a list it cannot read locks nobody (the server still refuses)', async () => {
+  it('a list it cannot read locks nobody — and says so in the console, not silently', async () => {
     extraMembers = [{ sub: 'kata', name: 'Kata Tóth', role: 'member' }]
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const w = render()
     await flushPromises()
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('who may be assigned'), expect.anything())
+    warn.mockRestore()
     const picker = await pickerOf(w)
     expect(picker.querySelector('[data-sub="kata"]')?.classList.contains('is-blocked')).toBe(false)
   })

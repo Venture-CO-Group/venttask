@@ -98,6 +98,11 @@ paths:
       summary: Üres szekció törlése; taskkal 422 section_not_empty
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { in: path, name: section, required: true, schema: { type: string } }]
       responses: { "204": { description: Törölve }, "422": { $ref: "#/components/responses/Error" } }
+  /w/{workspace}/projects/{project}/assignable:
+    get:
+      summary: "M7.2a: { data: [sub, …] } — a workspace tagjai, akik a projektet látják, így felelősnek adhatók (privát projekt: csak a tagjai). Projekt-szerkesztőtől felfelé; hozzászóló / olvasó 403."
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
+      responses: { "200": { description: OK }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" } }
   /w/{workspace}/projects/{project}/tasks:
     get:
       summary: "Lista és board: { role, sections[], data: Task[] (section_id, position, subtasks), next_cursor }"
@@ -227,7 +232,7 @@ paths:
       responses: { "200": { description: "{ data: Task, undo_token, undo_expires_at }" }, "409": { $ref: "#/components/responses/Error" }, "422": { $ref: "#/components/responses/Error" }, "428": { $ref: "#/components/responses/Error" } }
   /w/{workspace}/tasks/{task}/approval:
     post:
-      summary: "M6.2 T3: döntés — { decision: approved|changes_requested|rejected, comment? } csak a felelőstől (403); approved → kész; If-Match; aktivitás + Inbox a kérőnek"
+      summary: "M6.2 T3: döntés — { decision: approved|changes_requested|rejected, comment? } csak egy felelőstől — M7.2a: bármelyiktől, az első döntés számít, más döntése után 422 approval_already_decided (403); approved → kész; If-Match; aktivitás + Inbox a kérőnek"
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }]
       responses: { "200": { description: "{ data: Task }" }, "403": { $ref: "#/components/responses/Error" }, "409": { $ref: "#/components/responses/Error" }, "422": { $ref: "#/components/responses/Error" } }
   /w/{workspace}/tasks/{task}/duplicate:

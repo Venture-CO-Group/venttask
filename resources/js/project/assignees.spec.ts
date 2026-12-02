@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assigneesOf, assignMe, isAssignee, MAX_ASSIGNEES, moveAssignee, moveAssigneeTo, removeAssignee, replacePrimary, toggleAssignee, withAssignees } from './assignees'
+import { assigneesOf, assignMe, handOverAssignee, isAssignee, MAX_ASSIGNEES, moveAssignee, moveAssigneeTo, removeAssignee, replacePrimary, toggleAssignee, withAssignees } from './assignees'
 import { filterTasks } from './view'
 import { changedFields } from '@/realtime/fields'
 import type { BoardTask } from './types'
@@ -43,6 +43,13 @@ describe('the assignee list', () => {
     expect(replacePrimary(['anna', 'bence'], 'kata')).toEqual(['kata', 'bence'])
     expect(replacePrimary(['anna', 'bence', 'kata'], 'kata')).toEqual(['kata', 'bence'])
     expect(replacePrimary(['anna', 'bence'], null)).toEqual(['bence'])
+  })
+
+  it('a Workload hand-over: the taker takes the giver’s place; already on it — the giver just leaves', () => {
+    expect(handOverAssignee(['anna', 'bence', 'kata'], 'bence', 'dora')).toEqual(['anna', 'dora', 'kata'])
+    expect(handOverAssignee(['anna', 'bence', 'kata'], 'bence', 'anna')).toEqual(['anna', 'kata'])
+    expect(handOverAssignee(['anna'], 'bence', 'dora')).toEqual(['anna', 'dora'])
+    expect(handOverAssignee(['anna', 'bence'], 'bence', 'bence')).toEqual(['anna', 'bence'])
   })
 
   it('“assigned to me” is any of the assignees — not only the primary', () => {
