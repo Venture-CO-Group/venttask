@@ -1,0 +1,265 @@
+import { computed, ref, type Ref } from 'vue'
+import { useToast } from '@venture-co-group/ui'
+import { useI18n } from '@/i18n'
+import { HttpError } from '@/http'
+import { useUndo } from '@/composables/useUndo'
+import type { ViewPreferences } from './types'
+import {
+  applyConfig, configOf, persistedPrefs, reorder, sameConfig, savedViewsApi, viewKeysOf,
+  type SavedView, type SavedViewMeta, type SavedViewType,
+} from './savedViews'
+
+const ULID = /^[0-9A-HJKMNP-TV-Z]{26}$/
+
+export interface SavedViewsOptions {
+  slug: string
+  projectId: string
+  /** The view type this page shows (null: Messages, Docs, … — no saved views there). */
+  viewType: () => Exclude<SavedViewType, 'table' | 'timeline'> | null
+  prefs: Ref<ViewPreferences>
+  /** Opens a view of another type (another page: list, board, calendar). */
+  navigate: (view: SavedView) => void
+}
+
+/**
+ * M7.3 (Figma 167:26610, dev notes 1–5): the Views menu's state. A saved view goes over the person's
+ * preferences while it is on; their own view settings are kept aside and are what view_preferences
+ * keeps saving (`persisted`), so the default view never changes under a saved one. Every write is
+ * optimistic: shown at once, rolled back with an error toast (rule 6); an update sends If-Match and a
+ * 409 is a danger toast with Reload, never a silent overwrite (rule 7); a delete offers Undo (rule 4).
+ */
+export function useSavedViews(options: SavedViewsOptions) {
+  const { t } = useI18n()
+  const { toast } = useToast()
+  const undo = useUndo()
+  const api = savedViewsApi(options.slug)
+  const { prefs } = options
+
+  const views = ref<SavedView[] | null>(null)
+  const meta = ref<SavedViewMeta>({ can_save_personal: false, can_save_shared: false })
+  const loadFailed = ref(false)
+  const active = ref<SavedView | null>(null)
+  /** Dev note 5: ?view= of a deleted, foreign or other-workspace view → warning banner. */
+  const unavailable = ref(false)
+  /** The person's own view settings while a saved view is on. */
+  let defaults: ViewPreferences | null = null
+
+  const modified = computed(() => active.value !== null && !sameConfig(active.value.config, configOf(prefs.value)))
+  /** What view_preferences saves now. */
+  const persisted = computed<ViewPreferences>(() => (active.value && defaults ? persistedPrefs(prefs.value, defaults) : prefs.value))
+
+  let loading: Promise<void> | null = null
+  function load(): Promise<void> {
+    loading ??= api.list(options.projectId).then(({ data, meta: m }) => {
+      views.value = Array.isArray(data) ? data : []
+      meta.value = m ?? { can_save_personal: false, can_save_shared: false }
+      loadFailed.value = false
+      // The open view as the list has it now (renamed or changed elsewhere).
+      const fresh = active.value && views.value.find((v) => v.id === active.value!.id)
+      if (fresh && active.value && fresh.version > active.value.version && !modified.value) active.value = fresh
+    }).catch(() => {
+      loadFailed.value = true
+    }).finally(() => {
+      loading = null
+    })
+    return loading
+  }
+
+  function setUrl(id: string | null) {
+    const url = new URL(window.location.href)
+    if (id) url.searchParams.set('view', id)
+    else url.searchParams.delete('view')
+    window.history.replaceState(window.history.state, '', url)
+  }
+
+  function activate(view: SavedView) {
+    if (active.value === null) defaults = viewKeysOf(prefs.value)
+    active.value = view
+    unavailable.value = false
+    prefs.value = applyConfig(prefs.value, view.config)
+    setUrl(view.id)
+  }
+
+  function deactivate() {
+    if (active.value !== null && defaults !== null) prefs.value = { ...applyConfig(prefs.value, {}), ...defaults }
+    active.value = null
+    defaults = null
+    setUrl(null)
+  }
+
+  /** On load: ?view={id} opens that view; one that cannot be read leaves the default and says so. */
+  async function fromUrl(): Promise<void> {
+    const id = new URL(window.location.href).searchParams.get('view')
+    if (!id) return
+    if (!ULID.test(id)) {
+      unavailable.value = true
+      setUrl(null)
+      return
+    }
+    try {
+      const { data } = await api.get(id)
+      if (data.view_type !== options.viewType()) {
+        // Opened on the wrong tab: the view decides where it shows.
+        options.navigate(data)
+        return
+      }
+      activate(data)
+    } catch (error) {
+      if (error instanceof HttpError && error.status === 404) {
+        unavailable.value = true
+        setUrl(null)
+        return
+      }
+      toast({ variant: 'error', title: t('savedViews.menu.loadFailed'), action: { label: t('actions.retry'), onAction: () => void fromUrl() } })
+    }
+  }
+
+  function select(id: string | null) {
+    if (id === null) return deactivate()
+    const view = views.value?.find((v) => v.id === id)
+    if (!view) return
+    if (view.view_type !== options.viewType()) return options.navigate(view)
+    activate(view)
+  }
+
+  function reset() {
+    if (active.value) prefs.value = applyConfig(prefs.value, active.value.config)
+  }
+
+  function replace(view: SavedView) {
+    if (views.value) views.value = views.value.map((v) => (v.id === view.id ? view : v))
+    if (active.value?.id === view.id) active.value = view
+  }
+
+  async function reloadActive() {
+    const current = active.value
+    if (!current) return
+    try {
+      const { data } = await api.get(current.id)
+      replace(data)
+      activate(data)
+    } catch (error) {
+      if (error instanceof HttpError && error.status === 404) {
+        deactivate()
+        unavailable.value = true
+        void load()
+        return
+      }
+      toast({ variant: 'error', title: t('toast.saveFailed') })
+    }
+  }
+
+  function conflict() {
+    toast({ variant: 'error', title: t('savedViews.toast.conflict'), description: t('savedViews.toast.conflictText'), action: { label: t('actions.reload'), onAction: () => void reloadActive() } })
+  }
+
+  /** "Update view": the open view takes the current settings (If-Match). */
+  async function update(): Promise<void> {
+    const before = active.value
+    if (!before || !before.can_edit) return
+    const config = configOf(prefs.value)
+    replace({ ...before, config })
+    try {
+      const { data } = await api.update(before.id, before.version, { config })
+      replace(data)
+      toast({ variant: 'success', title: t('savedViews.toast.updated') })
+    } catch (error) {
+      replace(before)
+      if (error instanceof HttpError && error.status === 409) return conflict()
+      toast({ variant: 'error', title: t('savedViews.toast.failed') })
+    }
+  }
+
+  /** "Save as view…", "Save as new", "Save as personal view": a new view of the current settings, opened at once. */
+  async function create(name: string, shared: boolean): Promise<boolean> {
+    const type = options.viewType()
+    if (!type) return false
+    const config = configOf(prefs.value)
+    const temp: SavedView = {
+      id: `tmp-${Date.now()}`, project_id: options.projectId, name: name.trim(), view_type: type, config, shared, mine: true, can_edit: true,
+      position: '~', version: 1, created_at: null, updated_at: null,
+    }
+    const list = views.value ?? []
+    views.value = shared ? [...list, temp] : [...list.filter((v) => !v.shared), temp, ...list.filter((v) => v.shared)]
+    try {
+      const { data } = await api.create(options.projectId, { name: name.trim(), view_type: type, config, shared })
+      views.value = (views.value ?? []).map((v) => (v.id === temp.id ? data : v))
+      activate(data)
+      toast({ variant: 'success', title: t('savedViews.toast.saved') })
+      return true
+    } catch (error) {
+      views.value = (views.value ?? []).filter((v) => v.id !== temp.id)
+      toast({ variant: 'error', title: error instanceof HttpError && error.code === 'saved_views_limit' ? t('savedViews.toast.limit') : t('savedViews.toast.failed') })
+      return false
+    }
+  }
+
+  async function rename(id: string, name: string): Promise<void> {
+    const before = views.value?.find((v) => v.id === id)
+    if (!before || name.trim() === '' || name.trim() === before.name) return
+    replace({ ...before, name: name.trim() })
+    try {
+      replace((await api.update(id, before.version, { name: name.trim() })).data)
+    } catch (error) {
+      replace(before)
+      if (error instanceof HttpError && error.status === 409) {
+        void load()
+        return conflict()
+      }
+      toast({ variant: 'error', title: t('savedViews.toast.failed') })
+    }
+  }
+
+  async function move(id: string, target: { after_id: string } | { before_id: string }): Promise<boolean> {
+    const list = views.value
+    const view = list?.find((v) => v.id === id)
+    if (!list || !view) return false
+    views.value = reorder(list, id, target)
+    try {
+      const { data } = await api.update(id, view.version, target)
+      replace(data)
+      return true
+    } catch (error) {
+      views.value = list
+      if (error instanceof HttpError && error.status === 409) {
+        void load()
+        conflict()
+        return false
+      }
+      toast({ variant: 'error', title: t('savedViews.toast.failed') })
+      return false
+    }
+  }
+
+  async function remove(id: string): Promise<void> {
+    const list = views.value
+    const view = list?.find((v) => v.id === id)
+    if (!list || !view) return
+    views.value = list.filter((v) => v.id !== id)
+    const wasActive = active.value?.id === id
+    if (wasActive) deactivate()
+    try {
+      const { undo_token } = await api.remove(id)
+      undo.offer({
+        token: undo_token,
+        title: t('savedViews.toast.deleted'),
+        description: t('savedViews.toast.deletedText', { name: view.name }),
+        onUndone: () => void load().then(() => {
+          const back = views.value?.find((v) => v.id === id)
+          if (wasActive && back) activate(back)
+        }),
+      })
+    } catch {
+      views.value = list
+      if (wasActive) activate(view)
+      toast({ variant: 'error', title: t('savedViews.toast.failed') })
+    }
+  }
+
+  return {
+    views, meta, loadFailed, active, unavailable, modified, persisted,
+    load, fromUrl, select, reset, update, create, rename, move, remove, reloadActive,
+  }
+}
+
+export type SavedViewsState = ReturnType<typeof useSavedViews>

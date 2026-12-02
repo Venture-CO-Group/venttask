@@ -50,10 +50,33 @@ let savedPrefs: Record<string, unknown> = {}
 let holdPrefs: Promise<void> | null = null
 let extraMembers: { sub: string; name: string; role: string }[] = []
 let assignable: string[] | null = null
+/** M7.3: the saved views the stub serves, and the writes it saw. */
+let views: Record<string, unknown>[] = []
+let viewWrites: { method: string; url: string; body: unknown; ifMatch: string | null }[] = []
+let viewConflict = false
+const savedView = (id: string, over: Record<string, unknown> = {}) => ({
+  id, project_id: 'P1', name: `View ${id}`, view_type: 'list', config: { filter: { overdue: true }, sort: { field: 'title', dir: 'desc' } },
+  shared: true, mine: false, can_edit: true, position: 'a0', version: 3, created_at: null, updated_at: null, ...over,
+})
 function stubApi() {
   saved = []
   vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
-    const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 })
+    const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
+    if (url.includes('saved-views')) {
+      const method = init?.method ?? 'GET'
+      if (method !== 'GET') viewWrites.push({ method, url, body: init.body ? JSON.parse(String(init.body)) : null, ifMatch: (init.headers as Record<string, string>)?.['If-Match'] ?? null })
+      if (url.endsWith('/projects/P1/saved-views') && method === 'GET') return json({ data: views, meta: { can_save_personal: true, can_save_shared: true } })
+      if (url.endsWith('/projects/P1/saved-views')) {
+        const body = JSON.parse(String(init.body))
+        return json({ data: savedView('01NEWVIEW0000000000000000A', { ...body, mine: true, version: 1 }) }, 201)
+      }
+      const id = url.split('/saved-views/')[1]!
+      const found = views.find((v) => v.id === id)
+      if (!found) return json({ message: 'Not found', code: 'not_found' }, 404)
+      if (method === 'PATCH' && viewConflict) return json({ message: 'Conflict', code: 'version_conflict', current: found }, 409)
+      if (method === 'PATCH') return json({ data: { ...found, ...JSON.parse(String(init.body)), version: Number(found.version) + 1 } })
+      return json({ data: found })
+    }
     if (url.includes('/tasks?') || url.endsWith('/tasks')) return json({ role: 'editor', sections, data: [task('a', 'F'), task('b', 'V')], next_cursor: null })
     if (url.endsWith('/members')) return json({ data: [{ sub: 'me', name: 'Me', role: 'member' }, ...extraMembers] })
     if (url.endsWith('/assignable')) return assignable ? json({ data: assignable }) : new Response('{}', { status: 403 })
@@ -96,6 +119,10 @@ afterEach(() => {
   savedPrefs = {}
   extraMembers = []
   assignable = null
+  views = []
+  viewWrites = []
+  viewConflict = false
+  window.history.replaceState(null, '', '/')
 })
 
 describe('who may be assigned — M7.2a (Figma 182:28632, rule 2)', () => {
@@ -321,5 +348,79 @@ describe('Project page (M1.2)', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     await nextTick()
     expect(document.querySelector('.bulk__count')).toBeNull()
+  })
+})
+
+describe('saved views — M7.3 (Figma 167:26610)', () => {
+  const ID = '01J0000000000000000000000A'
+
+  it('?view= opens the view over my settings; my own default stays what view_preferences keeps', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    views = [savedView(ID, { config: { filter: { mine: true } } })]
+    savedPrefs = { filter: { overdue: true }, collapsed: [] }
+    window.history.replaceState(null, '', `/w/alpha/p/P1?view=${ID}`)
+    const w = render()
+    await flushPromises()
+    expect(w.get('[data-testid="saved-views-pill"]').text()).toContain(`View ${ID}`)
+    expect(w.findAll('.row')).toHaveLength(0) // "only mine": nobody's tasks are mine
+    // A personal change (a collapsed group) is saved — with the default's filter, not the view's.
+    await w.findAll('.vt-chip').find((c) => c.text() === 'This week')!.trigger('click')
+    expect(w.find('[data-testid="saved-view-modified"]').exists()).toBe(true)
+    vi.advanceTimersByTime(600)
+    await flushPromises()
+    expect(saved).toEqual([])
+    vi.useRealTimers()
+  })
+
+  it('a view that cannot be opened shows the warning banner and the default view', async () => {
+    window.history.replaceState(null, '', `/w/alpha/p/P1?view=${ID}`)
+    const w = render()
+    await flushPromises()
+    expect(w.find('[data-testid="saved-view-unavailable"]').text()).toContain('This view isn’t available')
+    expect(w.findAll('.row')).toHaveLength(2)
+    expect(window.location.search).toBe('')
+  })
+
+  it('Modified → Update view sends the current settings with If-Match; Reset goes back', async () => {
+    views = [savedView(ID)]
+    window.history.replaceState(null, '', `/w/alpha/p/P1?view=${ID}`)
+    const w = render()
+    await flushPromises()
+    expect(w.find('[data-testid="saved-view-changes"]').exists()).toBe(false)
+    await w.findAll('.vt-chip').find((c) => c.text() === 'Only mine')!.trigger('click')
+    await w.get('[data-testid="saved-view-update"]').trigger('click')
+    await flushPromises()
+    expect(viewWrites.at(-1)).toMatchObject({ method: 'PATCH', ifMatch: '"3"', body: { config: { filter: { overdue: true, mine: true }, sort: { field: 'title', dir: 'desc' } } } })
+    expect(w.find('[data-testid="saved-view-modified"]').exists()).toBe(false)
+
+    await w.findAll('.vt-chip').find((c) => c.text() === 'Only mine')!.trigger('click')
+    expect(w.find('[data-testid="saved-view-modified"]').exists()).toBe(true)
+    await w.get('[data-testid="saved-view-reset"]').trigger('click')
+    expect(w.find('[data-testid="saved-view-modified"]').exists()).toBe(false)
+  })
+
+  it('a 409 on Update rolls back and says so with Reload — never a silent overwrite', async () => {
+    views = [savedView(ID)]
+    viewConflict = true
+    window.history.replaceState(null, '', `/w/alpha/p/P1?view=${ID}`)
+    const w = render()
+    await flushPromises()
+    await w.findAll('.vt-chip').find((c) => c.text() === 'Only mine')!.trigger('click')
+    await w.get('[data-testid="saved-view-update"]').trigger('click')
+    await flushPromises()
+    const toast = useToast().toasts.at(-1)
+    expect(toast).toMatchObject({ variant: 'error', title: 'Couldn’t update the view', action: { label: 'Reload' } })
+    expect(w.find('[data-testid="saved-view-modified"]').exists()).toBe(true)
+  })
+
+  it('a commenter on a shared view may only save a personal copy or reset', async () => {
+    views = [savedView(ID, { can_edit: false })]
+    window.history.replaceState(null, '', `/w/alpha/p/P1?view=${ID}`)
+    const w = render()
+    await flushPromises()
+    await w.findAll('.vt-chip').find((c) => c.text() === 'Only mine')!.trigger('click')
+    expect(w.find('[data-testid="saved-view-update"]').exists()).toBe(false)
+    expect(w.find('[data-testid="saved-view-save-personal"]').exists()).toBe(true)
+    expect(w.find('[data-testid="saved-view-reset"]').exists()).toBe(true)
   })
 })
