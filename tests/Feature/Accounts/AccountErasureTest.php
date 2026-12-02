@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Accounts\Application\Queries\ProfileNames;
 use App\Modules\Accounts\Domain\Models\UserProfile;
+use App\Modules\Accounts\Infrastructure\SsoOrganizations;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\Support\Api;
@@ -188,6 +189,25 @@ it('removes a membership ventSSO just ended, without waiting for the next sync',
 
     expect(hook($this, 'organization.member.removed', ['organization_id' => $ws['org_id'], 'user' => $sub, 'role' => 'member', 'status' => 'removed'])->status())->toBe(204)
         ->and(DB::connection('pgsql_owner')->table('workspace_members')->where('sub', $sub)->where('workspace_id', $ws['id'])->exists())->toBeFalse();
+});
+
+it('keeps a membership when ventSSO reports a role change without a role (per-app roles changed)', function () {
+    // Incident 2026-12-02: assigning per-app (client) roles in ventSSO sends
+    // organization.member.role_changed with no `role`; that must never read as "left the organisation".
+    $sub = Tenancy::sub();
+    Tenancy::profile($sub);
+    DB::connection('pgsql_owner')->table('user_profiles')->where('sub', $sub)
+        ->update(['sso_organizations' => json_encode([['id' => '41', 'name' => 'Acme', 'role' => 'admin']])]);
+    $organisations = app(SsoOrganizations::class);
+
+    expect(hook($this, 'organization.member.role_changed', ['organization_id' => 41, 'user' => $sub])->status())->toBe(204)
+        ->and($organisations->of($sub))->toBe([['org_id' => '41', 'name' => 'Acme', 'role' => 'admin']]);
+
+    // A role change that does carry a role still applies it.
+    expect(hook($this, 'organization.member.role_changed', ['organization_id' => 41, 'user' => $sub, 'role' => 'member'])->status())->toBe(204)
+        ->and($organisations->of($sub)[0]['role'] ?? null)->toBe('member');
+
+    DB::connection('pgsql_owner')->table('user_profiles')->where('sub', $sub)->delete();
 });
 
 it('queues the erasure with the app role alone: the web container has no owner credentials', function () {
