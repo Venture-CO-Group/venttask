@@ -1,0 +1,89 @@
+{
+  "label": "Feladatok táblázata",
+  "keyboardHint": "A nyilakkal cellák között lépsz. Enter: szerkesztés, Esc: kilépés a cellából, Tab: következő cella, Shift+Szóköz: a sor kijelölése.",
+  "phoneHint": "Húzd oldalra a további oszlopokért.",
+  "column": {
+    "title": "Cím",
+    "assignees": "Felelős",
+    "due": "Határidő",
+    "start": "Kezdés",
+    "section": "Szakasz",
+    "priority": "Prioritás",
+    "labels": "Címkék",
+    "completed": "Kész",
+    "estimate": "Becslés",
+    "logged": "Rögzített idő",
+    "created": "Létrehozva"
+  },
+  "header": {
+    "menu": "„{column}” oszlop menüje",
+    "sortLevel": "{level}. rendezési szint",
+    "resize": "„{column}” oszlop szélessége",
+    "sortAsc": "Növekvő rendezés",
+    "sortDesc": "Csökkenő rendezés",
+    "addSort": "Hozzáadás a rendezéshez (majd…)",
+    "removeSort": "Kivétel a rendezésből",
+    "groupBy": "Csoportosítás: {column}",
+    "filterBy": "Szűrés: {column}…",
+    "hide": "Oszlop elrejtése",
+    "moveLeft": "Mozgatás balra",
+    "moveRight": "Mozgatás jobbra",
+    "addColumn": "Oszlop hozzáadása"
+  },
+  "bar": {
+    "columns": "Oszlopok",
+    "sort": "Rendezés: {levels}",
+    "sortNone": "Rendezés",
+    "levelAsc": "{column} ↑",
+    "levelDesc": "{column} ↓",
+    "group": "Csoport: {group}",
+    "clearSort": "Kézi sorrend"
+  },
+  "picker": {
+    "title": "Oszlopok",
+    "search": "Oszlop keresése",
+    "builtin": "Beépített",
+    "custom": "Egyedi mezők",
+    "locked": "A cím mindig látszik.",
+    "moveUp": "„{column}” feljebb",
+    "moveDown": "„{column}” lejjebb",
+    "drag": "„{column}” áthúzása új helyre",
+    "noMatch": "Nincs ilyen oszlop.",
+    "reset": "Alapértelmezés visszaállítása",
+    "close": "Bezárás"
+  },
+  "empty": {
+    "filteredTitle": "Egy feladat sem felel meg a szűrőknek",
+    "filteredText": "Vegyél ki egy szűrőt, vagy válts másik nézetre.",
+    "clear": "Szűrők törlése",
+    "noneTitle": "Még nincs feladat",
+    "noneText": "Add hozzá a projekt első feladatát."
+  },
+  "loading": "Feladatok betöltése…",
+  "readOnly": "Ezt a feladatot láthatod, de nem szerkesztheted.",
+  "cell": {
+    "edit": "„{title}” – {column}",
+    "unassigned": "Nincs felelős",
+    "empty": "Üres",
+    "done": "Kész",
+    "open": "Nincs kész",
+    "estimatePlaceholder": "pl. 1 óra 30 perc",
+    "invalidDuration": "Írj időtartamot, például 1 óra 30 perc, 90 perc vagy 1,5 óra.",
+    "noLabels": "Ebben a munkaterületben még nincs címke.",
+    "clear": "Törlés",
+    "noSection": "Nincs szakasz"
+  },
+  "toast": {
+    "failed": "Nem sikerült menteni: „{column}”",
+    "reverted": "A változás visszaállt. Próbáld újra.",
+    "retry": "Újra",
+    "updatedBy": "{name} módosította",
+    "updatedByText": "{name} módosította a feladatot — a legfrissebb értéket látod.",
+    "updatedBySomeone": "Valaki más módosította a feladatot",
+    "latest": "A legfrissebb értéket látod."
+  },
+  "select": {
+    "all": "Az összes látható feladat kijelölése",
+    "row": "„{title}” kijelölése"
+  }
+}

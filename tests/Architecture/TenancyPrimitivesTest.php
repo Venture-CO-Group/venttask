@@ -115,3 +115,23 @@ it('calls the public form token lookup only from the PublicForm query', function
 
     expect($offenders)->toBe([]);
 });
+
+/*
+ * M7.9 (ADR-0023): the public board's token lookup crosses workspaces (as the owner role). It is called
+ * from exactly one place — the PublicBoard query — which hashes the token first and then works only
+ * inside that one workspace's scope, narrowed to the link's project.
+ */
+it('calls the public board token lookup only from the PublicBoard query', function () {
+    $offenders = [];
+    foreach ((new Finder)->files()->in(app_path())->name('*.php') as $file) {
+        if (preg_match('/venttask_board_for_token\s*\(/', $file->getContents()) !== 1) {
+            continue;
+        }
+        $path = str_replace('\\', '/', $file->getRealPath());
+        if (! str_ends_with($path, 'Modules/Tasks/Application/Queries/PublicBoard.php') && ! str_contains($path, 'Modules/Tasks/Database/Migrations/')) {
+            $offenders[] = $path;
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});

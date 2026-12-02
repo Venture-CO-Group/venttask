@@ -1,0 +1,22 @@
+{
+  "meta": {
+    "title": "Board"
+  },
+  "skip": "Zum Board springen",
+  "readOnly": "Nur lesen",
+  "updated": "{workspace} · aktualisiert {when}",
+  "updatedReadOnly": "Nur lesen · aktualisiert {when}",
+  "noSection": "Ohne Abschnitt",
+  "tasks": "{count, plural, one {# Aufgabe} other {# Aufgaben}}",
+  "empty": "Hier ist noch nichts",
+  "done": "Erledigt",
+  "due": "Fällig",
+  "assignees": "Zuständige",
+  "more": "+{count}",
+  "madeWith": "Erstellt mit {app}",
+  "createOwn": "Eigenes Board erstellen",
+  "missing": {
+    "title": "Dieser Link ist nicht verfügbar",
+    "body": "Er wurde vielleicht deaktiviert oder ersetzt. Bitte die Person, die ihn geteilt hat, um einen neuen Link."
+  }
+}

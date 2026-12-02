@@ -92,7 +92,7 @@ csomagolt sorok tovább nyílnak, mert a `k1` a gyűrűben marad.
 ## Közös leírás-szerkesztés bekapcsolása (M7.10–M7.11, ADR-0024)
 
 A `venttask.features.crdt` (`VENTTASK_CRDT`) élesben **ki** marad, amíg a tulajdonos át nem billenti
-(HUMAN-QUEUE H76). Kikapcsolva a `/crdt` végpontok 404-et adnak, a `crdt.*` csatornák mindenkit
+(HUMAN-QUEUE H81). Kikapcsolva a `/crdt` végpontok 404-et adnak, a `crdt.*` csatornák mindenkit
 elutasítanak, a task-panel a klasszikus leírás-szerkesztőt mutatja, és a Yjs-chunk nem töltődik le.
 
 1. **Előfeltétel:** az M7.10–M7.11 migrációi lefutottak (`crdt_subjects`, `crdt_updates`,

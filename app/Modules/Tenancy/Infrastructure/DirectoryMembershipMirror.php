@@ -76,12 +76,13 @@ final class DirectoryMembershipMirror implements MembershipMirror
         $kept = array_map(fn (Membership $m): string => $m->workspaceId, $memberships);
         $lost = array_values(array_diff($current, $kept));
         $touched = array_values(array_unique([...$kept, ...$lost]));
+        /** @var list<array{0: string, 1: string, 2: string}> $roleChanges workspace, from, to (M7.6) */
+        $roleChanges = [];
 
-        $changed = [];
         if ($touched !== []) {
             // The scope is the set of workspaces ventSSO just reported for this account (plus the
             // ones it lost) — computed here on the server, never taken from the client.
-            $this->scope->run(WorkspaceContext::personal($sub, $touched), function () use ($sub, $memberships, $lost, &$changed): void {
+            $this->scope->run(WorkspaceContext::personal($sub, $touched), function () use ($sub, $memberships, $lost, &$roleChanges): void {
                 $now = now();
                 $roles = $this->db->table('workspace_members')->where('sub', $sub)->pluck('role', 'workspace_id')->all();
 
@@ -107,7 +108,7 @@ final class DirectoryMembershipMirror implements MembershipMirror
                         $this->audit->record('membership.added', $membership->workspaceId, 'member', $sub, null, ['role' => $membership->role], self::ACTOR);
                     } elseif ($previous !== $membership->role) {
                         $this->audit->record('membership.role_changed', $membership->workspaceId, 'member', $sub, ['role' => $previous], ['role' => $membership->role], self::ACTOR);
-                        $changed[$membership->workspaceId] = [$previous, $membership->role];
+                        $roleChanges[] = [$membership->workspaceId, (string) $previous, $membership->role];
                     }
                 }
 
@@ -130,8 +131,8 @@ final class DirectoryMembershipMirror implements MembershipMirror
         foreach ($lost as $workspaceId) {
             event(new MemberLeft($workspaceId, $sub, count($memberships)));
         }
-        foreach ($changed as $workspaceId => [$from, $to]) {
-            event(new MemberRoleChanged((string) $workspaceId, $sub, (string) $from, $to));
+        foreach ($roleChanges as [$workspaceId, $from, $to]) {
+            event(new MemberRoleChanged($workspaceId, $sub, $from, $to));
         }
 
         return $memberships;
@@ -167,6 +168,8 @@ final class DirectoryMembershipMirror implements MembershipMirror
      */
     private function applyToDeleted(string $sub, array $ssoRoles): void
     {
+        // No MemberRoleChanged / MemberLeft here on purpose: a deleted workspace's API keys were all
+        // revoked with it (WorkspaceDeleted) and a restore does not bring them back (M7.6).
         $changes = [];
         foreach ($this->db->select('select workspace_id, org_id, role from venttask_deleted_memberships_of(?)', [$sub]) as $row) {
             $now = $ssoRoles[(string) $row->org_id] ?? null;

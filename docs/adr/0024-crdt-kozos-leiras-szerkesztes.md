@@ -167,4 +167,4 @@ kanonikus, validált állapotnak máshonnan kell jönnie.
   kiterjesztések a lusta `CrdtDescription` chunkban vannak — különben a Rollup a ProseMirrort is a `crdt`
   chunkba húzná, és a klasszikus szerkesztő is letöltené a Yjs-t.
 - **Élesítés:** a flag élesben ki marad; a bekapcsolás és a kill switch a `docs/runbooks/deploy.md`-ben,
-  a tulajdonosi lépés a HUMAN-QUEUE H76-ban.
+  a tulajdonosi lépés a HUMAN-QUEUE H81-ban.

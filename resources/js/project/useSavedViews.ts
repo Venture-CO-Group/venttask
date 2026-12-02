@@ -15,7 +15,7 @@ export interface SavedViewsOptions {
   slug: string
   projectId: string
   /** The view type this page shows (null: Messages, Docs, … — no saved views there). */
-  viewType: () => Exclude<SavedViewType, 'table' | 'timeline'> | null
+  viewType: () => Exclude<SavedViewType, 'timeline'> | null
   prefs: Ref<ViewPreferences>
   /** Opens a view of another type (another page: list, board, calendar). */
   navigate: (view: SavedView) => void
@@ -53,7 +53,7 @@ export function useSavedViews(options: SavedViewsOptions) {
 
   /** The config an "Update view" on its way will make the base (the screen is clean at once). */
   const pending = shallowRef<SavedViewConfig | null>(null) // shallow: compared by identity
-  const modified = computed(() => active.value !== null && !sameConfig(pending.value ?? active.value.config, configOf(prefs.value)))
+  const modified = computed(() => active.value !== null && !sameConfig(pending.value ?? active.value.config, configOf(prefs.value, options.viewType())))
   /** What view_preferences saves now. */
   const persisted = computed<ViewPreferences>(() => (active.value && defaults ? persistedPrefs(prefs.value, defaults) : prefs.value))
 
@@ -237,7 +237,7 @@ export function useSavedViews(options: SavedViewsOptions) {
   async function update(): Promise<void> {
     const before = active.value
     if (!before || !before.can_edit) return
-    const config = configOf(prefs.value)
+    const config = configOf(prefs.value, options.viewType())
     const opened = generation
     pending.value = config // clean at once (optimistic); the base itself moves with the answer
     try {
@@ -260,7 +260,7 @@ export function useSavedViews(options: SavedViewsOptions) {
   async function create(name: string, shared: boolean): Promise<boolean> {
     const type = options.viewType()
     if (!type) return false
-    const config = configOf(prefs.value)
+    const config = configOf(prefs.value, type)
     const temp: SavedView = {
       id: `tmp-${Date.now()}`, project_id: options.projectId, name: name.trim(), view_type: type, config, shared, mine: true, can_edit: true,
       position: '~', version: 1, created_at: null, updated_at: null,
