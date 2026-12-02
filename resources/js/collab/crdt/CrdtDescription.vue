@@ -101,10 +101,18 @@ function failure(): string {
   if (code === 'crdt_corrupt') return t('collab.crdt.corrupt')
   return NOT_SAVED.includes(code) ? t('collab.crdt.notSaved') : t('collab.crdt.failedBody')
 }
-watch(status, (now, before) => {
+// One failure toast at a time: a retry that fails again updates it, a recovery takes it away.
+const toasts = useToast()
+let failedToast: number | null = null
+watch(status, (now) => {
   if (now === 'unavailable') emit('unavailable')
-  if (now === 'error' && before !== 'error') {
-    toast({ variant: 'error', title: t('collab.crdt.failedTitle'), description: failure(), duration: 0, action: { label: t('actions.retry'), onAction: () => session.retry() } })
+  if (now === 'error') {
+    const options = { variant: 'error' as const, title: t('collab.crdt.failedTitle'), description: failure(), duration: 0, action: { label: t('actions.retry'), onAction: () => session.retry() } }
+    if (failedToast !== null && toasts.toasts.some((x) => x.id === failedToast)) toasts.update(failedToast, options)
+    else failedToast = toast(options)
+  } else if (now === 'synced' && failedToast !== null) {
+    toasts.dismiss(failedToast)
+    failedToast = null
   }
 })
 
@@ -120,8 +128,10 @@ onBeforeUnmount(() => {
   if (clock) clearInterval(clock)
   bridge?.destroy()
   bridge = null
-  // What was typed in the last seconds becomes the description before the session goes.
-  void session.checkpoint().finally(() => session.destroy())
+  if (failedToast !== null) toasts.dismiss(failedToast)
+  // What was typed in the last seconds becomes the description before the session goes (editors only).
+  if (canEdit.value && !revoked.value) void session.checkpoint().finally(() => session.destroy())
+  else session.destroy()
 })
 </script>
 
@@ -217,7 +227,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: calc(var(--vt-space-2) * 0.75);
   margin: 0;
-  color: var(--vt-text-tertiary);
+  color: var(--vt-text-secondary); /* Figma: text/tertiary — secondary for WCAG 1.4.3 (tertiary is 3.6:1) */
 }
 .crdt__editor :deep(.rte__area) {
   padding-block-start: var(--vt-space-3); /* room for a caret label on the first line */

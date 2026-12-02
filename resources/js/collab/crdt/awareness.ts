@@ -103,6 +103,7 @@ export function bridgeAwareness(doc: Y.Doc, room: PresenceRoom, me: string, colo
     if (awareness.clientID === next.clientID) return
     const local = awareness.getLocalState()
     awareness.setLocalState(null)
+    // y-protocols keeps clientID as a plain field read on every state change (awareness.spec pins it).
     awareness.clientID = next.clientID
     awareness.setLocalState(local ?? {})
   }

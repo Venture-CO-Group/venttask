@@ -8,6 +8,7 @@ use App\Modules\Platform\Domain\Events\OutboxRecorded;
 use App\Modules\Projects\Domain\Events\ProjectChanged;
 use App\Modules\Realtime\Application\Jobs\RevokeLostCrdtAccess;
 use App\Modules\Realtime\Application\Queries\CrdtSubjects;
+use App\Modules\Realtime\Domain\Contracts\PresenceDirectory;
 use App\Modules\Realtime\Infrastructure\CrdtSignal;
 use App\Modules\Tasks\Application\Queries\TaskIds;
 use App\Modules\Tasks\Domain\Events\TaskChanged;
@@ -22,15 +23,18 @@ use Throwable;
 
 /**
  * M7.11 (ADR-0024 follow-up, ADR-0012 M3.1): when someone may have lost access to a description
- * edited together — removed from the workspace, their role changed, its project made private or its
- * members changed, the task taken out of a project, off someone, or deleted — every candidate's
- * access is checked again on the server (CrdtSubjects: the same rule as every request and channel
- * join), and whoever lost it gets `crdt.revoked` with their sub on the subject's channel: their
- * client closes the session, the others drop them from the presence row. When a project or a task
- * changed, who could see it before is not known: `crdt.access` (no sub) makes every client on the
- * channel pull, and the one that gets 404 closes the same way. Only subjects someone
- * opened together (a crdt_subjects row) are looked at. Best effort and off the request: the API
- * refuses whoever lost access in any case (404 / 403).
+ * edited together, the subjects someone opened together (crdt_subjects rows) are checked again off
+ * the request, after the commit (RevokeLostCrdtAccess):
+ * - a known person (removed from the workspace, demoted, taken off a task): their access is checked
+ *   again (CrdtSubjects — the rule of every request and channel join); where it is gone and they are
+ *   on the subject's presence channel, `crdt.revoked` with their sub goes there — their client closes,
+ *   the others (who already see them in the row) drop them. Where they are not present, nothing is
+ *   said; where presence is not known, `crdt.access` (no sub) — so a sub is never told to anyone
+ *   who did not already see it.
+ * - not known who (a project's visibility changed or a member was removed from it, a task left a
+ *   project or was deleted): `crdt.access` on the subjects concerned (the task and everything under
+ *   it) — each client pulls, a 404 closes it.
+ * Only ids and numbers travel. The API refuses whoever lost access in any case (404 / 403).
  */
 final class RevokeCrdtAccess
 {
@@ -39,8 +43,8 @@ final class RevokeCrdtAccess
     /** At most this many subjects per check (the most recently active). */
     private const MAX_SUBJECTS = 500;
 
-    /** Project changes that can change who sees its tasks. */
-    private const PROJECT_KINDS = ['updated', 'members', 'deleted'];
+    /** Workspace roles, strongest first: only a step down can take something away. */
+    private const RANK = ['owner' => 4, 'admin' => 3, 'member' => 2, 'guest' => 1];
 
     public function __construct(
         private readonly ConnectionInterface $db,
@@ -48,6 +52,7 @@ final class RevokeCrdtAccess
         private readonly AsMember $member,
         private readonly CrdtSubjects $subjects,
         private readonly TaskIds $tasks,
+        private readonly PresenceDirectory $presence,
     ) {}
 
     public function memberLeft(MemberLeft $event): void
@@ -57,15 +62,23 @@ final class RevokeCrdtAccess
 
     public function roleChanged(MemberRoleChanged $event): void
     {
+        if ((self::RANK[$event->to] ?? 0) >= (self::RANK[$event->from] ?? 0)) {
+            return; // a promotion takes nothing away
+        }
         $this->queue($event->workspaceId, 'workspace', $event->workspaceId, [$event->sub]);
     }
 
     public function handle(OutboxRecorded $recorded): void
     {
         $event = $recorded->event;
-        if ($event instanceof ProjectChanged && in_array($event->kind, self::PROJECT_KINDS, true)) {
-            // A deleted project's tasks went to the trash with it: look at every subject then.
-            $this->queue($event->workspaceId, $event->kind === 'deleted' ? 'workspace' : 'project', $event->kind === 'deleted' ? $event->workspaceId : $event->projectId, null);
+        if ($event instanceof ProjectChanged) {
+            if ($event->kind === 'deleted') {
+                // A deleted project's tasks went to the trash with it: look at every subject.
+                $this->queue($event->workspaceId, 'workspace', $event->workspaceId, null);
+            } elseif (($event->kind === 'updated' && in_array('visibility', $event->fields, true))
+                || ($event->kind === 'members' && in_array('member_removed', $event->fields, true))) {
+                $this->queue($event->workspaceId, 'project', $event->projectId, null);
+            }
         } elseif ($event instanceof TaskChanged && ($event->formerProjectIds !== [] || $event->formerSubs !== [] || $event->kind === 'deleted')) {
             // Out of a project (or deleted): anyone may have lost it; only taken off someone: only them.
             $everyone = $event->formerProjectIds !== [] || $event->kind === 'deleted';
@@ -73,10 +86,7 @@ final class RevokeCrdtAccess
         }
     }
 
-    /**
-     * @param  list<string>|null  $subs  null: who may have lost it is not known (a project or a task
-     *                                   changed): everyone on the channel is asked to check (crdt.access)
-     */
+    /** @param  list<string>|null  $subs  null: who may have lost it is not known — everyone checks (crdt.access) */
     public function check(string $workspaceId, string $scope, string $scopeId, ?array $subs): void
     {
         if (! CrdtSubjects::enabled('task_description')) {
@@ -88,9 +98,8 @@ final class RevokeCrdtAccess
             return;
         }
         if ($subs === null) {
-            // Each client pulls; whoever gets 404 closes. Names nobody.
             foreach ($rows as $row) {
-                broadcast(new CrdtSignal('crdt.access', $workspaceId, (string) $row->subject_type, (string) $row->subject_id, (int) $row->last_seq, (int) $row->epoch));
+                $this->signal('crdt.access', $workspaceId, $row);
             }
 
             return;
@@ -102,9 +111,19 @@ final class RevokeCrdtAccess
                 fn (object $row): bool => $this->subjects->access($context, (string) $row->subject_type, (string) $row->subject_id) === null,
             ))) ?? $rows;
             foreach ($lost as $row) {
-                broadcast(new CrdtSignal('crdt.revoked', $workspaceId, (string) $row->subject_type, (string) $row->subject_id, (int) $row->last_seq, (int) $row->epoch, $sub));
+                $present = $this->presence->members(CrdtSignal::channelName($workspaceId, (string) $row->subject_type, (string) $row->subject_id));
+                if ($present === null) {
+                    $this->signal('crdt.access', $workspaceId, $row);
+                } elseif (in_array($sub, $present, true)) {
+                    $this->signal('crdt.revoked', $workspaceId, $row, $sub);
+                }
             }
         }
+    }
+
+    private function signal(string $type, string $workspaceId, object $row, ?string $sub = null): void
+    {
+        broadcast(new CrdtSignal($type, $workspaceId, (string) $row->subject_type, (string) $row->subject_id, (int) $row->last_seq, (int) $row->epoch, $sub));
     }
 
     /** @param  list<string>|null  $subs */
@@ -114,31 +133,35 @@ final class RevokeCrdtAccess
             return;
         }
         try {
-            RevokeLostCrdtAccess::dispatch($workspaceId, $scope, $scopeId, $subs);
+            // After the commit: the worker must see the membership / visibility as it now is.
+            RevokeLostCrdtAccess::dispatch($workspaceId, $scope, $scopeId, $subs)->afterCommit();
         } catch (Throwable $e) {
             Log::warning('crdt_revoke_failed', ['event' => 'crdt_revoke_failed', 'workspace_id' => $workspaceId, 'exception' => $e::class]);
         }
     }
 
     /**
-     * The subjects in reach, inside the workspace scope.
+     * The subjects in reach, inside the workspace scope: a task and everything under it, a
+     * project's tasks (filtered before the limit), or the workspace's most recently active.
      *
      * @return list<object>
      */
     private function rows(string $scope, string $scopeId): array
     {
-        $query = $this->db->table('crdt_subjects')->where('subject_type', 'task_description')
-            ->orderByDesc('updated_at')->limit(self::MAX_SUBJECTS);
-        if ($scope === 'task') {
-            $query->where('subject_id', $scopeId);
+        $base = fn () => $this->db->table('crdt_subjects')->where('subject_type', 'task_description')->select(['subject_type', 'subject_id', 'last_seq', 'epoch']);
+        if ($scope === 'workspace') {
+            return $base()->orderByDesc('updated_at')->limit(self::MAX_SUBJECTS)->get()->all();
         }
-        $rows = $query->get(['subject_type', 'subject_id', 'last_seq', 'epoch'])->all();
-        if ($scope === 'project' && $rows !== []) {
-            // Through the Tasks module's own query: which of them sit in the project.
-            $inProject = array_flip($this->tasks->inProject($scopeId));
-            $rows = array_values(array_filter($rows, fn (object $row): bool => isset($inProject[trim((string) $row->subject_id)])));
+        // Through the Tasks module's own queries: which tasks the change reaches.
+        $ids = $scope === 'project' ? $this->tasks->inProject($scopeId) : $this->tasks->subtree($scopeId);
+        $rows = [];
+        foreach (array_chunk($ids, 5000) as $chunk) {
+            array_push($rows, ...$base()->whereIn('subject_id', $chunk)->get()->all());
+            if (count($rows) >= self::MAX_SUBJECTS) {
+                break;
+            }
         }
 
-        return array_values($rows);
+        return array_slice($rows, 0, self::MAX_SUBJECTS);
     }
 }

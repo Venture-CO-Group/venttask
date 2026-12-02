@@ -215,6 +215,19 @@ describe('CrdtDescription (M7.11)', () => {
     expect(w.find('[data-testid="crdt-offline-note"]').text()).toContain('You’re offline. Keep typing')
   })
 
+  it('keeps one failure toast through the retries and takes it away once synced', async () => {
+    vi.useFakeTimers()
+    fake.failState = new HttpError(500, 'server_error')
+    render()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(useToast().toasts.filter((x) => x.variant === 'error')).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(1_100) // the retry fails again
+    expect(useToast().toasts.filter((x) => x.variant === 'error')).toHaveLength(1)
+    fake.failState = null
+    await vi.advanceTimersByTimeAsync(2_100) // the next one gets through
+    expect(useToast().toasts.filter((x) => x.variant === 'error')).toHaveLength(0)
+  })
+
   it('reconnecting: the info badge, presence dimmed with when they were last seen', async () => {
     const w = render()
     await flushPromises()

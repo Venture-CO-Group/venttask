@@ -23,7 +23,7 @@ describe('presence row (M7.11, Figma 167:26638)', () => {
 
 describe('carets (M7.11)', () => {
   it('colours come from design tokens only', () => {
-    expect(CARET_COLORS.length).toBeGreaterThanOrEqual(6)
+    expect(CARET_COLORS.length).toBeGreaterThanOrEqual(4)
     for (const c of CARET_COLORS) expect(c).toMatch(/^var\(--vt-[a-z0-9-]+\)$/)
     expect(new Set(CARET_COLORS).size).toBe(CARET_COLORS.length)
   })

@@ -8,17 +8,12 @@
  */
 type Translate = (key: string, values?: Record<string, string | number | Date>) => string
 
-/** Distinct colours from @venture-co-group/design, in the order people arrive (accent first, as in Figma). */
-export const CARET_COLORS = [
-  'var(--vt-accent)',
-  'var(--vt-status-success)',
-  'var(--vt-status-warning)',
-  'var(--vt-status-info)',
-  'var(--vt-app-docs)',
-  'var(--vt-app-sign)',
-  'var(--vt-app-pay)',
-  'var(--vt-app-post)',
-] as const
+/**
+ * Distinct colours from @venture-co-group/design, in the order people arrive (accent first, as in
+ * Figma). Only tokens that follow the theme: the name label's text (bg/base) stays readable on them
+ * in dark and light alike (≥ 4.5:1); a fifth person shares the first colour.
+ */
+export const CARET_COLORS = ['var(--vt-accent)', 'var(--vt-status-success)', 'var(--vt-status-warning)', 'var(--vt-status-info)'] as const
 
 /** At most this many names before "and N others". */
 const SHOWN = 2

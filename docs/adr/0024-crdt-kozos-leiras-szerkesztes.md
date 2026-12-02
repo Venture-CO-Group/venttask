@@ -145,15 +145,22 @@ kanonikus, validált állapotnak máshonnan kell jönnie.
   róla valaki, vagy törlődik —, a szerver a kérésen kívül (`RevokeLostCrdtAccess`, `realtime` sor) újra
   ellenőrzi a közösen szerkesztett subjecteket (`crdt_subjects` sor van rá, legfeljebb 500 a legutóbb
   aktívak közül): ismert személynél (`MemberLeft`, szerepváltás, levett felelős) a `CrdtSubjects`
-  szabályával; aki elvesztette, `crdt.revoked`-ot kap a `sub`-jával a subject csatornáján — a kliense
-  bezárja a munkamenetet, a többiek kiveszik a presence-sorból. Ha nem tudni, ki láthatta előtte
-  (projekt- vagy task-változás), `crdt.access` megy `sub` nélkül: minden kliens húz, akinek 404 jön,
-  bezár. Csak azonosító és szám utazik, szöveg soha.
+  szabályával; aki elvesztette **és jelen van** a subject presence-csatornáján (Reverb HTTP API,
+  `PresenceDirectory`), `crdt.revoked`-ot kap a `sub`-jával — a kliense bezárja a munkamenetet, a
+  többiek (akik eddig is látták a sorban) kiveszik a presence-sorból. Ahol nincs jelen, nem megy semmi;
+  ahol a jelenlét nem ismert, `crdt.access` (`sub` nélkül) — így egy `sub` soha nem jut olyanhoz, aki
+  addig nem látta. Szerepváltásnál csak lefokozás indít ellenőrzést. Ha nem tudni, ki láthatta előtte
+  (a projekt láthatósága változott vagy tagot vettek ki belőle — a `ProjectChanged` új, bővítő `fields`
+  mezője mondja meg —, a task kikerült egy projektből vagy törlődött), `crdt.access` megy a task
+  egész részfájának (altaskok is) subjectjeire: minden kliens húz, akinek 404 jön, bezár. A job a
+  commit után kerül sorba (`afterCommit`), egyedi (10 s) és egyszer fut. Csak azonosító és szám
+  utazik, szöveg soha.
 - Ismert maradék: a jelzés egy jól viselkedő klienst zár; egy rosszindulatú kliens a csatornán maradhat,
   de tartalmat nem kap (a tartalom csak az API-n át jön, ami minden kérésnél ellenőriz), a társai pedig
   kiveszik a presence-ből. Reverb-kapcsolat bontása (`terminate_connections`) nincs.
 - **Felület:** a task-panel leírása a flag mögött a CRDT-szerkesztő (Figma `167:26638`): presence-sor,
-  kurzor tokenszínnel és névcímkével (telefonon csak szín), kijelölés 28 %-os árnyalattal, reduced motion
+  kurzor tokenszínnel (csak a témát követő tokenek — accent, success, warning, info —, hogy a címke
+  világos témában is olvasható legyen) és névcímkével (telefonon csak szín), kijelölés 28 %-os árnyalattal, reduced motion
   mellett címke-animáció nélkül; Szinkronban / Mentés / Offline / Újrakapcsolódás; hibatoast Újra gombbal;
   reset-toast; olvasó mód lakat-jelzéssel; jogvesztés-kártya. Kikapcsolt flagnél a klasszikus szerkesztő.
 - **Csomag:** a `crdt` kézi chunk csak a Yjs-t (`yjs`, `y-protocols`, `lib0`) kapja; a Tiptap-kötés és a

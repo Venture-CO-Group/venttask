@@ -54,7 +54,7 @@ final class DatabaseProjectMemberships implements ProjectMemberships
     {
         $this->db->table('project_members')->where('project_id', $projectId)->where('sub', $sub)->delete();
         $this->audit->record('project.member_removed', $context->workspaceId, 'project', $projectId, ['sub' => $sub], null, $context->sub);
-        $this->outbox->record(new ProjectChanged('members', (string) $context->workspaceId, $projectId, $context->sub));
+        $this->outbox->record(new ProjectChanged('members', (string) $context->workspaceId, $projectId, $context->sub, '', ['member_removed']));
     }
 
     public function forget(WorkspaceContext $context, string $sub): int
@@ -66,7 +66,7 @@ final class DatabaseProjectMemberships implements ProjectMemberships
         $this->db->table('sidebar_preferences')->where('sub', $sub)->delete();
         foreach ($projects as $projectId) {
             $this->audit->record('project.member_removed', $context->workspaceId, 'project', $projectId, ['sub' => $sub], null, $context->sub);
-            $this->outbox->record(new ProjectChanged('members', (string) $context->workspaceId, $projectId, $context->sub));
+            $this->outbox->record(new ProjectChanged('members', (string) $context->workspaceId, $projectId, $context->sub, '', ['member_removed']));
         }
 
         return count($projects);

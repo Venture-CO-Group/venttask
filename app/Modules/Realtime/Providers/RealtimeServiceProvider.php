@@ -11,9 +11,12 @@ use App\Modules\Realtime\Application\Actions\ForgetErasedCrdtAuthors;
 use App\Modules\Realtime\Application\Actions\ResetCrdtOnChange;
 use App\Modules\Realtime\Application\Actions\RevokeCrdtAccess;
 use App\Modules\Realtime\Console\PruneCrdtCommand;
+use App\Modules\Realtime\Domain\Contracts\PresenceDirectory;
 use App\Modules\Realtime\Infrastructure\Channels\CrdtChannel;
 use App\Modules\Realtime\Infrastructure\Channels\ProjectChannel;
 use App\Modules\Realtime\Infrastructure\Channels\UserChannel;
+use App\Modules\Realtime\Infrastructure\NullPresenceDirectory;
+use App\Modules\Realtime\Infrastructure\ReverbPresenceDirectory;
 use App\Modules\Tenancy\Domain\Events\MemberLeft;
 use App\Modules\Tenancy\Domain\Events\MemberRoleChanged;
 use Illuminate\Support\Facades\Broadcast;
@@ -22,6 +25,14 @@ use Illuminate\Support\ServiceProvider;
 
 class RealtimeServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        // M7.11: who is on a CRDT presence channel (Reverb's HTTP API); Null without Reverb (tests).
+        $this->app->singleton(PresenceDirectory::class, fn ($app) => in_array(config('broadcasting.default'), ['reverb', 'pusher'], true)
+            ? $app->make(ReverbPresenceDirectory::class)
+            : new NullPresenceDirectory);
+    }
+
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');

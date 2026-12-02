@@ -76,7 +76,9 @@ final class UpdateProject
 
             $after = $project->only(array_keys($changes)) + ['archived' => $project->archived_at !== null];
             $this->audit->record('project.updated', $context->workspaceId, 'project', $project->id, $before, $after, $context->sub);
-            $this->outbox->record(new ProjectChanged('updated', (string) $context->workspaceId, $project->id, $context->sub));
+            // M7.11: a visibility change may take the project's tasks away from someone (realtime revoke).
+            $changed = array_keys(array_filter($after, fn (mixed $value, string $key): bool => ($before[$key] ?? null) !== $value, ARRAY_FILTER_USE_BOTH));
+            $this->outbox->record(new ProjectChanged('updated', (string) $context->workspaceId, $project->id, $context->sub, '', array_map('strval', $changed)));
 
             return $project;
         });
