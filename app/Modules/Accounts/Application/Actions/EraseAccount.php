@@ -26,9 +26,10 @@ final class EraseAccount
         private readonly HasMemberships $memberships,
     ) {}
 
-    public function handle(string $sub): void
+    /** @param  string  $actor  who asks: ventSSO's webhook, or the nightly reconcile (review S3) */
+    public function handle(string $sub, string $actor = 'system:ventsso'): void
     {
-        DB::transaction(function () use ($sub): void {
+        DB::transaction(function () use ($sub, $actor): void {
             $profile = DB::table('user_profiles')->where('sub', $sub)->first(['email', 'name']);
             // The memberships through the owner's SECURITY DEFINER lookup (the app role sees no workspace here).
             $known = $profile !== null
@@ -51,7 +52,7 @@ final class EraseAccount
             // M6.1: the out-of-office message is personal; nobody is "covered by" an erased account.
             DB::table('user_out_of_office')->where('sub', $sub)->delete();
             DB::table('user_out_of_office')->where('delegate_sub', $sub)->update(['delegate_sub' => null]);
-            $this->audit->record('account.erased', null, 'account', $sub, null, null, 'system:ventsso');
+            $this->audit->record('account.erased', null, 'account', $sub, null, null, $actor);
         });
     }
 }

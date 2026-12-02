@@ -4,51 +4,35 @@ declare(strict_types=1);
 
 namespace App\Modules\Accounts\Console;
 
-use App\Modules\Accounts\Application\Actions\EraseAccount;
-use App\Modules\Accounts\Domain\Contracts\SsoAccountCheck;
-use App\Modules\Accounts\Domain\Models\UserProfile;
+use App\Modules\Accounts\Application\Actions\ReconcileAccounts;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Log;
 
 /**
- * M6.13 (H19): nightly, every account not yet erased is asked of ventSSO; one ventSSO no longer has
- * (404) is erased as if the `user.deleted` webhook had arrived (EraseAccount queues it,
- * accounts:erase-pending carries it out). No answer: nothing happens. The Null check (flag off)
- * answers nothing, so this is a no-op until VENTSSO_RECONCILE_LIVE is switched on by a human.
+ * M6.13 (H19): nightly, the accounts ventSSO no longer has are erased as if the `user.deleted`
+ * webhook had arrived — with the brakes in ReconcileAccounts (canary, two-phase, ratio, breaker,
+ * ceiling). The Null check (VENTSSO_RECONCILE_LIVE=false) answers nothing: the canary fails and
+ * nothing happens until a human switches the flag on (HUMAN-QUEUE H70).
  */
 final class ReconcileAccountsCommand extends Command
 {
-    protected $signature = 'accounts:reconcile';
+    protected $signature = 'accounts:reconcile {--max-checks=5000 : profiles asked per run} {--max-seconds=1800 : time budget per run}';
 
     protected $description = 'Erase the accounts ventSSO no longer knows (a missed user.deleted webhook)';
 
-    /**
-     * More "gone" answers than this in one night is not a wave of deletions but a fault (a wrong
-     * base URL also answers 404): then nobody is erased and it is logged for a human.
-     */
-    public const MAX_PER_RUN = 25;
-
-    public function handle(SsoAccountCheck $check, EraseAccount $erase): int
+    public function handle(ReconcileAccounts $reconcile): int
     {
-        $gone = [];
-        UserProfile::query()->whereNull('erased_at')->orderBy('sub')->select('sub')
-            ->chunk(200, function ($profiles) use ($check, &$gone): void {
-                foreach ($profiles as $profile) {
-                    if ($check->exists($profile->sub) === false) {
-                        $gone[] = $profile->sub;
-                    }
-                }
-            });
-        if (count($gone) > self::MAX_PER_RUN) {
-            Log::error('identity.reconcile_refused', ['event' => 'identity.reconcile_refused', 'count' => count($gone)]);
-            $this->error('refused: '.count($gone).' accounts reported gone (more than '.self::MAX_PER_RUN.')');
+        if (! config('venttask.live_flags.ventsso_reconcile')) {
+            $this->line('off (VENTSSO_RECONCILE_LIVE=false)');
+
+            return self::SUCCESS;
+        }
+        $out = $reconcile->handle(max(1, (int) $this->option('max-checks')), max(1, (int) $this->option('max-seconds')));
+        if ($out['status'] === 'aborted') {
+            $this->error("aborted: {$out['reason']} (checked {$out['checked']})");
 
             return self::FAILURE;
         }
-        foreach ($gone as $sub) {
-            $erase->handle($sub);
-        }
-        $this->line('erased: '.count($gone));
+        $this->line("checked: {$out['checked']}, suspected: {$out['suspected']}, erased: {$out['erased']}");
 
         return self::SUCCESS;
     }
