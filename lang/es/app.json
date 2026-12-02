@@ -582,7 +582,8 @@
       "save": "Guardar",
       "imported": "Importado de Asana",
       "external": "Autor externo",
-      "copied": "Copiado"
+      "copied": "Copiado",
+      "aiAssisted": "Asistido por IA"
     },
     "reaction": {
       "toggle": "Reacción {emoji}, {count}",

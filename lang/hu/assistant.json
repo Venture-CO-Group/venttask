@@ -128,5 +128,47 @@
     "resetsMonth": "Újraindul: {date}",
     "limits": "A keretek erre a szerverre vannak beállítva; a módosításhoz fordulj a ventTask csapatához.",
     "loadFailed": "Nem sikerült betölteni az AI-beállításokat."
+  },
+  "taskai": {
+    "comment": {
+      "nextSteps": "Következő lépések",
+      "openQuestions": "Nyitott kérdések"
+    },
+    "menu": {
+      "label": "Kérdezd Claude-ot",
+      "breakdown": "Bontás részfeladatokra",
+      "summarize": "Összefoglalás",
+      "guest": "Claude vendégeknek nem érhető el."
+    },
+    "breakdown": {
+      "title": "Bontás Claude-dal",
+      "parent": "Szülő: {title} · a címet és a leírást használja",
+      "count": "{count, plural, one {Javasolt részfeladat · #} other {Javasolt részfeladatok · #}}",
+      "list": "Javasolt részfeladatok",
+      "due": "{count, plural, =0 {Határidő: ma} one {Határidő: # nap múlva} other {Határidő: # nap múlva}}",
+      "note": "Amíg nem alkalmazod, semmi nem jön létre. Legfeljebb 20 részfeladat; a címek legfeljebb 200 karakteresek; felelősnek csak a workspace tagjai ajánlhatók.",
+      "apply": "Alkalmaz: {count}",
+      "applied": "{count, plural, one {# részfeladat hozzáadva} other {# részfeladat hozzáadva}}",
+      "undoHint": "60 másodpercig visszavonható."
+    },
+    "summary": {
+      "title": "Összefoglaló",
+      "badge": "AI-val készült",
+      "source": "A leírásból és az utolsó 50, számodra látható kommentből",
+      "copy": "Másolás",
+      "copied": "Kimásolva",
+      "copyFailed": "Az összefoglalót nem sikerült kimásolni",
+      "insert": "Beszúrás kommentként",
+      "inserted": "Az összefoglaló kommentként bekerült"
+    },
+    "loading": {
+      "breakdown": "Claude részfeladatokra bontja…",
+      "summary": "Claude összefoglalja…"
+    },
+    "failed": {
+      "breakdown": "Claude nem tudta befejezni a bontást",
+      "summary": "Claude nem tudta befejezni az összefoglalót",
+      "body": "Semmi nem változott. Próbáld újra egy kis idő múlva."
+    }
   }
 }

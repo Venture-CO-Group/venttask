@@ -8,10 +8,12 @@ enableAutoUnmount(afterEach)
 const para = (text: string) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] })
 let calls: [string, string][] = []
 let fail = false
+let aiAssisted = false
 
 beforeEach(() => {
   calls = []
   fail = false
+  aiAssisted = false
   useToast().clear()
   vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
     calls.push([init.method ?? 'GET', url])
@@ -24,7 +26,7 @@ beforeEach(() => {
         comment_count: 1,
         items: [
           { type: 'activity', id: 'A1', actor: { sub: 'dora', name: 'Dóra' }, kind: 'updated', before: { due_on: '2026-11-27' }, after: { due_on: '2026-11-25' }, description: false, people: {}, created_at: '2026-11-24T14:21:00Z' },
-          { type: 'comment', id: 'C1', author: { sub: 'bence', name: 'Bence' }, body: para('Hero is ready'), deleted: false, edited: true, pinned: false, version: 1, created_at: '2026-11-25T11:30:00Z', reactions: [{ emoji: '👍', count: 1, mine: false }], can: { edit: false, delete: true, pin: true, react: true } },
+          { type: 'comment', id: 'C1', author: { sub: 'bence', name: 'Bence' }, body: para('Hero is ready'), deleted: false, edited: true, pinned: false, version: 1, ...(aiAssisted ? { ai_assisted: true } : {}), created_at: '2026-11-25T11:30:00Z', reactions: [{ emoji: '👍', count: 1, mine: false }], can: { edit: false, delete: true, pin: true, react: true } },
         ],
       })
     }
@@ -43,6 +45,17 @@ function render() {
 }
 
 describe('TaskTimeline (Figma 114:4199)', () => {
+  it('marks a comment inserted from Claude\'s summary with an "AI-assisted" badge (M7.12), and only that one', async () => {
+    let w = render()
+    await flushPromises()
+    expect(w.find('[data-testid="comment-ai-badge"]').exists()).toBe(false)
+    w.unmount()
+    aiAssisted = true
+    w = render()
+    await flushPromises()
+    expect(w.get('[data-testid="comment-ai-badge"]').text()).toBe('AI-assisted')
+  })
+
   it('shows comments and activity on one line of time, with readable sentences', async () => {
     const w = render()
     await flushPromises()

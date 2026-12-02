@@ -582,7 +582,8 @@
       "save": "Mentés",
       "imported": "Asanából importálva",
       "external": "Külső szerző",
-      "copied": "Másolat"
+      "copied": "Másolat",
+      "aiAssisted": "AI-támogatott"
     },
     "reaction": {
       "toggle": "{emoji} reakció, {count}",

@@ -128,5 +128,47 @@
     "resetsMonth": "Resets on {date}",
     "limits": "The limits are set for this server; ask the ventTask team to change them.",
     "loadFailed": "Couldn’t load the AI settings."
+  },
+  "taskai": {
+    "comment": {
+      "nextSteps": "Next steps",
+      "openQuestions": "Open questions"
+    },
+    "menu": {
+      "label": "Ask Claude",
+      "breakdown": "Break down into subtasks",
+      "summarize": "Summarize",
+      "guest": "Claude isn’t available to guests."
+    },
+    "breakdown": {
+      "title": "Break down with Claude",
+      "parent": "Parent: {title} · uses title + description",
+      "count": "{count, plural, one {Suggested subtask · #} other {Suggested subtasks · #}}",
+      "list": "Suggested subtasks",
+      "due": "{count, plural, =0 {Due today} one {Due in # day} other {Due in # days}}",
+      "note": "Nothing is created until you apply. Max 20 subtasks; titles ≤ 200 characters; only workspace members are offered as assignees.",
+      "apply": "Apply {count}",
+      "applied": "{count, plural, one {# subtask added} other {# subtasks added}}",
+      "undoHint": "Undo within 60 seconds."
+    },
+    "summary": {
+      "title": "Summary",
+      "badge": "AI-generated",
+      "source": "From the description and the last 50 comments you can see",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copyFailed": "Couldn’t copy the summary",
+      "insert": "Insert as comment",
+      "inserted": "Summary added as a comment"
+    },
+    "loading": {
+      "breakdown": "Claude is breaking it down…",
+      "summary": "Claude is summarizing…"
+    },
+    "failed": {
+      "breakdown": "Claude couldn’t finish the breakdown",
+      "summary": "Claude couldn’t finish the summary",
+      "body": "Nothing was changed. Try again in a moment."
+    }
   }
 }

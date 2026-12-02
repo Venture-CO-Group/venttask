@@ -582,7 +582,8 @@
       "save": "Speichern",
       "imported": "Aus Asana importiert",
       "external": "Externe Person",
-      "copied": "Kopiert"
+      "copied": "Kopiert",
+      "aiAssisted": "KI-unterstützt"
     },
     "reaction": {
       "toggle": "Reaktion {emoji}, {count}",
