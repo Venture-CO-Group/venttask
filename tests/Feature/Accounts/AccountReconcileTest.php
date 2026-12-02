@@ -16,24 +16,37 @@ uses(DatabaseTransactions::class);
 
 /*
  * M6.13 (H19): a missed `user.deleted` webhook must not keep an account forever. Nightly, every
- * profile not yet erased is asked of ventSSO (Admin API GET /users/{id}). Behind
+ * profile not yet erased is asked of ventSSO — in batches (owner decision 2026-12-02: ventSSO v1.12
+ * POST /api/admin/v1/users/exists, ≤ 500 ids, scope admin:users:exists). Behind
  * VENTSSO_RECONCILE_LIVE (false: nothing happens). Review S3: a fault must never erase real people —
- * a canary, two phases (≥ 20 h apart), a ratio brake with a hard cap, a circuit breaker, a ceiling.
+ * a canary, two phases (≥ 20 h apart), a ratio brake with a hard cap, a circuit breaker, a ceiling;
+ * a batch without a usable answer stops the run.
  */
 
-/** A ventSSO stand-in: the answers given; everyone else exists (or, with $default null, no answer). */
-function rcCheck(array $answers, ?bool $default = true, ?ArrayObject $asked = null): SsoAccountCheck
+/**
+ * A ventSSO stand-in: the answers given; everyone else exists (or, with $default null, no answer).
+ * $asked collects every sub asked, $batches each batch's size; $failBatch makes that batch (1-based) unusable.
+ */
+function rcCheck(array $answers, ?bool $default = true, ?ArrayObject $asked = null, ?ArrayObject $batches = null, ?int $failBatch = null): SsoAccountCheck
 {
-    return new class($answers, $default, $asked ?? new ArrayObject) implements SsoAccountCheck
+    return new class($answers, $default, $asked ?? new ArrayObject, $batches ?? new ArrayObject, $failBatch) implements SsoAccountCheck
     {
         /** @param array<string, bool|null> $answers */
-        public function __construct(private array $answers, private ?bool $default, private ArrayObject $asked) {}
+        public function __construct(private array $answers, private ?bool $default, private ArrayObject $asked, private ArrayObject $batches, private ?int $failBatch) {}
 
-        public function exists(string $sub): ?bool
+        public function existsMany(array $subs): ?array
         {
-            $this->asked[] = $sub;
+            $this->batches[] = count($subs);
+            if ($this->failBatch === count($this->batches)) {
+                return null;
+            }
+            $out = [];
+            foreach ($subs as $sub) {
+                $this->asked[] = $sub;
+                $out[$sub] = array_key_exists($sub, $this->answers) ? $this->answers[$sub] : $this->default;
+            }
 
-            return array_key_exists($sub, $this->answers) ? $this->answers[$sub] : $this->default;
+            return $out;
         }
     };
 }
@@ -61,7 +74,7 @@ beforeEach(fn () => config(['venttask.live_flags.ventsso_reconcile' => true]));
 it('binds the Null check while VENTSSO_RECONCILE_LIVE is off, and does nothing', function () {
     config(['venttask.live_flags.ventsso_reconcile' => false]);
     expect(app(SsoAccountCheck::class))->toBeInstanceOf(NullSsoAccountCheck::class)
-        ->and((new NullSsoAccountCheck)->exists('1'))->toBeNull();
+        ->and((new NullSsoAccountCheck)->existsMany(['1']))->toBeNull();
     [$sub] = rcProfiles(1);
 
     $this->artisan('accounts:reconcile')->assertSuccessful();
@@ -174,44 +187,90 @@ it('asks at most --max-checks accounts a run, the least recently checked first',
         ->and(array_slice($second, 1))->toEqualCanonicalizing(array_values(array_diff(array_slice($subs, 1), array_slice($first, 1))));
 });
 
-it('reads ventSSO\'s answer: only its own not-found body is gone; 200 is there; anything else is unknown', function () {
+it('asks ventSSO in batches of at most 500, the canary alone first', function () {
+    rcProfiles(1102);
+    $batches = new ArrayObject;
+    app()->instance(SsoAccountCheck::class, rcCheck([], true, null, $batches));
+
+    $this->artisan('accounts:reconcile')->assertSuccessful();
+
+    expect($batches->getArrayCopy())->toBe([1, 500, 500, 101]);
+});
+
+it('stops and erases nobody when a batch has no usable answer', function () {
+    $subs = rcProfiles(700);
+    $gone = $subs[1];
+    DB::table('user_profiles')->where('sub', $gone)->update(['reconcile_suspect_at' => now()->subDays(2)]);
+    foreach ([1, 3] as $failing) { // the canary's question, or a later batch
+        app()->instance(SsoAccountCheck::class, rcCheck([$gone => false], true, null, null, $failing));
+        $this->artisan('accounts:reconcile')->assertFailed();
+        expect(rcErased($gone))->toBeFalse()
+            ->and(DB::table('user_profiles')->whereIn('sub', $subs)->whereNotNull('reconcile_checked_at')->count())->toBe(0);
+    }
+});
+
+function rcLive(): void
+{
     config([
         'venttask.ventsso.base_url' => 'https://sso.example.test',
         'venttask.ventsso.admin_client_id' => 'id',
         'venttask.ventsso.admin_client_secret' => 'secret',
     ]);
+    cache()->forget('ventsso-admin-token:admin:users:exists');
+}
+
+it('reads ventSSO\'s batch answer (POST /users/exists, scope admin:users:exists)', function () {
+    rcLive();
     Http::fake([
         'sso.example.test/oauth/token' => Http::response(['access_token' => 'tok']),
-        'sso.example.test/api/admin/v1/users/41' => Http::response(['error' => 'not_found'], 404),
-        'sso.example.test/api/admin/v1/users/42' => Http::response(['data' => ['id' => '42']]),
-        'sso.example.test/api/admin/v1/users/43' => Http::response([], 503),
-        'sso.example.test/api/admin/v1/users/44' => Http::response('<html>Not Found</html>', 404),
+        'sso.example.test/api/admin/v1/users/exists' => Http::response(['data' => ['41' => false, '42' => true]]),
     ]);
-    cache()->forget('ventsso-admin-token:admin:users:read');
-    $check = app(VentSsoAccountCheck::class);
 
-    expect($check->exists('41'))->toBeFalse()
-        ->and($check->exists('42'))->toBeTrue()
-        ->and($check->exists('43'))->toBeNull()
-        ->and($check->exists('44'))->toBeNull() // a proxy's or a wrong host's 404 is not "gone"
-        ->and($check->exists('not-a-ventsso-id'))->toBeNull();
-    Http::assertSent(fn ($request) => str_contains($request->url(), '/oauth/token') && $request['scope'] === 'admin:users:read');
+    expect(app(VentSsoAccountCheck::class)->existsMany(['41', '42', 'not-a-ventsso-id']))
+        ->toBe(['41' => false, '42' => true, 'not-a-ventsso-id' => null]);
+    Http::assertSent(fn ($request) => str_contains($request->url(), '/oauth/token') && $request['scope'] === 'admin:users:exists');
+    Http::assertSent(fn ($request) => $request->method() === 'POST' && str_ends_with($request->url(), '/api/admin/v1/users/exists') && $request['ids'] === [41, 42]);
+});
+
+it('treats a non-200 or a malformed answer as no answer for the whole batch', function (int $status, mixed $body) {
+    rcLive();
+    Http::fake([
+        'sso.example.test/oauth/token' => Http::response(['access_token' => 'tok']),
+        'sso.example.test/api/admin/v1/users/exists' => Http::response($body, $status),
+    ]);
+
+    expect(app(VentSsoAccountCheck::class)->existsMany(['41', '42']))->toBeNull();
+})->with([
+    'not found' => [404, ['error' => 'not_found']],
+    'forbidden (scope missing)' => [403, ['error' => 'insufficient_scope']],
+    'server error' => [503, []],
+    'html' => [200, '<html>ok</html>'],
+    'no data' => [200, ['ids' => []]],
+    'an id missing' => [200, ['data' => ['41' => false]]],
+    'not a boolean' => [200, ['data' => ['41' => 'gone', '42' => true]]],
+]);
+
+it('refuses more than 500 in one question', function () {
+    rcLive();
+    Http::fake();
+
+    expect(fn () => app(VentSsoAccountCheck::class)->existsMany(array_map('strval', range(1, 501))))->toThrow(InvalidArgumentException::class);
+    Http::assertNothingSent();
 });
 
 it('does not keep an empty access token', function () {
-    config(['venttask.ventsso.base_url' => 'https://sso.example.test']);
+    rcLive();
     Http::fake(['sso.example.test/oauth/token' => Http::response(['access_token' => ''])]);
-    cache()->forget('ventsso-admin-token:admin:users:read');
 
-    expect(app(VentSsoAccountCheck::class)->exists('41'))->toBeNull()
-        ->and(cache()->has('ventsso-admin-token:admin:users:read'))->toBeFalse();
+    expect(app(VentSsoAccountCheck::class)->existsMany(['41']))->toBeNull()
+        ->and(cache()->has('ventsso-admin-token:admin:users:exists'))->toBeFalse();
 });
 
 it('never calls ventSSO while the flag is off', function () {
     config(['venttask.live_flags.ventsso_reconcile' => false]);
     Http::fake();
 
-    expect(app(VentSsoAccountCheck::class)->exists('41'))->toBeNull();
+    expect(app(VentSsoAccountCheck::class)->existsMany(['41']))->toBeNull();
     Http::assertNothingSent();
 });
 

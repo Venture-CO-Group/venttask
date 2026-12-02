@@ -44,7 +44,7 @@ class AccountsServiceProvider extends ServiceProvider
         });
 
         // M6.13 (H19): the nightly reconcile's question to ventSSO — Null until a human sets
-        // VENTSSO_RECONCILE_LIVE (and admin:users:read is on the key).
+        // VENTSSO_RECONCILE_LIVE (and admin:users:exists is on the key — owner decision 2026-12-02).
         $this->app->singleton(SsoAccountCheck::class, fn ($app): SsoAccountCheck => config('venttask.live_flags.ventsso_reconcile')
             ? $app->make(VentSsoAccountCheck::class)
             : new NullSsoAccountCheck);

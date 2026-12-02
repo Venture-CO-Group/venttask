@@ -20,11 +20,14 @@ use Illuminate\Support\Facades\Log;
  *   run at least SUSPECT_HOURS later still hears "gone"; "exists" clears the mark;
  * - ratio brake: more "gone" answers than max(MIN_BRAKE, RATIO × profiles) — and never more than
  *   MAX_PER_RUN — aborts the whole run (no marks, no erasures);
- * - circuit breaker: BREAKER consecutive non-answers abort the run;
+ * - one batch question per ≤ 500 accounts (owner decision 2026-12-02: ventSSO v1.12
+ *   POST /users/exists, scope admin:users:exists); a batch without a usable answer (non-200,
+ *   malformed) aborts the run — it never counts as "gone";
+ * - circuit breaker: BREAKER consecutive accounts without an answer abort the run;
  * - ceiling: at most $maxChecks profiles or $maxSeconds per run (least recently checked first);
  * - every abort is logged for a human; erasures are audited as system:reconcile.
  *
- * Only a 404 with ventSSO's own not-found body counts as "gone" (VentSsoAccountCheck).
+ * ventSSO answers false only when the user row is gone (VentSsoAccountCheck).
  */
 final class ReconcileAccounts
 {
@@ -59,7 +62,11 @@ final class ReconcileAccounts
 
         // Canary: someone surely alive must answer "exists" — else ventSSO (or our view of it) is wrong tonight.
         $canary = (string) (clone $profiles)->orderByDesc('updated_at')->orderByDesc('sub')->value('sub');
-        if ($this->check->exists($canary) !== true) {
+        $first = $this->check->existsMany([$canary]);
+        if ($first === null) {
+            return $this->abort($result, 'unavailable', 0);
+        }
+        if (($first[$canary] ?? null) !== true) {
             return $this->abort($result, 'canary', 0);
         }
 
@@ -70,18 +77,25 @@ final class ReconcileAccounts
         $subs = (clone $profiles)->where('sub', '<>', $canary)
             ->orderByRaw('reconcile_checked_at asc nulls first')->orderBy('sub')
             ->limit(max(0, $maxChecks - 1))->pluck('sub')->map(fn ($s): string => (string) $s)->all();
-        foreach ($subs as $sub) {
+        // One question per batch (ventSSO v1.12 POST /users/exists, ≤ 500 ids — owner decision 2026-12-02).
+        foreach (array_chunk($subs, SsoAccountCheck::MAX_BATCH) as $batch) {
             if (microtime(true) - $started > $maxSeconds) {
                 Log::warning('identity.reconcile_ceiling', ['event' => 'identity.reconcile_ceiling', 'checked' => count($answers)]);
                 break;
             }
-            $answer = $this->check->exists($sub);
-            $answers[$sub] = $answer;
-            $silent = $answer === null ? $silent + 1 : 0;
-            if ($silent >= self::BREAKER) {
-                return $this->abort($result, 'breaker', count($answers));
+            $batchAnswers = $this->check->existsMany($batch);
+            if ($batchAnswers === null) {
+                return $this->abort($result, 'unavailable', count($answers)); // non-200 or malformed: never erase on it
             }
-            $gone += $answer === false ? 1 : 0;
+            foreach ($batch as $sub) {
+                $answer = $batchAnswers[$sub] ?? null;
+                $answers[$sub] = $answer;
+                $silent = $answer === null ? $silent + 1 : 0;
+                if ($silent >= self::BREAKER) {
+                    return $this->abort($result, 'breaker', count($answers));
+                }
+                $gone += $answer === false ? 1 : 0;
+            }
         }
         $brake = min(self::MAX_PER_RUN, max(self::MIN_BRAKE, (int) ceil(self::RATIO * $total)));
         if ($gone > $brake) {
