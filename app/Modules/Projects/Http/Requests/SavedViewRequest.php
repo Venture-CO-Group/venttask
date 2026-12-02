@@ -19,10 +19,10 @@ final class SavedViewRequest extends FormRequest
     /** What the API accepts now; the timeline comes with its view (M7.5; the schema allows it). */
     public const TYPES = ['list', 'board', 'calendar', 'table'];
 
-    public const CONFIG_KEYS = ['filter', 'sort', 'group', 'lanes', 'card', 'columns', 'widths', 'sort_then', 'zoom'];
+    public const CONFIG_KEYS = ['filter', 'sort', 'group', 'lanes', 'card', 'columns', 'widths', 'table_sort', 'zoom'];
 
     /** M7.4: the Table's own settings — only a table view carries them (another type would hold them unseen). */
-    public const TABLE_ONLY = ['columns', 'widths', 'sort_then'];
+    public const TABLE_ONLY = ['columns', 'widths', 'table_sort'];
 
     /** The table's CHECK (octet_length(config::text) <= 16384), with room for jsonb's own spacing. */
     public const CONFIG_BYTES = 12000;
@@ -81,7 +81,7 @@ final class SavedViewRequest extends FormRequest
         $out['config.lanes.field'] = ['required_if:config.lanes.by,field', 'nullable', 'string', $ulid];
         $out['config.sort.field'] = ['required_with:config.sort', 'string', 'regex:'.ViewPreferencesRequest::SORT_FIELD];
         $out['config.sort.dir'] = ['required_with:config.sort', Rule::in(['asc', 'desc'])];
-        // M7.4 (dev notes 1, 4): the table's visible columns in order, their widths and the then-by sort
+        // M7.4 (dev notes 1, 4): the table's visible columns in order, their widths and its own sort
         // levels — the same rules as a person's view_preferences. Review (M7.3): only a table view
         // carries them; another type would hold them unseen (always "Modified", dropped on Update).
         // M7.5 opens the zoom for the timeline.

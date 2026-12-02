@@ -94,8 +94,8 @@ describe('the table layout in view_preferences', function () {
     it('keeps the columns, their widths and the then-by sort levels per person', function () {
         $field = (string) Str::ulid();
         $prefs = [
-            'sort' => ['field' => 'estimate', 'dir' => 'desc'],
-            'sort_then' => [['field' => 'due', 'dir' => 'asc'], ['field' => "field:{$field}", 'dir' => 'desc']],
+            'sort' => ['field' => 'priority', 'dir' => 'desc'],
+            'table_sort' => [['field' => 'estimate', 'dir' => 'desc'], ['field' => 'due', 'dir' => 'asc'], ['field' => "field:{$field}", 'dir' => 'desc']],
             'columns' => ['title', 'assignees', 'logged', "field:{$field}", 'completed'],
             'widths' => ['title' => 320, "field:{$field}" => 140],
         ];
@@ -105,7 +105,7 @@ describe('the table layout in view_preferences', function () {
         expect($this->getJson($url)->json('data'))->toMatchArray($prefs);
         // The layout lives in its own column, beside the 4 KB preferences.
         $row = Api::inScope($this->ws, $this->t['member'], fn () => DB::table('view_preferences')->where('project_id', $this->project['id'])->first());
-        expect(json_decode((string) $row->table, true))->toEqual(['columns' => $prefs['columns'], 'widths' => $prefs['widths']]);
+        expect(json_decode((string) $row->table, true))->toEqual(['columns' => $prefs['columns'], 'widths' => $prefs['widths'], 'table_sort' => $prefs['table_sort']]);
     });
 
     it('fits the largest valid layout under its column’s check (422 at the limit, never a CHECK 500)', function () {
@@ -125,17 +125,18 @@ describe('the table layout in view_preferences', function () {
         'too narrow' => [['widths' => ['title' => 10]], 'widths.title'],
         'too wide' => [['widths' => ['title' => 5000]], 'widths.title'],
         'bad width key' => [['widths' => ['<script>' => 100]], 'widths'],
-        'four sort levels' => [['sort_then' => [['field' => 'due', 'dir' => 'asc'], ['field' => 'title', 'dir' => 'asc'], ['field' => 'priority', 'dir' => 'asc']]], 'sort_then'],
-        'bad then-by field' => [['sort_then' => [['field' => 'password', 'dir' => 'asc']]], 'sort_then.0.field'],
-        'bad sort field' => [['sort' => ['field' => 'labels', 'dir' => 'asc']], 'sort.field'],
+        'four sort levels' => [['table_sort' => [['field' => 'due', 'dir' => 'asc'], ['field' => 'title', 'dir' => 'asc'], ['field' => 'priority', 'dir' => 'asc'], ['field' => 'start', 'dir' => 'asc']]], 'table_sort'],
+        'bad table sort field' => [['table_sort' => [['field' => 'password', 'dir' => 'asc']]], 'table_sort.0.field'],
+        'a level twice' => [['table_sort' => [['field' => 'due', 'dir' => 'asc'], ['field' => 'due', 'dir' => 'desc']]], 'table_sort.0.field'],
+        // The list's sort stays the list's: a table-only field never reaches it (review).
+        'table field in the list sort' => [['sort' => ['field' => 'logged', 'dir' => 'asc']], 'sort.field'],
     ]);
 });
 
 describe('a table saved view', function () {
     it('saves the table type with its columns, widths and sort levels (closed shape)', function () {
         $config = [
-            'sort' => ['field' => 'logged', 'dir' => 'desc'],
-            'sort_then' => [['field' => 'title', 'dir' => 'asc']],
+            'table_sort' => [['field' => 'logged', 'dir' => 'desc'], ['field' => 'title', 'dir' => 'asc']],
             'group' => 'priority',
             'columns' => ['title', 'due', 'start', 'logged'],
             'widths' => ['due' => 160],
@@ -160,6 +161,6 @@ describe('a table saved view', function () {
     })->with([
         'columns' => ['columns', ['title']],
         'widths' => ['widths', ['title' => 200]],
-        'then-by sort' => ['sort_then', [['field' => 'due', 'dir' => 'asc']]],
+        'table sort' => ['table_sort', [['field' => 'due', 'dir' => 'asc']]],
     ]);
 });

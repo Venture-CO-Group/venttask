@@ -14,16 +14,16 @@ use Illuminate\Support\Str;
  * Filter, sort, group, collapsed sections and board scroll — per person and per project (M1.2).
  * A personal setting: not audited (it changes nobody's data), anyone who sees the project may save it.
  * M6.3: the board's swimlanes and card appearance (`lanes`, `card`) live in the `board` column; the
- * client still sends and reads one document. M7.4: the Table layout (`columns`, `widths`) in the `table`
- * column; its then-by sort levels (`sort_then`) beside `sort` in the preferences.
+ * client still sends and reads one document. M7.4: the Table's layout and sort (`columns`, `widths`,
+ * `table_sort`) in the `table` column.
  */
 final class SaveViewPreferences
 {
     /** Keys kept in view_preferences.board (M6.3 N1, N2). */
     public const BOARD_KEYS = ['lanes', 'card'];
 
-    /** M7.4: keys kept in view_preferences.table (8 KB) — 60 columns with their widths fit. */
-    public const TABLE_KEYS = ['columns', 'widths'];
+    /** M7.4: keys kept in view_preferences.table (8 KB) — 60 columns with their widths and three sort levels fit. */
+    public const TABLE_KEYS = ['columns', 'widths', 'table_sort'];
 
     public function __construct(
         private readonly ConnectionInterface $db,

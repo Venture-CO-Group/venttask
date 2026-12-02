@@ -12,7 +12,8 @@
     "labels": "Etiquetas",
     "completed": "Completada",
     "estimate": "Estimación",
-    "logged": "Registrado"
+    "logged": "Registrado",
+    "created": "Creada"
   },
   "header": {
     "menu": "Menú de la columna «{column}»",

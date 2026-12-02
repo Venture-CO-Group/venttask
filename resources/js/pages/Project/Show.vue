@@ -20,7 +20,7 @@ import ListSkeleton from '@/components/ListSkeleton.vue'
 import AppShell from '@/layouts/AppShell.vue'
 import type TaskListType from '@/project/TaskList.vue'
 import type TaskBoardType from '@/project/TaskBoard.vue'
-import { levelsOf, resolveColumns, sortRows, splitLevels, type ColumnKey } from '@/project/table/columns'
+import { levelsOf, resolveColumns, sortRows, type ColumnKey } from '@/project/table/columns'
 import { useTableEdits } from '@/project/table/useTableEdits'
 import BulkBar from '@/project/BulkBar.vue'
 import CardAppearance from '@/project/CardAppearance.vue'
@@ -438,16 +438,16 @@ function resetTableLayout(): void {
   prefs.value = rest
 }
 function setTableSort(levels: SortLevel[]): void {
-  const { sort, sort_then } = splitLevels(levels)
-  const { sort: _s, sort_then: _t, ...rest } = prefs.value
-  prefs.value = { ...rest, ...(sort ? { sort } : {}), ...(sort_then ? { sort_then } : {}) }
+  // The Table's own levels: the list's sort is never touched from here (review).
+  const { table_sort: _levels, ...rest } = prefs.value
+  prefs.value = { ...rest, ...(levels.length > 0 ? { table_sort: levels } : {}) }
 }
 const columnsOpen = ref(false)
 const tableEdits = useTableEdits({ board, slug: props.workspace.slug, extras, columnName, reloadExtras: () => loadExtras() })
 /** "Sort: Due date ↑, Priority ↓" (Intl joins the levels in the reader's language). */
 const tableSortLabel = computed(() => {
   if (tableLevels.value.length === 0) return t('table.bar.sortNone')
-  const nameOfField = (field: string) => (field === 'created' ? t('project.sort.title') : columnName((field === 'assignee' ? 'assignees' : field) as ColumnKey))
+  const nameOfField = (field: string) => (field === 'created' ? t('table.column.created') : columnName((field === 'assignee' ? 'assignees' : field) as ColumnKey))
   const parts = tableLevels.value.map((l) => t(l.dir === 'asc' ? 'table.bar.levelAsc' : 'table.bar.levelDesc', { column: nameOfField(l.field) }))
   return t('table.bar.sort', { levels: new Intl.ListFormat(locale.value, { type: 'unit', style: 'narrow' }).format(parts) })
 })

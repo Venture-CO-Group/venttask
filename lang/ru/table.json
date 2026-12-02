@@ -12,7 +12,8 @@
     "labels": "Метки",
     "completed": "Выполнено",
     "estimate": "Оценка",
-    "logged": "Учтено"
+    "logged": "Учтено",
+    "created": "Создано"
   },
   "header": {
     "menu": "Меню столбца «{column}»",

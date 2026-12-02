@@ -6,7 +6,7 @@ import type { BoardTask, Section, SortField, SortLevel, ViewPreferences } from '
 /**
  * M7.4 Table view (Figma 167:26614, dev notes 1 and 4) — the pure part: which columns exist, which
  * are shown and in what order, their widths, and the multi-level sort. The layout is saved in
- * view_preferences (`columns`, `widths`, `sort` + `sort_then`) or in a table saved view.
+ * view_preferences (`columns`, `widths`, `table_sort`) or in a table saved view.
  */
 
 export const BUILTIN_COLUMNS = ['title', 'assignees', 'due', 'start', 'section', 'priority', 'labels', 'completed', 'estimate', 'logged'] as const
@@ -119,15 +119,9 @@ export function filterKindOf(key: ColumnKey, fields: CustomField[]): 'assignees'
   return null
 }
 
-/** `sort` + `sort_then` as one list (the manual order — `position` — is no level). */
-export function levelsOf(prefs: Pick<ViewPreferences, 'sort' | 'sort_then'>): SortLevel[] {
-  if (!prefs.sort || prefs.sort.field === 'position') return []
-  return [prefs.sort, ...(prefs.sort_then ?? [])].slice(0, MAX_SORT_LEVELS)
-}
-
-export function splitLevels(levels: SortLevel[]): { sort: SortLevel | undefined; sort_then: SortLevel[] | undefined } {
-  const [first, ...rest] = levels
-  return { sort: first, sort_then: rest.length > 0 ? rest : undefined }
+/** The Table's own sort levels (the manual order — `position` — is no level); three at most. */
+export function levelsOf(prefs: Pick<ViewPreferences, 'table_sort'>): SortLevel[] {
+  return (prefs.table_sort ?? []).filter((l) => l.field !== 'position').slice(0, MAX_SORT_LEVELS)
 }
 
 /** "Sort ascending / descending": the column becomes the only level. */

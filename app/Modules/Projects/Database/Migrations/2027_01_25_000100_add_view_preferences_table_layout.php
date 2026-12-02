@@ -8,10 +8,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * M7.4 (Figma 167:26614, dev note 1): a person's Table layout — the visible columns in their order and
- * the widths — in its own column beside the 4 KB preferences (60 custom-field columns with widths do
- * not fit there). Expand-only: a nullable column (metadata-only) and its size check, added NOT VALID
- * and validated in a second step so the table is never locked for a scan under the ADD.
+ * M7.4 (Figma 167:26614, dev note 1): a person's Table layout — the visible columns in their order,
+ * the widths and the table's sort levels — in its own column beside the 4 KB preferences (60
+ * custom-field columns with widths do not fit there). Expand-only: a nullable column (metadata-only)
+ * and its size check. The migration runs in one transaction, so NOT VALID → VALIDATE gives no lock
+ * relief here; the new column is all NULL and view_preferences is small, so the scan is instant.
  */
 return new class extends Migration
 {

@@ -91,6 +91,8 @@ const rows = computed<Row[]>(() =>
   }),
 )
 const taskRows = computed(() => rows.value.filter((r): r is Extract<Row, { kind: 'task' }> => r.kind === 'task'))
+/** A task row's place among the task rows (aria-rowindex) — one lookup per rendered row, never a scan. */
+const rowIndexOf = computed(() => new Map(taskRows.value.map((r, i) => [r.task.id, i])))
 const taskCount = computed(() => props.groups.reduce((n, g) => n + g.tasks.length, 0))
 const heightOf = (row: Row) => (row.kind === 'task' ? 40 : row.kind === 'group' ? 36 : 32)
 const scroller = ref<HTMLElement>()
@@ -503,7 +505,7 @@ function onResizeKey(event: KeyboardEvent, key: ColumnKey): void {
             class="tr"
             role="row"
             :data-task-id="row.task.id"
-            :aria-rowindex="taskRows.findIndex((r) => r.task.id === row.task.id) + 2"
+            :aria-rowindex="(rowIndexOf.get(row.task.id) ?? 0) + 2"
             :aria-selected="selected.includes(row.task.id)"
             :class="{ 'is-selected': selected.includes(row.task.id), 'is-context': menu?.isContext(row.task.id), 'is-fresh': fresh === row.task.id, 'is-done': row.task.completed }"
             :style="{ transform: `translateY(${top}px)` }"

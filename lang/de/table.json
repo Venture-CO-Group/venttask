@@ -12,7 +12,8 @@
     "labels": "Labels",
     "completed": "Erledigt",
     "estimate": "Schätzung",
-    "logged": "Erfasst"
+    "logged": "Erfasst",
+    "created": "Erstellt"
   },
   "header": {
     "menu": "Menü der Spalte „{column}“",

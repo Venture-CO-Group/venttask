@@ -106,10 +106,10 @@ export interface SortLevel {
 export interface ViewPreferences {
   /** `fields`: custom field id → the option, person or '1' (checked) a task must have. */
   filter?: { mine?: boolean; week?: boolean; overdue?: boolean; assignees?: string[]; labels?: string[]; fields?: Record<string, string>; status?: 'open' | 'done' | 'all' }
-  /** `field:{id}` sorts by a custom field's value; M7.4 adds the table's sortable columns. */
-  sort?: SortLevel
-  /** M7.4 (dev note 4): the table's then-by levels after `sort` (two at most). */
-  sort_then?: SortLevel[]
+  /** `field:{id}` sorts by a custom field's value. */
+  sort?: { field: 'position' | 'due' | 'priority' | 'title' | 'created' | `field:${string}`; dir: 'asc' | 'desc' }
+  /** M7.4 (dev note 4): the Table's own sort levels (three at most) — the list's `sort` stays the list's. */
+  table_sort?: SortLevel[]
   /** M7.4 (dev note 1): the table's visible columns in order (Title first) and their widths in px. */
   columns?: string[]
   widths?: Record<string, number>

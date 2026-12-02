@@ -52,6 +52,11 @@ export interface ProjectBoard {
   applyServer: (data: TaskPayload) => void
   /** Someone else changed something here (realtime, ADR-0012): read it again and show it. */
   remote: (change: Change) => Promise<void>
+  /**
+   * M7.4: runs a write of this task after the ones already waiting (the same line as `update`), so it
+   * reads the version the previous answer gave (rule 7) — a label / field write between two PATCHes.
+   */
+  queued: <T>(id: string, write: () => Promise<T>) => Promise<T>
 }
 
 /** M7.4: a refused write — `conflict` (409: the newer value is on screen) or `error` (reverted). */
@@ -391,5 +396,11 @@ export function useProjectBoard(projectId: string, api: ProjectApi, options: { t
     } as BoardTask)
   }
 
-  return { role, sections, tasks, loading, load, task, ordered, overLimit, update, setAssignees, move, create, remove, fromTemplate, bulk, applyServer: (data) => apply(data.id, data), remote }
+  function queued<T>(id: string, write: () => Promise<T>): Promise<T> {
+    const run = (queues.get(id) ?? Promise.resolve()).then(write)
+    queues.set(id, run.then(() => undefined, () => undefined))
+    return run
+  }
+
+  return { role, sections, tasks, loading, load, task, ordered, overLimit, update, setAssignees, move, create, remove, fromTemplate, bulk, applyServer: (data) => apply(data.id, data), remote, queued }
 }

@@ -3,7 +3,7 @@ import type { CustomField } from '@/fields/api'
 import type { BoardTask, Section } from '../types'
 import {
   addSortLevel, cellText, columnWidth, filterKindOf, groupOf, hideColumn, levelsOf, moveColumn, pickerGroups, resolveColumns,
-  setSortLevel, showColumn, sortKeyOf, sortRows, splitLevels, MAX_SORT_LEVELS,
+  setSortLevel, showColumn, sortKeyOf, sortRows, MAX_SORT_LEVELS,
 } from './columns'
 
 const field = (id: string, type: CustomField['type'], options: CustomField['options'] = []): CustomField => ({ id, project_id: 'P', name: `F ${id}`, type, show_on_cards: false, options })
@@ -73,13 +73,11 @@ describe('table columns (Figma 167:26614, dev note 1)', () => {
 })
 
 describe('multi-level sort (dev note 4: three levels at most)', () => {
-  it('reads and writes the levels as sort + sort_then', () => {
+  it('reads the table’s own levels; the list’s sort is not one of them (review)', () => {
     expect(levelsOf({})).toEqual([])
-    expect(levelsOf({ sort: { field: 'position', dir: 'asc' } })).toEqual([])
-    const levels = levelsOf({ sort: { field: 'due', dir: 'asc' }, sort_then: [{ field: 'priority', dir: 'desc' }] })
-    expect(levels).toEqual([{ field: 'due', dir: 'asc' }, { field: 'priority', dir: 'desc' }])
-    expect(splitLevels(levels)).toEqual({ sort: { field: 'due', dir: 'asc' }, sort_then: [{ field: 'priority', dir: 'desc' }] })
-    expect(splitLevels([])).toEqual({ sort: undefined, sort_then: undefined })
+    expect(levelsOf({ table_sort: [{ field: 'position', dir: 'asc' }] })).toEqual([])
+    const levels = [{ field: 'due' as const, dir: 'asc' as const }, { field: 'priority' as const, dir: 'desc' as const }]
+    expect(levelsOf({ sort: { field: 'title', dir: 'asc' }, table_sort: levels } as never)).toEqual(levels)
   })
 
   it('“Sort ascending” makes a column the only level; “Add to sort” appends up to three, replacing its own', () => {

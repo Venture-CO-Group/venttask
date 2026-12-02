@@ -12,7 +12,8 @@
     "labels": "Címkék",
     "completed": "Kész",
     "estimate": "Becslés",
-    "logged": "Rögzített idő"
+    "logged": "Rögzített idő",
+    "created": "Létrehozva"
   },
   "header": {
     "menu": "„{column}” oszlop menüje",

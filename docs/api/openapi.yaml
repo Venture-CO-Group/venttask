@@ -168,7 +168,7 @@ paths:
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
       responses: { "200": { description: "{ data: ViewPreferences }" } }
     put:
-      summary: "Mentés (zárt séma, max. 4 KB). M7.4: + columns (≤ 60, beépített kulcs vagy field:{id}), widths ({oszlop: 48–640}) — saját oszlopban, max. 8 KB —, sort_then (≤ 2 további rendezési szint); a sort.field bővült: start, section, assignee, completed, estimate, logged"
+      summary: "Mentés (zárt séma, max. 4 KB). M7.4: + columns (≤ 60, beépített kulcs vagy field:{id}), widths ({oszlop: 48–640}) — saját oszlopban, max. 8 KB —, table_sort (a táblázat saját rendezése, ≤ 3 szint: due, start, priority, title, created, section, assignee, completed, estimate, logged, field:{id}) — a lista `sort`-ja változatlan"
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
       responses: { "200": { description: "{ data: ViewPreferences }" }, "422": { $ref: "#/components/responses/Error" } }
   /w/{workspace}/projects/{project}/saved-views:
@@ -510,7 +510,7 @@ components:
         card: { type: object, nullable: true }
         columns: { type: array, maxItems: 60, items: { type: string }, description: "M7.4: a táblázat látható oszlopai sorrendben (title, assignees, due, start, section, priority, labels, completed, estimate, logged, field:{id}) — csak table nézetben" }
         widths: { type: object, additionalProperties: { type: integer, minimum: 48, maximum: 640 }, description: "M7.4: oszlopszélesség px-ben — csak table nézetben" }
-        sort_then: { type: array, maxItems: 2, items: { type: object, properties: { field: { type: string }, dir: { type: string, enum: [asc, desc] } } }, description: "M7.4: további rendezési szintek a sort után — csak table nézetben" }
+        table_sort: { type: array, maxItems: 3, items: { type: object, properties: { field: { type: string }, dir: { type: string, enum: [asc, desc] } } }, description: "M7.4: a táblázat rendezési szintjei — csak table nézetben" }
         zoom: { type: string, enum: [day, week, month, quarter], description: "M7.5 — addig 422 (prohibited)" }
     SavedViewInput:
       type: object

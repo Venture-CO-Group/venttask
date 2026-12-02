@@ -12,7 +12,8 @@
     "labels": "Labels",
     "completed": "Completed",
     "estimate": "Estimate",
-    "logged": "Logged"
+    "logged": "Logged",
+    "created": "Created"
   },
   "header": {
     "menu": "{column} column menu",

@@ -101,9 +101,9 @@ for (const locale of LOCALES) {
       await page.getByTestId('table-columns').click()
       await expect(page.getByTestId('column-picker')).toBeVisible()
       await shot(page, 'picker', l, isMobile)
-      const saved = page.waitForRequest((r) => r.url().endsWith(`/projects/${project.id}/view-preferences`) && r.method() === 'PUT' && ((r.postDataJSON() as { columns?: string[] }).columns ?? []).includes('start'))
+      const saved = page.waitForResponse((r) => r.url().endsWith(`/projects/${project.id}/view-preferences`) && r.request().method() === 'PUT' && ((r.request().postDataJSON() as { columns?: string[] }).columns ?? []).includes('start'))
       await page.getByTestId('column-toggle-start').check()
-      await saved
+      expect((await saved).status()).toBe(200)
       await expect(page.getByTestId('col-start')).toBeVisible()
       await page.keyboard.press('Escape')
       await page.reload()
@@ -111,9 +111,14 @@ for (const locale of LOCALES) {
       await expect(page.getByTestId('col-priority').locator('.th__level')).toHaveText('2')
 
       // 7. Shift+Space selects the row; the existing BulkBar shows.
-      await cell(page, a.id, 'due').focus()
-      await page.keyboard.press('Shift+Space')
-      await expect(page.getByRole('toolbar', { name: msg(l, 'project.bulk.label') })).toBeVisible()
+      // (The page may still re-read the rows after the reload — a quiet refresh after realtime connects.)
+      await page.waitForLoadState('networkidle')
+      await expect(async () => {
+        await cell(page, a.id, 'due').focus()
+        await expect(cell(page, a.id, 'due')).toBeFocused()
+        await page.keyboard.press('Shift+Space')
+        await expect(page.getByRole('toolbar', { name: msg(l, 'project.bulk.label') })).toBeVisible({ timeout: 1000 })
+      }).toPass({ timeout: 10_000 })
       await shot(page, 'selected', l, isMobile)
       await page.keyboard.press('Escape')
 

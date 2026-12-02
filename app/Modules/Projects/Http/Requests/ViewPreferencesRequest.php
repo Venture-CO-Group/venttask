@@ -17,8 +17,11 @@ final class ViewPreferencesRequest extends FormRequest
     /** The card-appearance switches (M6.3 N2); custom fields are a list beside them. */
     public const CARD_SWITCHES = ['cover', 'assignee', 'due', 'priority', 'labels', 'subtasks', 'files'];
 
-    /** M7.4: what a view sorts by — the list's fields, the table's sortable columns, a custom field. */
-    public const SORT_FIELD = '/^(position|due|start|priority|title|created|section|assignee|completed|estimate|logged|field:[0-9A-HJKMNP-TV-Z]{26})$/';
+    /** What the list, board and calendar sort by (`sort`). */
+    public const SORT_FIELD = '/^(position|due|priority|title|created|field:[0-9A-HJKMNP-TV-Z]{26})$/';
+
+    /** M7.4: what the Table sorts by (`table_sort`) — its own levels, so the list never meets a field it cannot sort. */
+    public const TABLE_SORT_FIELD = '/^(due|start|priority|title|created|section|assignee|completed|estimate|logged|field:[0-9A-HJKMNP-TV-Z]{26})$/';
 
     /** M7.4 (dev note 1): a Table column — a built-in field or a project's custom field. */
     public const COLUMN = '/^(title|assignees|due|start|section|priority|labels|completed|estimate|logged|field:[0-9A-HJKMNP-TV-Z]{26})$/';
@@ -30,8 +33,8 @@ final class ViewPreferencesRequest extends FormRequest
     public const MAX_WIDTH = 640;
 
     /**
-     * M7.4 (dev notes 1, 4): the Table's rules — visible columns in order, widths per column, and the
-     * then-by sort levels (the first level is `sort`; three at most). Shared with a table saved view.
+     * M7.4 (dev notes 1, 4): the Table's rules — visible columns in order, widths per column, and its
+     * own sort levels (three at most; the list's `sort` stays the list's). Shared with a table saved view.
      *
      * @return array<string, mixed>
      */
@@ -48,10 +51,10 @@ final class ViewPreferencesRequest extends FormRequest
                 }
             }],
             "{$prefix}widths.*" => ['integer', 'min:'.self::MIN_WIDTH, 'max:'.self::MAX_WIDTH],
-            "{$prefix}sort_then" => ['sometimes', 'list', 'max:2'],
-            "{$prefix}sort_then.*" => ['array:field,dir'],
-            "{$prefix}sort_then.*.field" => ['required', 'string', 'regex:'.self::SORT_FIELD],
-            "{$prefix}sort_then.*.dir" => ['required', Rule::in(['asc', 'desc'])],
+            "{$prefix}table_sort" => ['sometimes', 'list', 'max:3'],
+            "{$prefix}table_sort.*" => ['array:field,dir'],
+            "{$prefix}table_sort.*.field" => ['required', 'string', 'distinct', 'regex:'.self::TABLE_SORT_FIELD],
+            "{$prefix}table_sort.*.dir" => ['required', Rule::in(['asc', 'desc'])],
         ];
     }
 

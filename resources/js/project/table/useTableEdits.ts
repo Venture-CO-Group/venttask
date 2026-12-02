@@ -59,25 +59,35 @@ export function useTableEdits(options: TableEditsOptions) {
     if (now && typeof version === 'number' && version > now.version) board.applyServer({ ...now, version } as unknown as TaskPayload)
   }
 
+  /** What a label / field cell holds now (compared by value: a later pick is never undone by an earlier refusal). */
+  const holds = (id: string, fieldId: string | null, value: FieldValue | string[]) => {
+    const now = fieldId === null ? extras.value?.labels[id] : extras.value?.values[id]?.[fieldId]
+    return JSON.stringify(now ?? null) === JSON.stringify(value ?? null)
+  }
+
   async function writeExtras(task: BoardTask, column: ColumnKey, value: FieldValue | string[], retry: () => void): Promise<void> {
     const data = extras.value
     if (!data) return
     const id = task.id
-    const before = { labels: [...(data.labels[id] ?? [])], values: { ...(data.values[id] ?? {}) } }
     const fieldId = isField(column) ? fieldIdOf(column) : null
+    const before = fieldId === null ? [...(data.labels[id] ?? [])] : (data.values[id]?.[fieldId] ?? null)
     if (fieldId === null) data.labels = { ...data.labels, [id]: value as string[] }
     else data.values = { ...data.values, [id]: { ...(data.values[id] ?? {}), [fieldId]: value as FieldValue } }
     const api = fieldsApi(options.slug)
     try {
-      const version = fieldId === null
-        ? (await api.setLabels(id, value as string[], board.task(id)?.version ?? task.version)).meta?.version
-        : (await api.setValue(id, fieldId, value as FieldValue, board.task(id)?.version ?? task.version)).data?.version
-      bump(id, version)
+      // On the task's own line (review): two quick ticks send the version the first answer gave.
+      await board.queued(id, async () => {
+        const version = fieldId === null
+          ? (await api.setLabels(id, value as string[], board.task(id)?.version ?? task.version)).meta?.version
+          : (await api.setValue(id, fieldId, value as FieldValue, board.task(id)?.version ?? task.version)).data?.version
+        bump(id, version)
+      })
     } catch (error) {
+      // Only this cell jumps back, and only while it still shows what was refused.
       const current = extras.value
-      if (current) {
-        current.labels = { ...current.labels, [id]: before.labels }
-        current.values = { ...current.values, [id]: before.values }
+      if (current && holds(id, fieldId, value)) {
+        if (fieldId === null) current.labels = { ...current.labels, [id]: before as string[] }
+        else current.values = { ...current.values, [id]: { ...(current.values[id] ?? {}), [fieldId]: before as FieldValue } }
       }
       if (error instanceof HttpError && error.status === 409) {
         // The newer value stays: read the task and its labels / values as they are now.
