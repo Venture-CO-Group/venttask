@@ -20,7 +20,9 @@ final class BoardController
     {
         $result = $board->handle($context, $project, $request->query('cursor') !== null ? (string) $request->query('cursor') : null);
         Task::loadAssignees($result['tasks']); // M7.2a: every row's assignees, one query
-        $waiting = $blocked->among(array_map(fn (Task $t): string => (string) $t->id, $result['tasks']));
+        $ids = array_map(fn (Task $t): string => (string) $t->id, $result['tasks']);
+        $waiting = $blocked->among($ids);
+        $blockers = $blocked->withinProject($ids, $project); // M7.5: the Timeline's dependency arrows
 
         return new JsonResponse([
             'role' => $result['role']->value,
@@ -33,6 +35,7 @@ final class BoardController
                 'comments' => (int) $t->getAttribute('comment_count'),
                 'files' => (int) $t->getAttribute('file_count'),
                 'blocked' => isset($waiting[(string) $t->id]), // waits on an unfinished task (spec 8.1)
+                'blocked_by' => $blockers[(string) $t->id] ?? [], // M7.5: its blockers on this board
                 'cover' => $t->getAttribute('board_cover'), // T7: a clean thumbnail, or null
             ], $result['tasks']),
             'next_cursor' => $result['next_cursor'],

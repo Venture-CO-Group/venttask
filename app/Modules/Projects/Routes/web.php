@@ -13,5 +13,5 @@ Route::prefix('/w/{slug}')
         Route::get('/projects', [ProjectPageController::class, 'index'])->name('projects.index.page');
         Route::get('/p/{project}', ProjectPageController::class)->name('projects.page');
         Route::get('/p/{project}/settings', [ProjectPageController::class, 'settings'])->name('projects.settings');
-        Route::get('/p/{project}/{view}', ProjectPageController::class)->where('view', 'board|calendar|messages|docs|workload|dashboard|forms')->name('projects.page.view');
+        Route::get('/p/{project}/{view}', ProjectPageController::class)->where('view', 'board|calendar|timeline|messages|docs|workload|dashboard|forms')->name('projects.page.view');
     });

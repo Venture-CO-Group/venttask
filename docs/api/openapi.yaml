@@ -105,7 +105,7 @@ paths:
       responses: { "200": { description: OK }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" } }
   /w/{workspace}/projects/{project}/tasks:
     get:
-      summary: "Lista és board: { role, sections[], data: Task[] (section_id, position, subtasks), next_cursor }"
+      summary: "Lista, board és Timeline: { role, sections[], data: Task[] (section_id, position, subtasks, blocked, blocked_by), next_cursor }. M7.5: blocked_by — a task blokkolói, amelyek ebben a projektben vannak és nincsenek törölve (a Timeline függőségi nyilai); más projekt vagy privát task azonosítója soha nem kerül bele"
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }, { $ref: "#/components/parameters/Cursor" }]
       responses: { "200": { description: OK }, "404": { $ref: "#/components/responses/NotFound" } }
   /w/{workspace}/trash:
@@ -160,7 +160,7 @@ paths:
         "422": { $ref: "#/components/responses/Error" }
   /w/{workspace}/projects/{project}/view-preferences:
     get:
-      summary: Szűrő / rendezés / csoportosítás / csukott szekciók / board-görgetés — személyenként és projektenként
+      summary: Szűrő / rendezés / csoportosítás / csukott szekciók / board-görgetés / Timeline-zoom (M7.5, zoom day|week|month) — személyenként és projektenként
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
       responses: { "200": { description: "{ data: ViewPreferences }" } }
     put:

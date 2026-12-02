@@ -442,6 +442,7 @@ return [
         'storage.gb' => 120,
         'file.max_mb' => 250,
         'views.calendar' => true,
+        'views.timeline' => true,
         'custom_fields.enabled' => true,
         'private_projects.enabled' => true,
         'trash.retention_days' => 30,

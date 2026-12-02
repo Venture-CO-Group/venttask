@@ -62,6 +62,8 @@ final class ViewPreferencesRequest extends FormRequest
             'lanes.field' => ['required_if:lanes.by,field', 'nullable', 'string', $ulid],
             'lanes.collapsed' => ['sometimes', 'array', 'max:20'],
             'lanes.collapsed.*' => ['string', 'max:64'],
+            // M7.5 (Figma 167:26618 dev note 4): the Timeline's zoom.
+            'zoom' => ['sometimes', Rule::in(['day', 'week', 'month'])],
         ];
     }
 }
