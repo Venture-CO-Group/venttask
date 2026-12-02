@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Tenancy\Domain\DeletionRollbackGuard;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
@@ -22,6 +23,8 @@ return new class extends Migration
 
     public function down(): void
     {
+        // Before anything changes: re-opening a deleted workspace's public forms and timers is refused.
+        DeletionRollbackGuard::refuseWhileDeletedWorkspacesExist();
         self::formForToken('', '');
         self::runningTimer('', '');
         self::endOrphanTimer('NOT EXISTS (SELECT 1 FROM workspace_members m WHERE m.workspace_id = e.workspace_id AND m.sub = p_sub)');

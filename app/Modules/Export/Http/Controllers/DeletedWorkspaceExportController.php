@@ -46,7 +46,8 @@ final class DeletedWorkspaceExportController
     /** @param  Closure(WorkspaceContext): JsonResponse  $callback */
     private function as(WorkspaceContext $me, string $workspace, Closure $callback): JsonResponse
     {
-        // Review B1: ventSSO's word now, not the last sync's — a removed or demoted owner is out at once.
+        // Review B1: re-mirror the stored ventSSO membership data (sign-in claim + webhooks; no live call)
+        // before deciding — a removal or demotion that has reached ventTask takes the owner out at once.
         $this->mirror->syncFor($me->sub);
         $found = $this->deleted->forOwner($me->sub, $workspace) ?? throw new ResourceNotFound;
 

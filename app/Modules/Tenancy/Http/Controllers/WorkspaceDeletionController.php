@@ -44,8 +44,9 @@ final class WorkspaceDeletionController
     }
 
     /**
-     * The owner's deleted workspaces, from outside them (personal scope). ventSSO's word now (a fresh
-     * mirror sync, review B1): an owner removed or demoted there no longer sees them.
+     * The owner's deleted workspaces, from outside them (personal scope). Re-mirrors the stored ventSSO
+     * membership data first (sign-in claim + webhooks, no live call; review B1): an owner whose removal
+     * or demotion has reached ventTask no longer sees them.
      */
     public function deletedPage(WorkspaceContext $context, DeletedWorkspaces $deleted, MembershipMirror $mirror): Response
     {

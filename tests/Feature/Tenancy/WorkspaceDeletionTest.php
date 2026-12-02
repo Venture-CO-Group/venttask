@@ -6,6 +6,7 @@ use App\Modules\Files\Domain\Contracts\FileStorage;
 use App\Modules\Files\Infrastructure\FakeFileStorage;
 use App\Modules\Notifications\Application\Actions\NotifyDueTasks;
 use App\Modules\Tenancy\Domain\Contracts\MembershipMirror;
+use App\Modules\Tenancy\Domain\DeletionRollbackGuard;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -242,6 +243,15 @@ describe('the Danger zone page — M6.12', function () {
         }
         $this->actingAs(Api::user($this->t['guest']))->get("/w/{$this->ws['slug']}/settings/general")->assertNotFound();
     });
+});
+
+it('refuses a rollback of the deletion migrations while a deleted workspace exists (security re-review S-1)', function () {
+    $guard = fn () => Api::inScope($this->ws, $this->t['owner'], fn () => DeletionRollbackGuard::refuseWhileDeletedWorkspacesExist());
+    $guard(); // nothing deleted: allowed
+
+    wsDelete($this, $this->t['owner'])->assertOk();
+
+    expect($guard)->toThrow(RuntimeException::class, 'Deleted workspaces exist');
 });
 
 it('ends a timer left running in the deleted workspace instead of showing it', function () {

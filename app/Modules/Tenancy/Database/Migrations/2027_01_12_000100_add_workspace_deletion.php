@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Tenancy\Domain\DeletionRollbackGuard;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
@@ -83,10 +84,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        // Rolling back would silently bring every deleted (and every erased) workspace back to life.
-        if (DB::table('workspaces')->whereNotNull('deleted_at')->exists()) {
-            throw new RuntimeException('Deleted workspaces exist: rolling back M6.12 would resurrect them. Restore or erase them first.');
-        }
+        DeletionRollbackGuard::refuseWhileDeletedWorkspacesExist();
         DB::statement('DROP FUNCTION IF EXISTS venttask_deleted_org_ids(text[])');
         DB::statement('DROP FUNCTION IF EXISTS venttask_deleted_memberships_of(text)');
         DB::statement('DROP FUNCTION IF EXISTS venttask_deleted_workspaces_of(text)');

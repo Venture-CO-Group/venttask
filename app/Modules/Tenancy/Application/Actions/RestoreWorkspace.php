@@ -18,8 +18,9 @@ use Illuminate\Support\Facades\Log;
  * projects, files, everything (nothing was erased yet). A free workspace counts against its creator's
  * cap again, so a restore over the cap is refused like a creation.
  *
- * Review B1: the owner is checked against ventSSO now (a fresh mirror sync), so an owner removed or
- * demoted there cannot restore. Review B2: the workspace row is locked like the purge locks it; once a
+ * Review B1: the owner is checked against the latest ventSSO membership data this app holds (a fresh
+ * mirror sync from the stored sign-in claim and webhooks — not a live call to ventSSO), so an owner
+ * removed or demoted there cannot restore once that change has reached ventTask. Review B2: the workspace row is locked like the purge locks it; once a
  * purge has started (purge_started_at) the workspace is no longer restorable.
  */
 final class RestoreWorkspace
