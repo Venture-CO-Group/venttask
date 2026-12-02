@@ -42,12 +42,22 @@ final class MentionRelabel
      * @param  array<string, mixed>  $document  a Tiptap JSON document
      * @param  (callable(string): bool)|null  $keepName  whether the mentioned account's label may stay;
      *                                                   null: mentions stay as they are (only links go)
+     * @param  string|null  $appHost  this app's host: a link mark into it (or a relative one) names a
+     *                                workspace and a task — the mark goes, its words stay
      * @return array<string, mixed>
      */
-    public static function toPlainText(array $document, ?callable $keepName): array
+    public static function toPlainText(array $document, ?callable $keepName, ?string $appHost = null): array
     {
-        $walk = function (array $node) use (&$walk, $keepName): array {
+        $walk = function (array $node) use (&$walk, $keepName, $appHost): array {
             $type = $node['type'] ?? null;
+            if ($type === 'text' && is_array($node['marks'] ?? null)) {
+                $marks = array_values(array_filter($node['marks'], fn ($mark): bool => ! (is_array($mark) && ($mark['type'] ?? null) === 'link' && self::internal($mark, $appHost))));
+                if ($marks === []) {
+                    unset($node['marks']);
+                } else {
+                    $node['marks'] = $marks;
+                }
+            }
             if ($type === 'mention' && $keepName !== null) {
                 $attrs = is_array($node['attrs'] ?? null) ? $node['attrs'] : [];
                 $id = is_string($attrs['id'] ?? null) ? $attrs['id'] : '';
@@ -69,6 +79,28 @@ final class MentionRelabel
         };
 
         return $walk($document);
+    }
+
+    /**
+     * A link into this app (its host, any subdomain of it, or a relative path) — or one that cannot be
+     * read, which is treated the same (when in doubt, the mark goes).
+     *
+     * @param  array<mixed>  $mark
+     */
+    private static function internal(array $mark, ?string $appHost): bool
+    {
+        $href = is_array($mark['attrs'] ?? null) && is_string($mark['attrs']['href'] ?? null) ? trim($mark['attrs']['href']) : '';
+        $parts = parse_url($href);
+        if ($href === '' || $parts === false) {
+            return true;
+        }
+        $host = strtolower((string) ($parts['host'] ?? ''));
+        if ($host === '') {
+            return true;
+        }
+        $own = strtolower((string) $appHost);
+
+        return $own !== '' && ($host === $own || str_ends_with($host, '.'.$own));
     }
 
     /**

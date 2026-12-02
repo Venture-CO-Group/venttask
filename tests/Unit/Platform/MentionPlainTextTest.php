@@ -37,3 +37,21 @@ it('leaves mentions as they are without a rule (the read phase), but still drops
     expect(MentionRelabel::toPlainText($doc, null)['content'][0]['content'])
         ->toBe([['type' => 'mention', 'attrs' => ['id' => 'sub-a', 'label' => 'Anna']], ['type' => 'text', 'text' => '#']]);
 });
+
+it('drops link marks into this app (or relative ones), keeps the words and links elsewhere', function () {
+    $link = fn (string $href) => [['type' => 'link', 'attrs' => ['href' => $href]]];
+    $doc = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [
+        ['type' => 'text', 'text' => 'a', 'marks' => $link('https://task.ventureco.app/w/acme?task=01JAAAAAAAAAAAAAAAAAAAAAAA')],
+        ['type' => 'text', 'text' => 'b', 'marks' => $link('/w/acme/p/01JAAAAAAAAAAAAAAAAAAAAAAA')],
+        ['type' => 'text', 'text' => 'c', 'marks' => [...$link('https://example.org/x'), ['type' => 'bold']]],
+        ['type' => 'text', 'text' => 'd', 'marks' => [...$link('https://TASK.ventureco.app/w/acme'), ['type' => 'bold']]],
+    ]]]];
+
+    $out = MentionRelabel::toPlainText($doc, fn () => false, 'task.ventureco.app')['content'][0]['content'];
+
+    expect($out)->toBe([
+        ['type' => 'text', 'text' => 'ab'],
+        ['type' => 'text', 'text' => 'c', 'marks' => [...$link('https://example.org/x'), ['type' => 'bold']]],
+        ['type' => 'text', 'text' => 'd', 'marks' => [['type' => 'bold']]],
+    ])->and(json_encode($out))->not->toContain('acme');
+});

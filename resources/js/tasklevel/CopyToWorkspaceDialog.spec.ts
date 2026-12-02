@@ -25,7 +25,7 @@ const destinations = {
 }
 const answer = {
   data: { id: '01JTSK00000000000000000NEW', workspace: { id: workspaces[1].id, slug: 'labs', name: 'Venture Labs' }, project: { id: '01JPRJ000000000000000000Q1', name: 'Q1 launches' }, section: { id: '01JSEC000000000000000000TD', name: 'To do' }, tasks: 4 },
-  skipped: { labels: [], fields: ['Budget (€)', 'Client'], assignees: 0 },
+  skipped: { labels: [], fields: ['Budget (€)', 'Client'], assignees: 2 },
   undo_token: 'U1',
   undo_expires_at: '',
 }
@@ -100,7 +100,8 @@ describe('Copy to another workspace — M7.13 (Figma 167:26646)', () => {
     const toasts = useToast().toasts
     expect(toasts.map((x) => [x.variant, x.title, x.description])).toEqual([
       ['success', 'Copied to Venture Labs', 'Q1 launches · To do — opens in that workspace.'],
-      ['info', '2 custom fields skipped', '“Budget (€)” and “Client” don’t exist there.'],
+      ['info', '2 custom fields skipped', '“Budget (€)” and “Client” couldn’t be matched there.'],
+      ['info', '2 assignees left out', 'Only members of that workspace who can see the task stay assigned.'],
     ])
     expect(toasts[0].action?.label).toBe('Open')
   })

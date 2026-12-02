@@ -150,12 +150,14 @@
     "donePrivate": "A saját taskod ott — abban a munkaterületben nyílik meg.",
     "open": "Megnyitás",
     "fieldsSkipped": "{count, plural, other {# egyedi mező kimaradt}}",
-    "fieldsSkippedWhy": "Ezek ott nem léteznek: {names}.",
+    "fieldsSkippedWhy": "Ezeknek ott nincs párjuk: {names}.",
     "labelsSkipped": "{count, plural, other {# címke kimaradt}}",
     "labelsSkippedWhy": "{names}: ott nem hozhatsz létre címkét.",
     "quoted": "„{name}”",
     "failed": "Nem sikerült átmásolni a taskot",
     "failedWhy": "Semmi nem jött létre. Próbáld újra.",
-    "loadFailed": "Nem sikerült betölteni annak a munkaterületnek a projektjeit."
+    "loadFailed": "Nem sikerült betölteni annak a munkaterületnek a projektjeit.",
+    "assigneesSkipped": "{count, plural, other {# felelős kimaradt}}",
+    "assigneesSkippedWhy": "Csak az a felelős marad, aki ott tag, és látja a taskot."
   }
 }

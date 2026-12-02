@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Fields\Infrastructure;
 
+use App\Modules\Billing\Domain\Contracts\Billing;
 use App\Modules\Fields\Domain\Contracts\WorkspaceCopies;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
@@ -18,6 +19,7 @@ final class DatabaseWorkspaceCopies implements WorkspaceCopies
     public function __construct(
         private readonly ConnectionInterface $db,
         private readonly AuditLog $audit,
+        private readonly Billing $billing,
     ) {}
 
     public function read(string $taskId): array
@@ -60,7 +62,9 @@ final class DatabaseWorkspaceCopies implements WorkspaceCopies
         if ($extras['fields'] === []) {
             return ['labels' => $skippedLabels, 'fields' => []];
         }
-        if ($projectId === null) {
+        // Fields belong to a project; and a workspace whose plan has no custom fields gets no values
+        // (as SetFieldValue): they would be data nobody there can see.
+        if ($projectId === null || ! $this->billing->entitlementsFor((string) $context->workspaceId)->enabled('custom_fields.enabled')) {
             return ['labels' => $skippedLabels, 'fields' => array_values(array_unique(array_column($extras['fields'], 'name')))];
         }
 

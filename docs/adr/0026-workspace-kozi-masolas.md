@@ -96,3 +96,10 @@ workspace-en belüli másolatot már tudja; a H51 (1) döntése szerint a másol
 - **A párbeszéd listái:** a workspace-lista a shell szerveroldali listája; a cél projektjei és szakaszai a
   célból jönnek (`GET /api/v1/w/{target}/copy-destinations`, normál workspace-scope).
 - **Rate limit:** 20 / perc / fő (`throttle:20,1,copy-to-workspace`).
+- **Review-javítások (venture-reviewer + venture-security, 2026-12-02):** a `task.copied_out` sor saját
+  `request_id`-vel íródik (a két workspace audit-sora nem köthető össze), és ha az írása elbukik, a
+  `RecordCopiedOut` job a forrás scope-jában újrapróbálja (10×, backoff; végleges hibánál
+  `copy_to_workspace.audit_lost` hibanapló — erre kell riasztás); az app saját hostjára (vagy relatív
+  útvonalra) mutató link markja leesik (a szöveg marad), mert forrás-slugot és task-azonosítót vinne;
+  címkét csak owner / admin / member hoz létre (engedélylista); a `custom_fields.enabled` nélküli célban
+  a mezőértékek kimaradnak; a kimaradt felelősök számáról is szól egy info-toast.

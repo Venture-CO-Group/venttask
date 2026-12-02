@@ -150,12 +150,14 @@
     "donePrivate": "Tu propia tarea allí — se abre en ese espacio de trabajo.",
     "open": "Abrir",
     "fieldsSkipped": "{count, plural, one {# campo personalizado omitido} other {# campos personalizados omitidos}}",
-    "fieldsSkippedWhy": "{names} no existen allí.",
+    "fieldsSkippedWhy": "No se pudieron emparejar allí: {names}.",
     "labelsSkipped": "{count, plural, one {# etiqueta omitida} other {# etiquetas omitidas}}",
     "labelsSkippedWhy": "{names}: no puedes crear etiquetas allí.",
     "quoted": "«{name}»",
     "failed": "No se pudo copiar la tarea",
     "failedWhy": "No se creó nada. Inténtalo de nuevo.",
-    "loadFailed": "No se pudieron cargar los proyectos de ese espacio de trabajo."
+    "loadFailed": "No se pudieron cargar los proyectos de ese espacio de trabajo.",
+    "assigneesSkipped": "{count, plural, one {# persona asignada omitida} other {# personas asignadas omitidas}}",
+    "assigneesSkippedWhy": "Solo siguen asignados los miembros de ese espacio de trabajo que ven la tarea."
   }
 }

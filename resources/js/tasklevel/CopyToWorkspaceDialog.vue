@@ -101,6 +101,10 @@ function done(answer: CopyAnswer): void {
   if (answer.skipped.fields.length > 0) {
     toast({ variant: 'info', title: t('projectops.copyWorkspace.fieldsSkipped', { count: answer.skipped.fields.length }), description: t('projectops.copyWorkspace.fieldsSkippedWhy', { names: quoted(answer.skipped.fields) }) })
   }
+  // ADR-0026: the requester learns what was left out, with counts — the assignees too.
+  if (answer.skipped.assignees > 0) {
+    toast({ variant: 'info', title: t('projectops.copyWorkspace.assigneesSkipped', { count: answer.skipped.assignees }), description: t('projectops.copyWorkspace.assigneesSkippedWhy') })
+  }
   if (answer.skipped.labels.length > 0) {
     toast({ variant: 'info', title: t('projectops.copyWorkspace.labelsSkipped', { count: answer.skipped.labels.length }), description: t('projectops.copyWorkspace.labelsSkippedWhy', { names: quoted(answer.skipped.labels) }) })
   }

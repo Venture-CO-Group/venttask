@@ -150,12 +150,14 @@
     "donePrivate": "Deine eigene Aufgabe dort — öffnet sich in diesem Workspace.",
     "open": "Öffnen",
     "fieldsSkipped": "{count, plural, one {# benutzerdefiniertes Feld entfallen} other {# benutzerdefinierte Felder entfallen}}",
-    "fieldsSkippedWhy": "{names} gibt es dort nicht.",
+    "fieldsSkippedWhy": "{names} konnten dort nicht zugeordnet werden.",
     "labelsSkipped": "{count, plural, one {# Label entfallen} other {# Labels entfallen}}",
     "labelsSkippedWhy": "{names}: Du kannst dort keine Labels anlegen.",
     "quoted": "„{name}“",
     "failed": "Aufgabe konnte nicht kopiert werden",
     "failedWhy": "Es wurde nichts erstellt. Versuche es erneut.",
-    "loadFailed": "Die Projekte dieses Workspace konnten nicht geladen werden."
+    "loadFailed": "Die Projekte dieses Workspace konnten nicht geladen werden.",
+    "assigneesSkipped": "{count, plural, one {# zuständige Person entfallen} other {# zuständige Personen entfallen}}",
+    "assigneesSkippedWhy": "Zuständig bleiben nur Mitglieder dieses Workspace, die die Aufgabe sehen."
   }
 }

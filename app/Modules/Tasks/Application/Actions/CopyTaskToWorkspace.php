@@ -9,10 +9,12 @@ use App\Modules\Fields\Domain\Contracts\WorkspaceCopies;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Platform\Domain\Contracts\UndoTokens;
 use App\Modules\Platform\Domain\MentionRelabel;
+use App\Modules\Platform\Domain\RequestId;
 use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Platform\Domain\RichText;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Projects\Application\Queries\ProjectNames;
+use App\Modules\Tasks\Application\Jobs\RecordCopiedOut;
 use App\Modules\Tasks\Application\Queries\TaskAccess;
 use App\Modules\Tasks\Domain\CopyRefused;
 use App\Modules\Tasks\Domain\Models\Task;
@@ -25,6 +27,7 @@ use App\Modules\Tenancy\Application\Queries\WorkspaceSummary;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -47,6 +50,9 @@ final class CopyTaskToWorkspace
 {
     public const OPTIONS = ['subtasks', 'description', 'labels', 'custom_fields', 'due_dates'];
 
+    /** Who may create a label in the target (ManageLabels: owners, admins, members — an allowlist). */
+    private const LABEL_MAKERS = ['owner', 'admin', 'member'];
+
     private int $read = 0;
 
     /** @var array{labels: list<string>, fields: list<string>, assignees: int} */
@@ -66,6 +72,7 @@ final class CopyTaskToWorkspace
         private readonly ActivityLog $activities,
         private readonly AuditLog $audit,
         private readonly UndoTokens $undo,
+        private readonly RequestId $requestId,
     ) {}
 
     /** Phase 0, for the request's validation: does the person see this task in the source (else 404)? */
@@ -105,18 +112,29 @@ final class CopyTaskToWorkspace
         $result = $this->asMember->run($source->sub, $workspaceId, fn (WorkspaceContext $target): array => $this->write($target, $copy, $projectId, $sectionId))
             ?? throw new ResourceNotFound;
 
-        // 3. The source's audit trail: data left, not where to.
+        // 3. The source's audit trail: data left, not where to. Under a request id of its own, so the
+        // two workspaces' audit rows cannot be joined on it (security review S5).
+        $after = ['tasks' => $copy->count(), 'options' => array_values(array_filter(self::OPTIONS, fn (string $o): bool => $options[$o] ?? false))];
+        $requestId = $this->requestId->current();
+        $this->requestId->set((string) Str::uuid());
         try {
-            $this->scope->run($source, fn () => $this->audit->record('task.copied_out', $source->workspaceId, 'task', $taskId, null, [
-                'tasks' => $copy->count(),
-                'options' => array_values(array_filter(self::OPTIONS, fn (string $o): bool => $options[$o] ?? false)),
-            ], $source->sub));
+            $this->scope->run($source, fn () => $this->audit->record('task.copied_out', $source->workspaceId, 'task', $taskId, null, $after, $source->sub));
         } catch (Throwable $e) {
-            // The copy exists (and is undoable there); a failed note must not make the client copy again.
+            // The copy exists (and is undoable there): the client must not copy again. The row is the
+            // source admin's only trace, so it is retried from the queue until it is written.
             Log::error('copy_to_workspace.audit_failed', ['workspace_id' => $source->workspaceId, 'task_id' => $taskId, 'event' => 'task.copied_out', 'error' => $e::class]);
+            RecordCopiedOut::dispatch($source->sub, (string) $source->workspaceId, (string) $source->role, $taskId, $after);
+        } finally {
+            $this->requestId->set($requestId);
         }
 
         return [...$result, 'skipped' => $this->skipped];
+    }
+
+    /** This app's own host: a link to it names a workspace (its slug) and a task (its id). */
+    private function appHost(): string
+    {
+        return (string) parse_url((string) config('app.url'), PHP_URL_HOST);
     }
 
     /** @param  array<string, bool>  $options */
@@ -139,7 +157,7 @@ final class CopyTaskToWorkspace
             type: in_array($task->type, TaskType::TYPES, true) ? $task->type : 'task',
             priority: (string) $task->priority,
             // Task links point into the source: they become "#" before anything leaves.
-            description: ($options['description'] ?? false) && is_array($task->description) ? MentionRelabel::toPlainText($task->description, null) : null,
+            description: ($options['description'] ?? false) && is_array($task->description) ? MentionRelabel::toPlainText($task->description, null, $this->appHost()) : null,
             startOn: $dates ? $task->start_on?->format('Y-m-d') : null,
             dueOn: $dates ? $task->due_on?->format('Y-m-d') : null,
             dueAt: $dates ? $task->due_at?->toIso8601ZuluString() : null,
@@ -211,7 +229,7 @@ final class CopyTaskToWorkspace
             'due_at' => $copy->dueAt,
         ]);
         if ($copy->description !== null) {
-            $words = MentionRelabel::toPlainText($copy->description, fn (string $sub): bool => $this->members->of($sub, (string) $target->workspaceId) !== null);
+            $words = MentionRelabel::toPlainText($copy->description, fn (string $sub): bool => $this->members->of($sub, (string) $target->workspaceId) !== null, $this->appHost());
             $clean = RichText::clean($words, [], true, $target->workspaceId);
             if ($clean->text !== '') {
                 $task->description = $clean->document;
@@ -220,7 +238,7 @@ final class CopyTaskToWorkspace
             }
         }
         if ($copy->extras['labels'] !== [] || $copy->extras['fields'] !== []) {
-            $left = $this->extras->write($target, $task->id, $projectId, $copy->extras, $target->role !== 'guest',
+            $left = $this->extras->write($target, $task->id, $projectId, $copy->extras, in_array($target->role, self::LABEL_MAKERS, true),
                 fn (string $sub): bool => $this->assignees->assignable($target, [$sub], $projectIds) !== []);
             $this->skipped['labels'] = array_values(array_unique([...$this->skipped['labels'], ...$left['labels']]));
             $this->skipped['fields'] = array_values(array_unique([...$this->skipped['fields'], ...$left['fields']]));

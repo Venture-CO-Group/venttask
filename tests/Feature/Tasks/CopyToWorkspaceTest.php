@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -224,6 +225,52 @@ describe('copy a task to another workspace — M7.13', function () {
         $this->actingAs(Api::user($this->targetOwner));
         $this->getJson(Api::url($this->target, "tasks/{$copy->json('data.id')}"))->assertNotFound();
     });
+
+    it('keeps the due instant and the all-day dates exactly, whatever the person\'s time zone', function (string $zone) {
+        DB::table('user_profiles')->where('sub', $this->t['member'])->update(['timezone' => $zone]);
+        $timed = cwTask($this, ['title' => 'Timed', 'due_at' => '2026-12-03T23:30:00Z']);
+        $allDay = cwTask($this, ['title' => 'All day', 'start_on' => '2026-12-01', 'due_on' => '2026-12-04']);
+
+        $a = $this->getJson(Api::url($this->target, 'tasks/'.cwCopy($this, $timed['id'])->assertCreated()->json('data.id')))->json('data');
+        $b = $this->getJson(Api::url($this->target, 'tasks/'.cwCopy($this, $allDay['id'])->assertCreated()->json('data.id')))->json('data');
+
+        expect((new DateTimeImmutable($a['due_at']))->getTimestamp())->toBe((new DateTimeImmutable('2026-12-03T23:30:00Z'))->getTimestamp())
+            ->and([$a['due_on'], $a['due_at'] === $timed['due_at']])->toBe([$timed['due_on'], true])
+            ->and([$b['start_on'], $b['due_on'], $b['due_at']])->toBe(['2026-12-01', '2026-12-04', null]);
+    })->with(['Europe/Budapest', 'UTC', 'America/Mexico_City']);
+
+    it('drops links into this app (they name the source workspace and a task), keeps their words and other links', function () {
+        $host = (string) parse_url((string) config('app.url'), PHP_URL_HOST);
+        $internal = "https://{$host}/w/{$this->ws['slug']}?task=01JINTERNALTASKAAAAAAAAAAA";
+        $original = cwTask($this, ['title' => 'Links', 'description' => cwWords([
+            ['type' => 'text', 'text' => 'see the brief', 'marks' => [['type' => 'link', 'attrs' => ['href' => $internal]]]],
+            ['type' => 'text', 'text' => ' and '],
+            ['type' => 'text', 'text' => 'the docs', 'marks' => [['type' => 'link', 'attrs' => ['href' => 'https://example.org/docs']]]],
+        ])]);
+        expect(json_encode($original['description']))->toContain('01JINTERNALTASKAAAAAAAAAAA');
+
+        $copy = cwCopy($this, $original['id'])->assertCreated();
+
+        $there = $this->getJson(Api::url($this->target, "tasks/{$copy->json('data.id')}"))->json('data.description');
+        $nodes = $there['content'][0]['content'];
+        expect(implode('', array_column($nodes, 'text')))->toBe('see the brief and the docs')
+            ->and(json_encode($there))->toContain('https:\/\/example.org\/docs');
+        $rows = cwTargetRows($this);
+        expect($rows)->not->toContain('01JINTERNALTASKAAAAAAAAAAA')->not->toContain($this->ws['slug']);
+    });
+
+    it('leaves the field values out where the plan has no custom fields', function () {
+        $field = $this->postJson(Api::url($this->ws, "projects/{$this->project['id']}/fields"), ['name' => 'Notes', 'type' => 'text'], Api::key())->json('data.id');
+        $this->postJson(Api::url($this->target, "projects/{$this->destination['id']}/fields"), ['name' => 'Notes', 'type' => 'text'], Api::key())->assertCreated();
+        $original = cwTask($this, ['title' => 'Planless']);
+        $this->putJson(Api::url($this->ws, "tasks/{$original['id']}/fields/{$field}"), ['value' => 'x'])->assertOk();
+        config(['venttask.default_entitlements' => [...config('venttask.default_entitlements'), 'custom_fields.enabled' => false]]);
+
+        $copy = cwCopy($this, $original['id'])->assertCreated();
+
+        expect($copy->json('skipped.fields'))->toBe(['Notes'])
+            ->and(Api::inScope($this->target, $this->targetOwner, fn () => DB::table('task_field_values')->where('task_id', $copy->json('data.id'))->count()))->toBe(0);
+    });
 });
 
 describe('who may copy where — M7.13', function () {
@@ -335,6 +382,34 @@ describe('how it runs — M7.13', function () {
             expect($sql)->toMatch('/^\s*insert into "?(audit_logs|outbox)"?/i');
         }
         expect(array_filter($writes, fn (array $w) => $w[0] === '{'.$this->target['id'].'}'))->not->toBeEmpty();
+    });
+
+    it('retries the source\'s copied_out row from the queue when writing it fails; its request id is not the target\'s', function () {
+        $original = cwTask($this, ['title' => 'Audit']);
+        $real = app(AuditLog::class);
+        app()->instance(AuditLog::class, new class($real) implements AuditLog
+        {
+            private int $failures = 1;
+
+            public function __construct(private readonly AuditLog $inner) {}
+
+            public function record(string $action, ?string $workspaceId, ?string $subjectType = null, ?string $subjectId = null, ?array $before = null, ?array $after = null, ?string $actorSub = null): void
+            {
+                if ($action === 'task.copied_out' && $this->failures-- > 0) {
+                    throw new RuntimeException('audit down');
+                }
+                $this->inner->record($action, $workspaceId, $subjectType, $subjectId, $before, $after, $actorSub);
+            }
+        });
+
+        $copy = cwCopy($this, $original['id'])->assertCreated();
+        app()->forgetInstance(AuditLog::class);
+
+        $out = Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('audit_logs')->where('action', 'task.copied_out')->where('subject_id', $original['id'])->get());
+        $in = Api::inScope($this->target, $this->targetOwner, fn () => DB::table('audit_logs')->where('action', 'task.copied_in')->where('subject_id', $copy->json('data.id'))->first());
+        expect($out)->toHaveCount(1)
+            ->and(json_decode((string) $out[0]->after, true))->toBe(['tasks' => 1, 'options' => ['subtasks', 'description', 'labels', 'custom_fields', 'due_dates']])
+            ->and($out[0]->request_id)->not->toBe($in->request_id);
     });
 
     it('rolls the target back when its write fails: nothing is created, the source has no copied_out row', function () {

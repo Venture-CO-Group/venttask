@@ -150,12 +150,14 @@
     "donePrivate": "Your own task there — opens in that workspace.",
     "open": "Open",
     "fieldsSkipped": "{count, plural, one {# custom field skipped} other {# custom fields skipped}}",
-    "fieldsSkippedWhy": "{names} don’t exist there.",
+    "fieldsSkippedWhy": "{names} couldn’t be matched there.",
     "labelsSkipped": "{count, plural, one {# label skipped} other {# labels skipped}}",
     "labelsSkippedWhy": "{names}: you can’t create labels there.",
     "quoted": "“{name}”",
     "failed": "Couldn’t copy the task",
     "failedWhy": "Nothing was created. Try again.",
-    "loadFailed": "Couldn’t load the projects of that workspace."
+    "loadFailed": "Couldn’t load the projects of that workspace.",
+    "assigneesSkipped": "{count, plural, one {# assignee left out} other {# assignees left out}}",
+    "assigneesSkippedWhy": "Only members of that workspace who can see the task stay assigned."
   }
 }
