@@ -369,9 +369,45 @@ describe('running rules', function () {
         expect($this->getJson(Api::url($this->ws, "tasks/{$task['id']}"))->json('data.completed'))->toBeFalse();
         auDrain($this);
         expect(auInbox($this, $this->t['member'], 'automation_paused'))->toHaveCount(1);
-        $this->postJson(Api::url($this->ws, "automations/{$ruleId}/resume"))->assertUnprocessable()->assertJsonValidationErrors(['rule']);
-        // Saving it makes the saver its creator: it runs again, as them.
-        $this->patchJson(Api::url($this->ws, "automations/{$ruleId}"), ['name' => 'Mine now'], Api::ifMatch((int) auRow($this, $ruleId)->version))->assertOk()->assertJsonPath('data.status', 'active');
+        // Resume makes the one who resumes it the one it runs as (never the creator who lost access).
+        $this->postJson(Api::url($this->ws, "automations/{$ruleId}/resume"))->assertOk()->assertJsonPath('data.status', 'active')->assertJsonPath('data.created_by.sub', $this->t['member2']);
+    });
+
+    it('runs a switched-on or restored rule as the admin who switched it on, never as its old creator (security S1)', function () {
+        $ruleId = (string) auRule($this, [], 'member2')->json('data.id');
+        $this->putJson(Api::url($this->ws, "automations/{$ruleId}/enabled"), ['enabled' => false], Api::ifMatch(1))->assertOk();
+        $this->actingAs(Api::user($this->t['owner']));
+        $this->putJson(Api::url($this->ws, "automations/{$ruleId}/enabled"), ['enabled' => true], Api::ifMatch(2))->assertOk()->assertJsonPath('data.created_by.sub', $this->t['owner']);
+        $this->actingAs(Api::user($this->t['member2']));
+        $undo = (string) $this->deleteJson(Api::url($this->ws, "automations/{$ruleId}"))->json('data.undo_token');
+        $this->postJson("/api/v1/undo/{$undo}")->assertOk();
+        expect(auRow($this, $ruleId)->created_by)->toBe($this->t['member2']);
+    });
+
+    it('starts no rule when a task is only reordered within its section, nor on a system\'s own change', function () {
+        $ruleId = (string) auRule($this)->json('data.id');
+        $task = auTask($this);
+        $other = auTask($this, 'Second');
+        auMove($this, $task['id'], 1);
+        auMove($this, $other['id'], 1);
+        auDrain($this);
+        $before = count(auRuns($this, $ruleId));
+        $this->actingAs(Api::user($this->t['member']));
+        $this->postJson(Api::url($this->ws, "tasks/{$task['id']}/move"), ['project_id' => $this->project['id'], 'section_id' => $this->sections[1], 'after_id' => $other['id']])->assertOk();
+        DB::transaction(fn () => app(Outbox::class)->record(new TaskChanged('updated', $this->ws['id'], $task['id'], 'system:erasure', '', [], [], ['assignees'], ['assignees' => []])));
+        auDrain($this);
+        expect(auRuns($this, $ruleId))->toHaveCount($before);
+    });
+
+    it('caps a project at 50 live rules (422)', function () {
+        Api::inScope($this->ws, $this->t['owner'], function () {
+            $rows = [];
+            for ($i = 0; $i < 50; $i++) {
+                $rows[] = ['id' => (string) Str::ulid(), 'workspace_id' => $this->ws['id'], 'project_id' => $this->project['id'], 'name' => "R{$i}", 'created_by' => $this->t['member2'], 'trigger' => '{"type":"task.created"}', 'conditions' => '[]', 'actions' => '[{"type":"complete"}]', 'created_at' => now(), 'updated_at' => now()];
+            }
+            DB::table('automation_rules')->insert($rows);
+        });
+        auRule($this)->assertUnprocessable()->assertJsonValidationErrors(['rule']);
     });
 
     it('re-checks the task at run time: one that left the project before its run is skipped', function () {

@@ -50,12 +50,16 @@ final class QueueAutomations
 
     public function task(TaskChanged $event, string $eventId): void
     {
+        // A system's own repair (erasure, assignee drift) is nobody's change: it starts no rule.
+        if (str_starts_with($event->actorSub, 'system:')) {
+            return;
+        }
         $v = $event->values;
         $triggers = [];
         if (in_array($event->kind, ['created', 'follow_up_created'], true)) {
             $triggers[] = ['type' => 'task.created'];
         }
-        if ($event->kind === 'moved' && is_string($v['section_id'] ?? null) && is_string($v['project_id'] ?? null)) {
+        if ($event->kind === 'moved' && ($v['section_changed'] ?? false) === true && is_string($v['section_id'] ?? null) && is_string($v['project_id'] ?? null)) {
             $triggers[] = ['type' => 'task.moved_to_section', 'section_id' => $v['section_id'], 'project_id' => $v['project_id']];
         }
         if (($v['completed'] ?? null) === true && ($event->kind === 'updated' || ($event->kind === 'moved' && ($v['completed_changed'] ?? false) === true))) {
@@ -112,6 +116,8 @@ final class QueueAutomations
             $tasks = $this->db->table('tasks as t')->join('project_tasks as pt', 'pt.task_id', '=', 't.id')
                 ->where('pt.project_id', $rule->project_id)->whereNull('t.deleted_at')->whereNull('t.completed_at')
                 ->where(fn ($q) => $q->whereBetween('t.due_on', [$today->format('Y-m-d'), $until->format('Y-m-d')])->orWhereBetween('t.due_at', [$from->format(DATE_ATOM), $to->format(DATE_ATOM)]))
+                // Not the tasks this rule already ran for on their due day: the next 500 come next time.
+                ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('automation_runs as r')->where('r.rule_id', $rule->id)->whereRaw("r.event_id like 'due:' || t.id || ':%'")->where('r.created_at', '>=', now()->subDays(32)))
                 ->orderBy('t.id')->limit(500)->get(['t.id', 't.due_on', 't.due_at']);
             $queued = 0;
             foreach ($tasks as $task) {

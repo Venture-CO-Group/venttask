@@ -152,8 +152,8 @@ async function resume(r: Rule): Promise<void> {
     toast({ variant: 'success', title: t('automations.toast.resumed') })
   } catch (error) {
     Object.assign(r, before)
-    const access = error instanceof HttpError && error.status === 422
-    toast({ variant: 'error', title: access ? t('automations.errors.creator_access') : t('automations.toast.failed') })
+    const access = error instanceof HttpError && error.status === 422 // something it names is gone
+    toast({ variant: 'error', title: access ? t('automations.errors.resume') : t('automations.toast.failed') })
   }
 }
 

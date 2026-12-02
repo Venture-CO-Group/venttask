@@ -190,6 +190,8 @@
     "label": "Ein Label existiert nicht mehr.",
     "field": "Ein Feld gehört nicht zu diesem Projekt.",
     "person": "Jemand hier kann in diesem Projekt nicht zugewiesen werden.",
-    "creator_access": "Ihr Ersteller kann das Projekt weiterhin nicht bearbeiten — bearbeite die Regel, damit sie in deinem Namen läuft."
+    "creator_access": "Ihr Ersteller kann das Projekt weiterhin nicht bearbeiten — bearbeite die Regel, damit sie in deinem Namen läuft.",
+    "resume": "Prüfe die Regel — etwas, das sie nennt, gibt es nicht mehr. Bearbeite sie und setze sie dann fort.",
+    "limit": "Ein Projekt hat höchstens 50 Regeln."
   }
 }

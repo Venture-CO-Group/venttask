@@ -190,6 +190,8 @@
     "label": "Egy címke már nem létezik.",
     "field": "Egy mező nem ehhez a projekthez tartozik.",
     "person": "Valakit itt nem lehet kiosztani ebben a projektben.",
-    "creator_access": "A létrehozó továbbra sem szerkesztheti a projektet — szerkeszd a szabályt, hogy a te nevedben fusson."
+    "creator_access": "A létrehozó továbbra sem szerkesztheti a projektet — szerkeszd a szabályt, hogy a te nevedben fusson.",
+    "resume": "Nézd át a szabályt — valami, amire hivatkozik, már nincs meg. Szerkeszd, majd folytasd.",
+    "limit": "Egy projektben legfeljebb 50 szabály lehet."
   }
 }

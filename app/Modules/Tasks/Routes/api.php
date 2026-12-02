@@ -46,7 +46,7 @@ Route::prefix('/api/v1/w/{slug}')
         Route::put('/automations/{rule}/enabled', [AutomationsController::class, 'enabled'])->middleware('throttle:60,1,automation-write')->name('automations.enabled');
         Route::post('/automations/{rule}/resume', [AutomationsController::class, 'resume'])->middleware('throttle:60,1,automation-write')->name('automations.resume');
         Route::post('/automations/{rule}/duplicate', [AutomationsController::class, 'duplicate'])->middleware(['idempotent', 'throttle:60,1,automation-write'])->name('automations.duplicate');
-        Route::delete('/automations/{rule}', [AutomationsController::class, 'destroy'])->name('automations.destroy');
+        Route::delete('/automations/{rule}', [AutomationsController::class, 'destroy'])->middleware('throttle:60,1,automation-write')->name('automations.destroy');
         Route::get('/projects/{project}/forms', [FormController::class, 'index'])->name('forms.index');
         Route::post('/projects/{project}/forms', [FormController::class, 'store'])->middleware('idempotent')->name('forms.store');
         Route::get('/forms/{form}', [FormController::class, 'show'])->name('forms.show');

@@ -36,6 +36,9 @@ use Illuminate\Validation\ValidationException;
  */
 final class ManageAutomations
 {
+    /** Security review (storms): a project has at most this many live rules. */
+    public const MAX_RULES = 50;
+
     public function __construct(
         private readonly ConnectionInterface $db,
         private readonly ProjectAccess $projects,
@@ -80,6 +83,9 @@ final class ManageAutomations
         $this->requireManager($context, $projectId);
         $name = RuleDefinition::name($input['name'] ?? null);
         $rule = $this->checked($context, $projectId, $input);
+        if ($this->db->table('automation_rules')->where('project_id', $projectId)->whereNull('deleted_at')->count() >= self::MAX_RULES) {
+            throw ValidationException::withMessages(['rule' => 'automations.errors.limit']);
+        }
 
         return $this->db->transaction(function () use ($context, $projectId, $name, $rule, $input): array {
             $id = (string) Str::ulid();
@@ -112,17 +118,16 @@ final class ManageAutomations
             if (array_key_exists('name', $input)) {
                 $changes['name'] = RuleDefinition::name($input['name']);
             }
-            if (array_key_exists('trigger', $input) || array_key_exists('conditions', $input) || array_key_exists('actions', $input)) {
-                $rule = $this->checked($context, trim((string) $row->project_id), [
-                    'trigger' => $input['trigger'] ?? json_decode((string) $row->trigger, true),
-                    'conditions' => array_key_exists('conditions', $input) ? $input['conditions'] : json_decode((string) $row->conditions, true),
-                    'actions' => $input['actions'] ?? json_decode((string) $row->actions, true),
-                ]);
-                $changes += [
-                    'trigger' => json_encode($rule['trigger'], JSON_THROW_ON_ERROR), 'conditions' => json_encode($rule['conditions'], JSON_THROW_ON_ERROR),
-                    'actions' => json_encode($rule['actions'], JSON_THROW_ON_ERROR), 'schema_version' => RuleDefinition::SCHEMA_VERSION,
-                ];
-            }
+            // Always checked again: the saver becomes the one it runs as, so its references must be theirs.
+            $rule = $this->checked($context, trim((string) $row->project_id), [
+                'trigger' => $input['trigger'] ?? json_decode((string) $row->trigger, true),
+                'conditions' => array_key_exists('conditions', $input) ? $input['conditions'] : json_decode((string) $row->conditions, true),
+                'actions' => $input['actions'] ?? json_decode((string) $row->actions, true),
+            ]);
+            $changes += [
+                'trigger' => json_encode($rule['trigger'], JSON_THROW_ON_ERROR), 'conditions' => json_encode($rule['conditions'], JSON_THROW_ON_ERROR),
+                'actions' => json_encode($rule['actions'], JSON_THROW_ON_ERROR), 'schema_version' => RuleDefinition::SCHEMA_VERSION,
+            ];
             if (in_array($row->paused_reason, ['access', 'erased'], true)) {
                 $changes += ['paused_reason' => null, 'paused_at' => null];
             }
@@ -139,7 +144,8 @@ final class ManageAutomations
         return $this->db->transaction(function () use ($context, $ruleId, $version, $enabled): array {
             $row = $this->find($context, $ruleId);
             $this->expect($row, $version);
-            $this->db->table('automation_rules')->where('id', $ruleId)->update(['enabled' => $enabled, 'version' => $version + 1, 'updated_at' => now()]);
+            // Switching someone else's rule on makes it run as the one who did (security review S1).
+            $this->db->table('automation_rules')->where('id', $ruleId)->update(['enabled' => $enabled, 'version' => $version + 1, 'updated_at' => now(), ...($enabled ? ['created_by' => $context->sub] : [])]);
             $this->audit->record($enabled ? 'automation.enabled' : 'automation.disabled', $context->workspaceId, 'automation_rule', $ruleId, null, null, $context->sub);
 
             return $this->rules->one($ruleId) ?? throw new ResourceNotFound;
@@ -147,8 +153,8 @@ final class ManageAutomations
     }
 
     /**
-     * Resume a paused rule (Figma 175:27609): it runs again, switched on. A rule paused for its
-     * creator's access is checked again first — still without access: 422 (edit it to run as you).
+     * Resume a paused rule (Figma 175:27609): it runs again, switched on, as the one who resumed it —
+     * its references checked for them (one that names an erased person: 422).
      *
      * @return array<string, mixed>
      */
@@ -156,11 +162,12 @@ final class ManageAutomations
     {
         return $this->db->transaction(function () use ($context, $ruleId): array {
             $row = $this->find($context, $ruleId);
-            if ($row->paused_reason !== null && ! $this->creatorMayRun($row)) {
-                throw ValidationException::withMessages(['rule' => 'automations.errors.creator_access']);
-            }
+            // It runs as the one who resumes it (security review S1): its references are checked for them.
+            $this->checked($context, trim((string) $row->project_id), [
+                'trigger' => json_decode((string) $row->trigger, true), 'conditions' => json_decode((string) $row->conditions, true), 'actions' => json_decode((string) $row->actions, true),
+            ]);
             $this->db->table('automation_rules')->where('id', $ruleId)->update([
-                'paused_reason' => null, 'paused_at' => null, 'enabled' => true, 'version' => (int) $row->version + 1, 'updated_at' => now(),
+                'paused_reason' => null, 'paused_at' => null, 'enabled' => true, 'created_by' => $context->sub, 'version' => (int) $row->version + 1, 'updated_at' => now(),
             ]);
             $this->audit->record('automation.resumed', $context->workspaceId, 'automation_rule', $ruleId, ['paused_reason' => $row->paused_reason], null, $context->sub);
 
@@ -211,7 +218,7 @@ final class ManageAutomations
                 return;
             }
             $this->requireManager($context, trim((string) $row->project_id));
-            $this->db->table('automation_rules')->where('id', $ruleId)->update(['deleted_at' => null, 'deleted_by' => null, 'updated_at' => now()]);
+            $this->db->table('automation_rules')->where('id', $ruleId)->update(['deleted_at' => null, 'deleted_by' => null, 'created_by' => $context->sub, 'version' => (int) $row->version + 1, 'updated_at' => now()]);
             $this->audit->record('automation.restored', $context->workspaceId, 'automation_rule', $ruleId, null, null, $context->sub);
         });
     }

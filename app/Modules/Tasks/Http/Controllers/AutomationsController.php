@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Tasks\Http\Controllers;
 
 use App\Modules\Platform\Domain\IfMatchRequired;
+use App\Modules\Platform\Domain\ResourceNotFound;
+use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Tasks\Application\Actions\ManageAutomations;
 use App\Modules\Tasks\Application\Queries\AutomationRunLog;
 use App\Modules\Tasks\Domain\Automation\RuleDefinition;
@@ -62,9 +64,11 @@ final class AutomationsController
         return new JsonResponse(['data' => ['undo_token' => $undo->token, 'undo_expires_at' => $undo->expiresAt->format(DATE_ATOM)]]);
     }
 
-    public function runs(Request $request, string $slug, string $project, WorkspaceContext $context, ManageAutomations $manage, AutomationRunLog $log): JsonResponse
+    public function runs(Request $request, string $slug, string $project, WorkspaceContext $context, ProjectAccess $access, AutomationRunLog $log): JsonResponse
     {
-        $manage->view($context, $project); // 404 for a project the person cannot see
+        if ($access->roleFor($context, $project) === null) {
+            throw new ResourceNotFound; // whoever sees the project reads its run log
+        }
         $filter = in_array($request->query('filter'), AutomationRunLog::FILTERS, true) ? (string) $request->query('filter') : 'all';
         $rule = $request->query('rule');
         $cursor = $request->query('cursor');

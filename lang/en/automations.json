@@ -190,6 +190,8 @@
     "label": "A label no longer exists.",
     "field": "A field is not this project's.",
     "person": "Someone here can't be assigned in this project.",
-    "creator_access": "Its creator still can't edit this project — edit the rule to run it as you."
+    "creator_access": "Its creator still can't edit this project — edit the rule to run it as you.",
+    "resume": "Check the rule — something it names is gone. Edit it, then resume.",
+    "limit": "A project has at most 50 rules."
   }
 }

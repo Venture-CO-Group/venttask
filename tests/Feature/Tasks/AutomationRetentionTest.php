@@ -90,7 +90,21 @@ it('pauses an erased creator\'s rules and forgets them (spec 18), never deleting
             ->and($row->created_by)->toBeNull()
             ->and($row->deleted_by)->toBeNull();
     }
+    // A rule of someone else that names them forgets them and pauses (security review S4).
+    $this->actingAs(Api::user($this->t['owner']));
+    $named = (string) $this->postJson(Api::url($this->ws, "projects/{$this->project['id']}/automations"), [
+        'name' => 'Names', 'trigger' => ['type' => 'task.created'],
+        'conditions' => [['field' => 'assignee', 'op' => 'is', 'value' => $this->t['admin']]],
+        'actions' => [['type' => 'assign', 'sub' => $this->t['admin']], ['type' => 'notify', 'to' => $this->t['admin']]],
+    ], Api::key())->assertCreated()->json('data.id');
+    app(PauseAutomationsOfCreator::class)->erased(new AccountErased($this->t['admin']));
+    $row = $this->owner->table('automation_rules')->where('id', $named)->first();
+    expect((string) $row->conditions.(string) $row->actions)->not->toContain($this->t['admin'])
+        ->and($row->paused_reason)->toBe('erased')
+        ->and($row->created_by)->toBe($this->t['owner']);
+    $this->postJson(Api::url($this->ws, "automations/{$named}/resume"))->assertUnprocessable();
+
     app(DrainOutbox::class)->handle(500);
     // The workspace's owner and admin administer the project: they hear it (once, for the live rule).
-    expect($this->owner->table('notifications')->where('workspace_id', $this->ws['id'])->where('kind', 'automation_paused')->where('sub', $this->t['owner'])->count())->toBe(1);
+    expect($this->owner->table('notifications')->where('workspace_id', $this->ws['id'])->where('kind', 'automation_paused')->where('sub', $this->t['owner'])->count())->toBe(2);
 });

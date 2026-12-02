@@ -190,6 +190,8 @@
     "label": "Una etiqueta ya no existe.",
     "field": "Un campo no es de este proyecto.",
     "person": "Alguien aquí no puede ser asignado en este proyecto.",
-    "creator_access": "Su creador sigue sin poder editar este proyecto: edita la regla para que se ejecute en tu nombre."
+    "creator_access": "Su creador sigue sin poder editar este proyecto: edita la regla para que se ejecute en tu nombre.",
+    "resume": "Revisa la regla: algo que menciona ya no existe. Edítala y luego reanúdala.",
+    "limit": "Un proyecto tiene como máximo 50 reglas."
   }
 }

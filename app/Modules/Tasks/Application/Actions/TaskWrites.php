@@ -97,6 +97,9 @@ final class TaskWrites
         if (array_key_exists('completed', $before ?? []) && array_key_exists('completed', $after ?? []) && $before['completed'] !== $after['completed']) {
             $values['completed_changed'] = true; // a move into (or out of) the done column
         }
+        if (array_key_exists('section_id', $before ?? []) && array_key_exists('section_id', $after ?? []) && $before['section_id'] !== $after['section_id']) {
+            $values['section_changed'] = true; // into another section — not a reorder within one
+        }
         if (array_key_exists('assignees', $after ?? [])) {
             $values['assignees_added'] = $added; // the assignment notification goes to these only
         }

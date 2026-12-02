@@ -50,6 +50,43 @@ final class PauseAutomationsOfCreator
                 });
             });
         }
+        // Security review S4: a rule that names them (a condition's assignee, Assign, Notify) forgets
+        // them too — the value becomes empty and the rule pauses until someone edits it.
+        $sub = json_encode($event->sub, JSON_THROW_ON_ERROR);
+        $named = $owner->select(
+            'select id, workspace_id from automation_rules
+             where conditions @> ?::jsonb or actions @> ?::jsonb or actions @> ?::jsonb',
+            ["[{\"value\": {$sub}}]", "[{\"sub\": {$sub}}]", "[{\"to\": {$sub}}]"],
+        );
+        foreach ($named as $row) {
+            $workspaceId = trim((string) $row->workspace_id);
+            $this->in($workspaceId, function () use ($row, $event, $workspaceId): void {
+                DB::transaction(function () use ($row, $event, $workspaceId): void {
+                    $rule = DB::table('automation_rules')->where('id', $row->id)->lockForUpdate()->first();
+                    if ($rule === null) {
+                        return;
+                    }
+                    $forget = function (array $items, array $keys) use ($event): array {
+                        foreach ($items as $i => $item) {
+                            foreach ($keys as $key) {
+                                if (is_array($item) && ($item[$key] ?? null) === $event->sub) {
+                                    $items[$i][$key] = null;
+                                }
+                            }
+                        }
+
+                        return $items;
+                    };
+                    DB::table('automation_rules')->where('id', $rule->id)->update([
+                        'conditions' => json_encode($forget((array) json_decode((string) $rule->conditions, true), ['value']), JSON_THROW_ON_ERROR),
+                        'actions' => json_encode($forget((array) json_decode((string) $rule->actions, true), ['sub', 'to']), JSON_THROW_ON_ERROR),
+                        'updated_at' => now(),
+                    ]);
+                    $admins = $rule->deleted_at === null ? $this->rules->projectAdmins($workspaceId, trim((string) $rule->project_id)) : [];
+                    $this->rules->pause($rule, 'erased', $admins);
+                });
+            });
+        }
     }
 
     /** @param \Closure(): mixed $work */

@@ -74,8 +74,10 @@ final class RunAutomation
                 return null;
             }
             // Loop protection: a rule that ran more than 100 times in the last minute pauses.
+            // Queued runs count too (a storm is caught as it is queued, not after it ran); the
+            // due-date sweep's runs do not (a long list of due tasks is no loop).
             $recent = $this->db->table('automation_runs')->where('rule_id', $rule->id)->where('created_at', '>=', now()->subMinute())
-                ->whereIn('status', ['success', 'conflict', 'failed'])->count();
+                ->whereIn('status', ['queued', 'success', 'conflict', 'failed'])->where('event_id', 'not like', 'due:%')->where('id', '<>', $runId)->count();
             if ($recent >= self::RATE_PER_MINUTE) {
                 $this->rules->pause($rule, 'rate');
                 $this->finish($runId, 'skipped', 'rate');
@@ -136,6 +138,10 @@ final class RunAutomation
         for ($try = 1; ; $try++) {
             try {
                 $applied = $this->db->transaction(function () use ($context, $rule, $taskId, $projectId, $conditions, $actions, $then, $runId): ?array {
+                    // Two jobs for one run (a lost job re-queued): only the one that finds it queued acts.
+                    if ($this->db->table('automation_runs')->where('id', $runId)->lockForUpdate()->value('status') !== 'queued') {
+                        return null;
+                    }
                     $task = Task::query()->whereKey($taskId)->lockForUpdate()->first();
                     if ($task === null || ! $this->db->table('project_tasks')->where('task_id', $taskId)->where('project_id', $projectId)->exists()) {
                         $this->finish($runId, 'skipped', 'task_gone');
