@@ -319,6 +319,40 @@ it('removes a membership ventSSO just ended, without waiting for the next sync',
         ->and(DB::connection('pgsql_owner')->table('workspace_members')->where('sub', $sub)->where('workspace_id', $ws['id'])->exists())->toBeFalse();
 });
 
+it('security SHOULD-1: ignores every event but user.deleted for an erased account — a late retry never brings a membership back', function () {
+    $sub = Tenancy::sub();
+    Tenancy::profile($sub);
+    $ws = Tenancy::workspace('Delta', [$sub => 'member', Tenancy::sub() => 'owner']);
+    $owner = DB::connection('pgsql_owner');
+
+    expect(hook($this, 'user.deleted', ['user' => $sub])->status())->toBe(204);
+    $this->artisan('accounts:erase-pending')->assertSuccessful();
+    expect($owner->table('workspace_members')->where('sub', $sub)->exists())->toBeFalse();
+
+    // ventSSO retries deliveries made before the deletion (its directory still lists the person here).
+    foreach ([
+        ['organization.member.added', ['organization_id' => $ws['org_id'], 'user' => $sub, 'role' => 'member']],
+        ['organization.member.role_changed', ['organization_id' => $ws['org_id'], 'user' => $sub, 'role' => 'admin']],
+        ['user.updated', ['user' => $sub, 'fields' => ['name']]],
+    ] as [$type, $data]) {
+        expect(hook($this, $type, $data)->status())->toBe(204);
+    }
+
+    $profile = $owner->table('user_profiles')->where('sub', $sub)->first();
+    expect($owner->table('workspace_members')->where('sub', $sub)->exists())->toBeFalse()
+        ->and($profile->sso_organizations)->toBeNull()
+        ->and($profile->name)->toBeNull()
+        ->and(app(SsoOrganizations::class)->of($sub))->toBe([]);
+
+    // A profile-less erased account (queued only): the same.
+    $mirrored = Tenancy::sub();
+    $owner->table('account_erasures')->insert(['sub' => $mirrored, 'requested_at' => now(), 'done_at' => now()]);
+    Tenancy::directory()->changeRole($ws['org_id'], $mirrored, 'member'); // the Fake's directory lists them
+    expect(hook($this, 'organization.member.added', ['organization_id' => $ws['org_id'], 'user' => $mirrored, 'role' => 'member'])->status())->toBe(204)
+        ->and($owner->table('workspace_members')->where('sub', $mirrored)->exists())->toBeFalse();
+    $owner->table('account_erasures')->whereIn('sub', [$mirrored])->delete();
+});
+
 it('keeps a membership when ventSSO reports a role change without a role (per-app roles changed)', function () {
     // Incident 2026-12-02: assigning per-app (client) roles in ventSSO sends
     // organization.member.role_changed with no `role`; that must never read as "left the organisation".

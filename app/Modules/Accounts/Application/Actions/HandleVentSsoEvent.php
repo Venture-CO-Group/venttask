@@ -42,6 +42,13 @@ final class HandleVentSsoEvent
 
                 return;
             }
+            // Security re-review SHOULD-1: after the erasure only user.deleted counts — a late,
+            // retried member.added / role_changed / user.updated must not bring anything back.
+            if ($this->organizations->erased($user)) {
+                Log::info('identity.event_for_erased_ignored', ['event' => 'identity.event_for_erased_ignored', 'type' => $type, 'sub' => $user]);
+
+                return;
+            }
             if ($type === 'user.updated') {
                 $this->refresh($user);
 
