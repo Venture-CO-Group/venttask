@@ -16,7 +16,9 @@ final class DocRequest
     /** @return array<string, list<mixed>> */
     public static function create(): array
     {
-        return ['title' => ['required', 'string', 'min:1', 'max:200'], 'parent_id' => ['nullable', 'string', self::ULID]];
+        // M7.2 (b): "From template" — a built-in one ("starter:<key>") or a saved doc template's id.
+        return ['title' => ['required', 'string', 'min:1', 'max:200'], 'parent_id' => ['nullable', 'string', self::ULID],
+            'template' => ['sometimes', 'nullable', 'string', 'max:40', 'regex:/^(starter:[a-z_]{1,32}|[0-9A-HJKMNP-TV-Z]{26})$/']];
     }
 
     /** @return array<string, list<mixed>> */

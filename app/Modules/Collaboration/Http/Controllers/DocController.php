@@ -35,8 +35,9 @@ final class DocController
         }
         $input = $request->validate(DocRequest::create());
         $parent = $input['parent_id'] ?? null;
+        $template = $input['template'] ?? null;
 
-        return new JsonResponse(['data' => $docs->create($context, $project, trim((string) $input['title']), is_string($parent) ? $parent : null)], 201);
+        return new JsonResponse(['data' => $docs->create($context, $project, trim((string) $input['title']), is_string($parent) ? $parent : null, is_string($template) ? $template : null, app()->getLocale())], 201);
     }
 
     public function show(string $slug, string $doc, WorkspaceContext $context, DocPages $pages): JsonResponse

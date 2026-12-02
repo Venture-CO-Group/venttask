@@ -11,6 +11,7 @@ import type { RecentItem } from '@/sidebar/api'
  * right column (320 px) — what I opened last in this workspace, newest first, at most five, from the
  * same list as ⌘K's recents. Each row: type icon, name, "type · when". A row is a real link: a click
  * opens it, ⌘ / Ctrl-click (or the middle button) opens a new tab. Empty: the host does not render it.
+ * M7.2 (a), Figma 167:26654: a project doc too — book icon, "Doc · project", opens the page in the Docs tab.
  */
 const props = defineProps<{ slug: string; items: RecentItem[]; locale: string }>()
 const { t } = useI18n()
@@ -19,6 +20,15 @@ const mod = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator
 const rows = computed(() =>
   props.items.slice(0, 5).map((item) => {
     const ago = relativeAgo(props.locale, item.opened_at)
+    if (item.type === 'doc') {
+      return {
+        key: `doc:${item.id}`,
+        href: `/w/${props.slug}/p/${item.project?.id ?? ''}/docs?doc=${item.id}`,
+        icon: 'book' as VtIconName,
+        title: item.title,
+        meta: t('search.recent.docProject', { project: item.project?.name ?? '' }),
+      }
+    }
     const icon: VtIconName = item.type === 'task' ? 'target' : 'layout'
     return {
       key: `${item.type}:${item.id}`,

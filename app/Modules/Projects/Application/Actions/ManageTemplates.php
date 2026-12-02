@@ -12,6 +12,7 @@ use App\Modules\Platform\Domain\IssuedUndo;
 use App\Modules\Platform\Domain\RichText;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Projects\Application\Queries\Templates;
+use App\Modules\Projects\Domain\DocTemplatePayload;
 use App\Modules\Projects\Domain\Models\ProjectTemplate;
 use App\Modules\Projects\Domain\TemplatePayload;
 use App\Modules\Projects\Domain\TemplateRefused;
@@ -43,7 +44,8 @@ final class ManageTemplates
         return $this->db->transaction(function () use ($context, $id, $changes): ProjectTemplate {
             $template = $this->manageable($context, $id);
             if (isset($changes['name'])) {
-                $template->name = mb_substr(trim($changes['name']), 0, 120);
+                // M7.2: a doc template's name is 1–60 (Figma 167:26654 dev note 2).
+                $template->name = mb_substr(trim($changes['name']), 0, $template->kind === 'doc' ? DocTemplatePayload::NAME_MAX : 120);
             }
             if (array_key_exists('description', $changes)) {
                 $description = trim((string) $changes['description']);
@@ -84,9 +86,13 @@ final class ManageTemplates
         return $this->db->transaction(function () use ($context, $id, $name): ProjectTemplate {
             $source = $this->templates->find($context, $id);
             $keepScope = $this->templates->canManage($context, $source) || ($source->scope === 'project' && $this->access->roleFor($context, (string) $source->project_id)?->canEditTasks() === true);
+            // M7.2 review: a doc template has no personal scope — whoever may not keep its scope does not copy it.
+            if ($source->kind === 'doc' && ! $this->templates->canManage($context, $source)) {
+                throw new Forbidden;
+            }
             $copy = $source->replicate(['use_count', 'deleted_at', 'deleted_by']);
             $copy->forceFill([
-                'name' => mb_substr(trim($name), 0, 120),
+                'name' => mb_substr(trim($name), 0, $source->kind === 'doc' ? DocTemplatePayload::NAME_MAX : 120),
                 'owner_sub' => $context->sub,
                 'scope' => $keepScope ? $source->scope : 'personal',
                 'project_id' => $keepScope ? $source->project_id : null,
@@ -114,6 +120,21 @@ final class ManageTemplates
             'subtasks' => array_map(fn (array $c): array => ['title' => (string) $c['title']], $node['subtasks']),
             'due' => $node['due'],
         ];
+    }
+
+    /**
+     * M7.2 (b): a template's content for its editor or preview — a doc template's title and body
+     * (the picker's live preview), a task template's draft.
+     *
+     * @return array<string, mixed>
+     */
+    public function contentFor(WorkspaceContext $context, string $id): array
+    {
+        $template = $this->templates->find($context, $id);
+
+        return $template->kind === 'doc'
+            ? DocTemplatePayload::content((array) $template->payload, $context->workspaceId)
+            : $this->content($context, $id);
     }
 
     /**

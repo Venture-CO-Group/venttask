@@ -29,7 +29,7 @@ final class NotificationSettings
         'doc_mentioned' => 'mentioned',
         // M6.6 E3: a new response to one of the project's public forms.
         'form_submitted' => 'messages',
-        'invited' => 'invited', 'file_infected' => 'files', 'post_file_infected' => 'files', 'import_finished' => 'import', 'import_failed' => 'import', 'export_ready' => 'import', 'export_failed' => 'import', 'project_export_ready' => 'import', 'project_export_failed' => 'import',
+        'invited' => 'invited', 'file_infected' => 'files', 'post_file_infected' => 'files', 'doc_file_infected' => 'files', 'import_finished' => 'import', 'import_failed' => 'import', 'export_ready' => 'import', 'export_failed' => 'import', 'project_export_ready' => 'import', 'project_export_failed' => 'import',
     ];
 
     /**

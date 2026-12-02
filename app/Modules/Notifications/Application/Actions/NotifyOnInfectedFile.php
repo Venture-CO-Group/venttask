@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Notifications\Application\Actions;
 
+use App\Modules\Collaboration\Application\Queries\DocFacts;
 use App\Modules\Collaboration\Application\Queries\PostFacts;
 use App\Modules\Files\Application\Queries\TaskFiles;
 use App\Modules\Files\Domain\Events\FileChanged;
@@ -33,6 +34,7 @@ final class NotifyOnInfectedFile
         private readonly WorkspaceMembers $members,
         private readonly Notify $notify,
         private readonly PostFacts $posts,
+        private readonly DocFacts $docs,
         private readonly ProjectAccess $access,
         private readonly ProjectNames $names,
         private readonly MembershipRole $roles,
@@ -46,6 +48,8 @@ final class NotifyOnInfectedFile
         if ($event->taskId === '') {
             if ($event->postId !== '') {
                 $this->onPost($event);
+            } elseif ($event->docId !== '') {
+                $this->onDoc($event);
             }
 
             return;
@@ -90,6 +94,36 @@ final class NotifyOnInfectedFile
                 ];
                 // One line per file, however often its verdict is told (a stable key, not the event's).
                 $this->notify->people("file-infected:{$event->fileId}", $event->workspaceId, 'post_file_infected', null, self::ACTOR, $people, [$projectId], $data);
+            });
+        });
+    }
+
+    /**
+     * M7.2 (spec 9: the uploader and the admins hear of an infected file): a project doc's image or
+     * attachment — the line names the page and its project and opens the page. Only who may see the
+     * project today (rule 2); a page deleted before the verdict still tells them (the project's docs open).
+     */
+    private function onDoc(FileChanged $event): void
+    {
+        $this->processed->once('notifications', $event->eventId, function () use ($event): void {
+            $context = WorkspaceContext::scoped(self::ACTOR, $event->workspaceId, 'owner');
+            $this->scope->run($context, function () use ($event, $context): void {
+                $file = $this->files->facts($event->fileId);
+                $projectId = $this->docs->projectOf($event->docId);
+                if ($file === null || $projectId === null) {
+                    return;
+                }
+                $admins = array_column(array_filter($this->members->handle($context), fn (array $m): bool => in_array($m['role'], ['owner', 'admin'], true)), 'sub');
+                $people = array_values(array_filter(array_unique([$file['uploaded_by'], ...$admins]), function (string $sub) use ($event, $projectId): bool {
+                    $role = $this->roles->of($sub, $event->workspaceId);
+
+                    return $role !== null && $this->access->roleFor(WorkspaceContext::scoped($sub, $event->workspaceId, $role), $projectId) !== null;
+                }));
+                $data = [
+                    'project_id' => $projectId, 'doc_id' => $event->docId, 'doc_title' => $this->docs->titleOf($event->docId) ?? '', 'file' => $file['name'],
+                    'title' => $this->names->of([$projectId], [])['projects'][$projectId]['name'] ?? '',
+                ];
+                $this->notify->people("file-infected:{$event->fileId}", $event->workspaceId, 'doc_file_infected', null, self::ACTOR, $people, [$projectId], $data);
             });
         });
     }

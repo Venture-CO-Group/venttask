@@ -32,4 +32,12 @@ final class RecentController
 
         return response()->noContent();
     }
+
+    /** M7.2 (a): a project doc was opened. */
+    public function doc(string $slug, string $doc, WorkspaceContext $context, RecordRecentItem $record): Response
+    {
+        $record->handle($context, 'doc', $doc);
+
+        return response()->noContent();
+    }
 }

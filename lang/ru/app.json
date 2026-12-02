@@ -114,7 +114,8 @@
     "guest_project_admin": "Гость не может быть администратором проекта.",
     "doc_too_deep": "У страниц два уровня: у подстраницы не может быть подстраниц.",
     "folder_name_taken": "Папка с таким названием уже есть",
-    "workspace_name_mismatch": "Название не совпадает с названием рабочего пространства."
+    "workspace_name_mismatch": "Название не совпадает с названием рабочего пространства.",
+    "doc_files_limit": "На странице может быть не больше 20 файлов."
   },
   "shell": {
     "switcher": {
@@ -783,7 +784,8 @@
       "pin_commented": "{name} прокомментировал(а) {file} #{number} в задаче {task}",
       "pin_mentioned": "{name} упомянул(а) вас: {file} #{number} в задаче {task}",
       "project_export_ready": "Экспорт {task} готов — ссылка действует 24 ч",
-      "project_export_failed": "Не удалось подготовить экспорт {task}"
+      "project_export_failed": "Не удалось подготовить экспорт {task}",
+      "doc_file_infected": "Заражённый файл удалён: {file} в документе «{doc}» в {task}"
     },
     "toast": {
       "loadFailed": "Не удалось загрузить «Входящие».",
@@ -948,7 +950,8 @@
       "doc_mentioned": "{name} упомянул(а) вас в документе «{doc}» в {task}",
       "form_submitted": "Новый ответ на форму: {task}",
       "project_export_ready": "Ваш экспорт проекта готов — ссылка действует 24 ч",
-      "project_export_failed": "Не удалось подготовить ваш экспорт проекта"
+      "project_export_failed": "Не удалось подготовить ваш экспорт проекта",
+      "doc_file_infected": "Заражённый файл удалён: {file} в документе «{doc}» в {task}"
     },
     "context": "Рабочее пространство: {workspace}",
     "open": "Открыть в ventTask",
@@ -1012,7 +1015,9 @@
     "recent": {
       "taskMeta": "{project} · задача · {ago}",
       "privateTaskMeta": "задача · {ago}",
-      "projectMeta": "проект · {ago}"
+      "projectMeta": "проект · {ago}",
+      "docMeta": "Документ · {project} · {ago}",
+      "docProject": "Документ · {project}"
     },
     "docMeta": "{project} · страница",
     "postMeta": "{project} · сообщение"

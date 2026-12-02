@@ -27,7 +27,9 @@ final class PurgeFilesCommand extends Command
             return self::SUCCESS;
         }
         $count = $purge->run(DB::connection('pgsql_owner'), now()->subDays((int) $this->option('days')), now()->subDay());
-        $this->line("purged {$count}");
+        // M7.2 (c): doc files no page or version refers to any more, 30 days on — removed (their bytes go 30 days later).
+        $orphans = $purge->orphanedDocFiles(DB::connection('pgsql_owner'), now()->subDays((int) $this->option('days')));
+        $this->line("purged {$count}, removed {$orphans} unreferenced doc files");
 
         return self::SUCCESS;
     }
