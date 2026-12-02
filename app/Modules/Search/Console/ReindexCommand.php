@@ -19,7 +19,8 @@ final class ReindexCommand extends Command
     public function handle(SearchIndex $index, IndexDocuments $documents): int
     {
         $index->configure();
-        $ids = DB::connection('pgsql_owner')->table('workspaces')
+        // M6.12: never a deleted workspace (its documents are out of the engine until a restore).
+        $ids = DB::connection('pgsql_owner')->table('workspaces')->whereNull('deleted_at')
             ->when($this->option('workspace'), fn ($q, $id) => $q->where('id', $id))->orderBy('id')->pluck('id');
         foreach ($ids as $id) {
             $this->line("{$id}: ".$documents->workspace(trim((string) $id)));

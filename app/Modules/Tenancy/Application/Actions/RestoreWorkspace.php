@@ -7,6 +7,7 @@ namespace App\Modules\Tenancy\Application\Actions;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Tenancy\Application\Queries\DeletedWorkspaces;
+use App\Modules\Tenancy\Domain\Contracts\MembershipMirror;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
 use App\Modules\Tenancy\Domain\WorkspaceLimitReached;
 use Illuminate\Database\ConnectionInterface;
@@ -16,11 +17,16 @@ use Illuminate\Support\Facades\Log;
  * M6.12: within the 30-day window the owner brings a deleted workspace back as it was — members,
  * projects, files, everything (nothing was erased yet). A free workspace counts against its creator's
  * cap again, so a restore over the cap is refused like a creation.
+ *
+ * Review B1: the owner is checked against ventSSO now (a fresh mirror sync), so an owner removed or
+ * demoted there cannot restore. Review B2: the workspace row is locked like the purge locks it; once a
+ * purge has started (purge_started_at) the workspace is no longer restorable.
  */
 final class RestoreWorkspace
 {
     public function __construct(
         private readonly DeletedWorkspaces $deleted,
+        private readonly MembershipMirror $mirror,
         private readonly WorkspaceScope $scope,
         private readonly ConnectionInterface $db,
         private readonly AuditLog $audit,
@@ -29,6 +35,7 @@ final class RestoreWorkspace
     /** @return array{slug: string} */
     public function handle(string $sub, string $workspaceId): array
     {
+        $this->mirror->syncFor($sub);
         $found = $this->deleted->forOwner($sub, $workspaceId) ?? throw new ResourceNotFound;
 
         return $this->db->transaction(function () use ($found, $sub, $workspaceId): array {
@@ -42,15 +49,16 @@ final class RestoreWorkspace
             }
 
             return $this->scope->run($found['context'], function () use ($sub, $workspaceId): array {
-                $restored = $this->db->table('workspaces')->where('id', $workspaceId)->whereNotNull('deleted_at')->whereNull('purged_at')
-                    ->update(['deleted_at' => null, 'deleted_by' => null, 'updated_at' => now()]);
-                if ($restored === 0) {
-                    throw new ResourceNotFound; // purged or restored in the meantime
+                // The purge's own lock: whoever comes second sees the other's mark.
+                $row = $this->db->table('workspaces')->where('id', $workspaceId)->lockForUpdate()->first(['slug', 'deleted_at', 'purge_started_at', 'purged_at']);
+                if ($row === null || $row->deleted_at === null || $row->purge_started_at !== null || $row->purged_at !== null) {
+                    throw new ResourceNotFound;
                 }
+                $this->db->table('workspaces')->where('id', $workspaceId)->update(['deleted_at' => null, 'deleted_by' => null, 'updated_at' => now()]);
                 $this->audit->record('workspace.restored', $workspaceId, 'workspace', $workspaceId, null, null, $sub);
                 Log::info('workspace_restored', ['event' => 'workspace_restored', 'workspace_id' => $workspaceId]);
 
-                return ['slug' => (string) $this->db->table('workspaces')->where('id', $workspaceId)->value('slug')];
+                return ['slug' => (string) $row->slug];
             });
         });
     }

@@ -56,14 +56,14 @@ final class DeletedWorkspaces
     }
 
     /**
-     * Every deleted workspace (purged ones too) — for the scheduled jobs on the owner connection,
-     * which must skip them.
+     * Every deleted workspace not yet erased — for the scheduled jobs on the owner connection, which
+     * must skip them (an erased one has no rows left to act on).
      *
      * @return list<string>
      */
     public function ids(ConnectionInterface $owner): array
     {
-        return $owner->table('workspaces')->whereNotNull('deleted_at')->pluck('id')->map(fn ($id): string => trim((string) $id))->all();
+        return $owner->table('workspaces')->whereNotNull('deleted_at')->whereNull('purged_at')->pluck('id')->map(fn ($id): string => trim((string) $id))->all();
     }
 
     /** When the purge may erase a workspace deleted at $deletedAt (ISO 8601, UTC). */

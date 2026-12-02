@@ -10,6 +10,7 @@ use App\Modules\Files\Domain\WorkspacePrefix;
 use Aws\S3\Exception\S3Exception;
 use Aws\S3\S3Client;
 use DateTimeImmutable;
+use RuntimeException;
 
 /**
  * Wasabi EU (ADR-0006) — any S3 API. Two clients: one for the app's own calls (inside the network),
@@ -101,10 +102,52 @@ final class WasabiS3Storage implements FileStorage
         $this->client->deleteObject(['Bucket' => $this->bucket, 'Key' => $key]);
     }
 
+    /**
+     * The production bucket keeps versions (H3): a plain delete only adds a delete marker. Every version
+     * and every delete marker under the workspace's prefix goes (ListObjectVersions + DeleteObjects with
+     * VersionId), in batches of 1000. Then whatever is still listed as a current object (an S3 stand-in
+     * without versions, or an object written meanwhile) is deleted too, and the prefix is listed again
+     * until nothing is left.
+     */
     public function deleteWorkspace(string $workspaceId): void
     {
-        // Lists the prefix and deletes in batches of 1000 (S3 DeleteObjects); an empty prefix is a no-op.
-        $this->client->deleteMatchingObjects($this->bucket, WorkspacePrefix::of($workspaceId));
+        $prefix = WorkspacePrefix::of($workspaceId);
+        for ($pass = 1; $pass <= 5; $pass++) {
+            $versions = [];
+            foreach ($this->client->getPaginator('ListObjectVersions', ['Bucket' => $this->bucket, 'Prefix' => $prefix]) as $page) {
+                foreach ([...($page['Versions'] ?? []), ...($page['DeleteMarkers'] ?? [])] as $version) {
+                    if (is_string($version['Key'] ?? null) && str_starts_with($version['Key'], $prefix)) {
+                        $versions[] = ['Key' => $version['Key'], 'VersionId' => (string) ($version['VersionId'] ?? 'null')];
+                    }
+                }
+            }
+            $this->deleteBatches($versions);
+
+            $current = [];
+            foreach ($this->client->getPaginator('ListObjectsV2', ['Bucket' => $this->bucket, 'Prefix' => $prefix]) as $page) {
+                foreach ($page['Contents'] ?? [] as $object) {
+                    if (is_string($object['Key'] ?? null) && str_starts_with($object['Key'], $prefix)) {
+                        $current[] = ['Key' => $object['Key']];
+                    }
+                }
+            }
+            if ($current === []) {
+                return;
+            }
+            $this->deleteBatches($current); // on a versioned bucket this leaves markers: the next pass takes them
+        }
+        throw new RuntimeException('Objects keep appearing under a purged workspace\'s prefix.');
+    }
+
+    /** @param  list<array{Key: string, VersionId?: string}>  $objects */
+    private function deleteBatches(array $objects): void
+    {
+        foreach (array_chunk($objects, 1000) as $chunk) {
+            $result = $this->client->deleteObjects(['Bucket' => $this->bucket, 'Delete' => ['Objects' => $chunk, 'Quiet' => true]]);
+            if (! empty($result['Errors'])) {
+                throw new RuntimeException('The storage refused to delete '.count($result['Errors']).' object(s) of a workspace.');
+            }
+        }
     }
 
     public function copy(string $fromKey, string $toKey): void

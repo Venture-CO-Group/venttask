@@ -21,7 +21,22 @@ use Tests\Support\Api;
 beforeEach(function () {
     $this->travelTo(new DateTimeImmutable('2026-12-01 10:00:00 UTC'));
     $this->owner = DB::connection('pgsql_owner');
-    $this->storage = new FakeFileStorage;
+    // Counts the erasures and can fail one (an interrupted purge) or run something in between.
+    $this->storage = new class extends FakeFileStorage
+    {
+        public int $wipes = 0;
+
+        public ?Closure $onWipe = null;
+
+        public function deleteWorkspace(string $workspaceId): void
+        {
+            $this->wipes++;
+            if ($this->onWipe !== null) {
+                ($this->onWipe)($this->wipes);
+            }
+            parent::deleteWorkspace($workspaceId);
+        }
+    };
     app()->instance(FileStorage::class, $this->storage);
     $this->search = new class implements SearchIndex
     {
@@ -83,7 +98,9 @@ function purgeLeftovers(object $owner, string $workspaceId): array
     return $left;
 }
 
+
 it('erases a workspace deleted more than 30 days ago — rows, files, search documents — and keeps the audit trail and a tombstone', function () {
+    $this->owner->table('account_org_guests')->insertOrIgnore(['org_id' => $this->ws['org_id'], 'sub' => $this->t['guest'], 'created_at' => now()]);
     $this->postJson(Api::url($this->ws, 'deletion'), ['name' => 'Alpha'], Api::key())->assertOk();
     expect(array_keys(purgeLeftovers($this->owner, $this->ws['id'])))->toContain('tasks', 'projects', 'files', 'workspace_members');
 
@@ -95,19 +112,26 @@ it('erases a workspace deleted more than 30 days ago — rows, files, search doc
     Artisan::call('workspaces:purge-deleted');
     expect(trim(Artisan::output()))->toBe('purged 1');
 
-    expect(purgeLeftovers($this->owner, $this->ws['id']))->toBe(['audit_logs' => purgeLeftovers($this->owner, $this->ws['id'])['audit_logs']])
-        ->and($this->owner->table('audit_logs')->where('workspace_id', $this->ws['id'])->where('action', 'workspace.purged')->value('actor_sub'))->toBe('system:purge')
+    expect(array_keys(purgeLeftovers($this->owner, $this->ws['id'])))->toBe(['audit_logs'])
+        ->and($this->owner->table('audit_logs')->where('workspace_id', $this->ws['id'])->where('action', 'workspace.purged')->pluck('actor_sub')->all())->toBe(['system:purge'])
         ->and($this->storage->exists($this->key))->toBeFalse()
         ->and($this->storage->exists($this->otherKey))->toBeTrue()
-        ->and($this->search->erased)->toBe([$this->ws['id']]);
+        // Review S1: erased before and again after the rows (late writers).
+        ->and($this->storage->wipes)->toBe(2)
+        ->and($this->search->erased)->toBe([$this->ws['id'], $this->ws['id']])
+        // Review S6: the organisation's guest marks go with it.
+        ->and($this->owner->table('account_org_guests')->where('org_id', $this->ws['org_id'])->count())->toBe(0);
     $tombstone = $this->owner->table('workspaces')->where('id', $this->ws['id'])->first();
-    expect($tombstone->purged_at)->not->toBeNull()->and($tombstone->name)->toBe('')->and($tombstone->org_id)->toBe($this->ws['org_id']);
+    expect($tombstone->purged_at)->not->toBeNull()->and($tombstone->purge_started_at)->not->toBeNull()
+        ->and($tombstone->name)->toBe('')->and($tombstone->created_by_sub)->toBeNull()->and($tombstone->deleted_by)->toBeNull()
+        ->and($tombstone->org_id)->toBe($this->ws['org_id'])->and($tombstone->slug)->toBe($this->ws['slug']);
     // The other workspace is untouched.
     expect($this->owner->table('workspace_members')->where('workspace_id', $this->other['ws']['id'])->count())->toBe(5);
 
-    // Idempotent: nothing more to do.
+    // Idempotent: nothing more to do, and no second audit row.
     Artisan::call('workspaces:purge-deleted');
-    expect(trim(Artisan::output()))->toBe('purged 0');
+    expect(trim(Artisan::output()))->toBe('purged 0')
+        ->and($this->owner->table('audit_logs')->where('workspace_id', $this->ws['id'])->where('action', 'workspace.purged')->count())->toBe(1);
 });
 
 it('never brings the purged workspace back through a sign-in or resync (the ventSSO organisation stays)', function () {
@@ -125,47 +149,109 @@ it('never brings the purged workspace back through a sign-in or resync (the vent
     $this->getJson('/api/v1/me/deleted-workspaces')->assertJsonPath('data', []);
 });
 
-it('finishes a purge that stopped half-way (resumable)', function () {
-    $this->postJson(Api::url($this->ws, 'deletion'), ['name' => 'Alpha'], Api::key())->assertOk();
-    // A crash after the files and some rows went: the workspace is not marked purged yet.
-    $this->storage->deleteWorkspace($this->ws['id']);
-    $this->owner->table('comments')->where('workspace_id', $this->ws['id'])->delete();
-    expect($this->owner->table('workspaces')->where('id', $this->ws['id'])->value('purged_at'))->toBeNull();
-
-    expect(app(PurgeWorkspaces::class)->purge($this->owner, $this->ws['id'], 'system:purge'))->toBeTrue()
-        ->and(array_keys(purgeLeftovers($this->owner, $this->ws['id'])))->toBe(['audit_logs'])
-        ->and(app(PurgeWorkspaces::class)->purge($this->owner, $this->ws['id'], 'system:purge'))->toBeFalse();
-});
-
 it('never purges a live workspace through the daily path', function () {
     expect(fn () => app(PurgeWorkspaces::class)->purge($this->owner, $this->ws['id'], 'system:purge'))->toThrow(LogicException::class);
     $this->travelTo(new DateTimeImmutable('2027-03-01 10:00:00 UTC'));
     Artisan::call('workspaces:purge-deleted');
-    expect($this->owner->table('tasks')->where('workspace_id', $this->ws['id'])->count())->toBe(1);
+    expect($this->owner->table('tasks')->where('workspace_id', $this->ws['id'])->count())->toBe(1)
+        ->and($this->owner->table('workspaces')->where('id', $this->ws['id'])->value('purge_started_at'))->toBeNull();
+});
+
+describe('restore against purge — review B2', function () {
+    it('a purge that stopped half-way leaves nothing restorable, and the daily job finishes it', function () {
+        $this->postJson(Api::url($this->ws, 'deletion'), ['name' => 'Alpha'], Api::key())->assertOk();
+        $this->storage->onWipe = function (int $n): void {
+            if ($n === 1) {
+                throw new RuntimeException('storage unreachable');
+            }
+        };
+        expect(fn () => app(PurgeWorkspaces::class)->purge($this->owner, $this->ws['id'], 'system:purge'))->toThrow(RuntimeException::class);
+        expect($this->owner->table('workspaces')->where('id', $this->ws['id'])->value('purge_started_at'))->not->toBeNull()
+            ->and($this->owner->table('tasks')->where('workspace_id', $this->ws['id'])->count())->toBe(1); // nothing erased yet
+
+        $this->actingAs(Api::user($this->t['owner']))->getJson('/api/v1/me/deleted-workspaces')->assertJsonPath('data', []);
+        $this->postJson("/api/v1/me/deleted-workspaces/{$this->ws['id']}/restore", [], Api::key())->assertNotFound();
+        $this->postJson("/api/v1/me/deleted-workspaces/{$this->ws['id']}/exports", [], Api::key())->assertNotFound();
+
+        // Day 2 of 30: the daily job still takes the started purge and finishes it.
+        $this->travelTo(new DateTimeImmutable('2026-12-02 03:35:00 UTC'));
+        Artisan::call('workspaces:purge-deleted');
+        expect(trim(Artisan::output()))->toBe('purged 1')
+            ->and(array_keys(purgeLeftovers($this->owner, $this->ws['id'])))->toBe(['audit_logs']);
+    });
+
+    it('an interrupted ops purge is not restorable either, and the daily job finishes it', function () {
+        $this->storage->onWipe = function (int $n): void {
+            if ($n === 2) {
+                throw new RuntimeException('storage unreachable');
+            }
+        };
+        expect(fn () => Artisan::call('workspaces:purge', ['workspace' => $this->ws['slug'], '--now' => true, '--confirm' => $this->ws['slug'], '--reason' => 'test']))
+            ->toThrow(RuntimeException::class);
+        expect($this->owner->table('workspaces')->where('id', $this->ws['id'])->value('purged_at'))->toBeNull();
+
+        $this->actingAs(Api::user($this->t['owner']))->postJson("/api/v1/me/deleted-workspaces/{$this->ws['id']}/restore", [], Api::key())->assertNotFound();
+        Artisan::call('workspaces:purge-deleted');
+        expect(trim(Artisan::output()))->toBe('purged 1');
+    });
+
+    it('a restore that came first wins: the purge then refuses a live workspace and erases nothing', function () {
+        $this->postJson(Api::url($this->ws, 'deletion'), ['name' => 'Alpha'], Api::key())->assertOk();
+        $this->postJson("/api/v1/me/deleted-workspaces/{$this->ws['id']}/restore", [], Api::key())->assertOk();
+
+        expect(fn () => app(PurgeWorkspaces::class)->purge($this->owner, $this->ws['id'], 'system:purge'))->toThrow(LogicException::class);
+        expect($this->owner->table('tasks')->where('workspace_id', $this->ws['id'])->count())->toBe(1)
+            ->and($this->storage->exists($this->key))->toBeTrue()
+            ->and($this->owner->table('workspaces')->where('id', $this->ws['id'])->value('purge_started_at'))->toBeNull();
+    });
+
+    it('a workspace brought back under a running purge is never marked purged, nor audited as such', function () {
+        $this->postJson(Api::url($this->ws, 'deletion'), ['name' => 'Alpha'], Api::key())->assertOk();
+        // Something clears deleted_at while the purge is erasing (RestoreWorkspace itself cannot: the mark stops it).
+        $this->storage->onWipe = function (int $n): void {
+            if ($n === 2) {
+                $this->owner->table('workspaces')->where('id', $this->ws['id'])->update(['deleted_at' => null]);
+            }
+        };
+
+        expect(fn () => app(PurgeWorkspaces::class)->purge($this->owner, $this->ws['id'], 'system:purge'))->toThrow(RuntimeException::class);
+        expect($this->owner->table('workspaces')->where('id', $this->ws['id'])->value('purged_at'))->toBeNull()
+            ->and($this->owner->table('workspaces')->where('id', $this->ws['id'])->value('name'))->toBe('Alpha')
+            ->and($this->owner->table('audit_logs')->where('workspace_id', $this->ws['id'])->where('action', 'workspace.purged')->count())->toBe(0);
+    });
 });
 
 describe('workspaces:purge — ops, owner decision 2026-12-01', function () {
-    it('refuses without --now or without the exact slug, and touches nothing', function () {
-        expect(Artisan::call('workspaces:purge', ['workspace' => $this->ws['slug'], '--confirm' => $this->ws['slug']]))->toBe(1)
-            ->and(Artisan::call('workspaces:purge', ['workspace' => $this->ws['id'], '--now' => true, '--confirm' => 'alpha']))->toBe(1)
-            ->and(Artisan::call('workspaces:purge', ['workspace' => $this->ws['id'], '--now' => true]))->toBe(1)
-            ->and(Artisan::call('workspaces:purge', ['workspace' => 'no-such-workspace', '--now' => true, '--confirm' => 'no-such-workspace']))->toBe(1);
+    it('refuses without --now, the exact slug or a reason, and touches nothing', function () {
+        $ok = ['--now' => true, '--confirm' => $this->ws['slug'], '--reason' => 'test'];
+        expect(Artisan::call('workspaces:purge', ['workspace' => $this->ws['slug'], ...$ok, '--now' => false]))->toBe(1)
+            ->and(Artisan::call('workspaces:purge', ['workspace' => $this->ws['id'], ...$ok, '--confirm' => 'alpha']))->toBe(1)
+            ->and(Artisan::call('workspaces:purge', ['workspace' => $this->ws['id'], '--now' => true, '--reason' => 'test']))->toBe(1)
+            ->and(Artisan::call('workspaces:purge', ['workspace' => $this->ws['id'], '--now' => true, '--confirm' => $this->ws['slug']]))->toBe(1)
+            ->and(Artisan::call('workspaces:purge', ['workspace' => $this->ws['id'], ...$ok, '--reason' => '   ']))->toBe(1)
+            ->and(Artisan::call('workspaces:purge', ['workspace' => 'no-such-workspace', '--now' => true, '--confirm' => 'no-such-workspace', '--reason' => 'test']))->toBe(1);
         expect($this->owner->table('workspaces')->where('id', $this->ws['id'])->value('deleted_at'))->toBeNull()
             ->and($this->storage->exists($this->key))->toBeTrue();
     });
 
-    it('deletes and erases a live workspace at once with the same purge, audited as ops; a rerun is a no-op', function () {
-        expect(Artisan::call('workspaces:purge', ['workspace' => $this->ws['slug'], '--now' => true, '--confirm' => $this->ws['slug']]))->toBe(0)
+    it('deletes and erases a live workspace at once with the same purge, audited as ops with reason and operator; a rerun is a no-op', function () {
+        expect(Artisan::call('workspaces:purge', ['workspace' => $this->ws['slug'], '--now' => true, '--confirm' => $this->ws['slug'], '--reason' => 'customer asked (ticket 42)', '--operator' => 'tamas']))->toBe(0)
             ->and(trim(Artisan::output()))->toBe("purged {$this->ws['id']}");
 
+        $audit = $this->owner->table('audit_logs')->where('workspace_id', $this->ws['id'])->whereIn('action', ['workspace.deleted', 'workspace.purged'])->get();
         expect(array_keys(purgeLeftovers($this->owner, $this->ws['id'])))->toBe(['audit_logs'])
             ->and($this->storage->exists($this->key))->toBeFalse()
             ->and($this->storage->exists($this->otherKey))->toBeTrue()
-            ->and($this->search->erased)->toBe([$this->ws['id']])
-            ->and($this->owner->table('audit_logs')->where('workspace_id', $this->ws['id'])->whereIn('action', ['workspace.deleted', 'workspace.purged'])->pluck('actor_sub')->unique()->values()->all())->toBe(['ops'])
-            ->and($this->owner->table('workspaces')->where('id', $this->ws['id'])->value('deleted_by'))->toBe('ops');
+            ->and($this->search->erased)->toBe([$this->ws['id'], $this->ws['id']])
+            ->and($audit->pluck('actor_sub')->unique()->values()->all())->toBe(['ops'])
+            ->and($audit->count())->toBe(2);
+        foreach ($audit as $row) {
+            $after = json_decode((string) $row->after, true);
+            expect($after)->toMatchArray(['reason' => 'customer asked (ticket 42)', 'operator' => 'tamas'])
+                ->and($after['os_user'])->toBeString()->not->toBe('');
+        }
 
-        expect(Artisan::call('workspaces:purge', ['workspace' => $this->ws['id'], '--now' => true, '--confirm' => $this->ws['slug']]))->toBe(0)
+        expect(Artisan::call('workspaces:purge', ['workspace' => $this->ws['id'], '--now' => true, '--confirm' => $this->ws['slug'], '--reason' => 'again']))->toBe(0)
             ->and(trim(Artisan::output()))->toBe("already purged {$this->ws['id']}");
         $this->actingAs(Api::user($this->t['admin']))->get("/w/{$this->ws['slug']}")->assertNotFound();
     });

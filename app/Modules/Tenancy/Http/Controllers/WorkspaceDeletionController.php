@@ -9,7 +9,9 @@ use App\Modules\Tenancy\Application\Actions\DeleteWorkspace;
 use App\Modules\Tenancy\Application\Actions\RestoreWorkspace;
 use App\Modules\Tenancy\Application\Queries\DeletedWorkspaces;
 use App\Modules\Tenancy\Application\Queries\WorkspaceSummary;
+use App\Modules\Tenancy\Domain\Contracts\MembershipMirror;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
+use App\Modules\Tenancy\Domain\WorkspaceLimitReached;
 use App\Modules\Tenancy\Http\Requests\DeleteWorkspaceRequest;
 use Illuminate\Http\JsonResponse;
 use Inertia\Inertia;
@@ -41,14 +43,25 @@ final class WorkspaceDeletionController
         return new JsonResponse(['data' => [...$result, 'redirect' => '/me/deleted-workspaces']]);
     }
 
-    /** The owner's deleted workspaces, from outside them (personal scope). */
-    public function deletedPage(WorkspaceContext $context, DeletedWorkspaces $deleted): Response
+    /**
+     * The owner's deleted workspaces, from outside them (personal scope). ventSSO's word now (a fresh
+     * mirror sync, review B1): an owner removed or demoted there no longer sees them.
+     */
+    public function deletedPage(WorkspaceContext $context, DeletedWorkspaces $deleted, MembershipMirror $mirror): Response
     {
-        return Inertia::render('Workspace/Deleted', ['deleted' => $deleted->ownedBy($context->sub), 'retentionDays' => DeletedWorkspaces::DAYS]);
+        $mirror->syncFor($context->sub);
+
+        return Inertia::render('Workspace/Deleted', [
+            'deleted' => $deleted->ownedBy($context->sub),
+            'retentionDays' => DeletedWorkspaces::DAYS,
+            'maxFree' => WorkspaceLimitReached::FREE_WORKSPACES_PER_ACCOUNT,
+        ]);
     }
 
-    public function deleted(WorkspaceContext $context, DeletedWorkspaces $deleted): JsonResponse
+    public function deleted(WorkspaceContext $context, DeletedWorkspaces $deleted, MembershipMirror $mirror): JsonResponse
     {
+        $mirror->syncFor($context->sub);
+
         return new JsonResponse(['data' => $deleted->ownedBy($context->sub)], 200, ['Cache-Control' => 'no-store, private']);
     }
 

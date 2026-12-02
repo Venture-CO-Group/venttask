@@ -12,7 +12,7 @@ import { deletionApi, type DeletedWorkspace } from '@/settings/deletion'
  * background archive as Settings · Import & export) or restored as it was. Then it is erased.
  * Restoring is not optimistic: the row stays until the server says yes, and a refusal is a toast.
  */
-const props = defineProps<{ deleted: DeletedWorkspace[]; retentionDays: number }>()
+const props = defineProps<{ deleted: DeletedWorkspace[]; retentionDays: number; maxFree: number }>()
 const { t, locale } = useI18n()
 const { toast } = useToast()
 
@@ -24,7 +24,6 @@ const timers: number[] = []
 onBeforeUnmount(() => timers.forEach((id) => window.clearTimeout(id)))
 
 const day = (iso: string) => new Intl.DateTimeFormat(locale.value, { dateStyle: 'long' }).format(new Date(iso))
-const MAX_FREE = 3
 
 async function restore(row: DeletedWorkspace) {
   busy.value = row.id
@@ -35,7 +34,7 @@ async function restore(row: DeletedWorkspace) {
   } catch (error) {
     busy.value = null
     const limit = error instanceof HttpError && error.code === 'workspace_limit_reached'
-    toast({ variant: 'error', title: limit ? t('deletedWorkspaces.limit', { max: MAX_FREE }) : t('deletedWorkspaces.restoreFailed', { name: row.name }) })
+    toast({ variant: 'error', title: limit ? t('deletedWorkspaces.limit', { max: props.maxFree }) : t('deletedWorkspaces.restoreFailed', { name: row.name }) })
   }
 }
 

@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\DB;
  *
  *  - deleted_at / deleted_by: from this moment nobody reaches it (404); for 30 days the owner may
  *    export or restore it; then workspaces:purge-deleted erases its rows and files.
+ *  - purge_started_at: the erasure has begun (set under a row lock; a restore takes the same lock and
+ *    refuses from then on, and the daily job finishes a purge that stopped half-way).
  *  - purged_at: the erasure is done. The row itself stays as a tombstone (org_id, slug, no name), so
  *    the ventSSO organisation it mirrored is never materialised again as a fresh workspace.
  *
@@ -25,6 +27,7 @@ return new class extends Migration
 
         DB::statement('ALTER TABLE workspaces ADD COLUMN IF NOT EXISTS deleted_at timestamptz NULL');
         DB::statement('ALTER TABLE workspaces ADD COLUMN IF NOT EXISTS deleted_by varchar(255) NULL');
+        DB::statement('ALTER TABLE workspaces ADD COLUMN IF NOT EXISTS purge_started_at timestamptz NULL');
         DB::statement('ALTER TABLE workspaces ADD COLUMN IF NOT EXISTS purged_at timestamptz NULL');
         DB::statement('CREATE INDEX IF NOT EXISTS workspaces_deleted_at ON workspaces (deleted_at) WHERE deleted_at IS NOT NULL');
 
@@ -44,8 +47,24 @@ return new class extends Migration
             AS $$
                 SELECT w.id::text, w.slug::text, w.name::text, w.plan::text, w.created_by_sub::text, w.deleted_at, w.deleted_by::text
                 FROM workspace_members m JOIN workspaces w ON w.id = m.workspace_id
-                WHERE m.sub = p_sub AND m.role = 'owner' AND w.deleted_at IS NOT NULL AND w.purged_at IS NULL
+                WHERE m.sub = p_sub AND m.role = 'owner' AND w.deleted_at IS NOT NULL
+                  AND w.purge_started_at IS NULL AND w.purged_at IS NULL
                 ORDER BY w.deleted_at DESC, w.id
+            $$
+        SQL);
+
+        // The account's memberships in deleted, not yet erased workspaces: the mirror still applies a
+        // removal or a demotion from ventSSO to them (never an addition), so a former owner loses the
+        // export / restore window with their ownership.
+        DB::statement(<<<'SQL'
+            CREATE OR REPLACE FUNCTION venttask_deleted_memberships_of(p_sub text)
+            RETURNS TABLE (workspace_id text, org_id text, role text)
+            LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp
+            AS $$
+                SELECT w.id::text, w.org_id::text, m.role::text
+                FROM workspace_members m JOIN workspaces w ON w.id = m.workspace_id
+                WHERE m.sub = p_sub AND w.deleted_at IS NOT NULL AND w.purged_at IS NULL
+                ORDER BY w.id
             $$
         SQL);
 
@@ -56,7 +75,7 @@ return new class extends Migration
             AS $$ SELECT w.org_id::text FROM workspaces w WHERE w.org_id = ANY (p_org_ids) AND w.deleted_at IS NOT NULL $$
         SQL);
 
-        foreach (['venttask_deleted_workspaces_of(text)', 'venttask_deleted_org_ids(text[])'] as $function) {
+        foreach (['venttask_deleted_workspaces_of(text)', 'venttask_deleted_memberships_of(text)', 'venttask_deleted_org_ids(text[])'] as $function) {
             DB::statement("REVOKE ALL ON FUNCTION {$function} FROM PUBLIC");
             DB::statement("GRANT EXECUTE ON FUNCTION {$function} TO \"{$app}\"");
         }
@@ -64,7 +83,12 @@ return new class extends Migration
 
     public function down(): void
     {
+        // Rolling back would silently bring every deleted (and every erased) workspace back to life.
+        if (DB::table('workspaces')->whereNotNull('deleted_at')->exists()) {
+            throw new RuntimeException('Deleted workspaces exist: rolling back M6.12 would resurrect them. Restore or erase them first.');
+        }
         DB::statement('DROP FUNCTION IF EXISTS venttask_deleted_org_ids(text[])');
+        DB::statement('DROP FUNCTION IF EXISTS venttask_deleted_memberships_of(text)');
         DB::statement('DROP FUNCTION IF EXISTS venttask_deleted_workspaces_of(text)');
         self::memberWorkspaces('WHERE m.sub = p_sub');
         self::freeWorkspaces('');
@@ -73,6 +97,7 @@ return new class extends Migration
         self::inviteLinkFor('');
         DB::statement('DROP INDEX IF EXISTS workspaces_deleted_at');
         DB::statement('ALTER TABLE workspaces DROP COLUMN IF EXISTS purged_at');
+        DB::statement('ALTER TABLE workspaces DROP COLUMN IF EXISTS purge_started_at');
         DB::statement('ALTER TABLE workspaces DROP COLUMN IF EXISTS deleted_by');
         DB::statement('ALTER TABLE workspaces DROP COLUMN IF EXISTS deleted_at');
     }

@@ -137,7 +137,7 @@ describe('the owner\'s deleted workspaces — M6.12', function () {
 
         $this->actingAs(Api::user($this->t['owner']))->getJson('/api/v1/me/deleted-workspaces')->assertOk()
             ->assertJsonPath('data.0.id', $this->ws['id'])->assertJsonPath('data.0.name', 'Alpha')->assertJsonPath('data.0.purge_after', '2026-12-31T10:00:00Z');
-        $this->get('/me/deleted-workspaces')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('Workspace/Deleted')->has('deleted', 1));
+        $this->get('/me/deleted-workspaces')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('Workspace/Deleted')->has('deleted', 1)->where('maxFree', 3));
         foreach (['admin', 'member', 'guest'] as $role) {
             $this->actingAs(Api::user($this->t[$role]))->getJson('/api/v1/me/deleted-workspaces')->assertOk()->assertJsonPath('data', []);
         }
@@ -196,6 +196,41 @@ describe('the owner\'s deleted workspaces — M6.12', function () {
         expect(collect($archive['projects'][0]['data'] ?? $archive['projects'][0]['tasks'] ?? [])->toJson())->toContain('Keep me');
 
         $this->actingAs(Api::user($this->t['admin']))->getJson("{$base}/{$id}/download")->assertNotFound();
+    });
+});
+
+describe('an owner removed or demoted in ventSSO meanwhile — review B1', function () {
+    it('loses the deleted workspace at once: list, export and restore are 404', function (string $change) {
+        wsDelete($this, $this->t['owner'])->assertOk();
+        if ($change === 'removed') {
+            Tenancy::directory()->removeMember($this->ws['org_id'], $this->t['owner']);
+        } else {
+            Tenancy::directory()->changeRole($this->ws['org_id'], $this->t['owner'], 'admin');
+        }
+
+        $this->actingAs(Api::user($this->t['owner']));
+        $this->getJson('/api/v1/me/deleted-workspaces')->assertOk()->assertJsonPath('data', []);
+        $this->postJson("/api/v1/me/deleted-workspaces/{$this->ws['id']}/exports", [], Api::key())->assertNotFound();
+        $this->getJson("/api/v1/me/deleted-workspaces/{$this->ws['id']}/exports")->assertNotFound();
+        $this->postJson("/api/v1/me/deleted-workspaces/{$this->ws['id']}/restore", [], Api::key())->assertNotFound();
+
+        // The mirror applied ventSSO's change to the deleted workspace's row (a removal or a demotion only).
+        $role = Api::inScope($this->ws, $this->t['admin'], fn () => DB::table('workspace_members')->where('workspace_id', $this->ws['id'])->where('sub', $this->t['owner'])->value('role'));
+        expect($role)->toBe($change === 'removed' ? null : 'admin');
+    })->with(['removed', 'demoted']);
+
+    it('never adds or promotes anyone in a deleted workspace', function () {
+        wsDelete($this, $this->t['owner'])->assertOk();
+        $newcomer = Tenancy::sub();
+        Tenancy::profile($newcomer);
+        Tenancy::directory()->changeRole($this->ws['org_id'], $newcomer, 'owner');
+        Tenancy::directory()->changeRole($this->ws['org_id'], $this->t['member'], 'owner');
+        app(MembershipMirror::class)->syncFor($newcomer);
+        app(MembershipMirror::class)->syncFor($this->t['member']);
+
+        $roles = Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('workspace_members')->where('workspace_id', $this->ws['id'])->pluck('role', 'sub')->all());
+        expect($roles)->not->toHaveKey($newcomer)->and($roles[$this->t['member']])->toBe('member');
+        $this->actingAs(Api::user($this->t['member']))->getJson('/api/v1/me/deleted-workspaces')->assertJsonPath('data', []);
     });
 });
 

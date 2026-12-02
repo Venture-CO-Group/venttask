@@ -78,9 +78,20 @@ final class MeilisearchIndex implements SearchIndex
         if (preg_match('/^[0-9A-HJKMNP-TV-Z]{26}$/', $workspaceId) !== 1) {
             throw new InvalidArgumentException('Not a workspace id.');
         }
+        // Confirmed, not only queued (review S1): the purge must know the documents are gone.
         foreach ([SearchIndex::TASKS, SearchIndex::PROJECTS, SearchIndex::DOCS] as $index) {
-            if ($this->exists($this->uid($index))) {
-                $this->remember($this->admin->index($this->uid($index))->deleteDocuments(['filter' => "workspace_id = '{$workspaceId}'"]));
+            if (! $this->exists($this->uid($index))) {
+                continue;
+            }
+            for ($attempt = 1; ; $attempt++) {
+                $task = $this->admin->index($this->uid($index))->deleteDocuments(['filter' => "workspace_id = '{$workspaceId}'"]);
+                $done = $this->admin->waitForTask($task['taskUid'], 30000);
+                if (($done['status'] ?? null) === 'succeeded') {
+                    break;
+                }
+                if ($attempt >= 3) {
+                    throw new RuntimeException("Meilisearch did not delete the workspace's documents from {$index}.");
+                }
             }
         }
     }

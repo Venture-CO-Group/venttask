@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\Export\Http\Controllers;
 
 use App\Modules\Export\Application\Actions\WorkspaceExports;
+use App\Modules\Export\Application\Queries\WorkspaceExportRuns;
 use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Tenancy\Application\Queries\DeletedWorkspaces;
+use App\Modules\Tenancy\Domain\Contracts\MembershipMirror;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Closure;
-use Illuminate\Database\ConnectionInterface;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -24,18 +25,12 @@ final class DeletedWorkspaceExportController
     public function __construct(
         private readonly DeletedWorkspaces $deleted,
         private readonly WorkspaceScope $scope,
+        private readonly MembershipMirror $mirror,
     ) {}
 
-    public function index(WorkspaceContext $me, ConnectionInterface $db, string $workspace): JsonResponse
+    public function index(WorkspaceContext $me, WorkspaceExportRuns $runs, string $workspace): JsonResponse
     {
-        return $this->as($me, $workspace, function (WorkspaceContext $context) use ($db): JsonResponse {
-            $rows = $db->table('export_runs')->where('created_by', $context->sub)->whereNull('project_id')->orderByDesc('created_at')->limit(20)->get()->map(fn (object $r): array => [
-                'id' => (string) $r->id, 'status' => (string) $r->status, 'bytes' => $r->bytes === null ? null : (int) $r->bytes,
-                'created_at' => (string) $r->created_at, 'expires_at' => $r->expires_at,
-            ])->all();
-
-            return new JsonResponse(['data' => $rows], 200, ['Cache-Control' => 'no-store, private']);
-        });
+        return $this->as($me, $workspace, fn (WorkspaceContext $context): JsonResponse => new JsonResponse(['data' => $runs->mine($context)], 200, ['Cache-Control' => 'no-store, private']));
     }
 
     public function request(WorkspaceContext $me, WorkspaceExports $exports, string $workspace): JsonResponse
@@ -51,6 +46,8 @@ final class DeletedWorkspaceExportController
     /** @param  Closure(WorkspaceContext): JsonResponse  $callback */
     private function as(WorkspaceContext $me, string $workspace, Closure $callback): JsonResponse
     {
+        // Review B1: ventSSO's word now, not the last sync's — a removed or demoted owner is out at once.
+        $this->mirror->syncFor($me->sub);
         $found = $this->deleted->forOwner($me->sub, $workspace) ?? throw new ResourceNotFound;
 
         return $this->scope->run($found['context'], fn (): JsonResponse => $callback($found['context']));

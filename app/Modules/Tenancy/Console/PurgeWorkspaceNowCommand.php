@@ -10,13 +10,15 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * M6.12, ops only (owner decision 2026-12-01): delete AND erase one workspace at once, without the
- * 30-day window. Refuses unless --now is given and --confirm repeats the workspace's slug exactly.
- * The same purge as the daily job (rows, storage files, search documents); audited with actor "ops".
+ * 30-day window. Refuses unless --now is given, --confirm repeats the workspace's slug exactly and a
+ * --reason is written. The same purge as the daily job (rows, storage files and their versions, search
+ * documents); audited with actor "ops", the reason, the operator (--operator, else the OS user) and
+ * the OS user.
  * The ventSSO organisation stays. Not reachable over HTTP.
  */
 final class PurgeWorkspaceNowCommand extends Command
 {
-    protected $signature = 'workspaces:purge {workspace : the workspace id (ULID) or slug} {--now : erase at once, without the 30-day window} {--confirm= : the workspace slug, typed again}';
+    protected $signature = 'workspaces:purge {workspace : the workspace id (ULID) or slug} {--now : erase at once, without the 30-day window} {--confirm= : the workspace slug, typed again} {--reason= : why (kept in the audit trail)} {--operator= : who runs it (default: the OS user)}';
 
     protected $description = 'Ops: delete and permanently erase one workspace now (rows, files, search documents)';
 
@@ -41,15 +43,36 @@ final class PurgeWorkspaceNowCommand extends Command
 
             return self::FAILURE;
         }
+        $reason = trim((string) $this->option('reason'));
+        if ($reason === '') {
+            $this->error('Refused: --reason is required (it is kept in the audit trail).');
+
+            return self::FAILURE;
+        }
         if ($workspace->purged_at !== null) {
             $this->line("already purged {$id}");
 
             return self::SUCCESS;
         }
 
-        $purge->deleteAndPurgeNow($owner, $id);
+        $osUser = self::osUser();
+        $operator = trim((string) $this->option('operator'));
+        $purge->deleteAndPurgeNow($owner, $id, ['reason' => mb_substr($reason, 0, 500), 'operator' => mb_substr($operator !== '' ? $operator : $osUser, 0, 120), 'os_user' => $osUser]);
         $this->line("purged {$id}");
 
         return self::SUCCESS;
+    }
+
+    private static function osUser(): string
+    {
+        if (function_exists('posix_geteuid') && function_exists('posix_getpwuid')) {
+            $entry = posix_getpwuid(posix_geteuid());
+            if (is_array($entry) && is_string($entry['name'] ?? null) && $entry['name'] !== '') {
+                return $entry['name'];
+            }
+        }
+        $user = getenv('USER');
+
+        return is_string($user) && $user !== '' ? $user : 'unknown';
     }
 }
