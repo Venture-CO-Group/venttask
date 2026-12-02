@@ -91,7 +91,13 @@ csomagolt sorok tovább nyílnak, mert a `k1` a gyűrűben marad.
 
 ## Kimenő webhookok — egress és tűzfal (M7.7, ADR-0021)
 
-A webhookot a `horizon` konténer `webhooks` supervisorja küldi (`config/horizon.php`, élesben 2 folyamat).
+A webhookot **kizárólag** a dedikált `webhooks` konténer küldi (`deploy/compose.prod.yml`; `HORIZON_ROLE=webhooks`
+→ csak a `webhooks` Horizon supervisor, élesben 2 folyamat). A `horizon` konténer nem futtatja ezt a supervisort
+(a `config/horizon.php` fail-closed: `HORIZON_ROLE` nélkül a `webhooks` supervisor sehol nem indul el a fő
+konténerben). A `webhooks` konténer saját hálón van (`venttask-webhooks`, `172.31.21.0/24`, IPv6 nélkül; a konténer
+`172.31.21.10`, a Redis ezen a hálón `172.31.21.20`), a Postgres felé a `products-db` hálón a `172.31.1.250` címről
+éri el az adatbázist. **Nincs a `venttask_default` hálón**: onnan az app, a reverb és a meilisearch szűretlenül
+elérhető lenne egy 172.20.x forráscímről, amit a szabály nem fed.
 **A `WEBHOOKS_LIVE=true` élesben már be van állítva (a tulajdonos döntése, 2026-12-02): a kód a deploy
 pillanatában élesedik, ezért a tűzfal-lépés a deploy ELŐTT kell.**
 
@@ -102,29 +108,48 @@ IPv6 csak 2000::/3); a kapcsolat az ellenőrzött IP-re pinnelve (`CURLOPT_RESOL
 `CURLINFO_PRIMARY_IP` ellenőrzés), átirányítás és proxy nincs, 5 s, 64 KB olvasás. A tűzfal a második
 védvonal, ha az alkalmazás-szintű ellenőrzés valaha hibázna.
 
-1. **Host-tűzfal a konténerek kimenő forgalmára** (Docker: a `DOCKER-USER` lánc; a compose-háló és a
-   `products-db` háló saját alhálózatát hagyd szabadon, különben a Postgres / Redis / Meilisearch elérhetetlen):
-   ```sh
-   # a compose-hálók (ellenőrizd: docker network inspect venttask_default products-db edge)
-   OWN="172.18.0.0/16 172.19.0.0/16 172.20.0.0/16"
-   for net in $OWN; do iptables -I DOCKER-USER -d "$net" -j RETURN; done
-   iptables -A DOCKER-USER -d 169.254.0.0/16 -j DROP        # felhő-metaadat, link-local
-   iptables -A DOCKER-USER -d 10.0.0.0/8 -j DROP
-   iptables -A DOCKER-USER -d 172.16.0.0/12 -j DROP          # a saját hálók fent RETURN-nel kivéve
-   iptables -A DOCKER-USER -d 192.168.0.0/16 -j DROP
-   iptables -A DOCKER-USER -d 100.64.0.0/10 -j DROP
-   # IPv6-ban ugyanez az ip6tables DOCKER-USER láncán: fc00::/7, fe80::/10 DROP
+1. **Host-tűzfal a webhook-konténer kimenő forgalmára** (a szabály a venture-infra repóban él:
+   `boxes/products/scripts/docker-user-rules.sh`, `venture-docker-user.service`; a `box.env`-ben
+   `EGRESS_RESTRICTED_SOURCES` + `EGRESS_ALLOW` — a címeket a compose-fájllal együtt kell változtatni).
+   A `DOCKER-USER` lánc `VENTURE-EGRESS` alláncába a `172.31.21.10` és a `172.31.1.250` forráscímre:
    ```
-   A host saját szolgáltatásai (SSH, a Docker-gateway címén figyelő portok) ne legyenek elérhetők a
-   konténerekből; a nyilvános internet felé a 443 és a 8443 (és a DNS) kell.
+   -m conntrack --ctstate RELATED,ESTABLISHED                      -j RETURN
+   -s 172.31.21.10/32 -d 172.31.21.20/32 -p tcp --dport 6379       -j RETURN   # Redis
+   -s 172.31.1.250/32 -d 172.31.1.0/24   -p tcp --dport 5432       -j RETURN   # Postgres
+   -s <forrás> -d 0.0.0.0/8 | 10.0.0.0/8 | 100.64.0.0/10 | 127.0.0.0/8 | 169.254.0.0/16
+               | 172.16.0.0/12 | 192.168.0.0/16 | 224.0.0.0/4 | 240.0.0.0/4  -j DROP
+   -j RETURN                                                        # a nyilvános internet
+   ```
+   plusz `INPUT -s <forrás> -m conntrack --ctstate NEW -j DROP` (a host saját szolgáltatásai, a Docker-gateway
+   `172.31.21.1` sem elérhető). A Docker beágyazott DNS-e (127.0.0.11) a konténer névterében van, nem érinti a
+   tűzfalat. **Rossz forráscím esetén** (a compose és a `box.env` eltér): a szabály nem illeszkedik, a konténer
+   védetlenül küld (csendes hiba) — ezért az ellenőrzés (4. pont) a tűzfal élesítésének része.
+   **Sorrend élesben:** (a) venture-infra PR merge + a boxon `git pull` + `sudo systemctl restart
+   venture-docker-user.service` (a szabályok a még nem létező címekre is ártalmatlanok); (b) `iptables -S
+   VENTURE-EGRESS` ellenőrzés; (c) csak ezután a ventTask deploy (`deploy.sh sha-…`), ami létrehozza a hálót
+   és elindítja a `webhooks` konténert. Az első deploy a `redis` konténert újra létrehozza (új hálót kap): pár
+   másodperc Redis-kiesés, a `--save 60 100` a leállításkor ment.
 2. **DNS:** a szerver resolvere ne split-horizon belső resolver legyen (ha az, a belső zónák privát
    címre oldódnak — ezt a kód tiltja, de legyen dokumentálva).
-3. **Deploy után:** `php artisan horizon:terminate` (az új `webhooks` supervisor induljon), majd
-   `php artisan webhooks:dispatch` kézzel egyszer — a kimenet „N queued”, nem „egress off”.
+3. **Deploy után:** a `deploy.sh` a `webhooks` szolgáltatást is felhozza (`docker compose -p venttask ps webhooks`
+   → running; `docker compose -p venttask logs --tail 20 webhooks`), majd `php artisan webhooks:dispatch` kézzel
+   egyszer — a kimenet „N queued”, nem „egress off”. (A `horizon:terminate` minden Horizon-mastert leállít,
+   mindkét konténert; a `restart: unless-stopped` újraindítja őket.)
 4. **Ellenőrzés:** Beállítások · Webhookok → egy teszt-endpoint (pl. egy saját `https://` fogadó) →
-   „Teszt-ping küldése” → „A teszt-ping megérkezett”. Egy `https://169.254.169.254/` vagy belső nevű URL
+   „Teszt-ping küldése” → „A teszt-ping megérkezett”. **Figyelem:** a teszt-ping szinkron, a kérést kiszolgáló
+   `app` konténerből megy (`ManageWebhookEndpoints::ping`), nem a `webhooks` konténerből — arra a host-tűzfal
+   nem vonatkozik, ott csak az alkalmazás-szintű `SafeHttpClient` véd.
+   Tűzfal-ellenőrzés a `webhooks` konténerből (a kimenetnek időtúllépés / `Network unreachable`, nem válasz kell):
+   `docker compose -p venttask exec webhooks php -r 'foreach (["172.20.0.1","169.254.169.254","10.0.0.1"] as $h) { $s=@fsockopen($h,80,$e,$m,3); echo $h," ",$s?"OPEN (HIBA)":"dropped",PHP_EOL; }'`
+   és egy nyilvános cél: `… exec webhooks php -r 'echo @fsockopen("1.1.1.1",443,$e,$m,3)?"ok":"FAIL",PHP_EOL;'`. Egy `https://169.254.169.254/` vagy belső nevű URL
    mentése 422-t ad.
 5. **Ütemezés:** `webhooks:dispatch` percenként, `webhooks:prune` 03:55-kor (`routes/console.php`).
 
-Visszalépés: `WEBHOOKS_LIVE=false` + újraindítás — semmi nem megy ki, a kézbesítések a sorban várnak
+Visszalépés: `WEBHOOKS_LIVE=false` + `docker compose -p venttask up -d webhooks horizon app` — semmi nem megy ki, a kézbesítések a sorban várnak
 (kísérlet nem számít, semmi nem kapcsol ki), a teszt-ping „egress_off”-ot ad.
+
+Az egress-szétválasztás visszavonása (a webhookok közben `WEBHOOKS_LIVE=false`-on): a ventTask előző címkéjének
+deployja (`deploy.sh $(cat .previous-tag)`) a `webhooks` konténert `--remove-orphans`-szal eltávolítja, a
+`horizon` a régi konfigurációval újra futtatja a `webhooks` supervisort; a `venttask-webhooks` háló
+`docker network rm venttask-webhooks` (csak ha már nincs tagja). A tűzfal-szabályok a venture-infra
+visszaállított `box.env`-jével és `systemctl restart venture-docker-user.service`-szel vonhatók vissza.
