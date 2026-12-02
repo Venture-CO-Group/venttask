@@ -19,6 +19,21 @@ async function shot(page: Page, name: string, locale: Locale, mobile: boolean) {
   await page.screenshot({ path: `test-results/m7-copy/${name}-${locale}-${mobile ? 'mobile' : 'desktop'}.png` })
 }
 
+/**
+ * Opens the task in its panel, in the flow's language. The e2e account's language is a profile
+ * setting shared by every flow: a page that still comes in the previous one is loaded again.
+ */
+async function openTask(page: Page, url: string, l: Locale) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await page.goto(url)
+    await panel(page).waitFor({ timeout: 5000 }).catch(() => undefined)
+    if ((await page.evaluate(() => document.documentElement.lang)) === l && (await panel(page).count()) > 0) break
+    await page.waitForTimeout(1000)
+  }
+  await expect(panel(page)).toBeVisible()
+  await expect(page.locator('html')).toHaveAttribute('lang', l)
+}
+
 async function moreMenu(page: Page, l: Locale, item: string) {
   await panel(page).getByRole('button', { name: msg(l, 'project.panel.more') }).click()
   await page.getByRole('menuitem', { name: item }).click()
@@ -59,7 +74,7 @@ for (const locale of LOCALES) {
       const destination = await newProject(page, target.slug, unique('Q1 launches'))
       const task = await newTask(page, source.slug, { title: unique('Translate landing'), project_id: project.id })
       await newTask(page, source.slug, { title: unique('DE'), parent_id: task.id })
-      await page.goto(`/w/${source.slug}/p/${project.id}?task=${task.id}`)
+      await openTask(page, `/w/${source.slug}/p/${project.id}?task=${task.id}`, l)
       await expect(panel(page)).toBeVisible()
 
       await moreMenu(page, l, msg(l, 'tasklevel.copyWorkspace.menu'))
@@ -108,7 +123,7 @@ for (const locale of LOCALES) {
         if (failures-- > 0) return route.fulfill({ status: 503, json: { message: 'x', errors: {}, code: 'unavailable' } })
         return route.continue()
       })
-      await page.goto(`/w/${source.slug}/p/${project.id}?task=${task.id}`)
+      await openTask(page, `/w/${source.slug}/p/${project.id}?task=${task.id}`, l)
       await moreMenu(page, l, msg(l, 'tasklevel.copyWorkspace.menu'))
       await select(page, 'copy-workspace-target').selectOption(target.id)
       await select(page, 'copy-workspace-project').selectOption('01JVIEWONLY000000000000000')
@@ -137,7 +152,7 @@ for (const locale of LOCALES) {
       const task = await newTask(page, source.slug, { title: unique('Light'), project_id: project.id })
       expect((await call(page, 'PATCH', '/api/v1/me/preferences', { theme: 'light' })).status).toBe(200)
       try {
-        await page.goto(`/w/${source.slug}/p/${project.id}?task=${task.id}`)
+        await openTask(page, `/w/${source.slug}/p/${project.id}?task=${task.id}`, l)
         await moreMenu(page, l, msg(l, 'tasklevel.copyWorkspace.menu'))
         await select(page, 'copy-workspace-target').selectOption(target.id)
         await expect(page.getByTestId('copy-workspace-dialog')).toBeVisible()
