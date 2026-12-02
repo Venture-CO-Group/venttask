@@ -1,8 +1,6 @@
 {
   "chip": "Proyecto de Claude · {label}",
   "chipPlain": "Proyecto de Claude",
-  "openLabel": "Abrir el proyecto de Claude «{label}» en una pestaña nueva",
-  "openLabelPlain": "Abrir el proyecto de Claude en una pestaña nueva",
   "actions": "Acciones del proyecto de Claude",
   "link": "Vincular proyecto de Claude",
   "readOnly": "Solo los editores pueden vincular o desvincular. El enlace se sigue abriendo.",
@@ -22,7 +20,8 @@
     "backlink": "Enlace de vuelta",
     "backlinkText": "Pega el enlace de ventTask en las instrucciones del proyecto de Claude para que Claude pueda remitir aquí.",
     "never": "Nunca contactamos con Claude: esto es solo un enlace.",
-    "submit": "Vincular"
+    "submit": "Vincular",
+    "labelInvalid": "Usa texto normal en la etiqueta, sin caracteres invisibles ni de cambio de dirección."
   },
   "linked": "Proyecto de Claude vinculado",
   "unlinked": "Proyecto de Claude desvinculado",
@@ -33,5 +32,7 @@
   "saveFailed": "No se pudo guardar el enlace",
   "saveFailedText": "No ha cambiado nada. Inténtalo de nuevo.",
   "copied": "Enlace de ventTask copiado",
-  "copyFailed": "No se pudo copiar el enlace"
+  "copyFailed": "No se pudo copiar el enlace",
+  "refused": "Ya no puedes cambiar este enlace. La página muestra su estado actual.",
+  "loadFailed": "No se pudo cargar el enlace del proyecto de Claude"
 }

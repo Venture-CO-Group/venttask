@@ -92,6 +92,32 @@ describe('linking (dev notes 1, 2)', function () {
         cplLink($this, body: ['url' => CPL_URL, 'label' => ['x']])->assertUnprocessable()->assertJsonValidationErrors('label');
     });
 
+    it('refuses bidi, invisible and tag characters in the label, but keeps emoji sequences (ZWJ)', function (string $label) {
+        cplLink($this, body: ['url' => CPL_URL, 'label' => $label])->assertUnprocessable()
+            ->assertJsonValidationErrors('label')->assertJsonPath('errors.label.0', 'errors.claude_project_label');
+    })->with([
+        'right-to-left override' => "Launch\u{202E}hcraeser",
+        'right-to-left isolate' => "Launch \u{2067}research\u{2069}",
+        'left-to-right mark' => "Launch\u{200E}research",
+        'Arabic letter mark' => "Launch\u{061C}research",
+        'zero-width space' => "Launch\u{200B}research",
+        'word joiner' => "Launch\u{2060}research",
+        'BOM inside (Laravel trims one at the edge)' => "Launch\u{FEFF}research",
+        'tag character' => "Launch research\u{E0041}\u{E007F}",
+        'line separator' => "Launch\u{2028}research",
+    ]);
+
+    it('takes a label with an emoji ZWJ sequence', function () {
+        cplLink($this, body: ['url' => CPL_URL, 'label' => "Team \u{1F469}\u{200D}\u{1F4BB} research"])->assertCreated()->assertJsonPath('data.label', "Team \u{1F469}\u{200D}\u{1F4BB} research");
+    });
+
+    it('saves the same link again without a second audit row (idempotent PUT)', function () {
+        cplLink($this)->assertCreated();
+        cplLink($this)->assertOk()->assertJsonPath('data.label', 'Launch research');
+        $actions = Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('audit_logs')->where('action', 'like', 'claude_link.%')->pluck('action')->all());
+        expect($actions)->toBe(['claude_link.linked']);
+    });
+
     it('audits link, edit, unlink and restore — ids only, never the label', function () {
         cplLink($this)->assertCreated();
         cplLink($this, body: ['url' => CPL_URL, 'label' => 'Renamed'])->assertOk();

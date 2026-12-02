@@ -95,6 +95,7 @@
     "workspace_limit_reached": "You can create at most {max} free workspaces.",
     "validation_failed": "Please check the highlighted fields.",
     "claude_project_url": "Paste a link like https://claude.ai/project/… (copy it from the Claude project page).",
+    "claude_project_label": "Use plain text for the label — no invisible or direction-changing characters.",
     "quick_add_needs_title": "Give the task a title besides its date, project, person or priority.",
     "rich_text_invalid": "This text could not be saved: write something, and use only the formatting the editor offers.",
     "invite_emails_count": "Add between 1 and 50 addresses.",

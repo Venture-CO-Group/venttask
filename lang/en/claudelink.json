@@ -1,8 +1,6 @@
 {
   "chip": "Claude project · {label}",
   "chipPlain": "Claude project",
-  "openLabel": "Open the Claude project “{label}” in a new tab",
-  "openLabelPlain": "Open the Claude project in a new tab",
   "actions": "Claude project actions",
   "link": "Link Claude project",
   "readOnly": "Only editors can link or unlink. The chip still opens the link.",
@@ -22,7 +20,8 @@
     "backlink": "Back-link",
     "backlinkText": "Paste the ventTask link into the Claude project’s instructions so Claude can point back here.",
     "never": "We never contact Claude — this is only a link.",
-    "submit": "Link project"
+    "submit": "Link project",
+    "labelInvalid": "Use plain text for the label — no invisible or direction-changing characters."
   },
   "linked": "Claude project linked",
   "unlinked": "Claude project unlinked",
@@ -33,5 +32,7 @@
   "saveFailed": "Couldn’t save the link",
   "saveFailedText": "Nothing changed. Try again.",
   "copied": "ventTask link copied",
-  "copyFailed": "Couldn’t copy the link"
+  "copyFailed": "Couldn’t copy the link",
+  "refused": "You can’t change this link any more. The page shows its current state.",
+  "loadFailed": "Couldn’t load the Claude project link"
 }

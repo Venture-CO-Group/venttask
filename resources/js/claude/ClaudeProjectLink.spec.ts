@@ -3,7 +3,7 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { useToast } from '@venture-co-group/ui'
 import { createI18n, I18N_KEY, loadNamespace } from '@/i18n'
 import { useContextMenu } from '@/composables/useContextMenu'
-import { isClaudeProjectUrl, safeClaudeHref, type ClaudeLink } from './api'
+import { isClaudeProjectUrl, isPlainLabel, refusedField, safeClaudeHref, type ClaudeLink } from './api'
 import ClaudeProjectLink from './ClaudeProjectLink.vue'
 import ClaudeLinkDialog from './ClaudeLinkDialog.vue'
 
@@ -44,6 +44,10 @@ const answer = (key: string, body: unknown, status = 200) => (answers[key] = () 
 describe('the address (dev note 2)', () => {
   it('accepts only https://claude.ai/project/<uuid>', () => {
     expect(isClaudeProjectUrl(URL_OK)).toBe(true)
+    expect(isPlainLabel('Team \u{1F469}\u200D\u{1F4BB}')).toBe(true)
+    for (const bad of ['a\u202Eb', 'a\u{E0041}', 'a\u200Bb', 'a\nb', 'é'.repeat(121)]) expect(isPlainLabel(bad)).toBe(false)
+    expect(refusedField({ errors: { label: ['x'] } })).toBe('label')
+    expect(refusedField({ errors: { url: ['x'] } })).toBe('url')
     for (const bad of [
       'http://claude.ai/project/0b6f2c1e-8a4d-4f3b-9d1e-7c2a5b8e9f10',
       'https://claude.ai.evil.example/project/0b6f2c1e-8a4d-4f3b-9d1e-7c2a5b8e9f10',
@@ -67,6 +71,8 @@ describe('the chip (dev notes 1, 4)', () => {
     expect(a.attributes('target')).toBe('_blank')
     expect(a.attributes('rel')).toBe('noopener noreferrer')
     expect(a.text()).toBe('Claude project · DE copy prompts')
+    expect(a.get('bdi').text()).toBe('DE copy prompts') // the members' text, isolated
+    expect(a.attributes('aria-label')).toBeUndefined() // the visible text is the name (WCAG 2.5.3)
     expect(w.get('[data-testid="claude-link-readonly"]').text()).toContain('Only editors can link or unlink')
     expect(w.find('button[data-testid="claude-link-chip"]').exists()).toBe(false)
     expect(w.find('img').exists()).toBe(false)
@@ -210,7 +216,47 @@ describe('linking (dev note 2)', () => {
     await flushPromises()
     const dialog = w.findComponent(ClaudeLinkDialog)
     expect(dialog.exists()).toBe(true)
-    expect(dialog.props('serverInvalid')).toBe(true)
+    expect(dialog.props('serverError')).toBe('url')
     expect(w.find('[data-testid="claude-link-chip"]').exists()).toBe(false)
+  })
+
+  it('reopens the dialog on the label when the server refuses the label', async () => {
+    answer('PUT /tasks/T1/claude-link', { message: 'invalid', code: 'validation_failed', errors: { label: ['errors.claude_project_label'] } }, 422)
+    const w = render()
+    await flushPromises()
+    await w.get('[data-testid="claude-link-add"]').trigger('click')
+    await flushPromises()
+    w.findComponent(ClaudeLinkDialog).vm.$emit('submit', { url: URL_OK, label: 'Odd' })
+    await flushPromises()
+    const dialog = w.findComponent(ClaudeLinkDialog)
+    expect(dialog.props('serverError')).toBe('label')
+    expect(document.body.textContent).toContain('Use plain text for the label')
+  })
+
+  it('reloads the state without a Retry when the right is gone (403 / 404)', async () => {
+    answer('GET /tasks/T1/claude-link', { data: link(), meta: { can_edit: true } })
+    answer('DELETE /tasks/T1/claude-link', { message: 'no', code: 'forbidden' }, 403)
+    const w = render()
+    await flushPromises()
+    await w.get('button[data-testid="claude-link-chip"]').trigger('click')
+    answer('GET /tasks/T1/claude-link', { data: link(), meta: { can_edit: false } })
+    useContextMenu().state.onSelect?.(useContextMenu().state.items[3])
+    await flushPromises()
+    const error = useToast().toasts.find((t) => t.variant === 'error')
+    expect(error?.description).toBe('You can’t change this link any more. The page shows its current state.')
+    expect(error?.action).toBeUndefined()
+    expect(w.find('a[data-testid="claude-link-chip"]').exists()).toBe(true) // read-only now
+  })
+
+  it('shows an error with Retry when the link cannot be read', async () => {
+    answer('GET /tasks/T1/claude-link', { message: 'down', code: 'server_error' }, 500)
+    const w = render()
+    await flushPromises()
+    expect(w.get('[data-testid="claude-link-error"]').text()).toContain('Couldn’t load the Claude project link')
+    answer('GET /tasks/T1/claude-link', { data: link(), meta: { can_edit: true } })
+    await w.get('[data-testid="claude-link-reload"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-testid="claude-link-error"]').exists()).toBe(false)
+    expect(w.find('[data-testid="claude-link-chip"]').exists()).toBe(true)
   })
 })

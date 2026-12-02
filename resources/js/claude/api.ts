@@ -27,6 +27,19 @@ export function isClaudeProjectUrl(value: string): boolean {
   return CLAUDE_PROJECT_URL.test(value)
 }
 
+/** The label's rule (the server's ClaudeProjectUrl::LABEL_PATTERN): no control, bidi, invisible or tag characters; ZWJ stays. */
+const LABEL_REFUSED = /[\p{Cc}\p{Zl}\p{Zp}؜​‌‎‏‪-‮⁠-⁤⁦-⁩﻿\u{E0000}-\u{E007F}]/u
+
+export function isPlainLabel(value: string): boolean {
+  return [...value].length <= CLAUDE_LABEL_MAX && !LABEL_REFUSED.test(value)
+}
+
+/** Which field a 422 names: the server's errors object decides (`url` or `label`). */
+export function refusedField(body: Record<string, unknown> | null | undefined): 'url' | 'label' {
+  const errors = (body?.errors ?? {}) as Record<string, unknown>
+  return 'label' in errors && !('url' in errors) ? 'label' : 'url'
+}
+
 /** The href the chip opens — null for anything that is not a Claude project address (never rendered). */
 export function safeClaudeHref(url: string | null | undefined): string | null {
   return typeof url === 'string' && isClaudeProjectUrl(url) ? url : null

@@ -55,7 +55,8 @@ final class ClaudeProjectLinks
     }
 
     /**
-     * Links (or edits the link of) a project or task. The input is validated already.
+     * Links (or edits the link of) a project or task. The input is validated already. Saving the same
+     * address and label again changes nothing and audits nothing (PUT is idempotent).
      *
      * @return array{link: object, created: bool}
      */
@@ -65,6 +66,9 @@ final class ClaudeProjectLinks
             throw new InvalidArgumentException('Not a Claude project URL.'); // the request validated it; never store anything else
         }
         $label = $label === null || trim($label) === '' ? null : trim($label);
+        if ($label !== null && ! ClaudeProjectUrl::validLabel($label)) {
+            throw new InvalidArgumentException('Not a plain-text label.'); // the request validated it
+        }
 
         return $this->db->transaction(function () use ($context, $type, $subjectId, $url, $label): array {
             $this->mayEdit($context, $type, $subjectId);
@@ -75,9 +79,13 @@ final class ClaudeProjectLinks
                  values (?, ?, ?, ?, ?, ?, now(), now())
                  on conflict ({$column}) where {$column} is not null
                  do update set url = excluded.url, label = excluded.label, updated_at = now()
+                 where (claude_project_links.url, claude_project_links.label) is distinct from (excluded.url, excluded.label)
                  returning id, (xmax = 0) as inserted",
                 [(string) Str::ulid(), $context->workspaceId, $subjectId, $url, $label, $context->sub],
             );
+            if ($row === null) { // unchanged: nothing written, nothing to audit
+                return ['link' => $this->find($type, $subjectId) ?? throw new ResourceNotFound, 'created' => false];
+            }
             $created = (bool) $row->inserted;
             $this->audit->record($created ? 'claude_link.linked' : 'claude_link.updated', $context->workspaceId, $type, $subjectId, null, ['link_id' => trim((string) $row->id)], $context->sub);
 
@@ -108,6 +116,8 @@ final class ClaudeProjectLinks
         if (! in_array($type, self::SUBJECTS, true) || ! ClaudeProjectUrl::valid($url)) {
             return;
         }
+        // The same rule as linking: a label that would not pass today comes back without it.
+        $label = $label !== null && trim($label) !== '' && ClaudeProjectUrl::validLabel(trim($label)) ? trim($label) : null;
         $this->db->transaction(function () use ($context, $type, $subjectId, $url, $label): void {
             $this->mayEdit($context, $type, $subjectId);
             $column = self::column($type);

@@ -9,7 +9,6 @@ use App\Modules\Tasks\Http\Requests\ClaudeProjectLinkRequest;
 use App\Modules\Tasks\Http\Resources\ClaudeProjectLinkResource;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 
 /**
  * M7.14 (Figma 167:26650): a project's or task's Claude project link — read, link / edit (PUT, one per
@@ -29,12 +28,12 @@ final class ClaudeProjectLinkController
         return $this->show($context, 'task', $task);
     }
 
-    public function linkProject(Request $request, string $slug, string $project, WorkspaceContext $context): JsonResponse
+    public function linkProject(ClaudeProjectLinkRequest $request, string $slug, string $project, WorkspaceContext $context): JsonResponse
     {
         return $this->link($request, $context, 'project', $project);
     }
 
-    public function linkTask(Request $request, string $slug, string $task, WorkspaceContext $context): JsonResponse
+    public function linkTask(ClaudeProjectLinkRequest $request, string $slug, string $task, WorkspaceContext $context): JsonResponse
     {
         return $this->link($request, $context, 'task', $task);
     }
@@ -61,10 +60,9 @@ final class ClaudeProjectLinkController
         );
     }
 
-    private function link(Request $request, WorkspaceContext $context, string $type, string $id): JsonResponse
+    private function link(ClaudeProjectLinkRequest $request, WorkspaceContext $context, string $type, string $id): JsonResponse
     {
-        $this->links->role($context, $type, $id); // an invisible subject is 404 before any validation
-        $input = $request->validate(ClaudeProjectLinkRequest::rules());
+        $input = $request->validated(); // the request answered 404 for an invisible subject before validating
         $label = $input['label'] ?? null;
         $result = $this->links->link($context, $type, $id, (string) $input['url'], is_string($label) ? $label : null);
 

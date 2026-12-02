@@ -5,7 +5,7 @@ import { loadNamespace, useI18n } from '@/i18n'
 import { HttpError } from '@/http'
 import { useUndo } from '@/composables/useUndo'
 import { useContextMenu, type ContextMenuItem } from '@/composables/useContextMenu'
-import { claudeLinkApi, safeClaudeHref, type ClaudeLink, type ClaudeSubject } from './api'
+import { claudeLinkApi, refusedField, safeClaudeHref, type ClaudeLink, type ClaudeSubject } from './api'
 
 /**
  * M7.14 (Figma 167:26650 + dev notes 1–4; owner decision: link only). The "Claude project · <label>"
@@ -17,7 +17,11 @@ import { claudeLinkApi, safeClaudeHref, type ClaudeLink, type ClaudeSubject } fr
  *   rule 4, no confirmation). With no link, the panel shows a ghost "Link Claude project" button; the
  *   project header offers it in its ··· menu (openDialog, exposed).
  * - Everyone else: the chip still opens the link; a lock note says why there is no menu.
- * - Saving is optimistic: the chip shows at once and steps back with a Retry toast on failure (rule 6).
+ * - Saving is optimistic: the chip shows at once and steps back on failure (rule 6) — with Retry for a
+ *   network or server error; a 403 / 404 (the right or the subject is gone) reloads the state and says
+ *   so without Retry; a 422 reopens the dialog on the field the server named.
+ * - The label is the members' text: isolated (<bdi>) so it cannot turn the chip's own words around.
+ * - A failed read shows a small error with Retry (no silent failure, rule 6).
  */
 const props = withDefaults(defineProps<{ slug: string; subjectType: ClaudeSubject; subjectId: string; backlink: string; variant?: 'header' | 'panel' }>(), { variant: 'panel' })
 const emit = defineEmits<{ changed: [link: ClaudeLink | null] }>()
@@ -31,13 +35,21 @@ const menu = useContextMenu()
 const ready = ref(false)
 const link = ref<ClaudeLink | null>(null)
 const canEdit = ref(false)
-const dialog = ref<{ url: string; label: string | null; invalid: boolean } | null>(null)
+const dialog = ref<{ url: string; label: string | null; error: 'url' | 'label' | null } | null>(null)
+const loadError = ref(false)
 const chip = ref<HTMLElement | null>(null)
 const api = computed(() => claudeLinkApi(props.slug, props.subjectType, props.subjectId))
 const href = computed(() => safeClaudeHref(link.value?.url))
 
 const chipText = computed(() => (link.value?.label ? t('claudelink.chip', { label: link.value.label }) : t('claudelink.chipPlain')))
-const openLabel = computed(() => (link.value?.label ? t('claudelink.openLabel', { label: link.value.label }) : t('claudelink.openLabelPlain')))
+/** The chip's words around the label, from one message (no concatenated sentence): [before, label, after]. */
+const MARK = '\u0000'
+const chipParts = computed((): [string, string, string] => {
+  const label = link.value?.label
+  if (!label) return [t('claudelink.chipPlain'), '', '']
+  const [before = '', after = ''] = t('claudelink.chip', { label: MARK }).split(MARK)
+  return [before, label, after]
+})
 
 let loadSeq = 0
 async function load(): Promise<void> {
@@ -47,11 +59,13 @@ async function load(): Promise<void> {
     if (seq !== loadSeq) return
     link.value = response.data
     canEdit.value = response.meta.can_edit
-  } catch {
+    loadError.value = false
+  } catch (error) {
     if (seq !== loadSeq) return
-    // The chip is an extra: a failed read leaves it out (no toast for a read nobody asked for).
     link.value = null
     canEdit.value = false
+    // Not visible (any more): nothing to show. Anything else: say so, with Retry.
+    loadError.value = !(error instanceof HttpError && error.status === 404)
   }
 }
 
@@ -70,7 +84,7 @@ async function copyBacklink(): Promise<void> {
 
 function openDialog(): void {
   if (!canEdit.value) return
-  dialog.value = { url: link.value?.url ?? '', label: link.value?.label ?? null, invalid: false }
+  dialog.value = { url: link.value?.url ?? '', label: link.value?.label ?? null, error: null }
 }
 
 async function save(value: { url: string; label: string | null }): Promise<void> {
@@ -87,10 +101,10 @@ async function save(value: { url: string; label: string | null }): Promise<void>
   } catch (error) {
     link.value = before
     if (error instanceof HttpError && error.status === 422) {
-      dialog.value = { url: value.url, label: value.label, invalid: true }
+      dialog.value = { url: value.url, label: value.label, error: refusedField(error.body) }
       return
     }
-    if (error instanceof HttpError && (error.status === 403 || error.status === 404)) void load()
+    if (refusedForGood(error)) return
     toast({
       variant: 'error',
       title: t('claudelink.saveFailed'),
@@ -111,10 +125,19 @@ async function unlink(): Promise<void> {
       : t(props.subjectType === 'project' ? 'claudelink.unlinkedProjectPlain' : 'claudelink.unlinkedTaskPlain')
     undo.offer({ token: undo_token, title: t('claudelink.unlinked'), description, onUndone: () => void load().then(emitChange) })
     emitChange()
-  } catch {
+  } catch (error) {
     link.value = before
+    if (refusedForGood(error)) return
     toast({ variant: 'error', title: t('claudelink.saveFailed'), description: t('claudelink.saveFailedText'), action: { label: t('actions.retry'), onAction: () => void unlink() } })
   }
+}
+
+/** 403 / 404: the right or the subject is gone — retrying cannot help; show the state as it is now. */
+function refusedForGood(error: unknown): boolean {
+  if (!(error instanceof HttpError && (error.status === 403 || error.status === 404))) return false
+  void load().then(emitChange)
+  toast({ variant: 'error', title: t('claudelink.saveFailed'), description: t('claudelink.refused') })
+  return true
 }
 
 function openMenu(event: MouseEvent): void {
@@ -150,13 +173,17 @@ defineExpose({ openDialog, canLink: computed(() => ready.value && canEdit.value 
 </script>
 
 <template>
-  <span v-if="ready && (link || (canEdit && variant === 'panel'))" class="cpl" :data-variant="variant" data-testid="claude-link">
+  <span v-if="ready && loadError" class="cpl cpl__error" :data-variant="variant" role="status" data-testid="claude-link-error">
+    <VtIcon name="alert" :size="12" />{{ t('claudelink.loadFailed') }}
+    <VtButton variant="ghost" size="sm" data-testid="claude-link-reload" @click="load">{{ t('actions.retry') }}</VtButton>
+  </span>
+  <span v-else-if="ready && (link || (canEdit && variant === 'panel'))" class="cpl" :data-variant="variant" data-testid="claude-link">
     <template v-if="link && href">
-      <button v-if="canEdit" ref="chip" type="button" class="cpl__chip" aria-haspopup="menu" :aria-label="t('claudelink.actions')" :title="chipText" data-testid="claude-link-chip" @click="openMenu">
-        <VtIcon name="sparkle" :size="12" class="cpl__sparkle" /><span class="cpl__text">{{ chipText }}</span><VtIcon name="external" :size="12" class="cpl__ext" />
+      <button v-if="canEdit" ref="chip" type="button" class="cpl__chip" aria-haspopup="menu" :title="chipText" data-testid="claude-link-chip" @click="openMenu">
+        <VtIcon name="sparkle" :size="12" class="cpl__sparkle" /><span class="cpl__text">{{ chipParts[0] }}<bdi v-if="chipParts[1]">{{ chipParts[1] }}</bdi>{{ chipParts[2] }}</span><VtIcon name="external" :size="12" class="cpl__ext" />
       </button>
-      <a v-else class="cpl__chip" :href="href" target="_blank" rel="noopener noreferrer" :aria-label="openLabel" :title="variant === 'header' ? t('claudelink.readOnly') : chipText" data-testid="claude-link-chip">
-        <VtIcon name="sparkle" :size="12" class="cpl__sparkle" /><span class="cpl__text">{{ chipText }}</span><VtIcon name="external" :size="12" class="cpl__ext" />
+      <a v-else class="cpl__chip" :href="href" target="_blank" rel="noopener noreferrer" :title="variant === 'header' ? t('claudelink.readOnly') : chipText" data-testid="claude-link-chip">
+        <VtIcon name="sparkle" :size="12" class="cpl__sparkle" /><span class="cpl__text">{{ chipParts[0] }}<bdi v-if="chipParts[1]">{{ chipParts[1] }}</bdi>{{ chipParts[2] }}</span><VtIcon name="external" :size="12" class="cpl__ext" />
       </a>
       <span v-if="!canEdit && variant === 'panel'" class="cpl__lock" data-testid="claude-link-readonly"><VtIcon name="lock" :size="12" />{{ t('claudelink.readOnly') }}</span>
     </template>
@@ -166,7 +193,7 @@ defineExpose({ openDialog, canLink: computed(() => ready.value && canEdit.value 
     v-if="dialog"
     :initial-url="dialog.url"
     :initial-label="dialog.label"
-    :server-invalid="dialog.invalid"
+    :server-error="dialog.error"
     @submit="save"
     @copy="copyBacklink"
     @close="dialog = null"
@@ -222,6 +249,11 @@ defineExpose({ openDialog, canLink: computed(() => ready.value && canEdit.value 
 .cpl__ext {
   flex: none;
   color: var(--vt-text-secondary);
+}
+.cpl__error {
+  gap: calc(var(--vt-space-1) * 1.5);
+  color: var(--vt-text-secondary);
+  font: var(--vt-type-caption);
 }
 .cpl__lock {
   display: inline-flex;

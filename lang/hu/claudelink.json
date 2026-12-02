@@ -1,8 +1,6 @@
 {
   "chip": "Claude-projekt · {label}",
   "chipPlain": "Claude-projekt",
-  "openLabel": "A(z) „{label}” Claude-projekt megnyitása új lapon",
-  "openLabelPlain": "A Claude-projekt megnyitása új lapon",
   "actions": "Claude-projekt műveletei",
   "link": "Claude-projekt összekötése",
   "readOnly": "Csak szerkesztő kötheti össze vagy választhatja le. A chip a linket így is megnyitja.",
@@ -22,7 +20,8 @@
     "backlink": "Visszalink",
     "backlinkText": "Illeszd be a ventTask-linket a Claude-projekt utasításaiba, így a Claude ide tud mutatni.",
     "never": "A Claude-ot soha nem keressük meg — ez csak egy link.",
-    "submit": "Összekötés"
+    "submit": "Összekötés",
+    "labelInvalid": "A felirat sima szöveg legyen — láthatatlan vagy írásirányt váltó karakter nélkül."
   },
   "linked": "Claude-projekt összekötve",
   "unlinked": "Claude-projekt leválasztva",
@@ -33,5 +32,7 @@
   "saveFailed": "Nem sikerült menteni a linket",
   "saveFailedText": "Semmi nem változott. Próbáld újra.",
   "copied": "ventTask-link kimásolva",
-  "copyFailed": "Nem sikerült kimásolni a linket"
+  "copyFailed": "Nem sikerült kimásolni a linket",
+  "refused": "Ezt a linket már nem módosíthatod. Az oldal a mostani állapotot mutatja.",
+  "loadFailed": "Nem sikerült betölteni a Claude-projekt linkjét"
 }
