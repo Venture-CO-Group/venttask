@@ -12,6 +12,7 @@ use App\Modules\Platform\Domain\Contracts\Undoable;
 use App\Modules\Platform\Domain\Contracts\UndoTokens;
 use App\Modules\Projects\Application\Actions\CreateProject;
 use App\Modules\Projects\Application\Actions\ManageFolders;
+use App\Modules\Projects\Application\Actions\SavedViews;
 use App\Modules\Projects\Application\Actions\SaveSidebar;
 use App\Modules\Projects\Application\Actions\SaveTemplate;
 use App\Modules\Projects\Application\Actions\SaveViewPreferences;
@@ -116,6 +117,8 @@ beforeEach(function () {
         // projects, project_members, sections, tasks, project_tasks (a template writes them all).
         $project = app(CreateProject::class)->handle(app(WorkspaceContext::class), ['name' => 'Bravo board', 'template' => 'kanban'], 'en');
         app(SaveViewPreferences::class)->handle(app(WorkspaceContext::class), $project->id, ['group' => 'section']);
+        // M7.3: a shared saved view.
+        app(SavedViews::class)->create(app(WorkspaceContext::class), $project->id, ['name' => 'Bravo view', 'view_type' => 'board', 'config' => ['group' => 'priority'], 'shared' => true]);
         $task = DB::table('tasks')->where('workspace_id', $this->b['id'])->value('id');
         app(PlanMyDay::class)->plan(app(WorkspaceContext::class), (string) $task);
         // M7.2a: task_assignees (the one write path).

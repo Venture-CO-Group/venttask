@@ -2,7 +2,7 @@
 import { timer } from '@/time/timer'
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
-import { VtAvatar, VtButton, VtChip, VtIcon, VtInput, VtMenu, VtModal, VtPopover, VtSelect, useToast, type VtMenuItem } from '@venture-co-group/ui'
+import { VtAvatar, VtBadge, VtBanner, VtButton, VtChip, VtIcon, VtInput, VtMenu, VtModal, VtPopover, VtSelect, useToast, type VtMenuItem } from '@venture-co-group/ui'
 import { loadNamespace, useI18n, PSEUDO_LOCALE } from '@/i18n'
 import { defaultWeekStart } from '@/i18n/format'
 import { HttpError } from '@/http'
@@ -36,6 +36,9 @@ import { todayIn } from '@/project/dates'
 import { useProjectBoard } from '@/project/useProjectBoard'
 import { useTaskMenu, type PanelIntent } from '@/project/useTaskMenu'
 import { filterTasks, groupTasks, newTaskTarget, sortTasks, type TaskGroup } from '@/project/view'
+import SavedViewsMenu from '@/project/SavedViewsMenu.vue'
+import { useSavedViews } from '@/project/useSavedViews'
+import { configOf, filterCount, stableJson, viewHref } from '@/project/savedViews'
 import { canEdit as roleCanEdit, type BoardTask, type LaneBy, type Member, type ProjectStatus, type ProjectSummary, type ViewPreferences } from '@/project/types'
 import type { ShellProps, WorkspaceItem } from '@/shell'
 // The list, the board and the task panel are their own chunks: a first visit loads only what it shows (the bundle budget).
@@ -61,6 +64,9 @@ const DocsView = defineAsyncComponent(withMsgdocs(() => import('@/docs/DocsView.
 const FormsView = defineAsyncComponent(() => import('@/forms/FormsView.vue'))
 // M7.9 (Figma 167:26634): Share… — the read-only public board link (project admin), its own chunk.
 const ShareBoardDialog = defineAsyncComponent(() => import('@/boardlink/ShareBoardDialog.vue'))
+// M7.3: the saved views' dialogs — their own chunks, loaded when first opened.
+const SaveViewDialog = defineAsyncComponent(() => import('@/project/SaveViewDialog.vue'))
+const ManageViewsDialog = defineAsyncComponent(() => import('@/project/ManageViewsDialog.vue'))
 
 /**
  * A project's List and Board (M1.2; Figma 113:1488, 113:2009, 113:2662, 113:3350). The data comes
@@ -158,6 +164,15 @@ const manageable = computed(() => board.role.value === 'admin')
 
 // ---- preferences ---------------------------------------------------------------------------
 const prefs = ref<ViewPreferences>({})
+// M7.3 (Figma 167:26610): a saved view goes over these preferences while it is on; view_preferences
+// keeps saving the person's own (default) view settings — `persisted` — never the saved view's.
+const savedViews = useSavedViews({
+  slug: props.workspace.slug,
+  projectId: props.project.id,
+  viewType: () => (['list', 'board', 'calendar'].includes(props.view) ? (props.view as 'list' | 'board' | 'calendar') : null),
+  prefs,
+  navigate: (view) => router.visit(viewHref(props.workspace.slug, props.project.id, view)),
+})
 let saveTimer: ReturnType<typeof setTimeout> | undefined
 // Only a person's own change is saved: never before the saved settings arrived (a failed load
 // must not overwrite them with defaults), and never the defaults themselves.
@@ -165,8 +180,8 @@ let lastSaved: string | null = null
 async function savePrefs(keepalive = false) {
   clearTimeout(saveTimer)
   saveTimer = undefined
-  const value = prefs.value
-  const json = JSON.stringify(value)
+  const value = savedViews.persisted.value
+  const json = stableJson(value)
   if (lastSaved === null || json === lastSaved) return
   try {
     await api.savePreferences(props.project.id, value, keepalive)
@@ -177,8 +192,8 @@ async function savePrefs(keepalive = false) {
 }
 // A change is saved after a short pause. A later change (a scroll, another click) rides along with
 // the save already waiting instead of postponing it — a choice is never held back by scrolling.
-watch(prefs, (value) => {
-  if (lastSaved === null || JSON.stringify(value) === lastSaved || saveTimer !== undefined) return
+watch(savedViews.persisted, (value) => {
+  if (lastSaved === null || stableJson(value) === lastSaved || saveTimer !== undefined) return
   saveTimer = setTimeout(() => void savePrefs(), 500)
 }, { deep: true })
 // Leaving the page (reload, close, another page) sends a waiting change at once, so it is kept.
@@ -218,14 +233,49 @@ onMounted(async () => {
     api.members().then((r) => (members.value = r.data)).catch(() => toast({ variant: 'error', title: t('project.toast.membersFailed') })),
     api.preferences(props.project.id).then((r) => r.data).catch(() => null),
   ])
-  if (loaded === null) return // settings unknown: show defaults, save nothing
-  // "Done" starts collapsed in the list until the person decides (UI/UX 5.3) — a default, not saved.
-  const initial = loaded.collapsed === undefined ? { ...loaded, collapsed: board.sections.value.filter((s) => s.is_done_column).map((s) => s.id) } : loaded
-  lastSaved = JSON.stringify(initial)
-  // A choice made while the settings were loading wins over them (and is saved by the watcher).
-  prefs.value = { ...initial, ...prefs.value }
-  await nextTick()
-  if (props.view === 'board' && initial.board_scroll) boardRef.value?.scroller?.scrollTo({ left: initial.board_scroll })
+  if (loaded !== null) {
+    // "Done" starts collapsed in the list until the person decides (UI/UX 5.3) — a default, not saved.
+    const initial = loaded.collapsed === undefined ? { ...loaded, collapsed: board.sections.value.filter((s) => s.is_done_column).map((s) => s.id) } : loaded
+    lastSaved = stableJson(initial)
+    // A choice made while the settings were loading wins over them (and is saved by the watcher).
+    prefs.value = { ...initial, ...prefs.value }
+    // A saved view opened before they arrived keeps these as the default (never the empty ones).
+    savedViews.rebaseDefaults(initial)
+    await nextTick()
+    if (props.view === 'board' && initial.board_scroll) boardRef.value?.scroller?.scrollTo({ left: initial.board_scroll })
+  }
+  // M7.3 dev note 1: ?view={id} opens a saved view over the person's settings (settings unknown: over the defaults).
+  if (!pageView.value) await savedViews.fromUrl()
+})
+// The Views pill names the views and knows what this person may save from the first paint.
+onMounted(() => {
+  if (!pageView.value) void savedViews.load()
+})
+
+// ---- M7.3: saved views (Figma 167:26610) -------------------------------------------------------------
+const saveDialog = ref<{ name: string; personalOnly: boolean } | null>(null)
+const manageOpen = ref(false)
+function openSave(kind: 'new' | 'copy' | 'personal') {
+  const active = savedViews.active.value
+  saveDialog.value = { name: kind === 'new' || !active ? '' : active.name, personalOnly: kind === 'personal' }
+}
+async function saveView(name: string, shared: boolean) {
+  saveDialog.value = null
+  await savedViews.create(name, shared)
+}
+function sortLabel(sort: NonNullable<ViewPreferences['sort']>): string {
+  if (sort.field.startsWith('field:')) return t(`project.sort.field_${sort.dir}`, { field: extras.value?.fields.find((f) => f.id === sort.field.slice(6))?.name ?? '' })
+  return sort.field === 'position' ? t('project.sort.position') : t(`project.sort.${sort.field}_${sort.dir}`)
+}
+/** Dev note 2: what the view saves — its type, how many filters, the sort, the grouping, lanes, card. */
+const saveSummary = computed(() => {
+  const config = configOf(prefs.value)
+  const parts = [t(`project.views.${pageView.value ? 'list' : props.view}`), t('savedViews.summary.filters', { count: filterCount(config) })]
+  if (config.sort) parts.push(t('savedViews.summary.sort', { sort: sortLabel(config.sort) }))
+  if (props.view === 'list') parts.push(t(`project.group.${config.group ?? 'section'}`))
+  if (props.view === 'board' && config.lanes) parts.push(t('savedViews.summary.lanes', { by: config.lanes.by === 'field' ? (laneField.value?.name ?? '') : t(`lanes.by.${config.lanes.by}`) }))
+  if (props.view === 'board' && config.card) parts.push(t('savedViews.summary.card'))
+  return parts.join(' · ')
 })
 
 // UI/UX 5.4: the board remembers where it was scrolled.
@@ -937,6 +987,24 @@ async function renameProject() {
         <Link :href="`/w/${workspace.slug}/p/${project.id}/dashboard`" class="tab" :aria-current="view === 'dashboard' ? 'page' : undefined" data-testid="tab-dashboard">{{ t('project.views.dashboard') }}</Link>
       </nav>
       <div v-if="!pageView" class="tools">
+        <SavedViewsMenu
+          :views="savedViews.views.value"
+          :meta="savedViews.meta.value"
+          :active-id="savedViews.active.value?.id ?? null"
+          :active-name="savedViews.active.value?.name ?? null"
+          :modified="savedViews.modified.value"
+          :can-update="savedViews.active.value?.can_edit === true"
+          :load-failed="savedViews.loadFailed.value"
+          :guest="workspace.role === 'guest'"
+          :locale="locale"
+          @open="savedViews.load"
+          @retry="savedViews.load"
+          @select="savedViews.select"
+          @save-as="openSave('new')"
+          @update="savedViews.update"
+          @manage="manageOpen = true"
+        />
+        <VtBadge v-if="savedViews.modified.value" tone="warning" data-testid="saved-view-modified">{{ t('savedViews.modified') }}</VtBadge>
         <VtChip :selected="!!filter.mine" @update:selected="(v) => setFilter({ mine: v })">{{ t('project.chips.mine') }}</VtChip>
         <VtChip :selected="!!filter.week" @update:selected="(v) => setFilter({ week: v })">{{ t('project.chips.week') }}</VtChip>
         <VtChip :selected="!!filter.overdue" @update:selected="(v) => setFilter({ overdue: v })">{{ t('project.chips.overdue') }}</VtChip>
@@ -1000,6 +1068,18 @@ async function renameProject() {
         </VtMenu>
       </div>
     </div>
+
+    <!-- M7.3 dev note 3 (Figma 168:26797): what to do with the changes to the open view. -->
+    <div v-if="!pageView && savedViews.active.value && savedViews.modified.value" class="viewmod" role="group" :aria-label="t('savedViews.bar.label', { name: savedViews.active.value.name })" data-testid="saved-view-changes">
+      <template v-if="savedViews.active.value.can_edit">
+        <VtButton variant="secondary" size="sm" icon="refresh" data-testid="saved-view-update" @click="savedViews.update">{{ t('savedViews.bar.update') }}</VtButton>
+        <VtButton variant="ghost" size="sm" icon="plus" data-testid="saved-view-save-new" @click="openSave('copy')">{{ t('savedViews.bar.saveAsNew') }}</VtButton>
+      </template>
+      <VtButton v-else-if="savedViews.meta.value.can_save_personal" variant="secondary" size="sm" icon="plus" data-testid="saved-view-save-personal" @click="openSave('personal')">{{ t('savedViews.bar.saveAsPersonal') }}</VtButton>
+      <VtButton variant="ghost" size="sm" icon="x" data-testid="saved-view-reset" @click="savedViews.reset">{{ t('savedViews.bar.reset') }}</VtButton>
+    </div>
+    <!-- Dev note 5 (Figma 168:27036): a ?view= that cannot be opened — the default view is shown. -->
+    <VtBanner v-if="!pageView && savedViews.unavailable.value" tone="warning" :title="t('savedViews.unavailable.title')" :description="t('savedViews.unavailable.text')" data-testid="saved-view-unavailable" />
 
     <MessagesView v-if="view === 'messages'" :slug="workspace.slug" :project-id="project.id" :me="me" :people="mentionPeople" :locale="locale" :time-zone="timeZone" />
     <FormsView v-else-if="view === 'forms'" :slug="workspace.slug" :project-id="project.id" :members="members.map((m) => ({ sub: m.sub, name: m.name }))" />
@@ -1126,6 +1206,25 @@ async function renameProject() {
         <VtButton :disabled="renameValue.trim() === ''" data-testid="rename-project-save" @click="renameProject">{{ t('projectops.manager.save') }}</VtButton>
       </template>
     </VtModal>
+    <SaveViewDialog
+      v-if="saveDialog"
+      :open="saveDialog !== null"
+      :initial-name="saveDialog.name"
+      :can-share="savedViews.meta.value.can_save_shared"
+      :personal-only="saveDialog.personalOnly"
+      :summary="saveSummary"
+      @close="saveDialog = null"
+      @save="saveView"
+    />
+    <ManageViewsDialog
+      v-if="manageOpen"
+      :open="manageOpen"
+      :views="savedViews.views.value ?? []"
+      @close="manageOpen = false"
+      @rename="savedViews.rename"
+      @move="savedViews.move"
+      @remove="savedViews.remove"
+    />
     <StatusDialog v-if="statusOpen" v-model:open="statusOpen" :slug="workspace.slug" :project-id="project.id" :status="projectState.status" :people="mentionPeople" @status="onStatus" />
 
     <BulkBar
@@ -1349,6 +1448,12 @@ async function renameProject() {
   background: var(--vt-accent-soft);
   color: var(--vt-accent-hover);
   font: var(--vt-type-caption);
+}
+.viewmod {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--vt-space-2);
 }
 .filter {
   display: flex;
