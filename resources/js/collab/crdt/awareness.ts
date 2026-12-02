@@ -1,5 +1,5 @@
 import { Awareness } from 'y-protocols/awareness'
-import type * as Y from 'yjs'
+import * as Y from 'yjs'
 import { realtime } from '@/realtime/connection'
 import type { CrdtSubject } from './transport'
 import { crdtChannelName } from './channel'
@@ -74,12 +74,39 @@ function peerClientId(sub: string): number {
   return h >>> 0
 }
 
+export interface AwarenessBridge {
+  awareness: Awareness
+  peers: () => CrdtPeer[]
+  /** M7.11: called whenever the people present (or their colours) change. */
+  onChange: (handler: () => void) => void
+  /** M7.11: someone lost access (crdt.revoked): out of the list and their caret gone, at once. */
+  drop: (sub: string) => void
+  /** M7.11: the editor's doc was replaced (a reset): my state moves under its client id. */
+  rebind: (doc: Y.Doc) => void
+  destroy: () => void
+}
+
 /**
  * Bridges a Y.Doc's Awareness and a presence room. `colors` are CSS values from design tokens
  * (e.g. var(--…)); a person keeps the same one while present.
+ * The Awareness lives on a doc of its own (a reset destroys the editor's doc, and an Awareness
+ * ends with its doc); its client id follows the editor's doc, so my own state is never drawn as
+ * someone else's caret.
  */
-export function bridgeAwareness(doc: Y.Doc, room: PresenceRoom, me: string, colors: readonly string[], intervalMs = 100): { awareness: Awareness; peers: () => CrdtPeer[]; destroy: () => void } {
-  const awareness = new Awareness(doc)
+export function bridgeAwareness(doc: Y.Doc, room: PresenceRoom, me: string, colors: readonly string[], intervalMs = 100): AwarenessBridge {
+  const own = new Y.Doc()
+  const awareness = new Awareness(own)
+  const changes: (() => void)[] = []
+  const changed = () => changes.forEach((h) => h())
+  const dropped = new Set<string>()
+  const follow = (next: Y.Doc) => {
+    if (awareness.clientID === next.clientID) return
+    const local = awareness.getLocalState()
+    awareness.setLocalState(null)
+    awareness.clientID = next.clientID
+    awareness.setLocalState(local ?? {})
+  }
+  follow(doc)
   const members = new Map<string, PresenceMember>()
   const order: string[] = []
   const colorOf = (sub: string) => colors[Math.max(0, order.indexOf(sub)) % Math.max(1, colors.length)] ?? ''
@@ -107,7 +134,7 @@ export function bridgeAwareness(doc: Y.Doc, room: PresenceRoom, me: string, colo
   }
 
   const add = (m: PresenceMember) => {
-    if (m.sub === me || typeof m.sub !== 'string') return
+    if (m.sub === me || typeof m.sub !== 'string' || dropped.has(m.sub)) return
     members.set(m.sub, { sub: m.sub, name: String(m.name ?? '') })
     if (!order.includes(m.sub)) order.push(m.sub)
   }
@@ -115,14 +142,18 @@ export function bridgeAwareness(doc: Y.Doc, room: PresenceRoom, me: string, colo
   room.here((list) => {
     list.forEach(add)
     sendLocal(true)
+    changed()
   })
   room.joining((m) => {
+    dropped.delete(m.sub) // a join is a fresh authorisation by the server
     add(m)
     sendLocal(true) // the newcomer learns where I am
+    changed()
   })
   room.leaving((m) => {
     members.delete(m.sub)
     dropRemote(m.sub)
+    changed()
   })
   room.listen('crdt-cursor', (payload, from) => {
     if (!from || from === me || !members.has(from)) return
@@ -161,11 +192,21 @@ export function bridgeAwareness(doc: Y.Doc, room: PresenceRoom, me: string, colo
   return {
     awareness,
     peers: () => [...members.values()].map((m) => ({ sub: m.sub, name: m.name, color: colorOf(m.sub) })),
+    onChange: (h) => void changes.push(h),
+    drop: (sub) => {
+      // Out until they join again (a join is authorised by the server afresh).
+      dropped.add(sub)
+      members.delete(sub)
+      dropRemote(sub)
+      changed()
+    },
+    rebind: follow,
     destroy: () => {
       if (timer) clearTimeout(timer)
       clearInterval(heartbeat)
       awareness.off('update', onLocal)
       awareness.destroy()
+      own.destroy()
       room.leave()
     },
   }

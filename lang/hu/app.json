@@ -669,7 +669,30 @@
       "aiChanged": "A ventTask AI módosította {name} nevében",
       "assignees": "{name} módosította a felelősöket"
     },
-    "at": "{time}"
+    "at": "{time}",
+    "crdt": {
+      "presence": "Akiknél nyitva van a leírás",
+      "editing": "{count, plural, one {{names} szerkeszti} other {{names} szerkesztik}}",
+      "others": "{count, plural, one {még # ember} other {még # ember}}",
+      "lastSeen": "{names} (utoljára {ago})",
+      "connecting": "Kapcsolódás…",
+      "synced": "Szinkronban · minden mentve",
+      "saving": "Mentés…",
+      "offline": "Offline",
+      "offlineNote": "Nincs kapcsolat. Írj nyugodtan tovább — a változások visszatéréskor szinkronizálódnak.",
+      "reconnecting": "Újrakapcsolódás…",
+      "notSynced": "Nincs szinkronban — a szöveged ezen az eszközön megmarad.",
+      "readOnly": "Élőben követheted a változásokat, de a leírást nem szerkesztheted.",
+      "revokedTitle": "Már nincs hozzáférésed ehhez a taskhoz",
+      "revokedBody": "Az élő munkamenet lezárult. Másold ki, amire szükséged van — itt már nem menthető.",
+      "closePanel": "Panel bezárása",
+      "resetTitle": "A leírás máshol módosult",
+      "resetBody": "Az API-n vagy Claude-on át változott. Betöltöttük a legfrissebb változatot.",
+      "failedTitle": "Nem sikerült szinkronizálni a leírást",
+      "failedBody": "A szöveged ezen az eszközön megmarad. Újrapróbálás…",
+      "notSaved": "Ez a szöveg nem menthető leírásként: olyan tartalom van benne, amit a leírás nem enged.",
+      "corrupt": "A közös szöveget nem sikerült betölteni. A mentett leírás látszik."
+    }
   },
   "files": {
     "label": "Csatolmányok",

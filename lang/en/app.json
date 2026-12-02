@@ -669,7 +669,30 @@
       "aiChanged": "ventTask AI changed this on behalf of {name}",
       "assignees": "{name} changed the assignees"
     },
-    "at": "{time}"
+    "at": "{time}",
+    "crdt": {
+      "presence": "People with the description open",
+      "editing": "{count, plural, one {{names} is editing} other {{names} are editing}}",
+      "others": "{count, plural, one {# other} other {# others}}",
+      "lastSeen": "{names} (last seen {ago})",
+      "connecting": "Connecting…",
+      "synced": "Synced · all changes saved",
+      "saving": "Saving…",
+      "offline": "Offline",
+      "offlineNote": "You’re offline. Keep typing — changes sync when you’re back.",
+      "reconnecting": "Reconnecting…",
+      "notSynced": "Not synced — your text is kept on this device.",
+      "readOnly": "You can follow live changes but can’t edit the description.",
+      "revokedTitle": "You no longer have access to this task",
+      "revokedBody": "The live session was closed. Copy anything you need — it can’t be saved here.",
+      "closePanel": "Close panel",
+      "resetTitle": "Description was updated elsewhere",
+      "resetBody": "It changed via the API or Claude. We loaded the latest version.",
+      "failedTitle": "Couldn’t sync the description",
+      "failedBody": "Your text is kept on this device. Retrying…",
+      "notSaved": "This text can’t be saved as the description: it has content the description doesn’t allow.",
+      "corrupt": "The shared text couldn’t be loaded. The saved description is shown."
+    }
   },
   "files": {
     "label": "Attachments",
