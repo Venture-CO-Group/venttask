@@ -17,6 +17,7 @@ use Tests\Support\Api;
 use Tests\Support\FakeClaudeAssistant;
 use Tests\Support\FakeCloudDriveLinker;
 use Tests\Support\FakeSecretSealer;
+use Tests\Support\Tenancy;
 
 uses(DatabaseTransactions::class);
 
@@ -84,6 +85,9 @@ $implemented = [
     'ai.use' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 403],
     // M6.12 (spec 5.1): only the owner deletes the workspace (another workspace's: 404, WorkspaceDeletionTest).
     'workspace.delete' => ['owner' => true, 'admin' => 403, 'member' => 403, 'guest' => 403],
+    // M7.13 (ADR-0026): a task copied into another of my workspaces — everyone who sees it, but a
+    // guest does not take a task out of the workspace (as with templates).
+    'tasks.copy_to_workspace' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 403],
 ];
 /** Acceptance criteria of later packages: each becomes a real cell with its feature. */
 $pending = [
@@ -174,6 +178,15 @@ function workspaceAction(object $test, string $action, string $role): bool|int
             return $test->deleteJson(Api::url($t['ws'], "project-templates/{$id}"));
         })(),
         'workspace.delete' => $test->postJson(Api::url($t['ws'], 'deletion'), ['name' => 'Alpha'], Api::key()),
+        'tasks.copy_to_workspace' => (function () use ($test, $t, $role) {
+            $test->actingAs(Api::user($t['owner']));
+            $task = $test->postJson(Api::url($t['ws'], 'tasks'), ['title' => 'Out', 'project_id' => $test->open['id']], Api::key())->assertCreated()->json('data.id');
+            Api::addToProject($t['ws'], $t['owner'], $test->open['id'], $t['guest'], 'editor'); // the guest sees it
+            $target = Tenancy::workspace("Target {$role}", [$t[$role] => 'owner']);
+            $test->actingAs(Api::user($t[$role]));
+
+            return $test->postJson(Api::url($t['ws'], "tasks/{$task}/copy-to-workspace"), ['workspace_id' => $target['id']], Api::key());
+        })(),
         'templates.new_project' => $test->postJson(Api::url($t['ws'], 'projects/from-template'), ['template' => 'starter:kanban'], Api::key()),
         'doc_templates.save_workspace' => (function () use ($test, $t, $role) {
             $test->actingAs(Api::user($t['owner']));
@@ -350,6 +363,10 @@ $projectMatrix = [
     // live (state, pull); who may edit the task writes (updates, snapshots, checkpoints).
     'crdt.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
     'crdt.write' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    // M7.13 (ADR-0026): copying a task out needs only to see it (the workspace role decides the
+    // rest); copying one in from another workspace is adding a task here — editors and up.
+    'task.copy_to_workspace' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    'task.copy_into_project' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
 ];
 
 foreach ($projectRoles as $projectRole) {
@@ -456,6 +473,13 @@ foreach ($projectRoles as $projectRole) {
                 'project.export' => $this->postJson(Api::url($ws, "projects/{$project['id']}/exports"), ['format' => 'csv'], Api::key()),
                 'crdt.read' => $this->getJson(Api::url($ws, "crdt/task_description/{$other['id']}")),
                 'crdt.write' => $this->postJson(Api::url($ws, "crdt/task_description/{$other['id']}/updates"), ['epoch' => 1, 'client_update_id' => (string) Str::uuid(), 'update' => 'AQ==']),
+                'task.copy_to_workspace' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/copy-to-workspace"), ['workspace_id' => Tenancy::workspace('Elsewhere', [$t['member'] => 'owner'])['id']], Api::key()),
+                'task.copy_into_project' => (function () use ($ws, $t, $project) {
+                    $source = Tenancy::workspace('Elsewhere', [$t['member'] => 'owner']);
+                    $task = $this->postJson(Api::url($source, 'tasks'), ['title' => 'Mine elsewhere'], Api::key())->assertCreated()->json('data.id');
+
+                    return $this->postJson(Api::url($source, "tasks/{$task}/copy-to-workspace"), ['workspace_id' => $ws['id'], 'project_id' => $project['id']], Api::key());
+                })(),
                 'post.create' => $this->postJson(Api::url($ws, "projects/{$project['id']}/posts"), ['body' => rmWords()], Api::key()),
                 'post.read' => $this->getJson(Api::url($ws, "projects/{$project['id']}/posts")),
                 'post.edit_own' => (function () use ($ws, $project) {

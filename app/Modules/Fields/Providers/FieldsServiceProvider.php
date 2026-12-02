@@ -9,9 +9,11 @@ use App\Modules\Fields\Application\Actions\ForgetErasedFieldValues;
 use App\Modules\Fields\Domain\Contracts\FieldImports;
 use App\Modules\Fields\Domain\Contracts\TaskCopies;
 use App\Modules\Fields\Domain\Contracts\TemplateFields;
+use App\Modules\Fields\Domain\Contracts\WorkspaceCopies;
 use App\Modules\Fields\Infrastructure\DatabaseFieldImports;
 use App\Modules\Fields\Infrastructure\DatabaseTaskCopies;
 use App\Modules\Fields\Infrastructure\DatabaseTemplateFields;
+use App\Modules\Fields\Infrastructure\DatabaseWorkspaceCopies;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
@@ -22,6 +24,8 @@ class FieldsServiceProvider extends ServiceProvider
         $this->app->bind(FieldImports::class, DatabaseFieldImports::class);
         $this->app->bind(TaskCopies::class, DatabaseTaskCopies::class);
         $this->app->bind(TemplateFields::class, DatabaseTemplateFields::class);
+        // M7.13 (ADR-0026): labels and values into another workspace, by name.
+        $this->app->bind(WorkspaceCopies::class, DatabaseWorkspaceCopies::class);
     }
 
     public function boot(): void

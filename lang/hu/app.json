@@ -667,7 +667,8 @@
       "pin_subtask": "{name} altaskot készített: {file} #{number}",
       "aiCreated": "{name} a ventTask AI-jal hozta létre",
       "aiChanged": "A ventTask AI módosította {name} nevében",
-      "assignees": "{name} módosította a felelősöket"
+      "assignees": "{name} módosította a felelősöket",
+      "copied_in": "{name} másik munkaterületről másolta ide a taskot"
     },
     "at": "{time}"
   },
@@ -2092,6 +2093,10 @@
       "not_an_approval": "Csak jóváhagyásról lehet dönteni.",
       "cover_not_allowed": "Csak a feladat ellenőrzött képe lehet borító.",
       "approval_already_decided": "Egy másik felelős már döntött. Az ő döntését látod."
+    },
+    "copyWorkspace": {
+      "menu": "Másolás másik munkaterületre…",
+      "onlyOne": "Csak ennek a munkaterületnek vagy tagja."
     }
   },
   "richtext": {

@@ -667,7 +667,8 @@
       "pin_subtask": "{name} made {file} #{number} a subtask",
       "aiCreated": "{name} created this with ventTask AI",
       "aiChanged": "ventTask AI changed this on behalf of {name}",
-      "assignees": "{name} changed the assignees"
+      "assignees": "{name} changed the assignees",
+      "copied_in": "{name} copied this task from another workspace"
     },
     "at": "{time}"
   },
@@ -2092,6 +2093,10 @@
       "not_an_approval": "Only an approval takes a decision.",
       "cover_not_allowed": "Only a clean image of this task can be its cover.",
       "approval_already_decided": "Another assignee already decided. You see their decision."
+    },
+    "copyWorkspace": {
+      "menu": "Copy to another workspace…",
+      "onlyOne": "You’re only a member of this workspace."
     }
   },
   "richtext": {

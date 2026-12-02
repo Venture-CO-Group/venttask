@@ -667,7 +667,8 @@
       "pin_subtask": "{name} hat aus {file} #{number} eine Unteraufgabe gemacht",
       "aiCreated": "{name} hat dies mit ventTask AI angelegt",
       "aiChanged": "ventTask AI hat dies im Auftrag von {name} geändert",
-      "assignees": "{name} hat die Zuständigen geändert"
+      "assignees": "{name} hat die Zuständigen geändert",
+      "copied_in": "{name} hat diese Aufgabe aus einem anderen Workspace kopiert"
     },
     "at": "{time}"
   },
@@ -2092,6 +2093,10 @@
       "not_an_approval": "Nur eine Freigabe braucht eine Entscheidung.",
       "cover_not_allowed": "Nur ein geprüftes Bild dieser Aufgabe kann Titelbild sein.",
       "approval_already_decided": "Eine andere zuständige Person hat schon entschieden. Du siehst ihre Entscheidung."
+    },
+    "copyWorkspace": {
+      "menu": "In anderen Workspace kopieren…",
+      "onlyOne": "Du bist nur Mitglied dieses Workspace."
     }
   },
   "richtext": {

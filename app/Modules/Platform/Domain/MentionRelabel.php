@@ -33,4 +33,64 @@ final class MentionRelabel
 
         return [$clean->document, $clean->text, $changed];
     }
+
+    /**
+     * M7.13 (ADR-0026): a description leaving its workspace. Every @-mention becomes plain words —
+     * "@Name" for someone the reader there may know ($keepName), a bare "@" for anyone else — and a
+     * task link or task card becomes "#": no person's id, no task's id and no unknown name is kept.
+     *
+     * @param  array<string, mixed>  $document  a Tiptap JSON document
+     * @param  (callable(string): bool)|null  $keepName  whether the mentioned account's label may stay;
+     *                                                   null: mentions stay as they are (only links go)
+     * @return array<string, mixed>
+     */
+    public static function toPlainText(array $document, ?callable $keepName): array
+    {
+        $walk = function (array $node) use (&$walk, $keepName): array {
+            $type = $node['type'] ?? null;
+            if ($type === 'mention' && $keepName !== null) {
+                $attrs = is_array($node['attrs'] ?? null) ? $node['attrs'] : [];
+                $id = is_string($attrs['id'] ?? null) ? $attrs['id'] : '';
+                $label = is_string($attrs['label'] ?? null) ? $attrs['label'] : '';
+
+                return ['type' => 'text', 'text' => '@'.($id !== '' && $label !== '' && $keepName($id) ? $label : '')];
+            }
+            if ($type === 'taskRef') {
+                return ['type' => 'text', 'text' => '#'];
+            }
+            if ($type === 'taskCard') {
+                return ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => '#']]];
+            }
+            if (is_array($node['content'] ?? null)) {
+                $node['content'] = self::mergeText(array_map(fn ($child) => is_array($child) ? $walk($child) : $child, $node['content']));
+            }
+
+            return $node;
+        };
+
+        return $walk($document);
+    }
+
+    /**
+     * Neighbouring text nodes with the same marks become one (as the editor would keep them).
+     *
+     * @param  array<int, mixed>  $nodes
+     * @return list<mixed>
+     */
+    private static function mergeText(array $nodes): array
+    {
+        $out = [];
+        foreach ($nodes as $node) {
+            $last = $out === [] ? null : $out[array_key_last($out)];
+            if (is_array($node) && is_array($last) && ($node['type'] ?? null) === 'text' && ($last['type'] ?? null) === 'text'
+                && ($node['marks'] ?? null) === ($last['marks'] ?? null) && is_string($node['text'] ?? null) && is_string($last['text'] ?? null)) {
+                $out[array_key_last($out)]['text'] = $last['text'].$node['text'];
+
+                continue;
+            }
+            $out[] = $node;
+        }
+
+        return $out;
+    }
 }

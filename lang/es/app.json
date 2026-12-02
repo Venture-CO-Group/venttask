@@ -667,7 +667,8 @@
       "pin_subtask": "{name} convirtió {file} #{number} en subtarea",
       "aiCreated": "{name} lo creó con ventTask AI",
       "aiChanged": "ventTask AI lo cambió en nombre de {name}",
-      "assignees": "{name} cambió los responsables"
+      "assignees": "{name} cambió los responsables",
+      "copied_in": "{name} copió esta tarea desde otro espacio de trabajo"
     },
     "at": "{time}"
   },
@@ -2092,6 +2093,10 @@
       "not_an_approval": "Solo una aprobación necesita una decisión.",
       "cover_not_allowed": "Solo una imagen revisada de esta tarea puede ser su portada.",
       "approval_already_decided": "Otro responsable ya decidió. Ves su decisión."
+    },
+    "copyWorkspace": {
+      "menu": "Copiar a otro espacio de trabajo…",
+      "onlyOne": "Solo eres miembro de este espacio de trabajo."
     }
   },
   "richtext": {

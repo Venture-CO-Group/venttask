@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Tasks\Http\Controllers\AiSettingsController;
 use App\Modules\Tasks\Http\Controllers\AssistantController;
 use App\Modules\Tasks\Http\Controllers\BoardController;
+use App\Modules\Tasks\Http\Controllers\CopyToWorkspaceController;
 use App\Modules\Tasks\Http\Controllers\DashboardController;
 use App\Modules\Tasks\Http\Controllers\FollowController;
 use App\Modules\Tasks\Http\Controllers\FormController;
@@ -102,6 +103,17 @@ Route::prefix('/api/v1/w/{slug}')
         Route::post('/quick-add', [MyDayController::class, 'quickAdd'])->middleware('idempotent')->name('tasks.quick-add');
         Route::put('/tasks/{task}/my-day', [MyDayController::class, 'plan'])->name('tasks.my-day.plan');
         Route::delete('/tasks/{task}/my-day', [MyDayController::class, 'unplan'])->name('tasks.my-day.unplan');
+    });
+
+// M7.13 (ADR-0026): a task copied into another of the person's workspaces. Resolved like every
+// /w/{slug} route (non-member: 404), but without the request transaction: the Action reads in the
+// source's scope and writes in the target's, never one transaction for both (TenantIsolationTest).
+Route::prefix('/api/v1/w/{slug}')
+    ->where(['slug' => '[a-z0-9-]{1,64}', 'task' => '[0-9A-HJKMNP-TV-Z]{26}'])
+    ->middleware(['web', 'auth', 'throttle:600,1,api', 'workspace.phased'])
+    ->group(function (): void {
+        Route::post('/tasks/{task}/copy-to-workspace', CopyToWorkspaceController::class)
+            ->middleware(['idempotent', 'throttle:20,1,copy-to-workspace'])->name('tasks.copy-to-workspace');
     });
 
 // The personal, cross-workspace My Day (spec 6, 5.5): RLS shows only the account's workspaces.

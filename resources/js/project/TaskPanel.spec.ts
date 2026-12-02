@@ -177,4 +177,15 @@ describe('TaskPanel (Figma 114:3248)', () => {
     await flushPromises()
     expect((sub.w.findComponent({ name: 'VtMenu' }).props('items') as { key: string }[]).some((i) => i.key.startsWith('move:'))).toBe(false)
   })
+
+  it('offers "Copy to another workspace…" — disabled with the reason when I have only this workspace; never to a guest (M7.13)', async () => {
+    const { w } = render()
+    await flushPromises()
+    const item = (w.findComponent({ name: 'VtMenu' }).props('items') as { key: string; label: string; description?: string; disabled?: boolean }[]).find((i) => i.key === 'copyWorkspace')
+    expect(item).toEqual({ key: 'copyWorkspace', label: 'Copy to another workspace…', description: 'You’re only a member of this workspace.', disabled: true })
+
+    const guest = render({}, { me: 'g', members: [{ sub: 'me', name: 'Tamás Vezér', role: 'owner' }, { sub: 'g', name: 'Guest', role: 'guest' }] })
+    await flushPromises()
+    expect((guest.w.findComponent({ name: 'VtMenu' }).props('items') as { key: string }[]).some((i) => i.key === 'copyWorkspace')).toBe(false)
+  })
 })

@@ -28,6 +28,7 @@ import { openSaveTemplate } from '@/templates/dialogs'
 import TaskTimeSection from '@/time/TaskTimeSection.vue'
 import { useTaskTime } from '@/time/useTaskTime'
 import { timer, useTimer } from '@/time/timer'
+import { myWorkspaces, otherWorkspaces } from '@/tasklevel/copyWorkspace'
 // M5.6 (spec 19): the editor (Tiptap/ProseMirror) loads only when a task is open.
 const RichTextEditor = defineAsyncComponent(() => import('@/richtext/RichTextEditor.vue'))
 // M6.10 (Figma 153:25790): the line after the decision — its own chunk and words. The approval bar and
@@ -35,6 +36,8 @@ const RichTextEditor = defineAsyncComponent(() => import('@/richtext/RichTextEdi
 const ApprovalOutcome = defineAsyncComponent(() => import('@/tasklevel/ApprovalOutcome.vue'))
 const ApprovalBar = defineAsyncComponent(() => import('@/tasklevel/ApprovalBar.vue'))
 const DuplicateDialog = defineAsyncComponent(() => import('@/tasklevel/DuplicateDialog.vue'))
+// M7.13 (Figma 167:26646): its own chunk, with its messages (projectops), loaded when opened.
+const CopyToWorkspaceDialog = defineAsyncComponent(() => import('@/tasklevel/CopyToWorkspaceDialog.vue'))
 const FollowUpDialog = defineAsyncComponent(() => import('@/tasklevel/FollowUpDialog.vue'))
 const ParentPicker = defineAsyncComponent(() => import('@/tasklevel/ParentPicker.vue'))
 
@@ -226,12 +229,18 @@ const convertItems = computed<VtMenuItem[]>(() => {
   ]
 })
 const isGuest = computed(() => props.members.find((m) => m.sub === props.me)?.role === 'guest')
+const workspaces = myWorkspaces()
+const copyWorkspaceItem = computed<VtMenuItem>(() => otherWorkspaces(workspaces.value, props.slug).length > 0
+  ? { key: 'copyWorkspace', label: t('tasklevel.copyWorkspace.menu') }
+  : { key: 'copyWorkspace', label: t('tasklevel.copyWorkspace.menu'), description: t('tasklevel.copyWorkspace.onlyOne'), disabled: true })
 const menuItems = computed<VtMenuItem[]>(() => [
   { key: 'copy', label: t('project.panel.copyLink') },
   ...(canEdit.value ? [{ key: 'duplicate', label: t('tasklevel.duplicate.menu'), description: '⌘D' }] : []),
   // M6.10 (Figma 156:26272): "Save as template…" — anyone but a guest.
   ...(isGuest.value ? [] : [{ key: 'template', label: t('templates.taskMenu.saveAsTemplate') }]),
   ...(canEdit.value ? [{ key: 'followUp', label: t('tasklevel.followUp.menu') }] : []),
+  // M7.13 (Figma 167:26646 dev note 1): anyone but a guest who sees it; with one workspace only, disabled with the reason.
+  ...(isGuest.value ? [] : [copyWorkspaceItem.value]),
   ...convertItems.value,
   // Moving between sections only for a task of this project (not a subtask, not one opened from a link elsewhere).
   ...(canEdit.value && inThisProject.value ? props.sections.filter((s) => s.id !== here.value?.section_id).map((s) => ({ key: `move:${s.id}`, label: t('project.panel.moveTo', { section: s.name }) })) : []),
@@ -315,6 +324,8 @@ async function onMenu(item: VtMenuItem) {
     if (await detail.remove()) emit('close')
   } else if (item.key === 'duplicate') {
     duplicateOpen.value = true
+  } else if (item.key === 'copyWorkspace') {
+    copyWorkspaceOpen.value = true
   } else if (item.key === 'template' && task.value) {
     openSaveTemplate('task', task.value.id, task.value.title, { projectId: inThisProject.value ? props.projectId : null, projectName: props.projects.find((p) => p.id === props.projectId)?.name ?? null, due: task.value.due_on ?? null })
   } else if (item.key === 'followUp') {
@@ -328,6 +339,7 @@ async function onMenu(item: VtMenuItem) {
 
 // ---- M6.2 part A ------------------------------------------------------------------------------
 const duplicateOpen = ref(false)
+const copyWorkspaceOpen = ref(false)
 const followUpOpen = ref(false)
 const parentOpen = ref(false)
 const reminderOpen = ref(false)
@@ -642,6 +654,14 @@ function addSubtask() {
         :today="today"
         :can-complete="canComplete && !task.completed"
         @create="followUp"
+      />
+      <CopyToWorkspaceDialog
+        v-if="copyWorkspaceOpen"
+        :slug="slug"
+        :task="{ id: task.id, title: task.title }"
+        :subtasks="detail.subtasks.value.length"
+        :workspaces="workspaces"
+        @close="copyWorkspaceOpen = false"
       />
       <ParentPicker v-model:open="parentOpen" :api="api" :project-id="here?.project_id ?? projectId" :task-id="task.id" @pick="pickParent" />
     </template>

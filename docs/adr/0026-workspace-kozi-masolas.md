@@ -68,3 +68,31 @@ workspace-en belüli másolatot már tudja; a H51 (1) döntése szerint a másol
 
 - A forrás-workspace `task.copied_out` audit-sora (cél nélkül) a tulajdonos megerősítésére vár
   (HUMAN-QUEUE H74 (3)): az admin látja, hogy adat ment ki, de azt nem, hová.
+
+## Megvalósítási jegyzet (M7.13, 2026-12-02)
+
+- **Útvonal és scope:** `POST /api/v1/w/{source}/tasks/{task}/copy-to-workspace` a `workspace.phased`
+  (`ScopeToWorkspaceInPhases`, Tenancy) middleware mögött: a forrást a szokásos módon oldja fel (nem tag →
+  404), de **nem nyit kérés-tranzakciót** — az Action futtatja a fázisokat: (1) olvasás a forrás
+  scope-jában, (2) írás az `AsMember`-rel a cél scope-jában, saját tranzakcióban (a tagságot a Tenancy
+  számolja; nem tag → 404), (3) `task.copied_out` audit a forrás scope-jában, csak a sikeres másolás után
+  (ha ez elbukik, a másolat megmarad és naplózunk — a kliens nem másol újra). A middleware csak a
+  `PHASED_ROUTES`-ban felsorolt útvonalon fut; a `TenantIsolationTest` route-bejárója ezt fogadja el a
+  `ScopeToWorkspace` helyett.
+- **Ki másolhat:** a forrásban mindenki, aki látja a taskot, kivéve a workspace-vendéget (403 `copy_guest`,
+  a sablonmentés mintájára); a célprojektben szerkesztő vagy fölötte (csak olvasható → 403
+  `copy_project_read_only`, a párbeszéd inline hibája; nem látott → 404); ugyanaz a workspace → 422
+  `copy_same_workspace`.
+- **Leírás:** a forrás-fázisban a `taskRef` / `taskCard` „#” lesz (`MentionRelabel::toPlainText`); a
+  cél-fázisban minden említés sima szöveg: „@Név”, ha a megemlített a cél tagja, különben csak „@”.
+- **Címke és mező:** új Fields-kontraktus, `WorkspaceCopies` (név szerinti olvasás és írás). A címke kis- és
+  nagybetűtől függetlenül illeszkedik; hiányzó létrejön (`label.created` audit), ha a kérő a célban nem
+  vendég. A mező név + típus szerint, az opció név szerint, a személy csak hozzárendelhető tagnál illeszkedik.
+  A kimaradtak nevét a válasz `skipped` mezője adja (csak a kérőnek, a célba nem kerül).
+- **Felelős:** csak az marad, aki a célban hozzárendelhető (`TaskAssignees::assignable`); a kimaradtak száma
+  a válaszban.
+- **Visszavonás:** a válasz `undo_token`-je a célban érvényes (`UndoDuplicateTask`, a másolat a lomtárba);
+  a felület a Figma szerint „Megnyitás” gombot ad.
+- **A párbeszéd listái:** a workspace-lista a shell szerveroldali listája; a cél projektjei és szakaszai a
+  célból jönnek (`GET /api/v1/w/{target}/copy-destinations`, normál workspace-scope).
+- **Rate limit:** 20 / perc / fő (`throttle:20,1,copy-to-workspace`).
