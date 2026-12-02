@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use App\Modules\Api\Domain\ApiTokenFormat;
+use App\Modules\Api\Http\Middleware\AllowApiToken;
 use App\Modules\Billing\Domain\Contracts\Billing;
 use App\Modules\Billing\Domain\Entitlements;
+use App\Modules\Tenancy\Http\Middleware\ScopeToWorkspace;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -92,6 +94,8 @@ describe('the key itself', function () {
         keyCreate($this, $this->t['member'], ['expires_at' => '2027-12-03T10:00:01Z'])->assertStatus(422)->assertJsonValidationErrors('expires_at');
         keyCreate($this, $this->t['member'], ['expires_at' => '2026-12-01T10:00:00Z'])->assertStatus(422)->assertJsonValidationErrors('expires_at');
         keyCreate($this, $this->t['member'], ['expires_at' => null])->assertCreated()->assertJsonPath('data.expires_at', '2027-03-02T10:00:00Z');
+        // A browser clock a few minutes ahead (the 365-day preset): accepted, capped at exactly 365 days.
+        keyCreate($this, $this->t['member'], ['expires_at' => '2027-12-02T10:05:00Z'])->assertCreated()->assertJsonPath('data.expires_at', '2027-12-02T10:00:00Z');
         keyCreate($this, $this->t['member'], ['scope' => 'read', 'expires_at' => '2027-12-02T10:00:00Z'])->assertCreated()
             ->assertJsonPath('data.scope', 'read')->assertJsonPath('data.expires_at', '2027-12-02T10:00:00Z');
     });
@@ -189,6 +193,21 @@ describe('Bearer requests — the owner\'s live permissions, no session', functi
         }
     });
 
+    it('answers a script that does not ask for JSON (curl) in the JSON error format, never with a redirect or a page', function () {
+        $token = keyFor($this, $this->t['member']);
+        app('auth')->forgetGuards();
+        $server = ['HTTP_AUTHORIZATION' => 'Bearer '.$token, 'HTTP_ACCEPT' => '*/*', 'HTTP_IDEMPOTENCY_KEY' => 'curl-1'];
+
+        $invalid = $this->call('POST', Api::url($this->ws, 'tasks'), ['title' => ''], [], [], $server);
+        expect($invalid->status())->toBe(422)->and($invalid->json('code'))->toBe('validation_failed')->and($invalid->json('errors.title'))->not->toBeNull();
+        $missing = $this->call('GET', Api::url($this->ws, 'tasks/01JAAAAAAAAAAAAAAAAAAAAAAA'), [], [], [], $server);
+        expect($missing->status())->toBe(404)->and($missing->json('code'))->toBe('not_found');
+        $other = $this->call('GET', '/api/v1/w/no-such-workspace/projects', [], [], [], $server);
+        expect($other->status())->toBe(404)->and($other->headers->get('Content-Type'))->toContain('application/json');
+        $ok = $this->call('GET', Api::url($this->ws, 'projects'), [], [], [], $server);
+        expect($ok->status())->toBe(200)->and($ok->json('data'))->toBeArray();
+    });
+
     it('reaches only the routes marked api.token — never key management, the account, settings, exports or deletion', function () {
         $token = keyFor($this, $this->t['owner']);
         foreach ([
@@ -227,6 +246,31 @@ describe('Bearer requests — the owner\'s live permissions, no session', functi
         }
         $this->getJson(Api::url($this->ws, 'projects'), bearer($one))->assertStatus(429)->assertJsonPath('code', 'too_many_requests');
         $this->getJson(Api::url($this->ws, 'projects'), bearer($two))->assertOk();
+    });
+
+    it('limits refused attempts per client before any lookup, and logs each refusal without the key', function () {
+        config(['venttask.api.failures_per_minute' => 3]);
+        $good = keyFor($this, $this->t['member'], 'read');
+        $lines = [];
+        Log::listen(function ($message) use (&$lines) {
+            $lines[] = $message->message.' '.json_encode($message->context);
+        });
+        foreach (range(1, 3) as $i) {
+            $this->getJson(Api::url($this->ws, 'projects'), bearer(ApiTokenFormat::generate()))->assertUnauthorized();
+        }
+        // The fourth try from the same client waits — even with a good key (no lookup before the limit).
+        $this->getJson(Api::url($this->ws, 'projects'), bearer($good))->assertStatus(429)->assertJsonPath('code', 'too_many_requests');
+        $refusals = array_values(array_filter($lines, fn (string $l) => str_starts_with($l, 'api_token_rejected')));
+        expect($refusals)->toHaveCount(3)->and($refusals[0])->toContain('"reason":"unknown_revoked_or_expired"')
+            ->and(implode("\n", $lines))->not->toContain(substr($good, 8));
+    });
+
+    it('checks the key once more after the workspace scope is computed', function () {
+        $route = collect(app('router')->getRoutes()->getRoutes())->first(fn ($r) => $r->getName() === 'tasks.update');
+        $order = app('router')->gatherRouteMiddleware($route);
+        $scope = array_search(ScopeToWorkspace::class, $order, true);
+        $check = array_search(AllowApiToken::class, $order, true);
+        expect($scope)->not->toBeFalse()->and($check)->toBeGreaterThan($scope);
     });
 
     it('records the last use at most once a minute and audits the first use once', function () {
@@ -292,6 +336,7 @@ describe('who manages keys (dev note 1)', function () {
         $this->get("/w/{$this->ws['slug']}/settings/api-keys")->assertNotFound();
         $this->getJson(Api::url($this->ws, 'api-tokens'))->assertNotFound();
         keyCreate($this, $this->t['guest'])->assertNotFound();
+        keyCreate($this, $this->t['guest'], ['name' => '', 'scope' => 'nope'])->assertNotFound(); // never a 422 that confirms the route
     });
 
     it('revokes with an Undo: the key answers 401 at once, works again after Undo, and the row is dimmed', function () {

@@ -55,7 +55,8 @@ final class ManageApiTokens
         $token = ApiTokenFormat::generate();
         $id = (string) Str::ulid();
         $now = now();
-        $expires = $expiresAt ?? $now->copy()->addDays((int) config('venttask.api.default_days'));
+        $limit = $now->copy()->addDays((int) config('venttask.api.max_days'));
+        $expires = $expiresAt === null ? $now->copy()->addDays((int) config('venttask.api.default_days')) : $now->copy()->setTimestamp(min($expiresAt->getTimestamp(), $limit->getTimestamp()));
         $this->db->table('api_tokens')->insert([
             'id' => $id,
             'workspace_id' => $context->workspaceId,

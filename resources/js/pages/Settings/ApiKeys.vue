@@ -71,12 +71,15 @@ function closeReveal(): void {
 async function revoke(key: ApiKey): Promise<void> {
   confirmRevoke.value = null
   const before = { ...key }
-  const index = keys.value.findIndex((k) => k.id === key.id)
-  if (index < 0) return
-  keys.value[index] = { ...key, status: 'revoked', can_revoke: false, revoked_at: new Date().toISOString() } // at once (rule 6)
+  // By id, not by a position taken before the await: a reload may have reordered the list since (review N1).
+  const put = (row: ApiKey) => {
+    const at = keys.value.findIndex((k) => k.id === row.id)
+    if (at >= 0) keys.value[at] = row
+  }
+  put({ ...key, status: 'revoked', can_revoke: false, revoked_at: new Date().toISOString() }) // at once (rule 6)
   try {
     const res = await api.revoke(key.id)
-    keys.value[index] = res.data
+    put(res.data)
     undo.offer({
       token: res.undo_token,
       title: t('apikeys.revoked.title'),
@@ -85,7 +88,7 @@ async function revoke(key: ApiKey): Promise<void> {
       onUndone: () => void load(),
     })
   } catch {
-    keys.value[index] = before
+    put(before)
     toast({ variant: 'error', title: t('apikeys.revokeFailed') })
   }
 }

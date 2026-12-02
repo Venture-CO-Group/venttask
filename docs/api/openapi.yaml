@@ -13,7 +13,9 @@ info:
     `api_token_read_only` (`read` kulcs nem GET/HEAD kérésen), 402 `api_not_entitled` (írás az
     `api.enabled` jogosultság nélkül), 404 (más workspace slugja, vagy nem jelölt végpont), 429
     `too_many_requests` (600 kérés / perc / kulcs). Az `Idempotency-Key` és az If-Match szabálya
-    kulccsal is ugyanaz.
+    kulccsal is ugyanaz. A törlések válaszának `undo_token`-je kulccsal nem váltható be (a `/undo/{token}`
+    csak session); kulccsal a visszaút a `…/restore` végpont. A hibás kulcsos próbálkozások ügyfél-címenként
+    percenként korlátozottak (429). Kulcsos kérésnél a hibaválasz mindig JSON, az `Accept` fejléctől függetlenül.
 
     Kulccsal elérhető útvonalak (`/w/{workspace}/…`): `projects` (GET, POST), `projects/{project}` (GET,
     PATCH, DELETE), `projects/{project}/archive`, `/restore` (POST), `projects/{project}/sections` (POST),

@@ -120,6 +120,8 @@ return [
     'api' => [
         // Requests per minute, per key (on top of the routes' own limits).
         'requests_per_minute' => 600,
+        // Refused key attempts (malformed, unknown, revoked, expired) per client address and minute.
+        'failures_per_minute' => 30,
         // A new key lives this long unless its maker chooses (never longer than max_days; never forever).
         'default_days' => 90,
         'max_days' => 365,

@@ -47,28 +47,40 @@ final class AuthenticateBearer
         private readonly AuditLog $audit,
     ) {}
 
-    public function handle(#[\SensitiveParameter] string $token, string $slug, string $method): AuthenticatedKey
+    /** Failed key attempts per client address and minute, counted before any lookup (security review S2). */
+    private const FAILURES_PER_MINUTE = 30;
+
+    public function handle(#[\SensitiveParameter] string $token, string $slug, string $method, string $ip = ''): AuthenticatedKey
     {
-        if (! ApiTokenFormat::isWellFormed($token)) {
+        $client = 'api-token-fail:'.hash('sha256', $ip.'|'.(string) config('app.key'));
+        if ($this->limiter->tooManyAttempts($client, (int) config('venttask.api.failures_per_minute', self::FAILURES_PER_MINUTE))) {
+            throw new ThrottleRequestsException('Too Many Attempts.', null, ['Retry-After' => $this->limiter->availableIn($client)]);
+        }
+        $reject = function (string $reason, ?string $id = null) use ($client): never {
+            $this->limiter->hit($client, 60);
+            // The reason and the key's id when known — never the key; the address only as a keyed hash.
+            Log::notice('api_token_rejected', ['event' => 'api_token_rejected', 'reason' => $reason, 'api_token_id' => $id, 'client' => substr($client, 15, 16)]);
+
             throw new ApiTokenRejected;
+        };
+        if (! ApiTokenFormat::isWellFormed($token)) {
+            $reject('malformed');
         }
         $row = $this->db->selectOne('select id, workspace_id, owner_sub, scopes, last_used_at from venttask_api_token_for(?, ?)', [ApiTokenFormat::hash($token), now()]);
         if ($row === null) {
-            throw new ApiTokenRejected;
+            $reject('unknown_revoked_or_expired');
         }
         $id = trim((string) $row->id);
         $workspaceId = trim((string) $row->workspace_id);
         $owner = (string) $row->owner_sub;
 
-        $membership = $this->memberships->of($owner, $workspaceId);
+        $membership = $this->memberships->refreshed($owner, $workspaceId);
         if ($membership === null) {
-            throw new ApiTokenRejected;
+            $reject('not_a_member', $id);
         }
         if (! in_array($membership['role'], ['owner', 'admin', 'member'], true)) {
             $this->tokens->revokeAllOf($workspaceId, $owner, 'became_guest');
-            Log::info('api_token_revoked_guest', ['event' => 'api_token_revoked_guest', 'workspace_id' => $workspaceId, 'api_token_id' => $id]);
-
-            throw new ApiTokenRejected;
+            $reject('guest', $id);
         }
         if ($membership['slug'] !== $slug) {
             throw new ResourceNotFound;

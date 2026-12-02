@@ -124,6 +124,7 @@ it('answers 404 on every field, label, invitation, member and import route for a
  * every key-reachable route answers 401, and the key stays revoked.
  */
 it('answers 401 on every key route once the key\'s owner is a guest', function () {
+    config(['venttask.api.failures_per_minute' => 1000]); // every refusal below counts against the client's limit
     $t = Api::team();
     $ws = $t['ws'];
     $this->actingAs(Api::user($t['member']));

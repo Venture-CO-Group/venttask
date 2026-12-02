@@ -8,10 +8,13 @@ use App\Modules\Accounts\Domain\Events\AccountErased;
 use App\Modules\Api\Application\Actions\EndApiTokensWithAccess;
 use App\Modules\Api\Console\PruneApiTokensCommand;
 use App\Modules\Api\Http\Middleware\AllowApiToken;
+use App\Modules\Api\Http\Middleware\StartSessionUnlessApiKey;
 use App\Modules\Tenancy\Domain\Events\MemberLeft;
 use App\Modules\Tenancy\Domain\Events\WorkspaceDeleted;
 use Illuminate\Auth\RequestGuard;
+use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Session\SessionManager;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -23,6 +26,16 @@ use Illuminate\Support\ServiceProvider;
  */
 class ApiServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        // Built like the framework's own StartSession (SessionServiceProvider), so session blocking
+        // (->block()) keeps its cache store (security review, minor).
+        $this->app->singleton(StartSessionUnlessApiKey::class, fn (Application $app): StartSessionUnlessApiKey => new StartSessionUnlessApiKey(
+            $app->make(SessionManager::class),
+            fn (): CacheFactory => $app->make(CacheFactory::class),
+        ));
+    }
+
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');

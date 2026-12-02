@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Tenancy\Application\Queries;
 
+use App\Modules\Tenancy\Application\Actions\ResyncMembershipsIfStale;
 use Illuminate\Database\ConnectionInterface;
 
 /**
@@ -13,7 +14,23 @@ use Illuminate\Database\ConnectionInterface;
  */
 final class LiveMembership
 {
-    public function __construct(private readonly ConnectionInterface $db) {}
+    public function __construct(
+        private readonly ConnectionInterface $db,
+        private readonly ResyncMembershipsIfStale $resync,
+    ) {}
+
+    /**
+     * As of(), after the same staleness-bounded resync with ventSSO a signed-in request gets: a
+     * membership already ended in ventSSO does not live on in the mirror for a key (review S4).
+     *
+     * @return array{slug: string, role: string}|null
+     */
+    public function refreshed(string $sub, string $workspaceId): ?array
+    {
+        $this->resync->handle($sub);
+
+        return $this->of($sub, $workspaceId);
+    }
 
     /** @return array{slug: string, role: string}|null */
     public function of(string $sub, string $workspaceId): ?array

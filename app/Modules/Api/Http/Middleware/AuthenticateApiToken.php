@@ -12,6 +12,7 @@ use Closure;
 use Illuminate\Auth\AuthManager;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -50,13 +51,16 @@ final class AuthenticateApiToken
         $request->cookies->replace([]);
         $request->headers->remove('Cookie');
         $request->attributes->set(self::ATTRIBUTE, false); // key mode, not yet authenticated
+        // A script (curl sends Accept: */*) always gets the JSON error format { message, errors, code },
+        // never a redirect into a session or an HTML error page (review S1).
+        $request->headers->set('Accept', 'application/json');
 
         $route = $request->route();
         if (! $route instanceof Route || ! in_array('api.token', $route->gatherMiddleware(), true)) {
             throw new ResourceNotFound;
         }
         $slug = $route->parameter('slug');
-        $key = $this->authenticate->handle($token, is_string($slug) ? $slug : '', $request->getMethod());
+        $key = $this->authenticate->handle($token, is_string($slug) ? $slug : '', $request->getMethod(), (string) $request->ip());
 
         $user = $this->auth->createUserProvider('profiles')?->retrieveById($key->ownerSub);
         if ($user === null || (method_exists($user, 'getAttribute') && $user->getAttribute('erased_at') !== null)) {
@@ -64,6 +68,9 @@ final class AuthenticateApiToken
         }
 
         $request->attributes->set(self::ATTRIBUTE, $key);
+        // Every log line of this request names the key that acted (its id); the audit rows of the request
+        // carry the same request_id, so a leaked key's actions can be told apart (security review S3).
+        Log::withContext(['api_token_id' => $key->id]);
         $previous = $this->auth->getDefaultDriver();
         $guard = $this->auth->guard('api_token');
         $guard->setUser($user);

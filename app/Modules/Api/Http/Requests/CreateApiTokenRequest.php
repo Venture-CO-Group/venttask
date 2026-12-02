@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Api\Http\Requests;
 
+use App\Modules\Platform\Domain\ResourceNotFound;
+use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -13,15 +15,23 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 final class CreateApiTokenRequest extends FormRequest
 {
+    /** A guest has no keys: 404 before validation, so a bad body never tells them the route exists (review N2). */
     public function authorize(): bool
     {
+        $context = app()->bound(WorkspaceContext::class) ? app(WorkspaceContext::class) : null;
+        if (! $context instanceof WorkspaceContext || ! in_array($context->role, ['owner', 'admin', 'member'], true)) {
+            throw new ResourceNotFound;
+        }
+
         return true;
     }
 
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        $max = now()->addDays((int) config('venttask.api.max_days'))->utc();
+        // Ten minutes of tolerance for a browser clock running ahead (the 365-day preset); the Action
+        // then caps the expiry at exactly max_days from now (review S2).
+        $max = now()->addDays((int) config('venttask.api.max_days'))->addMinutes(10)->utc();
 
         return [
             'name' => ['required', 'string', 'min:1', 'max:60'],
