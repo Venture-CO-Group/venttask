@@ -62,6 +62,8 @@ final class DatabaseProjectMemberships implements ProjectMemberships
         $projects = $this->db->table('project_members')->where('sub', $sub)->pluck('project_id')->map(fn ($id): string => trim((string) $id))->all();
         $this->db->table('project_members')->where('sub', $sub)->delete();
         $this->db->table('view_preferences')->where('sub', $sub)->delete(); // personal rows leave with the person (GDPR)
+        // M7.3: so do their personal saved views; a shared view stays with the project.
+        $this->db->table('saved_views')->where('owner_sub', $sub)->where('shared', false)->delete();
         $this->db->table('favorites')->where('sub', $sub)->delete();
         $this->db->table('sidebar_preferences')->where('sub', $sub)->delete();
         foreach ($projects as $projectId) {
