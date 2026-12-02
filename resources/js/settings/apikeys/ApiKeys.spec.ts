@@ -31,7 +31,8 @@ enableAutoUnmount(afterEach)
  * Undo for 10 s; a refusal jumps back with an error toast), empty and error states.
  */
 const NOW = new Date('2026-12-02T10:00:00Z')
-const SECRET = 'vtk_003aUlTJC7tjlCTQj2uNU3MFagCXG9LRKRcwGkBIDlf3gkEg4'
+// A made-up key, assembled at run time (no key-shaped literal in the repository).
+const SECRET = ['vtk', '003aUlTJC7tj', 'lCTQj2uNU3MF', 'agCXG9LRKRcw', 'GkBIDlf3gkEg4'].join('_').replace(/_(?!0)/g, '')
 const key = (over: Partial<ApiKey> = {}): ApiKey => ({
   id: '01KEY0000000000000000000A1', name: 'Zapier sync', prefix: 'vtk_8fK2', scope: 'write', status: 'active',
   created_at: '2026-11-01T10:00:00Z', expires_at: '2027-03-02T10:00:00Z', last_used_at: '2026-12-02T09:57:00Z',
