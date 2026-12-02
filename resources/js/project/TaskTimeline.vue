@@ -480,19 +480,19 @@ const skeleton = [{ skip: 0, width: 2.5 }, { skip: 5, width: 3.25 }, { skip: 11,
           </div>
 
           <template v-for="(row, i) in rows" :key="row.kind === 'group' ? `g:${row.key}` : row.task.id">
-            <div v-if="row.kind === 'group'" class="tl__row tl__row--group" :style="{ '--row': i }">
-              <button type="button" class="tl__name tl__name--group" :aria-expanded="!collapsed.includes(row.key)" @click="toggleGroup(row.key)">
+            <div v-if="row.kind === 'group'" class="tl__row tl__row--group">
+              <button type="button" class="tl__name tl__name--group" :style="{ gridRow: i + 2 }" :aria-expanded="!collapsed.includes(row.key)" @click="toggleGroup(row.key)">
                 <VtIcon :name="collapsed.includes(row.key) ? 'chevron-right' : 'chevron-down'" :size="12" />
                 <span class="tl__group-label">{{ row.label }}</span>
               </button>
-              <div class="tl__lane tl__lane--group" />
+              <div class="tl__lane tl__lane--group" :style="{ gridRow: i + 2 }" />
             </div>
-            <div v-else class="tl__row" :style="{ '--row': i }">
-              <span class="tl__name">
+            <div v-else class="tl__row">
+              <span class="tl__name" :style="{ gridRow: i + 2 }">
                 <span class="tl__title">{{ row.task.title }}</span>
                 <VtIcon v-if="!editable && !readOnly" name="lock" :size="12" class="tl__lock" :aria-label="t('timeline.locked')" />
               </span>
-              <div class="tl__lane">
+              <div class="tl__lane" :style="{ gridRow: i + 2 }">
                 <template v-for="p in [shownPlacement(row.task.id, row.placed)]" :key="p.kind">
                   <span v-if="drag?.id === row.task.id && drag.by !== 0" class="tl__ghost" :class="`is-${row.placed.kind}`" :style="{ '--x': offsetOf(row.placed.from), '--w': lengthOf(row.placed) }" />
                   <span v-if="dragTip?.id === row.task.id" class="tl__tip" role="status" :style="{ '--x': offsetOf(p.from) }">{{ dragTip.text }}</span>
@@ -528,7 +528,7 @@ const skeleton = [{ skip: 0, width: 2.5 }, { skip: 5, width: 3.25 }, { skip: 11,
                       <span v-if="editable" class="tl__handle tl__handle--end" data-edge="to" />
                     </template>
                   </a>
-                  <span v-if="outside(row.task, p)" class="tl__aside" :style="{ '--x': offsetOf(p.to) + 1 }" aria-hidden="true">{{ p.kind === 'bar' ? row.task.title : barLabel(row.task, p) }}</span>
+                  <span v-if="outside(row.task, p)" class="tl__aside" :style="{ '--x': offsetOf(p.from), '--w': lengthOf(p) }" aria-hidden="true">{{ p.kind === 'bar' ? row.task.title : barLabel(row.task, p) }}</span>
                   <span v-if="conflictOf(row.task.id)" class="tl__alert" :style="{ '--x': offsetOf(p.from) }" role="img" :aria-label="t('timeline.conflict', { title: conflictOf(row.task.id)!.title })" :title="t('timeline.conflict', { title: conflictOf(row.task.id)!.title })" data-testid="timeline-conflict-icon">
                     <VtIcon name="alert" :size="14" />
                   </span>
@@ -574,6 +574,10 @@ const skeleton = [{ skip: 0, width: 2.5 }, { skip: 5, width: 3.25 }, { skip: 11,
 </template>
 
 <style scoped>
+.tl,
+.tl * {
+  box-sizing: border-box;
+}
 .tl {
   --tl-day: var(--vt-space-14);
   --tl-row: var(--vt-space-10);
@@ -590,7 +594,7 @@ const skeleton = [{ skip: 0, width: 2.5 }, { skip: 5, width: 3.25 }, { skip: 11,
   --tl-day: calc(var(--vt-space-14) * 2);
 }
 .tl__scroll.is-month {
-  --tl-day: calc(var(--vt-space-1) * 1.25);
+  --tl-day: calc(var(--vt-space-1) * 1.5);
 }
 .tl__bar {
   display: flex;
@@ -687,7 +691,7 @@ const skeleton = [{ skip: 0, width: 2.5 }, { skip: 5, width: 3.25 }, { skip: 11,
   position: sticky;
   top: 0;
   left: 0;
-  z-index: 4;
+  z-index: 6;
   grid-row: 1;
   grid-column: 1;
   display: flex;
@@ -703,7 +707,7 @@ const skeleton = [{ skip: 0, width: 2.5 }, { skip: 5, width: 3.25 }, { skip: 11,
 .tl__head {
   position: sticky;
   top: 0;
-  z-index: 3;
+  z-index: 5;
   grid-row: 1;
   grid-column: 2;
   height: var(--tl-head);
@@ -724,7 +728,8 @@ const skeleton = [{ skip: 0, width: 2.5 }, { skip: 5, width: 3.25 }, { skip: 11,
   position: absolute;
   inset-inline-start: calc(var(--x) * var(--tl-day));
   padding: var(--vt-space-1) var(--vt-space-2) 0;
-  color: var(--vt-text-tertiary);
+  /* Figma text/tertiary fails AA on surface/2 (the H43 pattern): text/secondary. */
+  color: var(--vt-text-secondary);
   font: var(--vt-type-overline);
   text-transform: uppercase;
   white-space: nowrap;
@@ -736,6 +741,7 @@ const skeleton = [{ skip: 0, width: 2.5 }, { skip: 5, width: 3.25 }, { skip: 11,
   border-inline-start: 1px solid var(--vt-border-subtle);
 }
 .tl__tick {
+  padding: var(--vt-space-1) var(--vt-space-1) 0;
   color: var(--vt-text-secondary);
   font: var(--vt-type-caption);
   text-transform: none;
@@ -752,9 +758,6 @@ const skeleton = [{ skip: 0, width: 2.5 }, { skip: 5, width: 3.25 }, { skip: 11,
   font: var(--vt-type-caption);
   white-space: nowrap;
   overflow: hidden;
-}
-.tl__day.is-weekend {
-  color: var(--vt-text-tertiary);
 }
 .tl__today-pill {
   position: absolute;
@@ -825,7 +828,7 @@ const skeleton = [{ skip: 0, width: 2.5 }, { skip: 5, width: 3.25 }, { skip: 11,
 .tl__name {
   position: sticky;
   left: 0;
-  z-index: 2;
+  z-index: 4;
   grid-column: 1;
   display: flex;
   align-items: center;
@@ -1008,7 +1011,8 @@ const skeleton = [{ skip: 0, width: 2.5 }, { skip: 5, width: 3.25 }, { skip: 11,
 .tl__aside {
   position: absolute;
   top: 50%;
-  inset-inline-start: calc(var(--x) * var(--tl-day) + var(--vt-space-1));
+  /* After the bar as drawn (a one-day bar in the month zoom is wider than its day). */
+  inset-inline-start: calc(var(--x) * var(--tl-day) + max(var(--w) * var(--tl-day) - var(--vt-space-2), var(--vt-space-2)) + var(--vt-space-2));
   transform: translateY(-50%);
   color: var(--vt-text-primary);
   font: var(--vt-type-caption);
@@ -1016,7 +1020,7 @@ const skeleton = [{ skip: 0, width: 2.5 }, { skip: 5, width: 3.25 }, { skip: 11,
 }
 .tl__item.is-dot + .tl__aside,
 .tl__item.is-milestone + .tl__aside {
-  inset-inline-start: calc((var(--x) - 0.5) * var(--tl-day) + var(--vt-space-3));
+  inset-inline-start: calc((var(--x) + 0.5) * var(--tl-day) + var(--vt-space-3));
 }
 .tl__alert {
   position: absolute;
