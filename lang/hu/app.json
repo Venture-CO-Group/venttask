@@ -810,7 +810,8 @@
       "profile": "Profil és beállítások",
       "workspaceIntegrations": "Integrációk",
       "ai": "AI",
-      "general": "Általános"
+      "general": "Általános",
+      "apiKeys": "API-kulcsok"
     },
     "account": {
       "title": "Saját adataim",
@@ -2635,6 +2636,13 @@
       "failed": "A workspace-t nem sikerült törölni.",
       "mismatch": "A név nem egyezik.",
       "done": "{name} törölve. {days} napig visszaállíthatod."
+    },
+    "publicBoards": {
+      "title": "Nyilvános táblalinkek engedélyezése",
+      "body": "A projektadminisztrátorok csak olvasható táblákat oszthatnak meg. Kikapcsolva minden meglévő link azonnal leáll.",
+      "toggle": "Nyilvános táblalinkek engedélyezése",
+      "readOnly": "Ezt csak a tulajdonos és az adminisztrátorok módosíthatják.",
+      "loadFailed": "Ezt a beállítást nem sikerült betölteni"
     }
   },
   "deletedWorkspaces": {
@@ -2653,5 +2661,87 @@
     "limit": "Már {max} ingyenes workspace-ed van. Törölj egyet, mielőtt ezt visszaállítod.",
     "back": "Vissza a ventTaskba",
     "loadFailed": "A törölt workspace-eket nem sikerült betölteni."
+  },
+  "boardlinkMenu": {
+    "share": "Nyilvános link megosztása…"
+  },
+  "savedViews": {
+    "pill": {
+      "default": "Alapnézet",
+      "label": "Mentett nézetek",
+      "open": "Mentett nézetek: {name}"
+    },
+    "menu": {
+      "search": "Nézet keresése",
+      "default": "Alapnézet",
+      "personal": "Személyes",
+      "shared": "Megosztva a projekttel",
+      "saveAs": "Mentés nézetként…",
+      "update": "„{name}” frissítése",
+      "noChanges": "Nincs változás",
+      "manage": "Nézetek kezelése…",
+      "noMatch": "Nincs ilyen nézet: „{query}”.",
+      "guestNote": "Vendégként a megosztott nézeteket használhatod, de nem mentheted és nem módosíthatod őket.",
+      "viewerNote": "A megosztott nézeteket használhatod, de ebben a projektben nem menthetsz nézetet.",
+      "loading": "Mentett nézetek betöltése…",
+      "loadFailed": "Nem sikerült betölteni a mentett nézeteket."
+    },
+    "empty": {
+      "title": "Még nincs mentett nézet",
+      "text": "Mentsd el a szűrőt, a rendezést és a csoportosítást, és egy kattintással visszatérhetsz hozzá.",
+      "action": "Jelenlegi nézet mentése"
+    },
+    "modified": "Módosítva",
+    "bar": {
+      "label": "Mentetlen változások: „{name}”",
+      "update": "Nézet frissítése",
+      "saveAsNew": "Mentés újként",
+      "saveAsPersonal": "Mentés személyes nézetként",
+      "reset": "Visszaállítás"
+    },
+    "save": {
+      "title": "Mentés nézetként",
+      "name": "Név",
+      "counter": "{count} / {max}",
+      "nameError": "Adj meg egy nevet (1–60 karakter).",
+      "who": "Ki láthatja",
+      "onlyMe": "Csak én",
+      "everyone": "A projekt minden tagja",
+      "lock": "Megosztott nézetet csak a projekt szerkesztői hozhatnak létre.",
+      "saves": "Mit ment",
+      "submit": "Nézet mentése"
+    },
+    "summary": {
+      "filters": "{count, plural, =0 {Nincs szűrő} other {# szűrő}}",
+      "sort": "Rendezés: {sort}",
+      "lanes": "Sávok: {by}",
+      "card": "Saját kártyamezők"
+    },
+    "manage": {
+      "title": "Nézetek kezelése",
+      "hint": "Az átrendezéshez húzd a fogantyút. Az átnevezést az Enter menti, az Esc elveti.",
+      "shared": "Megosztott",
+      "personal": "Személyes",
+      "handle": "„{name}” áthelyezése",
+      "rename": "„{name}” átnevezése",
+      "delete": "„{name}” törlése",
+      "nameLabel": "„{name}” új neve",
+      "moved": "„{name}” most a(z) {position}. a(z) {total} közül.",
+      "empty": "Itt még nincs olyan nézet, amelyet kezelhetnél."
+    },
+    "toast": {
+      "saved": "Nézet mentve",
+      "updated": "Nézet frissítve",
+      "deleted": "Nézet törölve",
+      "deletedText": "„{name}” törölve.",
+      "conflict": "Nem sikerült frissíteni a nézetet",
+      "conflictText": "Valaki módosította ezt a nézetet. Töltsd újra a legfrissebbért.",
+      "limit": "Itt legfeljebb 50 nézetet tarthatsz meg. Törölj egyet, hogy újat menthess.",
+      "failed": "Nem sikerült menteni a nézetet. A változás visszaállt."
+    },
+    "unavailable": {
+      "title": "Ez a nézet nem érhető el",
+      "text": "Törölték, vagy már nincs hozzáférésed. Az alapnézet látszik."
+    }
   }
 }

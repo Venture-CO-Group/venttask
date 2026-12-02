@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Projects\Http\Controllers\ProjectController;
 use App\Modules\Projects\Http\Controllers\ProjectMembersController;
 use App\Modules\Projects\Http\Controllers\ProjectTemplateController;
+use App\Modules\Projects\Http\Controllers\SavedViewController;
 use App\Modules\Projects\Http\Controllers\SectionController;
 use App\Modules\Projects\Http\Controllers\SidebarController;
 use App\Modules\Projects\Http\Controllers\StatusUpdateController;
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\Route;
 
 // /api/v1/w/{slug}: workspace-scoped (every route is walked by the 404 test, TenantIsolationTest).
 Route::prefix('/api/v1/w/{slug}')
-    ->where(['slug' => '[a-z0-9-]{1,64}', 'project' => '[0-9A-HJKMNP-TV-Z]{26}', 'section' => '[0-9A-HJKMNP-TV-Z]{26}', 'folder' => '[0-9A-HJKMNP-TV-Z]{26}', 'update' => '[0-9A-HJKMNP-TV-Z]{26}', 'template' => '[0-9A-HJKMNP-TV-Z]{26}', 'task' => '[0-9A-HJKMNP-TV-Z]{26}', 'doc' => '[0-9A-HJKMNP-TV-Z]{26}'])
+    ->where(['slug' => '[a-z0-9-]{1,64}', 'project' => '[0-9A-HJKMNP-TV-Z]{26}', 'section' => '[0-9A-HJKMNP-TV-Z]{26}', 'folder' => '[0-9A-HJKMNP-TV-Z]{26}', 'update' => '[0-9A-HJKMNP-TV-Z]{26}', 'template' => '[0-9A-HJKMNP-TV-Z]{26}', 'task' => '[0-9A-HJKMNP-TV-Z]{26}', 'doc' => '[0-9A-HJKMNP-TV-Z]{26}', 'view' => '[0-9A-HJKMNP-TV-Z]{26}'])
     ->middleware(['web', 'auth', 'throttle:600,1,api', 'workspace.scoped'])
     ->group(function (): void {
         Route::get('/templates', TemplateController::class)->name('projects.templates');
@@ -36,13 +37,13 @@ Route::prefix('/api/v1/w/{slug}')
         Route::post('/docs/{doc}/templates', [ProjectTemplateController::class, 'saveDoc'])->middleware('idempotent')->name('project-templates.save-doc');
         Route::post('/tasks/{task}/templates', [ProjectTemplateController::class, 'saveTask'])->middleware('idempotent')->name('project-templates.save-task');
 
-        Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');
-        Route::post('/projects', [ProjectController::class, 'store'])->middleware('idempotent')->name('projects.store');
-        Route::get('/projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
-        Route::patch('/projects/{project}', [ProjectController::class, 'update'])->name('projects.update');
-        Route::delete('/projects/{project}', [ProjectController::class, 'destroy'])->name('projects.destroy');
-        Route::post('/projects/{project}/archive', [ProjectController::class, 'archive'])->name('projects.archive');
-        Route::post('/projects/{project}/restore', [ProjectController::class, 'restore'])->middleware('idempotent')->name('projects.restore');
+        Route::get('/projects', [ProjectController::class, 'index'])->middleware('api.token')->name('projects.index');
+        Route::post('/projects', [ProjectController::class, 'store'])->middleware('idempotent')->middleware('api.token')->name('projects.store');
+        Route::get('/projects/{project}', [ProjectController::class, 'show'])->middleware('api.token')->name('projects.show');
+        Route::patch('/projects/{project}', [ProjectController::class, 'update'])->middleware('api.token')->name('projects.update');
+        Route::delete('/projects/{project}', [ProjectController::class, 'destroy'])->middleware('api.token')->name('projects.destroy');
+        Route::post('/projects/{project}/archive', [ProjectController::class, 'archive'])->middleware('api.token')->name('projects.archive');
+        Route::post('/projects/{project}/restore', [ProjectController::class, 'restore'])->middleware('idempotent')->middleware('api.token')->name('projects.restore');
 
         // M6.1 N3, N4: the sidebar — favourites and a person's order (personal), folders (owners / admins).
         Route::get('/sidebar', [SidebarController::class, 'show'])->name('sidebar.show');
@@ -63,10 +64,17 @@ Route::prefix('/api/v1/w/{slug}')
         Route::get('/projects/{project}/view-preferences', [ViewPreferencesController::class, 'show'])->name('projects.view-preferences.show');
         Route::put('/projects/{project}/view-preferences', [ViewPreferencesController::class, 'update'])->name('projects.view-preferences.update');
 
-        Route::get('/projects/{project}/members', [ProjectMembersController::class, 'index'])->name('projects.members.index');
+        // M7.3 (Figma 167:26610): saved views — personal (the owner's) and shared (editors and up write).
+        Route::get('/projects/{project}/saved-views', [SavedViewController::class, 'index'])->name('projects.saved-views.index');
+        Route::post('/projects/{project}/saved-views', [SavedViewController::class, 'store'])->middleware('idempotent')->name('projects.saved-views.store');
+        Route::get('/saved-views/{view}', [SavedViewController::class, 'show'])->name('saved-views.show');
+        Route::patch('/saved-views/{view}', [SavedViewController::class, 'update'])->name('saved-views.update');
+        Route::delete('/saved-views/{view}', [SavedViewController::class, 'destroy'])->name('saved-views.destroy');
+
+        Route::get('/projects/{project}/members', [ProjectMembersController::class, 'index'])->middleware('api.token')->name('projects.members.index');
         Route::put('/projects/{project}/members/{sub}', [ProjectMembersController::class, 'update'])->where('sub', '[A-Za-z0-9:._@|-]{1,255}')->name('projects.members.update');
         Route::delete('/projects/{project}/members/{sub}', [ProjectMembersController::class, 'destroy'])->where('sub', '[A-Za-z0-9:._@|-]{1,255}')->name('projects.members.destroy');
-        Route::post('/projects/{project}/sections', [SectionController::class, 'store'])->middleware('idempotent')->name('sections.store');
-        Route::patch('/sections/{section}', [SectionController::class, 'update'])->name('sections.update');
-        Route::delete('/sections/{section}', [SectionController::class, 'destroy'])->name('sections.destroy');
+        Route::post('/projects/{project}/sections', [SectionController::class, 'store'])->middleware('idempotent')->middleware('api.token')->name('sections.store');
+        Route::patch('/sections/{section}', [SectionController::class, 'update'])->middleware('api.token')->name('sections.update');
+        Route::delete('/sections/{section}', [SectionController::class, 'destroy'])->middleware('api.token')->name('sections.destroy');
     });
