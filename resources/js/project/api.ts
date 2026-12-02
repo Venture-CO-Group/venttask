@@ -94,7 +94,7 @@ export function projectApi(slug: string) {
         'PATCH',
         `${base}/tasks/${id}`,
         changes,
-        // Without a known description version the header stays out: the server answers 428, never a false 409.
+        // Without a known description version the header stays out (it is optional): never a false 409.
         { 'If-Match': `"${version}"`, ...('description' in changes && descriptionVersion !== undefined ? { 'If-Match-Description': `"${descriptionVersion}"` } : {}) },
         queue,
       ),

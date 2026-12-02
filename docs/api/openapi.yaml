@@ -173,7 +173,7 @@ paths:
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }]
       responses: { "200": { description: "{ data: Task }" }, "404": { $ref: "#/components/responses/NotFound" } }
     patch:
-      summary: "Task módosítása (If-Match); completed true/false; a hozzászóló a saját taskját kipipálhatja. M7.10 (ADR-0024): ha a törzsben `description` van, az If-Match-Description is kötelező (a leírás verziója; hiányzik: 428 if_match_description_required, elavult: 409 version_conflict). Leírás-változás mindkét verziót lépteti, és új CRDT-epochot indít."
+      summary: "Task módosítása (If-Match); completed true/false; a hozzászóló a saját taskját kipipálhatja. M7.10 (ADR-0024): ha a törzsben `description` van, az If-Match-Description opcionális (a leírás verziója; ha jön és elavult: 409 version_conflict, ha hibás alakú: 428 if_match_description_required; ha nem jön, csak az If-Match érvényes, mint eddig). Leírás-változás mindkét verziót lépteti, és új CRDT-epochot indít."
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }, { $ref: "#/components/parameters/IfMatch" }, { $ref: "#/components/parameters/IfMatchDescription" }]
       responses:
         "200": { description: "{ data: Task }" }
@@ -368,7 +368,7 @@ components:
       in: header
       name: If-Match-Description
       required: false
-      description: 'M7.10 (ADR-0024): a leírás szerkesztett verziója ("2", a Task description_version-je); `description` módosításakor kötelező (428 if_match_description_required), elavult: 409 version_conflict a current állapottal'
+      description: 'M7.10 (ADR-0024): a leírás szerkesztett verziója ("2", a Task description_version-je); `description` módosításakor opcionális (ADR-0018 mintája); ha jön és elavult: 409 version_conflict a current állapottal; hibás alak: 428 if_match_description_required'
       schema: { type: string }
     Project:
       in: path

@@ -27,8 +27,8 @@ final class IfMatchRequired extends HttpException implements HasErrorCode
     }
 
     /**
-     * M7.10 (ADR-0024): the description's own version, in If-Match-Description — required when a
-     * PATCH changes the description (shared-editing checkpoints move it, not the task's version).
+     * M7.10 (ADR-0024): the description's own version, in If-Match-Description — optional (ADR-0018
+     * precedent); a header that is sent but malformed is refused like a missing If-Match.
      */
     public static function descriptionVersionFrom(?string $header): int
     {

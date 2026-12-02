@@ -228,9 +228,22 @@ describe('the description\'s own version (owner decision 2026-12-02)', function 
         $this->postJson($this->base.'/checkpoint', ['epoch' => 1, 'seq' => 1, 'description' => crdtWords('Typed together')])->assertOk()->assertJsonPath('data.description_version', 2);
     });
 
-    it('requires If-Match-Description for a description PATCH (428) and refuses a stale one (409)', function () {
+    it('keeps an old /v1 client working: a description PATCH with If-Match only goes through, moves both versions, resets the epoch', function () {
         $url = Api::url($this->ws, "tasks/{$this->task['id']}");
-        $this->patchJson($url, ['description' => crdtWords('No header')], Api::ifMatch(1))->assertStatus(428)->assertJsonPath('code', 'if_match_description_required');
+        crdtAppend($this);
+        $this->postJson($this->base.'/checkpoint', ['epoch' => 1, 'seq' => 1, 'description' => crdtWords('Checkpointed')])->assertOk();
+        $this->patchJson($url, ['description' => crdtWords('Old client')], Api::ifMatch(1))
+            ->assertOk()->assertJsonPath('data.version', 2)->assertJsonPath('data.description_version', 3);
+        expect($this->getJson($url)->json('data.description'))->toEqual(crdtWords('Old client'));
+        $this->getJson($this->base)->assertJsonPath('data.epoch', 2);
+        // If-Match itself still applies as before.
+        $this->patchJson($url, ['description' => crdtWords('Stale')], Api::ifMatch(1))->assertStatus(409)->assertJsonPath('code', 'version_conflict');
+        // A malformed If-Match-Description is refused like a missing If-Match.
+        $this->patchJson($url, ['description' => crdtWords('Bad header')], ['If-Match' => '"2"', 'If-Match-Description' => 'nope'])->assertStatus(428);
+    });
+
+    it('refuses a stale If-Match-Description (409) when it is sent', function () {
+        $url = Api::url($this->ws, "tasks/{$this->task['id']}");
         crdtAppend($this);
         $this->postJson($this->base.'/checkpoint', ['epoch' => 1, 'seq' => 1, 'description' => crdtWords('Checkpointed')])->assertOk();
         // The task's version is still 1, but the description moved on: the stale edit is refused, nothing changes.

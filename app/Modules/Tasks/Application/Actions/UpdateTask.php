@@ -37,8 +37,8 @@ final class UpdateTask
     /**
      * @param  array<string, mixed>  $changes  validated UpdateTaskRequest
      * @param  int|null  $expectedDescriptionVersion  If-Match-Description (M7.10): the description's own
-     *                                                version; the HTTP layer requires it with a description,
-     *                                                internal callers (the assistant) may leave it null
+     *                                                version; optional (null: not checked — /v1 callers
+     *                                                without it, internal callers)
      */
     public function handle(WorkspaceContext $context, string $taskId, int $expectedVersion, array $changes, ?int $expectedDescriptionVersion = null): Task
     {

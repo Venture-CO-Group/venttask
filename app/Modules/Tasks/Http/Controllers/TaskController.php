@@ -64,8 +64,10 @@ final class TaskController
     {
         $version = IfMatchRequired::versionFrom($request->header('If-Match'));
         $changes = $request->taskData();
-        // M7.10 (ADR-0024): the description carries its own version (shared editing moves it).
-        $descriptionVersion = array_key_exists('description', $changes) ? IfMatchRequired::descriptionVersionFrom($request->header('If-Match-Description')) : null;
+        // M7.10 (ADR-0024, as ADR-0018): the description's own version, optional for /v1 callers —
+        // sent and stale: 409; not sent: the write goes through on If-Match alone, as before.
+        $header = $request->header('If-Match-Description');
+        $descriptionVersion = array_key_exists('description', $changes) && $header !== null ? IfMatchRequired::descriptionVersionFrom($header) : null;
         try {
             return $this->respond($context, $update->handle($context, $task, $version, $changes, $descriptionVersion));
         } catch (InvalidRichText $e) {

@@ -116,11 +116,13 @@ kanonikus, validált állapotnak máshonnan kell jönnie.
      minden más út (import, törlés utáni átcímkézés, bejövő levél…) egy `tasks` triggeren át
      (`tasks_description_version`: ha a leírás változott és az író nem léptette, +1).
    - A task-erőforrás új mezője `description_version` (csak bővítés).
-   - **`PATCH /tasks/{id}` `description`-nel: kötelező az `If-Match-Description`** fejléc a leírás
-     verziójával (külön fejléc, nem az If-Match újraértelmezése — a két verzió független marad);
-     hiányzik: 428 `if_match_description_required`, elavult: 409 `version_conflict` a `current`
-     állapottal. Más mezőnél az If-Match marad a `version`-nel. Ez a `/v1` szűkítése: nyilvános
-     API-kulcsos hívó még nincs (M7.6), a saját kliens és a tesztek küldik; OpenAPI 0.4.0.
+   - **`PATCH /tasks/{id}` `description`-nel: opcionális `If-Match-Description`** fejléc a leírás
+     verziójával (külön fejléc, nem az If-Match újraértelmezése — a két verzió független marad), az
+     ADR-0018 mintájára, mert a `/v1`-et bővíteni szabad, szűkíteni nem (a koordinátor döntése,
+     2026-12-02, az M7.6 külső hívói miatt): ha jön és elavult, 409 `version_conflict` a `current`
+     állapottal; ha hibás alakú, 428 `if_match_description_required`; ha nem jön, az írás a régi módon
+     megy át (csak az If-Match a `version`-nel), mindkét verziót lépteti és új epochot indít — a
+     közben checkpointolt szöveget ilyenkor felülírja, ahogy a régi kliens eddig is. OpenAPI 0.4.0.
    - A ventTask kliense a leírás mentésekor küldi; az offline sor 409-feloldása a saját,
      érintetlen leírás-változást az aktuális `description_version`-re teszi.
 5. A szerveroldali `revoked` küldés az M7.11 követő feladata.
