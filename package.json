@@ -27,6 +27,8 @@
     "dependencies": {
         "@inertiajs/vue3": "^3.11.0",
         "@tiptap/core": "3.33.1",
+        "@tiptap/extension-collaboration": "3.33.1",
+        "@tiptap/extension-collaboration-caret": "3.33.1",
         "@tiptap/extension-link": "3.33.1",
         "@tiptap/extension-list": "3.33.1",
         "@tiptap/extension-mention": "3.33.1",
@@ -40,6 +42,8 @@
         "intl-messageformat": "^12.2.1",
         "laravel-echo": "^2.6.3",
         "pusher-js": "^8.6.0",
-        "vue": "^3.5.46"
+        "vue": "^3.5.46",
+        "y-protocols": "1.0.7",
+        "yjs": "13.6.33"
     }
 }
