@@ -974,7 +974,9 @@
     "recent": {
       "taskMeta": "{project} · feladat · {ago}",
       "privateTaskMeta": "feladat · {ago}",
-      "projectMeta": "projekt · {ago}"
+      "projectMeta": "projekt · {ago}",
+      "docMeta": "Doksi · {project} · {ago}",
+      "docProject": "Doksi · {project}"
     },
     "docMeta": "{project} · oldal",
     "postMeta": "{project} · üzenet"

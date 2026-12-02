@@ -6,12 +6,14 @@ namespace App\Modules\Files\Http\Controllers;
 
 use App\Modules\Accounts\Application\Queries\ProfileNames;
 use App\Modules\Files\Application\Actions\Attachments;
+use App\Modules\Files\Application\Queries\DocFiles;
 use App\Modules\Files\Application\Queries\FileStorageStatus;
 use App\Modules\Files\Application\Queries\TaskDriveLinks;
 use App\Modules\Files\Application\Queries\TaskFiles;
 use App\Modules\Files\Http\Requests\StartUploadRequest;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 /** Files on a task (spec 9). Thin: the rules live in Attachments. The bytes never pass here. */
 final class FileController
@@ -46,6 +48,29 @@ final class FileController
             'data' => ['id' => $id],
             'upload' => ['url' => $upload->url, 'method' => 'PUT', 'headers' => $upload->headers, 'expires_at' => $upload->expiresAt->format(DATE_ATOM)],
         ], 201);
+    }
+
+    /** M7.2 (c): a file for a project doc (an image or an attachment on the page). */
+    public function storeForDoc(StartUploadRequest $request, string $slug, string $doc, WorkspaceContext $context, Attachments $attachments): JsonResponse
+    {
+        [$id, $upload] = $attachments->startForDoc($context, $doc, $request->upload());
+
+        return new JsonResponse([
+            'data' => ['id' => $id],
+            'upload' => ['url' => $upload->url, 'method' => 'PUT', 'headers' => $upload->headers, 'expires_at' => $upload->expiresAt->format(DATE_ATOM)],
+        ], 201);
+    }
+
+    /** M7.2 (c): the states of the files a page refers to (`?ids=a,b,c`, at most 50). */
+    public function docFiles(Request $request, string $slug, string $doc, WorkspaceContext $context, DocFiles $files, FileStorageStatus $storage): JsonResponse
+    {
+        $ids = $request->query('ids');
+        $list = is_string($ids) ? array_map('trim', explode(',', $ids)) : [];
+
+        return new JsonResponse([
+            'data' => $files->resolve($context, $doc, $list),
+            'meta' => ['uploads_available' => $storage->available()],
+        ], 200, ['Cache-Control' => 'no-store, private']);
     }
 
     public function complete(string $slug, string $file, WorkspaceContext $context, Attachments $attachments, ProfileNames $names): JsonResponse

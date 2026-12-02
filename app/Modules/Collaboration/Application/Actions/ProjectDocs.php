@@ -14,6 +14,7 @@ use App\Modules\Platform\Domain\IssuedUndo;
 use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Platform\Domain\RichText;
 use App\Modules\Platform\Domain\VersionConflict;
+use App\Modules\Projects\Application\Queries\DocTemplateContent;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Projects\Domain\ProjectRole;
 use App\Modules\Tenancy\Application\Queries\WorkspaceMembers;
@@ -33,6 +34,9 @@ use Illuminate\Validation\ValidationException;
  * M6.13 (owner decisions 2026-12-01, H57): a save tells who is newly @-mentioned against the previous
  * version (the Notifications module decides who may hear it — rule 2); a deleted page waits in the
  * project's doc trash for 30 days and comes back from there with the subpages deleted with it.
+ *
+ * M7.2 (b): a new page may start from a template (built-in, the workspace's or this project's) — its
+ * body (never a file) at v1, under the title given.
  */
 final class ProjectDocs
 {
@@ -46,26 +50,34 @@ final class ProjectDocs
         private readonly AuditLog $audit,
         private readonly Outbox $outbox,
         private readonly UndoTokens $undo,
+        private readonly DocTemplateContent $templates,
     ) {}
 
-    /** @return array<string, mixed> the new, empty page */
-    public function create(WorkspaceContext $context, string $projectId, string $title, ?string $parentId): array
+    /** @return array<string, mixed> the new page — empty, or (M7.2) a template's body */
+    public function create(WorkspaceContext $context, string $projectId, string $title, ?string $parentId, ?string $template = null, string $locale = 'en'): array
     {
         $role = $this->writer($context, $projectId);
 
-        return $this->db->transaction(function () use ($context, $projectId, $title, $parentId, $role): array {
+        return $this->db->transaction(function () use ($context, $projectId, $title, $parentId, $role, $template, $locale): array {
             if ($parentId !== null) {
                 $this->parent($projectId, $parentId);
+            }
+            $body = self::EMPTY;
+            $text = '';
+            if ($template !== null) {
+                $clean = RichText::clean($this->templates->for($context, $projectId, $template, $locale)['body'], [], true, $context->workspaceId, page: true);
+                $body = $clean->document;
+                $text = $clean->text;
             }
             $position = (int) $this->siblings($projectId, $parentId)->max('position') + 1;
             $id = (string) Str::ulid();
             $this->db->table('project_docs')->insert([
                 'id' => $id, 'workspace_id' => $context->workspaceId, 'project_id' => $projectId, 'parent_id' => $parentId,
-                'title' => $title, 'body' => json_encode(self::EMPTY, JSON_THROW_ON_ERROR), 'body_text' => '', 'position' => $position,
+                'title' => $title, 'body' => json_encode($body, JSON_THROW_ON_ERROR), 'body_text' => $text, 'position' => $position,
                 'created_by' => $context->sub, 'updated_by' => $context->sub, 'created_at' => now(), 'updated_at' => now(),
             ]);
-            $this->snapshot($context, $id, 1, $title, self::EMPTY);
-            $this->audit->record('doc.created', $context->workspaceId, 'project_doc', $id, null, ['project_id' => $projectId], $context->sub);
+            $this->snapshot($context, $id, 1, $title, $body);
+            $this->audit->record('doc.created', $context->workspaceId, 'project_doc', $id, null, ['project_id' => $projectId, ...($template !== null ? ['template' => $template] : [])], $context->sub);
             $this->outbox->record(new ProjectDocChanged('created', (string) $context->workspaceId, $projectId, [$id], (string) $context->sub));
 
             return $this->pages->page($this->db->table('project_docs')->where('id', $id)->first() ?? throw new ResourceNotFound, $role);

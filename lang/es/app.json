@@ -974,7 +974,9 @@
     "recent": {
       "taskMeta": "{project} · tarea · {ago}",
       "privateTaskMeta": "tarea · {ago}",
-      "projectMeta": "proyecto · {ago}"
+      "projectMeta": "proyecto · {ago}",
+      "docMeta": "Doc · {project} · {ago}",
+      "docProject": "Doc · {project}"
     },
     "docMeta": "{project} · página",
     "postMeta": "{project} · mensaje"

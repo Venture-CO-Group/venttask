@@ -23,6 +23,72 @@ final class DocFacts
     }
 
     /**
+     * M7.2 (c): the project a page belongs to — also while it waits in the doc trash (a duplicated
+     * page still shows the original's files until it is purged). Null only when there is no such row.
+     */
+    public function projectOf(string $docId): ?string
+    {
+        $project = $this->db->table('project_docs')->where('id', $docId)->value('project_id');
+
+        return $project === null ? null : trim((string) $project);
+    }
+
+    /** M7.2 (c): takes the page row's lock for the rest of the transaction (its files' count, Files). */
+    public function lock(string $docId): void
+    {
+        $this->db->table('project_docs')->where('id', $docId)->lockForUpdate()->value('id');
+    }
+
+    /**
+     * M7.2 (c): the file ids the page's saved body refers to (image and attachment nodes).
+     *
+     * @return list<string>
+     */
+    public function fileRefs(string $docId): array
+    {
+        $raw = $this->db->table('project_docs')->where('id', $docId)->value('body');
+
+        return self::filesIn(is_string($raw) ? (array) json_decode($raw, true) : []);
+    }
+
+    /**
+     * @param  array<mixed>  $node  a stored (allowlisted) Tiptap document
+     * @return list<string>
+     */
+    public static function filesIn(array $node): array
+    {
+        $out = [];
+        if (in_array($node['type'] ?? null, ['image', 'fileAttachment'], true) && is_string($node['attrs']['file'] ?? null)) {
+            $out[] = $node['attrs']['file'];
+        }
+        foreach (is_array($node['content'] ?? null) ? $node['content'] : [] as $child) {
+            if (is_array($child)) {
+                $out = [...$out, ...self::filesIn($child)];
+            }
+        }
+
+        return array_values(array_unique($out));
+    }
+
+    /**
+     * M7.2 (a): live pages (not in the trash) among these ids, with their project and title — for
+     * "recently opened" (the caller still checks that the project is visible to the person).
+     *
+     * @param  list<string>  $ids
+     * @return array<string, array{project_id: string, title: string}> id → facts
+     */
+    public function live(array $ids): array
+    {
+        $ids = array_values(array_filter($ids, fn (string $id): bool => preg_match('/^[0-9A-HJKMNP-TV-Z]{26}$/', $id) === 1));
+        if ($ids === []) {
+            return [];
+        }
+
+        return $this->db->table('project_docs')->whereIn('id', $ids)->whereNull('deleted_at')->get(['id', 'project_id', 'title'])
+            ->mapWithKeys(fn (object $d): array => [trim((string) $d->id) => ['project_id' => trim((string) $d->project_id), 'title' => (string) $d->title]])->all();
+    }
+
+    /**
      * M6.13 review: the words around each person's first mention on the page — the block (paragraph,
      * heading, list item) that holds it, a window of at most $width characters around the mention
      * when the block is longer, "…" where it was cut. People not mentioned are left out.

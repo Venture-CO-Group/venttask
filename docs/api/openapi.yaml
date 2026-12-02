@@ -292,9 +292,9 @@ paths:
       responses: { "200": { description: "{ data: Project, undo_token, undo_expires_at }" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" } }
   /w/{workspace}/recent:
     get:
-      summary: "M6.1 U2: legutóbb megnyitott taskok és projektek ebben a workspace-ben (limit 1–10, legújabb elöl; törölt / nem látható kimarad)"
+      summary: "M6.1 U2: legutóbb megnyitott taskok és projektek ebben a workspace-ben (limit 1–10, legújabb elöl; törölt / nem látható kimarad). M7.2 (a): doksik is (type: doc, project: { id, name }) — lomtárban lévő vagy nem látható projekt doksija kimarad"
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 10 } }]
-      responses: { "200": { description: "{ data: [{ type: task|project, id, title, opened_at, completed?, project?, icon?, color? }] }" } }
+      responses: { "200": { description: "{ data: [{ type: task|project|doc, id, title, opened_at, completed?, project?, icon?, color? }] }" } }
   /w/{workspace}/recent/tasks/{task}:
     put:
       summary: Megnyitottam ezt a taskot (nem látható → 404)
@@ -305,6 +305,43 @@ paths:
       summary: Megnyitottam ezt a projektet (nem látható → 404)
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
       responses: { "204": { description: "rögzítve" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /w/{workspace}/recent/docs/{doc}:
+    put:
+      summary: "M7.2 (a): megnyitottam ezt a doksit (lomtárban lévő, nem látható projekté vagy más workspace-é → 404)"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Doc" }]
+      responses: { "204": { description: "rögzítve" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /w/{workspace}/projects/{project}/docs:
+    post:
+      summary: "Új doksi-oldal (szerkesztő és fölötte; Idempotency-Key). M7.2 (b): opcionális template = \"starter:<meeting_notes|project_brief|retro|spec>\" vagy egy doksi-sablon ULID-ja — az oldal v1-gyel a sablon törzsével indul (kép és melléklet nélkül); más projekt sablonja, ismeretlen beépített → 404"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody: { content: { application/json: { schema: { type: object, required: [title], properties: { title: { type: string, maxLength: 200 }, parent_id: { type: string, nullable: true }, template: { type: string, nullable: true } } } } } }
+      responses: { "201": { description: "{ data: DocPage }" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" }, "422": { $ref: "#/components/responses/Error" } }
+  /w/{workspace}/docs/{doc}/templates:
+    post:
+      summary: "M7.2 (b): Mentés sablonként — név 1–60; scope project (projekt-admin) vagy workspace (owner / admin; privát projektből 422 template_private_source). A sablonba kép, melléklet és említett személy (sub) nem kerül"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Doc" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody: { content: { application/json: { schema: { type: object, required: [name, scope], properties: { name: { type: string, minLength: 1, maxLength: 60 }, scope: { type: string, enum: [project, workspace] } } } } } }
+      responses: { "201": { description: "{ data: Template (kind: doc) }" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" }, "422": { $ref: "#/components/responses/Error" } }
+  /w/{workspace}/project-templates:
+    get:
+      summary: "Sablonok (kind = project | task | M7.2: doc). kind=doc&project=<id>: a workspace és a projekt doksi-sablonjai; starters: a négy beépített { id: starter:<key>, kind: doc, scope: starter, name, title, body } az olvasó nyelvén"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { name: kind, in: query, schema: { type: string, enum: [project, task, doc] } }, { name: project, in: query, schema: { type: string } }]
+      responses: { "200": { description: "{ data: [Template], starters: [...] }" }, "403": { $ref: "#/components/responses/Error" } }
+  /w/{workspace}/project-templates/{template}/content:
+    get:
+      summary: "Taszk-sablon tartalma; M7.2 (b): doksi-sablonnál { title, body } (a választó élő előnézete)"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { name: template, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: "{ data }" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /w/{workspace}/docs/{doc}/files:
+    post:
+      summary: "M7.2 (c): kép vagy melléklet a doksin (szerkesztő és fölötte; Idempotency-Key) → presigned PUT; kulcs {workspace}/docs/{doc}/{file}. Legfeljebb 50 MB (422 doc_file_too_large), 20 fájl / oldal (422 doc_files_limit), tiltott kiterjesztés 422 file_type_blocked. Utána: /files/{file}/complete, download (mindig attachment, csak clean), preview (csak clean), DELETE (+ undo_token)"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Doc" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody: { content: { application/json: { schema: { type: object, required: [name, mime, bytes], properties: { name: { type: string }, mime: { type: string }, bytes: { type: integer } } } } } }
+      responses: { "201": { description: "{ data: { id }, upload: { url, method: PUT, headers, expires_at } }" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" }, "422": { $ref: "#/components/responses/Error" } }
+    get:
+      summary: "M7.2 (c): az oldal által hivatkozott fájlok állapota (?ids=a,b,c, legfeljebb 50): uploading | scanning | clean | infected | removed | unavailable. Csak ugyanannak a projektnek a doksi-fájlja oldódik fel; név / típus / méret csak az első négynél"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Doc" }, { name: ids, in: query, schema: { type: string } }]
+      responses: { "200": { description: "{ data: [{ id, state, name?, mime?, bytes?, preview? }], meta: { uploads_available } }" }, "404": { $ref: "#/components/responses/NotFound" } }
 components:
   securitySchemes:
     ventsso:
@@ -318,6 +355,11 @@ components:
             profile: profil
             email: e-mail
   parameters:
+    Doc:
+      in: path
+      name: doc
+      required: true
+      schema: { type: string }
     Workspace:
       in: path
       name: workspace

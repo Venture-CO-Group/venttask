@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Tasks\Application\Actions;
 
+use App\Modules\Files\Domain\Contracts\DocFileBytes;
 use App\Modules\Files\Domain\Contracts\PostFileBytes;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Platform\Domain\Contracts\Outbox;
@@ -30,6 +31,7 @@ final class PurgeTrash
         private readonly Outbox $outbox,
         private readonly HardDeleteTasks $hard,
         private readonly PostFileBytes $postFiles,
+        private readonly DocFileBytes $docFiles,
     ) {}
 
     /** @return array{projects: int, project_only_tasks: int, tasks: int} */
@@ -51,6 +53,8 @@ final class PurgeTrash
             )));
             // Closing review B2: the posts' files go with the projects (cascade) — their bytes too.
             $this->postFiles->releaseProjects($projects);
+            // M7.2 (c): and the docs' images and attachments.
+            $this->docFiles->releaseProjects($projects);
             $purgedProjects = $projects === [] ? 0 : $this->db->table('projects')->whereIn('id', $projects)
                 ->whereNotNull('deleted_at')->where('deleted_at', '<', $cutoff)->delete();
             $tasks = $this->hard->handle(array_map(fn (object $r): string => trim((string) $r->id), $this->db->select(

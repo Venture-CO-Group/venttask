@@ -150,6 +150,25 @@ it('lists the post attachments of the projects in the archive under their projec
         ->and($this->storage->get($key))->not->toContain('secret_plan.pdf');
 });
 
+it('lists the doc images and attachments of the projects in the archive under their project — a live page\'s only (M7.2)', function () {
+    $file = function (string $docId, string $name): void {
+        Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('files')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->ws['id'], 'task_id' => null, 'doc_id' => $docId, 'uploaded_by' => $this->t['owner'], 'name' => $name, 'mime' => 'image/png', 'bytes' => 10, 'storage_key' => 'k/'.$name, 'upload_status' => 'complete', 'scan_status' => 'clean', 'created_at' => now(), 'updated_at' => now()]));
+    };
+    $open = $this->postJson(Api::url($this->ws, 'projects'), ['name' => 'Open'], Api::key())->assertCreated()->json('data');
+    $page = $this->postJson(Api::url($this->ws, "projects/{$open['id']}/docs"), ['title' => 'Brief'], Api::key())->assertCreated()->json('data.id');
+    $file($page, 'hero.png');
+    $gone = $this->postJson(Api::url($this->ws, "projects/{$open['id']}/docs"), ['title' => 'Old'], Api::key())->assertCreated()->json('data.id');
+    $file($gone, 'trashed_page.png');
+    $this->deleteJson(Api::url($this->ws, "docs/{$gone}"))->assertOk();
+
+    $this->actingAs(Api::user($this->t['admin']));
+    $id = $this->postJson(Api::url($this->ws, 'exports'), [], Api::key())->assertStatus(202)->json('data.id');
+    $key = Api::inScope($this->ws, $this->t['owner'], fn () => (string) DB::table('export_runs')->where('id', $id)->value('file_key'));
+    $archive = json_decode($this->storage->get($key), true);
+    expect(collect($archive['attachments'])->firstWhere('name', 'hero.png'))->toMatchArray(['task_id' => null, 'doc_id' => $page, 'project_id' => $open['id']])
+        ->and($this->storage->get($key))->not->toContain('trashed_page.png');
+});
+
 it('writes a cell that only starts like a number as text', function () {
     $project = $this->postJson(Api::url($this->ws, 'projects'), ['name' => 'P'], Api::key())->json('data');
     $this->postJson(Api::url($this->ws, 'tasks'), ['title' => "-1+cmd|' /C calc'!A0", 'project_id' => $project['id']], Api::key())->assertCreated();

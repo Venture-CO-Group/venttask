@@ -12,6 +12,7 @@ use App\Modules\Platform\Domain\IssuedUndo;
 use App\Modules\Platform\Domain\RichText;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Projects\Application\Queries\Templates;
+use App\Modules\Projects\Domain\DocTemplatePayload;
 use App\Modules\Projects\Domain\Models\ProjectTemplate;
 use App\Modules\Projects\Domain\TemplatePayload;
 use App\Modules\Projects\Domain\TemplateRefused;
@@ -43,7 +44,8 @@ final class ManageTemplates
         return $this->db->transaction(function () use ($context, $id, $changes): ProjectTemplate {
             $template = $this->manageable($context, $id);
             if (isset($changes['name'])) {
-                $template->name = mb_substr(trim($changes['name']), 0, 120);
+                // M7.2: a doc template's name is 1–60 (Figma 167:26654 dev note 2).
+                $template->name = mb_substr(trim($changes['name']), 0, $template->kind === 'doc' ? DocTemplatePayload::NAME_MAX : 120);
             }
             if (array_key_exists('description', $changes)) {
                 $description = trim((string) $changes['description']);
@@ -114,6 +116,16 @@ final class ManageTemplates
             'subtasks' => array_map(fn (array $c): array => ['title' => (string) $c['title']], $node['subtasks']),
             'due' => $node['due'],
         ];
+    }
+
+    /**
+     * M7.2 (b): a doc template's title and body (the picker's live preview).
+     *
+     * @return array{title: string, body: array<string, mixed>}
+     */
+    public function docContent(WorkspaceContext $context, string $id): array
+    {
+        return DocTemplatePayload::content((array) $this->templates->find($context, $id, 'doc')->payload, $context->workspaceId);
     }
 
     /**

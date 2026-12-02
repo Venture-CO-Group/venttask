@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\Projects\Http\Controllers;
 
+use App\Modules\Collaboration\Application\Queries\DocPages;
 use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Projects\Application\Actions\ApplyTemplate;
 use App\Modules\Projects\Application\Actions\DuplicateProject;
 use App\Modules\Projects\Application\Actions\ManageTemplates;
 use App\Modules\Projects\Application\Actions\SaveTemplate;
+use App\Modules\Projects\Application\Queries\DocTemplateContent;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Projects\Application\Queries\StarterTemplates;
 use App\Modules\Projects\Application\Queries\Templates;
@@ -23,16 +25,31 @@ use Illuminate\Validation\Rule;
 /** M6.5 T6 (Figma 143:22216, 143:22557, 143:22798): the template gallery, saving, applying, managing. */
 final class ProjectTemplateController
 {
-    public function index(Request $request, WorkspaceContext $context, Templates $templates, StarterTemplates $starters): JsonResponse
+    public function index(Request $request, WorkspaceContext $context, Templates $templates, StarterTemplates $starters, DocTemplateContent $docs): JsonResponse
     {
-        $query = $request->validate(['kind' => ['sometimes', Rule::in(['project', 'task'])], 'project' => ['sometimes', 'nullable', 'string', 'regex:/^[0-9A-HJKMNP-TV-Z]{26}$/']]);
+        // M7.2 (b): kind=doc — the workspace's and the given project's doc templates; the built-in ones with their body.
+        $query = $request->validate(['kind' => ['sometimes', Rule::in(['project', 'task', 'doc'])], 'project' => ['sometimes', 'nullable', 'string', 'regex:/^[0-9A-HJKMNP-TV-Z]{26}$/']]);
         $kind = $query['kind'] ?? 'project';
         $data = $templates->list($context, $kind, $query['project'] ?? null);
 
         return new JsonResponse([
             'data' => $data,
-            'starters' => $kind === 'project' ? $starters->list(app()->getLocale()) : [],
+            'starters' => match ($kind) {
+                'project' => $starters->list(app()->getLocale()),
+                'doc' => $docs->starters(app()->getLocale()),
+                default => [],
+            },
         ], 200, ['Cache-Control' => 'no-store, private']);
+    }
+
+    /** M7.2 (b): "Save as template…" on a project doc (Figma 167:26654 dev note 2). */
+    public function saveDoc(Request $request, string $slug, string $doc, WorkspaceContext $context, DocPages $pages, SaveTemplate $save, Templates $templates): JsonResponse
+    {
+        $pages->visible($context, $doc); // an invisible page is 404 before any validation
+        /** @var array{name: string, scope: string} $input */
+        $input = $request->validate(TemplateRequest::saveDoc());
+
+        return new JsonResponse(['data' => $templates->present($context, $save->doc($context, $doc, $input))], 201);
     }
 
     public function summary(string $slug, string $project, WorkspaceContext $context, SaveTemplate $save): JsonResponse
@@ -98,9 +115,12 @@ final class ProjectTemplateController
     }
 
     /** M6.10 extra 5: "Edit content" — a task template as a draft task. */
-    public function content(string $slug, string $template, WorkspaceContext $context, ManageTemplates $manage): JsonResponse
+    public function content(string $slug, string $template, WorkspaceContext $context, ManageTemplates $manage, Templates $templates): JsonResponse
     {
-        return new JsonResponse(['data' => $manage->content($context, $template)], 200, ['Cache-Control' => 'no-store, private']);
+        // M7.2 (b): a doc template's title and body (the picker's preview).
+        $data = $templates->find($context, $template)->kind === 'doc' ? $manage->docContent($context, $template) : $manage->content($context, $template);
+
+        return new JsonResponse(['data' => $data], 200, ['Cache-Control' => 'no-store, private']);
     }
 
     public function updateContent(Request $request, string $slug, string $template, WorkspaceContext $context, ManageTemplates $manage, Templates $templates): JsonResponse
