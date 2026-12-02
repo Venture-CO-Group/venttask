@@ -81,5 +81,9 @@ megszokott tagság-alapú úton nem engedné az olvasást. Hasonló, már élő 
   címke-szín csak a 8 `app/*` tokenből. A szöveg szerveroldalon (Blade, `publicboard.json`, Intl-dátum),
   saját `public-board.css` / `public-board.ts` (≈1,3 kB) — a kliens csak a témát, a relatív időt és a
   telefonos összecsukást intézi.
+- **Review (2026-12-02):** archivált projektnek nem készül link (422 `board_link_archived`); az élve maradt, de
+  most nem nyíló („alvó”) link a dialógusban látszik (`dormant`), és kikapcsolható; a visszavont sorokat
+  a `boards:prune` óránként törli; a címkék egy szűk lekérdezésből (`Labels::ofTasks`), a tábla
+  lekérdezésszáma nem nő a taskokkal; a lapon a workspace neve is megjelenik (Figma).
 - **Entitlement:** `public_board_links.enabled` (alapból `true`, fails-open); hiányában új link és
   újragenerálás 402 `board_link_not_in_plan`, a meglévő link működik.

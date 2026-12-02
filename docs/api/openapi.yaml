@@ -389,11 +389,11 @@ paths:
       responses: { "200": { description: "{ data: [{ id, state, name?, mime?, bytes?, preview? }], meta: { uploads_available } }" }, "404": { $ref: "#/components/responses/NotFound" } }
   /w/{workspace}/projects/{project}/public-link:
     get:
-      summary: "M7.9 (ADR-0023): a projekt nyilvános, csak olvasható board-linkje (projekt-admin; más 403, nem látható 404). available=false + reason: private | workspace_disabled — ilyenkor link: null. A link a lepecsételt másolatból újra megjelenik; Cache-Control: no-store"
+      summary: "M7.9 (ADR-0023): a projekt nyilvános, csak olvasható board-linkje (projekt-admin; más 403, nem látható 404). available=false + reason: private | archived | workspace_disabled — ha közben él link, az is jön, dormant: true-val (csak kikapcsolható). A link a lepecsételt másolatból újra megjelenik; Cache-Control: no-store"
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
       responses: { "200": { description: "{ data: BoardLinkState }, ETag a link verziója" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" } }
     post:
-      summary: "M7.9: bekapcsolás — 32 bájtos token (base64url, 43 jel), URL /b/{token}; ha már él, ugyanaz a link jön vissza (200). Privát projekt 422 board_link_private_project, kikapcsolt workspace 422 board_link_disabled, csomagon kívül 402 board_link_not_in_plan (10. szabály: a meglévő link marad)"
+      summary: "M7.9: bekapcsolás — 32 bájtos token (base64url, 43 jel), URL /b/{token}; ha már él, ugyanaz a link jön vissza (200). Privát projekt 422 board_link_private_project, archivált 422 board_link_archived, kikapcsolt workspace 422 board_link_disabled, csomagon kívül 402 board_link_not_in_plan (10. szabály: a meglévő link marad)"
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }, { $ref: "#/components/parameters/IdempotencyKey" }]
       responses: { "201": { description: "{ data: BoardLinkState }" }, "200": { description: "{ data: BoardLinkState } — már élt" }, "402": { $ref: "#/components/responses/Error" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" }, "422": { $ref: "#/components/responses/Error" } }
     patch:
@@ -499,7 +499,7 @@ components:
       required: [available, reason, link]
       properties:
         available: { type: boolean }
-        reason: { type: string, enum: [private, workspace_disabled], nullable: true }
+        reason: { type: string, enum: [private, archived, workspace_disabled], nullable: true }
         link:
           type: object
           nullable: true
@@ -508,6 +508,7 @@ components:
             options: { $ref: "#/components/schemas/BoardLinkOptions" }
             version: { type: integer }
             created_at: { type: string, format: date-time }
+            dormant: { type: boolean, description: "él, de most nem nyílik (privát / archivált / kikapcsolt workspace) — a feltétel megszűnésekor újra élne; kikapcsolható" }
     Error:
       type: object
       required: [message, code]

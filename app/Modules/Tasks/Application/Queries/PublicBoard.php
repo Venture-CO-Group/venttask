@@ -6,7 +6,6 @@ namespace App\Modules\Tasks\Application\Queries;
 
 use App\Modules\Accounts\Application\Queries\ProfileNames;
 use App\Modules\Fields\Application\Queries\Labels;
-use App\Modules\Fields\Application\Queries\TaskExtras;
 use App\Modules\Projects\Application\Queries\ProjectNames;
 use App\Modules\Projects\Application\Queries\ProjectSections;
 use App\Modules\Tasks\Domain\BoardLinkRefused;
@@ -42,7 +41,6 @@ final class PublicBoard
         private readonly WorkspaceScope $scope,
         private readonly ProjectNames $projects,
         private readonly ProjectSections $sections,
-        private readonly TaskExtras $extras,
         private readonly Labels $labels,
         private readonly ProfileNames $names,
     ) {}
@@ -71,7 +69,7 @@ final class PublicBoard
     {
         $context = WorkspaceContext::scoped(self::ACTOR_PREFIX.$found['link_id'], $found['workspace_id'], 'owner');
 
-        return $this->scope->run($context, function () use ($context, $found): array {
+        return $this->scope->run($context, function () use ($found): array {
             $projectId = $found['project_id'];
             $options = $found['options'];
             $name = $this->projects->shareable([$projectId])[$projectId] ?? throw BoardLinkRefused::notFound();
@@ -83,14 +81,11 @@ final class PublicBoard
                 ->get(['t.id', 't.title', 't.completed_at', 't.due_on', 't.due_at', 't.updated_at', 'pt.section_id'])->all();
             $ids = array_map(fn (object $r): string => trim((string) $r->id), $rows);
 
+            // Only the labels on these tasks: name and colour (one query; the colour is one of the app hues).
             $labelsOf = [];
             if ($options['show_labels'] && $ids !== []) {
-                $byId = [];
-                foreach ($this->labels->for($context) as $label) {
-                    $byId[$label['id']] = ['name' => $label['name'], 'color' => in_array($label['color'], self::HUES, true) ? $label['color'] : 'task'];
-                }
-                foreach ($this->extras->forProject($context, $projectId)['labels'] as $taskId => $labelIds) {
-                    $labelsOf[(string) $taskId] = array_values(array_filter(array_map(fn (string $l): ?array => $byId[$l] ?? null, $labelIds)));
+                foreach ($this->labels->ofTasks($ids) as $taskId => $labels) {
+                    $labelsOf[$taskId] = array_map(fn (array $l): array => ['name' => $l['name'], 'color' => in_array($l['color'], self::HUES, true) ? $l['color'] : 'task'], $labels);
                 }
             }
 

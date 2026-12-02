@@ -75,7 +75,21 @@ describe('the Share dialog — M7.9', () => {
     toggle().click()
     await flushPromises()
     expect(toggle().getAttribute('aria-checked')).toBe('false')
-    expect(toasts()).toContain('Public board links aren’t part of this plan. The existing link keeps working.')
+    expect(toasts()).toContain('Public board links aren’t part of this plan. The existing link keeps working — you can still turn it off.')
+  })
+
+  it('lets the admin turn off a live link that cannot open now (archived) — it would work again later', async () => {
+    answers.GET = () => json({ data: { available: false, reason: 'archived', link: { ...live().link!, dormant: true } } })
+    answers.DELETE = () => json({ data: { available: false, reason: 'archived', link: null }, undo_token: 'tok-3', undo_expires_at: '2026-12-02T10:01:00Z' })
+    await open()
+    expect(q('[data-testid="share-board-unavailable"]')?.textContent).toContain('An archived project can’t have a public link.')
+    expect(q('[data-testid="share-board-dormant"]')).not.toBeNull()
+    expect(q('[data-testid="share-board-url"]')).toBeNull()
+    expect(toggle().disabled).toBe(false)
+    q<HTMLButtonElement>('[data-testid="share-board-off-button"]')!.click()
+    await flushPromises()
+    expect(calls.at(-1)).toMatchObject({ method: 'DELETE' })
+    expect(toggle().disabled).toBe(true)
   })
 
   it('says why it is not available: a private project, or the workspace switched it off', async () => {

@@ -26,6 +26,17 @@ describe('the public board script — M7.9', () => {
     expect(document.getElementById('day')!.textContent).toBe('Dec 4')
   })
 
+  it('shows a timed due date on the reader’s own day (a day boundary in Budapest)', () => {
+    document.documentElement.lang = 'en'
+    document.body.innerHTML = '<time id="at" datetime="2026-12-04T23:30:00+00:00" data-timed>Dec 4</time><time id="day" datetime="2026-12-04">Dec 4</time>'
+    setup(document, NOW, 'Europe/Budapest')
+    expect(document.getElementById('at')!.textContent).toBe('Dec 5')
+    expect(document.getElementById('day')!.textContent).toBe('Dec 4')
+    document.getElementById('at')!.textContent = 'Dec 4'
+    setup(document, NOW, 'America/Mexico_City')
+    expect(document.getElementById('at')!.textContent).toBe('Dec 4')
+  })
+
   it('folds a section only on a phone', () => {
     document.body.innerHTML = '<details class="pb-column" open><summary>To do</summary><p>x</p></details>'
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('min-width') }))

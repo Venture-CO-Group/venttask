@@ -20,6 +20,7 @@ use App\Modules\Tasks\Application\Queries\TaskData;
 use App\Modules\Tasks\Console\CheckAssigneesCommand;
 use App\Modules\Tasks\Console\PruneAssistantRequestsCommand;
 use App\Modules\Tasks\Console\PruneFormSubmissionsCommand;
+use App\Modules\Tasks\Console\PrunePublicBoardLinksCommand;
 use App\Modules\Tasks\Console\PurgeTrashCommand;
 use App\Modules\Tasks\Domain\Contracts\ClaudeAssistant;
 use App\Modules\Tasks\Domain\Contracts\CrdtDescriptions;
@@ -99,7 +100,7 @@ class TasksServiceProvider extends ServiceProvider
             $this->loadRoutesFrom(__DIR__.'/../Routes/web.php');
         }
         if ($this->app->runningInConsole()) {
-            $this->commands([PurgeTrashCommand::class, CheckAssigneesCommand::class, PruneFormSubmissionsCommand::class, PruneAssistantRequestsCommand::class]);
+            $this->commands([PurgeTrashCommand::class, CheckAssigneesCommand::class, PruneFormSubmissionsCommand::class, PruneAssistantRequestsCommand::class, PrunePublicBoardLinksCommand::class]);
         }
     }
 }

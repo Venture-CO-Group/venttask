@@ -41,7 +41,7 @@ export function relative(iso: string, locale: string, now: number = Date.now()):
   return ''
 }
 
-export function setup(root: Document = document, now: number = Date.now()): void {
+export function setup(root: Document = document, now: number = Date.now(), timeZone?: string): void {
   const locale = root.documentElement.lang || 'en'
   root.querySelectorAll<HTMLTimeElement>('time[data-relative]').forEach((el) => {
     const text = relative(el.dateTime, locale, now)
@@ -54,7 +54,7 @@ export function setup(root: Document = document, now: number = Date.now()): void
     const at = new Date(el.dateTime)
     if (Number.isNaN(at.getTime())) return
     try {
-      el.textContent = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }).format(at)
+      el.textContent = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', timeZone }).format(at)
     } catch {
       /* the server's UTC day stays */
     }

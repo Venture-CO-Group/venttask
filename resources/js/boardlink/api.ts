@@ -11,10 +11,12 @@ export interface BoardLink {
   options: BoardLinkOptions
   version: number
   created_at: string
+  /** Live but not opening now (private, archived, switched off): it would work again — its admin may turn it off. */
+  dormant?: boolean
 }
 export interface BoardLinkState {
   available: boolean
-  reason: 'private' | 'workspace_disabled' | null
+  reason: 'private' | 'archived' | 'workspace_disabled' | null
   link: BoardLink | null
 }
 export interface WithUndo {

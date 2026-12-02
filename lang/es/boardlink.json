@@ -27,6 +27,9 @@
   "errors": {
     "board_link_private_project": "Los proyectos privados no pueden tener un enlace público.",
     "board_link_disabled": "Los enlaces públicos de tableros están desactivados en este espacio de trabajo.",
-    "board_link_not_in_plan": "Los enlaces públicos de tableros no forman parte de este plan. El enlace actual sigue funcionando."
-  }
+    "board_link_not_in_plan": "Los enlaces públicos de tableros no forman parte de este plan. El enlace actual sigue funcionando; aún puedes desactivarlo.",
+    "board_link_archived": "Un proyecto archivado no puede tener un enlace público. Restáuralo primero."
+  },
+  "archived": "Un proyecto archivado no puede tener un enlace público. Restáuralo primero.",
+  "dormant": "El enlace sigue activo y volverá a abrirse cuando esto cambie. Desactívalo para detenerlo definitivamente."
 }

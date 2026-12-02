@@ -345,6 +345,8 @@ $projectMatrix = [
     'board_link.create' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
     'board_link.read' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
     'board_link.manage' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    'board_link.update' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
+    'board_link.disable' => ['admin' => true, 'editor' => false, 'commenter' => false, 'viewer' => false],
     // M6.6 E4: proofing — everyone who sees the task reads the pins; commenters and up pin and reply; the
     // pin's author or an editor resolves; an editor makes a subtask; the author or the project admin deletes.
     'pin.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
@@ -552,6 +554,22 @@ foreach ($projectRoles as $projectRole) {
                     $this->actingAs(Api::user($t['member']));
 
                     return $this->postJson(Api::url($ws, "projects/{$open}/public-link/regenerate"), [], Api::key());
+                })(),
+                'board_link.update' => (function () use ($ws, $t, $projectRole) {
+                    $open = rmOpenProject($this, $t, $ws, $projectRole);
+                    $this->actingAs(Api::user($t['owner']));
+                    $this->postJson(Api::url($ws, "projects/{$open}/public-link"), [], Api::key())->assertSuccessful();
+                    $this->actingAs(Api::user($t['member']));
+
+                    return $this->patchJson(Api::url($ws, "projects/{$open}/public-link"), ['show_assignees' => true], Api::ifMatch(1));
+                })(),
+                'board_link.disable' => (function () use ($ws, $t, $projectRole) {
+                    $open = rmOpenProject($this, $t, $ws, $projectRole);
+                    $this->actingAs(Api::user($t['owner']));
+                    $this->postJson(Api::url($ws, "projects/{$open}/public-link"), [], Api::key())->assertSuccessful();
+                    $this->actingAs(Api::user($t['member']));
+
+                    return $this->deleteJson(Api::url($ws, "projects/{$open}/public-link"));
                 })(),
                 'pin.read' => $this->getJson(Api::url($ws, 'files/'.rmCleanImage($t, $ws, $other['id']).'/pins')),
                 'pin.create' => $this->postJson(Api::url($ws, 'files/'.rmCleanImage($t, $ws, $other['id']).'/pins'), ['x' => 0.5, 'y' => 0.5, 'body' => rmWords()], Api::key()),

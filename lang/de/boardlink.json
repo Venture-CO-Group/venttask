@@ -27,6 +27,9 @@
   "errors": {
     "board_link_private_project": "Private Projekte können keinen öffentlichen Link haben.",
     "board_link_disabled": "Öffentliche Board-Links sind in diesem Workspace ausgeschaltet.",
-    "board_link_not_in_plan": "Öffentliche Board-Links sind nicht Teil dieses Tarifs. Der bestehende Link funktioniert weiter."
-  }
+    "board_link_not_in_plan": "Öffentliche Board-Links sind nicht Teil dieses Tarifs. Der bestehende Link funktioniert weiter — du kannst ihn trotzdem ausschalten.",
+    "board_link_archived": "Ein archiviertes Projekt kann keinen öffentlichen Link haben. Stell es zuerst wieder her."
+  },
+  "archived": "Ein archiviertes Projekt kann keinen öffentlichen Link haben. Stell es zuerst wieder her.",
+  "dormant": "Der Link bleibt aktiv und öffnet sich wieder, wenn sich das ändert. Schalte ihn aus, um ihn endgültig zu stoppen."
 }

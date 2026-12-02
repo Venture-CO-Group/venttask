@@ -13,7 +13,8 @@ import { boardLinkApi, type BoardLinkOptions, type BoardLinkState } from './api'
  * only), due dates, labels — regenerates it and turns it off. Regenerate and Turn off carry an Undo
  * and no confirmation dialog (rule 4: the confirm list is closed; the Figma's confirms are dropped).
  * Every change is optimistic and jumps back with an error toast (rule 6). A private project, or a
- * workspace whose admin switched public links off: the toggle is disabled with the reason.
+ * workspace whose admin switched public links off, or an archived project: the toggle is disabled
+ * with the reason; a link left live there (it would open again later) can still be turned off.
  */
 const props = defineProps<{ slug: string; project: { id: string; name: string } }>()
 const emit = defineEmits<{ close: [] }>()
@@ -55,7 +56,7 @@ const display = computed(() => {
 
 function failed(error: unknown): void {
   const code = error instanceof HttpError ? error.code : null
-  const known = ['board_link_private_project', 'board_link_disabled', 'board_link_not_in_plan']
+  const known = ['board_link_private_project', 'board_link_archived', 'board_link_disabled', 'board_link_not_in_plan']
   toast({ variant: 'error', title: code && known.includes(code) ? t(`boardlink.errors.${code}`) : t('toast.saveFailed') })
 }
 
@@ -137,6 +138,8 @@ async function copy(): Promise<void> {
   }
 }
 
+const reasonKey = computed(() => ({ private: 'private', archived: 'archived', workspace_disabled: 'workspaceOff' })[state.value?.reason ?? 'private'])
+
 const options = computed(() => [
   { key: 'show_assignees' as const, icon: 'users' as const, label: t('boardlink.options.assignees'), hint: t('boardlink.options.assigneesHint') },
   { key: 'show_due' as const, icon: 'calendar' as const, label: t('boardlink.options.due'), hint: '' },
@@ -155,15 +158,22 @@ const options = computed(() => [
             <p id="sb-public" class="sb__label">{{ t('boardlink.public') }}</p>
             <p class="sb__hint">{{ t('boardlink.publicHint') }}</p>
           </div>
-          <VtToggle :model-value="on" :disabled="!state.available || busy === 'toggle'" :label="t('boardlink.public')" data-testid="share-board-toggle" @update:model-value="(v: boolean) => setOn(v)" />
+          <VtToggle :model-value="on" :disabled="(!state.available && !on) || busy === 'toggle'" :label="t('boardlink.public')" data-testid="share-board-toggle" @update:model-value="(v: boolean) => setOn(v)" />
         </div>
 
         <p v-if="state.reason" class="sb__lock" role="status" data-testid="share-board-unavailable">
-          <VtIcon name="lock" :size="12" />{{ state.reason === 'private' ? t('boardlink.private') : t('boardlink.workspaceOff') }}
+          <VtIcon name="lock" :size="12" />{{ t(`boardlink.${reasonKey}`) }}
         </p>
+        <!-- Review: a live link that cannot open now would work again later — its admin may turn it off for good. -->
+        <template v-if="state.reason && state.link">
+          <p class="sb__hint" data-testid="share-board-dormant">{{ t('boardlink.dormant') }}</p>
+          <div class="sb__actions">
+            <VtButton variant="ghost" size="sm" icon="ban" :disabled="busy !== null" data-testid="share-board-off-button" @click="setOn(false)">{{ t('boardlink.turnOff') }}</VtButton>
+          </div>
+        </template>
         <p v-else-if="!on" class="sb__hint" data-testid="share-board-off">{{ t('boardlink.offHint') }}</p>
 
-        <template v-if="state.link">
+        <template v-if="state.link && !state.reason">
           <div class="sb__url">
             <div class="sb__field" role="group" :aria-label="t('boardlink.urlLabel')" data-testid="share-board-url">
               <VtIcon name="link" :size="16" />

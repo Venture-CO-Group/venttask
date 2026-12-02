@@ -40,22 +40,23 @@ final class PublicBoardController
         try {
             $board = PublicBoardResource::make($boards->board($boards->resolve($token)));
         } catch (BoardLinkRefused) {
-            return $this->page($messages, $locale, null, 404);
+            return $this->page($request, $messages, $locale, null, 404);
         }
 
-        return $this->page($messages, $locale, $board);
+        return $this->page($request, $messages, $locale, $board);
     }
 
     /** @param  array<string, mixed>|null  $board */
-    private function page(Messages $messages, string $locale, ?array $board, int $status = 200): Response
+    private function page(Request $request, Messages $messages, string $locale, ?array $board, int $status = 200): Response
     {
         app()->setLocale($locale);
+        // A value never carries the placeholder itself (a workspace name with U+E000 would move the markup).
         $t = fn (string $key, array $values = []): string => $values === []
             ? $messages->text($locale, "publicboard.{$key}")
-            : $messages->format($locale, "publicboard.{$key}", $values);
+            : $messages->format($locale, "publicboard.{$key}", array_map(fn ($v) => is_string($v) && $v !== self::SLOT ? str_replace(self::SLOT, '', $v) : $v, $values));
         // One sentence, one key: a value that needs its own markup goes in after escaping.
         $rich = fn (string $key, array $values, string $html): HtmlString => new HtmlString(str_replace(self::SLOT, $html, e($t($key, $values))));
-        $hint = request()->header('Sec-CH-Prefers-Color-Scheme');
+        $hint = $request->header('Sec-CH-Prefers-Color-Scheme');
         $themes = (bool) config('venttask.features.light_theme');
         $day = new IntlDateFormatter($locale, IntlDateFormatter::NONE, IntlDateFormatter::NONE, 'UTC', null, (new IntlDatePatternGenerator($locale))->getBestPattern('MMMd'));
         $stamp = new IntlDateFormatter($locale, IntlDateFormatter::MEDIUM, IntlDateFormatter::SHORT, 'UTC');
@@ -64,8 +65,8 @@ final class PublicBoardController
             't' => $t,
             'rich' => $rich,
             'slot' => self::SLOT,
-            'day' => fn (string $iso): string => (string) $day->format(new \DateTimeImmutable($iso)),
-            'stamp' => fn (string $iso): string => (string) $stamp->format(new \DateTimeImmutable($iso)),
+            'day' => fn (string $iso): string => (string) $day->format(new \DateTimeImmutable($iso, new \DateTimeZone('UTC'))),
+            'stamp' => fn (string $iso): string => (string) $stamp->format(new \DateTimeImmutable($iso, new \DateTimeZone('UTC'))),
             'locale' => $locale,
             'theme' => $themes && $hint === 'light' ? 'light' : 'dark',
             'themeAuto' => $themes && ! in_array($hint, ['light', 'dark'], true),

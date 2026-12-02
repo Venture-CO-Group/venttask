@@ -29,6 +29,11 @@ final class BoardLinkRefused extends HttpException implements HasErrorCode
         return new self(422, 'board_link_private_project', 'A private project cannot have a public link.');
     }
 
+    public static function archived(): self
+    {
+        return new self(422, 'board_link_archived', 'An archived project cannot have a public link; restore it first.');
+    }
+
     public static function disabled(): self
     {
         return new self(422, 'board_link_disabled', 'Public board links are turned off for this workspace.');

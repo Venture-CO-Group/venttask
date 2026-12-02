@@ -27,6 +27,9 @@
   "errors": {
     "board_link_private_project": "Privát projektnek nem lehet nyilvános linkje.",
     "board_link_disabled": "Ebben a munkaterületen a nyilvános táblalinkek ki vannak kapcsolva.",
-    "board_link_not_in_plan": "A nyilvános táblalink nem része ennek a csomagnak. A meglévő link tovább működik."
-  }
+    "board_link_not_in_plan": "A nyilvános táblalink nem része ennek a csomagnak. A meglévő link tovább működik — kikapcsolni továbbra is lehet.",
+    "board_link_archived": "Archivált projektnek nem lehet nyilvános linkje. Előbb állítsd vissza."
+  },
+  "archived": "Archivált projektnek nem lehet nyilvános linkje. Előbb állítsd vissza.",
+  "dormant": "A link él, és újra megnyílik, ha ez megváltozik. Kapcsold ki, ha végleg le akarod állítani."
 }

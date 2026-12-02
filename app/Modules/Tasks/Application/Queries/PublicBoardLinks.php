@@ -42,31 +42,37 @@ final class PublicBoardLinks
     }
 
     /**
-     * @return array{available: bool, reason: 'private'|'workspace_disabled'|null, link: array{url: string, options: array{show_assignees: bool, show_due: bool, show_labels: bool}, version: int, created_at: string}|null}
+     * A link that is live but cannot open now (private, archived or switched off — it answers 404 and
+     * would work again once that changes) is still returned, flagged `dormant`, so its admin can turn it
+     * off for good (review).
+     *
+     * @return array{available: bool, reason: 'private'|'archived'|'workspace_disabled'|null, link: array{url: string, options: array{show_assignees: bool, show_due: bool, show_labels: bool}, version: int, created_at: string, dormant: bool}|null}
      */
     public function state(WorkspaceContext $context, string $projectId): array
     {
         $this->requireManager($context, $projectId);
         $reason = $this->reason($context, $projectId);
-        $row = $reason === null ? $this->live($projectId) : null;
+        $row = $this->live($projectId);
 
-        return ['available' => $reason === null, 'reason' => $reason, 'link' => $row === null ? null : self::link($row)];
+        return ['available' => $reason === null, 'reason' => $reason, 'link' => $row === null ? null : [...self::link($row), 'dormant' => $reason !== null]];
     }
 
-    /** @return 'private'|'workspace_disabled'|null why no public link may be made or shown here */
+    /** @return 'private'|'archived'|'workspace_disabled'|null why no public link may be made or opened here */
     public function reason(WorkspaceContext $context, string $projectId): ?string
     {
         if (! array_key_exists($projectId, $this->names->shareable([$projectId]))) {
             return 'private';
         }
+        if ($this->projects->isArchived($projectId)) {
+            return 'archived';
+        }
 
         return $this->switch->enabled((string) $context->workspaceId) ? null : 'workspace_disabled';
     }
 
-    public function live(string $projectId, bool $lock = false): ?object
+    public function live(string $projectId): ?object
     {
-        return $this->db->table('public_board_links')->where('project_id', $projectId)->whereNull('revoked_at')
-            ->when($lock, fn ($q) => $q->lockForUpdate())->first();
+        return $this->db->table('public_board_links')->where('project_id', $projectId)->whereNull('revoked_at')->first();
     }
 
     /**

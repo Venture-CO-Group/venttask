@@ -35,7 +35,7 @@ use Illuminate\Support\Str;
  */
 final class ManagePublicBoardLinks
 {
-    private const PRUNE_AFTER_MINUTES = 10;
+    public const PRUNE_AFTER_MINUTES = 10;
 
     public function __construct(
         private readonly ConnectionInterface $db,
@@ -156,6 +156,7 @@ final class ManagePublicBoardLinks
     {
         match ($this->links->reason($context, $projectId)) {
             'private' => throw BoardLinkRefused::privateProject(),
+            'archived' => throw BoardLinkRefused::archived(),
             'workspace_disabled' => throw BoardLinkRefused::disabled(),
             default => null,
         };

@@ -27,6 +27,9 @@
   "errors": {
     "board_link_private_project": "Private projects can’t have a public link.",
     "board_link_disabled": "Public board links are turned off for this workspace.",
-    "board_link_not_in_plan": "Public board links aren’t part of this plan. The existing link keeps working."
-  }
+    "board_link_not_in_plan": "Public board links aren’t part of this plan. The existing link keeps working — you can still turn it off.",
+    "board_link_archived": "An archived project can’t have a public link. Restore it first."
+  },
+  "archived": "An archived project can’t have a public link. Restore it first.",
+  "dormant": "The link stays live and opens again when this changes. Turn it off to stop it for good."
 }

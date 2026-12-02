@@ -87,6 +87,24 @@ describe('the share dialog — dev notes 1–3', function () {
         $token = pbToken(pbEnable($this));
         $this->patchJson(Api::url($this->ws, "projects/{$this->project['id']}"), ['visibility' => 'private'], Api::ifMatch($this->project['version']))->assertOk();
         pbPage($this, $token)->assertNotFound();
+
+        // Review: the live link would open again once the project is shared again — its admin sees it
+        // (dormant) and can turn it off for good; nothing new is handed out meanwhile.
+        $this->actingAs(Api::user($this->t['owner']));
+        $state = $this->getJson(pbUrl($this))->assertOk()->json('data');
+        expect($state)->toMatchArray(['available' => false, 'reason' => 'private'])
+            ->and($state['link']['dormant'])->toBeTrue()->and($state['link']['url'])->toEndWith("/b/{$token}");
+        $this->postJson(pbUrl($this, '/regenerate'), [], Api::key())->assertStatus(422)->assertJsonPath('code', 'board_link_private_project');
+        $this->deleteJson(pbUrl($this))->assertOk()->assertJsonPath('data.link', null);
+        $version = (int) $this->getJson(Api::url($this->ws, "projects/{$this->project['id']}"))->json('data.version');
+        $this->patchJson(Api::url($this->ws, "projects/{$this->project['id']}"), ['visibility' => 'workspace'], Api::ifMatch($version))->assertOk();
+        pbPage($this, $token)->assertNotFound();
+    });
+
+    it('makes no link for an archived project (it could not open) and says why', function () {
+        $this->postJson(Api::url($this->ws, "projects/{$this->project['id']}/archive"))->assertOk();
+        expect($this->getJson(pbUrl($this))->assertOk()->json('data'))->toMatchArray(['available' => false, 'reason' => 'archived', 'link' => null]);
+        $this->postJson(pbUrl($this), [], Api::key())->assertStatus(422)->assertJsonPath('code', 'board_link_archived');
     });
 
     it('follows the workspace admin switch: off → no new link, every existing one 404; on again → it works', function () {
@@ -159,6 +177,17 @@ describe('the share dialog — dev notes 1–3', function () {
         $this->patchJson(pbUrl($this), ['show_labels' => 'yes'], Api::ifMatch(2))->assertStatus(422);
     });
 
+    it('checks the right again on Undo: a project admin demoted to editor cannot undo their regenerate (403)', function () {
+        Api::addToProject($this->ws, $this->t['owner'], $this->project['id'], $this->t['member'], 'admin');
+        $this->actingAs(Api::user($this->t['member']));
+        $old = pbToken($this->postJson(pbUrl($this), [], Api::key())->assertCreated()->json('data'));
+        $undo = $this->postJson(pbUrl($this, '/regenerate'), [], Api::key())->assertOk()->json('undo_token');
+        Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('project_members')->where('project_id', $this->project['id'])->where('sub', $this->t['member'])->update(['role' => 'editor']));
+
+        $this->postJson("/api/v1/undo/{$undo}")->assertForbidden();
+        pbPage($this, $old)->assertNotFound();
+    });
+
     it('is the project admin\'s: an editor sees the project but is refused (403)', function () {
         Api::addToProject($this->ws, $this->t['owner'], $this->project['id'], $this->t['member'], 'editor');
         $this->actingAs(Api::user($this->t['member']));
@@ -206,6 +235,60 @@ describe('the public page — dev notes 4–5', function () {
         $this->patchJson(pbUrl($this), ['show_assignees' => true, 'show_due' => false, 'show_labels' => false], Api::ifMatch(1))->assertOk();
         $html = (string) pbPage($this, $token)->assertOk()->getContent();
         expect($html)->toContain('>AK<')->not->toContain('Anna')->not->toContain('Kovács')->not->toContain('2026-12-04')->not->toContain('>i18n<');
+    });
+
+    it('shows nothing of a neighbouring project, private or not, in the same workspace', function () {
+        $secret = $this->postJson(Api::url($this->ws, 'projects'), ['name' => 'Secret plans', 'visibility' => 'private'], Api::key())->json('data');
+        $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Acquisition shortlist', 'project_id' => $secret['id']], Api::key())->assertCreated();
+        $other = $this->postJson(Api::url($this->ws, 'projects'), ['name' => 'Other open project'], Api::key())->json('data');
+        $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Unrelated open task', 'project_id' => $other['id']], Api::key())->assertCreated();
+        pbTask($this, 'Our own task');
+        $html = (string) pbPage($this, pbToken(pbEnable($this)))->assertOk()->getContent();
+
+        expect($html)->toContain('Our own task')->not->toContain('Acquisition shortlist')->not->toContain('Secret plans')
+            ->not->toContain('Unrelated open task')->not->toContain('Other open project');
+    });
+
+    it('marks a timed due date for the reader\'s own zone and keeps an all-day one as its date — in any server zone', function () {
+        foreach (['Europe/Budapest', 'UTC', 'America/Mexico_City'] as $zone) {
+            config(['app.timezone' => $zone]);
+            date_default_timezone_set($zone);
+            $this->actingAs(Api::user($this->t['owner']));
+            $this->deleteJson(pbUrl($this));
+            pbTask($this, "Timed {$zone}", ['due_at' => '2026-12-04T23:30:00Z']);
+            pbTask($this, "All day {$zone}", ['due_on' => '2026-12-04']);
+            $this->actingAs(Api::user($this->t['owner']));
+            $html = (string) pbPage($this, pbToken($this->postJson(pbUrl($this), [], Api::key())->assertSuccessful()->json('data')))->assertOk()->getContent();
+            expect($html)->toMatch('#<time datetime="2026-12-04T23:30:00\\+00:00"\\s+data-timed\\s*>#')
+                ->toMatch('#<time datetime="2026-12-04"\\s*>Dec 4</time>#');
+        }
+        date_default_timezone_set('UTC');
+    });
+
+    it('reads the board in a fixed number of queries, whatever the number of tasks (no N+1)', function () {
+        $label = $this->postJson(Api::url($this->ws, 'labels'), ['name' => 'ops', 'color' => 'sso'], Api::key())->json('data');
+        $queries = function (int $tasks) use ($label): int {
+            $this->actingAs(Api::user($this->t['owner']));
+            for ($i = 0; $i < $tasks; $i++) {
+                $task = pbTask($this, "Task {$i}", ['assignee_sub' => $this->t['member']]);
+                $this->putJson(Api::url($this->ws, "tasks/{$task['id']}/labels"), ['label_ids' => [$label['id']]], Api::ifMatch($task['version']))->assertOk();
+            }
+            $this->actingAs(Api::user($this->t['owner']));
+            $live = $this->getJson(pbUrl($this))->json('data.link');
+            $token = $live === null ? pbToken(pbEnable($this)) : pbToken(['link' => $live]);
+            $version = (int) $this->getJson(pbUrl($this))->json('data.link.version');
+            $this->patchJson(pbUrl($this), ['show_assignees' => true], Api::ifMatch($version))->assertOk();
+            auth()->logout();
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->get("/b/{$token}")->assertOk();
+            $count = count(DB::getQueryLog());
+            DB::disableQueryLog();
+
+            return $count;
+        };
+        $few = $queries(2);
+        expect($queries(20))->toBe($few);
     });
 
     it('speaks the browser\'s language (or ?lang=)', function () {
