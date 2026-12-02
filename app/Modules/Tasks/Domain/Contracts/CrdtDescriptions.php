@@ -30,7 +30,7 @@ interface CrdtDescriptions
      *
      * @param  array<mixed>  $document
      * @param  bool  $activity  add a line to the task's activity (the first checkpoint of a sitting)
-     * @return array{version: int, description_version: int, fingerprint: string}|null
+     * @return array{version: int, description_version: int, fingerprint: string, written: bool}|null written: false when the same text was already stored
      */
     public function checkpoint(WorkspaceContext $context, string $taskId, array $document, string $expectedFingerprint, bool $activity): ?array;
 }

@@ -21,6 +21,9 @@ final class CrdtSignal implements ShouldBroadcast
 
     public string $queue = 'realtime';
 
+    /** Never before the row it announces is committed (a peer would pull nothing). */
+    public bool $afterCommit = true;
+
     public function __construct(
         public readonly string $type,
         public readonly string $workspaceId,

@@ -78,7 +78,9 @@ final class CrdtLog
             throw ValidationException::withMessages(['client_update_id' => 'validation.uuid']);
         }
         $bytes = self::bytes($input['update'] ?? null, 'update');
-        $max = (int) config('venttask.crdt.max_update_bytes', 65536);
+        // The seed (if_empty) is the whole canonical text in one update: it may be as large as a snapshot.
+        $ifEmpty = ($input['if_empty'] ?? false) === true;
+        $max = (int) ($ifEmpty ? config('venttask.crdt.max_snapshot_bytes', 1048576) : config('venttask.crdt.max_update_bytes', 65536));
         if (strlen($bytes) > $max) {
             throw CrdtRefused::updateTooLarge($max);
         }
@@ -86,7 +88,6 @@ final class CrdtLog
         $this->throttleBytes($context->sub, strlen($bytes));
         // The first update of an epoch (the seed from the canonical text) only goes in while the
         // epoch is empty: two editors opening it at once — one seed wins, the other reloads.
-        $ifEmpty = ($input['if_empty'] ?? false) === true;
 
         [$result, $subject, $reset] = $this->db->transaction(function () use ($context, $type, $id, $epoch, $clientId, $bytes, $ifEmpty): array {
             [$subject, $reset] = $this->open($context, $type, $id);
@@ -243,7 +244,9 @@ final class CrdtLog
                 return [CrdtRefused::epochChanged((int) $subject->epoch), $subject, true];
             }
             $this->db->table('crdt_subjects')->where('id', $subject->id)->update([
-                'canonical_hash' => $written['fingerprint'], 'checkpoint_seq' => $seq, 'checkpoint_at' => now(), 'checkpoint_by' => $context->sub, 'updated_at' => now(),
+                'canonical_hash' => $written['fingerprint'], 'checkpoint_seq' => $seq, 'updated_at' => now(),
+                // Who saved last (for folding activity lines) moves only when the text did.
+                ...($written['written'] ? ['checkpoint_at' => now(), 'checkpoint_by' => $context->sub] : []),
             ]);
 
             return [['version' => $written['version'], 'description_version' => $written['description_version'], 'checkpoint_seq' => $seq], $subject, $reset];
@@ -314,8 +317,10 @@ final class CrdtLog
                 return [$subject, true];
             }
             $ages = $this->db->selectOne(
-                'select min(created_at) as first, max(created_at) as last from crdt_updates where subject_type = ? and subject_id = ? and epoch = ?',
-                [$type, $id, (int) $subject->epoch],
+                'select least(min(u.first), min(n.first)) as first, greatest(max(u.last), max(n.last)) as last
+                 from (select min(created_at) as first, max(created_at) as last from crdt_updates where subject_type = ? and subject_id = ? and epoch = ?) u,
+                      (select min(created_at) as first, max(created_at) as last from crdt_snapshots where subject_type = ? and subject_id = ? and epoch = ?) n',
+                [$type, $id, (int) $subject->epoch, $type, $id, (int) $subject->epoch],
             );
             if ($ages?->first !== null && strtotime((string) $ages->first) < $cutoff->getTimestamp() && strtotime((string) $ages->last) < $idleSince->getTimestamp()) {
                 $this->bump($subject, $this->fingerprint($type, $id));
@@ -382,6 +387,11 @@ final class CrdtLog
             'epoch' => $subject->epoch, 'canonical_hash' => $fingerprint, 'snapshot_seq' => 0, 'updates_since_snapshot' => 0, 'bytes_since_snapshot' => 0,
             'checkpoint_seq' => $subject->checkpoint_seq, 'updated_at' => now(),
         ]);
+        // The old epoch is over for good: its log goes now, not at night (security re-review S1) —
+        // so restarting epochs cannot pile up storage between two prunes.
+        foreach (['crdt_updates', 'crdt_snapshots'] as $table) {
+            $this->db->table($table)->where('subject_type', $subject->subject_type)->where('subject_id', $subject->subject_id)->where('epoch', '<', $subject->epoch)->delete();
+        }
     }
 
     /** The doc subject is not wired to its canonical text yet: no fingerprint, no reset (ADR-0024). */
@@ -398,14 +408,17 @@ final class CrdtLog
         $epoch = (int) $subject->epoch;
         $snapshot = null;
         if ($after < (int) $subject->snapshot_seq) {
+            // The newest snapshot at or past the one the (lock-free) row named: a newer one may have
+            // replaced it in between. None at all: the epoch moved on — the client reloads.
             $row = $this->db->selectOne(
-                'select upto_seq, encode(state, \'base64\') as state from crdt_snapshots where subject_type = ? and subject_id = ? and epoch = ? and upto_seq = ?',
+                'select upto_seq, encode(state, \'base64\') as state from crdt_snapshots where subject_type = ? and subject_id = ? and epoch = ? and upto_seq >= ? order by upto_seq desc limit 1',
                 [$type, $id, $epoch, (int) $subject->snapshot_seq],
             );
-            if ($row !== null) {
-                $snapshot = ['upto_seq' => (int) $row->upto_seq, 'state' => str_replace("\n", '', (string) $row->state)];
-                $after = (int) $row->upto_seq;
+            if ($row === null) {
+                throw CrdtRefused::epochChanged($epoch + 1);
             }
+            $snapshot = ['upto_seq' => (int) $row->upto_seq, 'state' => str_replace("\n", '', (string) $row->state)];
+            $after = (int) $row->upto_seq;
         }
         // At most pull_limit updates and pull_bytes (the first one always): the rest on the next pull.
         $limit = max(1, (int) config('venttask.crdt.pull_limit', 500));

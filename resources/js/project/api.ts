@@ -94,7 +94,8 @@ export function projectApi(slug: string) {
         'PATCH',
         `${base}/tasks/${id}`,
         changes,
-        { 'If-Match': `"${version}"`, ...('description' in changes ? { 'If-Match-Description': `"${descriptionVersion ?? 1}"` } : {}) },
+        // Without a known description version the header stays out: the server answers 428, never a false 409.
+        { 'If-Match': `"${version}"`, ...('description' in changes && descriptionVersion !== undefined ? { 'If-Match-Description': `"${descriptionVersion}"` } : {}) },
         queue,
       ),
     moveTask: (id: string, body: { project_id: string; section_id: string | null; after_id?: string | null; before_id?: string | null }, queue?: QueueOptions) =>

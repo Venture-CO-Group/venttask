@@ -124,3 +124,13 @@ kanonikus, validált állapotnak máshonnan kell jönnie.
    - A ventTask kliense a leírás mentésekor küldi; az offline sor 409-feloldása a saját,
      érintetlen leírás-változást az aktuális `description_version`-re teszi.
 5. A szerveroldali `revoked` küldés az M7.11 követő feladata.
+
+## Újra-review után (2026-12-02)
+
+- Új epochnál a régi epoch naplója azonnal törlődik (nem éjjel); a jelzés csak commit után megy.
+- A seed (`if_empty`, a teljes kanonikus szöveg egy update-ben) a snapshot-korlátig (1 MB) mehet;
+  minden más update 64 KB.
+- A checkpoint 422-je (allowlist, méret) nem indít resetet: a szöveg marad és szinkronizál, a
+  felület jelzi, hogy leírásként nem mentődött. Írásnál a 403 olvasó módot jelent, nem kizárást.
+- Elfogadott maradék kockázat: a snapshot ellenőrizetlen bináris állapot, amit csak a később
+  csatlakozó tölt be; a kanonikus szöveg ettől függetlenül csak az allowlisten át változik.

@@ -103,7 +103,7 @@ export function useTaskDetail(api: ProjectApi, onChanged: (task: TaskPayload) =>
         const write = taskWrite(changeKind(changes), confirmed!.title, baseOf(confirmed!, changes))
         // A description edit names the description's own version too (If-Match-Description, ADR-0024).
         const { data } = 'description' in changes
-          ? await api.updateTask(confirmed!.id, confirmed!.version, changes, write, confirmed!.description_version ?? 1)
+          ? await api.updateTask(confirmed!.id, confirmed!.version, changes, write, confirmed!.description_version)
           : await api.updateTask(confirmed!.id, confirmed!.version, changes, write)
         drop()
         confirmed = data

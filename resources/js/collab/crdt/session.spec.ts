@@ -29,6 +29,8 @@ class FakeServer {
   resetCalls = 0
   checkpointSeq = 0
   descriptionVersion = 1
+  forbidWrites = new Set<string>()
+  refuseCheckpoint = false
 
   transport(who: string, canEdit = true): CrdtTransport {
     const guard = () => {
@@ -59,7 +61,7 @@ class FakeServer {
       append: async (epoch, id, update, ifEmpty) => {
         this.appendCalls++
         guard()
-        if (!canEdit) throw new HttpError(403, null)
+        if (!canEdit || this.forbidWrites.has(who)) throw new HttpError(403, null)
         const seen = this.log.find((u) => u.id === id)
         if (seen) return { seq: seen.seq, epoch: this.epoch, snapshot_due: false }
         if (epoch !== this.epoch) throw new HttpError(409, 'crdt_epoch_changed', { epoch: this.epoch })
@@ -78,6 +80,7 @@ class FakeServer {
       checkpoint: async (epoch, seq, description) => {
         guard()
         if (epoch !== this.epoch) throw new HttpError(409, 'crdt_epoch_changed', { epoch: this.epoch })
+        if (this.refuseCheckpoint) throw new HttpError(422, 'validation_failed')
         if (seq < this.checkpointSeq) throw new HttpError(409, 'crdt_stale_checkpoint')
         this.checkpointSeq = seq
         this.checkpoints.push({ seq, description })
@@ -422,6 +425,51 @@ describe('CRDT session (M7.10)', () => {
     const last = server.checkpoints.at(-1)!
     expect(last.seq).toBe(server.lastSeq)
     expect(JSON.stringify(last.description)).toContain('more')
+  })
+
+  it('stays a live reader when the edit right is gone (403), instead of closing', async () => {
+    const a = open('anna')
+    await a.start()
+    // Writes now answer 403; reads still work.
+    server.forbidWrites.add('anna')
+    typeInto(a, 'Not mine any more')
+    await settle()
+    expect(a.status.value).not.toBe('revoked')
+    expect(a.canEdit.value).toBe(false)
+    expect(a.lastError.value).toBe('forbidden')
+    expect(server.channels.find((c) => c.who === 'anna')!.closed).toBe(false)
+  })
+
+  it('never resets on a checkpoint refused by the allowlist; the text stays and keeps syncing', async () => {
+    const a = open('anna')
+    const b = open('bence')
+    await a.start()
+    await b.start()
+    server.refuseCheckpoint = true
+    typeInto(a, 'Kept here')
+    await settle()
+    await a.checkpoint()
+    expect(a.status.value).toBe('error')
+    expect(server.resetCalls).toBe(0)
+    expect(text(a)).toContain('Kept here')
+    expect(text(b)).toContain('Kept here')
+    typeInto(a, ' and more')
+    await settle()
+    expect(text(b)).toContain('and more')
+  })
+
+  it('takes no snapshot while changes are still waiting', async () => {
+    server.snapshotEvery = 1
+    const a = open('anna')
+    await a.start()
+    server.offline = true
+    typeInto(a, 'waiting')
+    await settle()
+    expect(server.snapshotState).toBeNull()
+    server.offline = false
+    await vi.advanceTimersByTimeAsync(200)
+    await settle()
+    expect(server.snapshotState?.upto).toBe(server.lastSeq)
   })
 
   it('drives two Tiptap editors bound to their sessions to the same document', async () => {

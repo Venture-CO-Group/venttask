@@ -130,7 +130,8 @@ return [
         'max_epoch_age_days' => 30,
         // Per member, per minute (every subject together). A client sends at most ~5 batches a second.
         'updates_per_minute' => (int) env('VENTTASK_CRDT_UPDATES_PER_MINUTE', 600),
-        'bytes_per_minute' => 4_194_304,
+        // Typing makes small updates; a paste is at most one 64 KB update.
+        'bytes_per_minute' => 1_048_576,
         'snapshots_per_minute' => 6,
         'checkpoints_per_minute' => 30,
         // A client that cannot load the shared state asks for a new epoch (its editors' unsaved typing goes).

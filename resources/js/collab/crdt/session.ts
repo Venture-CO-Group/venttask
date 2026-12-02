@@ -98,6 +98,7 @@ export function createCrdtSession(options: CrdtSessionOptions): CrdtSession {
   /** A reader's doc filled from the canonical text only: replaced as soon as real state arrives. */
   let localSeed = false
   let corruptRestarts = 0
+  let snapshotWanted = false
   let link: 'connected' | 'connecting' | 'unavailable' = 'connected'
   let retryDelay = baseRetry
   let retryTimer: ReturnType<typeof setTimeout> | null = null
@@ -190,6 +191,16 @@ export function createCrdtSession(options: CrdtSessionOptions): CrdtSession {
     revokes.forEach((h) => h())
   }
 
+  /** 403 on a write: still a reader (follows live), no longer an editor — what waited cannot go. */
+  const readOnly = () => {
+    canEdit.value = false
+    pending = []
+    inflight = null
+    dirty = false
+    clearCheckpointTimers()
+    lastError.value = 'forbidden'
+  }
+
   /** Something failed: decide whether it is over (revoked), a reset, or worth another try. */
   const failed = async (error: unknown): Promise<'retry' | 'stop'> => {
     if (closed()) return 'stop'
@@ -198,8 +209,12 @@ export function createCrdtSession(options: CrdtSessionOptions): CrdtSession {
       return 'stop'
     }
     if (error instanceof HttpError) {
-      if (error.status === 404 || error.status === 403) {
+      if (error.status === 404) {
         revoke()
+        return 'stop'
+      }
+      if (error.status === 403) {
+        readOnly()
         return 'stop'
       }
       if (error.status === 409 && error.code === 'crdt_epoch_changed') {
@@ -276,7 +291,7 @@ export function createCrdtSession(options: CrdtSessionOptions): CrdtSession {
           recovered()
           if (result.seq === seq.value + 1) seq.value = result.seq
           else if (result.seq > seq.value) void pull() // others wrote in between: catch up
-          if (result.snapshot_due) void snapshot()
+          if (result.snapshot_due) snapshotWanted = true
         } catch (error) {
           await failed(error)
           return
@@ -286,8 +301,9 @@ export function createCrdtSession(options: CrdtSessionOptions): CrdtSession {
       // After the assignment above even when the body ran without waiting (nothing to send).
       sending = null
       settle()
-      // A change queued while a reset ran (e.g. the seed of the new epoch) goes now.
+      // A change queued while a reset ran goes now.
       if (pending.length > 0 && !inflight && !retryTimer && !closed() && status.value !== 'error' && status.value !== 'offline') void flush()
+      else if (snapshotWanted) void maybeSnapshot()
     })
     return sending
   }
@@ -320,6 +336,18 @@ export function createCrdtSession(options: CrdtSessionOptions): CrdtSession {
     return pulling
   }
 
+  /**
+   * A snapshot holds only what the log holds: never with changes still waiting (they might be
+   * refused), and only right after a pull — so upto_seq truly covers the doc's content.
+   */
+  const maybeSnapshot = async () => {
+    if (!snapshotWanted || pending.length > 0 || inflight || closed()) return
+    await pull()
+    if (!snapshotWanted || pending.length > 0 || inflight || closed() || status.value !== 'synced') return
+    snapshotWanted = false
+    await snapshot()
+  }
+
   const snapshot = async () => {
     try {
       await transport.snapshot(epoch.value, seq.value, Y.encodeStateAsUpdate(doc.value))
@@ -336,8 +364,8 @@ export function createCrdtSession(options: CrdtSessionOptions): CrdtSession {
     await flush()
     // The checkpoint claims every update up to seq: make seq cover my own sent ones too.
     await pull()
-    if (pending.length > 0 || inflight || closed()) {
-      if (!closed()) scheduleCheckpoint() // not all of it reached the server yet: later
+    if (pending.length > 0 || inflight || closed() || status.value === 'offline' || status.value === 'error') {
+      if (!closed()) scheduleCheckpoint() // not all of it reached the server, or seq is not current: later
       return
     }
     dirty = false
@@ -347,6 +375,13 @@ export function createCrdtSession(options: CrdtSessionOptions): CrdtSession {
       // A newer checkpoint (at a higher seq) already holds everything this doc sent.
       if (error instanceof HttpError && error.status === 409 && error.code === 'crdt_stale_checkpoint') return
       dirty = true
+      if (error instanceof HttpError && (error.status === 422 || error.status === 413)) {
+        // The text is off the allowlist or too long: it stays here and keeps syncing; it is not
+        // saved as the description — said, never silent, and not retried until the next change.
+        lastError.value = error.code ?? `http_${error.status}`
+        status.value = 'error'
+        return
+      }
       await failed(error)
     }
   }
@@ -361,6 +396,8 @@ export function createCrdtSession(options: CrdtSessionOptions): CrdtSession {
       epoch.value = state.epoch
       canEdit.value = state.can_edit
       replaceDoc(next)
+      pending = [] // anything typed into the old doc while this loaded belongs to the old epoch
+      inflight = null
       seq.value = 0
       localSeed = false
       apply(state)
@@ -409,7 +446,10 @@ export function createCrdtSession(options: CrdtSessionOptions): CrdtSession {
     }
     status.value = 'syncing'
     settle()
-    if (state.snapshot_due) void snapshot()
+    if (state.snapshot_due) {
+      snapshotWanted = true
+      void maybeSnapshot()
+    }
   }
 
   const scheduleRetryLoad = () => {

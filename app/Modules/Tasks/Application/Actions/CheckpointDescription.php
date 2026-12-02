@@ -25,7 +25,7 @@ final class CheckpointDescription
 
     /**
      * @param  array<mixed>  $document
-     * @return array{version: int, description_version: int, fingerprint: string}|null null: the description changed another way
+     * @return array{version: int, description_version: int, fingerprint: string, written: bool}|null null: the description changed another way
      */
     public function handle(WorkspaceContext $context, string $taskId, array $document, string $expectedFingerprint, bool $activity): ?array
     {
@@ -41,7 +41,7 @@ final class CheckpointDescription
             $next = $empty ? null : $clean->document;
             if (self::sameDescription($this->writes->db, $task->id, $next)) {
                 // The same text again (another client's checkpoint of the same state): nothing to write.
-                return ['version' => $task->version, 'description_version' => $task->description_version, 'fingerprint' => $expectedFingerprint];
+                return ['version' => $task->version, 'description_version' => $task->description_version, 'fingerprint' => $expectedFingerprint, 'written' => false];
             }
             $this->links->note($context, $task->id, $clean->taskRefs);
             $task->description = $next;
@@ -53,7 +53,7 @@ final class CheckpointDescription
             // The audit and the timeline say the description changed; never its content.
             $this->writes->record($context, 'updated', $task->id, ['description' => true], ['description' => true], $activity);
 
-            return ['version' => $task->version, 'description_version' => $task->description_version, 'fingerprint' => (string) self::fingerprintOf($this->writes->db, $taskId)];
+            return ['version' => $task->version, 'description_version' => $task->description_version, 'fingerprint' => (string) self::fingerprintOf($this->writes->db, $taskId), 'written' => true];
         });
     }
 

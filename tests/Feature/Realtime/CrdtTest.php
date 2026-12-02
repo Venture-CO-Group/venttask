@@ -316,6 +316,22 @@ describe('review hardening', function () {
         expect($this->getJson($this->base)->json('data.updates'))->toHaveCount(1);
     });
 
+    it('takes a seed as large as a snapshot (the whole canonical text in one update), only into an empty epoch', function () {
+        $big = str_repeat('s', 200_000);
+        $this->postJson($this->base.'/updates', ['epoch' => 1, 'client_update_id' => (string) Str::uuid(), 'update' => base64_encode($big)])->assertStatus(413);
+        $this->postJson($this->base.'/updates', ['epoch' => 1, 'client_update_id' => (string) Str::uuid(), 'update' => base64_encode($big), 'if_empty' => true])->assertCreated();
+    });
+
+    it('sends its signals only after the commit', function () {
+        expect((new CrdtSignal('crdt', $this->ws['id'], 'task_description', $this->task['id'], 1, 1))->afterCommit)->toBeTrue();
+    });
+
+    it('drops the old epoch\'s log as soon as a new epoch begins', function () {
+        crdtAppend($this, 'old');
+        $this->postJson($this->base.'/reset', ['epoch' => 1])->assertOk();
+        expect(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('crdt_updates')->count()))->toBe(0);
+    });
+
     it('answers a retry kept in a dead epoch with the epoch change, not a stale success', function () {
         $id = (string) Str::uuid();
         crdtAppend($this, 'x', 1, $id)->assertCreated();

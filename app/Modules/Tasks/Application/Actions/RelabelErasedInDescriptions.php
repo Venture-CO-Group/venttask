@@ -27,7 +27,10 @@ final class RelabelErasedInDescriptions
                     }
                     [$document, $text, $changed] = MentionRelabel::apply($doc, $event->sub, $label);
                     if ($changed) {
-                        $owner->table('tasks')->where('id', $row->id)->update(['description' => json_encode($document, JSON_THROW_ON_ERROR), 'description_text' => $text]);
+                        // Compare-and-set: a description saved meanwhile (a checkpoint) is not overwritten;
+                        // the next erasure pass or the save itself carries the relabel then.
+                        $owner->table('tasks')->where('id', $row->id)->whereRaw('description = cast(? as jsonb)', [(string) $row->description])
+                            ->update(['description' => json_encode($document, JSON_THROW_ON_ERROR), 'description_text' => $text]);
                     }
                 }
             });

@@ -42,21 +42,27 @@ final class PruneCrdt
         $maxAge = now()->subDays(max(1, (int) config('venttask.crdt.max_epoch_age_days', 30)));
         $context = WorkspaceContext::scoped(self::ACTOR, $workspaceId, 'owner');
 
-        return $this->scope->run($context, function () use ($context, $cutoff, $maxAge): int {
-            $removed = 0;
-            $taskSubjects = $this->db->table('crdt_subjects')->where('subject_type', 'task_description')->pluck('subject_id')->map(fn ($id): string => trim((string) $id))->all();
-            foreach (array_chunk($taskSubjects, 1000) as $chunk) {
+        $removed = 0;
+        $taskSubjects = $this->scope->run($context, fn (): array => $this->db->table('crdt_subjects')->where('subject_type', 'task_description')->pluck('subject_id')->map(fn ($id): string => trim((string) $id))->all());
+        foreach (array_chunk($taskSubjects, 1000) as $chunk) {
+            $gone = $this->scope->run($context, function () use ($chunk, &$removed): array {
                 $gone = array_values(array_diff($chunk, $this->tasks->existing($chunk)));
                 if ($gone !== []) {
                     foreach (['crdt_updates', 'crdt_snapshots', 'crdt_subjects'] as $table) {
                         $removed += $this->db->table($table)->where('subject_type', 'task_description')->whereIn('subject_id', $gone)->delete();
                     }
                 }
-                foreach (array_diff($chunk, $gone) as $id) {
-                    $this->log->expire($context, 'task_description', $id, $maxAge, now()->subHour());
-                }
+
+                return $gone;
+            });
+            // One short transaction per subject: no editor waits for the whole run (re-review S2).
+            foreach (array_diff($chunk, $gone) as $id) {
+                $this->scope->run($context, fn () => $this->log->expire($context, 'task_description', $id, $maxAge, now()->subHour()));
             }
-            $removed += $this->db->delete(
+        }
+
+        return $removed + $this->scope->run($context, function () use ($cutoff): int {
+            $removed = $this->db->delete(
                 'delete from crdt_updates u using crdt_subjects s
                  where s.subject_type = u.subject_type and s.subject_id = u.subject_id
                    and (u.epoch < s.epoch or (u.seq <= s.snapshot_seq and u.created_at < ?))',
