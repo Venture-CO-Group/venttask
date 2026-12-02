@@ -1,0 +1,88 @@
+{
+  "title": "API-kulcsok",
+  "subtitle": "Személyes kulcsok a ventTask API-hoz (/api/v1). A kulcs a te szerepeddel dolgozik ebben a workspace-ben — soha nem többel.",
+  "create": "API-kulcs létrehozása",
+  "columns": {
+    "name": "Név",
+    "key": "Kulcs",
+    "scope": "Jogosultság",
+    "lastUsed": "Utoljára használva",
+    "expires": "Lejár",
+    "actions": "Műveletek"
+  },
+  "scope": {
+    "read": "Olvasás",
+    "write": "Olvasás és írás"
+  },
+  "status": {
+    "expired": "Lejárt",
+    "revoked": "Visszavonva"
+  },
+  "never": "Soha",
+  "revokedBy": "{name} · {date}",
+  "revokedBySystem": "automatikusan · {date}",
+  "expiresSoon": "7 napon belül lejár",
+  "revoke": "Visszavonás",
+  "revokeNamed": "„{name}” visszavonása",
+  "footnote": "Létrehozás után csak a kulcs eleje látszik. A 7 napon belül lejáró kulcsot jelöljük. A lejárt és visszavont kulcsok 30 napig itt maradnak az audit miatt, utána eltűnnek.",
+  "adminNote": "A tulajdonos és az adminok minden tag kulcsát látják és visszavonhatják — a titkot soha.",
+  "ownerUsed": "{name} · utoljára {when}",
+  "ownerNever": "{name} · még nem használta",
+  "deletedUser": "Törölt felhasználó",
+  "empty": {
+    "title": "Még nincs API-kulcs",
+    "body": "Kulccsal szkriptből, Zapierből vagy saját eszközből is elérheted a ventTaskot."
+  },
+  "loadFailed": "Nem sikerült betölteni az API-kulcsokat.",
+  "loading": "API-kulcsok betöltése…",
+  "dialog": {
+    "title": "API-kulcs létrehozása",
+    "name": "Név",
+    "namePlaceholder": "pl. Zapier-szinkron",
+    "nameError": "Adj nevet a kulcsnak (1–60 karakter).",
+    "access": "Hozzáférés",
+    "readOnly": "Csak olvasás",
+    "readWrite": "Olvasás és írás",
+    "accessHint": "Az olvasó-író kulcs létrehozhatja és módosíthatja azokat a taskokat, amelyeket te szerkeszthetsz. A csak olvasó kulcs csak GET kérésre válaszol (PATCH → 403).",
+    "expires": "Lejárat",
+    "days": "{count, plural, one {# nap} other {# nap}} · {date}",
+    "custom": "Egyéni dátum",
+    "customDay": "Lejárat napja",
+    "expiresHint": "30, 90, 180 vagy 365 nap, vagy egyéni dátum — legfeljebb 365 nap.",
+    "expiresError": "365 napon belüli dátumot válassz.",
+    "cancel": "Mégse",
+    "submit": "Kulcs létrehozása",
+    "close": "Bezárás"
+  },
+  "createFailed": {
+    "title": "Nem sikerült létrehozni a kulcsot",
+    "body": "Semmi nem mentődött. Próbáld újra."
+  },
+  "notEntitled": "Ennek a workspace-nek a csomagjában nincs API-hozzáférés.",
+  "reveal": {
+    "title": "Az új API-kulcsod",
+    "warning": "Másold ki most — később nem látod újra.",
+    "warningBody": "Csak a lenyomatát tároljuk. Ha elveszíted, vond vissza, és hozz létre újat.",
+    "secret": "Az új API-kulcs",
+    "copy": "Másolás",
+    "copied": "Kimásolva",
+    "copyFailed": "Nem sikerült másolni. Jelöld ki a kulcsot, és másold ki kézzel.",
+    "usage": "Így használd",
+    "done": "Kész",
+    "confirmTitle": "Bezárod másolás nélkül?",
+    "confirmBody": "Ezt a kulcsot többé nem látod — mégis bezárod?",
+    "confirmClose": "Bezárás így is",
+    "confirmBack": "Vissza"
+  },
+  "revokeDialog": {
+    "title": "Visszavonod: „{name}”?",
+    "body": "A kulcsot használó alkalmazások azonnal leállnak. 10 másodpercig visszacsinálhatod, utána végleges.",
+    "confirm": "Kulcs visszavonása",
+    "cancel": "Mégse"
+  },
+  "revoked": {
+    "title": "Kulcs visszavonva",
+    "body": "„{name}” már nem működik."
+  },
+  "revokeFailed": "Nem sikerült visszavonni a kulcsot."
+}

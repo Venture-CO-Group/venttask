@@ -768,7 +768,8 @@
       "profile": "Профиль и настройки",
       "workspaceIntegrations": "Интеграции",
       "ai": "ИИ",
-      "general": "Общие"
+      "general": "Общие",
+      "apiKeys": "API-ключи"
     },
     "account": {
       "title": "Мои данные",

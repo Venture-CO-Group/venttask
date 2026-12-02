@@ -34,13 +34,13 @@ Route::prefix('/api/v1/w/{slug}')
         Route::post('/projects/{project}/apply-template', [ProjectTemplateController::class, 'applyToProject'])->middleware('idempotent')->name('project-templates.apply');
         Route::post('/tasks/{task}/templates', [ProjectTemplateController::class, 'saveTask'])->middleware('idempotent')->name('project-templates.save-task');
 
-        Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');
-        Route::post('/projects', [ProjectController::class, 'store'])->middleware('idempotent')->name('projects.store');
-        Route::get('/projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
-        Route::patch('/projects/{project}', [ProjectController::class, 'update'])->name('projects.update');
-        Route::delete('/projects/{project}', [ProjectController::class, 'destroy'])->name('projects.destroy');
-        Route::post('/projects/{project}/archive', [ProjectController::class, 'archive'])->name('projects.archive');
-        Route::post('/projects/{project}/restore', [ProjectController::class, 'restore'])->middleware('idempotent')->name('projects.restore');
+        Route::get('/projects', [ProjectController::class, 'index'])->middleware('api.token')->name('projects.index');
+        Route::post('/projects', [ProjectController::class, 'store'])->middleware('idempotent')->middleware('api.token')->name('projects.store');
+        Route::get('/projects/{project}', [ProjectController::class, 'show'])->middleware('api.token')->name('projects.show');
+        Route::patch('/projects/{project}', [ProjectController::class, 'update'])->middleware('api.token')->name('projects.update');
+        Route::delete('/projects/{project}', [ProjectController::class, 'destroy'])->middleware('api.token')->name('projects.destroy');
+        Route::post('/projects/{project}/archive', [ProjectController::class, 'archive'])->middleware('api.token')->name('projects.archive');
+        Route::post('/projects/{project}/restore', [ProjectController::class, 'restore'])->middleware('idempotent')->middleware('api.token')->name('projects.restore');
 
         // M6.1 N3, N4: the sidebar — favourites and a person's order (personal), folders (owners / admins).
         Route::get('/sidebar', [SidebarController::class, 'show'])->name('sidebar.show');
@@ -61,10 +61,10 @@ Route::prefix('/api/v1/w/{slug}')
         Route::get('/projects/{project}/view-preferences', [ViewPreferencesController::class, 'show'])->name('projects.view-preferences.show');
         Route::put('/projects/{project}/view-preferences', [ViewPreferencesController::class, 'update'])->name('projects.view-preferences.update');
 
-        Route::get('/projects/{project}/members', [ProjectMembersController::class, 'index'])->name('projects.members.index');
+        Route::get('/projects/{project}/members', [ProjectMembersController::class, 'index'])->middleware('api.token')->name('projects.members.index');
         Route::put('/projects/{project}/members/{sub}', [ProjectMembersController::class, 'update'])->where('sub', '[A-Za-z0-9:._@|-]{1,255}')->name('projects.members.update');
         Route::delete('/projects/{project}/members/{sub}', [ProjectMembersController::class, 'destroy'])->where('sub', '[A-Za-z0-9:._@|-]{1,255}')->name('projects.members.destroy');
-        Route::post('/projects/{project}/sections', [SectionController::class, 'store'])->middleware('idempotent')->name('sections.store');
-        Route::patch('/sections/{section}', [SectionController::class, 'update'])->name('sections.update');
-        Route::delete('/sections/{section}', [SectionController::class, 'destroy'])->name('sections.destroy');
+        Route::post('/projects/{project}/sections', [SectionController::class, 'store'])->middleware('idempotent')->middleware('api.token')->name('sections.store');
+        Route::patch('/sections/{section}', [SectionController::class, 'update'])->middleware('api.token')->name('sections.update');
+        Route::delete('/sections/{section}', [SectionController::class, 'destroy'])->middleware('api.token')->name('sections.destroy');
     });

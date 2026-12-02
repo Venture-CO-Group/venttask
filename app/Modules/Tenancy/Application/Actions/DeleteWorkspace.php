@@ -8,6 +8,7 @@ use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Platform\Domain\Forbidden;
 use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Tenancy\Application\Queries\DeletedWorkspaces;
+use App\Modules\Tenancy\Domain\Events\WorkspaceDeleted;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use App\Modules\Tenancy\Domain\WorkspaceNameMismatch;
 use Illuminate\Database\ConnectionInterface;
@@ -51,6 +52,7 @@ final class DeleteWorkspace
             ->update(['deleted_at' => $now, 'deleted_by' => $context->sub, 'updated_at' => $now]);
         $purgeAfter = DeletedWorkspaces::purgeAfter($now->toIso8601ZuluString());
         $this->audit->record('workspace.deleted', $workspaceId, 'workspace', $workspaceId, null, ['purge_after' => $purgeAfter], $context->sub);
+        event(new WorkspaceDeleted($workspaceId, $context->sub)); // M7.6: its API keys are revoked with it
         Log::info('workspace_deleted', ['event' => 'workspace_deleted', 'workspace_id' => $workspaceId]);
 
         return ['purge_after' => $purgeAfter];

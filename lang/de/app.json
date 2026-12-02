@@ -768,7 +768,8 @@
       "profile": "Profil und Einstellungen",
       "workspaceIntegrations": "Integrationen",
       "ai": "KI",
-      "general": "Allgemein"
+      "general": "Allgemein",
+      "apiKeys": "API-Schlüssel"
     },
     "account": {
       "title": "Meine Daten",

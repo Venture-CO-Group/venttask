@@ -72,7 +72,7 @@ Route::middleware(['web', 'auth'])->group(function (): void {
     Route::get('/api/v1/w/{slug}/members', WorkspaceMembersController::class)
         ->where(['slug' => '[a-z0-9-]{1,64}'])
         ->middleware(['throttle:600,1,api', ScopeToWorkspace::class])
-        ->name('workspace.members');
+        ->middleware('api.token')->name('workspace.members');
 
     // Settings · Members (spec 5.3–5.4), walked by the 404 test like every workspace route.
     Route::prefix('/api/v1/w/{slug}')

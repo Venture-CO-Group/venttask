@@ -29,6 +29,7 @@ const ERASED = [
     'oauth_connections.account_email' => 'Files: ForgetCloudDrive deletes the connection',
     'user_profiles.email' => 'Accounts: EraseAccount nulls it at once',
     'account_org_guests.sub' => 'Accounts: EraseAccount deletes the guest marks',
+    'api_tokens.owner_sub' => 'Api: EndApiTokensWithAccess::erased deletes the erased person\'s keys (M7.6)',
     'ai_requests.sub' => 'Tasks: ForgetErasedAssistantRequests nulls it',
     'calendar_feeds.sub' => 'Tasks: ForgetErasedIntegrations',
     'comment_reactions.sub' => 'Collaboration: ForgetErasedReactions',
@@ -75,6 +76,7 @@ const KEPT_ON_PURPOSE = [
     'time_entries.sub' => 'the project\'s logged minutes stay (notes are emptied, running timer goes)',
     'workspaces.created_by_sub' => 'who created the workspace: history, shown as "Deleted user"',
     // Authorship and history (review S2): the workspace's record of who did what, shown as "Deleted user" (spec 18).
+    'api_tokens.revoked_by' => 'M7.6: who revoked someone\'s key (an admin, or "system") — security history; the row goes 30 days after (api-tokens:prune)',
     'comments.deleted_by' => 'moderation history: who removed a comment',
     'comments.pinned_by' => 'who pinned a comment: history',
     'custom_fields.created_by' => 'authorship of a workspace field',

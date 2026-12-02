@@ -45,6 +45,8 @@ Schedule::command('files:rescan')->hourly()->onOneServer();
 Schedule::command('comments:purge')->dailyAt('03:50')->onOneServer();
 // M6.13 (H57 7): a deleted project doc page waits 30 days in the project's doc trash, then goes with its versions.
 Schedule::command('docs:purge')->dailyAt('03:52')->onOneServer();
+// M7.6 (ADR-0020): expired and revoked API keys stay listed 30 days, then go.
+Schedule::command('api-tokens:prune')->dailyAt('03:53')->onOneServer();
 Schedule::command('notifications:prune')->dailyAt('04:00')->onOneServer(); // spec 18: 90 days
 Schedule::command('accounts:erase-pending')->everyMinute()->withoutOverlapping()->onOneServer(); // spec 18: ventSSO erasures
 Schedule::command('accounts:reconcile')->dailyAt('02:15')->withoutOverlapping()->onOneServer(); // M6.13 (H19): a missed user.deleted

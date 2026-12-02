@@ -1,0 +1,88 @@
+{
+  "title": "Claves de API",
+  "subtitle": "Claves personales para la API de ventTask (/api/v1). Una clave actúa con tu rol en este espacio de trabajo, nunca con más.",
+  "create": "Crear clave de API",
+  "columns": {
+    "name": "Nombre",
+    "key": "Clave",
+    "scope": "Acceso",
+    "lastUsed": "Último uso",
+    "expires": "Caduca",
+    "actions": "Acciones"
+  },
+  "scope": {
+    "read": "Lectura",
+    "write": "Lectura y escritura"
+  },
+  "status": {
+    "expired": "Caducada",
+    "revoked": "Revocada"
+  },
+  "never": "Nunca",
+  "revokedBy": "por {name} · {date}",
+  "revokedBySystem": "automáticamente · {date}",
+  "expiresSoon": "Caduca en menos de 7 días",
+  "revoke": "Revocar",
+  "revokeNamed": "Revocar «{name}»",
+  "footnote": "Tras crearla solo se muestra el principio de la clave. Las claves que caducan en menos de 7 días están marcadas. Las caducadas y revocadas se quedan aquí 30 días para la auditoría y después desaparecen.",
+  "adminNote": "Propietarios y administradores ven y revocan las claves de todos los miembros, nunca el secreto.",
+  "ownerUsed": "{name} · último uso {when}",
+  "ownerNever": "{name} · sin usar",
+  "deletedUser": "Usuario eliminado",
+  "empty": {
+    "title": "Aún no hay claves de API",
+    "body": "Crea una clave para usar ventTask desde scripts, Zapier o tus propias herramientas."
+  },
+  "loadFailed": "No se pudieron cargar las claves de API.",
+  "loading": "Cargando las claves de API…",
+  "dialog": {
+    "title": "Crear clave de API",
+    "name": "Nombre",
+    "namePlaceholder": "p. ej., Zapier sync",
+    "nameError": "Ponle un nombre a la clave (1–60 caracteres).",
+    "access": "Acceso",
+    "readOnly": "Solo lectura",
+    "readWrite": "Lectura y escritura",
+    "accessHint": "Con lectura y escritura, la clave puede crear y cambiar las tareas que tú puedes editar. Solo lectura responde únicamente a peticiones GET (PATCH → 403).",
+    "expires": "Caduca",
+    "days": "{count, plural, one {# día} other {# días}} · {date}",
+    "custom": "Fecha personalizada",
+    "customDay": "Fecha de caducidad",
+    "expiresHint": "30, 90, 180 o 365 días, o una fecha personalizada: 365 días como máximo.",
+    "expiresError": "Elige una fecha dentro de 365 días.",
+    "cancel": "Cancelar",
+    "submit": "Crear clave",
+    "close": "Cerrar"
+  },
+  "createFailed": {
+    "title": "No se pudo crear la clave",
+    "body": "No se guardó nada. Inténtalo de nuevo."
+  },
+  "notEntitled": "El acceso a la API no está incluido en el plan de este espacio de trabajo.",
+  "reveal": {
+    "title": "Tu nueva clave de API",
+    "warning": "Cópiala ahora: no volverás a verla.",
+    "warningBody": "Solo guardamos un hash. Si la pierdes, revoca esta clave y crea una nueva.",
+    "secret": "La nueva clave de API",
+    "copy": "Copiar",
+    "copied": "Copiada",
+    "copyFailed": "No se pudo copiar. Selecciona la clave y cópiala a mano.",
+    "usage": "Úsala así",
+    "done": "Listo",
+    "confirmTitle": "¿Cerrar sin copiar?",
+    "confirmBody": "No volverás a ver esta clave. ¿Cerrar de todos modos?",
+    "confirmClose": "Cerrar de todos modos",
+    "confirmBack": "Volver"
+  },
+  "revokeDialog": {
+    "title": "¿Revocar «{name}»?",
+    "body": "Las apps que usan esta clave dejan de funcionar al instante. Puedes deshacerlo durante 10 segundos; después es definitivo.",
+    "confirm": "Revocar clave",
+    "cancel": "Cancelar"
+  },
+  "revoked": {
+    "title": "Clave revocada",
+    "body": "«{name}» ya no funciona."
+  },
+  "revokeFailed": "No se pudo revocar la clave."
+}

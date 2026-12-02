@@ -768,7 +768,8 @@
       "profile": "Profil és beállítások",
       "workspaceIntegrations": "Integrációk",
       "ai": "AI",
-      "general": "Általános"
+      "general": "Általános",
+      "apiKeys": "API-kulcsok"
     },
     "account": {
       "title": "Saját adataim",
