@@ -79,7 +79,7 @@ describe('AppShell (Figma 112:736)', () => {
     })
     expect(w.get('a.shell__item[href="/w/alpha/settings/members"]').attributes('aria-current')).toBe('page')
     expect(w.get('a.shell__item[href="/w/alpha/import"]').attributes('aria-current')).toBeUndefined()
-    expect(w.get('a.shell__item[href="/w/alpha/settings/labels"]').text()).toContain('Settings')
+    expect(w.get('a.shell__item[href="/w/alpha/settings/general"]').text()).toContain('Settings')
     expect(w.find('.shell__item.is-unavailable').exists()).toBe(false)
   })
 

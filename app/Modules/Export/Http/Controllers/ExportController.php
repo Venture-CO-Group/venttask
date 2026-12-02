@@ -8,12 +8,12 @@ use App\Modules\Export\Application\Actions\ExportFiles;
 use App\Modules\Export\Application\Actions\ProjectExports;
 use App\Modules\Export\Application\Actions\WorkspaceExports;
 use App\Modules\Export\Application\Queries\ProjectExport;
+use App\Modules\Export\Application\Queries\WorkspaceExportRuns;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Tenancy\Application\Queries\WorkspaceSummary;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
-use Illuminate\Database\ConnectionInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -75,16 +75,11 @@ final class ExportController
         return new RedirectResponse($exports->download($context, $export), 302, ['Cache-Control' => 'no-store, private', 'Referrer-Policy' => 'no-referrer']);
     }
 
-    public function index(WorkspaceContext $context, ConnectionInterface $db): JsonResponse
+    public function index(WorkspaceContext $context, WorkspaceExportRuns $runs): JsonResponse
     {
         WorkspaceExports::requireExporter($context);
-        // Each requester's own archives (they hold what that person sees); project exports live in the Inbox.
-        $rows = $db->table('export_runs')->where('created_by', $context->sub)->whereNull('project_id')->orderByDesc('created_at')->limit(20)->get()->map(fn (object $r): array => [
-            'id' => (string) $r->id, 'status' => (string) $r->status, 'bytes' => $r->bytes === null ? null : (int) $r->bytes,
-            'counts' => json_decode((string) ($r->counts ?? 'null'), true), 'created_at' => (string) $r->created_at, 'expires_at' => $r->expires_at,
-        ])->all();
 
-        return new JsonResponse(['data' => $rows], 200, ['Cache-Control' => 'no-store, private']);
+        return new JsonResponse(['data' => $runs->mine($context)], 200, ['Cache-Control' => 'no-store, private']);
     }
 
     public function request(WorkspaceContext $context, WorkspaceExports $exports): JsonResponse

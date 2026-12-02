@@ -32,7 +32,7 @@ final class SendStatusReminders
     {
         $week = $now->format('o-\WW');
         $sent = 0;
-        foreach ($db->table('workspaces')->orderBy('id')->pluck('id') as $workspaceId) {
+        foreach ($db->table('workspaces')->whereNull('deleted_at')->orderBy('id')->pluck('id') as $workspaceId) { // M6.12: not a deleted one
             $this->scope->run(WorkspaceContext::scoped(self::ACTOR, (string) $workspaceId, 'owner'), function () use ($workspaceId, $now, $week, &$sent): void {
                 foreach ($this->history->reminderDue($now) as $project) {
                     $admins = array_values(array_filter($project['admins'], fn (string $sub): bool => $this->away->routing($sub, $now) === null));

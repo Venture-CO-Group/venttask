@@ -27,6 +27,9 @@ interface SearchIndex
     /** @param  list<string>  $ids */
     public function delete(string $index, array $ids): void;
 
+    /** M6.12: every document of one workspace, in every index (the purge of a deleted workspace). */
+    public function deleteWorkspace(string $workspaceId): void;
+
     /**
      * @param  array<string, string>  $roles  workspace id => my role there (computed by the server)
      * @return array{tasks: list<array<string, mixed>>, projects: list<array<string, mixed>>, docs: list<array<string, mixed>>}

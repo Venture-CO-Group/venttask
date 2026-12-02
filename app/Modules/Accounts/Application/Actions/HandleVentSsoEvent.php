@@ -51,7 +51,13 @@ final class HandleVentSsoEvent
             $orgId = is_scalar($data['organization_id'] ?? null) ? (string) $data['organization_id'] : '';
             if ($orgId !== '') {
                 $ended = $type === 'organization.member.removed' || in_array($data['status'] ?? 'active', ['removed', 'suspended'], true);
-                $this->organizations->apply($user, $orgId, $ended ? null : (is_string($data['role'] ?? null) ? $data['role'] : null), null);
+                $role = is_string($data['role'] ?? null) ? $data['role'] : null;
+                // A change without a role (ventSSO sends one when only per-app roles changed) says
+                // nothing about the membership: keep what is known (incident 2026-12-02). Only an
+                // explicit removal or a removed / suspended status ends it.
+                if ($ended || $role !== null) {
+                    $this->organizations->apply($user, $orgId, $ended ? null : $role, null);
+                }
             }
             $this->memberships->syncFor($user);
         });

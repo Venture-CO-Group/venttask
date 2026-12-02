@@ -239,3 +239,25 @@ describe('docs and messages in ⌘K — M6.6', function () {
         expect(find($this, $this->t['owner'], 'glossary')['docs'])->toBe([]);
     });
 });
+
+describe('a deleted workspace — M6.12', function () {
+    it('is out of ⌘K for everyone at once, and the purge takes its documents out of the engine', function () {
+        $beta = Api::team('Beta');
+        $this->actingAs(Api::user($beta['owner']));
+        $kept = makeTask($this, 'Redrent contract (other workspace)', null, $beta['ws']);
+        indexed();
+        $this->actingAs(Api::user($this->t['owner']))->postJson(Api::url($this->ws, 'deletion'), ['name' => 'Alpha'], Api::key())->assertOk();
+
+        expect(find($this, $this->t['owner'], 'Redrent')['tasks'])->toBe([])
+            ->and(find($this, $this->t['member'], 'Launch')['projects'])->toBe([]);
+
+        app(SearchIndex::class)->deleteWorkspace($this->ws['id']);
+        app(SearchIndex::class)->waitForAll();
+        $client = new Client((string) config('scout.meilisearch.host'), (string) config('scout.meilisearch.key'));
+        $mine = fn (string $index, string $ws): int => $client->index($this->prefix.$index)->search('', ['filter' => "workspace_id = '{$ws}'"])->getEstimatedTotalHits();
+        expect($mine(SearchIndex::TASKS, $this->ws['id']))->toBe(0)
+            ->and($mine(SearchIndex::PROJECTS, $this->ws['id']))->toBe(0)
+            ->and($mine(SearchIndex::TASKS, $beta['ws']['id']))->toBe(1)
+            ->and(array_column(find($this, $beta['owner'], 'Redrent')['tasks'], 'id'))->toBe([$kept['id']]);
+    });
+});
