@@ -65,12 +65,12 @@ export function loadLocale(locale: string): Promise<void> {
 // project's Share dialog — the read-only public board link (lang/*/boardlink.json).
 // M7.6: Workspace settings → API keys (lang/*/apikeys.json).
 const namespaces = import.meta.glob<Messages>(
-  ['../../../lang/*/formeditor.json', '../../../lang/*/proofing.json', '../../../lang/*/notifsettings.json', '../../../lang/*/integrations.json', '../../../lang/*/assistant.json', '../../../lang/*/iconpicker.json', '../../../lang/*/folders.json', '../../../lang/*/approvals.json', '../../../lang/*/timetrack.json', '../../../lang/*/projectops.json', '../../../lang/*/msgdocs.json', '../../../lang/*/boardlink.json', '../../../lang/*/apikeys.json', '../../../lang/*/claudelink.json'],
+  ['../../../lang/*/formeditor.json', '../../../lang/*/proofing.json', '../../../lang/*/notifsettings.json', '../../../lang/*/integrations.json', '../../../lang/*/assistant.json', '../../../lang/*/iconpicker.json', '../../../lang/*/folders.json', '../../../lang/*/approvals.json', '../../../lang/*/timetrack.json', '../../../lang/*/projectops.json', '../../../lang/*/msgdocs.json', '../../../lang/*/boardlink.json', '../../../lang/*/apikeys.json', '../../../lang/*/claudelink.json', '../../../lang/*/table.json'],
   { import: 'default' },
 )
 const loadingNamespaces = new Map<string, Promise<void>>()
 /** Makes a lazy namespace (`formeditor`, `proofing`) available; its keys are `{namespace}.{key}`. */
-export function loadNamespace(namespace: 'formeditor' | 'proofing' | 'notifsettings' | 'integrations' | 'assistant' | 'iconpicker' | 'folders' | 'approvals' | 'timetrack' | 'projectops' | 'msgdocs' | 'boardlink' | 'apikeys' | 'claudelink'): Promise<void> {
+export function loadNamespace(namespace: 'formeditor' | 'proofing' | 'notifsettings' | 'integrations' | 'assistant' | 'iconpicker' | 'folders' | 'approvals' | 'timetrack' | 'projectops' | 'msgdocs' | 'boardlink' | 'apikeys' | 'claudelink' | 'table'): Promise<void> {
   let pending = loadingNamespaces.get(namespace)
   if (!pending) {
     const files = Object.entries(namespaces).filter(([path]) => path.endsWith(`/${namespace}.json`))

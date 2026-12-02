@@ -34,10 +34,11 @@ export interface ProjectBoard {
   task: (id: string) => BoardTask | undefined
   ordered: (sectionId: string | null) => BoardTask[]
   overLimit: (sectionId: string) => boolean
-  update: (id: string, changes: Partial<BoardTask> & Record<string, unknown>) => Promise<void>
+  /** `notify`: M7.4 — the caller says what went wrong (its own toast) instead of the generic one. */
+  update: (id: string, changes: Partial<BoardTask> & Record<string, unknown>, notify?: WriteNotify) => Promise<void>
   /** M7.2a: the whole ordered assignee list (PUT, If-Match) — optimistic, reverts with a Retry toast. */
   setAssignees: (id: string, list: string[]) => Promise<void>
-  move: (id: string, sectionId: string | null, at: { afterId?: string | null; beforeId?: string | null }) => Promise<boolean>
+  move: (id: string, sectionId: string | null, at: { afterId?: string | null; beforeId?: string | null }, notify?: WriteNotify) => Promise<boolean>
   /** The saved id, or null (failed: the row is gone and a toast said so; offline: it waits in the queue). */
   create: (sectionId: string | null, title: string, extra?: CreateExtra) => Promise<string | null>
   remove: (id: string) => Promise<void>
@@ -51,11 +52,20 @@ export interface ProjectBoard {
   applyServer: (data: TaskPayload) => void
   /** Someone else changed something here (realtime, ADR-0012): read it again and show it. */
   remote: (change: Change) => Promise<void>
+  /**
+   * M7.4: runs a write of this task after the ones already waiting (the same line as `update`), so it
+   * reads the version the previous answer gave (rule 7) — a label / field write between two PATCHes.
+   */
+  queued: <T>(id: string, write: () => Promise<T>) => Promise<T>
 }
+
+/** M7.4: a refused write — `conflict` (409: the newer value is on screen) or `error` (reverted). */
+export type WriteNotify = (kind: 'conflict' | 'error', error: unknown) => void
 
 let tempSeq = 0
 
-export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoard {
+/** `options.table`: M7.4 — read the rows the way the Table view needs them (with the logged time). */
+export function useProjectBoard(projectId: string, api: ProjectApi, options: { table?: boolean } = {}): ProjectBoard {
   const { t } = useI18n()
   const { toast } = useToast()
   const undo = useUndo()
@@ -73,7 +83,7 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
   async function load(quiet = false): Promise<void> {
     if (!quiet) loading.value = true
     try {
-      const board = await api.board(projectId)
+      const board = await api.board(projectId, options.table ? 'table' : undefined)
       role.value = board.role
       sections.value = board.sections
       // A task created while this read was on its way (B5: “New task” right after opening the page)
@@ -104,6 +114,7 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
       due_on: data.due_on, due_at: data.due_at, completed: data.completed, completed_at: data.completed_at,
       // M7.2a: an older answer without the list keeps its primary as the whole list.
       assignees: assigneesOf(data),
+      ...('estimate_minutes' in data ? { estimate_minutes: data.estimate_minutes ?? null } : {}),
       version: data.version, ...(data.subtasks ? { subtasks: data.subtasks } : {}),
       ...(typeof data.comments === 'number' ? { comments: data.comments } : {}),
       ...(typeof data.files === 'number' ? { files: data.files } : {}),
@@ -119,16 +130,18 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
     }
   }
 
-  function failed(error: unknown, snapshots: BoardTask[]): void {
+  function failed(error: unknown, snapshots: BoardTask[], notify?: WriteNotify): void {
     if (error instanceof HttpError && error.status === 409 && error.body && typeof error.body.current === 'object' && error.body.current) {
       const current = error.body.current as TaskPayload
       restore(snapshots)
       apply(current.id, current)
-      toast({ variant: 'info', title: t('project.toast.conflict') })
+      if (notify) notify('conflict', error)
+      else toast({ variant: 'info', title: t('project.toast.conflict') })
       return
     }
     restore(snapshots)
-    toast({ variant: 'error', title: t('toast.saveFailed') })
+    if (notify) notify('error', error)
+    else toast({ variant: 'error', title: t('toast.saveFailed') })
   }
 
   /** A task still waiting to be created (offline) cannot be changed yet — said, not ignored. */
@@ -140,7 +153,7 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
   // two quick edits never collide with each other (If-Match, rule 7).
   const queues = new Map<string, Promise<void>>()
 
-  function update(id: string, changes: Partial<BoardTask> & Record<string, unknown>): Promise<void> {
+  function update(id: string, changes: Partial<BoardTask> & Record<string, unknown>, notify?: WriteNotify): Promise<void> {
     const local = task(id)
     if (local && id.startsWith('tmp-')) notYet()
     if (!local || id.startsWith('tmp-')) return Promise.resolve()
@@ -158,7 +171,7 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
         // Offline: the change waits on this device and stays on screen (Figma 121:9510).
         if (error instanceof QueuedOffline) return
         if (error instanceof HttpError && error.status === 409) {
-          failed(error, [{ ...snapshot, version: task(id)?.version ?? snapshot.version }])
+          failed(error, [{ ...snapshot, version: task(id)?.version ?? snapshot.version }], notify)
           return
         }
         // Only this change's fields jump back; a later pending change stays on screen.
@@ -167,7 +180,8 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
           for (const key of [...Object.keys(changes), ...Object.keys(list)] as (keyof BoardTask)[]) (row as unknown as Record<string, unknown>)[key] = snapshot[key]
           if ('completed' in changes) row.completed_at = snapshot.completed_at
         }
-        toast({ variant: 'error', title: t('toast.saveFailed') })
+        if (notify) notify('error', error)
+        else toast({ variant: 'error', title: t('toast.saveFailed') })
       }
     })
     queues.set(id, run)
@@ -203,7 +217,7 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
     return run
   }
 
-  async function move(id: string, sectionId: string | null, at: { afterId?: string | null; beforeId?: string | null }): Promise<boolean> {
+  async function move(id: string, sectionId: string | null, at: { afterId?: string | null; beforeId?: string | null }, notify?: WriteNotify): Promise<boolean> {
     const local = task(id)
     if (!local || id.startsWith('tmp-')) return false
     const snapshot = { ...local }
@@ -231,7 +245,7 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
       return true
     } catch (error) {
       if (error instanceof QueuedOffline) return true
-      failed(error, [snapshot])
+      failed(error, [snapshot], notify)
       return false
     }
   }
@@ -382,5 +396,11 @@ export function useProjectBoard(projectId: string, api: ProjectApi): ProjectBoar
     } as BoardTask)
   }
 
-  return { role, sections, tasks, loading, load, task, ordered, overLimit, update, setAssignees, move, create, remove, fromTemplate, bulk, applyServer: (data) => apply(data.id, data), remote }
+  function queued<T>(id: string, write: () => Promise<T>): Promise<T> {
+    const run = (queues.get(id) ?? Promise.resolve()).then(write)
+    queues.set(id, run.then(() => undefined, () => undefined))
+    return run
+  }
+
+  return { role, sections, tasks, loading, load, task, ordered, overLimit, update, setAssignees, move, create, remove, fromTemplate, bulk, applyServer: (data) => apply(data.id, data), remote, queued }
 }

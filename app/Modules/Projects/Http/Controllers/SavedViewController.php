@@ -56,7 +56,7 @@ final class SavedViewController
             throw new Forbidden;
         }
         /** @var array{name?: string, view_type?: string, config?: array<string, mixed>, after_id?: string|null, before_id?: string|null} $changes */
-        $changes = $request->validate(SavedViewRequest::updating());
+        $changes = $request->validate(SavedViewRequest::updating((string) $row->view_type));
         $updated = $views->update($context, $view, IfMatchRequired::versionFrom($request->header('If-Match')), $changes);
 
         return new JsonResponse(['data' => $updated], 200, ['ETag' => '"'.$updated['version'].'"']);

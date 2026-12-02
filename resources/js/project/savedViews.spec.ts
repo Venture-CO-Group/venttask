@@ -56,3 +56,24 @@ describe('saved views (M7.3, Figma 167:26610)', () => {
     expect(moveTarget(list, 'S1', 1)).toEqual({ after_id: 'S2' })
   })
 })
+
+describe('a table view (M7.4)', () => {
+  const prefs = {
+    sort: { field: 'due' as const, dir: 'asc' as const },
+    table_sort: [{ field: 'logged' as const, dir: 'desc' as const }, { field: 'priority' as const, dir: 'desc' as const }],
+    columns: ['title', 'due', 'logged'],
+    widths: { title: 320 },
+    collapsed: ['S1'],
+  }
+
+  it('saves the columns, widths and then-by levels only in a table view', () => {
+    expect(configOf(prefs, 'table')).toEqual({ table_sort: prefs.table_sort, columns: prefs.columns, widths: prefs.widths })
+    expect(configOf(prefs, 'list')).toEqual({ sort: prefs.sort })
+  })
+
+  it('puts a table view’s layout over the person’s and keeps collapsed groups personal', () => {
+    const applied = applyConfig(prefs, { columns: ['title', 'start'], table_sort: [{ field: 'title', dir: 'asc' }] })
+    expect(applied).toEqual({ collapsed: ['S1'], columns: ['title', 'start'], table_sort: [{ field: 'title', dir: 'asc' }] })
+    expect(sameConfig(configOf(applied, 'table'), { table_sort: [{ field: 'title', dir: 'asc' }], columns: ['title', 'start'] })).toBe(true)
+  })
+})

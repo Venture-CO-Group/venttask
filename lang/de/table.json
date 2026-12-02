@@ -1,0 +1,89 @@
+{
+  "label": "Aufgabentabelle",
+  "keyboardHint": "Mit den Pfeiltasten wechseln Sie die Zelle. Enter bearbeitet, Esc verlässt die Zelle, Tab geht zur nächsten Zelle, Umschalt+Leertaste wählt die Zeile aus.",
+  "phoneHint": "Seitlich wischen für weitere Spalten.",
+  "column": {
+    "title": "Titel",
+    "assignees": "Zuständig",
+    "due": "Fälligkeit",
+    "start": "Beginn",
+    "section": "Abschnitt",
+    "priority": "Priorität",
+    "labels": "Labels",
+    "completed": "Erledigt",
+    "estimate": "Schätzung",
+    "logged": "Erfasst",
+    "created": "Erstellt"
+  },
+  "header": {
+    "menu": "Menü der Spalte „{column}“",
+    "sortLevel": "Sortierstufe {level}",
+    "resize": "Breite der Spalte „{column}“",
+    "sortAsc": "Aufsteigend sortieren",
+    "sortDesc": "Absteigend sortieren",
+    "addSort": "Zur Sortierung hinzufügen (dann nach…)",
+    "removeSort": "Aus der Sortierung entfernen",
+    "groupBy": "Gruppieren nach: {column}",
+    "filterBy": "Filtern nach: {column}…",
+    "hide": "Spalte ausblenden",
+    "moveLeft": "Nach links verschieben",
+    "moveRight": "Nach rechts verschieben",
+    "addColumn": "Spalte hinzufügen"
+  },
+  "bar": {
+    "columns": "Spalten",
+    "sort": "Sortierung: {levels}",
+    "sortNone": "Sortierung",
+    "levelAsc": "{column} ↑",
+    "levelDesc": "{column} ↓",
+    "group": "Gruppe: {group}",
+    "clearSort": "Manuelle Reihenfolge"
+  },
+  "picker": {
+    "title": "Spalten",
+    "search": "Spalte suchen",
+    "builtin": "Integriert",
+    "custom": "Eigene Felder",
+    "locked": "Der Titel wird immer angezeigt.",
+    "moveUp": "„{column}“ nach oben",
+    "moveDown": "„{column}“ nach unten",
+    "drag": "„{column}“ zum Umsortieren ziehen",
+    "noMatch": "Keine passende Spalte.",
+    "reset": "Auf Standard zurücksetzen",
+    "close": "Schließen"
+  },
+  "empty": {
+    "filteredTitle": "Keine Aufgaben passen zu diesen Filtern",
+    "filteredText": "Entfernen Sie einen Filter oder wechseln Sie die Ansicht.",
+    "clear": "Filter löschen",
+    "noneTitle": "Noch keine Aufgaben",
+    "noneText": "Fügen Sie die erste Aufgabe des Projekts hinzu."
+  },
+  "loading": "Aufgaben werden geladen…",
+  "readOnly": "Sie können diese Aufgabe sehen, aber nicht bearbeiten.",
+  "cell": {
+    "edit": "{column} von „{title}“",
+    "unassigned": "Nicht zugewiesen",
+    "empty": "Leer",
+    "done": "Erledigt",
+    "open": "Nicht erledigt",
+    "estimatePlaceholder": "z. B. 1h 30m",
+    "invalidDuration": "Geben Sie eine Dauer ein, z. B. 1h 30m, 90m oder 1,5 h.",
+    "noLabels": "In diesem Workspace gibt es noch keine Labels.",
+    "clear": "Leeren",
+    "noSection": "Kein Abschnitt"
+  },
+  "toast": {
+    "failed": "„{column}“ konnte nicht gespeichert werden",
+    "reverted": "Die Änderung wurde zurückgenommen. Bitte erneut versuchen.",
+    "retry": "Erneut",
+    "updatedBy": "Von {name} geändert",
+    "updatedByText": "{name} hat die Aufgabe geändert — Sie sehen den neuesten Wert.",
+    "updatedBySomeone": "Jemand anderes hat die Aufgabe geändert",
+    "latest": "Sie sehen den neuesten Wert."
+  },
+  "select": {
+    "all": "Alle angezeigten Aufgaben auswählen",
+    "row": "„{title}“ auswählen"
+  }
+}

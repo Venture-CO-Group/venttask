@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ventTask API
-  version: 0.7.0
+  version: 0.8.0
   description: |
     Kontraktus-váz. A végpontok a csomagokkal együtt töltődnek fel (spec 17. fejezet).
 
@@ -149,9 +149,13 @@ paths:
     get:
       security: [{ ventsso: [] }, { bearerAuth: [] }]
       x-api-token: true
-      summary: "Lista és board: { role, sections[], data: Task[] (section_id, position, subtasks), next_cursor }"
-      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }, { $ref: "#/components/parameters/Cursor" }]
-      responses: { "200": { description: OK }, "404": { $ref: "#/components/responses/NotFound" } }
+      summary: "Lista és board: { role, sections[], data: Task[] (section_id, position, subtasks), next_cursor }. M7.4: ?view=table — minden sor `logged_minutes` mezőt is kap (a task és élő altaskjai rögzített perce; oldalanként egy lekérdezés)"
+      parameters:
+        - { $ref: "#/components/parameters/Workspace" }
+        - { $ref: "#/components/parameters/Project" }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { name: view, in: query, required: false, schema: { type: string, enum: [table] } }
+      responses: { "200": { description: OK }, "404": { $ref: "#/components/responses/NotFound" }, "422": { $ref: "#/components/responses/Error" } }
   /w/{workspace}/trash:
     get:
       summary: "Lomtár: { projects[] (projekt-admin), tasks[] (törlésenként egy sor) }"
@@ -230,7 +234,7 @@ paths:
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
       responses: { "200": { description: "{ data: ViewPreferences }" } }
     put:
-      summary: Mentés (zárt séma, max. 4 KB)
+      summary: "Mentés (zárt séma, max. 4 KB). M7.4: + columns (≤ 60, beépített kulcs vagy field:{id}), widths ({oszlop: 48–640}) — saját oszlopban, max. 8 KB —, table_sort (a táblázat saját rendezése, ≤ 3 szint: due, start, priority, title, created, section, assignee, completed, estimate, logged, field:{id}) — a lista `sort`-ja változatlan"
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
       responses: { "200": { description: "{ data: ViewPreferences }" }, "422": { $ref: "#/components/responses/Error" } }
   /w/{workspace}/projects/{project}/saved-views:
@@ -700,14 +704,16 @@ components:
         group: { type: string, enum: [section, assignee, priority, due] }
         lanes: { type: object, properties: { by: { type: string, enum: [none, assignee, priority, label, field] }, field: { type: string, nullable: true } } }
         card: { type: object, nullable: true }
-        columns: { type: array, maxItems: 60, items: { type: string }, description: "M7.4 — addig 422 (prohibited)" }
+        columns: { type: array, maxItems: 60, items: { type: string }, description: "M7.4: a táblázat látható oszlopai sorrendben (title, assignees, due, start, section, priority, labels, completed, estimate, logged, field:{id}) — csak table nézetben" }
+        widths: { type: object, additionalProperties: { type: integer, minimum: 48, maximum: 640 }, description: "M7.4: oszlopszélesség px-ben — csak table nézetben" }
+        table_sort: { type: array, maxItems: 3, items: { type: object, properties: { field: { type: string }, dir: { type: string, enum: [asc, desc] } } }, description: "M7.4: a táblázat rendezési szintjei — csak table nézetben" }
         zoom: { type: string, enum: [day, week, month, quarter], description: "M7.5 — addig 422 (prohibited)" }
     SavedViewInput:
       type: object
       required: [name, view_type, config]
       properties:
         name: { type: string, minLength: 1, maxLength: 60 }
-        view_type: { type: string, enum: [list, board, calendar] }
+        view_type: { type: string, enum: [list, board, calendar, table] }
         config: { $ref: "#/components/schemas/SavedViewConfig" }
         shared: { type: boolean, default: false }
     SavedView:
