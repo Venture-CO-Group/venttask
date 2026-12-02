@@ -292,6 +292,8 @@
       "list": "Lista",
       "board": "Board",
       "calendar": "Naptár",
+      "timeline": "Idővonal",
+      "timelineNotInPlan": "Az Idővonal nézet nem része ennek a csomagnak.",
       "workload": "Terhelés",
       "dashboard": "Dashboard",
       "messages": "Üzenetek",

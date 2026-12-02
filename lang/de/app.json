@@ -292,6 +292,8 @@
       "list": "Liste",
       "board": "Board",
       "calendar": "Kalender",
+      "timeline": "Zeitleiste",
+      "timelineNotInPlan": "Die Zeitleiste ist in diesem Tarif nicht enthalten.",
       "workload": "Auslastung",
       "dashboard": "Dashboard",
       "messages": "Nachrichten",

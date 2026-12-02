@@ -1,0 +1,59 @@
+{
+  "label": "Zeitleiste",
+  "zoom": "Zoom",
+  "zoomLevel": {
+    "day": "Tag",
+    "week": "Woche",
+    "month": "Monat"
+  },
+  "today": "Heute",
+  "earlier": "Früher",
+  "later": "Später",
+  "range": "{from} → {to}",
+  "group": "Gruppe: {by}",
+  "groupMenu": "Gruppieren nach",
+  "groupBy": {
+    "section": "Abschnitt",
+    "assignee": "Zuständig"
+  },
+  "unscheduled": "Ohne Termin · {count}",
+  "unscheduledTitle": "Ohne Termin",
+  "unscheduledHint": "Auf die Zeitleiste ziehen, um Start und Fälligkeit festzulegen.",
+  "unscheduledNone": "Jede offene Aufgabe hat ein Datum.",
+  "noDates": "Kein Datum",
+  "startOnly": "Nur Start · {date}",
+  "trayKeys": "Alt+→ plant sie für heute",
+  "taskColumn": "Aufgabe",
+  "weekBand": "Woche {week} · {range}",
+  "weekTick": "KW {week}",
+  "dueLabel": "{title} · fällig {date}",
+  "dateLabel": "{title} · {date}",
+  "barLabel": "{title}, {range}",
+  "lockedLabel": "{label} (du kannst die Daten nicht ändern)",
+  "locked": "Du kannst die Daten dieser Aufgabe nicht ändern.",
+  "keys": "Alt+←/→ verschiebt um einen Tag, Shift+Alt+←/→ ändert die Dauer",
+  "dragRange": "{range} · {count, plural, one {# Tag} other {# Tage}}",
+  "conflict": "Beginnt, bevor „{title}“ endet",
+  "loading": "Zeitleiste wird geladen",
+  "viewOnly": "Nur ansehen",
+  "phoneHint": "Wische, um durch die Zeit zu scrollen. Tippe auf einen Balken, um die Aufgabe zu öffnen.",
+  "toast": {
+    "moved": "Daten geändert",
+    "movedBody": "{title} · {range}",
+    "failed": "Aufgabe konnte nicht verschoben werden",
+    "failedBody": "Sie ist zurück auf {range}.",
+    "failedUnscheduled": "Sie ist zurück bei „Ohne Termin“.",
+    "changedBy": "Inzwischen von {name} geändert",
+    "changedBySomeone": "Inzwischen von jemand anderem geändert",
+    "latestKept": "Die neuesten Daten werden angezeigt — zum Ändern erneut ziehen."
+  },
+  "empty": {
+    "title": "Noch nichts auf der Zeitleiste",
+    "body": "Gib einer Aufgabe ein Start- oder Fälligkeitsdatum oder ziehe eine aus „Ohne Termin“ hierher.",
+    "open": "„Ohne Termin“ öffnen · {count}"
+  },
+  "error": {
+    "title": "Die Zeitleiste konnte nicht geladen werden",
+    "body": "Deine Aufgaben sind in Ordnung — nur diese Ansicht ist fehlgeschlagen."
+  }
+}

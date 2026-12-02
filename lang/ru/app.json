@@ -292,6 +292,8 @@
       "list": "Список",
       "board": "Доска",
       "calendar": "Календарь",
+      "timeline": "Таймлайн",
+      "timelineNotInPlan": "Таймлайн не входит в этот тариф.",
       "workload": "Загрузка",
       "dashboard": "Дашборд",
       "messages": "Сообщения",

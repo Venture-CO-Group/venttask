@@ -45,6 +45,8 @@ const TaskPanel = defineAsyncComponent(() => import('@/project/TaskPanel.vue'))
 
 // The calendar only on its view: its own chunk (spec 19 first-visit budget).
 const TaskCalendar = defineAsyncComponent(() => import('@/project/TaskCalendar.vue'))
+// M7.5: the Timeline — its own chunk, loaded with its words (lang/*/timeline.json).
+const TaskTimeline = defineAsyncComponent(() => Promise.all([import('@/project/TaskTimeline.vue'), loadNamespace('timeline').catch(() => undefined)]).then(([m]) => m))
 // M6.3 N6: the status dialog carries the rich-text editor — loaded when it first opens.
 const StatusDialog = defineAsyncComponent(() => import('@/status/StatusDialog.vue'))
 // M6.10 (Figma 156:26171, 156:26226): Duplicate project… and Export… from the header ···.
@@ -65,7 +67,7 @@ const FormsView = defineAsyncComponent(() => import('@/forms/FormsView.vue'))
  * from /api/v1; every change is optimistic (useProjectBoard). Filter / sort / group / collapsed
  * sections / board scroll are saved per person and per project.
  */
-const props = defineProps<{ workspace: WorkspaceItem; project: ProjectSummary; view: 'list' | 'board' | 'calendar' | 'messages' | 'docs' | 'workload' | 'dashboard' | 'forms'; projectAdmin?: boolean; calendarEnabled?: boolean }>()
+const props = defineProps<{ workspace: WorkspaceItem; project: ProjectSummary; view: 'list' | 'board' | 'calendar' | 'timeline' | 'messages' | 'docs' | 'workload' | 'dashboard' | 'forms'; projectAdmin?: boolean; calendarEnabled?: boolean; timelineEnabled?: boolean }>()
 const { t, locale: displayLocale } = useI18n()
 const { toast } = useToast()
 const undo = useUndo()
@@ -927,6 +929,8 @@ async function renameProject() {
         <Link :href="`/w/${workspace.slug}/p/${project.id}/board`" class="tab" :aria-current="view === 'board' ? 'page' : undefined">{{ t('project.views.board') }}</Link>
         <Link v-if="calendarEnabled !== false" :href="`/w/${workspace.slug}/p/${project.id}/calendar`" class="tab" :aria-current="view === 'calendar' ? 'page' : undefined">{{ t('project.views.calendar') }}</Link>
         <span v-else class="tab is-unavailable" aria-disabled="true" :title="t('calendar.notInPlan')">{{ t('project.views.calendar') }}</span>
+        <Link v-if="timelineEnabled !== false" :href="`/w/${workspace.slug}/p/${project.id}/timeline`" class="tab" :aria-current="view === 'timeline' ? 'page' : undefined" data-testid="tab-timeline">{{ t('project.views.timeline') }}</Link>
+        <span v-else class="tab is-unavailable" aria-disabled="true" :title="t('project.views.timelineNotInPlan')">{{ t('project.views.timeline') }}</span>
         <Link :href="`/w/${workspace.slug}/p/${project.id}/messages`" class="tab" :aria-current="view === 'messages' ? 'page' : undefined" data-testid="tab-messages">{{ t('project.views.messages') }}</Link>
         <Link :href="`/w/${workspace.slug}/p/${project.id}/docs`" class="tab" :aria-current="view === 'docs' ? 'page' : undefined" data-testid="tab-docs">{{ t('project.views.docs') }}</Link>
         <Link :href="`/w/${workspace.slug}/p/${project.id}/workload`" class="tab" :aria-current="view === 'workload' ? 'page' : undefined" data-testid="tab-workload">{{ t('project.views.workload') }}</Link>
@@ -1002,6 +1006,29 @@ async function renameProject() {
     <DocsView v-else-if="view === 'docs'" :slug="workspace.slug" :project-id="project.id" :people="mentionPeople" :locale="locale" :time-zone="timeZone" :project-admin="project.role === 'admin'" :workspace-admin="workspace.role === 'owner' || workspace.role === 'admin'" :project-private="project.visibility === 'private'" />
     <WorkloadGrid v-else-if="view === 'workload'" :slug="workspace.slug" :project-id="project.id" :me="me" :locale="locale" :time-zone="timeZone ?? 'UTC'" />
     <DashboardView v-else-if="view === 'dashboard'" :slug="workspace.slug" :project-id="project.id" :locale="locale" />
+    <TaskTimeline
+      v-else-if="view === 'timeline'"
+      :tasks="visibleTasks"
+      :sections="board.sections.value"
+      :group-by="prefs.group === 'assignee' ? 'assignee' : 'section'"
+      :zoom="prefs.zoom ?? 'week'"
+      :today="today"
+      :locale="locale"
+      :week-start="weekStart"
+      :time-zone="timeZone"
+      :can-edit="editable"
+      :read-only="isPhone"
+      :loading="board.loading.value"
+      :failed="board.failed.value"
+      :names="peopleNames"
+      :menu="taskMenu"
+      :href-of="taskHref"
+      :write="(id: string, changes: Record<string, unknown>) => board.update(id, changes, { quiet: true })"
+      @open="showTask"
+      @zoom="(zoom: 'day' | 'week' | 'month') => (prefs = { ...prefs, zoom })"
+      @group="(by: 'section' | 'assignee') => (prefs = { ...prefs, group: by })"
+      @retry="board.load()"
+    />
     <ListSkeleton v-else-if="board.loading.value" />
     <TaskList
       v-else-if="view === 'list'"

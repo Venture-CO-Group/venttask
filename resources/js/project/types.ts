@@ -31,6 +31,8 @@ export interface BoardTask {
   files?: number
   recurrence?: string | null
   blocked?: boolean
+  /** M7.5: its blockers placed in this project (the Timeline's arrows); never a task the board does not show. */
+  blocked_by?: string[]
   /** M6.2 T2, T3: task | milestone | approval, and an approval's decision. */
   type?: 'task' | 'milestone' | 'approval'
   approval_status?: 'pending' | 'approved' | 'changes_requested' | 'rejected' | null
@@ -105,6 +107,8 @@ export interface ViewPreferences {
   card?: CardAppearance | null
   /** M6.3 N1: board swimlanes. */
   lanes?: LanePreference
+  /** M7.5 (Figma 167:26618 dev note 4): the Timeline's zoom. */
+  zoom?: 'day' | 'week' | 'month'
 }
 
 export const canEdit = (role: ProjectRole | null | undefined): boolean => role === 'admin' || role === 'editor'
