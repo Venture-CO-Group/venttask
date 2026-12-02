@@ -92,7 +92,7 @@ it('creates only the missing index with its settings and leaves the existing one
 
 describe('⌘K search — M2.5', function () {
     it('finds a task by its title, description and comments, with its workspace and project', function () {
-        $this->patchJson(Api::url($this->ws, "tasks/{$this->task['id']}"), ['description' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Contract annex attached']]]]]], Api::ifMatch(1))->assertOk();
+        $this->patchJson(Api::url($this->ws, "tasks/{$this->task['id']}"), ['description' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Contract annex attached']]]]]], Api::ifMatchDescription(1, 1))->assertOk();
         $this->withHeaders(Api::key())->postJson(Api::url($this->ws, "tasks/{$this->task['id']}/comments"), ['body' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Waiting for the notary']]]]]])->assertCreated();
         indexed();
 

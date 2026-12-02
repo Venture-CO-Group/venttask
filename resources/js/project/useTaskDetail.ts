@@ -102,7 +102,13 @@ export function useTaskDetail(api: ProjectApi, onChanged: (task: TaskPayload) =>
   }
 
   function update(changes: Record<string, unknown>): Promise<TaskPayload | null> {
-    return write(changes, (base) => api.updateTask(base.id, base.version, changes, taskWrite(changeKind(changes), base.title, baseOf(base, changes))))
+    return write(changes, (base) => {
+      const queued = taskWrite(changeKind(changes), base.title, baseOf(base, changes))
+      // A description edit names the description's own version too (If-Match-Description, ADR-0024).
+      return 'description' in changes
+        ? api.updateTask(base.id, base.version, changes, queued, base.description_version)
+        : api.updateTask(base.id, base.version, changes, queued)
+    })
   }
 
   function setAssignees(list: string[]): Promise<TaskPayload | null> {

@@ -227,14 +227,14 @@ describe('approvals everywhere — M6.10 (Figma 153:25694)', function () {
     it('gives the Inbox line of an approval request what the inline decision needs, never for a task one cannot see', function () {
         $note = fn (string $text) => ['description' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $text]]]]]];
         $approval = lvTask($this, ['title' => 'Brand guide v2', 'type' => 'approval', 'assignee_sub' => $this->t['member2']]);
-        $this->patchJson(Api::url($this->ws, "tasks/{$approval['id']}"), $note('Logo spacing fixed, please check page 4.'), Api::ifMatch(1))->assertOk();
+        $this->patchJson(Api::url($this->ws, "tasks/{$approval['id']}"), $note('Logo spacing fixed, please check page 4.'), Api::ifMatchDescription(1, 1))->assertOk();
         $line = collect(lvInbox($this, $this->t['member2']))->firstWhere('task.id', $approval['id']);
         expect($line['kind'])->toBe('assigned')
             ->and($line['task'])->toMatchArray(['type' => 'approval', 'approval_status' => 'pending', 'version' => 2, 'assignee_sub' => $this->t['member2'], 'note' => 'Logo spacing fixed, please check page 4.']);
 
         $this->actingAs(Api::user($this->t['member']));
         $plain = lvTask($this, ['title' => 'Plain', 'assignee_sub' => $this->t['member2']]);
-        $this->patchJson(Api::url($this->ws, "tasks/{$plain['id']}"), $note('Not a note'), Api::ifMatch(1))->assertOk();
+        $this->patchJson(Api::url($this->ws, "tasks/{$plain['id']}"), $note('Not a note'), Api::ifMatchDescription(1, 1))->assertOk();
         $line = collect(lvInbox($this, $this->t['member2']))->firstWhere('task.id', $plain['id']);
         expect($line['task']['type'])->toBe('task')->and($line['task']['note'] ?? null)->toBeNull();
     });

@@ -205,7 +205,7 @@ describe('I1 — calendar feed', function () {
         $title = 'Árvíztűrő tükörfúrógép; review, sign\\off — '.str_repeat('ő', 40);
         $id = igTask($this, $title, ['due_on' => '2026-12-05']);
         $this->actingAs(Api::user($this->t['owner']));
-        $this->patchJson(Api::url($this->ws, "tasks/{$id}"), ['description' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Line one']]], ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => '<script>x</script>']]]]]], Api::ifMatch(1))->assertOk();
+        $this->patchJson(Api::url($this->ws, "tasks/{$id}"), ['description' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Line one']]], ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => '<script>x</script>']]]]]], Api::ifMatchDescription(1, 1))->assertOk();
         $url = igFeed($this)['data']['calendar']['url'];
         $this->patchJson(Api::url($this->ws, 'me/integrations/calendar'), ['include_description' => true])->assertOk();
         $ics = $this->get('/ics/u/'.igToken($url).'.ics')->getContent();
@@ -224,7 +224,7 @@ describe('I1 — calendar feed', function () {
         $a = igTask($this, 'In website', ['due_on' => '2026-12-05']);
         $b = igTask($this, 'In secret', ['due_on' => '2026-12-05', 'project_id' => $this->secret['id']]);
         $this->actingAs(Api::user($this->t['owner']));
-        $this->patchJson(Api::url($this->ws, "tasks/{$a}"), ['description' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Confidential notes']]]]]], Api::ifMatch(1))->assertOk();
+        $this->patchJson(Api::url($this->ws, "tasks/{$a}"), ['description' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Confidential notes']]]]]], Api::ifMatchDescription(1, 1))->assertOk();
         $url = igFeed($this)['data']['calendar']['url'];
         expect($this->get('/ics/u/'.igToken($url).'.ics')->getContent())->not->toContain('Confidential');
 

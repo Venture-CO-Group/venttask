@@ -50,6 +50,12 @@ for (const page of pages) {
     files.js.add(manifest[key].file)
     for (const css of manifest[key].css ?? []) files.css.add(css)
   }
+  // M7.10: the CRDT chunk (Yjs) is lazy — a page that pulls it in up front fails.
+  const crdt = [...files.js].filter((f) => /(^|\/)crdt-[^/]*\.js$/.test(f))
+  if (crdt.length > 0) {
+    failed++
+    rows.push(`OVER ${page.replace('resources/js/pages/', '').padEnd(28)} loads the CRDT chunk up front (${crdt.join(', ')})`)
+  }
   const js = [...files.js].reduce((n, f) => n + gz(f), 0) / 1024
   const css = [...files.css].reduce((n, f) => n + gz(f), 0) / 1024
   const over = js > BUDGET_KB.js || css > BUDGET_KB.css

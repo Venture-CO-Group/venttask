@@ -69,7 +69,7 @@ for (const locale of LOCALES) {
       const wsId = (JSON.stringify(desc).match(/"workspace":"([0-9A-Z]{26})"/) ?? [])[1]
       desc.content[0]!.content.push({ type: 'text', text: ' and ' }, { type: 'taskRef', attrs: { id: '01JZZZZZZZZZZZZZZZZZZZZZZZ', workspace: wsId } })
       const fresh = await getTask(page, ws.slug, source.id)
-      expect((await call(page, 'PATCH', `/api/v1/w/${ws.slug}/tasks/${source.id}`, { description: desc }, { 'If-Match': `"${fresh.version}"` })).status).toBe(200)
+      expect((await call(page, 'PATCH', `/api/v1/w/${ws.slug}/tasks/${source.id}`, { description: desc }, { 'If-Match': `"${fresh.version}"`, 'If-Match-Description': `"${fresh.description_version ?? 1}"` })).status).toBe(200)
       await page.reload()
       const chips = panel(page).locator('.desc [data-testid="task-ref"]')
       await expect(chips.nth(0)).toHaveAttribute('data-state', 'visible')

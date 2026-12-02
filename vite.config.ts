@@ -27,6 +27,18 @@ export default defineConfig({
       '@lang': fileURLToPath(new URL('./lang', import.meta.url)),
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        // M7.10 (ADR-0024): Yjs and its Tiptap binding in one lazy chunk of their own — never on a
+        // first visit (scripts/check-bundle.mjs fails if a page loads it up front).
+        manualChunks(id: string) {
+          if (/\/node_modules\/(yjs|y-protocols|lib0|@tiptap\/y-tiptap|@tiptap\/extension-collaboration(-caret)?)\//.test(id)) return 'crdt'
+          return undefined
+        },
+      },
+    },
+  },
   server: {
     host: '0.0.0.0',
     port: Number(process.env.HOST_PORT_VITE ?? 5170),

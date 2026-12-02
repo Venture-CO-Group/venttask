@@ -255,7 +255,7 @@ describe('Bearer requests — the owner\'s live permissions, no session', functi
         expect($routes->count())->toBeGreaterThanOrEqual(20);
         foreach ($routes as $route) {
             expect($route->uri())->toStartWith('api/v1/w/{slug}/')
-                ->and($route->uri())->not->toMatch('#/(me|assistant|api-tokens|deletion|exports|imports|workspace-integrations|invitations|invite-link|ownership|members/|trash)(/|$)#');
+                ->and($route->uri())->not->toMatch('#/(me|assistant|api-tokens|deletion|exports|imports|workspace-integrations|invitations|invite-link|ownership|members/|trash|crdt)(/|$)#');
         }
     });
 

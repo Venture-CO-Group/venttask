@@ -39,10 +39,13 @@ final class UpdateTask
     /**
      * @param  array<string, mixed>  $changes  validated UpdateTaskRequest; `assignees` (the whole ordered
      *                                         list, M7.2a PUT …/assignees) or `assignee_sub` (the primary only)
+     * @param  int|null  $expectedDescriptionVersion  If-Match-Description (M7.10): the description's own
+     *                                                version; optional (null: not checked — /v1 callers
+     *                                                without it, internal callers)
      */
-    public function handle(WorkspaceContext $context, string $taskId, int $expectedVersion, array $changes): Task
+    public function handle(WorkspaceContext $context, string $taskId, int $expectedVersion, array $changes, ?int $expectedDescriptionVersion = null): Task
     {
-        return $this->writes->db->transaction(function () use ($context, $taskId, $expectedVersion, $changes): Task {
+        return $this->writes->db->transaction(function () use ($context, $taskId, $expectedVersion, $changes, $expectedDescriptionVersion): Task {
             [$task, $role] = $this->writes->find($context, $taskId);
 
             // Only completing / reopening: a commenter may do that on a task assigned to them.
@@ -51,6 +54,11 @@ final class UpdateTask
                 throw new Forbidden;
             }
             if ($task->version !== $expectedVersion) {
+                throw new VersionConflict($this->view->of($task, $role, $context), $task->version);
+            }
+            // Shared editing saves the description without moving the task's version: a description
+            // edit checks the description's own version too, when the caller sent it (ADR-0024).
+            if (array_key_exists('description', $changes) && $expectedDescriptionVersion !== null && $task->description_version !== $expectedDescriptionVersion) {
                 throw new VersionConflict($this->view->of($task, $role, $context), $task->version);
             }
             // ADR-0027: the whole list, or the old /v1 write that replaces only the primary.
@@ -81,6 +89,9 @@ final class UpdateTask
                 }
                 // T9: the tasks it links hear of it once ("Mentioned in …").
                 $this->links->note($context, $task->id, $clean->taskRefs ?? []);
+                if (! CheckpointDescription::sameDescription($this->writes->db, $task->id, $clean?->document)) {
+                    $task->description_version++; // (the tasks trigger would too; here the answer shows it)
+                }
                 $task->description = $clean?->document;
                 $task->description_text = $clean?->text;
             }

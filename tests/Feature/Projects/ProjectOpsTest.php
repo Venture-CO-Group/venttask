@@ -35,7 +35,7 @@ beforeEach(function () {
         'title' => 'Landing page section', 'project_id' => $this->project['id'], 'section_id' => $this->section,
         'start_on' => '2026-11-30', 'due_on' => '2026-12-04', 'assignee_sub' => $this->t['member2'],
     ], Api::key())->json('data');
-    $this->patchJson(Api::url($this->ws, "tasks/{$this->task['id']}"), ['description' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Hero, features, pricing']]]]]], Api::ifMatch(1))->assertOk();
+    $this->patchJson(Api::url($this->ws, "tasks/{$this->task['id']}"), ['description' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Hero, features, pricing']]]]]], Api::ifMatchDescription(1, 1))->assertOk();
     $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Copy', 'parent_id' => $this->task['id']], Api::key())->assertCreated();
     $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Visuals', 'parent_id' => $this->task['id']], Api::key())->assertCreated();
     $this->postJson(Api::url($this->ws, "tasks/{$this->task['id']}/comments"), ['body' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Use the new palette']]]]]], Api::key())->assertCreated();

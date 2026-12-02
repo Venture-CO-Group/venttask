@@ -25,6 +25,8 @@ export interface TaskPayload {
   role?: string | null
   /** Allowlisted Tiptap JSON (rendered by RichTextView, never as HTML). */
   description?: RichDoc | null
+  /** M7.10 (ADR-0024): the description's own version — sent back in If-Match-Description. */
+  description_version?: number
   comments?: number
   files?: number
   following?: boolean
@@ -88,8 +90,16 @@ export function projectApi(slug: string) {
       return { role, sections, tasks }
     },
     // `queue`: offline, the write waits on this device and is sent later (offline/queue.ts).
-    updateTask: (id: string, version: number, changes: Record<string, unknown>, queue?: QueueOptions) =>
-      requestJson<{ data: TaskPayload }>('PATCH', `${base}/tasks/${id}`, changes, { 'If-Match': `"${version}"` }, queue),
+    // A description change also names the description's own version (If-Match-Description, ADR-0024).
+    updateTask: (id: string, version: number, changes: Record<string, unknown>, queue?: QueueOptions, descriptionVersion?: number) =>
+      requestJson<{ data: TaskPayload }>(
+        'PATCH',
+        `${base}/tasks/${id}`,
+        changes,
+        // Without a known description version the header stays out (it is optional): never a false 409.
+        { 'If-Match': `"${version}"`, ...('description' in changes && descriptionVersion !== undefined ? { 'If-Match-Description': `"${descriptionVersion}"` } : {}) },
+        queue,
+      ),
     /** M7.2a: the whole ordered list (0–20 subs); If-Match required, 409 carries the current task. */
     setAssignees: (id: string, version: number, assignees: string[], queue?: QueueOptions) =>
       requestJson<{ data: TaskPayload }>('PUT', `${base}/tasks/${id}/assignees`, { assignees }, { 'If-Match': `"${version}"` }, queue),

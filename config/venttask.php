@@ -78,6 +78,10 @@ return [
         // blockers, HUMAN-QUEUE H40). Off: no Settings card, the inbound webhook and the personal
         // address API are 404, no address is made. The code stays so it can come back.
         'mail_in' => (bool) env('VENTTASK_MAIL_IN', false),
+        // M7.10 (ADR-0024): shared editing over CRDT (Yjs updates over REST + a thin Reverb signal).
+        // Off: the /crdt endpoints are 404, the crdt.* channels refuse everyone, the client never loads
+        // the Yjs chunk. The task description switches to it in M7.11.
+        'crdt' => (bool) env('VENTTASK_CRDT', false),
     ],
 
     // Local e2e only: multiplies the literal `throttle:N,M` limits when APP_ENV=local (the Playwright
@@ -109,6 +113,36 @@ return [
     // Realtime (ADR-0012): the queue connection that carries broadcasts (sync in tests).
     'realtime' => [
         'queue_connection' => env('REALTIME_QUEUE_CONNECTION', 'redis-realtime'),
+    ],
+
+    // M7.10 (ADR-0024): CRDT limits. The server never reads a Yjs update; it only bounds and orders them.
+    'crdt' => [
+        // The subjects with HTTP routes. 'doc' is known to the store and the channel but not wired (M7: backlog).
+        'subjects' => ['task_description'],
+        'max_update_bytes' => 65536,
+        'max_snapshot_bytes' => 1048576,
+        // Past this many updates since the last snapshot, the next writer is asked for one.
+        'snapshot_every' => 500,
+        'pull_limit' => 500,
+        // A pull answers at most this many bytes of updates (the first one always); the rest on the next pull.
+        'pull_bytes' => 2_097_152,
+        // Past this many bytes since the last snapshot the log restarts from the canonical text (new epoch).
+        'max_bytes_since_snapshot' => 16_777_216,
+        // An epoch older than this restarts from the canonical text at night once idle (spec 18: no
+        // deleted words or erased names linger in the log).
+        'max_epoch_age_days' => 30,
+        // Per member, per minute (every subject together). A client sends at most ~5 batches a second.
+        'updates_per_minute' => (int) env('VENTTASK_CRDT_UPDATES_PER_MINUTE', 600),
+        // Typing makes small updates; a paste is at most one 64 KB update.
+        'bytes_per_minute' => 1_048_576,
+        'snapshots_per_minute' => 6,
+        'checkpoints_per_minute' => 30,
+        // A client that cannot load the shared state asks for a new epoch (its editors' unsaved typing goes).
+        'resets_per_minute' => 3,
+        // Updates a snapshot covers are dropped after this many days (a dead epoch's at once).
+        'retention_days' => 7,
+        // A person's checkpoints within this many minutes make one line in the task's activity.
+        'activity_fold_minutes' => 15,
     ],
 
     // Search (spec 7.6): Meilisearch index names start with this (one engine, several environments).

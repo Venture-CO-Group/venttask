@@ -26,6 +26,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $completed_by
  * @property string $created_by
  * @property int $version
+ * @property int $description_version M7.10: the description's own version (shared-editing checkpoints move only this)
  * @property array<string, mixed>|null $description allowlisted Tiptap JSON (RichText)
  * @property string|null $description_text
  * @property Carbon|null $created_at
@@ -56,6 +57,7 @@ final class Task extends Model
         'completed_at' => 'datetime',
         'approval_decided_at' => 'datetime',
         'version' => 'integer',
+        'description_version' => 'integer',
         'estimate_minutes' => 'integer',
         'description' => 'array',
     ];

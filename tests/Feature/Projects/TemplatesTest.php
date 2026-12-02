@@ -45,7 +45,7 @@ function tplProject(object $test, string $as, string $visibility = 'workspace'):
     ], Api::key())->json('data');
     $test->patchJson(Api::url($ws, "tasks/{$sitemap['id']}"), ['description' => tplDoc([
         ['type' => 'text', 'text' => 'Ask '], ['type' => 'mention', 'attrs' => ['id' => $test->t['member2'], 'label' => 'Mia']], ['type' => 'text', 'text' => ' first'],
-    ])], Api::ifMatch(1))->assertOk();
+    ])], Api::ifMatchDescription(1, 1))->assertOk();
     $test->postJson(Api::url($ws, 'tasks'), ['title' => 'Pages', 'parent_id' => $sitemap['id'], 'due_on' => '2026-11-14'], Api::key())->assertCreated();
     $test->postJson(Api::url($ws, 'tasks'), ['title' => 'Redirects', 'parent_id' => $sitemap['id']], Api::key())->assertCreated();
     $launch = $test->postJson(Api::url($ws, 'tasks'), ['title' => 'Launch', 'type' => 'milestone', 'project_id' => $project['id'], 'section_id' => $s2, 'due_at' => '2026-12-14T15:30:00Z'], Api::key())->json('data');
