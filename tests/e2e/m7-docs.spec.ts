@@ -148,8 +148,13 @@ for (const locale of LOCALES) {
             await shot(page, `audit-${name}`, l, isMobile, theme)
           }
           await page.goto(`/w/${ws.slug}/p/${project.id}/docs`)
-          await page.getByTestId('docs-from-template').or(page.getByTestId('doc-add-menu')).first().click()
-          if (await page.getByTestId('doc-add-menu').isVisible()) await page.getByRole('menuitem', { name: md(l, 'templates.newFromTemplate') }).click()
+          // The first round meets the empty project; the second, the tree's "New page ▾".
+          await expect(page.getByTestId('docs-from-template').or(page.getByTestId('doc-add-menu'))).toBeVisible()
+          if (theme === 'dark') await page.getByTestId('docs-from-template').click()
+          else {
+            await page.getByTestId('doc-add-menu').click()
+            await page.getByRole('menuitem', { name: md(l, 'templates.newFromTemplate') }).click()
+          }
           await expect(page.getByTestId('doc-template-preview')).toContainText(md(l, 'doctemplates.blocks.attendees'))
           await check('picker')
           await page.getByTestId('doc-template-use').click()

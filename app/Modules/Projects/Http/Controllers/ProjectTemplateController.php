@@ -30,7 +30,8 @@ final class ProjectTemplateController
         // M7.2 (b): kind=doc — the workspace's and the given project's doc templates; the built-in ones with their body.
         $query = $request->validate(['kind' => ['sometimes', Rule::in(['project', 'task', 'doc'])], 'project' => ['sometimes', 'nullable', 'string', 'regex:/^[0-9A-HJKMNP-TV-Z]{26}$/']]);
         $kind = $query['kind'] ?? 'project';
-        $data = $templates->list($context, $kind, $query['project'] ?? null);
+        // Review: a guest who edits a project's docs starts from the built-in doc templates (never a saved one).
+        $data = $kind === 'doc' && ! Templates::canUse($context) ? [] : $templates->list($context, $kind, $query['project'] ?? null);
 
         return new JsonResponse([
             'data' => $data,
@@ -115,12 +116,10 @@ final class ProjectTemplateController
     }
 
     /** M6.10 extra 5: "Edit content" — a task template as a draft task. */
-    public function content(string $slug, string $template, WorkspaceContext $context, ManageTemplates $manage, Templates $templates): JsonResponse
+    public function content(string $slug, string $template, WorkspaceContext $context, ManageTemplates $manage): JsonResponse
     {
-        // M7.2 (b): a doc template's title and body (the picker's preview).
-        $data = $templates->find($context, $template)->kind === 'doc' ? $manage->docContent($context, $template) : $manage->content($context, $template);
-
-        return new JsonResponse(['data' => $data], 200, ['Cache-Control' => 'no-store, private']);
+        // M7.2 (b): a doc template's title and body (the picker's preview); a task template's content.
+        return new JsonResponse(['data' => $manage->contentFor($context, $template)], 200, ['Cache-Control' => 'no-store, private']);
     }
 
     public function updateContent(Request $request, string $slug, string $template, WorkspaceContext $context, ManageTemplates $manage, Templates $templates): JsonResponse

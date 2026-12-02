@@ -40,6 +40,30 @@ final class PurgeFiles
     }
 
     /**
+     * M7.2 (c) review (retention): a doc's image or attachment that nothing refers to any more — no
+     * page of its project (live or in the doc trash) and none of their kept versions — is removed
+     * once it is older than $before (soft: deleted_at, by the system). run() takes its bytes 30
+     * days later, like any removed file. A version that still names it keeps it (Restore brings it back).
+     *
+     * @param  ConnectionInterface  $db  the owner connection (every workspace), or a scoped one
+     * @return int files removed
+     */
+    public function orphanedDocFiles(ConnectionInterface $db, DateTimeInterface $before): int
+    {
+        return $db->update(
+            "update files set deleted_at = now(), deleted_by = 'system:files', updated_at = now()
+             where id in (
+               select f.id from files f join project_docs d on d.id = f.doc_id
+               where f.deleted_at is null and f.upload_status = 'complete' and f.created_at < ?
+                 and not exists (select 1 from project_docs p where p.project_id = d.project_id and strpos(p.body::text, f.id::text) > 0)
+                 and not exists (select 1 from project_doc_versions v join project_docs pv on pv.id = v.doc_id
+                                 where pv.project_id = d.project_id and strpos(v.body::text, f.id::text) > 0)
+               limit 5000)",
+            [$before],
+        );
+    }
+
+    /**
      * Final M6 review (S1): a public form's upload that never completed, gone a few minutes after
      * its presigned URL expired (venttask.files.presign_seconds + 5 min) instead of waiting a day.
      *

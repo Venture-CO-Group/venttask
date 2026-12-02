@@ -86,9 +86,13 @@ final class ManageTemplates
         return $this->db->transaction(function () use ($context, $id, $name): ProjectTemplate {
             $source = $this->templates->find($context, $id);
             $keepScope = $this->templates->canManage($context, $source) || ($source->scope === 'project' && $this->access->roleFor($context, (string) $source->project_id)?->canEditTasks() === true);
+            // M7.2 review: a doc template has no personal scope — whoever may not keep its scope does not copy it.
+            if ($source->kind === 'doc' && ! $this->templates->canManage($context, $source)) {
+                throw new Forbidden;
+            }
             $copy = $source->replicate(['use_count', 'deleted_at', 'deleted_by']);
             $copy->forceFill([
-                'name' => mb_substr(trim($name), 0, 120),
+                'name' => mb_substr(trim($name), 0, $source->kind === 'doc' ? DocTemplatePayload::NAME_MAX : 120),
                 'owner_sub' => $context->sub,
                 'scope' => $keepScope ? $source->scope : 'personal',
                 'project_id' => $keepScope ? $source->project_id : null,
@@ -119,13 +123,18 @@ final class ManageTemplates
     }
 
     /**
-     * M7.2 (b): a doc template's title and body (the picker's live preview).
+     * M7.2 (b): a template's content for its editor or preview — a doc template's title and body
+     * (the picker's live preview), a task template's draft.
      *
-     * @return array{title: string, body: array<string, mixed>}
+     * @return array<string, mixed>
      */
-    public function docContent(WorkspaceContext $context, string $id): array
+    public function contentFor(WorkspaceContext $context, string $id): array
     {
-        return DocTemplatePayload::content((array) $this->templates->find($context, $id, 'doc')->payload, $context->workspaceId);
+        $template = $this->templates->find($context, $id);
+
+        return $template->kind === 'doc'
+            ? DocTemplatePayload::content((array) $template->payload, $context->workspaceId)
+            : $this->content($context, $id);
     }
 
     /**

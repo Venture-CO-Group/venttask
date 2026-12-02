@@ -112,7 +112,9 @@ const docFiles = createDocFiles(props.slug, () => api.value, () => page.value?.i
 )
 provide(DOC_FILES, docFiles)
 function uploads(file: File, _kind: 'image' | 'file', inserted: (id: string) => void): void {
-  void docFiles.upload(file, { inserted, failed: (id) => editorRef.value?.removeFile(id) })
+  // Review: the node goes onto the page the upload started from — not another one opened meanwhile.
+  const startedOn = page.value?.id
+  void docFiles.upload(file, { inserted: (id) => (page.value?.id === startedOn ? inserted(id) : undefined), failed: (id) => editorRef.value?.removeFile(id) })
 }
 
 function show(p: DocPage) {
@@ -352,7 +354,9 @@ async function save(forceVersion?: number): Promise<void> {
       conflict.value = (error.body?.current as DocPage | undefined) ?? null
       if (!conflict.value) toast({ variant: 'error', title: t('toast.saveFailed') })
     } else {
-      toast({ variant: 'error', title: error instanceof HttpError && error.status === 422 ? t('errors.rich_text_invalid') : t('toast.saveFailed') })
+      const tooMany = error instanceof HttpError && (error.body?.errors as Record<string, string[]> | undefined)?.body?.[0] === 'errors.doc_files_limit'
+      if (tooMany) toast({ variant: 'warning', title: t('msgdocs.docfiles.limit'), description: t('msgdocs.docfiles.limitBody', { count: DOC_MAX_FILES }) })
+      else toast({ variant: 'error', title: error instanceof HttpError && error.status === 422 ? t('errors.rich_text_invalid') : t('toast.saveFailed') })
     }
   } finally {
     saving.value = false

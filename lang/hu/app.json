@@ -114,7 +114,8 @@
     "guest_project_admin": "Vendég nem lehet projektadmin.",
     "doc_too_deep": "Az oldalak két szint mélyek: egy aloldalnak nem lehet aloldala.",
     "folder_name_taken": "Már van ilyen nevű mappa",
-    "workspace_name_mismatch": "A név nem egyezik a workspace nevével."
+    "workspace_name_mismatch": "A név nem egyezik a workspace nevével.",
+    "doc_files_limit": "Egy oldalon legfeljebb 20 fájl lehet."
   },
   "shell": {
     "switcher": {
@@ -746,7 +747,8 @@
       "pin_commented": "{name} megjegyzést írt: {file} #{number} – {task}",
       "pin_mentioned": "{name} megemlített: {file} #{number} – {task}",
       "project_export_ready": "A(z) {task} exportja elkészült — a link 24 óráig él",
-      "project_export_failed": "A(z) {task} exportja nem készült el"
+      "project_export_failed": "A(z) {task} exportja nem készült el",
+      "doc_file_infected": "Fertőzött fájl eltávolítva: {file} a(z) „{doc}” doksiban ({task})"
     },
     "toast": {
       "loadFailed": "Nem sikerült betölteni az Inboxot.",
@@ -910,7 +912,8 @@
       "doc_mentioned": "{name} megemlített a(z) „{doc}” oldalon: {task}",
       "form_submitted": "Új űrlapválasz: {task}",
       "project_export_ready": "Elkészült a projektexportod — a link 24 óráig él",
-      "project_export_failed": "A projektexportod nem készült el"
+      "project_export_failed": "A projektexportod nem készült el",
+      "doc_file_infected": "Fertőzött fájl eltávolítva: {file} a(z) „{doc}” doksiban ({task})"
     },
     "context": "Workspace: {workspace}",
     "open": "Megnyitás a ventTaskban",

@@ -63,7 +63,8 @@ it('saves a page for this project as its admin — without images, attachments o
 
     $stored = Api::inScope($this->ws, $this->t['owner'], fn () => json_decode((string) DB::table('project_templates')->where('id', $saved['id'])->value('payload'), true));
     expect(json_encode($stored))->not->toContain($this->file)->not->toContain('"image"')->not->toContain('fileAttachment')->not->toContain($this->t['member'])
-        ->and(json_encode($stored))->toContain('@Mia')->toContain('Agenda');
+        ->not->toContain('Mia')
+        ->and(json_encode($stored))->toContain('"text":"@"')->toContain('Agenda');
 
     // This project's list has it; another project's does not.
     expect(array_column(dtList($this, $this->project['id'])['data'], 'id'))->toBe([$saved['id']])
@@ -114,6 +115,34 @@ it('renames and deletes a doc template with Undo', function () {
     expect(dtList($this, $this->project['id'])['data'])->toBe([]);
     $this->postJson("/api/v1/undo/{$undo}")->assertSuccessful();
     expect(array_column(dtList($this, $this->project['id'])['data'], 'name'))->toBe(['Kickoff v2']);
+});
+
+it('lets a guest editing a project\'s docs start from the built-in templates only; a private project\'s template is 404 to a non-member (review)', function () {
+    $this->actingAs(Api::user($this->t['member']));
+    $saved = $this->postJson(Api::url($this->ws, "docs/{$this->doc['id']}/templates"), ['name' => 'Kickoff', 'scope' => 'project'], Api::key())->assertCreated()->json('data.id');
+    $this->actingAs(Api::user($this->t['owner']));
+    $this->patchJson(Api::url($this->ws, "projects/{$this->project['id']}"), ['visibility' => 'private'], Api::ifMatch($this->project['version']))->assertOk();
+    Api::addToProject($this->ws, $this->t['owner'], $this->project['id'], $this->t['guest'], 'editor');
+
+    $this->actingAs(Api::user($this->t['guest']));
+    $list = dtList($this, $this->project['id']);
+    expect($list['data'])->toBe([])->and($list['starters'])->toHaveCount(4);
+    $this->postJson(Api::url($this->ws, "projects/{$this->project['id']}/docs"), ['title' => 'Spec', 'template' => 'starter:spec'], Api::key())->assertCreated();
+
+    // admin is a workspace admin (sees every project); member2 — an editor before — is taken out of the private project.
+    Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('project_members')->where('project_id', $this->project['id'])->where('sub', $this->t['member2'])->delete());
+    $this->actingAs(Api::user($this->t['member2']));
+    $this->getJson(Api::url($this->ws, "project-templates/{$saved}/content"))->assertNotFound();
+});
+
+it('copies a doc template only for someone who may manage its scope — never as a personal one (review)', function () {
+    $this->actingAs(Api::user($this->t['owner']));
+    $shared = $this->postJson(Api::url($this->ws, "docs/{$this->doc['id']}/templates"), ['name' => 'Shared', 'scope' => 'workspace'], Api::key())->assertCreated()->json('data.id');
+    $this->actingAs(Api::user($this->t['member2']));
+    $this->postJson(Api::url($this->ws, "project-templates/{$shared}/duplicate"), ['name' => 'Mine'], Api::key())->assertForbidden();
+    $this->actingAs(Api::user($this->t['admin']));
+    $copy = $this->postJson(Api::url($this->ws, "project-templates/{$shared}/duplicate"), ['name' => str_repeat('n', 100)], Api::key())->assertCreated()->json('data');
+    expect($copy['scope'])->toBe('workspace')->and(mb_strlen($copy['name']))->toBe(60);
 });
 
 it('answers 404 for an invisible doc, an invisible project\'s template and another workspace\'s template', function () {

@@ -3,10 +3,13 @@
 declare(strict_types=1);
 
 use App\Modules\Collaboration\Application\Actions\PurgeDeletedDocs;
+use App\Modules\Files\Application\Actions\PurgeFiles;
 use App\Modules\Files\Domain\Contracts\FileStorage;
 use App\Modules\Files\Domain\Contracts\MalwareScanner;
 use App\Modules\Files\Domain\ScanStatus;
 use App\Modules\Files\Infrastructure\FakeFileStorage;
+use App\Modules\Notifications\Application\Actions\NotifyOnInfectedFile;
+use App\Modules\Platform\Application\Actions\DrainOutbox;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -213,6 +216,68 @@ it('releases a doc\'s file bytes when its project is deleted for good', function
     expect($this->storage->exists($key))->toBeTrue();
     $this->deleteJson(Api::url($this->ws, "trash/projects/{$this->project['id']}"))->assertOk();
     expect($this->storage->exists($key))->toBeFalse();
+});
+
+it('counts a duplicated page\'s references to the original\'s files toward its twenty, and refuses a save with more than twenty (review)', function () {
+    $ids = [];
+    for ($i = 0; $i < 20; $i++) {
+        $ids[] = dfStart($this, "f{$i}.png")->assertCreated()->json('data.id');
+    }
+    $body = dfBody(array_map(fn (string $id): array => ['type' => 'fileAttachment', 'attrs' => ['file' => $id]], $ids));
+    $this->patchJson(Api::url($this->ws, "docs/{$this->doc['id']}"), ['body' => $body], Api::ifMatch(1))->assertOk();
+    $copy = $this->postJson(Api::url($this->ws, "docs/{$this->doc['id']}/duplicate"), ['title' => 'Copy'], Api::key())->assertCreated()->json('data');
+    dfStart($this, 'one-more.png', 'image/png', 10, $copy['id'])->assertUnprocessable()->assertJsonPath('code', 'doc_files_limit');
+
+    $more = [...$body['content'], ['type' => 'fileAttachment', 'attrs' => ['file' => '01JCCCCCCCCCCCCCCCCCCCCCCC']]];
+    $this->patchJson(Api::url($this->ws, "docs/{$copy['id']}"), ['body' => dfBody($more)], Api::ifMatch(1))
+        ->assertUnprocessable()->assertJsonPath('errors.body.0', 'errors.doc_files_limit');
+});
+
+it('tells the uploader and the workspace admins when a doc file is infected — the line opens the page (spec 9, review)', function () {
+    $this->scanResult = ScanStatus::Infected;
+    dfAttach($this, 'eicar.zip', 'application/zip');
+    app(DrainOutbox::class)->handle(500);
+    app(DrainOutbox::class)->handle(500); // never twice
+
+    $rows = Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('notifications')->where('kind', 'doc_file_infected')->get());
+    // The uploader (member, an editor) and the workspace owner and admin — every one of them sees the private project.
+    expect($rows->pluck('sub')->sort()->values()->all())->toBe(collect([$this->t['member'], $this->t['owner'], $this->t['admin']])->sort()->values()->all());
+    expect(json_decode((string) $rows->first()->data, true))->toMatchArray(['project_id' => $this->project['id'], 'doc_id' => $this->doc['id'], 'doc_title' => 'Launch brief', 'file' => 'eicar.zip', 'title' => 'Launch']);
+    $line = collect($this->getJson('/api/v1/me/inbox')->assertOk()->json('items'))->firstWhere('kind', 'doc_file_infected');
+    expect($line)->toMatchArray(['link' => "/w/{$this->ws['slug']}/p/{$this->project['id']}/docs?doc={$this->doc['id']}", 'file' => 'eicar.zip', 'doc' => 'Launch brief', 'task' => null]);
+    // member2 (a viewer of the project) uploaded nothing and is not an admin: nothing for them.
+    expect($rows->pluck('sub')->all())->not->toContain($this->t['member2']);
+    expect(class_exists(NotifyOnInfectedFile::class))->toBeTrue();
+});
+
+it('removes a doc file no page or version refers to any more after 30 days; one a version names stays (retention, review)', function () {
+    $kept = dfAttach($this, 'kept.png', 'image/png');
+    $this->patchJson(Api::url($this->ws, "docs/{$this->doc['id']}"), ['body' => dfBody([['type' => 'image', 'attrs' => ['file' => $kept, 'alt' => '']]])], Api::ifMatch(1))->assertOk();
+    // Taken off again: version 2 still names it, so it stays.
+    $this->patchJson(Api::url($this->ws, "docs/{$this->doc['id']}"), ['body' => dfBody([['type' => 'paragraph']])], Api::ifMatch(2))->assertOk();
+    $orphan = dfAttach($this, 'never-saved.png', 'image/png');
+
+    $sweep = fn () => Api::inScope($this->ws, $this->t['owner'], fn () => app(PurgeFiles::class)->orphanedDocFiles(DB::connection(), now()->subDays(30)));
+    expect($sweep())->toBe(0); // too young
+    $this->travel(31)->days();
+    expect($sweep())->toBe(1);
+    $deleted = Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('files')->whereIn('id', [$kept, $orphan])->pluck('deleted_at', 'id')->all());
+    expect($deleted[$kept])->toBeNull()->and($deleted[$orphan])->not->toBeNull();
+});
+
+it('resolves a private project\'s doc file and a post\'s file as "not available" from another project\'s page (rule 2)', function () {
+    $this->actingAs(Api::user($this->t['owner']));
+    $secret = $this->postJson(Api::url($this->ws, 'projects'), ['name' => 'Secret', 'visibility' => 'private'], Api::key())->json('data');
+    $secretDoc = $this->postJson(Api::url($this->ws, "projects/{$secret['id']}/docs"), ['title' => 'Hidden'], Api::key())->json('data');
+    $hidden = dfAttach($this, 'secret.pdf', 'application/pdf', $secretDoc['id']);
+    $post = $this->postJson(Api::url($this->ws, "projects/{$this->project['id']}/posts"), ['body' => dfBody([['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Hi']]]])], Api::key())->json('data');
+    $postFile = $this->postJson(Api::url($this->ws, "posts/{$post['id']}/files"), ['name' => 'p.pdf', 'mime' => 'application/pdf', 'bytes' => 3], Api::key())->json('data.id');
+
+    $this->actingAs(Api::user($this->t['member']));
+    $states = dfResolve($this, [$hidden, $postFile]);
+    expect($states[$hidden])->toBe(['id' => $hidden, 'state' => 'unavailable'])
+        ->and($states[$postFile])->toBe(['id' => $postFile, 'state' => 'unavailable']);
+    $this->getJson(Api::url($this->ws, "files/{$hidden}/download"))->assertNotFound();
 });
 
 it('keeps exactly one owner on every file row', function () {

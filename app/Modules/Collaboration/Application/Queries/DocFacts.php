@@ -33,6 +33,14 @@ final class DocFacts
         return $project === null ? null : trim((string) $project);
     }
 
+    /** M7.2 (c): a page's title — also while it is in the doc trash (an infected file's line names it). */
+    public function titleOf(string $docId): ?string
+    {
+        $title = $this->db->table('project_docs')->where('id', $docId)->value('title');
+
+        return $title === null ? null : (string) $title;
+    }
+
     /** M7.2 (c): takes the page row's lock for the rest of the transaction (its files' count, Files). */
     public function lock(string $docId): void
     {

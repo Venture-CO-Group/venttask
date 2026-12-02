@@ -114,7 +114,8 @@
     "guest_project_admin": "Un invitado no puede administrar un proyecto.",
     "doc_too_deep": "Las páginas tienen dos niveles: una subpágina no puede tener subpáginas.",
     "folder_name_taken": "Ya existe una carpeta con este nombre",
-    "workspace_name_mismatch": "El nombre no coincide con el del espacio de trabajo."
+    "workspace_name_mismatch": "El nombre no coincide con el del espacio de trabajo.",
+    "doc_files_limit": "Una página admite hasta 20 archivos."
   },
   "shell": {
     "switcher": {
@@ -746,7 +747,8 @@
       "pin_commented": "{name} comentó {file} #{number} en {task}",
       "pin_mentioned": "{name} te mencionó en {file} #{number} de {task}",
       "project_export_ready": "La exportación de {task} está lista: el enlace funciona 24 h",
-      "project_export_failed": "No se pudo preparar la exportación de {task}"
+      "project_export_failed": "No se pudo preparar la exportación de {task}",
+      "doc_file_infected": "Archivo infectado eliminado: {file} en el documento «{doc}» de {task}"
     },
     "toast": {
       "loadFailed": "No se pudo cargar la bandeja.",
@@ -910,7 +912,8 @@
       "doc_mentioned": "{name} te mencionó en el documento «{doc}» en {task}",
       "form_submitted": "Nueva respuesta de formulario: {task}",
       "project_export_ready": "Tu exportación del proyecto está lista: el enlace funciona 24 h",
-      "project_export_failed": "No se pudo preparar tu exportación del proyecto"
+      "project_export_failed": "No se pudo preparar tu exportación del proyecto",
+      "doc_file_infected": "Archivo infectado eliminado: {file} en el documento «{doc}» de {task}"
     },
     "context": "En el espacio de trabajo {workspace}",
     "open": "Abrir en ventTask",

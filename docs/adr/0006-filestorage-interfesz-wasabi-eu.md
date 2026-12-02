@@ -25,3 +25,4 @@ A doksi JSON-ja csak a fájl ULID-ját tárolja (kép: + alt ≤ 200), URL-t soh
 doksi-fájljára oldódik fel. A fájl láthatóságát a doksi projektje dönti el (a lomtárban lévő doksié is, a duplikált oldal
 miatt); a véglegesen törölt doksi (30 napos purge) és a véglegesen törölt projekt bájtjait a `DocFileBytes` kontraktus
 engedi el a sorok előtt.
+A lekerült (sehol — oldalon, megőrzött verzióban — nem hivatkozott) doksi-fájl 30 nap után eltávolítódik, bájtjai a szokásos 30 napos purge-dzsal mennek; addig a kvótába számít.

@@ -10,8 +10,8 @@ use App\Modules\Platform\Domain\RichText;
 /**
  * M7.2 (b): what a doc template holds — a page's title and its body (allowlisted Tiptap JSON, page
  * mode) — and nothing that points at a file or a person: images and attachments are taken out (a
- * template carries no file; Figma 167:26654 dev note 2), an @mention stays as its words (no sub is
- * kept in a template, so nothing of an erased account is left behind in one).
+ * template carries no file; Figma 167:26654 dev note 2), an @mention becomes a bare "@" (neither
+ * the person's sub nor their name is kept in a template — nothing of an erased account stays in one).
  */
 final class DocTemplatePayload
 {
@@ -56,7 +56,7 @@ final class DocTemplatePayload
     {
         if (is_array($node['content'] ?? null) && array_is_list($node['content'])) {
             $node['content'] = array_values(array_map(
-                fn ($child) => is_array($child) ? self::withoutFiles($child) : $child,
+                fn ($child) => is_array($child) && ($child['type'] ?? null) === 'mention' ? ['type' => 'text', 'text' => '@'] : (is_array($child) ? self::withoutFiles($child) : $child),
                 array_filter($node['content'], fn ($child): bool => ! (is_array($child) && in_array($child['type'] ?? null, ['image', 'fileAttachment'], true))),
             ));
         }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Collaboration\Application\Actions;
 
+use App\Modules\Collaboration\Application\Queries\DocFacts;
 use App\Modules\Collaboration\Application\Queries\DocPages;
 use App\Modules\Collaboration\Domain\Events\ProjectDocChanged;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
@@ -41,6 +42,9 @@ use Illuminate\Validation\ValidationException;
 final class ProjectDocs
 {
     private const EMPTY = ['type' => 'doc', 'content' => [['type' => 'paragraph']]];
+
+    /** M7.2 (c): at most this many images and attachments on one page (Figma 167:26654 dev note 4). */
+    public const MAX_FILES = 20;
 
     public function __construct(
         private readonly ConnectionInterface $db,
@@ -293,6 +297,10 @@ final class ProjectDocs
     private function write(WorkspaceContext $context, object $row, ProjectRole $role, string $title, array $body, string $event, bool $tell = false): array
     {
         $clean = RichText::clean($body, array_column($this->members->handle($context), 'sub'), true, $context->workspaceId, page: true);
+        // M7.2 (c) review: twenty files a page — also when the references arrive with a save.
+        if (count(DocFacts::filesIn($clean->document)) > self::MAX_FILES) {
+            throw ValidationException::withMessages(['body' => 'errors.doc_files_limit']);
+        }
         // H57 (4): only an edit tells, and only whoever the previous version did not mention yet — a
         // restored version or a copy is not someone writing a mention.
         $mentioned = $tell ? array_values(array_diff($clean->mentions, self::mentionsIn((array) json_decode((string) $row->body, true)))) : [];

@@ -116,13 +116,15 @@ final class Attachments
                 throw FileRefused::tooLarge();
             }
             // Twenty per page: the page row is the lock, so two uploads at once cannot both be the
-            // twenty-first. What counts: the page's live files on its saved body, and the ones
-            // uploaded in the last day (an unsaved draft may hold them) — a file taken off the page
-            // frees its place once that day is over.
+            // twenty-first. What counts: every live file its saved body refers to (also a duplicated
+            // page's references to the original's files — review), and this page's uploads of the
+            // last day (an unsaved draft may hold them); a save above twenty is refused too
+            // (ProjectDocs). A file taken off the page frees its place once that day is over.
             $this->docs->lock($docId);
             $onPage = $this->docs->fileRefs($docId);
-            $count = $this->db->table('files')->where('doc_id', $docId)->whereNull('deleted_at')
-                ->where(fn ($q) => $q->whereIn('id', $onPage === [] ? [''] : $onPage)->orWhere('created_at', '>=', now()->subHours(self::DOC_DRAFT_HOURS)))
+            $count = $this->db->table('files')->whereNull('deleted_at')
+                ->where(fn ($q) => $q->whereIn('id', $onPage === [] ? [''] : $onPage)
+                    ->orWhere(fn ($own) => $own->where('doc_id', $docId)->where('created_at', '>=', now()->subHours(self::DOC_DRAFT_HOURS))))
                 ->count();
             if ($count >= self::DOC_MAX_FILES) {
                 throw FileRefused::docTooMany(self::DOC_MAX_FILES);
@@ -502,7 +504,7 @@ final class Attachments
 
     private static function changed(string $kind, WorkspaceContext $context, object $file): FileChanged
     {
-        return new FileChanged($kind, (string) $context->workspaceId, trim((string) ($file->task_id ?? '')), (string) $file->id, (string) $context->sub, postId: trim((string) ($file->post_id ?? '')));
+        return new FileChanged($kind, (string) $context->workspaceId, trim((string) ($file->task_id ?? '')), (string) $file->id, (string) $context->sub, postId: trim((string) ($file->post_id ?? '')), docId: trim((string) ($file->doc_id ?? '')));
     }
 
     private function roleOn(WorkspaceContext $context, string $taskId): ProjectRole
