@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, provide, ref, watch } from 'vue'
 import { VtAvatar, VtButton, VtIcon, VtModal, useToast } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 import { HttpError } from '@/http'
@@ -10,9 +10,13 @@ import type { MentionCandidate } from '@/richtext/MentionList.vue'
 import DocTree from './DocTree.vue'
 import CompareView from './CompareView.vue'
 import { docsApi, type DocNode, type DocPage, type DocVersion } from './api'
+import { markOpened } from '@/sidebar/api'
+import { DOC_FILES, DOC_MAX_FILES, DOC_MAX_MB, createDocFiles, type UploadRefusal } from '@/richtext/docFiles'
 
 const RichTextEditor = defineAsyncComponent(() => import('@/richtext/RichTextEditor.vue'))
 const DocTrash = defineAsyncComponent(() => import('./DocTrash.vue'))
+const TemplatePicker = defineAsyncComponent(() => import('./TemplatePicker.vue'))
+const SaveTemplateDialog = defineAsyncComponent(() => import('./SaveTemplateDialog.vue'))
 
 /**
  * M6.6 E2 — the project's Docs tab (spec 23.6, Figma 144:23628 + dev notes): the page tree on the
@@ -28,8 +32,24 @@ const DocTrash = defineAsyncComponent(() => import('./DocTrash.vue'))
  * the conflict's); the empty project ("No docs yet" + New page).
  * M6.13 (H57 7): "Trash" under the tree (and in the empty project) opens the project's deleted
  * pages in place of the page — editors and up; a restored page opens with its subpages back.
+ * M7.2 (Figma 167:26654 + dev notes): "From template" on the empty project and in the tree's
+ * "New page ▾" (built-in, workspace and this project's templates → a new page v1); ··· → Save as
+ * template… (project admin: this project; workspace owner / admin: the whole workspace); the
+ * toolbar's Image and Attach (presigned upload → scan → preview only when clean; the JSON keeps the
+ * file id only); an opened page goes into ⌘K Recent and My Day's Jump back in.
  */
-const props = defineProps<{ slug: string; projectId: string; people: MentionCandidate[]; locale: string; timeZone?: string }>()
+const props = defineProps<{
+  slug: string
+  projectId: string
+  people: MentionCandidate[]
+  locale: string
+  timeZone?: string
+  /** M7.2 (b): may save "This project" templates (the project admin). */
+  projectAdmin?: boolean
+  /** M7.2 (b): may save "Whole workspace" templates (workspace owner / admin). */
+  workspaceAdmin?: boolean
+  projectPrivate?: boolean
+}>()
 const { t } = useI18n()
 const { toast } = useToast()
 const undo = useUndo()
@@ -69,7 +89,37 @@ async function loadTree(): Promise<void> {
   }
 }
 
+// ---- M7.2 (c): the files a page refers to (images, attachments) -----------------------------------------
+const editorRef = ref<{ removeFile: (id: string) => void } | null>(null)
+function refused({ code, name }: UploadRefusal): void {
+  const known: Record<string, [string, string]> = {
+    doc_file_too_large: ['msgdocs.docfiles.tooLarge', t('msgdocs.docfiles.tooLargeBody', { mb: DOC_MAX_MB })],
+    file_type_blocked: ['msgdocs.docfiles.blockedType', t('msgdocs.docfiles.blockedTypeBody', { ext: name.includes('.') ? name.slice(name.lastIndexOf('.') + 1).toLowerCase() : '' })],
+    doc_files_limit: ['msgdocs.docfiles.limit', t('msgdocs.docfiles.limitBody', { count: DOC_MAX_FILES })],
+  }
+  const hit = known[code]
+  if (hit) {
+    toast({ variant: code === 'doc_files_limit' ? 'warning' : 'error', title: t(hit[0]), description: hit[1] })
+    return
+  }
+  const description = ['file_too_large', 'storage_quota_exceeded', 'files_unavailable'].includes(code)
+    ? t(`files.refused.${code}`)
+    : code === 'upload_network' ? t('files.failed.network') : t('files.toast.uploadFailed')
+  toast({ variant: 'error', title: t('msgdocs.docfiles.failed', { name }), description })
+}
+const docFiles = createDocFiles(props.slug, () => api.value, () => page.value?.id ?? null, props.locale, refused, (infected) =>
+  toast({ variant: 'error', title: infected ? t('files.infected') : t('files.toast.downloadFailed') }),
+)
+provide(DOC_FILES, docFiles)
+function uploads(file: File, _kind: 'image' | 'file', inserted: (id: string) => void): void {
+  void docFiles.upload(file, { inserted, failed: (id) => editorRef.value?.removeFile(id) })
+}
+
 function show(p: DocPage) {
+  if (page.value?.id !== p.id) {
+    docFiles.reset()
+    markOpened(props.slug, 'docs', p.id) // M7.2 (a): ⌘K Recent and Jump back in
+  }
   page.value = p
   title.value = p.title
   draft.value = p.body
@@ -114,6 +164,27 @@ async function restoredFromTrash(p: DocPage): Promise<void> {
 function closeTrash() {
   trashOpen.value = false
   if (!page.value && nodes.value[0]) void open(nodes.value[0].id)
+}
+
+// ---- M7.2 (b): templates --------------------------------------------------------------------------------
+const pickerOpen = ref(false)
+const savingTemplate = ref<DocNode | null>(null)
+async function useTemplate(ref_: string, name: string): Promise<void> {
+  try {
+    const { data } = await api.value.create(props.projectId, name || t('docs.untitled'), null, ref_)
+    pickerOpen.value = false
+    await loadTree()
+    trashOpen.value = false
+    show(data)
+    remember(data.id)
+    toast({ variant: 'success', title: t('msgdocs.templates.created', { name }) })
+  } catch {
+    pickerOpen.value = false
+    toast({ variant: 'error', title: t('toast.saveFailed') })
+  }
+}
+function openSaveTemplate(id: string): void {
+  savingTemplate.value = nodes.value.find((n) => n.id === id) ?? null
 }
 
 // ---- the tree ---------------------------------------------------------------------------------------
@@ -378,6 +449,9 @@ async function restore(v: DocVersion): Promise<void> {
       :active="page?.id ?? null"
       :can-edit="canEdit"
       :trash-open="trashOpen"
+      :can-save-template="canEdit && (projectAdmin || workspaceAdmin)"
+      @from-template="pickerOpen = true"
+      @save-template="openSaveTemplate"
       @trash="openTrash"
       @open="open"
       @create="create"
@@ -416,7 +490,9 @@ async function restore(v: DocVersion): Promise<void> {
 
         <RichTextEditor
           v-if="page.can_edit"
+          ref="editorRef"
           :key="`${page.id}-${page.version}`"
+          :uploads="uploads"
           :model-value="draft"
           page
           :people="people"
@@ -442,7 +518,10 @@ async function restore(v: DocVersion): Promise<void> {
         <VtIcon name="book" :size="24" />
         <h2 class="empty__title">{{ t('msgdocs.empty.docsTitle') }}</h2>
         <p class="empty__text">{{ t(canEdit ? 'msgdocs.empty.docs' : 'docs.empty.readOnly') }}</p>
-        <VtButton v-if="canEdit" size="sm" icon="plus" data-testid="docs-new-page" @click="create(null)">{{ t('msgdocs.empty.newPage') }}</VtButton>
+        <span v-if="canEdit" class="empty__actions">
+          <VtButton size="sm" icon="plus" data-testid="docs-new-page" @click="create(null)">{{ t('msgdocs.empty.newPage') }}</VtButton>
+          <VtButton variant="ghost" size="sm" icon="copy" data-testid="docs-from-template" @click="pickerOpen = true">{{ t('msgdocs.templates.fromTemplate') }}</VtButton>
+        </span>
         <VtButton v-if="canEdit" variant="ghost" size="sm" icon="trash" data-testid="docs-empty-trash" @click="openTrash">{{ t('msgdocs.trash.open') }}</VtButton>
       </div>
       <p v-else class="page__state">{{ t('project.loading') }}</p>
@@ -517,6 +596,24 @@ async function restore(v: DocVersion): Promise<void> {
         <VtButton variant="ghost" size="sm" @click="moving = null">{{ t('collab.comment.cancel') }}</VtButton>
         <VtButton size="sm" data-testid="doc-move-confirm" :disabled="moving !== null && (moveTarget === '' ? moving.parent_id === null : moveTarget === moving.parent_id)" @click="confirmMove">{{ t('msgdocs.move.confirm') }}</VtButton>
       </div>
+    </VtModal>
+
+    <VtModal :open="pickerOpen" :title="t('msgdocs.templates.pickerTitle')" :close-label="t('shell.dismiss')" @update:open="(v: boolean) => (pickerOpen = v)">
+      <TemplatePicker v-if="pickerOpen" :api="api" :project-id="projectId" @use="useTemplate" @close="pickerOpen = false" />
+    </VtModal>
+
+    <VtModal :open="savingTemplate !== null" :title="t('msgdocs.templates.saveTitle')" :close-label="t('shell.dismiss')" @update:open="(v: boolean) => { if (!v) savingTemplate = null }">
+      <SaveTemplateDialog
+        v-if="savingTemplate"
+        :api="api"
+        :doc-id="savingTemplate.id"
+        :title="savingTemplate.title"
+        :can-project="!!projectAdmin"
+        :can-workspace="!!workspaceAdmin"
+        :project-private="!!projectPrivate"
+        @saved="savingTemplate = null"
+        @close="savingTemplate = null"
+      />
     </VtModal>
 
     <VtModal :open="confirmDelete !== null" :title="t('msgdocs.delete.title', { title: confirmDelete?.title ?? '' })" :close-label="t('shell.dismiss')" @update:open="(v: boolean) => { if (!v) confirmDelete = null }">
@@ -633,6 +730,17 @@ async function restore(v: DocVersion): Promise<void> {
   border-radius: var(--vt-radius-lg);
   color: var(--vt-text-secondary);
   text-align: center;
+}
+.empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vt-space-2);
+  justify-content: center;
+}
+/* Figma 167:26654: the template picker takes a wide dialog (list + preview). */
+:global(.vt-modal__panel:has(.tp)) {
+  width: min(calc(100vw - var(--vt-space-8)), calc(var(--vt-space-14) * 11));
+  max-width: none;
 }
 .empty__title {
   margin: 0;

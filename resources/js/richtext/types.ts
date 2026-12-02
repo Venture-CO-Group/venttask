@@ -1,6 +1,7 @@
 /**
  * Allowlisted Tiptap JSON (App\Modules\Platform\Domain\RichText): the only nodes and marks the
- * server keeps, so the only ones the client draws. `heading` and `taskCard` only in project docs (M6.6 E2).
+ * server keeps, so the only ones the client draws. `heading` and `taskCard` only in project docs (M6.6 E2);
+ * `image` and `fileAttachment` too (M7.2 c).
  */
 export interface RichMark {
   type: 'bold' | 'italic' | 'strike' | 'code' | 'link'
@@ -8,10 +9,11 @@ export interface RichMark {
 }
 
 export interface RichNode {
-  type: 'doc' | 'paragraph' | 'text' | 'hardBreak' | 'bulletList' | 'orderedList' | 'listItem' | 'taskList' | 'taskItem' | 'codeBlock' | 'blockquote' | 'mention' | 'taskRef' | 'heading' | 'taskCard'
+  type: 'doc' | 'paragraph' | 'text' | 'hardBreak' | 'bulletList' | 'orderedList' | 'listItem' | 'taskList' | 'taskItem' | 'codeBlock' | 'blockquote' | 'mention' | 'taskRef' | 'heading' | 'taskCard' | 'image' | 'fileAttachment'
   text?: string
   marks?: RichMark[]
-  attrs?: { start?: number; checked?: boolean; id?: string; label?: string; workspace?: string; level?: number }
+  /** M7.2 (c): `file` (a ULID) and an image's `alt` — never a URL. */
+  attrs?: { start?: number; checked?: boolean; id?: string; label?: string; workspace?: string; level?: number; file?: string; alt?: string }
   content?: RichNode[]
 }
 
@@ -26,7 +28,7 @@ export const safeHref = (href: unknown): string | null =>
 /** Whether a document says anything at all (words, a mention or a task link). */
 export function hasContent(node: RichNode | null | undefined): boolean {
   if (!node) return false
-  if (node.type === 'mention' || node.type === 'taskRef' || node.type === 'taskCard') return true
+  if (node.type === 'mention' || node.type === 'taskRef' || node.type === 'taskCard' || node.type === 'image' || node.type === 'fileAttachment') return true
   if (node.type === 'text') return (node.text ?? '').trim() !== ''
   return (node.content ?? []).some(hasContent)
 }

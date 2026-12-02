@@ -14,7 +14,8 @@ export interface SidebarPreferences {
 }
 
 export interface RecentItem {
-  type: 'task' | 'project'
+  /** M7.2 (a): 'doc' — a project doc (its project along). */
+  type: 'task' | 'project' | 'doc'
   id: string
   title: string
   opened_at: string
@@ -49,7 +50,7 @@ export function sidebarApi(slug: string) {
     createProject: (name: string, icon: string | null, color: string | null = null) =>
       requestJson<ProjectBody>('POST', `${base}/projects`, { name, ...(icon ? { icon } : {}), ...(color ? { color } : {}) }, idempotencyKey()),
     recent: (limit = 10) => requestJson<{ data: RecentItem[] }>('GET', `${base}/recent?limit=${limit}`),
-    opened: (type: 'tasks' | 'projects', id: string) => requestJson<null>('PUT', `${base}/recent/${type}/${id}`),
+    opened: (type: 'tasks' | 'projects' | 'docs', id: string) => requestJson<null>('PUT', `${base}/recent/${type}/${id}`),
   }
 }
 
@@ -65,7 +66,7 @@ export function sidebarChanged(): void {
  * "I opened this" (U2): a background trace, not something the person did on purpose — a failure is
  * not worth a toast (the list is only a shortcut and heals with the next open).
  */
-export function markOpened(slug: string, type: 'tasks' | 'projects', id: string): void {
+export function markOpened(slug: string, type: 'tasks' | 'projects' | 'docs', id: string): void {
   void sidebarApi(slug).opened(type, id).catch(() => undefined)
 }
 

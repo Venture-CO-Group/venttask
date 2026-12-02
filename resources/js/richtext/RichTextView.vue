@@ -4,6 +4,8 @@ import type { RichNode } from './types'
 import { safeHref } from './types'
 import TaskRefChip from './TaskRefChip.vue'
 import TaskCard from './TaskCard.vue'
+import DocImage from './DocImage.vue'
+import DocAttachment from './DocAttachment.vue'
 
 /**
  * Draws allowlisted Tiptap JSON node by node as Vue elements — never as HTML (CLAUDE.md: raw HTML
@@ -59,6 +61,11 @@ function draw(node: RichNode, key: number): VNode | string | null {
       return h(node.attrs?.level === 3 ? 'h4' : 'h3', { key, class: `rt__h rt__h--${node.attrs?.level === 3 ? 3 : 2}` }, kids())
     case 'taskCard':
       return typeof node.attrs?.id === 'string' && typeof node.attrs?.workspace === 'string' ? h(TaskCard, { key, id: node.attrs.id, workspace: node.attrs.workspace }) : null
+    // M7.2 (c): an image or an attachment on a project doc — by file id; its state comes from the page's files.
+    case 'image':
+      return typeof node.attrs?.file === 'string' ? h(DocImage, { key, file: node.attrs.file, alt: node.attrs.alt ?? '' }) : null
+    case 'fileAttachment':
+      return typeof node.attrs?.file === 'string' ? h(DocAttachment, { key, file: node.attrs.file }) : null
     case 'taskRef':
       // M6.2 T9: a live chip, resolved for this viewer (restricted when they may not see it).
       return typeof node.attrs?.id === 'string' && typeof node.attrs?.workspace === 'string' ? h(TaskRefChip, { key, id: node.attrs.id, workspace: node.attrs.workspace }) : null

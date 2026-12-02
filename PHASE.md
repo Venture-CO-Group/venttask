@@ -1,4 +1,38 @@
-# PHASE — M6 · v1.1
+# PHASE — M7
+
+## M7 — Nézetek, API és automatizáció, együttműködés, AI, doksik (jóváhagyva 2026-12-01)
+
+A teljes terv: `docs/plans/M7-terv.md` (csomagok, elfogadási kritériumok, ADR-0019…0026, DoD, kockázatok,
+becslés ≈ 65 munkanap). A tulajdonos döntései a terv elején. Indulás az M6.12 és az M6.13 merge-e után.
+Éles rendszer: csak bővítő migráció, `*_LIVE` flag nem változik, deploy csomagonként a review után.
+
+**Előzmények élesítve (2026-12-02):** hotfix `sha-21b29cd` (incidens: a ventSSO szerep nélküli
+`role_changed` eseménye tagságot törölt — a tulajdonos és egy admin tagsága kézzel visszaállítva, a javítás
+tesztelve); M6.12 workspace-törlés `sha-9ec5e83`; M6.13 tulajdonosi döntések `sha-6757aa1`. ventSSO v1.12.0
+merge-elve (#46–#49), a tag és a deploy a tulajdonos aláírt tagje után. Figma 21. sor kész (`167:26609`,
+M7.2a: `182:28544`).
+
+| Csomag | Tartalom | Állapot |
+|---|---|---|
+| M7.0 | Előfeltételek, ADR-köteg (0019–0027), Figma 21. sor (a koordinátor rajzolja) | Figma kész; ADR-ek folyamatban |
+| M7.1 | KEK-rotáció (`kid` az envelope-ban, `secrets:rewrap`) | — |
+| M7.2 | Doksi-bővítések: sablon, kép és melléklet, doksi a Jump back in / ⌘K-ban | ✅ kész (2026-12-02, ág `feat/m7.2-docs-extras`, Figma `167:26654` + Dev notes 1–5). **(a) Legutóbbi:** `PUT …/recent/docs/{doc}` (a Docs-fül nyitáskor hívja, mint a task / projekt — a `DocController` helyett a kliens, a modulhatár miatt), a `RecentItems` a lomtárban lévő és a nem látható projekt doksiját kihagyja; ⌘K Legutóbbi „Doksi · projekt · mikor”, Jump back in „Doksi · projekt” (Figma), a sor a projekt Docs-fülén nyitja az oldalt; `ForgetErasedRecents` sub szerint töröl (a doksi-sor is megy). **(b) Sablon:** `project_templates.kind = 'doc'` (`{v, title, body}`), négy beépített (Meeting notes, Project brief, Retro, Spec — `msgdocs.doctemplates.*`, az olvasó nyelvén); „From template” az üres projekten és a fa „Új oldal ▾” menüjében (keresés, BEÉPÍTETT / MUNKATERÜLET / EZ A PROJEKT, élő előnézet, „Sablon használata” → új oldal v1); `POST …/docs/{doc}/templates` név 1–60, „Ez a projekt” a projekt-adminé, „Az egész munkaterület” csak owner / admin (más: letiltva + lakat-szöveg), privát projektből soha (422 `template_private_source`); a sablonba kép, melléklet és említett sub nem kerül (az említés szöveg marad — törléskor nincs mit takarítani); ··· Átnevezés / Sablon törlése Visszavonással; mentett sablon nélkül „Még nincs mentett sablon” tipp. **(c) Kép és melléklet:** `files.doc_id` + `files_one_owner_v2`; `POST …/docs/{doc}/files` (Idempotency-Key, szerkesztő és fölötte, kulcs `{ws}/docs/{doc}/{file}`, 50 MB → 422 `doc_file_too_large`, 20 / oldal → 422 `doc_files_limit` (a doksi sora a zár; számít a mentett törzsön lévő és az utolsó 24 órában feltöltött fájl), tiltott kiterjesztés 422); `GET …/docs/{doc}/files?ids=` állapot: uploading / scanning / clean / infected / removed / unavailable — csak ugyanannak a projektnek a doksi-fájlja oldódik fel, a többi „Nem elérhető fájl”; letöltés és előnézet csak `clean` (a Null-szkenner `unscanned`-je „A fájl ellenőrzése…”); a `RichText` page-módban `image {file, alt ≤ 200}` és `fileAttachment {file}`, URL soha (a `src` / `href` eldobva, fájl-id nélküli csomópont kiesik, ismeretlen csomópont 422); duplikált oldal az eredeti fájlra mutat (a lomtárban lévő eredetié is látszik, purge után „eltávolított fájl”); `DocFileBytes` a 30 napos doksi-purge és a végleges projekt-törlés előtt engedi el a bájtokat; a workspace-export és a személyes export listázza a doksi-fájlokat. Felület: eszköztár Kép / Csatolás (`157:26298`), kép-csomópont hat állapota, csatolmány-chip, 422-toastok (`167:26654`), optimista beszúrás, hibánál a csomópont kikerül + toast. **Eltérések:** a Figma text/tertiary szövegei (lakat-szöveg, tippek, csatolmány-meta) text/secondary (AA, a H43 mintája); a 20-as korlátnál a lekerült fájl 24 óra után szabadul fel (nincs „eltávolítás” gomb a Figmában); fertőzött doksi-fájlról nincs Inbox-értesítés (a csomópont mutatja). Tesztek: Pest `DocRecentsTest`, `DocTemplatesTest`, `DocFilesTest`, `ExportTest` (+1), `ProjectDocsTest` (séma), `RoleMatrixTest` (+7 művelet), architektúra; Vitest `DocTemplates.spec`, `DocFiles.spec`, `JumpBackIn.spec`, `CommandPalette.spec`; Playwright `m7-docs` öt nyelven, desktop + mobil, WCAG-audit két témában. **Migrációk (bővítő):** `recent_items_type_v2`, `project_templates_kind_v2`, `files.doc_id` + `files_doc_id_foreign` + `files_one_owner_v2` (mind NOT VALID → VALIDATE), a régi CHECK-ek eldobása külön migrációban (lazító lépés). ADR-0006 kiegészítve („a fájl tulajdonosa”). |
+| M7.2a | Több felelős egy taskon (a tulajdonos kérése, 2026-12-02) | — |
+| M7.3 | Mentett nézetek | — |
+| M7.4 | Táblázat nézet | — |
+| M7.5 | Timeline (Gantt) | — |
+| M7.6 | API-kulcsok és nyilvános `/v1` | — |
+| M7.7 | Kimenő webhookok | — |
+| M7.8 | Automatizációk | — |
+| M7.9 | Nyilvános board-link (csak olvasható) | — |
+| M7.10 | CRDT-infra (Yjs a Reverb fölött) | — |
+| M7.11 | Közös leírás-szerkesztés a task-panelen | — |
+| M7.12 | AI: altask-bontás és összefoglaló (ADR-0016 keretében) | — |
+| M7.13 | Task másolása workspace-ek között | — |
+| M7.14 | Claude Teams-projekt összekötése (csak link) | — |
+| M7.15 | Fázis-review, teljes e2e, spec-sync, deploy | — |
+
+# PHASE — M6 · v1.1 (lezárva, élesítve)
 
 ## M6.13 — tulajdonosi döntések (2026-12-01)
 

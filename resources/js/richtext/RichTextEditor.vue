@@ -12,6 +12,7 @@ import MentionList, { type MentionCandidate } from './MentionList.vue'
 import TaskRefList from './TaskRefList.vue'
 import { TaskRef } from './taskRefExtension'
 import { TaskCardBlock } from './taskCardExtension'
+import { DocImageBlock, FileAttachmentBlock } from './imageExtension'
 import { fetchCards, rememberCards, workspaceIdOf, type TaskRefCard } from './taskRefs'
 import { searchApi } from '@/search/api'
 import { sidebarApi } from '@/sidebar/api'
@@ -41,6 +42,12 @@ const props = defineProps<{
   page?: boolean
   /** M6.10 (Figma 157:26112): only the text — no frame, no tool row (a post edited in place). */
   bare?: boolean
+  /**
+   * M7.2 (c, Figma 157:26298 + 167:26654): a doc's Image and Attach buttons. Given a picked file, it
+   * starts the upload and calls `inserted` with the new file's id (the node goes in at once); the
+   * rest (progress, scan) is the page's file states. Without it, no buttons.
+   */
+  uploads?: (file: File, kind: 'image' | 'file', inserted: (id: string) => void) => void
 }>()
 const emit = defineEmits<{ 'update:modelValue': [doc: RichDoc]; submit: [doc: RichDoc]; blur: [] }>()
 const { t } = useI18n()
@@ -169,6 +176,8 @@ const editor = new Editor({
     ...(props.page
       ? [
           TaskCardBlock,
+          DocImageBlock,
+          FileAttachmentBlock,
           SlashBlocks.configure({ label: (key: BlockKey) => t(`msgdocs.blocks.${key}`), render: floatingList<Block>(BlockList), pick: (_e, key: BlockKey) => pickBlock(key) }),
         ]
       : []),
@@ -276,7 +285,41 @@ const pageGroups = [
   [{ key: 'link', icon: 'link', run: link }],
 ] as const
 
+// ---- M7.2 (c): Image and Attach (Figma 157:26298) — a file picker; each file goes in as its node. ------
+const picker = ref<HTMLInputElement>()
+const picking = ref<'image' | 'file'>('image')
+function pickFiles(kind: 'image' | 'file'): void {
+  picking.value = kind
+  if (picker.value) {
+    picker.value.accept = kind === 'image' ? 'image/*' : ''
+    picker.value.click()
+  }
+}
+function picked(event: Event): void {
+  const input = event.target as HTMLInputElement
+  const chosen = Array.from(input.files ?? [])
+  input.value = ''
+  const kind = picking.value
+  for (const file of chosen) {
+    props.uploads?.(file, kind, (id) => {
+      editor.chain().focus().insertContent(kind === 'image' ? { type: 'image', attrs: { file: id, alt: '' } } : { type: 'fileAttachment', attrs: { file: id } }).run()
+    })
+  }
+}
+/** M7.2 (c): an upload that did not make it — its node goes again (rule 6: back to how it was). */
+function removeFile(id: string): void {
+  const { state } = editor
+  let tr = state.tr
+  const found: { pos: number; size: number }[] = []
+  state.doc.descendants((node, pos) => {
+    if ((node.type.name === 'image' || node.type.name === 'fileAttachment') && node.attrs.file === id) found.push({ pos, size: node.nodeSize })
+  })
+  for (const f of found.reverse()) tr = tr.delete(f.pos, f.pos + f.size)
+  if (found.length) editor.view.dispatch(tr)
+}
+
 defineExpose({
+  removeFile,
   focus: () => editor.commands.focus('end'),
   clear: () => editor.commands.setContent(empty(), { emitUpdate: true }),
   json: () => editor.getJSON() as RichDoc,
@@ -300,6 +343,11 @@ defineExpose({
         <button v-for="tool in group" :key="tool.key" type="button" class="rte__tool" :aria-pressed="tool.key === 'link' ? marks.link : tool.key === 'list' ? block === 'bullet' : tool.key === 'checklist' ? block === 'checklist' : undefined" :title="t(`collab.editor.${tool.key}`)" :aria-label="t(`collab.editor.${tool.key}`)" @mousedown.prevent @click="tool.run()">
           <VtIcon :name="tool.icon" :size="14" />
         </button>
+      </template>
+      <template v-if="uploads">
+        <button type="button" class="rte__tool" :title="t('msgdocs.docfiles.image')" :aria-label="t('msgdocs.docfiles.image')" data-testid="doc-insert-image" @mousedown.prevent @click="pickFiles('image')"><VtIcon name="image" :size="14" /></button>
+        <button type="button" class="rte__tool" :title="t('msgdocs.docfiles.attach')" :aria-label="t('msgdocs.docfiles.attach')" data-testid="doc-attach-file" @mousedown.prevent @click="pickFiles('file')"><VtIcon name="paperclip" :size="14" /></button>
+        <input ref="picker" type="file" multiple hidden tabindex="-1" :aria-label="t('msgdocs.docfiles.attach')" data-testid="doc-file-input" @change="picked" />
       </template>
       <template v-if="$slots['toolbar-end']">
         <span class="rte__sep" aria-hidden="true" />
