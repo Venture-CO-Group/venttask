@@ -55,3 +55,21 @@ it('keeps the Inertia DevTools recorder off unless switched on explicitly (M5.6 
     expect(config('inertia.devtools.enabled'))->toBeFalse()
         ->and(config('inertia.devtools.storage.path'))->toBeString(); // the rest of the package's settings stay
 });
+
+it('sends outgoing webhooks from the dedicated container only (HORIZON_ROLE, fail closed)', function () {
+    $supervisors = function (?string $role): array {
+        $_ENV['HORIZON_ROLE'] = $_SERVER['HORIZON_ROLE'] = $role ?? '';
+        putenv('HORIZON_ROLE'.($role === null ? '' : '='.$role));
+
+        try {
+            return array_keys((require base_path('config/horizon.php'))['environments']['production']);
+        } finally {
+            unset($_ENV['HORIZON_ROLE'], $_SERVER['HORIZON_ROLE']);
+            putenv('HORIZON_ROLE');
+        }
+    };
+
+    expect($supervisors('webhooks'))->toBe(['webhooks'])
+        ->and($supervisors(null))->toEqualCanonicalizing(['app', 'import', 'realtime'])
+        ->and($supervisors('anything-else'))->not->toContain('webhooks');
+});

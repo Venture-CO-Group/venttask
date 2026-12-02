@@ -4,6 +4,30 @@ declare(strict_types=1);
 
 use Illuminate\Support\Str;
 
+// Production runs the supervisors in two containers (deploy/compose.prod.yml). HORIZON_ROLE=webhooks starts ONLY
+// the `webhooks` supervisor: the one container behind the host egress firewall (venture-infra, VENTURE-EGRESS), so
+// it is the only place outgoing webhook HTTP is sent from. Every other value (including unset) starts every
+// supervisor EXCEPT `webhooks`: a forgotten variable can never make an unfirewalled container send.
+$production = [
+    'app' => [
+        'maxProcesses' => (int) env('HORIZON_APP_PROCESSES', 10),
+        'balanceMaxShift' => 1,
+        'balanceCooldown' => 3,
+    ],
+    'import' => [
+        'maxProcesses' => 2,
+    ],
+    'webhooks' => [
+        'maxProcesses' => 2,
+    ],
+    'realtime' => [
+        'maxProcesses' => 2,
+    ],
+];
+$production = env('HORIZON_ROLE') === 'webhooks'
+    ? ['webhooks' => $production['webhooks']]
+    : array_diff_key($production, ['webhooks' => true]);
+
 return [
 
     /*
@@ -255,22 +279,7 @@ return [
     ],
 
     'environments' => [
-        'production' => [
-            'app' => [
-                'maxProcesses' => (int) env('HORIZON_APP_PROCESSES', 10),
-                'balanceMaxShift' => 1,
-                'balanceCooldown' => 3,
-            ],
-            'import' => [
-                'maxProcesses' => 2,
-            ],
-            'webhooks' => [
-                'maxProcesses' => 2,
-            ],
-            'realtime' => [
-                'maxProcesses' => 2,
-            ],
-        ],
+        'production' => $production,
 
         'local' => [
             'app' => [
