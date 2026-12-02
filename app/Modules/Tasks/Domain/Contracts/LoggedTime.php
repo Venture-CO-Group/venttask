@@ -23,4 +23,13 @@ interface LoggedTime
      * @return array<string, int>|null
      */
     public function minutesFor(WorkspaceContext $context, array $taskIds): ?array;
+
+    /**
+     * M7.2a: minutes logged on these top-level tasks (their subtasks' included) per author — the
+     * person who logged them; null while time tracking does not exist.
+     *
+     * @param  list<string>  $taskIds  top-level tasks the viewer can see
+     * @return array<string, int>|null
+     */
+    public function minutesByAuthor(WorkspaceContext $context, array $taskIds): ?array;
 }

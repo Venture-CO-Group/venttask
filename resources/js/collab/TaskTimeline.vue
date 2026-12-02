@@ -124,7 +124,9 @@ function sentences(a: ActivityItem): string[] {
     else out.push(t(`collab.activity.${field}Changed`, { name, from: dateOf(from), to: dateOf(to) }))
   }
   if ('title' in after) out.push(t('collab.activity.title', { name, to: String(after.title ?? '') }))
-  if ('assignee_sub' in after) out.push(after.assignee_sub ? t('collab.activity.assigned', { name, to: person(after.assignee_sub) }) : t('collab.activity.unassigned', { name }))
+  // M7.2a: a change of the assignee list is one line (its primary change is part of it).
+  if ('assignees' in after) out.push(t('collab.activity.assignees', { name }))
+  else if ('assignee_sub' in after) out.push(after.assignee_sub ? t('collab.activity.assigned', { name, to: person(after.assignee_sub) }) : t('collab.activity.unassigned', { name }))
   if ('due_on' in after || 'due_at' in after) dated('due', before.due_on ?? before.due_at, after.due_on ?? after.due_at)
   if ('start_on' in after) dated('start', before.start_on, after.start_on)
   if ('priority' in after) out.push(t('collab.activity.priority', { name, to: t(`project.priority.${String(after.priority)}`) }))
@@ -137,7 +139,7 @@ function sentences(a: ActivityItem): string[] {
   return out.length ? out : [t('collab.activity.changed', { name })]
 }
 const iconOf = (a: ActivityItem): string =>
-  a.kind === 'assistant' ? 'sparkle' : a.after && 'assignee_sub' in a.after ? 'user' : a.after && ('due_on' in a.after || 'due_at' in a.after || 'start_on' in a.after) ? 'calendar'
+  a.kind === 'assistant' ? 'sparkle' : a.after && ('assignee_sub' in a.after || 'assignees' in a.after) ? 'user' : a.after && ('due_on' in a.after || 'due_at' in a.after || 'start_on' in a.after) ? 'calendar'
     : a.kind === 'task_ref' ? 'hash' : a.kind.startsWith('approval') ? 'user-check' : a.kind === 'converted' ? 'refresh' : a.kind.startsWith('follow_up') ? 'repeat'
     : a.after && 'completed' in a.after ? 'check' : a.kind.startsWith('file_') ? 'paperclip' : a.kind.startsWith('pin_') ? 'message' : a.kind === 'moved' || a.kind.startsWith('project_') ? 'columns' : a.description ? 'pen' : 'activity'
 

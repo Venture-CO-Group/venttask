@@ -13,7 +13,7 @@ import { dropUndo, keepUndo } from './approvalUndo'
  * change at once and jumps back with an error toast on a refusal; a 409 takes the server's task.
  * Part B's context menu calls the same API (project/api.ts).
  */
-export function useTaskLevel(api: ProjectApi, detail: TaskDetail, hooks: { reload: () => void; open: (id: string) => void }) {
+export function useTaskLevel(api: ProjectApi, detail: TaskDetail, hooks: { reload: () => void; open: (id: string) => void; me?: () => string }) {
   const { t } = useI18n()
   const { toast } = useToast()
   const undo = useUndo()
@@ -24,13 +24,14 @@ export function useTaskLevel(api: ProjectApi, detail: TaskDetail, hooks: { reloa
       return
     }
     const code = error instanceof HttpError ? error.code : undefined
-    const known = code && ['parent_not_shared', 'parent_in_subtree', 'start_after_due', 'reminder_in_past', 'too_many_reminders', 'not_an_approval', 'cover_not_allowed'].includes(code)
-    toast({ variant: 'error', title: t(known ? `tasklevel.errors.${code}` : fallback) })
+    const known = code && ['parent_not_shared', 'parent_in_subtree', 'start_after_due', 'reminder_in_past', 'too_many_reminders', 'not_an_approval', 'cover_not_allowed', 'approval_already_decided'].includes(code)
+    // M7.2a: another assignee decided first — said as news, not as a failure (the panel reads it again).
+    toast({ variant: code === 'approval_already_decided' ? 'info' : 'error', title: t(known ? `tasklevel.errors.${code}` : fallback) })
   }
 
   /** Puts the server's task in the panel (a 409 answer carries it too). */
   async function settle(id: string, error?: unknown): Promise<void> {
-    if (error instanceof HttpError && error.status === 409) {
+    if (error instanceof HttpError && (error.status === 409 || error.code === 'approval_already_decided')) {
       await detail.open(id)
       return
     }
@@ -62,7 +63,7 @@ export function useTaskLevel(api: ProjectApi, detail: TaskDetail, hooks: { reloa
     const task = detail.task.value
     if (!task) return false
     const before = task
-    detail.task.value = { ...task, approval_status: decision, completed: decision === 'approved', approval_decided_by: task.assignee_sub ?? null, approval_decided_at: new Date().toISOString(), approval_comment: comment || null }
+    detail.task.value = { ...task, approval_status: decision, completed: decision === 'approved', approval_decided_by: hooks.me?.() || task.assignee_sub || null, approval_decided_at: new Date().toISOString(), approval_comment: comment || null }
     try {
       const { undo_token } = await api.decideApproval(task.id, task.version, decision, comment)
       await settle(task.id)

@@ -89,6 +89,21 @@ mehet.
 - Jóváhagyás-típusú tasknál **bármelyik felelős** dönthet (jóváhagy / változtatást kér / elutasít); az első döntés számít, a többiek látják.
 - Legfeljebb 20 felelős egy taskon; a Terhelésben a task minden felelősnél teljes értékkel számít.
 
+## A megvalósítás utáni döntések (a tulajdonos, 2026-12-02, M7.2a review)
+
+- **Kijelölhetők listája:** a `GET …/projects/{p}/assignable` a projekt szerkesztőjének (és felette) visszaadja,
+  kik adhatók felelősnek — privát projektnél a projekt tagjait. Elfogadva: egy privát projekt szerkesztői maguk is
+  a projekt tagjai; hozzászóló / olvasó 403, aki nem látja a projektet, 404.
+- **Eldöntött jóváhagyás:** más felelős nem írhatja felül (422 `approval_already_decided`), csak aki döntött; az
+  M6.10 előtti, döntéshozó nélküli jóváhagyás több felelősnél „más döntésének” számít.
+- **Irányítópult, „becsült vs. naplózott” személyenként:** a becslés minden felelősnél teljes értékkel számít, a
+  naplózott idő pedig annál, aki naplózta (az időbejegyzés szerzője) — nem az elsődleges felelősnél. Aki csak
+  naplózott, felelős nélkül is külön sor.
+- **CSV-export:** az „Assignees” oszlop a meglévő fix oszlopok végére kerül, az egyedi mezők elé.
+- **Éjszakai eltérés-javítás:** a régi kód írását „az elsődleges cseréje” szerint pótolja; `null` esetén a
+  következő felelős lép elő.
+- **„Mind törlése”** a választóban Visszavonás-toast nélkül marad (a Figma nem írja elő); hiba esetén Újra.
+
 ## Korábbi nyitott kérdések (lezárva)
 
 - **Jóváhagyás-típusú task több felelőssel** (HUMAN-QUEUE H74 (1)): ma a felelős dönt (`DecideApproval`).

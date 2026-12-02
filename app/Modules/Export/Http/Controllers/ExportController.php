@@ -107,7 +107,9 @@ final class ExportController
             'project' => $data['project'],
             'tasks' => array_map(fn (array $t): array => [
                 'id' => $t['id'], 'title' => $t['title'], 'section' => $t['section'], 'parent_id' => $t['parent_id'],
-                'assignee' => $t['assignee']['name'] ?? null, 'due' => $t['due_on'] ?? ($t['due_at'] !== null ? substr((string) $t['due_at'], 0, 10) : null),
+                'assignee' => $t['assignee']['name'] ?? null,
+                // M7.2a: every assignee's name, in order (the first is the primary).
+                'assignees' => array_map(fn (array $a): string => (string) $a['name'], $t['assignees'] ?? []), 'due' => $t['due_on'] ?? ($t['due_at'] !== null ? substr((string) $t['due_at'], 0, 10) : null),
                 'done' => $t['completed_at'] !== null, 'comments' => array_map(fn (array $c): array => ['author' => $c['author'], 'text' => $c['text']], $t['comments']),
             ], $data['tasks']),
         ]);

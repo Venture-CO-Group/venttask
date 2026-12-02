@@ -7,6 +7,7 @@ import ApprovalBadge from './ApprovalBadge.vue'
 import ApprovalOutcome from './ApprovalOutcome.vue'
 import DecisionButtons from './DecisionButtons.vue'
 import { undoFor } from './approvalUndo'
+import { isAssignee } from '@/project/assignees'
 import { useInlineApproval, type ApprovalTask } from './inlineApproval'
 import type { Decision } from './kinds'
 
@@ -38,7 +39,8 @@ const busy = ref(false)
 const actions = useInlineApproval(() => props.me, () => emit('changed'))
 
 const status = computed(() => props.item.approval_status ?? 'pending')
-const asksMe = computed(() => props.item.assignee_sub === props.me)
+// M7.2a owner decision: any of the assignees decides.
+const asksMe = computed(() => isAssignee(props.item, props.me))
 const requester = computed(() => (props.item.created_by ? props.people[props.item.created_by] : undefined) ?? null)
 // Figma: "Marketing Q4 · asked by Anna · due Dec 2" — independent facts, each its own message.
 const line = computed(() => [...props.meta, requester.value ? t('approvals.askedBy', { name: requester.value }) : '', props.due ? t('approvals.due', { date: props.due }) : ''].filter(Boolean).join(' · '))

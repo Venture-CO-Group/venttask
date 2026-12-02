@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import { VtButton, VtIcon } from '@venture-co-group/ui'
-import { loadNamespace, useI18n } from '@/i18n'
+import { loadNamespace, useI18n, PSEUDO_LOCALE } from '@/i18n'
 import type { WorkspaceItem } from '@/shell'
 
 /**
@@ -16,12 +16,15 @@ interface PrintTask {
   section: string | null
   parent_id: string | null
   assignee: string | null
+  /** M7.2a: every assignee's name, in order (the first is the primary). */
+  assignees?: string[]
   due: string | null
   done: boolean
   comments: { author: string; text: string }[]
 }
 const props = defineProps<{ workspace: WorkspaceItem; project: { id: string; name: string }; tasks: PrintTask[] }>()
 const { t, locale } = useI18n()
+const who = (task: PrintTask): string => (task.assignees?.length ? new Intl.ListFormat(locale.value === PSEUDO_LOCALE ? 'en' : locale.value, { type: 'unit', style: 'short' }).format(task.assignees) : (task.assignee ?? ''))
 const ready = ref(false)
 onMounted(() =>
   void loadNamespace('projectops').catch(() => undefined).then(() => {
@@ -83,13 +86,13 @@ function print() {
                     <li v-for="(c, j) in task.comments" :key="j"><strong>{{ c.author }}</strong> {{ c.text }}</li>
                   </ul>
                 </td>
-                <td>{{ task.assignee ?? '' }}</td>
+                <td>{{ who(task) }}</td>
                 <td class="pr__num">{{ fmt(task.due) }}</td>
                 <td class="pr__num"><VtIcon v-if="task.done" name="check" :size="14" :aria-label="t('projectops.print.done')" /></td>
               </tr>
               <tr v-for="sub in children.get(task.id) ?? []" :key="sub.id" class="pr__sub">
                 <td>{{ sub.title }}</td>
-                <td>{{ sub.assignee ?? '' }}</td>
+                <td>{{ who(sub) }}</td>
                 <td class="pr__num">{{ fmt(sub.due) }}</td>
                 <td class="pr__num"><VtIcon v-if="sub.done" name="check" :size="14" :aria-label="t('projectops.print.done')" /></td>
               </tr>

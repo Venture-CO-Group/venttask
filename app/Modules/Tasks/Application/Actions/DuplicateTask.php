@@ -88,7 +88,8 @@ final class DuplicateTask
             'title' => $title,
             'type' => in_array($from->type, TaskType::TYPES, true) ? $from->type : 'task',
             'priority' => $from->priority,
-            'assignee_sub' => ($include['assignee'] ?? false) ? $from->assignee_sub : null,
+            // ADR-0027: "Assignee" copies every assignee, in order.
+            'assignees' => ($include['assignee'] ?? false) ? $from->assignees() : [],
             'start_on' => $dates ? $from->start_on?->format('Y-m-d') : null,
             'due_on' => $dates ? $from->due_on?->format('Y-m-d') : null,
             'due_at' => $dates ? $from->due_at : null,

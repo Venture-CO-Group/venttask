@@ -39,10 +39,10 @@ final class DatabaseReminderLedger implements ReminderLedger
         $to = $now->modify('+2 day')->format('Y-m-d');
         $marks = implode(',', array_fill(0, count($subs), '?'));
         $rows = $db->select(
-            "select t.id, t.workspace_id, t.assignee_sub, t.due_on, t.due_at from tasks t
-              where t.deleted_at is null and t.completed_at is null and t.assignee_sub in ({$marks})
+            "select t.id, t.workspace_id, a.sub as assignee_sub, t.due_on, t.due_at from tasks t join task_assignees a on a.task_id = t.id
+              where t.deleted_at is null and t.completed_at is null and a.sub in ({$marks})
                 and (t.due_on between ?::date and ?::date or (t.due_at at time zone 'UTC')::date between ?::date and ?::date)
-              order by t.id limit 20000",
+              order by t.id, a.position limit 60000",
             [...$subs, $from, $to, $from, $to],
         );
 

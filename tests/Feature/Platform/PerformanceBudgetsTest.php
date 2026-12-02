@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Platform\Application\Actions\DrainOutbox;
 use App\Modules\Platform\Domain\FractionalIndex;
 use App\Modules\Search\Domain\Contracts\SearchIndex;
+use App\Modules\Tasks\Application\Actions\TaskAssignees;
 use App\Modules\Tasks\Application\Queries\Dashboard;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -54,6 +55,8 @@ function seedMyTasks(array $ws, string $sub, string $projectId, int $count): voi
         foreach (array_chunk($links, 500) as $chunk) {
             DB::table('project_tasks')->insert($chunk);
         }
+        // M7.2a (ADR-0027): the assignee list mirrors assignee_sub (as the backfill writes it).
+        app(TaskAssignees::class)->seed($ws['id'], array_fill_keys(array_column($tasks, 'id'), [$sub]));
     });
 }
 
