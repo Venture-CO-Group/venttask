@@ -209,7 +209,7 @@ for (const locale of LOCALES) {
 
       const sidebar = page.locator('.shell__sidebar')
       // B7: Members, Import and Settings lead to their pages, marked current there.
-      for (const [key, path] of [['members', '/settings/members'], ['import', '/import'], ['settings', '/settings/labels']] as const) {
+      for (const [key, path] of [['members', '/settings/members'], ['import', '/import'], ['settings', '/settings/general']] as const) {
         await sidebar.getByRole('link', { name: msg(l, `nav.${key}`), exact: true }).click()
         await expect(page).toHaveURL(new RegExp(`/w/${ws.slug}${path}$`))
         await expect(sidebar.locator('[aria-current="page"]')).toContainText(msg(l, `nav.${key}`))
