@@ -38,8 +38,12 @@ const undo = useUndo()
 const isPhone = useMediaQuery('(max-width: 767.98px)')
 const api = computed(() => assistantApi(props.workspace.slug))
 
-/** Dev note 1: a plan that takes longer than this is given up (the error state). */
-const TIMEOUT_MS = 30_000
+/**
+ * Dev note 1: a plan that takes longer than this is given up (the error state). M7.12: above the
+ * server's whole-call deadline (venttask.ai.deadline_seconds, 90 s) plus a margin — the client never
+ * abandons an answer the server still delivers and counts against the quota.
+ */
+const TIMEOUT_MS = 105_000
 const EXAMPLES = ['milestones', 'overdue', 'checklist'] as const
 
 type Failure = { kind: 'failed' | 'daily' | 'monthly' | 'off'; text?: string; resetsAt?: Date }

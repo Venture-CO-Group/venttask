@@ -242,6 +242,27 @@ describe('Loading and Stop', () => {
     expect(toasts()).toHaveLength(0)
   })
 
+  it('waits past the server\'s 90 s deadline, gives up at 105 s with the failure card (aborted)', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.stubGlobal('fetch', vi.fn((url: string, init: RequestInit) => {
+        calls.push({ method: init.method ?? 'GET', url, body: null, signal: init.signal ?? null, key: null })
+        return new Promise<Response>((_resolve, reject) => init.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError'))))
+      }))
+      await open('summary')
+      await vi.advanceTimersByTimeAsync(95_000)
+      await flushPromises()
+      expect(q('[data-testid="task-ai-busy"]')).not.toBeNull()
+      expect(calls[0].signal!.aborted).toBe(false)
+      await vi.advanceTimersByTimeAsync(10_000)
+      await flushPromises()
+      expect(calls[0].signal!.aborted).toBe(true)
+      expect(q('[data-testid="task-ai-error"]')!.dataset.kind).toBe('failed')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('the breakdown says it is breaking it down', async () => {
     answer = () => new Promise<Response>(() => undefined)
     await open('breakdown')
