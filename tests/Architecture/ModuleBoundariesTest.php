@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-$modules = ['Platform', 'Tenancy', 'Accounts', 'Projects', 'Tasks', 'Fields', 'Collaboration', 'Files', 'Notifications', 'Search', 'Import', 'Export', 'Billing', 'Localization', 'Realtime'];
+$modules = ['Platform', 'Tenancy', 'Accounts', 'Projects', 'Tasks', 'Fields', 'Collaboration', 'Files', 'Notifications', 'Search', 'Import', 'Export', 'Billing', 'Localization', 'Realtime', 'Api'];
 
 foreach ($modules as $from) {
     foreach ($modules as $to) {

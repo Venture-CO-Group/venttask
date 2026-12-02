@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Api\Domain\Contracts\DnsResolver;
 use App\Modules\Files\Application\Actions\CloudDriveConnections;
 use App\Modules\Files\Domain\Contracts\CloudDriveLinker;
 use App\Modules\Files\Domain\Contracts\FileStorage;
@@ -16,6 +17,7 @@ use Illuminate\Support\Str;
 use Tests\Support\Api;
 use Tests\Support\FakeClaudeAssistant;
 use Tests\Support\FakeCloudDriveLinker;
+use Tests\Support\FakeDnsResolver;
 use Tests\Support\FakeSecretSealer;
 
 uses(DatabaseTransactions::class);
@@ -84,6 +86,9 @@ $implemented = [
     'ai.use' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 403],
     // M6.12 (spec 5.1): only the owner deletes the workspace (another workspace's: 404, WorkspaceDeletionTest).
     'workspace.delete' => ['owner' => true, 'admin' => 403, 'member' => 403, 'guest' => 403],
+    // M7.7 (ADR-0021): webhooks are the owners' and admins'; for anyone else they do not exist (404).
+    'webhooks.manage' => ['owner' => true, 'admin' => true, 'member' => 404, 'guest' => 404],
+    'webhooks.create' => ['owner' => true, 'admin' => true, 'member' => 404, 'guest' => 404],
 ];
 /** Acceptance criteria of later packages: each becomes a real cell with its feature. */
 $pending = [
@@ -174,6 +179,13 @@ function workspaceAction(object $test, string $action, string $role): bool|int
             return $test->deleteJson(Api::url($t['ws'], "project-templates/{$id}"));
         })(),
         'workspace.delete' => $test->postJson(Api::url($t['ws'], 'deletion'), ['name' => 'Alpha'], Api::key()),
+        'webhooks.manage' => $test->getJson(Api::url($t['ws'], 'webhooks')),
+        'webhooks.create' => (function () use ($test, $t) {
+            app()->instance(SecretSealer::class, new FakeSecretSealer);
+            app()->instance(DnsResolver::class, (new FakeDnsResolver)->set('hooks.example.com', ['93.184.216.34']));
+
+            return $test->postJson(Api::url($t['ws'], 'webhooks'), ['url' => 'https://hooks.example.com/in', 'events' => ['task.created']], Api::key());
+        })(),
         'templates.new_project' => $test->postJson(Api::url($t['ws'], 'projects/from-template'), ['template' => 'starter:kanban'], Api::key()),
         'doc_templates.save_workspace' => (function () use ($test, $t, $role) {
             $test->actingAs(Api::user($t['owner']));

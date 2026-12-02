@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 use App\Modules\Accounts\Providers\AccountsServiceProvider;
+use App\Modules\Api\Providers\ApiServiceProvider;
 use App\Modules\Billing\Providers\BillingServiceProvider;
 use App\Modules\Collaboration\Providers\CollaborationServiceProvider;
 use App\Modules\Export\Providers\ExportServiceProvider;
@@ -36,6 +37,8 @@ return [
         BillingServiceProvider::class,
         LocalizationServiceProvider::class,
         RealtimeServiceProvider::class,
+        // M7.7 (ADR-0021): outgoing webhooks (M7.6: API keys).
+        ApiServiceProvider::class,
     ],
 
     'locales' => ['en', 'hu', 'de', 'ru', 'es'],
@@ -60,6 +63,8 @@ return [
         // M6.9: the Claude AI assistant through the Messages API (HUMAN-QUEUE H44); Null until then.
         'assistant' => env('CLAUDE_LIVE', false) ? 'claude' : 'null',
         'file_storage' => env('FILE_STORAGE_DRIVER', 'fake'),
+        // M7.7 (ADR-0021): outgoing webhooks leave the server only once its HTTPS egress is opened (HUMAN-QUEUE); Null until then.
+        'webhooks' => env('WEBHOOKS_LIVE', false) ? 'curl' : 'null',
     ],
 
     /*
@@ -99,6 +104,7 @@ return [
         'ventmail_inbound' => (bool) env('VENTMAIL_INBOUND_LIVE', false),
         'google_drive' => (bool) env('GOOGLE_DRIVE_LIVE', false),
         'claude' => (bool) env('CLAUDE_LIVE', false),
+        'webhooks' => (bool) env('WEBHOOKS_LIVE', false),
         'wasabi' => null,
     ],
 
@@ -445,5 +451,7 @@ return [
         'custom_fields.enabled' => true,
         'private_projects.enabled' => true,
         'trash.retention_days' => 30,
+        // M7.7 (ADR-0021, spec 16): webhooks are a Business feature — on until billing exists (fails open, owner 2026-12-01).
+        'webhooks.enabled' => true,
     ],
 ];

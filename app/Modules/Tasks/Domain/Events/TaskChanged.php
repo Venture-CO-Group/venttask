@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Tasks\Domain\Events;
 
+use App\Modules\Platform\Domain\Contracts\CausedEvent;
 use App\Modules\Platform\Domain\Contracts\OutboxEvent;
 
 /** A task was created, updated, moved, deleted or restored (outbox → search, realtime, notifications). */
-final readonly class TaskChanged implements OutboxEvent
+final readonly class TaskChanged implements CausedEvent, OutboxEvent
 {
     public function __construct(
         public string $kind,
@@ -27,11 +28,18 @@ final readonly class TaskChanged implements OutboxEvent
          *                           are when the event is delivered
          */
         public array $values = [],
+        /** M7.7 (ADR-0021): what caused it — CausedEvent::IMPORT for an import run (rule 8); null = a person */
+        public ?string $cause = null,
     ) {}
+
+    public function cause(): ?string
+    {
+        return $this->cause;
+    }
 
     public function outboxPayload(): array
     {
-        return ['kind' => $this->kind, 'workspace_id' => $this->workspaceId, 'task_id' => $this->taskId, 'actor_sub' => $this->actorSub, 'former_project_ids' => $this->formerProjectIds, 'former_subs' => $this->formerSubs, 'fields' => $this->fields, 'values' => $this->values];
+        return ['kind' => $this->kind, 'workspace_id' => $this->workspaceId, 'task_id' => $this->taskId, 'actor_sub' => $this->actorSub, 'former_project_ids' => $this->formerProjectIds, 'former_subs' => $this->formerSubs, 'fields' => $this->fields, 'values' => $this->values, ...($this->cause === null ? [] : ['cause' => $this->cause])];
     }
 
     public static function fromOutbox(string $eventId, array $payload): static
@@ -42,6 +50,7 @@ final readonly class TaskChanged implements OutboxEvent
             array_values(array_map('strval', (array) ($payload['former_subs'] ?? []))),
             array_values(array_map('strval', (array) ($payload['fields'] ?? []))),
             is_array($payload['values'] ?? null) ? $payload['values'] : [],
+            is_string($payload['cause'] ?? null) ? $payload['cause'] : null,
         );
     }
 }

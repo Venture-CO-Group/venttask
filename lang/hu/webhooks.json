@@ -1,0 +1,157 @@
+{
+  "title": "Webhookok",
+  "subtitle": "Aláírt HTTPS POST-kérések a rendszereidbe, amikor taskok, kommentek, projektek vagy tagok változnak.",
+  "add": "Endpoint hozzáadása",
+  "loadFailed": "Nem sikerült betölteni a webhookokat.",
+  "waiting": "A szerver kimenő kapcsolatai még nincsenek megnyitva — az események a sorban várnak.",
+  "notInPlan": "A webhook nem része ennek a munkaterületnek a csomagjában. A meglévő endpointok változatlanok maradnak.",
+  "limit": "Egy munkaterületen legfeljebb {max} endpoint lehet.",
+  "columns": {
+    "endpoint": "Endpoint",
+    "events": "Események",
+    "project": "Projekt",
+    "status": "Állapot",
+    "lastDelivery": "Utolsó kézbesítés",
+    "actions": "Műveletek"
+  },
+  "eventsCount": "{count, plural, one {# esemény} other {# esemény}}",
+  "allProjects": "Minden projekt",
+  "status": {
+    "active": "Aktív",
+    "failing": "Hibázik",
+    "disabled": "Kikapcsolva"
+  },
+  "last": {
+    "none": "Még nem volt kézbesítés",
+    "code": "{code} · {when}",
+    "retry": "{code} · újrapróba {attempts} / {max}",
+    "since": "{date} óta"
+  },
+  "menu": {
+    "label": "Műveletek: {url}",
+    "edit": "Szerkesztés",
+    "ping": "Teszt-ping küldése",
+    "log": "Kézbesítési napló",
+    "rotate": "Titok cseréje",
+    "disable": "Kikapcsolás",
+    "enable": "Újra bekapcsolás",
+    "delete": "Törlés"
+  },
+  "empty": {
+    "title": "Még nincs endpoint",
+    "body": "Adj meg egy HTTPS-endpointot, és aláírt eseményeket kapsz ebből a munkaterületből."
+  },
+  "dialog": {
+    "addTitle": "Endpoint hozzáadása",
+    "editTitle": "Endpoint szerkesztése",
+    "url": "Endpoint URL",
+    "project": "Projekt",
+    "events": "Események",
+    "groups": {
+      "tasks": "Taskok",
+      "comments": "Kommentek",
+      "projects": "Projektek és tagok"
+    },
+    "payloadNote": "A payload a /v1 erőforrás, a létrehozó kézbesítéskori jogaival szűrve.",
+    "ownerNote": "Ha módosítod az URL-t, az eseményeket vagy a projektet, az endpoint azt küldi, amit te látsz.",
+    "recheck": "Ugyanez az ellenőrzés minden kézbesítéskor újra lefut (DNS → IP-rögzítés, átirányítás nélkül).",
+    "save": "Endpoint mentése",
+    "saveFailed": "Nem sikerült menteni az endpointot."
+  },
+  "errors": {
+    "url_invalid": "Adj meg egy teljes https:// címet.",
+    "url_https": "https:// címet adj meg a 443-as vagy a 8443-as porton. Helyi, privát és metaadat-cím nem engedélyezett.",
+    "url_port": "https:// címet adj meg a 443-as vagy a 8443-as porton. Helyi, privát és metaadat-cím nem engedélyezett.",
+    "url_ip_literal": "Hosztnevet adj meg, ne IP-címet.",
+    "url_private": "Ez a cím helyi, privát vagy metaadat-hálózatra mutat — nem engedélyezett.",
+    "url_unresolvable": "Ez a hosztnév nem található.",
+    "events_required": "Válassz legalább egy eseményt.",
+    "project_unknown": "Ez a projekt nem érhető el."
+  },
+  "disabled": {
+    "title": "Az endpoint kikapcsolt",
+    "failing": "A(z) {url} 3 napja hibázik (utolsó válasz: {code}). Amíg újra be nem kapcsolod, semmi nem megy ki.",
+    "failingNoAnswer": "A(z) {url} 3 napja hibázik. Amíg újra be nem kapcsolod, semmi nem megy ki.",
+    "creator_lost_access": "Aki a(z) {url} endpointot beállította, már nem admin. Amíg egy admin újra be nem kapcsolja, semmi nem megy ki — utána azt küldi, amit az az admin lát.",
+    "creator_erased": "Aki a(z) {url} endpointot beállította, már nincs itt. Amíg egy admin újra be nem kapcsolja, semmi nem megy ki — utána azt küldi, amit az az admin lát.",
+    "manual": "A(z) {url} ki van kapcsolva. Amíg újra be nem kapcsolod, semmi nem megy ki.",
+    "reenable": "Újra bekapcsolás"
+  },
+  "secret": {
+    "title": "Aláíró titok",
+    "subtitle": "Az X-VentTask-Signature fejlécet HMAC-SHA256-tal ellenőrizd.",
+    "show": "Titok megjelenítése",
+    "hide": "Titok elrejtése",
+    "copy": "Másolás",
+    "copied": "Titok kimásolva",
+    "copyFailed": "Nem sikerült kimásolni a titkot.",
+    "onlyOnce": "A teljes titok csak a létrehozás vagy a csere után látszik. Most másold ki.",
+    "hidden": "A titoknak csak az eleje olvasható. Új titokhoz cseréld le.",
+    "rotate": "Csere",
+    "rotated": "Lecserélve — a régi titok eddig érvényes: {date}",
+    "overlap": "24 órán át mindkét aláírás megy, így leállás nélkül át tudsz állni.",
+    "rotateFailed": "Nem sikerült lecserélni a titkot.",
+    "example": "Példa-fejlécek"
+  },
+  "log": {
+    "title": "Kézbesítési napló",
+    "of": "Kézbesítési napló · {url}",
+    "all": "Mind",
+    "failed": "Hibás · {count}",
+    "kept": "A payload 7 napig megmarad az újraküldéshez",
+    "columns": {
+      "status": "Állapot",
+      "event": "Esemény",
+      "delivery": "Kézbesítés",
+      "attempts": "Kísérletek",
+      "duration": "Időtartam",
+      "time": "Idő"
+    },
+    "attempts": "{attempts} / {max}",
+    "duration": "{ms} ms",
+    "timeout": "Időtúllépés",
+    "queued": "Sorban",
+    "error": "Hiba",
+    "resend": "Újraküldés",
+    "retry": "Újra most",
+    "next": "Következő automatikus újrapróba: {when} (exponenciális, 8 kísérlet nagyjából egy nap alatt).",
+    "noNext": "Több automatikus újrapróba nincs.",
+    "reason": "Utolsó hiba: {reason}",
+    "empty": "Még nem volt kézbesítés.",
+    "loadFailed": "Nem sikerült betölteni a kézbesítési naplót.",
+    "retryFailed": "Nem sikerült újraküldeni.",
+    "expired": "Ez a kézbesítés 7 napnál régebbi, már nem küldhető újra.",
+    "more": "Továbbiak",
+    "details": "Részletek",
+    "close": "Kézbesítési napló bezárása"
+  },
+  "ping": {
+    "ok": "A teszt-ping megérkezett",
+    "okBody": "{status}, {ms} ms alatt.",
+    "failed": "A teszt-ping nem ment át",
+    "failedBody": "{reason} Ellenőrizd az URL-t és a tűzfalat.",
+    "retry": "Újra"
+  },
+  "reasons": {
+    "timeout": "5 másodpercen belül nem jött válasz.",
+    "connection_failed": "A kapcsolatot elutasították.",
+    "tls_failed": "A TLS-tanúsítvány nem ellenőrizhető.",
+    "dns_failed": "A hosztnév nem található.",
+    "address_blocked": "A hoszt most privát címre mutat.",
+    "url_rejected": "Az URL már nem engedélyezett.",
+    "network_failed": "Hálózati hiba.",
+    "egress_off": "A szerver kimenő kapcsolatai még nincsenek megnyitva.",
+    "http": "Az endpoint válasza: {code}.",
+    "creator_lost_access": "Az endpoint létrehozója már nem admin."
+  },
+  "toast": {
+    "created": "Endpoint hozzáadva",
+    "saved": "Endpoint mentve",
+    "deleted": "Endpoint törölve",
+    "enabled": "Endpoint újra bekapcsolva",
+    "disabled": "Endpoint kikapcsolva",
+    "failed": "Nem sikerült módosítani az endpointot.",
+    "conflict": "Valaki más módosította ezt az endpointot — a legfrissebb látszik.",
+    "requeued": "Újraküldés folyamatban"
+  }
+}

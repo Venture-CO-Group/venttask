@@ -1,0 +1,220 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Api\Application\Actions;
+
+use App\Modules\Api\Application\Jobs\SendWebhookDelivery;
+use App\Modules\Api\Domain\TransportResult;
+use App\Modules\Api\Domain\WebhookSecret;
+use App\Modules\Api\Domain\WebhookSignature;
+use App\Modules\Api\Infrastructure\SafeHttpClient;
+use App\Modules\Platform\Domain\Contracts\SecretSealer;
+use App\Modules\Platform\Domain\Secret;
+use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
+use App\Modules\Tenancy\Domain\WorkspaceContext;
+use Carbon\CarbonImmutable;
+use Closure;
+use Illuminate\Database\Connection;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+
+/**
+ * ADR-0021 delivery, at least once:
+ *  - enqueue: one webhook_deliveries row per (endpoint, event) — the unique pair keeps an event from
+ *    being queued twice for an endpoint — with the body built now, with the creator's live rights;
+ *  - attempt: claims the row (a short lease, so two workers never send it at once and no transaction
+ *    is held over the network), signs it afresh (new t, both secrets during a rotation), sends it through
+ *    SafeHttpClient (the egress rule again, IP pinned), and records the answer. 2xx = done for good;
+ *    anything else is retried with backoff up to 8 attempts in about a day. 3 days of failures in a
+ *    row switch the endpoint off.
+ */
+final class DeliverWebhooks
+{
+    public const MAX_ATTEMPTS = 8;
+
+    /** Seconds to wait after attempt n (1–7), ±10 % jitter: about 22 hours in all. */
+    public const BACKOFF = [60, 300, 900, 3600, 10800, 21600, 43200];
+
+    public const FAILING_DAYS = 3;
+
+    /** How long a claimed row stays out of other workers' reach while it is being sent. */
+    private const LEASE_SECONDS = 120;
+
+    public function __construct(
+        private readonly ConnectionInterface $db,
+        private readonly WorkspaceScope $scope,
+        private readonly SecretSealer $sealer,
+        private readonly SafeHttpClient $http,
+        private readonly WebhookEndpointGuard $guard,
+    ) {}
+
+    /**
+     * Queues $type for every live endpoint of the workspace that subscribed to it (and whose project
+     * filter, if any, is among $projectIds; a filtered endpoint never gets an event without a project).
+     * $data builds the event's data with the creator's rights — null: they may not see it, it is skipped.
+     * Call inside the workspace's scope.
+     *
+     * @param  list<string>  $projectIds
+     * @param  Closure(WorkspaceContext): (array<string, mixed>|null)  $data
+     * @return int deliveries queued
+     */
+    public function enqueue(string $workspaceId, string $eventId, string $type, array $projectIds, Closure $data): int
+    {
+        $workspace = $this->db->table('workspaces')->where('id', $workspaceId)->first(['id', 'slug', 'deleted_at']);
+        if ($workspace === null || $workspace->deleted_at !== null) {
+            return 0;
+        }
+        $endpoints = $this->db->table('webhook_endpoints')->where('workspace_id', $workspaceId)
+            ->where('active', true)->whereNull('disabled_at')->whereNull('deleted_at')
+            ->whereRaw('events @> ?::jsonb', [json_encode([$type], JSON_THROW_ON_ERROR)])
+            ->where(fn ($q) => $projectIds === [] ? $q->whereNull('project_id') : $q->whereNull('project_id')->orWhereIn('project_id', $projectIds))
+            ->orderBy('id')->get()->all();
+        $queued = [];
+        foreach ($endpoints as $endpoint) {
+            $role = $this->guard->creatorRole($endpoint);
+            if ($role === null) {
+                $this->guard->disable($endpoint, is_string($endpoint->created_by) ? 'creator_lost_access' : 'creator_erased');
+
+                continue;
+            }
+            $payload = $data(WorkspaceContext::scoped((string) $endpoint->created_by, $workspaceId, $role));
+            if ($payload === null) {
+                continue; // the creator cannot see it (rule 2)
+            }
+            $id = (string) Str::ulid();
+            $body = json_encode([
+                'id' => $eventId,
+                'type' => $type,
+                'created_at' => now()->utc()->toIso8601ZuluString(),
+                'workspace' => ['id' => $workspaceId, 'slug' => (string) $workspace->slug],
+                'data' => $payload,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            $inserted = $this->db->table('webhook_deliveries')->insertOrIgnore([
+                'id' => $id, 'workspace_id' => $workspaceId, 'endpoint_id' => (string) $endpoint->id, 'event_id' => $eventId,
+                'event_type' => $type, 'status' => 'pending', 'attempts' => 0, 'next_attempt_at' => now(), 'payload' => $body,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            if ($inserted > 0) {
+                $queued[] = $id;
+            }
+        }
+        $this->sendSoon($workspaceId, $queued);
+
+        return count($queued);
+    }
+
+    /**
+     * Sends a delivery right after this transaction commits (the dispatcher catches anything missed).
+     *
+     * @param  list<string>  $deliveryIds
+     */
+    public function sendSoon(string $workspaceId, array $deliveryIds): void
+    {
+        if ($deliveryIds === [] || ! $this->http->available()) {
+            return;
+        }
+        $dispatch = function () use ($workspaceId, $deliveryIds): void {
+            foreach ($deliveryIds as $id) {
+                SendWebhookDelivery::dispatch($workspaceId, $id);
+            }
+        };
+        $this->db instanceof Connection ? $this->db->afterCommit($dispatch) : $dispatch();
+    }
+
+    /** One attempt of one delivery (the `webhooks` queue). Safe to call twice: the claim decides. */
+    public function attempt(string $workspaceId, string $deliveryId): ?TransportResult
+    {
+        if (! $this->http->available()) {
+            return null; // WEBHOOKS_LIVE off: nothing leaves, nothing is counted
+        }
+        $context = WorkspaceContext::scoped(WebhookEndpointGuard::ACTOR, $workspaceId, 'owner');
+        $claim = $this->scope->run($context, function () use ($workspaceId, $deliveryId): ?array {
+            $delivery = $this->db->table('webhook_deliveries')->where('id', $deliveryId)
+                ->whereIn('status', ['pending', 'retrying'])->where('next_attempt_at', '<=', now())
+                ->lock('for update skip locked')->first();
+            if ($delivery === null || $delivery->payload === null) {
+                return null;
+            }
+            $endpoint = $this->db->table('webhook_endpoints')->where('id', $delivery->endpoint_id)->first();
+            $deleted = $this->db->table('workspaces')->where('id', $workspaceId)->value('deleted_at');
+            if ($endpoint === null || $endpoint->deleted_at !== null || ! $endpoint->active || $endpoint->disabled_at !== null || $deleted !== null) {
+                return null; // waits: an endpoint turned back on picks it up again
+            }
+            if ($this->guard->creatorRole($endpoint) === null) {
+                $this->guard->disable($endpoint, is_string($endpoint->created_by) ? 'creator_lost_access' : 'creator_erased');
+
+                return null;
+            }
+            $this->db->table('webhook_deliveries')->where('id', $deliveryId)->update(['next_attempt_at' => now()->addSeconds(self::LEASE_SECONDS)]);
+
+            return ['delivery' => $delivery, 'endpoint' => $endpoint];
+        });
+        if ($claim === null) {
+            return null;
+        }
+        $result = $this->send($claim['endpoint'], (string) $claim['delivery']->event_type, $deliveryId, (string) $claim['delivery']->payload);
+        $this->scope->run($context, fn () => $this->record($claim['endpoint'], $claim['delivery'], $result));
+
+        return $result;
+    }
+
+    /** Signs and sends one body to an endpoint row (deliveries and the test ping). */
+    public function send(object $endpoint, string $type, string $deliveryId, string $body): TransportResult
+    {
+        $workspaceId = (string) $endpoint->workspace_id;
+        $aad = WebhookSecret::aad($workspaceId, (string) $endpoint->id);
+        $secrets = [$this->sealer->open((string) $endpoint->secret_sealed, $aad)];
+        if ($endpoint->previous_secret_sealed !== null && $endpoint->previous_until !== null && CarbonImmutable::parse((string) $endpoint->previous_until)->isFuture()) {
+            $secrets[] = $this->sealer->open((string) $endpoint->previous_secret_sealed, $aad);
+        }
+
+        return $this->http->post((string) $endpoint->url, self::headers($type, $deliveryId, $body, $secrets), $body);
+    }
+
+    /**
+     * @param  non-empty-list<Secret>  $secrets
+     * @return array<string, string>
+     */
+    public static function headers(string $type, string $deliveryId, string $body, array $secrets, ?int $now = null): array
+    {
+        return [
+            'Content-Type' => 'application/json',
+            'User-Agent' => 'ventTask-Webhooks/1.0',
+            'X-VentTask-Event' => $type,
+            'X-VentTask-Delivery' => 'dlv_'.$deliveryId,
+            'X-VentTask-Signature' => WebhookSignature::header($now ?? time(), $body, $secrets),
+        ];
+    }
+
+    private function record(object $endpoint, object $delivery, TransportResult $result): void
+    {
+        $attempts = (int) $delivery->attempts + 1;
+        $base = ['attempts' => $attempts, 'last_attempt_at' => now(), 'response_code' => $result->status, 'duration_ms' => $result->durationMs, 'error_code' => $result->ok() ? null : ($result->error ?? 'http_'.$result->status), 'updated_at' => now()];
+        if ($result->ok()) {
+            $this->db->table('webhook_deliveries')->where('id', $delivery->id)->update([...$base, 'status' => 'succeeded', 'next_attempt_at' => null, 'error_code' => null]);
+            $this->db->table('webhook_endpoints')->where('id', $endpoint->id)->whereNotNull('failing_since')->update(['failing_since' => null, 'updated_at' => now()]);
+
+            return;
+        }
+        $last = $attempts >= self::MAX_ATTEMPTS;
+        $wait = (int) round(self::BACKOFF[min($attempts, count(self::BACKOFF)) - 1] * (0.9 + random_int(0, 200) / 1000));
+        $this->db->table('webhook_deliveries')->where('id', $delivery->id)->update([
+            ...$base, 'status' => $last ? 'failed' : 'retrying', 'next_attempt_at' => $last ? null : now()->addSeconds($wait),
+        ]);
+        Log::info('webhook_delivery_failed', ['event' => 'webhook_delivery_failed', 'workspace_id' => (string) $endpoint->workspace_id, 'endpoint_id' => (string) $endpoint->id, 'delivery_id' => (string) $delivery->id, 'attempts' => $attempts, 'status' => $result->status, 'error' => $result->error]);
+        $this->db->table('webhook_endpoints')->where('id', $endpoint->id)->whereNull('failing_since')->update(['failing_since' => now(), 'updated_at' => now()]);
+        $this->disableIfFailing((string) $endpoint->id);
+    }
+
+    /** 3 days of failures in a row (no success since failing_since) → off, and the creator hears it. */
+    public function disableIfFailing(string $endpointId): void
+    {
+        $endpoint = $this->db->table('webhook_endpoints')->where('id', $endpointId)->whereNull('disabled_at')
+            ->where('failing_since', '<=', now()->subDays(self::FAILING_DAYS))->first();
+        if ($endpoint !== null) {
+            $this->guard->disable($endpoint, 'failing');
+        }
+    }
+}

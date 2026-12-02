@@ -227,6 +227,19 @@ return [
             'timeout' => 15,
             'nice' => 0,
         ],
+        // M7.7 (ADR-0021): outgoing webhooks on their own queue — a slow receiver (5 s each) never holds up the app's jobs.
+        'webhooks' => [
+            'connection' => 'redis',
+            'queue' => ['webhooks'],
+            'balance' => 'simple',
+            'maxProcesses' => 1,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 128,
+            'tries' => 1,
+            'timeout' => 30,
+            'nice' => 0,
+        ],
         'import' => [
             'connection' => 'redis',
             'queue' => ['import'],
@@ -249,6 +262,9 @@ return [
                 'balanceCooldown' => 3,
             ],
             'import' => [
+                'maxProcesses' => 2,
+            ],
+            'webhooks' => [
                 'maxProcesses' => 2,
             ],
             'realtime' => [

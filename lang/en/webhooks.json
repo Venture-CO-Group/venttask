@@ -1,0 +1,157 @@
+{
+  "title": "Webhooks",
+  "subtitle": "Signed HTTPS POSTs to your systems when tasks, comments, projects or members change.",
+  "add": "Add endpoint",
+  "loadFailed": "Could not load the webhooks.",
+  "waiting": "Outgoing connections are not open on this server yet — events wait in the queue.",
+  "notInPlan": "Webhooks are not part of this workspace's plan. Existing endpoints stay as they are.",
+  "limit": "A workspace has at most {max} endpoints.",
+  "columns": {
+    "endpoint": "Endpoint",
+    "events": "Events",
+    "project": "Project",
+    "status": "Status",
+    "lastDelivery": "Last delivery",
+    "actions": "Actions"
+  },
+  "eventsCount": "{count, plural, one {# event} other {# events}}",
+  "allProjects": "All projects",
+  "status": {
+    "active": "Active",
+    "failing": "Failing",
+    "disabled": "Disabled"
+  },
+  "last": {
+    "none": "No deliveries yet",
+    "code": "{code} · {when}",
+    "retry": "{code} · retry {attempts} / {max}",
+    "since": "since {date}"
+  },
+  "menu": {
+    "label": "Actions for {url}",
+    "edit": "Edit",
+    "ping": "Send test ping",
+    "log": "Delivery log",
+    "rotate": "Rotate secret",
+    "disable": "Disable",
+    "enable": "Re-enable",
+    "delete": "Delete"
+  },
+  "empty": {
+    "title": "No endpoints yet",
+    "body": "Add an HTTPS endpoint to get signed events from this workspace."
+  },
+  "dialog": {
+    "addTitle": "Add endpoint",
+    "editTitle": "Edit endpoint",
+    "url": "Endpoint URL",
+    "project": "Project",
+    "events": "Events",
+    "groups": {
+      "tasks": "Tasks",
+      "comments": "Comments",
+      "projects": "Projects & members"
+    },
+    "payloadNote": "Payload = the /v1 resource, filtered by the creator's access at delivery time.",
+    "ownerNote": "When you save changes to the URL, the events or the project, the endpoint sends what you can see.",
+    "recheck": "Same check runs again at every delivery (DNS → IP pinning, no redirects).",
+    "save": "Save endpoint",
+    "saveFailed": "Could not save the endpoint."
+  },
+  "errors": {
+    "url_invalid": "Enter a full https:// address.",
+    "url_https": "Use an https:// URL on port 443 or 8443. Local, private and metadata addresses aren't allowed.",
+    "url_port": "Use an https:// URL on port 443 or 8443. Local, private and metadata addresses aren't allowed.",
+    "url_ip_literal": "Use a host name, not an IP address.",
+    "url_private": "This address leads to a local, private or metadata network — it isn't allowed.",
+    "url_unresolvable": "This host name could not be found.",
+    "events_required": "Choose at least one event.",
+    "project_unknown": "This project is not available."
+  },
+  "disabled": {
+    "title": "Endpoint disabled",
+    "failing": "{url} failed for 3 days (last answer: {code}). Nothing is sent until you re-enable it.",
+    "failingNoAnswer": "{url} failed for 3 days. Nothing is sent until you re-enable it.",
+    "creator_lost_access": "The person who set up {url} is no longer an admin. Nothing is sent until an admin re-enables it — then it sends what that admin can see.",
+    "creator_erased": "The person who set up {url} has left. Nothing is sent until an admin re-enables it — then it sends what that admin can see.",
+    "manual": "{url} is switched off. Nothing is sent until you re-enable it.",
+    "reenable": "Re-enable"
+  },
+  "secret": {
+    "title": "Signing secret",
+    "subtitle": "Verify X-VentTask-Signature with HMAC-SHA256.",
+    "show": "Show secret",
+    "hide": "Hide secret",
+    "copy": "Copy",
+    "copied": "Secret copied",
+    "copyFailed": "Could not copy the secret.",
+    "onlyOnce": "The full secret is shown only right after it is created or rotated. Copy it now.",
+    "hidden": "Only the beginning of the secret is kept readable. Rotate it to get a new one.",
+    "rotate": "Rotate",
+    "rotated": "Rotated — old secret valid until {date}",
+    "overlap": "For 24 hours both signatures are sent, so you can switch without downtime.",
+    "rotateFailed": "Could not rotate the secret.",
+    "example": "Example headers"
+  },
+  "log": {
+    "title": "Delivery log",
+    "of": "Delivery log · {url}",
+    "all": "All",
+    "failed": "Failed · {count}",
+    "kept": "Payloads kept 7 days for resend",
+    "columns": {
+      "status": "Status",
+      "event": "Event",
+      "delivery": "Delivery",
+      "attempts": "Attempts",
+      "duration": "Duration",
+      "time": "Time"
+    },
+    "attempts": "{attempts} / {max}",
+    "duration": "{ms} ms",
+    "timeout": "Timeout",
+    "queued": "Queued",
+    "error": "Error",
+    "resend": "Resend",
+    "retry": "Retry now",
+    "next": "Next automatic retry {when} (exponential, 8 attempts over about a day).",
+    "noNext": "No more automatic retries.",
+    "reason": "Last error: {reason}",
+    "empty": "No deliveries yet.",
+    "loadFailed": "Could not load the delivery log.",
+    "retryFailed": "Could not send it again.",
+    "expired": "This delivery is older than 7 days and cannot be sent again.",
+    "more": "Show more",
+    "details": "Details",
+    "close": "Close the delivery log"
+  },
+  "ping": {
+    "ok": "Test ping delivered",
+    "okBody": "{status} in {ms} ms.",
+    "failed": "Test ping failed",
+    "failedBody": "{reason} Check the URL and your firewall.",
+    "retry": "Retry"
+  },
+  "reasons": {
+    "timeout": "No answer within 5 seconds.",
+    "connection_failed": "Connection refused.",
+    "tls_failed": "The TLS certificate could not be verified.",
+    "dns_failed": "The host name could not be found.",
+    "address_blocked": "The host now leads to a private address.",
+    "url_rejected": "The URL is no longer allowed.",
+    "network_failed": "Network error.",
+    "egress_off": "Outgoing connections are not open on this server yet.",
+    "http": "The endpoint answered {code}.",
+    "creator_lost_access": "The endpoint's creator is no longer an admin."
+  },
+  "toast": {
+    "created": "Endpoint added",
+    "saved": "Endpoint saved",
+    "deleted": "Endpoint deleted",
+    "enabled": "Endpoint re-enabled",
+    "disabled": "Endpoint disabled",
+    "failed": "Could not change the endpoint.",
+    "conflict": "Someone else changed this endpoint — showing the latest.",
+    "requeued": "Sending again"
+  }
+}

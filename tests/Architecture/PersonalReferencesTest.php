@@ -61,6 +61,9 @@ const ERASED = [
     'task_reminders.sub' => 'Tasks: ForgetErasedReminders',
     'tasks.assignee_sub' => 'Tasks: ForgetErasedAssignments unassigns open tasks; completed tasks keep the history as "Deleted user" (owner decision 2026-12-01, HUMAN-QUEUE H19)',
     'undo_tokens.sub' => 'Platform: ForgetErasedKeys',
+    // M7.7 (ADR-0021): an endpoint speaks for its creator — erased: no creator, switched off.
+    'webhook_endpoints.created_by' => 'Api: EndWebhooksOfCreator nulls it and switches the endpoint off',
+    'webhook_endpoints.deleted_by' => 'Api: EndWebhooksOfCreator nulls it',
     'user_out_of_office.delegate_sub' => 'Accounts: EraseAccount',
     'user_out_of_office.sub' => 'Accounts: EraseAccount',
     'view_preferences.sub' => 'Projects: own views with the membership; others\' filters scrubbed (ScrubErasedFromFilters)',
