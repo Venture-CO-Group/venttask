@@ -22,7 +22,8 @@ use InvalidArgumentException;
 /** Changes a task's fields with If-Match (rule 7): a stale version gets 409 with the current task. */
 final class UpdateTask
 {
-    private const FIELDS = ['title', 'assignee_sub', 'priority', 'start_on', 'due_on', 'due_at', 'estimate_minutes'];
+    // assignee_sub is not filled here: the list and its mirror are written by TaskAssignees (ADR-0027).
+    private const FIELDS = ['title', 'priority', 'start_on', 'due_on', 'due_at', 'estimate_minutes'];
 
     public function __construct(
         private readonly TaskWrites $writes,
@@ -32,10 +33,12 @@ final class UpdateTask
         private readonly TaskDates $dates,
         private readonly CoverImages $covers,
         private readonly TaskLinks $links,
+        private readonly TaskAssignees $assignees,
     ) {}
 
     /**
-     * @param  array<string, mixed>  $changes  validated UpdateTaskRequest
+     * @param  array<string, mixed>  $changes  validated UpdateTaskRequest; `assignees` (the whole ordered
+     *                                         list, M7.2a PUT …/assignees) or `assignee_sub` (the primary only)
      * @param  int|null  $expectedDescriptionVersion  If-Match-Description (M7.10): the description's own
      *                                                version; optional (null: not checked — /v1 callers
      *                                                without it, internal callers)
@@ -54,16 +57,29 @@ final class UpdateTask
                 throw new VersionConflict($this->view->of($task, $role, $context), $task->version);
             }
             // Shared editing saves the description without moving the task's version: a description
-            // edit checks the description's own version too (ADR-0024).
+            // edit checks the description's own version too, when the caller sent it (ADR-0024).
             if (array_key_exists('description', $changes) && $expectedDescriptionVersion !== null && $task->description_version !== $expectedDescriptionVersion) {
                 throw new VersionConflict($this->view->of($task, $role, $context), $task->version);
             }
-            if (array_key_exists('assignee_sub', $changes)) {
-                $this->create->checkAssignee($context, $changes['assignee_sub'], $this->create->projectsOfRoot($task->root_id));
+            // ADR-0027: the whole list, or the old /v1 write that replaces only the primary.
+            $assignees = match (true) {
+                array_key_exists('assignees', $changes) => array_values(array_map('strval', (array) $changes['assignees'])),
+                array_key_exists('assignee_sub', $changes) => TaskAssignees::withPrimary($task->assignees(), $changes['assignee_sub'] === null ? null : (string) $changes['assignee_sub']),
+                default => null,
+            };
+            if ($assignees !== null) {
+                if (count(array_unique($assignees)) > TaskAssignees::MAX) {
+                    throw TaskRules::tooManyAssignees();
+                }
+                // Only who is new is checked: someone already on it stays when the list is reordered.
+                $this->assignees->check($context, array_values(array_diff($assignees, $task->assignees())), $this->create->projectsOfRoot($task->root_id));
             }
 
             $before = TaskView::fields($task);
             $task->fill(array_intersect_key($changes, array_flip(self::FIELDS)));
+            if ($assignees !== null) {
+                $this->assignees->put($task, $assignees);
+            }
             $describe = array_key_exists('description', $changes);
             if ($describe) {
                 // Allowlisted Tiptap JSON (RichText); an empty description is no description.

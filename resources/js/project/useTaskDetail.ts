@@ -7,6 +7,8 @@ import type { ProjectApi, TaskPayload } from './api'
 import { changedFields } from '@/realtime/fields'
 import { QueuedOffline } from '@/offline/queue'
 import { baseOf, changeKind, taskWrite } from '@/offline/labels'
+import { assigneesOf, replacePrimary, sameAssignees } from './assignees'
+import { assigneeToast, isConflict } from './assigneeToasts'
 
 /**
  * One task in the detail panel (M1.3, UI/UX 5.6): saved field by field, at once, no Save button.
@@ -20,6 +22,8 @@ export interface TaskDetail {
   missing: Ref<boolean>
   open: (id: string) => Promise<void>
   update: (changes: Record<string, unknown>) => Promise<TaskPayload | null>
+  /** M7.2a: the whole ordered assignee list (PUT, If-Match); a refusal reverts with a Retry toast. */
+  setAssignees: (list: string[]) => Promise<TaskPayload | null>
   updateSubtask: (id: string, changes: Record<string, unknown>) => Promise<void>
   moveTo: (projectId: string, sectionId: string) => Promise<boolean>
   addSubtask: (title: string) => Promise<void>
@@ -86,12 +90,43 @@ export function useTaskDetail(api: ProjectApi, onChanged: (task: TaskPayload) =>
   function withCompletion(changes: Record<string, unknown>): Record<string, unknown> {
     return 'completed' in changes ? { ...changes, completed_at: changes.completed ? new Date().toISOString() : null } : changes
   }
+  /** ADR-0027: a primary-only change (`assignee_sub`) shows the rest of the list kept. */
+  function withList(acc: TaskPayload, changes: Record<string, unknown>): Record<string, unknown> {
+    return 'assignee_sub' in changes && !('assignees' in changes)
+      ? { ...changes, assignees: replacePrimary(assigneesOf(acc), (changes.assignee_sub as string | null) ?? null) }
+      : changes
+  }
   function render(): void {
     if (!confirmed) return
-    task.value = pending.reduce<TaskPayload>((acc, p) => ({ ...acc, ...withCompletion(p.changes) }) as TaskPayload, confirmed)
+    task.value = pending.reduce<TaskPayload>((acc, p) => ({ ...acc, ...withCompletion(withList(acc, p.changes)) }) as TaskPayload, confirmed)
   }
 
   function update(changes: Record<string, unknown>): Promise<TaskPayload | null> {
+    return write(changes, (base) => {
+      const queued = taskWrite(changeKind(changes), base.title, baseOf(base, changes))
+      // A description edit names the description's own version too (If-Match-Description, ADR-0024).
+      return 'description' in changes
+        ? api.updateTask(base.id, base.version, changes, queued, base.description_version)
+        : api.updateTask(base.id, base.version, changes, queued)
+    })
+  }
+
+  function setAssignees(list: string[]): Promise<TaskPayload | null> {
+    if (!task.value || sameAssignees(assigneesOf(task.value), list)) return Promise.resolve(null)
+    const id = task.value.id
+    return write(
+      { assignees: list, assignee_sub: list[0] ?? null },
+      (base) => api.setAssignees(base.id, base.version, list, taskWrite('changed', base.title, { assignees: assigneesOf(base) })),
+      // Figma 182:28746: a refusal — the list went back, Retry; a 409 — the latest list, who changed it.
+      (error) => toast(assigneeToast(t, error, id, () => void setAssignees(list))),
+    )
+  }
+
+  function write(
+    changes: Record<string, unknown>,
+    send: (base: TaskPayload) => Promise<{ data: TaskPayload }>,
+    failedToast?: (error: unknown) => void,
+  ): Promise<TaskPayload | null> {
     if (!task.value) return Promise.resolve(null)
     confirmed ??= task.value
     const entry = { id: ++seq, changes }
@@ -100,11 +135,7 @@ export function useTaskDetail(api: ProjectApi, onChanged: (task: TaskPayload) =>
     const run = queue.then(async () => {
       const drop = () => pending.splice(pending.findIndex((p) => p.id === entry.id), 1)
       try {
-        const write = taskWrite(changeKind(changes), confirmed!.title, baseOf(confirmed!, changes))
-        // A description edit names the description's own version too (If-Match-Description, ADR-0024).
-        const { data } = 'description' in changes
-          ? await api.updateTask(confirmed!.id, confirmed!.version, changes, write, confirmed!.description_version)
-          : await api.updateTask(confirmed!.id, confirmed!.version, changes, write)
+        const { data } = await send(confirmed!)
         drop()
         confirmed = data
         render()
@@ -116,13 +147,14 @@ export function useTaskDetail(api: ProjectApi, onChanged: (task: TaskPayload) =>
         // Offline: it waits on this device and stays on screen until the sync reads the task again.
         if (error instanceof QueuedOffline) return null
         drop()
-        if (error instanceof HttpError && error.status === 409 && error.body?.current && typeof error.body.current === 'object') {
-          confirmed = error.body.current as TaskPayload
+        if (isConflict(error)) {
+          confirmed = (error as HttpError).body!.current as TaskPayload
           onChanged(confirmed)
-          toast({ variant: 'info', title: t('project.toast.conflict') })
-        } else {
+          if (!failedToast) toast({ variant: 'info', title: t('project.toast.conflict') })
+        } else if (!failedToast) {
           toast({ variant: 'error', title: t('toast.saveFailed') })
         }
+        failedToast?.(error)
         render()
         return null
       }
@@ -282,5 +314,5 @@ export function useTaskDetail(api: ProjectApi, onChanged: (task: TaskPayload) =>
     return run
   }
 
-  return { refresh, task, subtasks, loading, missing, open, update, updateSubtask, moveTo, addSubtask, addToProject, removeFromProject, remove, versioned }
+  return { refresh, task, subtasks, loading, missing, open, update, setAssignees, updateSubtask, moveTo, addSubtask, addToProject, removeFromProject, remove, versioned }
 }

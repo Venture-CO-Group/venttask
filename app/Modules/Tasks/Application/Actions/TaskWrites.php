@@ -49,6 +49,19 @@ final class TaskWrites
         }
     }
 
+    /**
+     * @param  array<string, mixed>|null  $fields
+     * @return list<string>
+     */
+    private static function assigned(?array $fields): array
+    {
+        if (is_array($fields['assignees'] ?? null)) {
+            return array_values(array_map('strval', $fields['assignees']));
+        }
+
+        return is_string($fields['assignee_sub'] ?? null) ? [$fields['assignee_sub']] : [];
+    }
+
     /** Serialises writers of one ordered list (a project's tasks, a parent's subtasks). */
     public function lockList(string $key): void
     {
@@ -66,15 +79,23 @@ final class TaskWrites
         if ($activity) {
             $this->activities->record($context, $taskId, $kind, $before, $after);
         }
+        // ADR-0027: who it is assigned to — the whole list when the change carries it, else the primary.
+        $assignedBefore = self::assigned($before);
+        $assignedAfter = self::assigned($after);
+        $added = array_values(array_diff($assignedAfter, $assignedBefore));
         // Who follows (spec 8.1): its creator, and whoever it is assigned to.
         if ($kind === 'created') {
-            $this->followers->add($context, $taskId, array_values(array_filter([$context->sub, is_string($after['assignee_sub'] ?? null) ? $after['assignee_sub'] : null])));
-        } elseif (is_string($after['assignee_sub'] ?? null)) {
-            $this->followers->add($context, $taskId, [$after['assignee_sub']]);
+            $this->followers->add($context, $taskId, array_values(array_unique([$context->sub, ...$assignedAfter])));
+        } elseif ($added !== []) {
+            $this->followers->add($context, $taskId, $added);
         }
-        // Who must hear that it left them: the project it was moved out of, the previous assignee.
+        // Who must hear that it left them: the project it was moved out of, the assignees taken off.
         $formerProjects = array_values(array_filter([is_string($before['project_id'] ?? null) ? $before['project_id'] : null]));
-        $formerSubs = array_values(array_filter([is_string($before['assignee_sub'] ?? null) ? $before['assignee_sub'] : null]));
-        $this->outbox->record(new TaskChanged($kind, (string) $context->workspaceId, $taskId, $context->sub, '', $formerProjects, $formerSubs, array_keys($after ?? []), array_intersect_key($after ?? [], array_flip(['assignee_sub', 'completed', 'due_on', 'due_at', 'approval_status']))));
+        $formerSubs = array_values(array_diff($assignedBefore, $assignedAfter));
+        $values = array_intersect_key($after ?? [], array_flip(['assignee_sub', 'assignees', 'completed', 'due_on', 'due_at', 'approval_status']));
+        if (array_key_exists('assignees', $after ?? [])) {
+            $values['assignees_added'] = $added; // the assignment notification goes to these only
+        }
+        $this->outbox->record(new TaskChanged($kind, (string) $context->workspaceId, $taskId, $context->sub, '', $formerProjects, $formerSubs, array_keys($after ?? []), $values));
     }
 }

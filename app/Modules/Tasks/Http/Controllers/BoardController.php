@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Tasks\Http\Controllers;
 
+use App\Modules\Tasks\Application\Queries\AssignableMembers;
 use App\Modules\Tasks\Application\Queries\BlockedTasks;
 use App\Modules\Tasks\Application\Queries\ProjectBoard;
 use App\Modules\Tasks\Application\Queries\TaskView;
@@ -18,6 +19,7 @@ final class BoardController
     public function __invoke(Request $request, string $slug, string $project, WorkspaceContext $context, ProjectBoard $board, BlockedTasks $blocked): JsonResponse
     {
         $result = $board->handle($context, $project, $request->query('cursor') !== null ? (string) $request->query('cursor') : null);
+        Task::loadAssignees($result['tasks']); // M7.2a: every row's assignees, one query
         $waiting = $blocked->among(array_map(fn (Task $t): string => (string) $t->id, $result['tasks']));
 
         return new JsonResponse([
@@ -35,5 +37,11 @@ final class BoardController
             ], $result['tasks']),
             'next_cursor' => $result['next_cursor'],
         ]);
+    }
+
+    /** M7.2a: GET …/projects/{project}/assignable — the subs that may be assigned in this project (rule 2). */
+    public function assignable(string $slug, string $project, WorkspaceContext $context, AssignableMembers $assignable): JsonResponse
+    {
+        return new JsonResponse(['data' => $assignable->of($context, $project)], 200, ['Cache-Control' => 'no-store, private']);
     }
 }

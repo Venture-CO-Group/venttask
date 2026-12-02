@@ -42,4 +42,22 @@ final class DatabaseLoggedTime implements LoggedTime
 
         return $out;
     }
+
+    public function minutesByAuthor(WorkspaceContext $context, array $taskIds): array
+    {
+        $out = [];
+        foreach (array_chunk($taskIds, 1000) as $chunk) {
+            foreach ($this->db->select(
+                'select e.sub, sum(e.minutes) as minutes
+                 from time_entries e join tasks t on t.id = e.task_id
+                 where t.root_id = any(?::char(26)[]) and t.workspace_id = ? and t.deleted_at is null and e.minutes is not null
+                 group by e.sub',
+                ['{'.implode(',', $chunk).'}', $context->workspaceId],
+            ) as $r) {
+                $out[(string) $r->sub] = ($out[(string) $r->sub] ?? 0) + (int) $r->minutes;
+            }
+        }
+
+        return $out;
+    }
 }

@@ -14,7 +14,9 @@ use App\Modules\Platform\Domain\SpreadsheetCell;
 final class ExportFiles
 {
     private const CSV_COLUMNS = ['Task ID', 'Created At', 'Completed At', 'Last Modified', 'Name', 'Section/Column', 'Assignee', 'Assignee Email',
-        'Start Date', 'Due Date', 'Tags', 'Notes', 'Projects', 'Parent task', 'Blocked By (Dependencies)', 'Blocking (Dependencies)'];
+        'Start Date', 'Due Date', 'Tags', 'Notes', 'Projects', 'Parent task', 'Blocked By (Dependencies)', 'Blocking (Dependencies)',
+        // M7.2a (ADR-0027): every assignee, in order — after the columns that were there before, so their places stay.
+        'Assignees'];
 
     /** @param  array{project: array{id: string, name: string}, tasks: list<array<string, mixed>>, fields: list<array<string, mixed>>}  $export */
     public static function csv(array $export, bool $comments = false): string
@@ -34,6 +36,7 @@ final class ExportFiles
                 (string) ($t['start_on'] ?? ''), $t['due_at'] !== null ? substr((string) $t['due_at'], 0, 10) : (string) ($t['due_on'] ?? ''),
                 implode(',', $t['labels']), $t['notes'], $t['parent_id'] === null ? $export['project']['name'] : '', (string) ($t['parent_title'] ?? ''),
                 implode(',', $t['blocked_by']), '',
+                implode(', ', array_map(fn (array $a): string => (string) $a['name'], $t['assignees'] ?? [])),
             ];
             foreach ($export['fields'] as $field) {
                 $row[] = (string) ($t['values'][$field['id']] ?? '');
@@ -72,6 +75,8 @@ final class ExportFiles
             'due_on' => $t['due_at'] === null ? $t['due_on'] : null,
             'due_at' => $t['due_at'],
             'assignee' => $t['assignee'] === null ? null : array_filter(['gid' => $t['assignee']['sub'], 'name' => $t['assignee']['name'], 'email' => $t['assignee']['email']]),
+            // Not an Asana field (Asana has one assignee): the whole ordered list, M7.2a.
+            'assignees' => array_map(fn (array $a): array => array_filter(['gid' => $a['sub'], 'name' => $a['name'], 'email' => $a['email']]), $t['assignees'] ?? []),
             'parent' => $t['parent_id'] === null ? null : ['gid' => $t['parent_id']],
             'projects' => $t['parent_id'] === null ? [$project] : [],
             'memberships' => $t['parent_id'] === null ? [['project' => $project, 'section' => $t['section'] === null ? null : ['name' => $t['section']]]] : [],

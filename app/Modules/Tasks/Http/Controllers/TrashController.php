@@ -33,6 +33,8 @@ final class TrashController
         ]))));
         $expires = fn (?string $deletedAt): ?string => $deletedAt === null ? null : (new \DateTimeImmutable($deletedAt))->modify("+{$days} days")->format(DATE_ATOM);
 
+        Task::loadAssignees($tasks);
+
         return new JsonResponse([
             'retention_days' => $days,
             'can_empty' => in_array($context->role, ['owner', 'admin'], true),

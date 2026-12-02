@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { VtIcon } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
-import AssigneeCell from './cells/AssigneeCell.vue'
+import AssigneesCell from './cells/AssigneesCell.vue'
+import { assigneesOf } from './assignees'
 import DueCell from './cells/DueCell.vue'
 import ApprovalBadge from '@/tasklevel/ApprovalBadge.vue'
 import PriorityCell from './cells/PriorityCell.vue'
@@ -70,7 +71,7 @@ function onLinkClick(event: MouseEvent) {
       <span class="card__spacer" />
       <PriorityCell v-if="card.priority" :priority="task.priority" :task-title="task.title" :disabled="!canEdit" @change="(p: Priority) => emit('update', { priority: p })" />
       <button v-if="menu" type="button" class="icon card__more" :aria-label="t('taskMenu.label', { title: task.title })" data-testid="task-more" @click.stop="menu.openFrom(task, $event.currentTarget as HTMLElement)"><VtIcon name="more" :size="14" /></button>
-      <AssigneeCell v-if="card.assignee" :assignee="task.assignee_sub" :members="members" :task-title="task.title" :disabled="!canEdit" @change="(sub) => emit('update', { assignee_sub: sub })" />
+      <AssigneesCell v-if="card.assignee" :assignees="assigneesOf(task)" :members="members" :me="me" :task-title="task.title" :disabled="!canEdit" @change="(list) => emit('update', { assignees: list })" />
     </div>
   </li>
 </template>

@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
  * @property string $root_id
  * @property string|null $recurrence
  * @property string $title
- * @property string|null $assignee_sub
+ * @property string|null $assignee_sub the primary assignee — position 0 of task_assignees (ADR-0027)
  * @property string $priority
  * @property Carbon|null $start_on
  * @property Carbon|null $due_on
@@ -61,4 +61,55 @@ final class Task extends Model
         'estimate_minutes' => 'integer',
         'description' => 'array',
     ];
+
+    /** @var list<string>|null ADR-0027: the ordered assignees (task_assignees), loaded on demand */
+    private ?array $assigneeList = null;
+
+    /**
+     * ADR-0027: the task's assignees in order — the first is the primary (= assignee_sub). Lists show
+     * many tasks: load them together with Task::loadAssignees() first (one query, no N+1).
+     *
+     * @return list<string>
+     */
+    public function assignees(): array
+    {
+        if ($this->assigneeList === null) {
+            $this->assigneeList = $this->exists
+                ? array_map('strval', $this->getConnection()->table('task_assignees')->where('task_id', $this->id)->orderBy('position')->pluck('sub')->all())
+                : [];
+        }
+
+        return $this->assigneeList;
+    }
+
+    /** @param  list<string>  $subs */
+    public function rememberAssignees(array $subs): void
+    {
+        $this->assigneeList = $subs;
+    }
+
+    /**
+     * The assignees of many tasks with one query.
+     *
+     * @param  iterable<Task>  $tasks
+     */
+    public static function loadAssignees(iterable $tasks): void
+    {
+        $byId = [];
+        foreach ($tasks as $task) {
+            $byId[(string) $task->id] = $task;
+        }
+        if ($byId === []) {
+            return;
+        }
+        $lists = array_fill_keys(array_keys($byId), []);
+        $rows = (new self)->getConnection()->table('task_assignees')->whereIn('task_id', array_keys($byId))
+            ->orderBy('task_id')->orderBy('position')->get(['task_id', 'sub']);
+        foreach ($rows as $row) {
+            $lists[trim((string) $row->task_id)][] = (string) $row->sub;
+        }
+        foreach ($byId as $id => $task) {
+            $task->rememberAssignees($lists[$id] ?? []);
+        }
+    }
 }

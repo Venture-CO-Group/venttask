@@ -12,6 +12,8 @@ export interface InboxItem {
   /** M6.10 (Figma 153:25744): an approval asked of me carries what deciding inline needs. */
   task: (ApprovalTask & { type?: 'task' | 'milestone' | 'approval'; note?: string | null }) | null
   actor: { sub: string; name: string } | null
+  /** M7.2a (Figma 182:28746): an assignment's other assignees — one by name, how many more. */
+  with?: { name: string; others: number } | null
   /** a line not about a task opens this page (an import's report, the export list) */
   link?: string | null
   /** M6.3 N6: a status line's project (only while I may see it) and status. */

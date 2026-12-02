@@ -12,6 +12,7 @@ import type { Member } from '@/project/types'
 import { onChanges } from '@/realtime/channels'
 import { inboxApi, type InboxFilter, type InboxItem, type InboxPage } from '@/inbox/api'
 import type { ShellProps, WorkspaceItem } from '@/shell'
+import { isAssignee } from '@/project/assignees'
 // The list, the board and the task panel are their own chunks: a first visit loads only what it shows (the bundle budget).
 const TaskPanel = defineAsyncComponent(() => import('@/project/TaskPanel.vue'))
 // M6.10 (Figma 153:25744): an approval asked of me is decided right in its line — own chunk and words.
@@ -213,7 +214,7 @@ const today = computed(() => todayIn(timeZone.value))
           <VtAvatar v-if="item.actor" :name="item.actor.name" size="sm" alt="" />
           <span v-else class="line__icon"><VtIcon name="clock" :size="14" /></span>
           <InboxApproval
-            v-if="item.kind === 'assigned' && item.task?.type === 'approval' && item.task.assignee_sub === me && item.workspace"
+            v-if="item.kind === 'assigned' && item.task?.type === 'approval' && isAssignee(item.task, me) && item.workspace"
             :task="item.task"
             :slug="item.workspace.slug"
             :actor="item.actor?.name ?? ''"
@@ -228,6 +229,8 @@ const today = computed(() => todayIn(timeZone.value))
           <button v-else type="button" class="line__main" @click="openItem(item)">
             <span class="line__text">{{ sentence(item) }}</span>
             <span v-if="item.excerpt" class="line__excerpt">“{{ item.excerpt }}”</span>
+            <!-- M7.2a (Figma 182:28746): who else is on it — “With Bence and 2 others”. -->
+            <span v-if="item.kind === 'assigned' && item.with" class="line__excerpt" data-testid="inbox-with">{{ t('inbox.with', { name: item.with.name, others: item.with.others }) }}</span>
             <span class="line__meta">
               <span v-if="item.workspace" class="tag">{{ item.workspace.name }}</span>
               <time :datetime="item.created_at">{{ when(item.created_at) }}</time>
