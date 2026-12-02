@@ -177,7 +177,7 @@ final class AssistantTools
     }
 
     /**
-     * The tools as the Messages API takes them (strict JSON schemas; every property is a string,
+     * The tools as the Messages API takes them (JSON schemas, closed objects; every property is a string,
      * boolean or list of strings — the server checks the rest).
      *
      * @return list<array<string, mixed>>
@@ -222,7 +222,9 @@ final class AssistantTools
                 'name' => $tool,
                 'description' => $describe[$tool],
                 'input_schema' => ['type' => 'object', 'properties' => $properties, 'required' => $required, 'additionalProperties' => false],
-                'strict' => true,
+                // No `strict`: the API caps strict tools at 24 optional parameters in all (these have 38,
+                // incident 2026-12-02: every plan failed with 400). The server still checks every argument
+                // (check()), so a call outside the shape is refused all the same.
             ];
         }
 

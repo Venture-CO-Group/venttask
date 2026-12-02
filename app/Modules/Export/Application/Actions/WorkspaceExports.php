@@ -101,7 +101,7 @@ final class WorkspaceExports
         self::requireExporter($context);
         $run = $this->db->table('export_runs')->where('id', $exportId)->first() ?? throw new ResourceNotFound;
         // The archive holds what its requester sees (their private projects too): it is theirs alone.
-        if ($run->created_by !== $context->sub || $run->status !== 'done' || ! is_string($run->file_key) || strtotime((string) $run->expires_at) < time()) {
+        if ($run->created_by !== $context->sub || $run->status !== 'done' || ! is_string($run->file_key) || strtotime((string) $run->expires_at) < now()->getTimestamp()) {
             throw new ResourceNotFound;
         }
         $this->audit->record('export.downloaded', $context->workspaceId, 'export_run', $exportId, null, null, $context->sub);

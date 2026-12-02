@@ -100,7 +100,7 @@ final class ControlImport
     public function undo(WorkspaceContext $context, string $runId): array
     {
         $run = $this->find($context, $runId);
-        if (! in_array($run->status, ['done', 'cancelled', 'failed'], true) || $run->undo_until === null || strtotime((string) $run->undo_until) < time()) {
+        if (! in_array($run->status, ['done', 'cancelled', 'failed'], true) || $run->undo_until === null || strtotime((string) $run->undo_until) < now()->getTimestamp()) {
             throw ValidationException::withMessages(['run' => 'errors.import_undo_expired']);
         }
         $created = fn (string $type): array => array_map(fn ($id): string => trim((string) $id), $this->db->table('import_items')->where('run_id', $runId)->where('entity_type', $type)->where('action', 'created')->pluck('entity_id')->all());
