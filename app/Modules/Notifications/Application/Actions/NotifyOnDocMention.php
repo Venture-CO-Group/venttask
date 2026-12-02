@@ -48,9 +48,14 @@ final class NotifyOnDocMention
                 $data = [
                     'project_id' => $event->projectId, 'doc_id' => $docId, 'doc_title' => $doc['title'],
                     'title' => $this->names->of([$event->projectId], [])['projects'][$event->projectId]['name'] ?? '',
-                    'excerpt' => mb_strimwidth(trim(preg_replace('/\s+/u', ' ', $doc['text']) ?? ''), 0, 160, '…'),
                 ];
-                $this->notify->people($event->eventId, $event->workspaceId, 'doc_mentioned', null, $event->actorSub, $this->seeing($event->workspaceId, $event->projectId, $event->mentions), [$event->projectId], $data);
+                $opening = mb_strimwidth(trim(preg_replace('/\s+/u', ' ', $doc['text']) ?? ''), 0, 160, '…');
+                $seeing = $this->seeing($event->workspaceId, $event->projectId, $event->mentions);
+                // Review: each person sees the words around their own mention (the page's opening if not found).
+                $excerpts = $this->facts->mentionExcerpts($docId, $seeing);
+                foreach ($seeing as $sub) {
+                    $this->notify->people($event->eventId, $event->workspaceId, 'doc_mentioned', null, $event->actorSub, [$sub], [$event->projectId], [...$data, 'excerpt' => $excerpts[$sub] ?? $opening]);
+                }
             });
         });
     }

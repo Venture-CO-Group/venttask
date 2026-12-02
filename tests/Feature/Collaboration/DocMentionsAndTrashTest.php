@@ -89,6 +89,31 @@ describe('doc mentions — H57 (4)', function () {
         expect(dtInbox($this, $this->t['member2']))->toHaveCount(1);
     });
 
+    it('review nit: the excerpt is the words around the mention, not the page\'s opening', function () {
+        Api::addToProject($this->ws, $this->t['member'], $this->project['id'], $this->t['member2'], 'viewer');
+        $doc = dtCreate($this, 'Long page');
+        $intro = str_repeat('Background and context for the launch. ', 12);
+        $body = ['type' => 'doc', 'content' => [
+            ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $intro]]],
+            ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Translations: '], ['type' => 'mention', 'attrs' => ['id' => $this->t['member2'], 'label' => 'Bea']], ['type' => 'text', 'text' => ' please review the German copy by Friday.']]],
+        ]];
+        dtSave($this, $doc['id'], 1, ['body' => $body])->assertOk();
+
+        $excerpt = dtInbox($this, $this->t['member2'])[0]['excerpt'];
+        expect($excerpt)->toBe('Translations: @Bea please review the German copy by Friday.');
+
+        // A long block: a window around the mention, marked where it was cut.
+        $this->actingAs(Api::user($this->t['member']));
+        Api::addToProject($this->ws, $this->t['member'], $this->project['id'], $this->t['admin'], 'viewer');
+        $long = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [
+            ['type' => 'text', 'text' => $intro], ['type' => 'mention', 'attrs' => ['id' => $this->t['admin'], 'label' => 'Ada']], ['type' => 'text', 'text' => ' owns the sign-off. '.$intro],
+        ]]]];
+        dtSave($this, $doc['id'], 2, ['body' => $long])->assertOk();
+        $cut = dtInbox($this, $this->t['admin'])[0]['excerpt'];
+        expect($cut)->toContain('@Ada owns the sign-off')->toStartWith('…')->toEndWith('…')
+            ->and(mb_strlen($cut))->toBeLessThanOrEqual(162);
+    });
+
     it('tells only those added since the previous version, never the author', function () {
         Api::addToProject($this->ws, $this->t['member'], $this->project['id'], $this->t['member2'], 'editor');
         Api::addToProject($this->ws, $this->t['member'], $this->project['id'], $this->t['admin'], 'viewer');
@@ -184,6 +209,20 @@ describe('doc trash — H57 (7)', function () {
 
         $this->postJson(Api::url($this->ws, "docs/{$de['id']}/restore"))->assertOk()->assertJsonPath('data.parent_id', null);
         expect(array_column($this->getJson(Api::url($this->ws, "projects/{$this->project['id']}/docs"))->json('data'), 'title'))->toBe(['DE copy']);
+    });
+
+    it('review S1: puts a subpage back at the top level when its page has since moved under another page (two levels only)', function () {
+        $p = dtCreate($this, 'P');
+        $q = dtCreate($this, 'Q');
+        $c = dtCreate($this, 'C', $p['id']);
+        $this->deleteJson(Api::url($this->ws, "docs/{$c['id']}"))->assertOk();
+        // With C in the trash, P has no live subpage: it may move under Q.
+        $this->postJson(Api::url($this->ws, "docs/{$p['id']}/move"), ['parent_id' => $q['id'], 'position' => 0])->assertSuccessful();
+
+        $this->postJson(Api::url($this->ws, "docs/{$c['id']}/restore"))->assertOk()->assertJsonPath('data.parent_id', null);
+        $tree = $this->getJson(Api::url($this->ws, "projects/{$this->project['id']}/docs"))->json('data');
+        expect(collect($tree)->firstWhere('id', $c['id'])['parent_id'])->toBeNull()
+            ->and(collect($tree)->firstWhere('id', $p['id'])['parent_id'])->toBe($q['id']);
     });
 
     it('refuses a live page and one past 30 days (404); commenters and viewers may not (403)', function () {

@@ -216,7 +216,7 @@ final class ProjectDocs
 
     /**
      * H57 (7): a page back from the project's doc trash (within 30 days), with the subpages deleted
-     * together with it. A subpage whose page is still in the trash comes back at the top level.
+     * together with it. A subpage whose page is still in the trash, or is no longer a top page, comes back at the top level.
      *
      * @return array<string, mixed> the restored page
      */
@@ -236,7 +236,8 @@ final class ProjectDocs
             }
             $projectId = (string) $row->project_id;
             $parentId = $row->parent_id === null ? null : (string) $row->parent_id;
-            if ($parentId !== null && ! $this->db->table('project_docs')->where('id', $parentId)->whereNull('deleted_at')->exists()) {
+            // Its page must be live and still a top page (two levels only; review S1: it may have moved under another page).
+            if ($parentId !== null && ! $this->db->table('project_docs')->where('id', $parentId)->whereNull('deleted_at')->whereNull('parent_id')->exists()) {
                 $parentId = null;
             }
             $ids = [$docId, ...$this->db->table('project_docs')->where('parent_id', $docId)->where('deleted_at', $row->deleted_at)
