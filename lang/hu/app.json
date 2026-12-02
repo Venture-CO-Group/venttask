@@ -2633,6 +2633,13 @@
       "failed": "A workspace-t nem sikerült törölni.",
       "mismatch": "A név nem egyezik.",
       "done": "{name} törölve. {days} napig visszaállíthatod."
+    },
+    "publicBoards": {
+      "title": "Nyilvános táblalinkek engedélyezése",
+      "body": "A projektadminisztrátorok csak olvasható táblákat oszthatnak meg. Kikapcsolva minden meglévő link azonnal leáll.",
+      "toggle": "Nyilvános táblalinkek engedélyezése",
+      "readOnly": "Ezt csak a tulajdonos és az adminisztrátorok módosíthatják.",
+      "loadFailed": "Ezt a beállítást nem sikerült betölteni"
     }
   },
   "deletedWorkspaces": {
@@ -2651,6 +2658,9 @@
     "limit": "Már {max} ingyenes workspace-ed van. Törölj egyet, mielőtt ezt visszaállítod.",
     "back": "Vissza a ventTaskba",
     "loadFailed": "A törölt workspace-eket nem sikerült betölteni."
+  },
+  "boardlinkMenu": {
+    "share": "Nyilvános link megosztása…"
   },
   "savedViews": {
     "pill": {

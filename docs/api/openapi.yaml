@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ventTask API
-  version: 0.4.0
+  version: 0.5.0
   description: Kontraktus-váz. A végpontok a csomagokkal együtt töltődnek fel (spec 17. fejezet).
 servers:
   - url: https://task.ventureco.app/api/v1
@@ -421,6 +421,39 @@ paths:
       summary: "M7.2 (c): az oldal által hivatkozott fájlok állapota (?ids=a,b,c, legfeljebb 50): uploading | scanning | clean | infected | removed | unavailable. Csak ugyanannak a projektnek a doksi-fájlja oldódik fel; név / típus / méret csak az első négynél"
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Doc" }, { name: ids, in: query, schema: { type: string } }]
       responses: { "200": { description: "{ data: [{ id, state, name?, mime?, bytes?, preview? }], meta: { uploads_available } }" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /w/{workspace}/projects/{project}/public-link:
+    get:
+      summary: "M7.9 (ADR-0023): a projekt nyilvános, csak olvasható board-linkje (projekt-admin; más 403, nem látható 404). available=false + reason: private | archived | workspace_disabled — ha közben él link (archivált projekt, kikapcsolt workspace), az is jön, dormant: true-val (csak kikapcsolható); priváttá tételkor a link végleg visszavonódik. A link a lepecsételt másolatból újra megjelenik; Cache-Control: no-store"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
+      responses: { "200": { description: "{ data: BoardLinkState }, ETag a link verziója" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" } }
+    post:
+      summary: "M7.9: bekapcsolás — 32 bájtos token (base64url, 43 jel), URL /b/{token}; ha már él, ugyanaz a link jön vissza (200). Privát projekt 422 board_link_private_project, archivált 422 board_link_archived, kikapcsolt workspace 422 board_link_disabled, csomagon kívül 402 board_link_not_in_plan (10. szabály: a meglévő link marad)"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      responses: { "201": { description: "{ data: BoardLinkState }" }, "200": { description: "{ data: BoardLinkState } — már élt" }, "402": { $ref: "#/components/responses/Error" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" }, "422": { $ref: "#/components/responses/Error" } }
+    patch:
+      summary: "M7.9: mi látszik a nyilvános táblán — show_assignees (alapból ki; csak monogram), show_due, show_labels; If-Match a link verziójára, 409 a current állapottal"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }, { $ref: "#/components/parameters/IfMatch" }]
+      requestBody: { content: { application/json: { schema: { $ref: "#/components/schemas/BoardLinkOptions" } } } }
+      responses: { "200": { description: "{ data: BoardLinkState }" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" }, "409": { $ref: "#/components/responses/Conflict" }, "422": { $ref: "#/components/responses/Error" }, "428": { $ref: "#/components/responses/Error" } }
+    delete:
+      summary: "M7.9: kikapcsolás megerősítés nélkül (4. szabály) — a link azonnal 404; undo_token: a visszavonás ugyanazzal az URL-lel kapcsolja vissza"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
+      responses: { "200": { description: "{ data: BoardLinkState, undo_token, undo_expires_at }" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /w/{workspace}/projects/{project}/public-link/regenerate:
+    post:
+      summary: "M7.9: új link — a régi azonnal 404 (ugyanazok a beállítások); undo_token: a visszavonás a régit hozza vissza, az újat leállítja. Nincs élő link → 404"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      responses: { "200": { description: "{ data: BoardLinkState, undo_token, undo_expires_at }" }, "402": { $ref: "#/components/responses/Error" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" }, "422": { $ref: "#/components/responses/Error" } }
+  /w/{workspace}/public-board-settings:
+    get:
+      summary: "M7.9: „Nyilvános táblalinkek engedélyezése” (alapból be) — tagok olvassák, vendégnek 404"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }]
+      responses: { "200": { description: "{ data: { enabled, can_manage } }" }, "404": { $ref: "#/components/responses/NotFound" } }
+    patch:
+      summary: "M7.9: owner / admin kapcsolja; kikapcsolva minden meglévő link azonnal 404 (visszakapcsolva újra él), új link nem készül. Auditált"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }]
+      requestBody: { content: { application/json: { schema: { type: object, required: [enabled], properties: { enabled: { type: boolean } } } } } }
+      responses: { "200": { description: "{ data: { enabled, can_manage } }" }, "403": { $ref: "#/components/responses/Error" }, "422": { $ref: "#/components/responses/Error" } }
 components:
   securitySchemes:
     ventsso:
@@ -494,6 +527,27 @@ components:
     Undo:
       description: "{ undo_token, undo_expires_at } — POST /undo/{token} 60 s-ig"
   schemas:
+    BoardLinkOptions:
+      type: object
+      properties:
+        show_assignees: { type: boolean, description: "alapból false; csak monogram" }
+        show_due: { type: boolean }
+        show_labels: { type: boolean }
+    BoardLinkState:
+      type: object
+      required: [available, reason, link]
+      properties:
+        available: { type: boolean }
+        reason: { type: string, enum: [private, archived, workspace_disabled], nullable: true }
+        link:
+          type: object
+          nullable: true
+          properties:
+            url: { type: string, description: "https://task.ventureco.app/b/{token} — titok: ne logold, ne add tovább" }
+            options: { $ref: "#/components/schemas/BoardLinkOptions" }
+            version: { type: integer }
+            created_at: { type: string, format: date-time }
+            dormant: { type: boolean, description: "él, de most nem nyílik (archivált / lomtár / kikapcsolt workspace) — a feltétel megszűnésekor újra él; kikapcsolható. Priváttá tett projekt linkje azonnal, véglegesen visszavonódik" }
     SavedViewConfig:
       type: object
       additionalProperties: false

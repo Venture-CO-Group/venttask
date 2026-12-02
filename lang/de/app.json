@@ -2633,6 +2633,13 @@
       "failed": "Der Workspace konnte nicht gelöscht werden.",
       "mismatch": "Der Name stimmt nicht überein.",
       "done": "{name} wurde gelöscht. Du kannst ihn {days} Tage lang wiederherstellen."
+    },
+    "publicBoards": {
+      "title": "Öffentliche Board-Links erlauben",
+      "body": "Projekt-Admins können Boards zum Lesen teilen. Ausschalten deaktiviert sofort jeden bestehenden Link.",
+      "toggle": "Öffentliche Board-Links erlauben",
+      "readOnly": "Nur Owner und Admins können das ändern.",
+      "loadFailed": "Diese Einstellung konnte nicht geladen werden"
     }
   },
   "deletedWorkspaces": {
@@ -2651,6 +2658,9 @@
     "limit": "Du hast bereits {max} kostenlose Workspaces. Lösche einen, bevor du diesen wiederherstellst.",
     "back": "Zurück zu ventTask",
     "loadFailed": "Gelöschte Workspaces konnten nicht geladen werden."
+  },
+  "boardlinkMenu": {
+    "share": "Öffentlichen Link teilen…"
   },
   "savedViews": {
     "pill": {

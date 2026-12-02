@@ -2633,6 +2633,13 @@
       "failed": "No se pudo eliminar el espacio de trabajo.",
       "mismatch": "El nombre no coincide.",
       "done": "{name} se ha eliminado. Puedes restaurarlo durante {days} días."
+    },
+    "publicBoards": {
+      "title": "Permitir enlaces públicos de tableros",
+      "body": "Los administradores de proyectos pueden compartir tableros de solo lectura. Si lo desactivas, todos los enlaces existentes dejan de funcionar al instante.",
+      "toggle": "Permitir enlaces públicos de tableros",
+      "readOnly": "Solo el propietario y los administradores pueden cambiar esto.",
+      "loadFailed": "No se pudo cargar este ajuste"
     }
   },
   "deletedWorkspaces": {
@@ -2651,6 +2658,9 @@
     "limit": "Ya tienes {max} espacios gratuitos. Elimina uno antes de restaurar este.",
     "back": "Volver a ventTask",
     "loadFailed": "No se pudieron cargar los espacios eliminados."
+  },
+  "boardlinkMenu": {
+    "share": "Compartir enlace público…"
   },
   "savedViews": {
     "pill": {

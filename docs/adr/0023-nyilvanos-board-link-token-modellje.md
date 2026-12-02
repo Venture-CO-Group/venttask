@@ -63,3 +63,34 @@ megszokott tagság-alapú úton nem engedné az olvasást. Hasonló, már élő 
   meglévő minta szűkebb.
 - **Privát projekt linkje a tagok tudtával:** a 2. szabály szellemével ellentétes.
 - **Valós idejű frissítés a nyilvános oldalon:** új nyilvános csatorna-felület; elég az újratöltés.
+
+## Megvalósítás (M7.9, 2026-12-02)
+
+- **Séma:** `public_board_links` (`token_hash` char 64 unique, `token_encrypted` — a meglévő űrlap- és
+  naptár-token oszlopnevével, nem `token_enc` —, `options` jsonb CHECK-kel, `version`, `revoked_at`;
+  részleges unique index: projektenként egy élő link) és `workspaces.public_board_links` (alapból `true`).
+  A `venttask_board_for_token()` a link (élő), a projekt (`visibility = 'workspace'`, nem lomtárban, nem
+  archivált), a workspace (nem törölt, kapcsoló be) feltételeit egy lekérdezésben nézi; minden token —
+  a rossz alakú is — ugyanazzal az egy lekérdezéssel megy (időzítésben sem különböző 404).
+- **Visszavonás:** az újragenerálás és a kikapcsolás a sort `revoked_at`-tel zárja, és Visszavonás-tokent
+  ad (a naptár-feed mintája, `RestorePublicBoardLink`); a visszavont sor 10 perc után a projekt következő
+  linkírásakor törlődik. **Megerősítő dialógus nincs** (CLAUDE.md 4. szabály: a lista zárt) — a Figma
+  `177:27919` és a fenti „megerősítéssel” itt a szabály javára tér el (HUMAN-QUEUE H79).
+- **Vetület:** `PublicBoard` query (felső szintű taskok, max. 1000, a projekt sorrendjében), saját
+  `PublicBoardResource` allowlist; monogram az `Accounts` `ProfileNames`-ből, a név soha nem kerül ki;
+  címke-szín csak a 8 `app/*` tokenből. A szöveg szerveroldalon (Blade, `publicboard.json`, Intl-dátum),
+  saját `public-board.css` / `public-board.ts` (≈1,3 kB) — a kliens csak a témát, a relatív időt és a
+  telefonos összecsukást intézi.
+- **Review (2026-12-02):** archivált projektnek nem készül link (422 `board_link_archived`); az élve maradt, de
+  most nem nyíló („alvó”) link a dialógusban látszik (`dormant`), és kikapcsolható; a visszavont sorokat
+  a `boards:prune` óránként törli; a címkék egy szűk lekérdezésből (`Labels::ofTasks`), a tábla
+  lekérdezésszáma nem nő a taskokkal; a lapon a workspace neve is megjelenik (Figma).
+- **Priváttá tett projekt (tulajdonosi döntés, 2026-12-02):** a projekt élő linkje a láthatóság-váltás
+  tranzakciójában **végleg visszavonódik** (szinkron `ProjectMadePrivate` domain-esemény a Projects
+  modulból, a Tasks `ManagePublicBoardLinks::revokeForPrivateProject` hallgatja; audit
+  `public_board.revoked_private`, szereplő `system:board-link`, Visszavonás nélkül) — ha a projekt később
+  újra workspace-láthatóságú, a régi link nem éled újra. Az archiválás és a lomtár ezzel szemben
+  „alvó” állapot marad: 404, visszaállítás után a link újra él (a fenti „visszaállításkor újra él” már
+  csak erre a kettőre és a workspace-kapcsolóra vonatkozik).
+- **Entitlement:** `public_board_links.enabled` (alapból `true`, fails-open); hiányában új link és
+  újragenerálás 402 `board_link_not_in_plan`, a meglévő link működik.
