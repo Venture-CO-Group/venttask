@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ventTask API
-  version: 0.7.0
+  version: 0.9.0
   description: |
     Kontraktus-váz. A végpontok a csomagokkal együtt töltődnek fel (spec 17. fejezet).
 
@@ -149,9 +149,13 @@ paths:
     get:
       security: [{ ventsso: [] }, { bearerAuth: [] }]
       x-api-token: true
-      summary: "Lista és board: { role, sections[], data: Task[] (section_id, position, subtasks), next_cursor }"
-      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }, { $ref: "#/components/parameters/Cursor" }]
-      responses: { "200": { description: OK }, "404": { $ref: "#/components/responses/NotFound" } }
+      summary: "Lista és board: { role, sections[], data: Task[] (section_id, position, subtasks), next_cursor }. M7.4: ?view=table — minden sor `logged_minutes` mezőt is kap (a task és élő altaskjai rögzített perce; oldalanként egy lekérdezés)"
+      parameters:
+        - { $ref: "#/components/parameters/Workspace" }
+        - { $ref: "#/components/parameters/Project" }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { name: view, in: query, required: false, schema: { type: string, enum: [table] } }
+      responses: { "200": { description: OK }, "404": { $ref: "#/components/responses/NotFound" }, "422": { $ref: "#/components/responses/Error" } }
   /w/{workspace}/trash:
     get:
       summary: "Lomtár: { projects[] (projekt-admin), tasks[] (törlésenként egy sor) }"
@@ -230,7 +234,7 @@ paths:
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
       responses: { "200": { description: "{ data: ViewPreferences }" } }
     put:
-      summary: Mentés (zárt séma, max. 4 KB)
+      summary: "Mentés (zárt séma, max. 4 KB). M7.4: + columns (≤ 60, beépített kulcs vagy field:{id}), widths ({oszlop: 48–640}) — saját oszlopban, max. 8 KB —, table_sort (a táblázat saját rendezése, ≤ 3 szint: due, start, priority, title, created, section, assignee, completed, estimate, logged, field:{id}) — a lista `sort`-ja változatlan"
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
       responses: { "200": { description: "{ data: ViewPreferences }" }, "422": { $ref: "#/components/responses/Error" } }
   /w/{workspace}/projects/{project}/saved-views:
@@ -530,6 +534,34 @@ paths:
       summary: "M7.2 (c): az oldal által hivatkozott fájlok állapota (?ids=a,b,c, legfeljebb 50): uploading | scanning | clean | infected | removed | unavailable. Csak ugyanannak a projektnek a doksi-fájlja oldódik fel; név / típus / méret csak az első négynél"
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Doc" }, { name: ids, in: query, schema: { type: string } }]
       responses: { "200": { description: "{ data: [{ id, state, name?, mime?, bytes?, preview? }], meta: { uploads_available } }" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /w/{workspace}/projects/{project}/claude-link:
+    get:
+      summary: "M7.14: a projekthez kötött Claude-projekt linkje (csak link: a szerver soha nem hívja a Claude-ot, nincs állapot, előnézet, ikon). Aki látja a projektet, olvas; meta.can_edit: szerkesztő és fölötte (archivált projektnél false)"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
+      responses: { "200": { description: "{ data: ClaudeProjectLink | null, meta: { can_edit } }" }, "404": { $ref: "#/components/responses/NotFound" } }
+    put:
+      summary: "Köt vagy szerkeszt (projektenként egy link) { url, label? } — url csak `https://claude.ai/project/<uuid>` (kisbetűs UUID, semmi előtte / utána), különben 422 errors.url; label ≤ 120 karakter, vezérlőkarakter nélkül. Szerkesztő+ (403). Új link 201, szerkesztés 200. Idempotens (PUT)"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
+      requestBody: { content: { application/json: { schema: { type: object, required: [url], properties: { url: { type: string, maxLength: 64 }, label: { type: [string, "null"], maxLength: 120 } } } } } }
+      responses: { "200": { description: "{ data: ClaudeProjectLink, meta: { can_edit: true } }" }, "201": { description: "{ data: ClaudeProjectLink, meta: { can_edit: true } }" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" }, "422": { $ref: "#/components/responses/Error" } }
+    delete:
+      summary: "Leválasztás (szerkesztő+) + undo_token; nincs link: 404"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
+      responses: { "200": { $ref: "#/components/responses/Undo" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /w/{workspace}/tasks/{task}/claude-link:
+    get:
+      summary: "M7.14: ugyanez taskra (a task láthatósága szerint — privát task csak a jogosultnak, különben 404)"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }]
+      responses: { "200": { description: "{ data: ClaudeProjectLink | null, meta: { can_edit } }" }, "404": { $ref: "#/components/responses/NotFound" } }
+    put:
+      summary: "Köt vagy szerkeszt (taskonként egy link), a projekt-változat szabályaival"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }]
+      requestBody: { content: { application/json: { schema: { type: object, required: [url], properties: { url: { type: string, maxLength: 64 }, label: { type: [string, "null"], maxLength: 120 } } } } } }
+      responses: { "200": { description: "{ data: ClaudeProjectLink, meta: { can_edit: true } }" }, "201": { description: "{ data: ClaudeProjectLink, meta: { can_edit: true } }" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" }, "422": { $ref: "#/components/responses/Error" } }
+    delete:
+      summary: "Leválasztás (szerkesztő+) + undo_token; nincs link: 404"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }]
+      responses: { "200": { $ref: "#/components/responses/Undo" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" } }
   /w/{workspace}/projects/{project}/public-link:
     get:
       summary: "M7.9 (ADR-0023): a projekt nyilvános, csak olvasható board-linkje (projekt-admin; más 403, nem látható 404). available=false + reason: private | archived | workspace_disabled — ha közben él link (archivált projekt, kikapcsolt workspace), az is jön, dormant: true-val (csak kikapcsolható); priváttá tételkor a link végleg visszavonódik. A link a lepecsételt másolatból újra megjelenik; Cache-Control: no-store"
@@ -759,14 +791,16 @@ components:
         group: { type: string, enum: [section, assignee, priority, due] }
         lanes: { type: object, properties: { by: { type: string, enum: [none, assignee, priority, label, field] }, field: { type: string, nullable: true } } }
         card: { type: object, nullable: true }
-        columns: { type: array, maxItems: 60, items: { type: string }, description: "M7.4 — addig 422 (prohibited)" }
+        columns: { type: array, maxItems: 60, items: { type: string }, description: "M7.4: a táblázat látható oszlopai sorrendben (title, assignees, due, start, section, priority, labels, completed, estimate, logged, field:{id}) — csak table nézetben" }
+        widths: { type: object, additionalProperties: { type: integer, minimum: 48, maximum: 640 }, description: "M7.4: oszlopszélesség px-ben — csak table nézetben" }
+        table_sort: { type: array, maxItems: 3, items: { type: object, properties: { field: { type: string }, dir: { type: string, enum: [asc, desc] } } }, description: "M7.4: a táblázat rendezési szintjei — csak table nézetben" }
         zoom: { type: string, enum: [day, week, month, quarter], description: "M7.5 — addig 422 (prohibited)" }
     SavedViewInput:
       type: object
       required: [name, view_type, config]
       properties:
         name: { type: string, minLength: 1, maxLength: 60 }
-        view_type: { type: string, enum: [list, board, calendar] }
+        view_type: { type: string, enum: [list, board, calendar, table] }
         config: { $ref: "#/components/schemas/SavedViewConfig" }
         shared: { type: boolean, default: false }
     SavedView:
@@ -791,6 +825,18 @@ components:
         message: { type: string }
         code: { type: string }
         errors: { type: object, additionalProperties: true }
+    ClaudeProjectLink:
+      type: object
+      description: "M7.14: egy Claude (Team) projekt linkje — ki kötötte, nem része"
+      required: [id, subject_type, subject_id, url, label, created_at, updated_at]
+      properties:
+        id: { type: string, description: ULID }
+        subject_type: { type: string, enum: [project, task] }
+        subject_id: { type: string, description: ULID }
+        url: { type: string, pattern: "^https://claude\\.ai/project/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" }
+        label: { type: [string, "null"], maxLength: 120 }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
     WebhookEventType:
       type: string
       enum: [task.created, task.updated, task.completed, task.deleted, comment.created, project.created, project.updated, member.joined]

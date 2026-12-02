@@ -28,6 +28,39 @@ final class TaskTime
         private readonly AsMember $asMember,
     ) {}
 
+    /**
+     * M7.4 (Table view): the time logged on each task and its live subtasks — everyone's finished
+     * entries, as the panel's total (dev note 1 of 142:21718). One query for a page of rows (no N+1);
+     * the caller has already decided the tasks are visible.
+     *
+     * @param  list<string>  $taskIds
+     * @return array<string, int> task id → minutes (tasks without time are left out)
+     */
+    public function loggedFor(array $taskIds): array
+    {
+        if ($taskIds === []) {
+            return [];
+        }
+        $rows = $this->db->select(
+            'with recursive tree(root, id) as (
+                select t.id, t.id from tasks t where t.id = any(?::text[])
+                union all
+                select tree.root, c.id from tasks c join tree on c.parent_id = tree.id where c.deleted_at is null
+            )
+            select tree.root, sum(e.minutes) as minutes
+            from tree join time_entries e on e.task_id = tree.id
+            where e.minutes is not null
+            group by tree.root',
+            ['{'.implode(',', $taskIds).'}'],
+        );
+        $out = [];
+        foreach ($rows as $row) {
+            $out[(string) $row->root] = (int) $row->minutes;
+        }
+
+        return $out;
+    }
+
     /** @return array<string, mixed> */
     public function summary(WorkspaceContext $context, string $taskId): array
     {

@@ -94,6 +94,8 @@
   "errors": {
     "workspace_limit_reached": "Du kannst höchstens {max} kostenlose Workspaces erstellen.",
     "validation_failed": "Bitte prüfe die markierten Felder.",
+    "claude_project_url": "Füge einen Link wie https://claude.ai/project/… ein (kopiere ihn von der Seite des Claude-Projekts).",
+    "claude_project_label": "Verwende für die Bezeichnung einfachen Text — ohne unsichtbare oder richtungsändernde Zeichen.",
     "quick_add_needs_title": "Die Aufgabe braucht neben Datum, Projekt, Person oder Priorität auch einen Titel.",
     "rich_text_invalid": "Dieser Text kann nicht gespeichert werden: schreib etwas und nutze nur die Formatierung des Editors.",
     "invite_emails_count": "Gib 1 bis 50 Adressen ein.",
@@ -292,6 +294,7 @@
       "list": "Liste",
       "board": "Board",
       "calendar": "Kalender",
+      "table": "Tabelle",
       "workload": "Auslastung",
       "dashboard": "Dashboard",
       "messages": "Nachrichten",
