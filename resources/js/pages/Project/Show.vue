@@ -59,6 +59,9 @@ const MessagesView = defineAsyncComponent(withMsgdocs(() => import('@/messages/M
 const DocsView = defineAsyncComponent(withMsgdocs(() => import('@/docs/DocsView.vue')))
 // M6.6 E3: the project's public forms (project ··· menu) — its own chunk.
 const FormsView = defineAsyncComponent(() => import('@/forms/FormsView.vue'))
+// M7.14 (Figma 167:26650): the Claude project chip — its own chunk, loaded after the page.
+const ClaudeProjectLink = defineAsyncComponent(() => import('@/claude/ClaudeProjectLink.vue'))
+const claudeLink = ref<{ openDialog: () => void; canLink: boolean } | null>(null)
 
 /**
  * A project's List and Board (M1.2; Figma 113:1488, 113:2009, 113:2662, 113:3350). The data comes
@@ -820,6 +823,8 @@ async function openProjectMenu(event: MouseEvent) {
     { key: 'favorite', label: starred.value ? t('sidebar.menu.unfavorite') : t('sidebar.menu.favorite'), icon: 'star', testid: 'header-menu-favorite' },
     // Closing review (security #3): duplicating copies the content — editors and up.
     ...(!guest && editable.value ? [{ key: 'duplicate', label: t('projectops.header.duplicate'), icon: 'copy' as const, divider: true, testid: 'header-menu-duplicate' }] : []),
+    // M7.14: with no Claude project linked yet, editors link one from here (the chip's menu does the rest).
+    ...(claudeLink.value?.canLink ? [{ key: 'claude', label: t('claudelink.menu.link'), icon: 'sparkle' as const, testid: 'header-menu-claude' }] : []),
     ...(canUseTemplates.value ? [{ key: 'template', label: t('projectops.header.saveTemplate'), icon: 'layers' as const, testid: 'header-menu-template' }] : []),
     { key: 'export', label: t('projectops.header.export'), icon: 'download', testid: 'header-menu-export' },
     // M6.6 E3: the forms are reached from here (lost from the menu in part 4; M6.10 part 6 puts it back).
@@ -830,6 +835,7 @@ async function openProjectMenu(event: MouseEvent) {
   const box = button.getBoundingClientRect()
   contextMenu.openAt(box.left, box.bottom + 4, items, (item) => {
     if (item.key === 'favorite') return void toggleStar()
+    if (item.key === 'claude') return claudeLink.value?.openDialog()
     if (item.key === 'template') return openSaveTemplate('project', props.project.id, props.project.name)
     if (item.key === 'rename' || item.key === 'duplicate' || item.key === 'export') return void (opsDialog.value = item.key)
     if (item.key === 'archive') return void archiveProject()
@@ -903,6 +909,7 @@ async function renameProject() {
           <button type="button" class="head__star" aria-haspopup="menu" :aria-label="t('templates.projectMenu.label')" :title="t('templates.projectMenu.label')" data-testid="project-header-menu" @click="openProjectMenu">
             <VtIcon name="chevron-down" :size="18" />
           </button>
+          <ClaudeProjectLink ref="claudeLink" :slug="workspace.slug" subject-type="project" :subject-id="project.id" :backlink="`/w/${workspace.slug}/p/${project.id}`" variant="header" />
           <StatusPill v-if="!isPhone && (projectState.status || projectAdmin)" :status="projectState.status" @open="statusOpen = true" />
         </div>
         <p class="head__meta"><template v-if="project.description">{{ project.description }} · </template>{{ t('project.progress', { done: doneCount, total: board.tasks.value.length }) }}</p>

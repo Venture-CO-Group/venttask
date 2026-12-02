@@ -63,12 +63,12 @@ export function loadLocale(locale: string): Promise<void> {
 // and Export… (lang/*/projectops.json). Part 5: Messages' and Docs' Figma states — post menus, files,
 // reactions, the doc toolbar, tree menu, Move to…, history and compare (lang/*/msgdocs.json).
 const namespaces = import.meta.glob<Messages>(
-  ['../../../lang/*/formeditor.json', '../../../lang/*/proofing.json', '../../../lang/*/notifsettings.json', '../../../lang/*/integrations.json', '../../../lang/*/assistant.json', '../../../lang/*/iconpicker.json', '../../../lang/*/folders.json', '../../../lang/*/approvals.json', '../../../lang/*/timetrack.json', '../../../lang/*/projectops.json', '../../../lang/*/msgdocs.json'],
+  ['../../../lang/*/formeditor.json', '../../../lang/*/proofing.json', '../../../lang/*/notifsettings.json', '../../../lang/*/integrations.json', '../../../lang/*/assistant.json', '../../../lang/*/iconpicker.json', '../../../lang/*/folders.json', '../../../lang/*/approvals.json', '../../../lang/*/timetrack.json', '../../../lang/*/projectops.json', '../../../lang/*/msgdocs.json', '../../../lang/*/claudelink.json'],
   { import: 'default' },
 )
 const loadingNamespaces = new Map<string, Promise<void>>()
 /** Makes a lazy namespace (`formeditor`, `proofing`) available; its keys are `{namespace}.{key}`. */
-export function loadNamespace(namespace: 'formeditor' | 'proofing' | 'notifsettings' | 'integrations' | 'assistant' | 'iconpicker' | 'folders' | 'approvals' | 'timetrack' | 'projectops' | 'msgdocs'): Promise<void> {
+export function loadNamespace(namespace: 'formeditor' | 'proofing' | 'notifsettings' | 'integrations' | 'assistant' | 'iconpicker' | 'folders' | 'approvals' | 'timetrack' | 'projectops' | 'msgdocs' | 'claudelink'): Promise<void> {
   let pending = loadingNamespaces.get(namespace)
   if (!pending) {
     const files = Object.entries(namespaces).filter(([path]) => path.endsWith(`/${namespace}.json`))

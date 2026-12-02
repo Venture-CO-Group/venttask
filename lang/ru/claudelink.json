@@ -1,0 +1,37 @@
+{
+  "chip": "Проект Claude · {label}",
+  "chipPlain": "Проект Claude",
+  "openLabel": "Открыть проект Claude «{label}» в новой вкладке",
+  "openLabelPlain": "Открыть проект Claude в новой вкладке",
+  "actions": "Действия с проектом Claude",
+  "link": "Привязать проект Claude",
+  "readOnly": "Привязывать и отвязывать могут только редакторы. Ссылка всё равно открывается.",
+  "menu": {
+    "open": "Открыть в Claude",
+    "copy": "Скопировать ссылку ventTask для Claude",
+    "edit": "Изменить ссылку…",
+    "link": "Привязать проект Claude…",
+    "unlink": "Отвязать"
+  },
+  "dialog": {
+    "title": "Привязать проект Claude",
+    "url": "Адрес проекта Claude",
+    "label": "Название",
+    "labelHint": "До 120 символов. Показывается на метке.",
+    "invalid": "Вставьте ссылку вида https://claude.ai/project/… (скопируйте её со страницы проекта Claude).",
+    "backlink": "Обратная ссылка",
+    "backlinkText": "Вставьте ссылку ventTask в инструкции проекта Claude, чтобы Claude мог ссылаться сюда.",
+    "never": "Мы никогда не обращаемся к Claude — это только ссылка.",
+    "submit": "Привязать"
+  },
+  "linked": "Проект Claude привязан",
+  "unlinked": "Проект Claude отвязан",
+  "unlinkedProject": "«{label}» удалён из этого проекта.",
+  "unlinkedTask": "«{label}» удалён из этой задачи.",
+  "unlinkedProjectPlain": "Ссылка удалена из этого проекта.",
+  "unlinkedTaskPlain": "Ссылка удалена из этой задачи.",
+  "saveFailed": "Не удалось сохранить ссылку",
+  "saveFailedText": "Ничего не изменилось. Попробуйте ещё раз.",
+  "copied": "Ссылка ventTask скопирована",
+  "copyFailed": "Не удалось скопировать ссылку"
+}

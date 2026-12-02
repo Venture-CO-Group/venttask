@@ -1,0 +1,37 @@
+{
+  "chip": "Claude-Projekt · {label}",
+  "chipPlain": "Claude-Projekt",
+  "openLabel": "Claude-Projekt „{label}“ in neuem Tab öffnen",
+  "openLabelPlain": "Claude-Projekt in neuem Tab öffnen",
+  "actions": "Aktionen für das Claude-Projekt",
+  "link": "Claude-Projekt verknüpfen",
+  "readOnly": "Nur Bearbeiter können verknüpfen oder lösen. Der Chip öffnet den Link trotzdem.",
+  "menu": {
+    "open": "In Claude öffnen",
+    "copy": "ventTask-Link für Claude kopieren",
+    "edit": "Link bearbeiten…",
+    "link": "Claude-Projekt verknüpfen…",
+    "unlink": "Verknüpfung lösen"
+  },
+  "dialog": {
+    "title": "Claude-Projekt verknüpfen",
+    "url": "URL des Claude-Projekts",
+    "label": "Bezeichnung",
+    "labelHint": "Bis zu 120 Zeichen. Wird auf dem Chip angezeigt.",
+    "invalid": "Füge einen Link wie https://claude.ai/project/… ein (kopiere ihn von der Seite des Claude-Projekts).",
+    "backlink": "Rückverweis",
+    "backlinkText": "Füge den ventTask-Link in die Anweisungen des Claude-Projekts ein, damit Claude hierher verweisen kann.",
+    "never": "Wir kontaktieren Claude nie — das ist nur ein Link.",
+    "submit": "Verknüpfen"
+  },
+  "linked": "Claude-Projekt verknüpft",
+  "unlinked": "Verknüpfung mit dem Claude-Projekt gelöst",
+  "unlinkedProject": "„{label}“ wurde von diesem Projekt entfernt.",
+  "unlinkedTask": "„{label}“ wurde von dieser Aufgabe entfernt.",
+  "unlinkedProjectPlain": "Der Link wurde von diesem Projekt entfernt.",
+  "unlinkedTaskPlain": "Der Link wurde von dieser Aufgabe entfernt.",
+  "saveFailed": "Link konnte nicht gespeichert werden",
+  "saveFailedText": "Nichts wurde geändert. Versuche es erneut.",
+  "copied": "ventTask-Link kopiert",
+  "copyFailed": "Link konnte nicht kopiert werden"
+}

@@ -94,6 +94,7 @@
   "errors": {
     "workspace_limit_reached": "Puedes crear como máximo {max} espacios gratuitos.",
     "validation_failed": "Revisa los campos marcados.",
+    "claude_project_url": "Pega un enlace como https://claude.ai/project/… (cópialo de la página del proyecto de Claude).",
     "quick_add_needs_title": "La tarea necesita un título además de la fecha, el proyecto, la persona o la prioridad.",
     "rich_text_invalid": "Este texto no se puede guardar: escribe algo y usa solo el formato del editor.",
     "invite_emails_count": "Añade entre 1 y 50 direcciones.",

@@ -1,0 +1,37 @@
+{
+  "chip": "Claude-projekt · {label}",
+  "chipPlain": "Claude-projekt",
+  "openLabel": "A(z) „{label}” Claude-projekt megnyitása új lapon",
+  "openLabelPlain": "A Claude-projekt megnyitása új lapon",
+  "actions": "Claude-projekt műveletei",
+  "link": "Claude-projekt összekötése",
+  "readOnly": "Csak szerkesztő kötheti össze vagy választhatja le. A chip a linket így is megnyitja.",
+  "menu": {
+    "open": "Megnyitás a Claude-ban",
+    "copy": "ventTask-link másolása a Claude-hoz",
+    "edit": "Link szerkesztése…",
+    "link": "Claude-projekt összekötése…",
+    "unlink": "Leválasztás"
+  },
+  "dialog": {
+    "title": "Claude-projekt összekötése",
+    "url": "A Claude-projekt címe",
+    "label": "Felirat",
+    "labelHint": "Legfeljebb 120 karakter. A chipen látszik.",
+    "invalid": "Ilyen linket illessz be: https://claude.ai/project/… (a Claude-projekt oldaláról másold ki).",
+    "backlink": "Visszalink",
+    "backlinkText": "Illeszd be a ventTask-linket a Claude-projekt utasításaiba, így a Claude ide tud mutatni.",
+    "never": "A Claude-ot soha nem keressük meg — ez csak egy link.",
+    "submit": "Összekötés"
+  },
+  "linked": "Claude-projekt összekötve",
+  "unlinked": "Claude-projekt leválasztva",
+  "unlinkedProject": "A(z) „{label}” lekerült erről a projektről.",
+  "unlinkedTask": "A(z) „{label}” lekerült erről a taskról.",
+  "unlinkedProjectPlain": "A link lekerült erről a projektről.",
+  "unlinkedTaskPlain": "A link lekerült erről a taskról.",
+  "saveFailed": "Nem sikerült menteni a linket",
+  "saveFailedText": "Semmi nem változott. Próbáld újra.",
+  "copied": "ventTask-link kimásolva",
+  "copyFailed": "Nem sikerült kimásolni a linket"
+}
