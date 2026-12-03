@@ -60,6 +60,7 @@ Egy csomag csak akkor indul, ha a `PHASE.md`-ben az előző fázis DoD-ja teljes
 | M5.2 | Limitek, lefelé váltás | 117:7887 |
 | — | Riasztás a beragadt workspace-purge-re (`purge_started_at` > 1 nap, `purged_at` üres; H72 (15)) | — |
 | — | Törölt workspace exportja fájlokkal (ZIP) — most csak JSON-archívum, a mellékletek visszaállítás után tölthetők le (a tulajdonos döntése, 2026-12-02; H72 (3)) | — |
+| — | Kész-ünneplés: ha egy task készre vált, egy rövid animált figura ugrik fel (vidra, láma vagy golden retriever, véletlenszerűen). A személyes beállításokban kikapcsolható (alapból be); `prefers-reduced-motion` mellett nem animál; a felület nem blokkol, kattintásra / pár másodperc után eltűnik; szöveg csak fordítási kulccsal, öt nyelven. Előtte kell: Figma-keret és a figurák (illusztráció / Lottie, licenc), a teljesítménykeret (lusta chunk). (a tulajdonos kérése, 2026-12-03) | — |
 
 Addig minden workspace minden funkciót ingyen kap (`config('venttask.default_entitlements')`,
 Null-billing); ha a számlázás jön, a meglévő adat a 10. szabály szerint legfeljebb csak olvashatóvá

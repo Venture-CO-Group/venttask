@@ -316,7 +316,13 @@ nélküli taskok oldalsó „Ütemezetlen" fiókban, innen behúzhatók.
 Minden nézetben: szűrő (felelős, határidő-tartomány, prioritás, címke, állapot, egyedi mező),
 rendezés, és a Listában csoportosítás (szekció / felelős / határidő / prioritás). A beállítás
 felhasználónként és projektenként megjegyződik. Gyorsszűrők egy kattintással: **Csak az enyém ·
-Ezen a héten · Lejárt**. Elnevezett, megosztott mentett nézetek: v1.1.
+Ezen a héten · Lejárt**.
+
+**Mentett nézetek (M7.3, megépült; részletek: 24.2).** A „Nézetek ▾" pirula a ViewBarban a szűrőt,
+rendezést, csoportosítást és a nézet-specifikus beállításokat elnevezett nézetként menti: **személyes**
+(csak a gazdájáé) vagy **megosztott** (a projekt minden látója olvassa, szerkesztő+ írja). Az alapnézet
+(`view_preferences`) megmarad; `?view={id}` mélylink. A Táblázat és a Timeline (24.3) saját fület és saját
+`view_preferences`-kulcsokat kap.
 
 ### 7.6 Kereső és parancspaletta
 
@@ -605,13 +611,15 @@ képernyő. A forrásnyelv az angol kulcskészlet; a magyar szövegeket magyarul
 
 Reverb-csatornák: `workspace.{id}` (projektlista, tagság), `project.{id}` (task-változások,
 jelenlét), `task.{id}` (kommentek, gépelésjelző), `user.{id}` (Inbox, toastok). Minden csatorna
-privát, szerveroldali jogosultság-ellenőrzéssel.
+privát, szerveroldali jogosultság-ellenőrzéssel. M7: `private-crdt.{ws}.{subject}.{id}` (vékony jelzés
+`{type, subject, id, seq, epoch}`, tartalom soha; presence: `sub` + név a szervertől; 24.7).
 
 - **Jelenlét**: a projekt fejlécében az éppen ott lévők avatarjai; a task-panelen „Anna is nézi".
 - **Ütközés**: mezőnkénti utolsó-írás-nyer, verziószámmal; ha valaki más közben módosította
   ugyanazt a mezőt, a felület az új értéket mutatja és információs toast jelzi. A leírás
-  szerkesztése v1-ben **zárolás-jelzéses** („Anna épp szerkeszti") — valós idejű közös
-  szövegszerkesztés (CRDT) v1.1.
+  szerkesztése alapból **zárolás-jelzéses** („Anna épp szerkeszti"). A valós idejű közös
+  szövegszerkesztés (CRDT, Yjs) az M7.10–M7.11-ben megépült, de a `VENTTASK_CRDT` flag mögött,
+  **élesben kikapcsolva** (a bekapcsolás a tulajdonosé, 24.7); a doksik szerkesztése nem CRDT-s.
 - **Sorrend**: a taskok pozíciója tört indexelésű (`position` szöveges kulcs), így a húzás egyetlen
   sort ír, és két egyidejű húzás nem rontja el egymást.
 - **Offline**: a kapcsolat megszakadásakor sáv jelzi; a közben végzett műveletek sorba állnak és
@@ -628,8 +636,8 @@ privát, szerveroldali jogosultság-ellenőrzéssel.
 | Platform | `audit_logs` (append-only), `feature_flags`, `idempotency_keys`, `outbox` |
 | Tenancy | `workspaces` (ventSSO `org_id`, `slug`, `default_locale`), `workspace_members` (ventSSO `sub`, szerep-tükör, `last_seen_at`), `invitations` (`locale`), `invite_links` |
 | Accounts | `user_profiles` (ventSSO `sub` — platform-szintű, nem bérlői: `locale`, `timezone`, `week_start`, `last_workspace_id`, `ui_prefs`) |
-| Projects | `projects`, `project_members`, `sections`, `project_templates`, `favorites`, `view_preferences` |
-| Tasks | `tasks` (önhivatkozó `parent_id`), `project_tasks` (task ↔ projekt, szekció, `position`), `task_followers`, `task_dependencies`, `task_recurrences`, `my_day_entries`, `trash` |
+| Projects | `projects`, `project_members`, `sections`, `project_templates` (M7: `kind = 'doc'`), `favorites`, `view_preferences` (M7: `table` jsonb), `saved_views` (M7.3) |
+| Tasks | `tasks` (önhivatkozó `parent_id`), `project_tasks` (task ↔ projekt, szekció, `position`), `task_followers`, `task_dependencies`, `task_recurrences`, `my_day_entries`, `trash`; M7: `task_assignees` (M7.2a), `automation_rules`, `automation_runs` (M7.8), `public_board_links` (M7.9), `claude_project_links` (M7.14) |
 | Fields | `labels`, `task_labels`, `custom_fields`, `custom_field_options`, `task_field_values` |
 | Collaboration | `comments`, `comment_reactions`, `mentions`, `activities` |
 | Files | `attachments` (kulcs, méret, MIME, `scan_status`, `storage_driver`), `upload_sessions` |
@@ -638,8 +646,9 @@ privát, szerveroldali jogosultság-ellenőrzéssel.
 | Export | `export_runs` |
 | Billing | `subscriptions_mirror`, `entitlements`, `usage_counters` |
 | Search | (Meilisearch indexek: `tasks`, `projects`, `comments`) |
-| Api | `api_tokens` (M7), `webhook_endpoints`, `webhook_deliveries` |
-| **M6 (tervezett, nem épült)** | Accounts: `user_out_of_office`, `oauth_connections`, `push_subscriptions`, `calendar_feeds`, `inbound_addresses` (platform-szintű, `sub`-ra kulcsolva). Projects: `project_folders`, `sidebar_preferences`, `project_status_updates`. Tasks: `task_reminders`, `time_entries`, `recent_items`, `member_capacity`. Collaboration: `project_posts`, `project_docs`, `project_doc_versions`, `file_pins`. Projects / Collaboration: `forms`, `form_submissions`. Files: `drive_links`. Tenancy: `workspace_integrations`. Platform: `ai_requests`. Oszlopok: `tasks.type`, `approval_status`, `follow_up_of`, `cover_file_id`, `estimate_minutes`; `projects.folder_id`, `status`, `card_defaults`; `user_profiles` profilmezők + `profile_version`. A pontos séma a `PHASE.md` Fázis-PLAN-jében; a `favorites` és a `project_templates` itt már szerepelt, M6.1 / M6.5 építi |
+| Api (M7) | `api_tokens` (M7.6), `webhook_endpoints`, `webhook_deliveries` (M7.7) |
+| Realtime (M7) | `crdt_subjects`, `crdt_updates`, `crdt_snapshots` (M7.10) |
+| **M6 (megépült, v1.1; a pontos séma a migrációkban)** | Accounts: `user_out_of_office`, `oauth_connections`, `push_subscriptions`, `calendar_feeds`, `inbound_addresses` (platform-szintű, `sub`-ra kulcsolva). Projects: `project_folders`, `sidebar_preferences`, `project_status_updates`. Tasks: `task_reminders`, `time_entries`, `recent_items`, `member_capacity`. Collaboration: `project_posts`, `project_docs`, `project_doc_versions`, `file_pins`. Projects / Collaboration: `forms`, `form_submissions`. Files: `drive_links`. Tenancy: `workspace_integrations`. Platform: `ai_requests`. Oszlopok: `tasks.type`, `approval_status`, `follow_up_of`, `cover_file_id`, `estimate_minutes`; `projects.folder_id`, `status`, `card_defaults`; `user_profiles` profilmezők + `profile_version`. A `favorites` és a `project_templates` itt már szerepelt, M6.1 / M6.5 építette. **M7 oszlopok:** `tasks.description_version`, `workspaces.public_board_links`, `files.doc_id`, `ai_requests.purpose`, `comments.ai_assisted`; a többes felelős `tasks.assignee_sub`-ja az elsődleges marad (24.1). Minden új M7 tábla bérlői (`workspace_id` + RLS, `TenantIsolationTest`). |
 
 ### 15.2 Kulcsdöntések
 
@@ -737,7 +746,8 @@ Gépi leírás: `docs/api/openapi.yaml`.
 | App API (Inertia + JSON) | `/api/v1` | ventSSO session / Bearer, workspace-scope |
 | Family-internal | `/api/internal/v1` | ventSSO `client_credentials` service token (ventHub, ventOS, ventSupport) |
 | Bejövő webhookok | `/webhooks/{ventsso,ventpay,ventmail,ventsec}` | HMAC-aláírás, idempotens |
-| Nyilvános API személyes tokennel | `/api/v1` | v1.1 |
+| Nyilvános API személyes API-kulccsal (M7.6) | `/api/v1` (csak az `api.token`-nel jelölt útvonalak) | `Authorization: Bearer vtk_…` |
+| Nyilvános, csak olvasható board (M7.9) | `/b/{token}` | a token maga; session / cookie nélkül |
 
 Útvonal-séma: a **személyes, átívelő** végpontok `/api/v1/me/…` alatt; minden más
 workspace-scoped: `/api/v1/w/{workspace}/…` (az alábbi listában a rövidség kedvéért a `w/{workspace}`
@@ -776,9 +786,32 @@ POST   /api/v1/undo/{token}                   a toast Visszavonás gombja
 aktuális állapottal), egységes hibaformátum (`{ message, errors, code }`), `402` entitlement-
 túllépés, `422` validáció, `429` rate limit.
 
-**Kimenő webhookok (v1.1):** `task.created` · `task.updated` · `task.completed` · `task.deleted` ·
-`comment.created` · `project.created` · `member.joined`. HMAC-SHA256
-(`X-VentTask-Signature`), exponenciális újrapróba.
+**Kimenő webhookok (M7.7, megépült):** `task.created` · `task.updated` · `task.completed` ·
+`task.deleted` · `comment.created` · `project.created` · `project.updated` · `member.joined`.
+HMAC-SHA256 aláírás, 8 kísérletes exponenciális újrapróba, SSRF-védelem; részletek: 24.5.
+
+**M7 bővítések (`/v1` csak bővül; az `openapi.yaml` a kontraktus):**
+
+```
+PUT    /tasks/{id}/assignees                  a teljes felelős-lista (If-Match kötelező; max. 20)
+GET    /projects/{p}/assignable               a felelős-választó sorai
+GET    /tasks                                 workspace task-lista (szűrők, cursor; API-kulccsal is)
+GET|POST /projects/{p}/saved-views · GET|PATCH|DELETE /saved-views/{id}
+GET|POST /api-tokens · DELETE /api-tokens/{token}              (csak munkamenettel)
+GET|POST /webhooks · PATCH|DELETE /webhooks/{e} · PUT /webhooks/{e}/active · POST /webhooks/{e}/rotate
+POST   /webhooks/{e}/ping · GET /webhooks/{e}/deliveries · POST /webhooks/{e}/deliveries/{d}/retry
+GET|POST /projects/{p}/automations · GET /projects/{p}/automations/runs
+PATCH|DELETE /automations/{rule} · PUT /automations/{rule}/enabled · POST /automations/{rule}/resume | /duplicate
+GET|POST|PATCH|DELETE /projects/{p}/public-link · POST …/public-link/regenerate · GET|PATCH /public-board-settings
+GET|POST /crdt/task_description/{task} (+ /updates, /snapshots, /checkpoint, /reset)   VENTTASK_CRDT mögött
+POST   /assistant/tasks/{task}/breakdown | /summary · POST /assistant/requests/{id}/comment
+POST   /tasks/{task}/copy-to-workspace · GET /copy-destinations
+GET|PUT|DELETE /projects/{p}/claude-link  ·  GET|PUT|DELETE /tasks/{t}/claude-link
+PUT    /recent/docs/{doc} · POST /docs/{doc}/templates · GET|POST /docs/{doc}/files
+```
+
+(A lista tájékoztató, a `w/{workspace}` előtag nélkül; a kontraktus a `docs/api/openapi.yaml`.)
+Az API-kulcs hatóköre: 24.4.
 
 **Belső domain eventek:** `TaskCreated`, `TaskUpdated`, `TaskCompleted`, `TaskReopened`,
 `TaskMoved`, `TaskDeleted`, `CommentPosted`, `UserMentioned`, `AttachmentScanned`,
@@ -849,7 +882,7 @@ sorkésés-riasztás, dead-man switch a napi összefoglalóra és az ismétlőd�
 | D3 | A vendég számítson-e ülésnek a keret fölött | igen, fél áron — vagy keret fölött tiltás; a ventPay-jel együtt döntendő |
 | D4 | A ventOS és a ventSupport „Projects" áttérése a ventTask API-ra | igen, a v1.1-ben; addig nem építünk bennük új taskfunkciót |
 | D5 | Szerződő / adatfeldolgozó entitás | a ventPay-jel azonos |
-| D6 | Nyilvános, csak olvasható board-megosztás linkkel | M7 (backlog) |
+| D6 | Nyilvános, csak olvasható board-megosztás linkkel | megépült az M7.9-ben (ADR-0023, 24.6) |
 
 ### 20.2 Ellenőrizendő tények (M0.1)
 
@@ -867,16 +900,23 @@ sorkésés-riasztás, dead-man switch a napi összefoglalóra és az ismétlőd�
 
 ## 21. Nem-célok (v1)
 
-> **M6 (2026-11-29, 23. fejezet) behúzza** az alábbiak közül: űrlapok, dashboardok, időnyilvántartás,
-> munkaterhelés-nézet, dokumentumok / wiki, AI-funkciók (csak az M6.9 asszisztens), e-mailből task. A többi
-> (Timeline, Táblázat, automatizáció, valós idejű szövegszerkesztés, nyilvános API / webhook, Trello- és
-> monday-import) M7 backlog; a v2 Vászon csak gyűjtés.
+> **M6 (2026-11-29, 23. fejezet) behúzta** az alábbiak közül: űrlapok, dashboardok, időnyilvántartás,
+> munkaterhelés-nézet, dokumentumok / wiki, AI-funkciók (az M6.9 asszisztens), e-mailből task.
+> **M7 (2026-12-01, 24. fejezet) behúzta:** Timeline, Táblázat nézet, mentett nézetek, automatizáció,
+> valós idejű közös szövegszerkesztés (a leíráson, flag mögött), nyilvános API-kulcs és kimenő webhook,
+> nyilvános board-link, az AI altask-bontás és összefoglaló, workspace-közi másolás. **Továbbra is
+> nem-cél / backlog:** Trello- és monday-import, natív mobil push, ventVault-driver, ventSupport / ventOS /
+> ventPost task-integráció, a doksik CRDT-s szerkesztése, ventSSO-tokenes API-hozzáférés és saját
+> MCP-szerver; a v2 Vászon csak gyűjtés.
 
-Timeline/Gantt, Táblázat nézet, automatizációs szabályok, űrlapok, dashboardok és riportok,
-időnyilvántartás, munkaterhelés-nézet, portfóliók és célok, dokumentumok/wiki, chat, valós idejű
-közös szövegszerkesztés, AI-funkciók, natív mobilapp (a webapp reszponzív és PWA-ként telepíthető),
-nyilvános API-tokenek és kimenő webhookok, Trello- és monday-import, e-mailből task, SSO-n kívüli
-belépés, on-premise.
+Timeline/Gantt *(M7.5)*, Táblázat nézet *(M7.4)*, automatizációs szabályok *(M7.8)*, űrlapok *(M6)*,
+dashboardok és riportok *(M6)*, időnyilvántartás *(M6)*, munkaterhelés-nézet *(M6)*, portfóliók és célok,
+dokumentumok/wiki *(M6)*, chat, valós idejű közös szövegszerkesztés *(M7.10–11, flag mögött)*,
+AI-funkciók *(M6.9, M7.12)*, natív mobilapp (a webapp reszponzív és PWA-ként telepíthető),
+nyilvános API-kulcsok és kimenő webhookok *(M7.6–7.7)*, Trello- és monday-import, e-mailből task *(M6)*,
+SSO-n kívüli belépés, on-premise.
+
+*(A dőlt jelölés azt mutatja, melyik későbbi fázis építette meg; a v1 hatóköréből kimaradtak.)*
 
 **Soha:** saját felhasználó- és jelszókezelés; saját e-mail-küldés; saját fizetési réteg; a
 felhasználók tevékenységének rejtett megfigyelése (képernyőidő, „aktivitás-pontszám").
@@ -903,8 +943,7 @@ felhasználók tevékenységének rejtett megfigyelése (képernyőidő, „akti
 > **A tulajdonos döntése (2026-11-29).** A fázis scope-ját a `docs/prompts/M6-v1.1.md` rögzíti; a régi
 > M6-backlog **M7** néven marad, kivéve a webes pusht (M6.7) és a Claude AI-asszisztenst (M6.9).
 > Ez a fejezet **felülírja** az F3 / F4 / F5 feltevést és a 21. fejezet nem-céljainak azt a részét,
-> amit az M6 behúz (jelölve lent). **Állapot: egyik csomag sem épült meg még** (a táblák és végpontok
-> a 15., 17. fejezetben a megvalósításig „M6, nem épült” jelzést kapnak).
+> amit az M6 behúz (jelölve lent). **Állapot: megépült és élesítve** (M6.0–M6.13; a követő fázis: 24. fejezet).
 > A tíz nem felülírható szabály ebben a fázisban is érvényes; egyetlen kivétel a scope-bővítés.
 > A Figma frame-ek „Dev notes” blokkjai kötelező elfogadási kritériumok (UI/UX terv 11. fejezet).
 
@@ -1108,7 +1147,7 @@ Döntés: ADR-0016. Összefoglaló:
 - Biztonság: prompt-injection védelem (a workspace tartalma adat, nem utasítás), rate limit
   felhasználónként és workspace-enként, log tartalom nélkül (azonosítók, tokenszám, tool-nevek). Az
   ÁSZF / DPA AI-kiegészítése HUMAN-QUEUE. Ez **felülírja** az F5 feltevést és a 21. fejezet „AI-funkciók”
-  nem-célját — kizárólag ebben az asszisztensben, máshol AI-hívás nincs.
+  nem-célját — kizárólag ebben az asszisztensben és az M7.12 altask-bontásban / összefoglalóban (24.8); máshol AI-hívás nincs.
 
 ### 23.10 Közös szabályok (minden csomagra)
 
@@ -1127,8 +1166,248 @@ Döntés: ADR-0016. Összefoglaló:
 - **Tilos:** natív `prompt` / `alert` / `confirm` és böngésző-kontextusmenü az app-felületen (szövegmező
   kivétel); profiladat igazságként a ventTaskban; jelszó / e-mail / 2FA kezelése; `@venture/*` szerkesztése;
   `*_LIVE` flag átbillentése; Google `drive` / `drive.readonly`; Drive-tartalom letöltése vagy proxyzása;
-  nyers HTML doksikban, üzenetekben, űrlapokban; AI-hívás az M6.9-en kívül; a modell eredményének mentése
+  nyers HTML doksikban, üzenetekben, űrlapokban; AI-hívás az M6.9-en és az M7.12-n kívül; a modell eredményének mentése
   előnézet és jóváhagyás nélkül; a v2 Vászon bármely részének megkezdése.
+
+---
+
+## 24. M7 — Nézetek, API és automatizáció, együttműködés, AI, doksik
+
+> **A tulajdonos döntése (2026-12-01, „jóváhagyom ahogy gondolod”).** A fázis terve: `docs/plans/M7-terv.md`;
+> az állapot és a csomagonkénti részletek: `PHASE.md`; a döntések: ADR-0019…0027. **Állapot: M7.0–M7.14
+> megépült** (2026-12-02); a fázis-review, a teljes e2e és a deploy az M7.15-ben (nyitott). A fejezet azt rögzíti,
+> amit a kód ténylegesen csinál; ahol a terv mást írt, a kód (és a tulajdonosi döntés) az érvényes (24.14).
+> A tíz nem felülírható szabály ebben a fázisban is érvényes. Az új `Api` modul a 16. modul (a `CLAUDE.md`
+> modullistájában szerepel, ADR-0020). A Figma-keretek: UI/UX terv 11.10.
+
+### 24.0 Aranyszabályok (BLOKKOLÓ)
+
+- Az M7 csak **bővítő** migrációt hoz; a `/v1` csak bővül (mező nem tűnik el, nem nevezik át).
+- Minden új bérlői tábla `workspace_id` + RLS (`Schema::workspaceTable`), `TenantIsolationTest` valódi PostgreSQL-en.
+- A `*_LIVE` flag nem változik: `WEBHOOKS_LIVE`, `CLAUDE_LIVE` kikapcsolva (Null / Fake driver); a `VENTTASK_CRDT`
+  élesben **ki** — a bekapcsolás a tulajdonosé.
+- Egy képesség — egy gazda: az API-kulcs ventTask-kiadott (ADR-0020), a ventSSO-tokenes út backlog; AI-hívás
+  **csak** az M6.9 asszisztensben és az M7.12 altask-bontásban / összefoglalóban, a `ClaudeAssistant` kontraktuson át.
+- Az import (8. szabály) soha nem indít webhookot vagy automatizációt (`cause = import`).
+- Az új destruktív műveletek megerősítő dialógus nélkül, Visszavonás-toasttal mennek (a 4. szabály zárt listája
+  változatlan).
+- Új személyhez kötött oszlop a fióktörlésnél ürül vagy törlődik (`ForgetErased*`, `PersonalReferencesTest`).
+
+### 24.1 Több felelős egy taskon (M7.2a, ADR-0027)
+
+| Elem | Viselkedés |
+|---|---|
+| Séma | `task_assignees` (PK (task, sub), unique (task, position), `position` 0–19); az `assignee_sub` az **elsődleges** marad (= a 0. pozíció) |
+| Író | egyetlen: `TaskAssignees` (architektúra-teszt); az éjszakai `tasks:check-assignees` javítja az eltérést |
+| `/v1` | minden task-alakban `assignees[]`; `PUT …/tasks/{id}/assignees` (If-Match kötelező, 409 az aktuálissal, max. 20); a régi `assignee_sub`-írás csak az elsődlegest cseréli, `null` → a következő lép elő; `GET …/projects/{p}/assignable` |
+| Hatás minden felelősre | privát task láthatósága, kipipálás hozzászólóként, Saját napom, naptár-feed, határidő- és auto-emlékeztető, valós idejű közönség, keresés-olvasók, személyes export |
+| Értesítés | csak az újonnan hozzáadottnak („… és még N") |
+| Jóváhagyás | bármelyik felelős dönt, az első számít (más döntése után 422 `approval_already_decided`) |
+| Terhelés / Irányítópult | a becslés minden felelősnél teljes súllyal; a naplózott idő annál, aki naplózta |
+| Export / import | új „Assignees" CSV-oszlop (a régi oszlopok helye változatlan) + JSON-lista; Asana: egy felelős = elsődleges |
+| Életciklus | duplikálás és ismétlődés a teljes listát viszi; tag-átadás és fióktörlés a sort veszi ki |
+
+### 24.2 Mentett nézetek (M7.3)
+
+- `saved_views`: név 1–60, `view_type` list | board | calendar | table | timeline, `config` zárt alakú jsonb
+  (≤ 12 000 bájt → 422), frakcionált `position`, `version`, soft delete a Visszavonáshoz.
+- API: `GET/POST …/projects/{p}/saved-views` (saját személyesek, majd a megosztottak; `meta.can_save_personal` /
+  `can_save_shared`; POST Idempotency-Key), `GET/PATCH/DELETE …/saved-views/{id}` (PATCH If-Match kötelező, 409
+  az aktuálissal; DELETE → `undo_token`).
+- Jogosultság: személyes nézet csak a gazdájáé (másnak 404); megosztottat a projekt minden látója olvassa,
+  szerkesztő+ írja; személyest hozzászóló+ ment; workspace-vendég csak olvas; privát projekt kívülállónak 404;
+  limit 50 személyes / fő / projekt és 50 megosztott / projekt (422 `saved_views_limit`, a Visszavonásnál is).
+- GDPR: `ForgetErasedSavedViews` (a személyes nézetek törlődnek, a megosztott szerzője null, a szűrőkből kikerül a sub).
+- Felület: „Nézetek ▾" pirula, mentés-párbeszéd (Csak én / A projekt minden tagja), „Módosítva" jelvény +
+  Nézet frissítése / Mentés újként / Visszaállítás, kezelő párbeszéd (átnevezés, húzás, törlés Visszavonással),
+  `?view={id}` mélylink. 409-nél hibatoast Újratöltés gombbal.
+
+### 24.3 Táblázat és Timeline (M7.4, M7.5)
+
+| | Táblázat (`/p/{id}/table`) | Timeline (`/p/{id}/timeline`) |
+|---|---|---|
+| Lekérdezés | `GET …/tasks?view=table` + `logged_minutes` | a board-válasz új `blocked_by` mezője (csak ebben a projektben lévő, nem törölt blokkolók; privát / más projekt azonosítója soha) |
+| Beállítás | `view_preferences`: `columns`, `widths`, `table_sort` (max. 3 szint; a lista `sort`-ja érintetlen) | `zoom` (day / week / month), `timeline_group` (section / assignee) |
+| Mentett nézet | `columns` / `widths` / `table_sort` csak `table` típuson (másutt 422) | `zoom` / `timeline_group` csak `timeline` típuson |
+| Jogosultság | nincs `views.table` kulcs (24.14) | `views.timeline` (alapból be; nélküle lista + letiltott fül) |
+| Szerkesztés | cellaszerkesztés optimista, If-Match; hibánál az érintett cella ugrik vissza | húzás / átméretezés egész napokra, If-Match; „Dates changed" Visszavonással; ütközés (az utód a blokkoló vége előtt kezdődik) jelezve, automatikus átütemezés **nincs** |
+| Mobil | vízszintes görgetés rögzített Címmel | csak olvasható |
+
+Mindkettő saját lusta chunk és `lang/*/{table,timeline}.json`. Az egész napos dátum háromzónás teszttel védett
+(Budapest, UTC, Mexikóváros).
+
+### 24.4 API-kulcsok (M7.6, ADR-0020)
+
+- **Kulcs:** `vtk_` + 32 véletlen bájt base62 + 6 jegyű base62 CRC32; csak SHA-256 és 8 jegyű prefix tárolódik, a
+  titok egyszer, a létrehozás válaszában. Lejárat 30 / 90 / 180 / 365 nap vagy egyéni (≤ 365); hozzáférés `read` / `write`.
+- **Bearer:** `Authorization: Bearer vtk_…` session, cookie és CSRF nélkül, az `api_token` guardon a **gazdaként**
+  (élő tagsággal és szereppel; a hatókört a szerver számolja, 1. szabály; privát projekt / task a gazda
+  láthatósága szerint, 2. szabály). Csak a `vtk_`-val kezdődő Bearer érték számít kulcskérésnek.
+- **Hatókör:** csak az `api.token`-nel jelölt útvonalak (projektek, szekciók, taskok — a workspace task-listája és
+  a felelősök listája is —, kommentek, címkék, tagok listája, task-hivatkozások); minden más 404 (`me/*`,
+  asszisztens, integrációk, kulcskezelés, export / import, tagkezelés, lomtár ürítése, workspace-törlés,
+  `claude-link`).
+- **Hibák:** visszavont / lejárt / ismeretlen / rossz ellenőrzőösszegű kulcs vagy kilépett gazda 401
+  `api_token_invalid`; `read` kulcs nem GET / HEAD-en 403 `api_token_read_only`; írás `api.enabled` nélkül 402
+  (fails open); 600 kérés / perc / kulcs (429); hibás kulcsos próbálkozás ügyfél-címenként 30 / perc.
+- **Életciklus:** a tag eltávolítása / kilépése, a workspace törlése és a vendéggé fokozás visszavonja; fióktörléskor
+  a kulcsok törlődnek; `api-tokens:prune` naponta 03:53 (30 nap után). Audit: `api_token.created / revoked /
+  restored / first_used`.
+- **Felület:** Beállítások → API-kulcsok (tag: saját; owner / admin: mindenkié; vendég 404). A visszavonás
+  megerősítő dialógus nélkül, Visszavonás-toasttal (a szerver 60 s-ig fogadja). CORS nincs.
+
+### 24.5 Kimenő webhookok (M7.7, ADR-0021)
+
+- **Kezelés:** owner / admin (`webhooks.manage`, `webhooks.create`), mindenki másnak 404; létrehozás Idempotency-Key-jel,
+  a titok (`vtwh_…`) egyszer; szerkesztés If-Match + 409; ki- / bekapcsolás; rotáció 24 órás kettős aláírással
+  (`t=…,v1=<új>,v1=<régi>`); törlés Visszavonással; Teszt-ping; napló (All / Failed); Újra most / Újraküldés
+  (ugyanaz a body és delivery-id, 7 nap után 422); 20 endpoint / workspace; entitlement `webhooks.enabled`
+  (fails open, túllépéskor nincs új / szerkesztés, semmi nem törlődik).
+- **Titok:** `secret_sealed` + `previous_secret_sealed`, KEK v2 envelope (`SealedColumns`).
+- **SSRF (`SafeHttpClient`, mentéskor és minden kísérletnél):** https, 443 / 8443; userinfo, IP-literál, helyi és
+  nem-ASCII név tiltva; DNS után minden cím nyilvános; IP-rögzítés, átirányítás és proxy nincs, 5 s, 64 KB
+  olvasás, a válasz-body nem tárolódik. Élő küldés csak `WEBHOOKS_LIVE` mellett; csak a tűzfalazott `webhooks`
+  worker-konténer küld (fix IP, `HORIZON_ROLE=webhooks`, fail-closed).
+- **Események:** `task.created / updated / completed / deleted`, `comment.created`, `project.created / updated`,
+  `member.joined`. Payload `{id, type, created_at, workspace{id,slug}, data}` a `/v1` alakkal, az endpoint
+  létrehozójának élő jogaival (privát task / projekt nem megy ki; `task.deleted` csak id). Import-eredetű esemény soha.
+- **Kézbesítés:** közös `EventSubscriptions` réteg (Platform), saját `webhooks` Horizon-sor, 8 kísérlet
+  (1 p, 5 p, 15 p, 1 ó, 3 ó, 6 ó, 12 ó ±10 %). 3 nap hiba → kikapcsolás + Inbox a létrehozónak
+  (`webhook_failing`); a létrehozó jogvesztése / fióktörlése → kikapcsolás + Inbox az adminoknak (`webhook_orphaned`).
+
+### 24.6 Nyilvános board-link (M7.9, ADR-0023)
+
+- **Megosztás:** projekt ··· → „Nyilvános link megosztása…" (projekt-admin, workspace owner / admin; más 403, nem
+  látható 404): kapcsoló, „Mi látszik" (felelősök — alapból ki, csak monogram —, határidők, címkék; If-Match),
+  Új link (a régi azonnal 404) és Kikapcsolás — mindkettő **megerősítés nélkül, Visszavonás-toasttal**.
+- **Workspace-kapcsoló:** Beállítások · Általános „Nyilvános táblalinkek engedélyezése" (alapból be); kikapcsolva
+  minden link 404, új nem készül. Entitlement `public_board_links.enabled` (fails open; hiányában 402, a meglévő link marad).
+- **Oldal:** `/b/{token}` a web-csoporton kívül, session / cookie nélkül, 60 kérés / perc / IP, `noindex`,
+  `no-store`, `Referrer-Policy: no-referrer`; a token a logban redaktált. Látszik: szekció-oszlopok, cím,
+  kész-jelzés, a választott mezők. **Soha:** leírás, komment, fájl, egyedi mező, név, e-mail, sub, belső
+  azonosító, altask, privát task.
+- **Egységes 404:** ismeretlen, rossz alakú, cserélt, kikapcsolt link; privát / archivált / lomtárban lévő
+  projekt; kikapcsolt vagy törölt workspace.
+- **Privát projekt:** a kapcsoló tiltva; a projekt priváttá tételekor a link **végleg visszavonódik** (nem éled újra);
+  archiválás és lomtár: alvó link, visszaállítás után újra él. Archivált projektnek nincs link (422 `board_link_archived`).
+- Audit: `public_board.enabled / regenerated / disabled / restored / options_changed / revoked_private`,
+  `workspace.public_boards_changed` (token soha). `boards:prune` óránként.
+
+### 24.7 Közös leírás-szerkesztés (M7.10–M7.11, ADR-0024)
+
+- **Flag:** `venttask.features.crdt` (`VENTTASK_CRDT`, alapból **ki**; élesben ki, a bekapcsolás a tulajdonosé).
+  Kikapcsolva a `/crdt` végpontok 404-et adnak, a csatornák mindenkit elutasítanak, a klasszikus szerkesztő változatlan.
+- **Szerver (Realtime):** `GET/POST /api/v1/w/{slug}/crdt/task_description/{task}` (+ `/updates`, `/snapshots`,
+  `/checkpoint`, `/reset`); update ≤ 64 KB (413), snapshot ≤ 1 MB, idempotens `client_update_id`, monoton `seq`;
+  jog: aki látja a taskot, olvas, aki szerkesztheti, ír (`crdt.read` / `crdt.write`). A `doc` subject csak a
+  jogosultságban és a csatornán ismert, HTTP-útvonala nincs.
+- **Kanonikus állapot:** a checkpoint Tiptap JSON-ja a `RichText` allowlisttel validált (nem allowlistes csomópont
+  422), és a `tasks.description`-be kerül. Új `tasks.description_version`: a checkpoint csak ezt lépteti; a
+  `PATCH` `description`-nel opcionális `If-Match-Description` (a `/v1` nem szűkül). Ha a leírás más úton
+  változik (`PATCH`, asszisztens, import), új epoch + `crdt.reset`.
+- **Csatorna:** `private-crdt.{ws}.{subject}.{id}`, vékony jelzés `{type, subject, id, seq, epoch}`, tartalom soha.
+- **Jogvesztés:** `RevokeCrdtAccess` job (commit után) → `crdt.revoked` (a jelenlévőnek, `sub`-bal) / `crdt.access`.
+- **Felület:** lusta `CrdtDescription` (Tiptap `Collaboration` + `CollaborationCaret`): presence-sor, személyenként
+  egy tokenszín, állapotok Szinkronban · Mentés · Offline · Újrakapcsolódás, soha nem néma hiba. A doksik szerkesztése
+  nem CRDT-s (backlog).
+- `crdt:prune` naponta 03:54. Törléskor `author_sub` / `checkpoint_by` → null.
+
+### 24.8 AI: altask-bontás és összefoglaló (M7.12, ADR-0025)
+
+- Kizárólag a `ClaudeAssistant` kontraktuson át; `CLAUDE_LIVE` érintetlen (Null / Fake driver). Az
+  `AssistantRequest.purpose` `plan` | `breakdown` | `summary`, célonkénti tool-allowlist; közös `AssistantLedger`
+  (kvóta, rate limit, tartalom nélküli napló), ugyanaz a havi / napi kvóta, mint az M6.9-nél.
+- **Bontás:** `POST …/assistant/tasks/{task}/breakdown` → `add_subtasks` (≤ 20 altask: cím ≤ 200, `due_in_days`
+  0–365, `assignee_sub`); Apply a meglévő `…/apply`-on (egy tranzakció, egy UndoToken 60 s).
+- **Összefoglaló:** `POST …/assistant/tasks/{task}/summary` — a cím, a leírás és a kérő által látható utolsó 50
+  komment (felismerhető e-mail-cím `[email]`); `propose_summary` (≤ 8 pont, ≤ 5 következő lépés, ≤ 5 nyitott
+  kérdés); semmi nem tárolódik, csak a hash. `POST …/assistant/requests/{id}/comment` a megmutatott szöveget
+  szúrja be egyszer, a kérő nevében, `comments.ai_assisted` jelöléssel.
+- Jogosultság: nem látott task 404; vendég 403; kikapcsolt AI 403 `ai_disabled`; nincs kulcs 503; bontás szerkesztő+,
+  összefoglaló bárki, aki látja; beszúrás kommentelő+. A modell szövege sehol nem HTML / link.
+- Jogi: az ÁSZF / DPA / adatkezelési tájékoztató kiegészítése HUMAN-QUEUE, a `CLAUDE_LIVE` előtt.
+
+### 24.9 Task másolása workspace-ek között (M7.13, ADR-0026)
+
+- `POST /api/v1/w/{source}/tasks/{task}/copy-to-workspace {workspace_id, project_id?, section_id?, options{subtasks,
+  description, labels, custom_fields, due_dates}}` (Idempotency-Key, 20 / perc / fő) → 201 + `skipped` + `undo_token`;
+  `GET …/copy-destinations`.
+- **Két fázis, soha egy tranzakció két workspace-ben:** olvasás a forrás scope-jában egy `TaskCopy` DTO-ba (forrás-azonosító
+  nélkül), írás a cél scope-jában (`workspace.phased` middleware). Nem tag a célban 404; csak olvasható célprojekt
+  403 `copy_project_read_only`; ugyanaz a workspace 422 `copy_same_workspace`; forrás-vendég 403 `copy_guest`.
+- Nem másolódik: fájl, komment, idő, követő, függőség. Említés csak a cél tagjánál marad név, különben „@";
+  címke név szerint; egyedi mező név + típus szerint; felelős csak hozzárendelhető tagként.
+- Audit: `task.copied_out` (a cél megnevezése nélkül) és `task.copied_in`; a másolat Visszavonással a lomtárba kerül.
+
+### 24.10 Claude-projekt link (M7.14)
+
+Csak link: nincs állapot, nincs API-hívás, nincs AI (tulajdonosi döntés). Projektenként / taskonként egy link,
+`GET/PUT/DELETE …/claude-link`; az URL kizárólag `https://claude.ai/project/<kisbetűs uuid>` (DB CHECK is); a felirat
+≤ 120, vezérlő-, bidi- és láthatatlan formázó karakter nélkül. Szerkesztő+ köt / szerkeszt / leválaszt (Visszavonással);
+archivált projekt csak olvasható. A `claude-link` útvonalak nem fogadnak API-kulcsot. Audit csak azonosítókkal;
+törléskor `created_by` → null.
+
+### 24.11 Doksi-bővítések (M7.2)
+
+- **Legutóbbi:** `PUT …/recent/docs/{doc}`; a doksi a ⌘K Legutóbbi és a Jump back in listán (a lomtárban lévő és a
+  nem látható projekté nem).
+- **Sablon:** `project_templates.kind = 'doc'`; négy beépített (Meeting notes, Project brief, Retro, Spec);
+  `POST …/docs/{doc}/templates` (név 1–60; „Ez a projekt" projekt-admin, „Az egész munkaterület" owner / admin;
+  privát projektből soha, 422 `template_private_source`); képet, mellékletet és említett személyt a sablon nem visz.
+- **Kép és melléklet:** `files.doc_id`; `POST/GET …/docs/{doc}/files`; 50 MB (422 `doc_file_too_large`), 20 / oldal
+  (422 `doc_files_limit`); letöltés és előnézet csak `clean` állapotban (9. szabály); a `RichText` page-módban
+  `image` és `fileAttachment` csomópont, URL soha; fertőzött fájlról `doc_file_infected` Inbox-sor.
+
+### 24.12 Automatizációk (M7.8, ADR-0022)
+
+- **Modell:** projekthez kötött szabály: 1 trigger, ≤ 5 feltétel, 1–5 akció (sémára validált JSON, 422 a hibás
+  útvonallal); ≤ 50 szabály / projekt. Kezelés: a projektet látó olvassa (lista + futásnapló); projekt-admin és
+  workspace owner / admin létrehoz, szerkeszt (If-Match), kapcsol, folytat, duplikál (kikapcsolva), töröl (Visszavonással).
+- **Triggerek:** `TaskChanged`, `TaskFieldsChanged` (címkék), `CommentChanged` (az `EventSubscriptions`-ön,
+  eseményenként egyszer, import soha) és „Közeleg a határidő" (15 percenként, a létrehozó időzónájában,
+  (task, nap)-onként egyszer).
+- **Akciók:** kiosztás (a felelős-listához ad), szekcióba helyezés, mező, címke, relatív határidő, lezárás,
+  megjegyzés (sima szöveg), értesítés, részfeladat. Az írás a meglévő Actionökön át, a létrehozó nevében, a jog
+  futáskor újraellenőrizve; 409 → egy újrapróba, utána `conflict`.
+- **Hurokvédelem:** additív `cause = automation:{rule}` + `cause_chain`; a lánc szabálya kimarad (`own_change`);
+  3. mélység fölött `stopped`; > 100 futás / perc → `paused` (rate) + Inbox; a tömeges művelet egy eseménynek számít.
+  Jogvesztés / fióktörlés → `paused` + Inbox. A futásnapló 30 napig él.
+- **Felület:** Projektbeállítások → Automatizációk, `/w/{slug}/p/{id}/automations` (⚡ a fejlécben).
+
+### 24.13 KEK-rotáció (M7.1, ADR-0019)
+
+Envelope v2 `{v,kid,dek,ct}`; a kulcsgyűrű a configból (`VENTTASK_TOKEN_KEK` = `k0`, `VENTTASK_TOKEN_KEKS`,
+`VENTTASK_TOKEN_KEK_ACTIVE`); v1 és v2 olvasás, írás mindig v2 az aktív kid-del. `secrets:rewrap` (`--dry-run`,
+500-as kötegek, soronként tranzakció, újraindítható) és `secrets:kek-status`; a `SealedColumns` regiszter minden
+`*_sealed` oszlopot tartalmaz. KAT-vektorok: `tests/Fixtures/kek-rotation/vectors.json`. A régi kid csak 0 sor után
+vehető ki (emberi lépés). Runbook: `docs/runbooks/deploy.md` „KEK-rotáció". Az éles rotáció HUMAN-QUEUE.
+
+### 24.14 Eltérések a tervtől és nyitott kérdések
+
+| # | Téma | Állapot |
+|---|---|---|
+| 1 | Az M7-terv a runbookot `docs/runbooks/kek-rotation.md`-ként nevezte | a kód: `docs/runbooks/deploy.md`; a rewrap konzolparancs az `ops` konténerben fut, nem Horizon-job |
+| 2 | `claude_project_links`: a terv `subject_type` / `subject_id` oszlopot írt | két FK (`project_id` / `task_id`); az API `subject_type` / `subject_id`-t ad |
+| 3 | Nyilvános link privát projekten: a terv „kizárt" | megépült: nincs link privát projekten, priváttá tételkor végleg visszavonódik (tulajdonosi döntés) |
+| 4 | Link-visszavonás / kikapcsolás megerősítő dialógusa (Figma) | nincs: Visszavonás-toast (4. szabály) |
+| 5 | Táblázat nézet csomag-kötése | **nyitott:** `views.table` entitlement-kulcs nincs a specben; a Timeline `views.timeline`-t használ; a 16. fejezet a Táblázatot / Timeline-t még „v1.1"-nek írja |
+| 6 | API-kulcs / webhook csomag-kötése (16. fejezet: Business) | **nyitott:** a kód `api.enabled` / `webhooks.enabled` / `public_board_links.enabled` kulcsot használ, fails open; a ventPay-ben véglegesítendő |
+| 7 | A `default_view` nem bővült `table`-lel; „Followers" oszlop nincs a Táblázatban | **nyitott** |
+| 8 | A doksik CRDT-s szerkesztése, „Webhook küldése" akció, cron-trigger, projektek közti szabály, ventSSO-tokenes API, saját MCP-szerver | backlog (nem épült) |
+| 9 | `m7-automations` e2e megírva, nem futott; `m7-crdt` a flag mögött kihagyva | HUMAN-QUEUE |
+| 10 | Figma-hiányok: CRDT „Mentés…" / „Kapcsolódás…" sor, doksi-lomtár | HUMAN-QUEUE |
+
+A Figma `text/tertiary` szövegei az M7 csomagjaiban `text/secondary` színt kaptak (WCAG 1.4.3, a H43 mintája).
+
+### 24.15 Definition of Done (M7)
+
+- [x] M7.0–M7.14 kész; minden elfogadási kritériumhoz zöld teszt
+- [ ] `make check` zöld; Playwright öt nyelven, asztalon és mobilon, WCAG-audittal minden új képernyőn (a záró futás: M7.15)
+- [ ] `TenantIsolation`, `ModuleBoundaries`, `RoleMatrix`, `I18nCoverage`, `ProjectVisibilityWalker`, `GuestWalker`, `PersonalReferences` zöld
+- [ ] `/v1` csak bővül; `docs/api/openapi.yaml` frissítve (`venture-contract-guard`)
+- [ ] `venture-reviewer` + `venture-security` + `venture-contract-guard` tiszta; záró fázis-review (M7.15)
+- [x] spec + UI/UX terv + fejlesztési terv + Figma node-térkép frissítve (`/spec-sync`)
+- [ ] nem destruktív migrációk; `*_LIVE` flag nem változik; tag `m7`; deploy a fázis-review után (M7.15)
 
 ---
 

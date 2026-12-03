@@ -416,6 +416,28 @@ describe('retries, rotation and switching off', function () {
         expect($this->wire->sent)->toHaveCount(1); // tried once, never retried
     });
 
+    it('makes one ping delivery per Idempotency-Key, and one resend per key; without a key it still works', function () {
+        $id = (string) whCreate($this)->json('data.id');
+        $key = Api::key();
+        $first = $this->postJson(Api::url($this->ws, "webhooks/{$id}/ping"), [], $key)->assertStatus(202)->json('data');
+        $again = $this->postJson(Api::url($this->ws, "webhooks/{$id}/ping"), [], $key)->assertStatus(202)->json('data');
+        expect($again['id'])->toBe($first['id'])
+            ->and(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('webhook_deliveries')->where('event_type', 'ping')->count()))->toBe(1);
+        $this->postJson(Api::url($this->ws, "webhooks/{$id}/ping"))->assertStatus(202);
+        expect(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('webhook_deliveries')->where('event_type', 'ping')->count()))->toBe(2);
+    });
+
+    it('makes one resend per Idempotency-Key', function () {
+        $id = (string) whCreate($this, ['events' => ['task.created']])->json('data.id');
+        $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Once'], Api::key());
+        whDrain($this);
+        $delivery = (string) $this->getJson(Api::url($this->ws, "webhooks/{$id}/deliveries"))->json('data.items.0.id');
+        $key = Api::key();
+        $this->postJson(Api::url($this->ws, "webhooks/{$id}/deliveries/{$delivery}/retry"), [], $key)->assertOk();
+        $this->postJson(Api::url($this->ws, "webhooks/{$id}/deliveries/{$delivery}/retry"), [], $key)->assertOk();
+        expect($this->wire->sent)->toHaveCount(2); // the original and one resend, not three
+    });
+
     it('pings a switched-off endpoint too', function () {
         $id = (string) whCreate($this)->json('data.id');
         Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('webhook_endpoints')->where('id', $id)->update(['disabled_at' => now(), 'disabled_reason' => 'failing']));

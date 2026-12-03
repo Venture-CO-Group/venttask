@@ -52,6 +52,7 @@ final class ManageApiTokens
         if (! self::entitled($this->billing, (string) $context->workspaceId)) {
             throw new ApiNotEntitled;
         }
+        // TODO ventSSO (ADR-0020): key issuance moves to ventSSO-issued tokens when that path exists (ADR-0020 backlog).
         $token = ApiTokenFormat::generate();
         $id = (string) Str::ulid();
         $now = now();
