@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, shallowRef, watch, type Component } from 'vue'
+import type { Extensions } from '@tiptap/core'
 import type { SuggestionProps } from '@tiptap/suggestion'
 import { Editor, EditorContent, Extension, VueRenderer } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
@@ -48,6 +49,13 @@ const props = defineProps<{
    * rest (progress, scan) is the page's file states. Without it, no buttons.
    */
   uploads?: (file: File, kind: 'image' | 'file', inserted: (id: string) => void) => void
+  /**
+   * M7.11 (ADR-0024): edited together — the CRDT session's Tiptap extensions (Collaboration, carets).
+   * The shared doc is the content (modelValue is not read), and Yjs keeps the undo history.
+   */
+  collab?: Extensions
+  /** M7.11: follow live changes without editing (no tool row). */
+  readonly?: boolean
 }>()
 const emit = defineEmits<{ 'update:modelValue': [doc: RichDoc]; submit: [doc: RichDoc]; blur: [] }>()
 const { t } = useI18n()
@@ -121,7 +129,8 @@ async function taskItems(query: string): Promise<TaskRefCard[]> {
 }
 
 const editor = new Editor({
-  content: props.modelValue ?? empty(),
+  ...(props.collab ? {} : { content: props.modelValue ?? empty() }),
+  editable: !props.readonly,
   autofocus: props.autofocus ? 'end' : false,
   editorProps: {
     attributes: { class: 'rte__area', role: 'textbox', 'aria-multiline': 'true', 'aria-label': props.label },
@@ -150,6 +159,7 @@ const editor = new Editor({
       }),
     }),
     StarterKit.configure({
+      ...(props.collab ? { undoRedo: false as const } : {}),
       heading: props.page ? { levels: [2, 3] } : false,
       horizontalRule: false,
       underline: false,
@@ -181,6 +191,7 @@ const editor = new Editor({
           SlashBlocks.configure({ label: (key: BlockKey) => t(`msgdocs.blocks.${key}`), render: floatingList<Block>(BlockList), pick: (_e, key: BlockKey) => pickBlock(key) }),
         ]
       : []),
+    ...(props.collab ?? []),
   ],
   onUpdate: ({ editor: e }) => emit('update:modelValue', e.getJSON() as RichDoc),
   onBlur: () => {
@@ -193,8 +204,10 @@ const editor = new Editor({
 
 // A new value from outside (sent, reset, someone else's description) replaces the content.
 watch(() => props.modelValue, (doc) => {
+  if (props.collab) return // the shared doc is the content
   if (JSON.stringify(doc ?? empty()) !== JSON.stringify(editor.getJSON())) editor.commands.setContent(doc ?? empty(), { emitUpdate: false })
 })
+watch(() => props.readonly, (value) => editor.setEditable(!value))
 onBeforeUnmount(() => editor.destroy())
 
 // B4 (Figma 134:15151): the inline link popover above the selection — never window.prompt.
@@ -329,7 +342,7 @@ defineExpose({
 </script>
 
 <template>
-  <div class="rte" :class="{ 'rte--compact': compact, 'rte--page': page, 'rte--bare': bare }">
+  <div class="rte" :class="{ 'rte--compact': compact, 'rte--page': page, 'rte--bare': bare, 'rte--readonly': readonly }">
     <div v-if="page" class="rte__pagebar" role="toolbar" :aria-label="t('collab.editor.tools')" data-testid="doc-toolbar">
       <button type="button" class="rte__block" aria-haspopup="menu" :title="t('msgdocs.blocks.label')" data-testid="doc-block-menu" @mousedown.prevent @click="openBlocks">
         <VtIcon name="type" :size="14" />
@@ -355,7 +368,7 @@ defineExpose({
       </template>
     </div>
     <EditorContent :editor="editor" />
-    <div v-if="!bare" class="rte__bar">
+    <div v-if="!bare && !readonly" class="rte__bar">
       <div v-if="!page" class="rte__tools" role="toolbar" :aria-label="t('collab.editor.tools')">
         <button v-for="tool in tools" :key="tool.key" type="button" class="rte__tool" :title="t(`collab.editor.${tool.key}`)" :aria-label="t(`collab.editor.${tool.key}`)" @mousedown.prevent @click="tool.run()">
           <VtIcon :name="tool.icon" :size="14" />

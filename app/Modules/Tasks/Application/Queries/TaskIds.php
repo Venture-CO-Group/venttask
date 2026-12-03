@@ -35,6 +35,20 @@ final class TaskIds
     }
 
     /**
+     * M7.11: the task and every task under it (its subtasks, at any depth; trash included) — their
+     * visibility follows it. Inside the workspace scope; at most 5000.
+     *
+     * @return list<string>
+     */
+    public function subtree(string $taskId): array
+    {
+        return array_map(fn (object $row): string => trim((string) $row->id), $this->db->select(
+            'with recursive t(id, depth) as (select id, 0 from tasks where id = ? union all select c.id, t.depth + 1 from tasks c join t on c.parent_id = t.id where t.depth < 32) select id from t limit 5000',
+            [$taskId],
+        ));
+    }
+
+    /**
      * M7.10: which of these ids are tasks that still exist (in the trash too) — inside the workspace scope.
      *
      * @param  list<string>  $ids

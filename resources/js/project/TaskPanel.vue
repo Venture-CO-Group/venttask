@@ -24,6 +24,7 @@ import ReminderMenu from '@/tasklevel/ReminderMenu.vue'
 import { useTaskLevel } from '@/tasklevel/useTaskLevel'
 import { rangeLabel, reminderLabel, type Decision } from '@/tasklevel/kinds'
 import { hasContent, type RichDoc } from '@/richtext/types'
+import { crdtWorkspace } from '@/collab/crdt/flag'
 import TaskTimeRows from '@/time/TaskTimeRows.vue'
 import { openSaveTemplate } from '@/templates/dialogs'
 import TaskTimeSection from '@/time/TaskTimeSection.vue'
@@ -31,6 +32,9 @@ import { useTaskTime } from '@/time/useTaskTime'
 import { timer, useTimer } from '@/time/timer'
 // M5.6 (spec 19): the editor (Tiptap/ProseMirror) loads only when a task is open.
 const RichTextEditor = defineAsyncComponent(() => import('@/richtext/RichTextEditor.vue'))
+// M7.11 (ADR-0024): the description edited together — Yjs and its session in their own lazy chunk,
+// loaded only when the server's flag (venttask.features.crdt) is on.
+const CrdtDescription = defineAsyncComponent(() => import('@/collab/crdt/CrdtDescription.vue'))
 // M6.10 (Figma 153:25790): the line after the decision — its own chunk and words. The approval bar and
 // the task-level dialogs are their own chunks too: only some tasks / clicks need them (My Day's budget).
 const ApprovalOutcome = defineAsyncComponent(() => import('@/tasklevel/ApprovalOutcome.vue'))
@@ -163,6 +167,11 @@ const canComment = computed(() => task.value?.role === 'admin' || task.value?.ro
 // ---- description (spec 8.1): allowlisted Tiptap JSON, saved when leaving the editor ------------------
 const people = computed(() => props.members.map((m) => ({ id: m.sub, label: m.name, guest: m.role === 'guest', away: m.away ?? null })))
 const describing = ref(false)
+// M7.11: edited together when the flag is on; the classic editor (save on blur, If-Match-Description)
+// otherwise — and when the server says the feature is off for this subject after all.
+const crdtHere = crdtWorkspace(props.slug)
+const crdtOff = ref(false)
+const shared = computed(() => crdtHere !== null && !crdtOff.value)
 const description = ref<RichDoc | null>(null)
 function editDescription() {
   description.value = (task.value?.description as RichDoc | null | undefined) ?? null
@@ -638,6 +647,8 @@ function addSubtask() {
       </dl>
 
       <section class="desc" :aria-label="t('collab.description.label')">
+        <CrdtDescription v-if="shared && crdtHere" :key="task.id" :workspace="crdtHere" :task-id="task.id" :me="me" :people="people" @close="emit('close')" @unavailable="crdtOff = true" />
+        <template v-else>
         <h3 class="desc__head">{{ t('collab.description.label') }}</h3>
         <RichTextEditor v-if="describing" v-model="description" :people="people" :workspace="slug" :placeholder="t('collab.description.placeholder')" :label="t('collab.description.label')" autofocus @blur="saveDescription" @submit="(doc) => { description = doc; saveDescription() }" />
         <!-- M6.2 T9: task links inside are real links, so the text is not itself a button: a click
@@ -649,6 +660,7 @@ function addSubtask() {
         </div>
         <RichTextView v-else-if="task.description" :doc="(task.description as RichDoc)" />
         <p v-else class="desc__empty">{{ t('collab.description.empty') }}</p>
+        </template>
       </section>
 
       <section class="subtasks" :aria-label="t('project.panel.subtasks')">

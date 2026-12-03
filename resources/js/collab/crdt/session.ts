@@ -43,6 +43,8 @@ export interface CrdtSessionOptions {
   maxWaitMs?: number
   /** Backoff after a failed send (ms), doubled up to 30 s. */
   retryMs?: number
+  /** M7.11: my sub — a crdt.revoked naming it closes this session. */
+  me?: string
 }
 
 export interface CrdtSession {
@@ -59,6 +61,8 @@ export interface CrdtSession {
   onReset(handler: (epoch: number) => void): void
   /** Access is gone: the channel is closed; close presence too (awareness bridge). */
   onRevoked(handler: () => void): void
+  /** M7.11: someone else lost access (crdt.revoked with their sub): drop them from presence. */
+  onPeerRevoked(handler: (sub: string) => void): void
   /** Sends what waits now (e.g. on reconnect). */
   flush(): Promise<void>
   /** Saves the canonical JSON now (blur). */
@@ -86,6 +90,7 @@ export function createCrdtSession(options: CrdtSessionOptions): CrdtSession {
   const lastError = ref<string | null>(null)
   const resets: ((epoch: number) => void)[] = []
   const revokes: (() => void)[] = []
+  const peerRevokes: ((sub: string) => void)[] = []
 
   let pending: Uint8Array[] = []
   let inflight: { id: string; bytes: Uint8Array; count: number } | null = null
@@ -514,7 +519,20 @@ export function createCrdtSession(options: CrdtSessionOptions): CrdtSession {
   }
 
   channel?.onSignal((signal: CrdtSignalMessage) => {
-    if (closed() || status.value === 'loading') return
+    if (closed()) return
+    // M7.11: access signals come first, whatever the state.
+    if (signal.type === 'crdt.revoked') {
+      if (typeof signal.sub !== 'string' || signal.sub === '') return
+      if (options.me && signal.sub === options.me) revoke()
+      else peerRevokes.forEach((h) => h(signal.sub as string))
+      return
+    }
+    if (signal.type === 'crdt.access') {
+      // Who sees it changed: the API decides — a 404 on this pull closes the session.
+      if (status.value !== 'loading') void pull()
+      return
+    }
+    if (status.value === 'loading') return
     if (signal.epoch > epoch.value) void reset()
     else if (signal.type === 'crdt' && signal.epoch === epoch.value && signal.seq > seq.value) void pull()
   })
@@ -546,6 +564,7 @@ export function createCrdtSession(options: CrdtSessionOptions): CrdtSession {
     },
     onReset: (h) => void resets.push(h),
     onRevoked: (h) => void revokes.push(h),
+    onPeerRevoked: (h) => void peerRevokes.push(h),
     flush,
     checkpoint,
     pull,

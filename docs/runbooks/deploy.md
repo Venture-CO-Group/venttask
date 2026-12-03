@@ -89,6 +89,29 @@ ismeri. Leállás nem kell. A példa a `k0` → `k1` cserét mutatja; a követke
 Visszalépés: a 8. lépés előtt bármikor `VENTTASK_TOKEN_KEK_ACTIVE=k0` + újraindítás — a `k1`-re
 csomagolt sorok tovább nyílnak, mert a `k1` a gyűrűben marad.
 
+## Közös leírás-szerkesztés bekapcsolása (M7.10–M7.11, ADR-0024)
+
+A `venttask.features.crdt` (`VENTTASK_CRDT`) élesben **ki** marad, amíg a tulajdonos át nem billenti
+(HUMAN-QUEUE H81). Kikapcsolva a `/crdt` végpontok 404-et adnak, a `crdt.*` csatornák mindenkit
+elutasítanak, a task-panel a klasszikus leírás-szerkesztőt mutatja, és a Yjs-chunk nem töltődik le.
+
+1. **Előfeltétel:** az M7.10–M7.11 migrációi lefutottak (`crdt_subjects`, `crdt_updates`,
+   `crdt_snapshots`, `tasks.description_version`); a Reverb és a Horizon `realtime` sora fut; a napi
+   `crdt:prune` az ütemezőben (03:54).
+2. **Próba stagingen / dev-en:** `VENTTASK_CRDT=true`, `php artisan config:cache`, Horizon újraindítás.
+   Két böngésző (két fiók) ugyanazon a taskon: a gépelés ≤ 1 s alatt átér, a presence-sor a másik
+   nevét mutatja, a kurzor a színével és nevével látszik; egy `/v1 PATCH` után mindkettőn
+   „A leírás máshol módosult” toast; a tag eltávolítása után a kitett félnél „Már nincs hozzáférésed”
+   kártya. `npx playwright test tests/e2e/m7-shared-editing.spec.ts` a bekapcsolt környezet ellen.
+3. **Bekapcsolás élesben:** a szerver `.env`-jében `VENTTASK_CRDT=true`, majd `php artisan config:cache`
+   és `php artisan horizon:terminate` (a worker az új konfigot olvassa). Új deploy nem kell.
+4. **Figyelés az első napokban:** `crdt_reconcile_failed`, `crdt_revoke_failed` és a CRDT-végpontok
+   429 / 413 arányai a strukturált logban; a `crdt_updates` tábla mérete (`crdt:prune` után csökken).
+5. **Visszakapcsolás (kill switch):** `VENTTASK_CRDT=false` + `config:cache` + `horizon:terminate`.
+   A panel azonnal a klasszikus szerkesztőre áll; a leírás a legutolsó checkpoint (a kanonikus JSON),
+   adat a checkpoint óta gépelt, még nem mentett szövegen túl nem vész el. A CRDT-táblák maradnak,
+   a `crdt:prune` takarítja őket.
+
 ## Kimenő webhookok — egress és tűzfal (M7.7, ADR-0021)
 
 A webhookot **kizárólag** a dedikált `webhooks` konténer küldi (`deploy/compose.prod.yml`; `HORIZON_ROLE=webhooks`
