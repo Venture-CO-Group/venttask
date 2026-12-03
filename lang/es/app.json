@@ -1011,7 +1011,7 @@
     "invite": {
       "subject": "{name} te invitó a {workspace} en ventTask",
       "heading": "Únete a {workspace}",
-      "intro": "{name} te invitó a {workspace} como {role, select, admin {Administrador} guest {Invitado} other {Miembro}}.",
+      "intro": "{name} te invitó a {workspace} como {role, select, admin {Administrador} guest {Invitado} other {Miembro}}. Para aceptar, inicia sesión o crea tu cuenta Venture con {email}.",
       "accept": "Aceptar la invitación",
       "expires": "{days, plural, one {Esta invitación caduca en # día.} other {Esta invitación caduca en # días.}}",
       "footer": "Si no esperabas este correo, puedes ignorarlo."
@@ -1223,11 +1223,24 @@
     "otherAccountLead": "Has iniciado sesión como {name}. Entra con la dirección a la que se envió la invitación.",
     "unknownLead": "Puede que el enlace sea antiguo o esté mal escrito. Pide una invitación nueva.",
     "failed": "Algo salió mal. Inténtalo de nuevo.",
-    "notConfirmed": "ventSSO aún no lo ha confirmado. Inténtalo en un momento.",
+    "notConfirmed": "Tu cuenta aún no se ha añadido. Inténtalo en un momento.",
     "linkLead": "Te unes como Miembro con tu cuenta actual.",
     "joinButton": "Unirme al espacio",
     "linkGone": "Este enlace se desactivó o se sustituyó. Pide uno nuevo.",
-    "domain": "Este enlace es para otro dominio de correo."
+    "domain": "Este enlace es para otro dominio de correo.",
+    "unverified": "Confirma tu dirección de correo y vuelve a iniciar sesión",
+    "unverifiedLead": "La dirección de correo de tu cuenta Venture aún no está confirmada. Abre el correo de confirmación y vuelve a iniciar sesión.",
+    "signInAgain": "Volver a iniciar sesión",
+    "switchAccount": "Iniciar sesión con otra cuenta",
+    "public": {
+      "lead": "{name} te invitó a {workspace} en ventTask.",
+      "address": "La invitación se envió a {email}. Inicia sesión o crea tu cuenta Venture con esta dirección.",
+      "linkLead": "Te invitaron a {workspace} en ventTask. Inicia sesión o crea tu cuenta Venture para continuar.",
+      "signIn": "Iniciar sesión o crear una cuenta",
+      "invalidTitle": "Este enlace no se puede usar",
+      "invalidLead": "Puede que sea antiguo, esté mal escrito o ya se haya usado. Si tienes una cuenta, inicia sesión para ver tus invitaciones.",
+      "signInPlain": "Iniciar sesión"
+    }
   },
   "projectSettings": {
     "title": "{name} · Ajustes",
@@ -1897,6 +1910,13 @@
       "title": "Has cerrado la sesión",
       "body": "Has cerrado la sesión de ventTask y ventSSO en este dispositivo.",
       "signIn": "Iniciar sesión"
+    },
+    "failed": {
+      "deniedTitle": "Se canceló el inicio de sesión",
+      "deniedBody": "No terminaste de iniciar sesión. Inténtalo de nuevo cuando quieras.",
+      "expiredTitle": "El inicio de sesión no terminó",
+      "expiredBody": "La página de inicio de sesión estuvo abierta demasiado tiempo o se usó dos veces. Inténtalo de nuevo.",
+      "retry": "Intentar de nuevo"
     }
   },
   "people": {

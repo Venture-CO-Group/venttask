@@ -1011,7 +1011,7 @@
     "invite": {
       "subject": "{name} meghívott a(z) {workspace} workspace-be a ventTaskban",
       "heading": "Csatlakozz: {workspace}",
-      "intro": "{name} meghívott a(z) {workspace} workspace-be ebben a szerepben: {role, select, admin {Admin} guest {Vendég} other {Tag}}.",
+      "intro": "{name} meghívott a(z) {workspace} workspace-be ebben a szerepben: {role, select, admin {Admin} guest {Vendég} other {Tag}}. Az elfogadáshoz lépj be ezzel a címmel, vagy hozd létre vele a Venture-fiókodat: {email}.",
       "accept": "Meghívó elfogadása",
       "expires": "{days, plural, one {A meghívó # nap múlva lejár.} other {A meghívó # nap múlva lejár.}}",
       "footer": "Ha nem számítottál erre, nyugodtan hagyd figyelmen kívül ezt a levelet."
@@ -1223,11 +1223,24 @@
     "otherAccountLead": "{name} néven vagy bejelentkezve. Lépj be azzal a címmel, amelyre a meghívót küldték.",
     "unknownLead": "A link régi vagy elgépelt lehet. Kérj új meghívót.",
     "failed": "Valami hiba történt. Próbáld újra.",
-    "notConfirmed": "A ventSSO még nem erősítette meg. Próbáld újra egy kicsit később.",
+    "notConfirmed": "A fiókod még nincs hozzáadva. Próbáld újra egy kicsit később.",
     "linkLead": "Tagként csatlakozol a mostani fiókoddal.",
     "joinButton": "Csatlakozom",
     "linkGone": "Ezt a meghívó-linket kikapcsolták vagy lecserélték. Kérj újat.",
-    "domain": "Ez a meghívó-link egy másik e-mail-domainnek szól."
+    "domain": "Ez a meghívó-link egy másik e-mail-domainnek szól.",
+    "unverified": "Erősítsd meg az e-mail-címedet, aztán lépj be újra",
+    "unverifiedLead": "A Venture-fiókod e-mail-címe még nincs megerősítve. Nyisd meg a megerősítő levelet, aztán lépj be újra.",
+    "signInAgain": "Újra belépek",
+    "switchAccount": "Belépés másik fiókkal",
+    "public": {
+      "lead": "{name} meghívott a(z) {workspace} workspace-be a ventTaskban.",
+      "address": "A meghívót erre a címre küldték: {email}. Ezzel a címmel lépj be, vagy hozd létre vele a Venture-fiókodat.",
+      "linkLead": "Meghívtak a(z) {workspace} workspace-be a ventTaskban. A folytatáshoz lépj be, vagy hozd létre a Venture-fiókodat.",
+      "signIn": "Belépés vagy fióklétrehozás",
+      "invalidTitle": "Ez a link nem használható",
+      "invalidLead": "Lehet, hogy régi, elgépelt vagy már felhasznált. Ha van fiókod, lépj be, és ott látod a meghívóidat.",
+      "signInPlain": "Bejelentkezés"
+    }
   },
   "projectSettings": {
     "title": "{name} · Beállítások",
@@ -1897,6 +1910,13 @@
       "title": "Kijelentkeztél",
       "body": "Ezen az eszközön kijelentkeztél a ventTaskból és a ventSSO-ból.",
       "signIn": "Bejelentkezés"
+    },
+    "failed": {
+      "deniedTitle": "A bejelentkezés megszakadt",
+      "deniedBody": "Nem fejezted be a bejelentkezést. Próbáld újra, amikor készen állsz.",
+      "expiredTitle": "A bejelentkezés nem fejeződött be",
+      "expiredBody": "A bejelentkezési oldal túl sokáig volt nyitva, vagy kétszer használtad. Próbáld újra.",
+      "retry": "Újrapróbálom"
     }
   },
   "people": {

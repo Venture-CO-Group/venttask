@@ -14,8 +14,26 @@ use App\Modules\Tenancy\Http\Controllers\WorkspaceHomeController;
 use App\Modules\Tenancy\Http\Controllers\WorkspaceIntegrationsController;
 use App\Modules\Tenancy\Http\Controllers\WorkspaceMembersController;
 use App\Modules\Tenancy\Http\Middleware\ScopeToMyWorkspaces;
+use App\Modules\Tenancy\Http\Middleware\ScopeToMyWorkspacesWhenSignedIn;
 use App\Modules\Tenancy\Http\Middleware\ScopeToWorkspace;
 use Illuminate\Support\Facades\Route;
+
+/*
+ * spec 5.4: the invitee's side (not a member yet) — only what is addressed to them. M8.0: open to a
+ * signed-out invitee as well (who invited them where; sign in with the invited address); signed in,
+ * the personal scope as before. Every try from an address or account counts, whatever the token.
+ */
+Route::middleware(['web', 'throttle:30,1,invitee-page', ScopeToMyWorkspacesWhenSignedIn::class])->group(function (): void {
+    Route::get('/invite/{token}', [InvitationPageController::class, 'byToken'])->where('token', '[A-Za-z0-9]{48}')->name('invitations.token');
+    Route::get('/join/{token}', [InvitationPageController::class, 'joinPage'])->where('token', '[A-Za-z0-9]{32}')->name('invite-link.page');
+    Route::get('/invite/{token}/sign-in', [InvitationPageController::class, 'signIn'])->where('token', '[A-Za-z0-9]{48}')->name('invitations.sign-in');
+});
+
+// M8.0: an unconfirmed address or another account — sign out here and sign in again, back to the link.
+Route::middleware(['web', 'auth', 'throttle:10,1,sign-in-again'])->group(function (): void {
+    Route::post('/invite/{token}/sign-in-again', [InvitationPageController::class, 'signInAgain'])->where('token', '[A-Za-z0-9]{48}')->name('invitations.sign-in-again');
+    Route::post('/join/{token}/sign-in-again', [InvitationPageController::class, 'joinSignInAgain'])->where('token', '[A-Za-z0-9]{32}')->name('invite-link.sign-in-again');
+});
 
 Route::middleware(['web', 'auth'])->group(function (): void {
     // Personal, cross-workspace context.
@@ -24,10 +42,7 @@ Route::middleware(['web', 'auth'])->group(function (): void {
         Route::get('/me/workspaces', MyWorkspacesController::class)->name('me.workspaces');
         // spec 12 step 1; someone with a pending invitation sees it first ("I was invited" is the default).
         Route::get('/workspaces/new', [InvitationPageController::class, 'createPage'])->name('workspaces.create');
-        // spec 5.4: the invitee's side (not a member yet) — only what is addressed to them.
-        Route::get('/invite/{token}', [InvitationPageController::class, 'byToken'])->where('token', '[A-Za-z0-9]{48}')->name('invitations.token');
         Route::get('/invitations/{invitation}', [InvitationPageController::class, 'byId'])->where('invitation', '[0-9A-HJKMNP-TV-Z]{26}')->name('invitations.page');
-        Route::get('/join/{token}', [InvitationPageController::class, 'joinPage'])->where('token', '[A-Za-z0-9]{32}')->name('invite-link.page');
         // M6.12: the owner's deleted workspaces — reachable without them (export and restore for 30 days).
         Route::get('/me/deleted-workspaces', [WorkspaceDeletionController::class, 'deletedPage'])->name('deleted-workspaces.page');
         Route::get('/api/v1/me/deleted-workspaces', [WorkspaceDeletionController::class, 'deleted'])->middleware('throttle:120,1,api')->name('deleted-workspaces.index');

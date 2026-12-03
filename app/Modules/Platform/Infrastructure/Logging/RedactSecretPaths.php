@@ -9,12 +9,13 @@ use Monolog\Processor\ProcessorInterface;
 
 /**
  * Secrets that live in a URL path never reach a log line (M6.6 forms, M6.8 calendar feeds, M7.9 public boards): should an
- * exception message or a context value carry /f/{token}, /b/{token} or /ics/u/{token}.ics, the token is replaced.
+ * exception message or a context value carry /f/{token}, /b/{token}, /ics/u/{token}.ics or an invitation link
+ * (/invite/{token}, /join/{token}; M8.0), the token is replaced.
  * The app never logs these paths itself; this is the net under it.
  */
 final class RedactSecretPaths implements ProcessorInterface
 {
-    private const PATTERN = '#/(f|b|ics/u)/[A-Za-z0-9_-]{20,}#';
+    private const PATTERN = '#/(f|b|ics/u|invite|join)/[A-Za-z0-9_-]{20,}#';
 
     public function __invoke(LogRecord $record): LogRecord
     {

@@ -21,7 +21,12 @@ interface InvitationView {
   invited_by: { sub: string; name: string }
   expires_at: string
 }
-const props = defineProps<{ invitation: InvitationView | null }>()
+/**
+ * M8.0: emailUnverified — ventSSO has not confirmed this account's address, so no invitation can be
+ * matched to it: "confirm, then sign in again", never "another account". signInAgainUrl (token links
+ * only) signs out here and back in through ventSSO, returning to this link.
+ */
+const props = defineProps<{ invitation: InvitationView | null; emailUnverified?: boolean; signInAgainUrl?: string | null }>()
 const { t } = useI18n()
 const { toast } = useToast()
 const page = usePage()
@@ -39,6 +44,16 @@ async function accept() {
     toast({ variant: 'error', title: error instanceof HttpError && error.code === 'membership_not_confirmed' ? t('invite.notConfirmed') : t('invite.failed') })
     busy.value = false
   }
+}
+/** The server answers with a full visit to ventSSO (409 + location); anything else says so. */
+function signInAgain(prompt: 'login' | 'select_account') {
+  if (!props.signInAgainUrl) return
+  busy.value = true
+  const failed = () => {
+    toast({ variant: 'error', title: t('invite.failed') })
+    busy.value = false
+  }
+  router.post(props.signInAgainUrl, { prompt }, { onError: failed, onHttpException: () => { failed(); return false }, onNetworkError: () => { failed(); return false } })
 }
 async function decline() {
   if (!props.invitation) return
@@ -75,9 +90,20 @@ async function decline() {
         <p class="card__lead">{{ t('invite.askAgain', { name: invitation.invited_by.name || t('realtime.someone') }) }}</p>
         <Link href="/app" class="card__link">{{ t('invite.home') }}</Link>
       </template>
+      <template v-else-if="emailUnverified">
+        <h1 class="card__title" data-testid="invite-unverified">{{ t('invite.unverified') }}</h1>
+        <p class="card__lead">{{ t('invite.unverifiedLead') }}</p>
+        <div v-if="signInAgainUrl" class="card__actions">
+          <VtButton variant="primary" icon="key" :disabled="busy" data-testid="invite-sign-in-again" @click="signInAgain('login')">{{ t('invite.signInAgain') }}</VtButton>
+        </div>
+        <Link href="/app" class="card__link">{{ t('invite.home') }}</Link>
+      </template>
       <template v-else>
         <h1 class="card__title">{{ invitation ? t('invite.otherAccount') : t('invite.gone') }}</h1>
         <p class="card__lead">{{ invitation ? t('invite.otherAccountLead', { name: me }) : t('invite.unknownLead') }}</p>
+        <div v-if="invitation && signInAgainUrl" class="card__actions">
+          <VtButton variant="primary" :disabled="busy" data-testid="invite-switch-account" @click="signInAgain('select_account')">{{ t('invite.switchAccount') }}</VtButton>
+        </div>
         <Link href="/app" class="card__link">{{ t('invite.home') }}</Link>
       </template>
     </main>

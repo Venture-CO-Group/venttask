@@ -19,6 +19,7 @@ use App\Modules\Platform\Http\Middleware\Idempotent;
 use App\Modules\Platform\Http\Middleware\SecurityHeaders;
 use App\Modules\Platform\Http\Middleware\ThrottleRequests;
 use App\Modules\Tenancy\Http\Middleware\ScopeToMyWorkspaces;
+use App\Modules\Tenancy\Http\Middleware\ScopeToMyWorkspacesWhenSignedIn;
 use App\Modules\Tenancy\Http\Middleware\ScopeToWorkspace;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -74,6 +75,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: Idempotent::class);
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: ScopeToWorkspace::class);
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: ScopeToMyWorkspaces::class);
+        $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: ScopeToMyWorkspacesWhenSignedIn::class);
 
         // Only APP_URL's host (and subdomains) may build absolute URLs such as url.intended.
         $middleware->trustHosts();

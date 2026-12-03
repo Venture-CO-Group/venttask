@@ -104,7 +104,11 @@ describe('invitations — M3.1', function () {
         $this->travel(11)->minutes(); // a resend right after the first letter is refused
         $this->postJson(Api::url($this->ws, "invitations/{$id}/resend"))->assertOk();
         $this->actingAs(Api::user($this->newcomer));
+        // The old link no longer opens the invitation; M8.0: it leads the addressee to the new one.
+        $this->get('/invite/'.$old)->assertRedirect('/invitations/'.$id);
+        $this->actingAs(Api::user($this->t['member2']));
         $this->get('/invite/'.$old)->assertOk()->assertInertia(fn ($p) => $p->where('invitation', null));
+        $this->actingAs(Api::user($this->newcomer));
 
         $this->travel(8)->days();
         $this->get('/invite/'.tokenFrom($this))->assertOk()->assertInertia(fn ($p) => $p->where('invitation.state', 'expired'));

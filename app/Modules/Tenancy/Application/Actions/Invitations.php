@@ -45,6 +45,14 @@ final class Invitations
 
     public const RESEND_MINUTES = 10;
 
+    /**
+     * M8.0: the SET expression that keeps the link hash being replaced (the last five), so an old link
+     * can still lead its addressee to the invitation (never open it). Column values are the old ones.
+     */
+    public const KEEP_OLD_LINK = 'CASE WHEN token_hash IS NULL THEN previous_token_hashes
+        WHEN jsonb_array_length(previous_token_hashes) >= 5 THEN (previous_token_hashes - 0) || to_jsonb(token_hash)
+        ELSE previous_token_hashes || to_jsonb(token_hash) END';
+
     public function __construct(
         private readonly ConnectionInterface $db,
         private readonly IdentityDirectory $directory,
@@ -141,7 +149,7 @@ final class Invitations
         // One address is not written to again and again: the claim is one conditional UPDATE, so
         // of two resends at once only one passes — whether or not the first letter has left the queue.
         $claimed = $this->db->table('invitations')->where('id', $invitationId)->where('updated_at', '<=', now()->subMinutes(self::RESEND_MINUTES))
-            ->update(['expires_at' => now()->addDays(self::DAYS), 'token_hash' => null, 'updated_at' => now()]);
+            ->update(['expires_at' => now()->addDays(self::DAYS), 'previous_token_hashes' => $this->db->raw(self::KEEP_OLD_LINK), 'token_hash' => null, 'updated_at' => now()]);
         if ($claimed === 0) {
             throw MembershipRefused::tooManyInvitations();
         }
@@ -262,6 +270,44 @@ final class Invitations
             'state' => self::state($row), 'workspace' => ['name' => (string) $row->workspace_name, 'slug' => (string) $row->slug],
             'role' => (string) $row->role, 'invited_by' => (string) $row->invited_by, 'expires_at' => (string) $row->expires_at,
         ];
+    }
+
+    /**
+     * M8.0: what the signed-out page shows to whoever holds the link from the e-mail — only for a link
+     * that still works: the workspace's name, who sent it and to which address (to sign in with).
+     *
+     * @return array{workspace: string, invited_by: string, email: string}|null
+     */
+    public function preview(string $token): ?array
+    {
+        $row = $this->db->selectOne('select * from venttask_invitations_for(null, null, ?)', [hash('sha256', $token)]);
+        if ($row === null || self::state($row) !== 'pending') {
+            return null;
+        }
+
+        return ['workspace' => (string) $row->workspace_name, 'invited_by' => (string) $row->invited_by, 'email' => (string) $row->email];
+    }
+
+    /** M8.0: the address a working link was sent to — only as a sign-in hint, never shown. */
+    public function addressFor(string $token): ?string
+    {
+        return $this->preview($token)['email'] ?? null;
+    }
+
+    /**
+     * M8.0: an old link (resent, or an invitation sent again after it ran out) of an invitation to me
+     * leads to my pending invitation in the same workspace. Anyone else learns nothing new.
+     */
+    public function replacementFor(string $sub, string $token): ?string
+    {
+        $email = $this->accounts->email($sub);
+        $old = $email === null ? null : $this->db->selectOne('select * from venttask_invitation_of_old_link(?)', [hash('sha256', $token)]);
+        if ($old === null || mb_strtolower((string) $old->email) !== mb_strtolower((string) $email)) {
+            return null;
+        }
+        $pending = collect($this->mine($sub))->first(fn (array $i): bool => $i['state'] === 'pending' && $i['workspace']['slug'] === (string) $old->slug);
+
+        return $pending === null ? null : $pending['id'];
     }
 
     /**

@@ -1011,7 +1011,7 @@
     "invite": {
       "subject": "{name} invited you to {workspace} on ventTask",
       "heading": "Join {workspace}",
-      "intro": "{name} invited you to {workspace} as {role, select, admin {Admin} guest {Guest} other {Member}}.",
+      "intro": "{name} invited you to {workspace} as {role, select, admin {Admin} guest {Guest} other {Member}}. To accept, sign in or create your Venture account with {email}.",
       "accept": "Accept the invitation",
       "expires": "{days, plural, one {This invitation expires in # day.} other {This invitation expires in # days.}}",
       "footer": "If you did not expect this, you can ignore this e-mail."
@@ -1223,11 +1223,24 @@
     "otherAccountLead": "You are signed in as {name}. Sign in with the address the invitation was sent to.",
     "unknownLead": "The link may be old or mistyped. Ask for a new invitation.",
     "failed": "Something went wrong. Try again.",
-    "notConfirmed": "ventSSO has not confirmed it yet. Try again in a moment.",
+    "notConfirmed": "Your account has not been added yet. Try again in a moment.",
     "linkLead": "You join as a Member with your current account.",
     "joinButton": "Join workspace",
     "linkGone": "This invite link was turned off or replaced. Ask for a new one.",
-    "domain": "This invite link is for another e-mail domain."
+    "domain": "This invite link is for another e-mail domain.",
+    "unverified": "Confirm your e-mail address, then sign in again",
+    "unverifiedLead": "The e-mail address of your Venture account is not confirmed yet. Open the confirmation e-mail, then sign in again.",
+    "signInAgain": "Sign in again",
+    "switchAccount": "Sign in with another account",
+    "public": {
+      "lead": "{name} invited you to join {workspace} on ventTask.",
+      "address": "The invitation was sent to {email}. Sign in or create your Venture account with this address.",
+      "linkLead": "You were invited to join {workspace} on ventTask. Sign in or create your Venture account to continue.",
+      "signIn": "Sign in or create your account",
+      "invalidTitle": "This link can't be used",
+      "invalidLead": "It may be old, mistyped or already used. If you have an account, sign in to see your invitations.",
+      "signInPlain": "Sign in"
+    }
   },
   "projectSettings": {
     "title": "{name} · Settings",
@@ -1897,6 +1910,13 @@
       "title": "You are signed out",
       "body": "You are signed out of ventTask and ventSSO on this device.",
       "signIn": "Sign in"
+    },
+    "failed": {
+      "deniedTitle": "Sign-in was cancelled",
+      "deniedBody": "You did not finish signing in. Try again whenever you are ready.",
+      "expiredTitle": "Sign-in did not finish",
+      "expiredBody": "The sign-in page was open too long or was used twice. Try again.",
+      "retry": "Try again"
     }
   },
   "people": {

@@ -6,11 +6,16 @@ import { useI18n } from '@/i18n'
 import { HttpError } from '@/http'
 import { invitationApi } from '@/members/api'
 
-/** Join with an invite link (spec 5.4): as a Member, if the address is in the allowed domain. */
-const props = defineProps<{ token: string; workspace: { name: string; slug: string } | null }>()
+/**
+ * Join with an invite link (spec 5.4): as a Member, if the address is in the allowed domain.
+ * M8.0: an account without a confirmed address is told to confirm it and sign in again; after a
+ * refusal for another domain, "Sign in with another account" (signs out here, back to this link).
+ */
+const props = defineProps<{ token: string; workspace: { name: string; slug: string } | null; emailUnverified?: boolean }>()
 const { t } = useI18n()
 const { toast } = useToast()
 const busy = ref(false)
+const otherDomain = ref(false)
 
 async function join() {
   busy.value = true
@@ -19,9 +24,19 @@ async function join() {
     router.visit(`/w/${data.slug}`)
   } catch (error) {
     const code = error instanceof HttpError ? error.code : null
+    otherDomain.value = code === 'invite_link_domain'
     toast({ variant: 'error', title: code === 'invite_link_domain' ? t('invite.domain') : code === 'invitation_gone' ? t('invite.gone') : t('invite.failed') })
     busy.value = false
   }
+}
+/** The server answers with a full visit to ventSSO (409 + location); anything else says so. */
+function signInAgain(prompt: 'login' | 'select_account') {
+  busy.value = true
+  const failed = () => {
+    toast({ variant: 'error', title: t('invite.failed') })
+    busy.value = false
+  }
+  router.post(`/join/${props.token}/sign-in-again`, { prompt }, { onError: failed, onHttpException: () => { failed(); return false }, onNetworkError: () => { failed(); return false } })
 }
 </script>
 
@@ -31,10 +46,20 @@ async function join() {
     <VtGlowLine app="task" />
     <header class="inv-page__top"><VtAppIcon app="task" :size="28" /><span>{{ t('app.name') }}</span></header>
     <main class="card">
-      <template v-if="workspace">
+      <template v-if="workspace && emailUnverified">
+        <h1 class="card__title" data-testid="invite-unverified">{{ t('invite.unverified') }}</h1>
+        <p class="card__lead">{{ t('invite.unverifiedLead') }}</p>
+        <div class="card__actions">
+          <VtButton variant="primary" icon="key" :disabled="busy" data-testid="invite-sign-in-again" @click="signInAgain('login')">{{ t('invite.signInAgain') }}</VtButton>
+        </div>
+      </template>
+      <template v-else-if="workspace">
         <h1 class="card__title">{{ t('invite.join', { workspace: workspace.name }) }}</h1>
-        <p class="card__lead">{{ t('invite.linkLead') }}</p>
-        <div class="card__actions"><VtButton variant="primary" :disabled="busy" @click="join">{{ t('invite.joinButton') }}</VtButton></div>
+        <p class="card__lead">{{ otherDomain ? t('invite.domain') : t('invite.linkLead') }}</p>
+        <div class="card__actions">
+          <VtButton v-if="otherDomain" variant="primary" :disabled="busy" data-testid="invite-switch-account" @click="signInAgain('select_account')">{{ t('invite.switchAccount') }}</VtButton>
+          <VtButton v-else variant="primary" :disabled="busy" @click="join">{{ t('invite.joinButton') }}</VtButton>
+        </div>
       </template>
       <template v-else>
         <h1 class="card__title">{{ t('invite.gone') }}</h1>
