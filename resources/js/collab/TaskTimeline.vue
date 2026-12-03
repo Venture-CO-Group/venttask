@@ -115,7 +115,7 @@ function sentences(a: ActivityItem): string[] {
   // M6.9 (Figma 148:24987 dev note 3): one line per task for an applied AI plan.
   if (a.kind === 'assistant') return [t(a.created ? 'collab.activity.aiCreated' : 'collab.activity.aiChanged', { name })]
   if (a.kind !== 'updated') {
-    return [t(`collab.activity.${['created', 'moved', 'deleted', 'restored', 'project_added', 'project_removed'].includes(a.kind) ? a.kind : 'changed'}`, { name })]
+    return [t(`collab.activity.${['created', 'moved', 'deleted', 'restored', 'project_added', 'project_removed', 'copied_in'].includes(a.kind) ? a.kind : 'changed'}`, { name })]
   }
   const out: string[] = []
   const dated = (field: 'due' | 'start', from: unknown, to: unknown) => {
@@ -139,7 +139,7 @@ function sentences(a: ActivityItem): string[] {
   return out.length ? out : [t('collab.activity.changed', { name })]
 }
 const iconOf = (a: ActivityItem): string =>
-  a.kind === 'assistant' ? 'sparkle' : a.after && ('assignee_sub' in a.after || 'assignees' in a.after) ? 'user' : a.after && ('due_on' in a.after || 'due_at' in a.after || 'start_on' in a.after) ? 'calendar'
+  a.kind === 'assistant' ? 'sparkle' : a.kind === 'copied_in' ? 'layers' : a.after && ('assignee_sub' in a.after || 'assignees' in a.after) ? 'user' : a.after && ('due_on' in a.after || 'due_at' in a.after || 'start_on' in a.after) ? 'calendar'
     : a.kind === 'task_ref' ? 'hash' : a.kind.startsWith('approval') ? 'user-check' : a.kind === 'converted' ? 'refresh' : a.kind.startsWith('follow_up') ? 'repeat'
     : a.after && 'completed' in a.after ? 'check' : a.kind.startsWith('file_') ? 'paperclip' : a.kind.startsWith('pin_') ? 'message' : a.kind === 'moved' || a.kind.startsWith('project_') ? 'columns' : a.description ? 'pen' : 'activity'
 

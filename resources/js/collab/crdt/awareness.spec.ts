@@ -89,3 +89,31 @@ describe('awareness bridge (M7.10)', () => {
     expect(cleanRelative({ assoc: 5 })).toBeNull()
   })
 })
+
+describe('awareness bridge — M7.11', () => {
+  it('tells its listener when the people change, and drops a revoked person at once', () => {
+    const seen: string[][] = []
+    bridge.onChange(() => seen.push(bridge.peers().map((p) => p.name)))
+    room.joinH.forEach((h) => h({ sub: 'bence', name: 'Bence' }))
+    room.receive('bence', { cursor: { anchor: pos, head: pos } })
+    bridge.drop('bence')
+    room.receive('bence', { cursor: { anchor: pos, head: pos } })
+    expect(seen[0]).toEqual(['Anna', 'Bence'])
+    expect(seen.at(-1)).toEqual(['Anna'])
+    expect([...bridge.awareness.getStates().values()].filter((s) => s.user?.name === 'Bence')).toHaveLength(0)
+  })
+
+  it("follows the editor's doc: my state sits under the new doc's client id, and the old doc going away does not end it", () => {
+    const old = new Y.Doc()
+    bridge.rebind(old)
+    const next = new Y.Doc()
+    bridge.rebind(next)
+    expect(bridge.awareness.clientID).toBe(next.clientID)
+    expect(bridge.awareness.getStates().has(old.clientID)).toBe(false)
+    expect(bridge.awareness.getLocalState()).not.toBeNull()
+    old.destroy()
+    next.destroy()
+    room.receive('anna', { cursor: { anchor: pos, head: pos } })
+    expect([...bridge.awareness.getStates().values()].filter((s) => s.user)).toHaveLength(1)
+  })
+})

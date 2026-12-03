@@ -11,6 +11,7 @@ use App\Modules\Projects\Application\Actions\CreateProject;
 use App\Modules\Projects\Application\Actions\DeleteProject;
 use App\Modules\Projects\Application\Actions\RestoreProject;
 use App\Modules\Projects\Application\Actions\UpdateProject;
+use App\Modules\Projects\Application\Queries\CopyDestinations;
 use App\Modules\Projects\Application\Queries\ListProjects;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Projects\Domain\Models\Project;
@@ -32,6 +33,12 @@ final class ProjectController
             'data' => array_map(fn (Project $p): array => (new ProjectResource($p, $roles[$p->id] ?? null))->resolve($request), $page->items()),
             'next_cursor' => $page->nextCursor()?->encode(),
         ]);
+    }
+
+    /** M7.13 (ADR-0026): the "Copy to another workspace" dialog's projects and sections, here. */
+    public function destinations(WorkspaceContext $context, CopyDestinations $destinations): JsonResponse
+    {
+        return new JsonResponse(['projects' => $destinations->handle($context)], 200, ['Cache-Control' => 'no-store, private']);
     }
 
     public function store(StoreProjectRequest $request, WorkspaceContext $context, CreateProject $create, ProjectAccess $access): JsonResponse

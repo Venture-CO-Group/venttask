@@ -2,13 +2,17 @@ import { watch } from 'vue'
 import { connectionState, realtime } from '@/realtime/connection'
 import type { CrdtSubject } from './transport'
 
-/** The thin CRDT signal (ADR-0024): numbers only — the update itself is pulled through the API. */
+/**
+ * The thin CRDT signal (ADR-0024): numbers only — the update itself is pulled through the API.
+ * M7.11: `crdt.revoked` names whose access is gone (`sub`); `crdt.access` asks everyone to check theirs.
+ */
 export interface CrdtSignalMessage {
-  type: 'crdt' | 'crdt.reset'
+  type: 'crdt' | 'crdt.reset' | 'crdt.revoked' | 'crdt.access'
   subject: CrdtSubject
   id: string
   seq: number
   epoch: number
+  sub?: string
 }
 
 export type LinkState = 'connected' | 'connecting' | 'unavailable'

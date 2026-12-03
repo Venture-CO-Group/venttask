@@ -68,6 +68,27 @@ final class TaskAssignees
     }
 
     /**
+     * M7.13 (ADR-0026): of these accounts, the ones who may be assigned here — the rule of check(),
+     * without failing on the others (a task copied in from another workspace keeps only them).
+     *
+     * @param  list<string>  $subs
+     * @param  list<string>  $projectIds
+     * @return list<string>
+     */
+    public function assignable(WorkspaceContext $context, array $subs, array $projectIds): array
+    {
+        return array_values(array_filter($subs, function (string $sub) use ($context, $projectIds): bool {
+            try {
+                $this->check($context, [$sub], $projectIds);
+
+                return true;
+            } catch (TaskRules) {
+                return false;
+            }
+        }));
+    }
+
+    /**
      * A list put back (an Undo): whoever is not on the task now and may no longer be assigned to it
      * (left the workspace, or the private project) is left out instead of failing the whole Undo.
      *

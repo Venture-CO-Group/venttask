@@ -9,6 +9,15 @@
 # app role (.env). The owner role (RLS bypass) is in owner.env, read only by the scheduler (the
 # prune / erasure commands) and the one-off ops container (migrations).
 #
+# Outgoing webhooks (M7.7, ADR-0021): ONLY the `webhooks` service sends them (HORIZON_ROLE=webhooks; the
+# `horizon` service never runs that supervisor). It has its own network `venttask-webhooks` with the fixed
+# address 172.31.21.10, which the host firewall (venture-infra boxes/products, VENTURE-EGRESS) restricts: no
+# private / link-local / CGNAT / loopback / multicast destination except Redis (172.31.21.20:6379, below) and
+# Postgres (:5432 on products-db, from its fixed products-db address 172.31.1.250). It is NOT on `default`
+# (it would reach app, reverb, meilisearch unfiltered, from a 172.20.x source the rule does not cover).
+# The addresses are mirrored in venture-infra boxes/products/box.env (EGRESS_RESTRICTED_SOURCES, EGRESS_ALLOW):
+# change them together.
+#
 # Memory limits are starting values for the shared 2 vCPU / 4 GB box (ventCookie runs beside it).
 
 x-logging: &logging
@@ -65,6 +74,33 @@ services:
     stop_grace_period: 60s
     mem_limit: 640m
     cpus: 0.75
+
+  # The only sender of outgoing webhooks: the `webhooks` Horizon supervisor, nothing else (config/horizon.php).
+  # No ventSec ingest host entry: it would be a 10/8 address, which the egress rule drops by design.
+  webhooks:
+    <<: *php
+    entrypoint: ["entrypoint", "sh", "-c", *boot, "sh"]
+    command: ["php", "artisan", "horizon"]
+    environment:
+      HORIZON_ROLE: webhooks
+    extra_hosts: []
+    stop_signal: SIGTERM
+    stop_grace_period: 40s
+    depends_on:
+      redis:
+        condition: service_started
+    networks:
+      # Postgres only (the internal products-db network has no route out). A fixed address so the firewall
+      # can restrict this leg too: the source of a packet is the address on the network it leaves through.
+      products-db:
+        ipv4_address: 172.31.1.250
+      # Internet egress (restricted by the host firewall) and Redis. Fixed address: the firewall keys on it.
+      venttask-webhooks:
+        ipv4_address: 172.31.21.10
+        # The default route must be this network, not the internal products-db (no gateway there).
+        gw_priority: 100
+    mem_limit: 512m
+    cpus: 0.25
 
   scheduler:
     <<: *php
@@ -126,7 +162,11 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     logging: *logging
-    networks: [default]
+    # Second network only for the webhooks worker: Redis at a fixed address the firewall allows by name.
+    networks:
+      default: {}
+      venttask-webhooks:
+        ipv4_address: 172.31.21.20
     mem_limit: 128m
     cpus: 0.25
 
@@ -172,6 +212,14 @@ services:
 
 networks:
   default: {}
+  # Dedicated, IPv4 only (the egress firewall is IPv4): the webhooks worker and Redis, nobody else.
+  venttask-webhooks:
+    name: venttask-webhooks
+    enable_ipv6: false
+    ipam:
+      config:
+        - subnet: 172.31.21.0/24
+          gateway: 172.31.21.1
   products-db:
     name: products-db
     external: true

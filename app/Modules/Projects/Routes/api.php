@@ -38,6 +38,8 @@ Route::prefix('/api/v1/w/{slug}')
         Route::post('/tasks/{task}/templates', [ProjectTemplateController::class, 'saveTask'])->middleware('idempotent')->name('project-templates.save-task');
 
         Route::get('/projects', [ProjectController::class, 'index'])->middleware('api.token')->name('projects.index');
+        // M7.13 (ADR-0026): where a task copied in from another of my workspaces may go.
+        Route::get('/copy-destinations', [ProjectController::class, 'destinations'])->name('projects.copy-destinations');
         Route::post('/projects', [ProjectController::class, 'store'])->middleware('idempotent')->middleware('api.token')->name('projects.store');
         Route::get('/projects/{project}', [ProjectController::class, 'show'])->middleware('api.token')->name('projects.show');
         Route::patch('/projects/{project}', [ProjectController::class, 'update'])->middleware('api.token')->name('projects.update');

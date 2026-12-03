@@ -33,7 +33,10 @@ export default defineConfig({
         // M7.10 (ADR-0024): Yjs and its Tiptap binding in one lazy chunk of their own — never on a
         // first visit (scripts/check-bundle.mjs fails if a page loads it up front).
         manualChunks(id: string) {
-          if (/\/node_modules\/(yjs|y-protocols|lib0|@tiptap\/y-tiptap|@tiptap\/extension-collaboration(-caret)?)\//.test(id)) return 'crdt'
+          // M7.11: only Yjs itself — its Tiptap binding imports ProseMirror, and a manual chunk takes its
+          // dependencies along: the classic editor would then load Yjs. The binding and the extensions
+          // stay in the lazy CrdtDescription chunk, next to the session that uses them.
+          if (/\/node_modules\/(yjs|y-protocols|lib0)\//.test(id)) return 'crdt'
           return undefined
         },
       },

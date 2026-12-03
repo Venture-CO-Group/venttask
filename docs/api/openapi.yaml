@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ventTask API
-  version: 0.11.0
+  version: 0.13.0
   description: |
     Kontraktus-váz. A végpontok a csomagokkal együtt töltődnek fel (spec 17. fejezet).
 
@@ -387,6 +387,41 @@ paths:
       summary: "M6.2 T1: másolat { title, include: { description, subtasks, assignee, dates, labels, followers, projects } } az eredeti után; a másoló a szerző; undo_token (a másolat a lomtárba)"
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }, { $ref: "#/components/parameters/IdempotencyKey" }]
       responses: { "201": { description: "{ data: Task, undo_token, undo_expires_at }" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /w/{workspace}/tasks/{task}/copy-to-workspace:
+    post:
+      summary: "M7.13 (ADR-0026): a task másolata a kérő egy másik munkaterületére. Két fázis, soha egy tranzakció két munkaterületben: olvasás a forrás scope-jában, írás külön tranzakcióban a cél scope-jában. A forrásban csak egy `task.copied_out` audit-sor (a cél megnevezése nélkül), a célban `task.copied_in` és „másik munkaterületről másolva” aktivitás — forrás-név, -személy és -azonosító nélkül. Rate limit: 20/perc/fő."
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [workspace_id]
+              properties:
+                workspace_id: { type: string, description: "A cél munkaterület ULID-je; a tagságot a szerver számolja (nem tag / nem létező → 404; ugyanaz → 422 copy_same_workspace)" }
+                project_id: { type: [string, "null"], description: "Célprojekt (szerkesztő vagy fölötte; nem látott → 404, csak olvasható → 403 copy_project_read_only); null: a kérő saját privát taskja" }
+                section_id: { type: [string, "null"], description: "A célprojekt szakasza (más projekté → 404 / 422)" }
+                options:
+                  type: object
+                  description: "Ami hiányzik: false. A cím, a típus és a prioritás mindig jön; fájl, komment, idő, követő, függőség, jóváhagyási döntés soha."
+                  properties:
+                    subtasks: { type: boolean }
+                    description: { type: boolean, description: "Az @-említés és a taskRef / taskCard sima szöveg lesz („@Név” csak a cél tagjánál, különben „@”; a link „#”)" }
+                    labels: { type: boolean, description: "Név szerint (kis- és nagybetűtől függetlenül); hiányzót létrehoz, ha a kérő a célban nem vendég, különben kimarad" }
+                    custom_fields: { type: boolean, description: "A célprojekt azonos nevű és típusú mezőjére; opció név szerint; személy csak hozzárendelhető tagnál; különben kimarad" }
+                    due_dates: { type: boolean, description: "start_on, due_on, due_at" }
+      responses:
+        "201": { description: "{ data: { id, workspace: { id, slug, name }, project: { id, name } | null, section: { id, name } | null, tasks }, skipped: { labels: string[], fields: string[], assignees: int }, undo_token, undo_expires_at } — a felelős csak akkor marad, ha a célban hozzárendelhető; az undo_token a célban érvényes (a másolat a lomtárba kerül)" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /w/{workspace}/copy-destinations:
+    get:
+      summary: "M7.13: a „Másolás másik munkaterületre” párbeszéd listája ebben a munkaterületben — az élő, nem archivált, látható projektek, can_add (szerkesztő vagy fölötte) és szakaszaik"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }]
+      responses: { "200": { description: "{ projects: [{ id, name, can_add, sections: [{ id, name }] }] }" } }
   /w/{workspace}/tasks/{task}/follow-up:
     post:
       summary: "M6.2 T1: follow-up { title, assignee_sub?, due_on? | due_at?, project_id?, section_id?, complete_original? } (complete_original: If-Match az eredetire)"
@@ -629,6 +664,88 @@ paths:
       parameters: [{ $ref: "#/components/parameters/Workspace" }]
       requestBody: { content: { application/json: { schema: { type: object, required: [enabled], properties: { enabled: { type: boolean } } } } } }
       responses: { "200": { description: "{ data: { enabled, can_manage } }" }, "403": { $ref: "#/components/responses/Error" }, "422": { $ref: "#/components/responses/Error" } }
+  /w/{workspace}/webhooks:
+    get:
+      summary: "M7.7 (ADR-0021): kimenő webhook-endpointok — csak owner / admin, mindenki másnak 404. A titok soha nem látszik, csak a secret_prefix; previous_secret_until a 24 órás rotációs átfedés vége"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }]
+      responses: { "200": { description: "{ data: { endpoints: [WebhookEndpoint], events: { tasks, comments, projects }, entitled, available, max_endpoints } }" }, "404": { $ref: "#/components/responses/NotFound" } }
+    post:
+      summary: "M7.7: új endpoint (Idempotency-Key; a válasz egyszer mutatja a titkot, nem játszható vissza). Csak https, 443 / 8443; IP-literál, helyi név, és olyan név, amelynek BÁRMELYIK címe privát / loopback / link-local / CGNAT / metadata → 422 webhook_url_rejected (errors.url = webhooks.errors.url_<invalid|https|port|ip_literal|private|unresolvable>). Legalább egy esemény; projektszűrő csak látható projektre. Legfeljebb 20 / workspace (422 webhook_limit); a csomagban nincs: 402 webhooks_not_in_plan"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody: { content: { application/json: { schema: { type: object, required: [url, events], properties: { url: { type: string, maxLength: 2048 }, events: { type: array, minItems: 1, items: { $ref: "#/components/schemas/WebhookEventType" } }, project_id: { type: string, nullable: true } } } } } }
+      responses: { "201": { description: "{ data: WebhookEndpoint & { secret: vtwh_… } }" }, "402": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" }, "422": { $ref: "#/components/responses/Error" } }
+  /w/{workspace}/webhooks/{endpoint}:
+    patch:
+      summary: "M7.7: url / events / project_id módosítása (If-Match; 409 a current-tel). Ha nem a létrehozó módosít, az endpoint az övé lesz (a payload az ő jogaival szűrődik)"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Endpoint" }, { $ref: "#/components/parameters/IfMatch" }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { url: { type: string }, events: { type: array, items: { $ref: "#/components/schemas/WebhookEventType" } }, project_id: { type: string, nullable: true } } } } } }
+      responses: { "200": { description: "{ data: WebhookEndpoint }" }, "404": { $ref: "#/components/responses/NotFound" }, "409": { $ref: "#/components/responses/Conflict" }, "422": { $ref: "#/components/responses/Error" } }
+    delete:
+      summary: "M7.7: törlés Visszavonással (a napló vele megy; 1 nap után végleges)"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Endpoint" }]
+      responses: { "200": { $ref: "#/components/responses/Undo" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /w/{workspace}/webhooks/{endpoint}/active:
+    put:
+      summary: "M7.7: kézi ki- / bekapcsolás (If-Match). A bekapcsolás az automatikus kikapcsolást (failing, creator_lost_access, creator_erased) is feloldja, a hibasorozat újraindul, és a bekapcsoló lesz a gazdája"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Endpoint" }, { $ref: "#/components/parameters/IfMatch" }]
+      requestBody: { content: { application/json: { schema: { type: object, required: [active], properties: { active: { type: boolean } } } } } }
+      responses: { "200": { description: "{ data: WebhookEndpoint }" }, "404": { $ref: "#/components/responses/NotFound" }, "409": { $ref: "#/components/responses/Conflict" } }
+  /w/{workspace}/webhooks/{endpoint}/rotate:
+    post:
+      summary: "M7.7: titok-rotáció — az új titok egyszer látszik; a régi még 24 óráig aláír (X-VentTask-Signature: t=…,v1=<új>,v1=<régi>)"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Endpoint" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      responses: { "200": { description: "{ data: WebhookEndpoint & { secret } }" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /w/{workspace}/webhooks/{endpoint}/ping:
+    post:
+      summary: "M7.7: „Teszt-ping” — aláírt `ping` kézbesítés a `webhooks` sorra (csak a tűzfalazott webhooks-worker küldi), ugyanazzal az egress-szabállyal; egyszer próbálja, az eredmény a kézbesítési naplóban jelenik meg (event_type: ping). Kikapcsolt endpointra is. 6 / perc"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Endpoint" }]
+      responses: { "202": { description: "{ data: { id, delivery_id, status: pending } } — sorba állítva; az eredmény a naplóban" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /w/{workspace}/webhooks/{endpoint}/deliveries:
+    get:
+      summary: "M7.7: kézbesítési napló, legújabb elöl (filter=all|failed, cursor). Payload és válasz-body soha; payload_kept: a payload még megvan (7 nap)"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Endpoint" }, { name: filter, in: query, schema: { type: string, enum: [all, failed] } }, { $ref: "#/components/parameters/Cursor" }]
+      responses: { "200": { description: "{ data: { items: [{ id, delivery_id, event_type, status: pending|retrying|succeeded|failed, attempts, max_attempts: 8, response_code, duration_ms, error_code, next_attempt_at, last_attempt_at, created_at, payload_kept }], failed, next_cursor } }" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /w/{workspace}/webhooks/{endpoint}/deliveries/{delivery}/retry:
+    post:
+      summary: "M7.7: „Újra most” (ütemezett újrapróba azonnal) / „Újraküldés” (kézbesített vagy feladott: ugyanaz a body és delivery-id, a kísérletek elölről). 7 nap után 422 webhook_payload_expired; az endpoint előző gazdájának készült body 422 webhook_owner_changed"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Endpoint" }, { name: delivery, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: "{ data: { id, status, attempts } }" }, "404": { $ref: "#/components/responses/NotFound" }, "422": { $ref: "#/components/responses/Error" } }
+# M7.7 (ADR-0021): what ventTask POSTs to an endpoint. Every event has the same envelope; `data` is the
+# /v1 resource (it may only gain fields) seen with the endpoint creator's rights at the moment it was
+# queued — a private project or task they cannot see is never sent. What belongs to one viewer is left
+# out of a task: following, reminders, role, submission (a project: role). A body is sent only while
+# the person it was built for still owns the endpoint (else 422 webhook_owner_changed on a resend).
+#
+# Headers: X-VentTask-Event (type), X-VentTask-Delivery (dlv_<ULID>; deduplicate on it — delivery is
+# at least once, order is not guaranteed: use data.version / created_at), X-VentTask-Signature.
+#
+# Verifying the signature (PHP; the raw body, before any JSON parsing):
+#
+#   $header = $_SERVER['HTTP_X_VENTTASK_SIGNATURE'] ?? '';
+#   $raw = file_get_contents('php://input');
+#   $t = null; $signatures = [];
+#   foreach (explode(',', $header) as $part) {
+#       [$k, $v] = array_pad(explode('=', trim($part), 2), 2, '');
+#       if ($k === 't' && ctype_digit($v)) { $t = (int) $v; } elseif ($k === 'v1') { $signatures[] = $v; }
+#   }
+#   $expected = hash_hmac('sha256', $t.'.'.$raw, $secret);   // $secret = the whole "vtwh_…" string
+#   $ok = $t !== null && abs(time() - $t) <= 300
+#       && array_filter($signatures, fn ($s) => hash_equals($expected, $s)) !== [];
+#
+# During a rotation the header carries two v1 values (new, then old) for 24 hours: accept either.
+# Answer 2xx within 5 s; anything else (a 3xx too — redirects are not followed), a timeout or a network
+# error is retried: 8 attempts in about 22 hours (1 min, 5 min, 15 min, 1 h, 3 h, 6 h, 12 h, ±10 %).
+# After 3 days of failures in a row the endpoint is switched off.
+webhooks:
+  task.created: { post: { summary: "Új task (data: Task)", requestBody: { content: { application/json: { schema: { $ref: "#/components/schemas/WebhookEvent" } } } }, responses: { "2XX": { description: Átvéve } } } }
+  task.updated: { post: { summary: "Task módosult — mező, áthelyezés, projekt, jóváhagyás, visszaállítás, újranyitás (data: Task)", requestBody: { content: { application/json: { schema: { $ref: "#/components/schemas/WebhookEvent" } } } }, responses: { "2XX": { description: Átvéve } } } }
+  task.completed: { post: { summary: "Task kész (data: Task)", requestBody: { content: { application/json: { schema: { $ref: "#/components/schemas/WebhookEvent" } } } }, responses: { "2XX": { description: Átvéve } } } }
+  task.deleted: { post: { summary: "Task törölve (data: { id })", requestBody: { content: { application/json: { schema: { $ref: "#/components/schemas/WebhookEvent" } } } }, responses: { "2XX": { description: Átvéve } } } }
+  comment.created: { post: { summary: "Új komment (data: { id, task_id, author: { sub, name }, body: Tiptap JSON, version, created_at })", requestBody: { content: { application/json: { schema: { $ref: "#/components/schemas/WebhookEvent" } } } }, responses: { "2XX": { description: Átvéve } } } }
+  project.created: { post: { summary: "Új projekt (data: Project)", requestBody: { content: { application/json: { schema: { $ref: "#/components/schemas/WebhookEvent" } } } }, responses: { "2XX": { description: Átvéve } } } }
+  project.updated: { post: { summary: "Projekt módosult, státusz, visszaállítás (data: Project)", requestBody: { content: { application/json: { schema: { $ref: "#/components/schemas/WebhookEvent" } } } }, responses: { "2XX": { description: Átvéve } } } }
+  member.joined: { post: { summary: "Új tag (data: { sub, name, role, via: invitation | link })", requestBody: { content: { application/json: { schema: { $ref: "#/components/schemas/WebhookEvent" } } } }, responses: { "2XX": { description: Átvéve } } } }
+  ping: { post: { summary: "„Teszt-ping” (data: { endpoint_id })", requestBody: { content: { application/json: { schema: { $ref: "#/components/schemas/WebhookEvent" } } } }, responses: { "2XX": { description: Átvéve } } } }
 components:
   securitySchemes:
     bearerAuth:
@@ -647,6 +764,11 @@ components:
             profile: profil
             email: e-mail
   parameters:
+    Endpoint:
+      in: path
+      name: endpoint
+      required: true
+      schema: { type: string, description: ULID }
     Doc:
       in: path
       name: doc
@@ -785,3 +907,33 @@ components:
         label: { type: [string, "null"], maxLength: 120 }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+    WebhookEventType:
+      type: string
+      enum: [task.created, task.updated, task.completed, task.deleted, comment.created, project.created, project.updated, member.joined]
+    WebhookEndpoint:
+      type: object
+      properties:
+        id: { type: string }
+        url: { type: string }
+        events: { type: array, items: { $ref: "#/components/schemas/WebhookEventType" } }
+        project: { type: object, nullable: true, properties: { id: { type: string }, name: { type: string } } }
+        status: { type: string, enum: [active, failing, disabled] }
+        active: { type: boolean }
+        disabled_reason: { type: string, nullable: true, enum: [failing, creator_lost_access, creator_erased] }
+        disabled_at: { type: string, format: date-time, nullable: true }
+        failing_since: { type: string, format: date-time, nullable: true }
+        secret_prefix: { type: string, description: "vtwh_ + 7 jel" }
+        previous_secret_until: { type: string, format: date-time, nullable: true }
+        created_by: { type: object, nullable: true, properties: { sub: { type: string }, name: { type: string } } }
+        last_delivery: { type: object, nullable: true, properties: { status: { type: string }, response_code: { type: integer, nullable: true }, attempts: { type: integer }, error_code: { type: string, nullable: true }, at: { type: string, format: date-time } } }
+        version: { type: integer }
+        created_at: { type: string, format: date-time }
+    WebhookEvent:
+      type: object
+      required: [id, type, created_at, workspace, data]
+      properties:
+        id: { type: string, description: "Az esemény azonosítója (ULID) — minden endpointnál ugyanaz" }
+        type: { type: string }
+        created_at: { type: string, format: date-time }
+        workspace: { type: object, properties: { id: { type: string }, slug: { type: string } } }
+        data: { type: object, additionalProperties: true }

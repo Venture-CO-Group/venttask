@@ -674,9 +674,33 @@
       "pin_subtask": "{name} made {file} #{number} a subtask",
       "aiCreated": "{name} created this with ventTask AI",
       "aiChanged": "ventTask AI changed this on behalf of {name}",
-      "assignees": "{name} changed the assignees"
+      "assignees": "{name} changed the assignees",
+      "copied_in": "{name} copied this task from another workspace"
     },
-    "at": "{time}"
+    "at": "{time}",
+    "crdt": {
+      "presence": "People with the description open",
+      "editing": "{count, plural, one {{names} is editing} other {{names} are editing}}",
+      "others": "{count, plural, one {# other} other {# others}}",
+      "lastSeen": "{names} (last seen {ago})",
+      "connecting": "Connecting…",
+      "synced": "Synced · all changes saved",
+      "saving": "Saving…",
+      "offline": "Offline",
+      "offlineNote": "You’re offline. Keep typing — changes sync when you’re back.",
+      "reconnecting": "Reconnecting…",
+      "notSynced": "Not synced — your text is kept on this device.",
+      "readOnly": "You can follow live changes but can’t edit the description.",
+      "revokedTitle": "You no longer have access to this task",
+      "revokedBody": "The live session was closed. Copy anything you need — it can’t be saved here.",
+      "closePanel": "Close panel",
+      "resetTitle": "Description was updated elsewhere",
+      "resetBody": "It changed via the API or Claude. We loaded the latest version.",
+      "failedTitle": "Couldn’t sync the description",
+      "failedBody": "Your text is kept on this device. Retrying…",
+      "notSaved": "This text can’t be saved as the description: it has content the description doesn’t allow.",
+      "corrupt": "The shared text couldn’t be loaded. The saved description is shown."
+    }
   },
   "files": {
     "label": "Attachments",
@@ -792,7 +816,9 @@
       "pin_mentioned": "{name} mentioned you on {file} #{number} in {task}",
       "project_export_ready": "Export of {task} is ready — the link works for 24 h",
       "project_export_failed": "Export of {task} could not be prepared",
-      "doc_file_infected": "Infected file removed: {file} on the doc “{doc}” in {task}"
+      "doc_file_infected": "Infected file removed: {file} on the doc “{doc}” in {task}",
+      "webhook_failing": "Webhook switched off after 3 days of failed deliveries: {endpoint}",
+      "webhook_orphaned": "Webhook switched off — its creator is no longer an admin: {endpoint}"
     },
     "toast": {
       "loadFailed": "Could not load your Inbox.",
@@ -815,6 +841,7 @@
       "profile": "Profile and settings",
       "workspaceIntegrations": "Integrations",
       "ai": "AI",
+      "webhooks": "Webhooks",
       "general": "General",
       "apiKeys": "API keys"
     },
@@ -959,7 +986,9 @@
       "form_submitted": "New form response: {task}",
       "project_export_ready": "Your project export is ready — the link works for 24 h",
       "project_export_failed": "Your project export could not be prepared",
-      "doc_file_infected": "Infected file removed: {file} on the doc “{doc}” in {task}"
+      "doc_file_infected": "Infected file removed: {file} on the doc “{doc}” in {task}",
+      "webhook_failing": "Webhook switched off after 3 days of failed deliveries: {endpoint}",
+      "webhook_orphaned": "Webhook switched off — its creator is no longer an admin: {endpoint}"
     },
     "context": "In the {workspace} workspace",
     "open": "Open in ventTask",
@@ -2100,6 +2129,10 @@
       "not_an_approval": "Only an approval takes a decision.",
       "cover_not_allowed": "Only a clean image of this task can be its cover.",
       "approval_already_decided": "Another assignee already decided. You see their decision."
+    },
+    "copyWorkspace": {
+      "menu": "Copy to another workspace…",
+      "onlyOne": "You’re only a member of this workspace."
     }
   },
   "richtext": {

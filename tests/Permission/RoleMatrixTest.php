@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Api\Domain\Contracts\DnsResolver;
 use App\Modules\Files\Application\Actions\CloudDriveConnections;
 use App\Modules\Files\Domain\Contracts\CloudDriveLinker;
 use App\Modules\Files\Domain\Contracts\FileStorage;
@@ -16,7 +17,9 @@ use Illuminate\Support\Str;
 use Tests\Support\Api;
 use Tests\Support\FakeClaudeAssistant;
 use Tests\Support\FakeCloudDriveLinker;
+use Tests\Support\FakeDnsResolver;
 use Tests\Support\FakeSecretSealer;
+use Tests\Support\Tenancy;
 
 uses(DatabaseTransactions::class);
 
@@ -90,10 +93,16 @@ $implemented = [
     'ai.summary_own' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 403],
     // M6.12 (spec 5.1): only the owner deletes the workspace (another workspace's: 404, WorkspaceDeletionTest).
     'workspace.delete' => ['owner' => true, 'admin' => 403, 'member' => 403, 'guest' => 403],
+    // M7.13 (ADR-0026): a task copied into another of my workspaces — everyone who sees it, but a
+    // guest does not take a task out of the workspace (as with templates).
+    'tasks.copy_to_workspace' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 403],
     // M7.6 (ADR-0020): personal API keys — everyone but a guest makes their own (a guest has none: 404);
     // owners and admins see and revoke everyone's, a member never sees another's (404).
     'api_token.manage_own' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 404],
     'api_token.manage_other' => ['owner' => true, 'admin' => true, 'member' => 404, 'guest' => 404],
+    // M7.7 (ADR-0021): webhooks are the owners' and admins'; for anyone else they do not exist (404).
+    'webhooks.manage' => ['owner' => true, 'admin' => true, 'member' => 404, 'guest' => 404],
+    'webhooks.create' => ['owner' => true, 'admin' => true, 'member' => 404, 'guest' => 404],
 ];
 /** Acceptance criteria of later packages: each becomes a real cell with its feature. */
 $pending = [
@@ -199,6 +208,22 @@ function workspaceAction(object $test, string $action, string $role): bool|int
             return $test->deleteJson(Api::url($t['ws'], "project-templates/{$id}"));
         })(),
         'workspace.delete' => $test->postJson(Api::url($t['ws'], 'deletion'), ['name' => 'Alpha'], Api::key()),
+        'tasks.copy_to_workspace' => (function () use ($test, $t, $role) {
+            $test->actingAs(Api::user($t['owner']));
+            $task = $test->postJson(Api::url($t['ws'], 'tasks'), ['title' => 'Out', 'project_id' => $test->open['id']], Api::key())->assertCreated()->json('data.id');
+            Api::addToProject($t['ws'], $t['owner'], $test->open['id'], $t['guest'], 'editor'); // the guest sees it
+            $target = Tenancy::workspace("Target {$role}", [$t[$role] => 'owner']);
+            $test->actingAs(Api::user($t[$role]));
+
+            return $test->postJson(Api::url($t['ws'], "tasks/{$task}/copy-to-workspace"), ['workspace_id' => $target['id']], Api::key());
+        })(),
+        'webhooks.manage' => $test->getJson(Api::url($t['ws'], 'webhooks')),
+        'webhooks.create' => (function () use ($test, $t) {
+            app()->instance(SecretSealer::class, new FakeSecretSealer);
+            app()->instance(DnsResolver::class, (new FakeDnsResolver)->set('hooks.example.com', ['93.184.216.34']));
+
+            return $test->postJson(Api::url($t['ws'], 'webhooks'), ['url' => 'https://hooks.example.com/in', 'events' => ['task.created']], Api::key());
+        })(),
         'templates.new_project' => $test->postJson(Api::url($t['ws'], 'projects/from-template'), ['template' => 'starter:kanban'], Api::key()),
         'api_token.manage_own' => $test->postJson(Api::url($t['ws'], 'api-tokens'), ['name' => "K-{$role}", 'scope' => 'read'], Api::key()),
         'api_token.manage_other' => (function () use ($test, $t, $role) {
@@ -399,6 +424,10 @@ $projectMatrix = [
     // live (state, pull); who may edit the task writes (updates, snapshots, checkpoints).
     'crdt.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
     'crdt.write' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    // M7.13 (ADR-0026): copying a task out needs only to see it (the workspace role decides the
+    // rest); copying one in from another workspace is adding a task here — editors and up.
+    'task.copy_to_workspace' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
+    'task.copy_into_project' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     // M7.12 (ADR-0025): a breakdown is for who may create subtasks; a summary for whoever sees the task.
     'ai.breakdown' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
     'ai.summary' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
@@ -524,6 +553,13 @@ foreach ($projectRoles as $projectRole) {
                 })(),
                 'crdt.read' => $this->getJson(Api::url($ws, "crdt/task_description/{$other['id']}")),
                 'crdt.write' => $this->postJson(Api::url($ws, "crdt/task_description/{$other['id']}/updates"), ['epoch' => 1, 'client_update_id' => (string) Str::uuid(), 'update' => 'AQ==']),
+                'task.copy_to_workspace' => $this->postJson(Api::url($ws, "tasks/{$other['id']}/copy-to-workspace"), ['workspace_id' => Tenancy::workspace('Elsewhere', [$t['member'] => 'owner'])['id']], Api::key()),
+                'task.copy_into_project' => (function () use ($ws, $t, $project) {
+                    $source = Tenancy::workspace('Elsewhere', [$t['member'] => 'owner']);
+                    $task = $this->postJson(Api::url($source, 'tasks'), ['title' => 'Mine elsewhere'], Api::key())->assertCreated()->json('data.id');
+
+                    return $this->postJson(Api::url($source, "tasks/{$task}/copy-to-workspace"), ['workspace_id' => $ws['id'], 'project_id' => $project['id']], Api::key());
+                })(),
                 'post.create' => $this->postJson(Api::url($ws, "projects/{$project['id']}/posts"), ['body' => rmWords()], Api::key()),
                 'post.read' => $this->getJson(Api::url($ws, "projects/{$project['id']}/posts")),
                 'post.edit_own' => (function () use ($ws, $project) {

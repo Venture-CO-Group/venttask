@@ -37,7 +37,7 @@ return [
         BillingServiceProvider::class,
         LocalizationServiceProvider::class,
         RealtimeServiceProvider::class,
-        // M7.6 (ADR-0020): personal API keys for /api/v1.
+        // M7.6 (ADR-0020): personal API keys for /api/v1; M7.7 (ADR-0021): outgoing webhooks.
         ApiServiceProvider::class,
     ],
 
@@ -63,6 +63,8 @@ return [
         // M6.9: the Claude AI assistant through the Messages API (HUMAN-QUEUE H44); Null until then.
         'assistant' => env('CLAUDE_LIVE', false) ? 'claude' : 'null',
         'file_storage' => env('FILE_STORAGE_DRIVER', 'fake'),
+        // M7.7 (ADR-0021): outgoing webhooks leave the server only once its HTTPS egress is opened (HUMAN-QUEUE); Null until then.
+        'webhooks' => env('WEBHOOKS_LIVE', false) ? 'curl' : 'null',
     ],
 
     /*
@@ -102,6 +104,7 @@ return [
         'ventmail_inbound' => (bool) env('VENTMAIL_INBOUND_LIVE', false),
         'google_drive' => (bool) env('GOOGLE_DRIVE_LIVE', false),
         'claude' => (bool) env('CLAUDE_LIVE', false),
+        'webhooks' => (bool) env('WEBHOOKS_LIVE', false),
         'wasabi' => null,
     ],
 
@@ -466,5 +469,7 @@ return [
         'trash.retention_days' => 30,
         // M7.6 (ADR-0020): personal API keys — open until billing exists (owner decision 2026-12-01).
         'api.enabled' => true,
+        // M7.7 (ADR-0021, spec 16): webhooks are a Business feature — on until billing exists (fails open, owner 2026-12-01).
+        'webhooks.enabled' => true,
     ],
 ];

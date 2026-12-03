@@ -8,6 +8,7 @@ use App\Modules\Accounts\Application\Queries\AccountSettings;
 use App\Modules\Accounts\Application\Queries\OutOfOffice;
 use App\Modules\Notifications\Application\Queries\Inbox;
 use App\Modules\Projects\Application\Queries\Sidebar;
+use App\Modules\Realtime\Application\Queries\CrdtSubjects;
 use App\Modules\Tasks\Application\Queries\OpenTaskCounts;
 use App\Modules\Tasks\Application\Queries\TaskTime;
 use App\Modules\Tenancy\Application\Actions\Invitations;
@@ -113,13 +114,13 @@ class HandleInertiaRequests extends Middleware
      * their open-task counter) in my order, my favourites, the folders that hold something I may see,
      * my collapsed folders. Empty outside a workspace-scoped page.
      *
-     * @return array{projects: list<array<string, mixed>>, sidebar: array<string, mixed>|null, ai: bool}
+     * @return array{projects: list<array<string, mixed>>, sidebar: array<string, mixed>|null, ai: bool, crdt: bool}
      */
     private function sidebar(): array
     {
         $context = app()->bound(WorkspaceContext::class) ? app(WorkspaceContext::class) : null;
         if (! $context instanceof WorkspaceContext || ! $context->isScoped()) {
-            return ['projects' => [], 'sidebar' => null, 'ai' => false];
+            return ['projects' => [], 'sidebar' => null, 'ai' => false, 'crdt' => false];
         }
 
         $sidebar = app(Sidebar::class)->for($context);
@@ -131,6 +132,7 @@ class HandleInertiaRequests extends Middleware
         // assistant on — and never for a guest.
         $ai = $context->role !== 'guest' && app(WorkspaceIntegrations::class)->of((string) $context->workspaceId, 'ai')['enabled'];
 
-        return ['projects' => $projects, 'sidebar' => $sidebar, 'ai' => $ai];
+        // M7.11 (ADR-0024): the task description is edited together (flag venttask.features.crdt, off by default).
+        return ['projects' => $projects, 'sidebar' => $sidebar, 'ai' => $ai, 'crdt' => CrdtSubjects::enabled('task_description')];
     }
 }

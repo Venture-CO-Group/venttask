@@ -13,6 +13,7 @@ use App\Modules\Platform\Console\RekeyPositionsCommand;
 use App\Modules\Platform\Console\SecretsKekStatusCommand;
 use App\Modules\Platform\Console\SecretsRewrapCommand;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
+use App\Modules\Platform\Domain\Contracts\EventSubscriptions;
 use App\Modules\Platform\Domain\Contracts\Outbox;
 use App\Modules\Platform\Domain\Contracts\ProcessedEvents;
 use App\Modules\Platform\Domain\Contracts\SecretSealer;
@@ -32,6 +33,7 @@ use App\Modules\Platform\Infrastructure\DatabaseProcessedEvents;
 use App\Modules\Platform\Infrastructure\DatabaseUndoTokens;
 use App\Modules\Platform\Infrastructure\JwksServiceTokens;
 use App\Modules\Platform\Infrastructure\NullServiceTokens;
+use App\Modules\Platform\Infrastructure\OutboxEventSubscriptions;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
@@ -53,6 +55,8 @@ class PlatformServiceProvider extends ServiceProvider
         $this->app->bind(Outbox::class, DatabaseOutbox::class);
         $this->app->bind(ProcessedEvents::class, DatabaseProcessedEvents::class);
         $this->app->bind(UndoTokens::class, DatabaseUndoTokens::class);
+        // ADR-0021: durable outbox subscribers (webhooks, M7.8 automations) — once per event, never an import's.
+        $this->app->singleton(EventSubscriptions::class, OutboxEventSubscriptions::class);
     }
 
     public function boot(): void

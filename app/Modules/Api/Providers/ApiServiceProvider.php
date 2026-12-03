@@ -29,6 +29,7 @@ class ApiServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->register(WebhooksServiceProvider::class); // M7.7 (ADR-0021): outgoing webhooks
         // Built like the framework's own StartSession (SessionServiceProvider), so session blocking
         // (->block()) keeps its cache store (security review, minor).
         $this->app->singleton(StartSessionUnlessApiKey::class, fn (Application $app): StartSessionUnlessApiKey => new StartSessionUnlessApiKey(

@@ -17,6 +17,7 @@ use App\Modules\Import\Domain\Model\ImportedTask;
 use App\Modules\Localization\Application\Queries\Messages;
 use App\Modules\Notifications\Domain\Contracts\Mailer;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
+use App\Modules\Platform\Domain\Contracts\CausedEvent;
 use App\Modules\Platform\Domain\Contracts\Outbox;
 use App\Modules\Projects\Domain\Contracts\ProjectImports;
 use App\Modules\Projects\Domain\Contracts\ProjectMemberships;
@@ -228,7 +229,7 @@ final class RunImport
                 }
             }
             // One change for the project: boards reload, search reindexes its tasks.
-            $this->outbox->record(new ProjectChanged('imported', (string) $context->workspaceId, $setup['project_id'], $context->sub));
+            $this->outbox->record(new ProjectChanged('imported', (string) $context->workspaceId, $setup['project_id'], $context->sub, cause: CausedEvent::IMPORT));
         });
 
         return $result;
