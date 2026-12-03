@@ -1,0 +1,59 @@
+{
+  "label": "Idővonal",
+  "zoom": "Nagyítás",
+  "zoomLevel": {
+    "day": "Nap",
+    "week": "Hét",
+    "month": "Hónap"
+  },
+  "today": "Ma",
+  "earlier": "Korábban",
+  "later": "Később",
+  "range": "{from} → {to}",
+  "group": "Csoport: {by}",
+  "groupMenu": "Csoportosítás",
+  "groupBy": {
+    "section": "Szekció",
+    "assignee": "Felelős"
+  },
+  "unscheduled": "Ütemezetlen · {count}",
+  "unscheduledTitle": "Ütemezetlen",
+  "unscheduledHint": "Húzd az idővonalra, és megkapja a kezdő- és határidőt.",
+  "unscheduledNone": "Minden nyitott tasknak van dátuma.",
+  "noDates": "Nincs dátum",
+  "startOnly": "Csak kezdés · {date}",
+  "trayKeys": "Alt+→ mára ütemezi",
+  "taskColumn": "Task",
+  "weekBand": "{week}. hét · {range}",
+  "weekTick": "{week}. hét",
+  "dueLabel": "{title} · határidő {date}",
+  "dateLabel": "{title} · {date}",
+  "barLabel": "{title}, {range}",
+  "lockedLabel": "{label} (a dátumait nem módosíthatod)",
+  "locked": "Ennek a tasknak a dátumait nem módosíthatod.",
+  "keys": "Alt+←/→ egy nappal mozgat, Shift+Alt+←/→ a hosszát változtatja",
+  "dragRange": "{range} · {count, plural, one {# nap} other {# nap}}",
+  "conflict": "Előbb kezdődik, mint ahogy a(z) „{title}” véget ér",
+  "loading": "Az idővonal betöltése",
+  "viewOnly": "Csak megtekintés",
+  "phoneHint": "Húzd oldalra az időben görgetéshez. Egy sávra koppintva megnyílik a task.",
+  "toast": {
+    "moved": "A dátumok megváltoztak",
+    "movedBody": "{title} · {range}",
+    "failed": "Nem sikerült áthelyezni a taskot",
+    "failedBody": "Visszaugrott ide: {range}.",
+    "failedUnscheduled": "Visszakerült az Ütemezetlenek közé.",
+    "changedBy": "{name} közben módosította",
+    "changedBySomeone": "Közben valaki más módosította",
+    "latestKept": "A legfrissebb dátumokat látod — húzd újra a módosításhoz."
+  },
+  "empty": {
+    "title": "Még semmi sincs az idővonalon",
+    "body": "Adj kezdő- vagy határidőt egy tasknak, vagy húzz ide egyet az Ütemezetlenek közül.",
+    "open": "Ütemezetlenek megnyitása · {count}"
+  },
+  "error": {
+    "title": "Nem sikerült betölteni az idővonalat",
+    "body": "A taskjaid rendben vannak — csak ez a nézet nem töltődött be."
+  }
+}

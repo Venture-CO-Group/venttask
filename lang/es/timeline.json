@@ -1,0 +1,59 @@
+{
+  "label": "Cronograma",
+  "zoom": "Zoom",
+  "zoomLevel": {
+    "day": "Día",
+    "week": "Semana",
+    "month": "Mes"
+  },
+  "today": "Hoy",
+  "earlier": "Antes",
+  "later": "Después",
+  "range": "{from} → {to}",
+  "group": "Grupo: {by}",
+  "groupMenu": "Agrupar por",
+  "groupBy": {
+    "section": "Sección",
+    "assignee": "Responsable"
+  },
+  "unscheduled": "Sin fechas · {count}",
+  "unscheduledTitle": "Sin fechas",
+  "unscheduledHint": "Arrastra al cronograma para fijar el inicio y la fecha límite.",
+  "unscheduledNone": "Todas las tareas abiertas tienen fecha.",
+  "noDates": "Sin fechas",
+  "startOnly": "Solo inicio · {date}",
+  "trayKeys": "Alt+→ la programa para hoy",
+  "taskColumn": "Tarea",
+  "weekBand": "Semana {week} · {range}",
+  "weekTick": "S{week}",
+  "dueLabel": "{title} · vence {date}",
+  "dateLabel": "{title} · {date}",
+  "barLabel": "{title}, {range}",
+  "lockedLabel": "{label} (no puedes cambiar sus fechas)",
+  "locked": "No puedes cambiar las fechas de esta tarea.",
+  "keys": "Alt+←/→ mueve un día, Mayús+Alt+←/→ cambia la duración",
+  "dragRange": "{range} · {count, plural, one {# día} other {# días}}",
+  "conflict": "Empieza antes de que termine «{title}»",
+  "loading": "Cargando el cronograma",
+  "viewOnly": "Solo lectura",
+  "phoneHint": "Desliza para moverte en el tiempo. Toca una barra para abrir la tarea.",
+  "toast": {
+    "moved": "Fechas cambiadas",
+    "movedBody": "{title} · {range}",
+    "failed": "No se pudo mover la tarea",
+    "failedBody": "Volvió a {range}.",
+    "failedUnscheduled": "Volvió a «Sin fechas».",
+    "changedBy": "{name} la cambió mientras tanto",
+    "changedBySomeone": "Otra persona la cambió mientras tanto",
+    "latestKept": "Se muestran las fechas más recientes — arrastra de nuevo para cambiarlas."
+  },
+  "empty": {
+    "title": "Aún no hay nada en el cronograma",
+    "body": "Añade una fecha de inicio o límite a una tarea, o arrastra una desde «Sin fechas».",
+    "open": "Abrir «Sin fechas» · {count}"
+  },
+  "error": {
+    "title": "No se pudo cargar el cronograma",
+    "body": "Tus tareas están bien — solo falló esta vista."
+  }
+}

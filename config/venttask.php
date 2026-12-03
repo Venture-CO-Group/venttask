@@ -461,6 +461,7 @@ return [
         'storage.gb' => 120,
         'file.max_mb' => 250,
         'views.calendar' => true,
+        'views.timeline' => true,
         'custom_fields.enabled' => true,
         'private_projects.enabled' => true,
         // M7.9 (ADR-0023): fails open until billing; without it no new public board link (rule 10: existing ones stay).

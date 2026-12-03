@@ -15,7 +15,7 @@ export interface SavedViewsOptions {
   slug: string
   projectId: string
   /** The view type this page shows (null: Messages, Docs, … — no saved views there). */
-  viewType: () => Exclude<SavedViewType, 'timeline'> | null
+  viewType: () => SavedViewType | null
   prefs: Ref<ViewPreferences>
   /** Opens a view of another type (another page: list, board, calendar). */
   navigate: (view: SavedView) => void

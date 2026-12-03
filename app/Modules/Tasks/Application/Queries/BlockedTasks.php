@@ -37,4 +37,33 @@ final class BlockedTasks
 
         return $blocked;
     }
+
+    /**
+     * M7.5 (the Timeline's arrows): each task's blockers that are themselves placed in this project and
+     * not deleted — so the board never names a task it does not show (another project, a private task:
+     * rule 2). One query, whatever the number of tasks or dependencies (no N+1).
+     *
+     * @param  list<string>  $taskIds
+     * @return array<string, list<string>>
+     */
+    public function withinProject(array $taskIds, string $projectId): array
+    {
+        if ($taskIds === []) {
+            return [];
+        }
+        $rows = $this->db->select(
+            'select d.task_id, d.blocker_id from task_dependencies d
+               join project_tasks pt on pt.task_id = d.blocker_id and pt.project_id = ?
+               join tasks b on b.id = d.blocker_id and b.deleted_at is null
+              where d.task_id = any(?::char(26)[])
+              order by d.task_id, d.blocker_id',
+            [$projectId, '{'.implode(',', $taskIds).'}'],
+        );
+        $out = [];
+        foreach ($rows as $row) {
+            $out[trim((string) $row->task_id)][] = trim((string) $row->blocker_id);
+        }
+
+        return $out;
+    }
 }
