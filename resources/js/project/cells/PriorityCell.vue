@@ -39,6 +39,13 @@ const items = computed<VtMenuItem[]>(() => levels.map((p) => ({ key: p, label: t
   color: var(--vt-text-secondary);
   cursor: pointer;
 }
+/* Phone: a 24 px target (WCAG 2.5.8) — the wider list keeps the title right next to it. */
+@media (max-width: 640px) {
+  .prio {
+    width: var(--vt-space-6);
+    height: var(--vt-space-6);
+  }
+}
 .prio:focus-visible {
   outline: 2px solid var(--vt-accent);
   outline-offset: 2px;

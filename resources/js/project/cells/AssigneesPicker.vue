@@ -296,6 +296,12 @@ const shown = computed(() => (previewOrder.value ? previewOrder.value.map((sub) 
   cursor: grab;
   touch-action: none;
 }
+/* Phone: a 24 × 24 target (WCAG 2.5.8). */
+@media (max-width: 640px) {
+  .ap__handle {
+    width: var(--vt-space-6);
+  }
+}
 .ap__handle:focus-visible,
 .ap__icon:focus-visible {
   outline: 2px solid var(--vt-accent);
