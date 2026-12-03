@@ -100,7 +100,7 @@ class TasksServiceProvider extends ServiceProvider
         Event::listen(ProjectMadePrivate::class, [ManagePublicBoardLinks::class, 'revokeForPrivateProject']);
         // M7.8 (ADR-0022): automation rules run from the outbox (once per event, never an import's) and
         // pause when their creator leaves or is erased.
-        $this->app->make(QueueAutomations::class)->subscribe($this->app->make(EventSubscriptions::class));
+        QueueAutomations::subscribe($this->app->make(EventSubscriptions::class));
         Event::listen(MemberLeft::class, [PauseAutomationsOfCreator::class, 'left']);
         Event::listen(AccountErased::class, [PauseAutomationsOfCreator::class, 'erased']);
         // M6.3 N9: a committed task change makes the workspace's cached Dashboards stale.

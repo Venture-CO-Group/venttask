@@ -41,11 +41,15 @@ final class QueueAutomations
         private readonly UserClock $clock,
     ) {}
 
-    public function subscribe(EventSubscriptions $subscriptions): void
+    /**
+     * Registers the handlers without building this class: it is resolved when an event arrives, so booting
+     * the app (package:discover, config:cache — no drivers configured yet) never builds its dependencies.
+     */
+    public static function subscribe(EventSubscriptions $subscriptions): void
     {
-        $subscriptions->subscribe(self::CONSUMER, [TaskChanged::class], fn (TaskChanged $e, string $id) => $this->task($e, $id));
-        $subscriptions->subscribe(self::CONSUMER, [TaskFieldsChanged::class], fn (TaskFieldsChanged $e, string $id) => $this->fields($e, $id));
-        $subscriptions->subscribe(self::CONSUMER, [CommentChanged::class], fn (CommentChanged $e, string $id) => $this->comment($e, $id));
+        $subscriptions->subscribe(self::CONSUMER, [TaskChanged::class], fn (TaskChanged $e, string $id) => app(self::class)->task($e, $id));
+        $subscriptions->subscribe(self::CONSUMER, [TaskFieldsChanged::class], fn (TaskFieldsChanged $e, string $id) => app(self::class)->fields($e, $id));
+        $subscriptions->subscribe(self::CONSUMER, [CommentChanged::class], fn (CommentChanged $e, string $id) => app(self::class)->comment($e, $id));
     }
 
     public function task(TaskChanged $event, string $eventId): void
