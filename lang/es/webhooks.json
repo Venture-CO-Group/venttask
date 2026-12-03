@@ -1,0 +1,159 @@
+{
+  "title": "Webhooks",
+  "subtitle": "POST HTTPS firmados a tus sistemas cuando cambian tareas, comentarios, proyectos o miembros.",
+  "add": "Añadir endpoint",
+  "loadFailed": "No se pudieron cargar los webhooks.",
+  "waiting": "Las conexiones salientes aún no están abiertas en este servidor: los eventos esperan en la cola.",
+  "notInPlan": "Los webhooks no forman parte del plan de este espacio de trabajo. Los endpoints existentes se quedan como están.",
+  "limit": "Un espacio de trabajo tiene como máximo {max} endpoints.",
+  "projectsFailed": "No se pudieron cargar los proyectos del filtro.",
+  "columns": {
+    "endpoint": "Endpoint",
+    "events": "Eventos",
+    "project": "Proyecto",
+    "status": "Estado",
+    "lastDelivery": "Última entrega",
+    "actions": "Acciones"
+  },
+  "eventsCount": "{count, plural, one {# evento} other {# eventos}}",
+  "allProjects": "Todos los proyectos",
+  "status": {
+    "active": "Activo",
+    "failing": "Con fallos",
+    "disabled": "Desactivado"
+  },
+  "last": {
+    "none": "Aún no hay entregas",
+    "code": "{code} · {when}",
+    "retry": "{code} · reintento {attempts} / {max}",
+    "since": "desde {date}"
+  },
+  "menu": {
+    "label": "Acciones para {url}",
+    "edit": "Editar",
+    "ping": "Enviar ping de prueba",
+    "log": "Registro de entregas",
+    "rotate": "Cambiar secreto",
+    "disable": "Desactivar",
+    "enable": "Volver a activar",
+    "delete": "Eliminar"
+  },
+  "empty": {
+    "title": "Aún no hay endpoints",
+    "body": "Añade un endpoint HTTPS para recibir eventos firmados de este espacio de trabajo."
+  },
+  "dialog": {
+    "addTitle": "Añadir endpoint",
+    "editTitle": "Editar endpoint",
+    "url": "URL del endpoint",
+    "project": "Proyecto",
+    "events": "Eventos",
+    "groups": {
+      "tasks": "Tareas",
+      "comments": "Comentarios",
+      "projects": "Proyectos y miembros"
+    },
+    "payloadNote": "Payload = el recurso /v1, filtrado según el acceso de quien creó el endpoint en el momento de la entrega.",
+    "ownerNote": "Si cambias la URL, los eventos o el proyecto, el endpoint envía lo que tú puedes ver.",
+    "recheck": "La misma comprobación se repite en cada entrega (DNS → IP fija, sin redirecciones).",
+    "save": "Guardar endpoint",
+    "saveFailed": "No se pudo guardar el endpoint."
+  },
+  "errors": {
+    "url_invalid": "Introduce una dirección https:// completa.",
+    "url_https": "Usa una URL https:// en el puerto 443 u 8443. No se permiten direcciones locales, privadas ni de metadatos.",
+    "url_port": "Usa una URL https:// en el puerto 443 u 8443. No se permiten direcciones locales, privadas ni de metadatos.",
+    "url_ip_literal": "Usa un nombre de host, no una dirección IP.",
+    "url_private": "Esta dirección lleva a una red local, privada o de metadatos: no está permitida.",
+    "url_unresolvable": "No se encontró este nombre de host.",
+    "events_required": "Elige al menos un evento.",
+    "project_unknown": "Este proyecto no está disponible."
+  },
+  "disabled": {
+    "title": "Endpoint desactivado",
+    "failing": "{url} lleva 3 días fallando (última respuesta: {code}). No se envía nada hasta que lo vuelvas a activar.",
+    "failingNoAnswer": "{url} lleva 3 días fallando. No se envía nada hasta que lo vuelvas a activar.",
+    "creator_lost_access": "Quien configuró {url} ya no es administrador. No se envía nada hasta que un administrador lo vuelva a activar; después envía lo que ese administrador puede ver.",
+    "creator_erased": "Quien configuró {url} ya no está. No se envía nada hasta que un administrador lo vuelva a activar; después envía lo que ese administrador puede ver.",
+    "manual": "{url} está desactivado. No se envía nada hasta que lo vuelvas a activar.",
+    "reenable": "Volver a activar"
+  },
+  "secret": {
+    "title": "Secreto de firma",
+    "subtitle": "Verifica X-VentTask-Signature con HMAC-SHA256.",
+    "show": "Mostrar secreto",
+    "hide": "Ocultar secreto",
+    "copy": "Copiar",
+    "copied": "Secreto copiado",
+    "copyFailed": "No se pudo copiar el secreto.",
+    "onlyOnce": "El secreto completo solo se muestra justo después de crearlo o cambiarlo. Cópialo ahora.",
+    "hidden": "Solo el principio del secreto sigue siendo legible. Cámbialo para obtener uno nuevo.",
+    "rotate": "Cambiar",
+    "rotated": "Cambiado: el secreto anterior es válido hasta {date}",
+    "overlap": "Durante 24 horas se envían ambas firmas, para que puedas cambiar sin interrupciones.",
+    "rotateFailed": "No se pudo cambiar el secreto.",
+    "example": "Cabeceras de ejemplo"
+  },
+  "log": {
+    "title": "Registro de entregas",
+    "of": "Registro de entregas · {url}",
+    "all": "Todas",
+    "failed": "Fallidas · {count}",
+    "kept": "Los payloads se guardan 7 días para reenviarlos",
+    "columns": {
+      "status": "Estado",
+      "event": "Evento",
+      "delivery": "Entrega",
+      "attempts": "Intentos",
+      "duration": "Duración",
+      "time": "Hora"
+    },
+    "attempts": "{attempts} / {max}",
+    "duration": "{ms} ms",
+    "timeout": "Tiempo agotado",
+    "queued": "En cola",
+    "error": "Error",
+    "resend": "Reenviar",
+    "retry": "Reintentar ahora",
+    "next": "Próximo reintento automático {when} (exponencial, 8 intentos en aproximadamente un día).",
+    "noNext": "No quedan reintentos automáticos.",
+    "reason": "Último error: {reason}",
+    "empty": "Aún no hay entregas.",
+    "loadFailed": "No se pudo cargar el registro de entregas.",
+    "retryFailed": "No se pudo volver a enviar.",
+    "expired": "Esta entrega tiene más de 7 días y ya no se puede reenviar.",
+    "more": "Mostrar más",
+    "details": "Detalles",
+    "close": "Cerrar el registro de entregas",
+    "ownerChanged": "Esta entrega se preparó para quien tenía antes el endpoint y no se puede volver a enviar."
+  },
+  "ping": {
+    "queued": "Ping enviado: revisa el registro de entregas",
+    "queuedBody": "El proceso de webhooks lo envía en unos segundos; la respuesta aparece en el registro.",
+    "failed": "No se pudo poner en cola el ping de prueba",
+    "retry": "Reintentar"
+  },
+  "reasons": {
+    "timeout": "No hubo respuesta en 5 segundos.",
+    "connection_failed": "Conexión rechazada.",
+    "tls_failed": "No se pudo verificar el certificado TLS.",
+    "dns_failed": "No se encontró el nombre de host.",
+    "address_blocked": "El host ahora lleva a una dirección privada.",
+    "url_rejected": "La URL ya no está permitida.",
+    "network_failed": "Error de red.",
+    "egress_off": "Las conexiones salientes aún no están abiertas en este servidor.",
+    "http": "El endpoint respondió {code}.",
+    "creator_lost_access": "Quien creó el endpoint ya no es administrador.",
+    "owner_changed": "Preparada para quien tenía antes el endpoint: no se envió."
+  },
+  "toast": {
+    "created": "Endpoint añadido",
+    "saved": "Endpoint guardado",
+    "deleted": "Endpoint eliminado",
+    "enabled": "Endpoint activado de nuevo",
+    "disabled": "Endpoint desactivado",
+    "failed": "No se pudo cambiar el endpoint.",
+    "conflict": "Otra persona cambió este endpoint: se muestra lo más reciente.",
+    "requeued": "Enviando de nuevo"
+  }
+}

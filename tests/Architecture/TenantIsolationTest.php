@@ -204,6 +204,10 @@ beforeEach(function () {
         DB::table('crdt_subjects')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'subject_type' => 'task_description', 'subject_id' => $task, 'last_seq' => 1, 'canonical_hash' => $fingerprint, 'created_at' => now(), 'updated_at' => now()]);
         DB::insert("insert into crdt_updates (id, workspace_id, subject_type, subject_id, epoch, seq, \"update\", client_update_id, author_sub, created_at) values (?, ?, 'task_description', ?, 1, 1, decode('AQ==', 'base64'), ?, ?, now())", [(string) Str::ulid(), $this->b['id'], $task, (string) Str::uuid(), $this->other]);
         DB::insert("insert into crdt_snapshots (id, workspace_id, subject_type, subject_id, epoch, upto_seq, state, author_sub, created_at) values (?, ?, 'task_description', ?, 1, 1, decode('AQ==', 'base64'), ?, now())", [(string) Str::ulid(), $this->b['id'], $task, $this->other]);
+        // M7.7 (ADR-0021): a webhook endpoint and one delivery.
+        $endpoint = (string) Str::ulid();
+        DB::table('webhook_endpoints')->insert(['id' => $endpoint, 'workspace_id' => $this->b['id'], 'created_by' => $this->other, 'url' => 'https://bravo.example/hook', 'events' => '["task.created"]', 'secret_sealed' => 'sealed', 'secret_prefix' => 'vtwh_probe', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('webhook_deliveries')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'endpoint_id' => $endpoint, 'event_id' => (string) Str::ulid(), 'event_type' => 'task.created', 'payload' => '{}', 'created_at' => now(), 'updated_at' => now()]);
     });
 });
 

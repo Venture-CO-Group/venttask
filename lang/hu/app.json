@@ -790,7 +790,9 @@
       "pin_mentioned": "{name} megemlített: {file} #{number} – {task}",
       "project_export_ready": "A(z) {task} exportja elkészült — a link 24 óráig él",
       "project_export_failed": "A(z) {task} exportja nem készült el",
-      "doc_file_infected": "Fertőzött fájl eltávolítva: {file} a(z) „{doc}” doksiban ({task})"
+      "doc_file_infected": "Fertőzött fájl eltávolítva: {file} a(z) „{doc}” doksiban ({task})",
+      "webhook_failing": "A webhook kikapcsolt, mert 3 napja nem sikerül a kézbesítés: {endpoint}",
+      "webhook_orphaned": "A webhook kikapcsolt, mert a létrehozója már nem admin: {endpoint}"
     },
     "toast": {
       "loadFailed": "Nem sikerült betölteni az Inboxot.",
@@ -813,6 +815,7 @@
       "profile": "Profil és beállítások",
       "workspaceIntegrations": "Integrációk",
       "ai": "AI",
+      "webhooks": "Webhookok",
       "general": "Általános",
       "apiKeys": "API-kulcsok"
     },
@@ -957,7 +960,9 @@
       "form_submitted": "Új űrlapválasz: {task}",
       "project_export_ready": "Elkészült a projektexportod — a link 24 óráig él",
       "project_export_failed": "A projektexportod nem készült el",
-      "doc_file_infected": "Fertőzött fájl eltávolítva: {file} a(z) „{doc}” doksiban ({task})"
+      "doc_file_infected": "Fertőzött fájl eltávolítva: {file} a(z) „{doc}” doksiban ({task})",
+      "webhook_failing": "A webhook kikapcsolt, mert 3 napja nem sikerül a kézbesítés: {endpoint}",
+      "webhook_orphaned": "A webhook kikapcsolt, mert a létrehozója már nem admin: {endpoint}"
     },
     "context": "Workspace: {workspace}",
     "open": "Megnyitás a ventTaskban",

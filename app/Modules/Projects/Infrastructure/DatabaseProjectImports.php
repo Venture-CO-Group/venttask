@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Projects\Infrastructure;
 
 use App\Modules\Platform\Domain\Contracts\AuditLog;
+use App\Modules\Platform\Domain\Contracts\CausedEvent;
 use App\Modules\Platform\Domain\Contracts\Outbox;
 use App\Modules\Platform\Domain\FractionalIndex;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
@@ -34,7 +35,8 @@ final class DatabaseProjectImports implements ProjectImports
         ]);
         $this->db->table('project_members')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $context->workspaceId, 'project_id' => $id, 'sub' => $context->sub, 'role' => ProjectRole::Admin->value, 'created_at' => now(), 'updated_at' => now()]);
         $this->audit->record('project.created', $context->workspaceId, 'project', $id, null, ['via' => 'import'], $context->sub);
-        $this->outbox->record(new ProjectChanged('created', (string) $context->workspaceId, $id, $context->sub));
+        // M7.7 (rule 8): an import's project is never announced to webhooks.
+        $this->outbox->record(new ProjectChanged('created', (string) $context->workspaceId, $id, $context->sub, cause: CausedEvent::IMPORT));
 
         return $id;
     }
