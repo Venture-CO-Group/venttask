@@ -385,6 +385,42 @@ describe('retries, rotation and switching off', function () {
             ->and($d->status)->toBe('failed')->and($d->error_code)->toBe('subject_not_visible')->and($d->payload)->toBeNull();
     });
 
+    it('drops a body that names a project the creator no longer sees even while they still see the task through another one (security S1, partial)', function () {
+        $this->wire->live = false;
+        whCreate($this, ['events' => ['task.created', 'task.updated']]);
+        $open = $this->postJson(Api::url($this->ws, 'projects'), ['name' => 'Open A'], Api::key())->json('data.id');
+        $hidden = $this->postJson(Api::url($this->ws, 'projects'), ['name' => 'Hidden B'], Api::key())->json('data.id');
+        $this->actingAs(Api::user($this->t['member']));
+        $task = $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Both', 'project_id' => $open], Api::key())->assertCreated()->json('data.id');
+        $this->postJson(Api::url($this->ws, "tasks/{$task}/projects"), ['project_id' => $hidden], Api::key())->assertSuccessful();
+        whDrain($this);
+        $withHidden = collect(whDeliveries($this))->filter(fn ($d) => str_contains((string) $d->payload, 'Hidden B'));
+        expect($withHidden)->not->toBeEmpty();
+
+        // B goes out of the creator's sight (deleted here; the task stays visible through A).
+        Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('projects')->where('id', $hidden)->update(['deleted_at' => now()]));
+        $this->wire->live = true;
+        whDrain($this);
+
+        $rows = collect(whDeliveries($this))->keyBy('id');
+        foreach ($withHidden as $d) {
+            expect($rows[$d->id]->status)->toBe('failed')->and($rows[$d->id]->error_code)->toBe('subject_not_visible')->and($rows[$d->id]->payload)->toBeNull();
+        }
+        expect(json_encode($this->wire->sent))->not->toContain('Hidden B');
+    });
+
+    it('still sends with the current secret when only the previous one cannot be opened (N2)', function () {
+        $id = (string) whCreate($this, ['events' => ['task.created']])->json('data.id');
+        $this->postJson(Api::url($this->ws, "webhooks/{$id}/rotate"), [], Api::key())->assertSuccessful();
+        Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('webhook_endpoints')->where('id', $id)->update(['previous_secret_sealed' => base64_encode(random_bytes(64))]));
+        $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'One secret'], Api::key())->assertCreated();
+        whDrain($this);
+
+        $d = whDeliveries($this)[0];
+        expect($d->status)->toBe('succeeded')->and($d->error_code)->toBeNull()->and($this->wire->sent)->toHaveCount(1)
+            ->and(substr_count($this->wire->sent[0]->headers['X-VentTask-Signature'], 'v1='))->toBe(1);
+    });
+
     it('closes a delivery whose secret cannot be opened as secret_unavailable, counts it toward the failing streak and logs ids only (security S2)', function () {
         $id = (string) whCreate($this, ['events' => ['task.created']])->json('data.id');
         $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Sealed away'], Api::key())->assertCreated();

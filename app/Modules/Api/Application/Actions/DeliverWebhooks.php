@@ -219,6 +219,14 @@ final class DeliverWebhooks
             is_string($projectId) => $this->projects->roleFor($creator, $projectId, withTrashed: true, ignoreArchive: true) !== null,
             default => true,
         };
+        // Partial sight: a body also names the projects the task sits in (name, section); every one must be visible.
+        if ($visible) {
+            $named = array_values(array_unique(array_filter([
+                ...array_map(fn ($p): mixed => is_array($p) ? ($p['project_id'] ?? null) : null, is_array($data['projects'] ?? null) ? $data['projects'] : []),
+                $projectId,
+            ], 'is_string')));
+            $visible = $named === [] || count($this->projects->visibleIds($creator, $named)) === count($named);
+        }
         if ($visible) {
             return false;
         }
@@ -234,7 +242,12 @@ final class DeliverWebhooks
         $aad = WebhookSecret::aad($workspaceId, (string) $endpoint->id);
         $secrets = [$this->sealer->open((string) $endpoint->secret_sealed, $aad)];
         if ($endpoint->previous_secret_sealed !== null && $endpoint->previous_until !== null && CarbonImmutable::parse((string) $endpoint->previous_until)->isFuture()) {
-            $secrets[] = $this->sealer->open((string) $endpoint->previous_secret_sealed, $aad);
+            try {
+                $secrets[] = $this->sealer->open((string) $endpoint->previous_secret_sealed, $aad);
+            } catch (SealRefused) {
+                // The previous secret is optional (a rotation's grace): the current one still signs. Ids only.
+                Log::warning('webhook_previous_secret_unavailable', ['event' => 'webhook_previous_secret_unavailable', 'workspace_id' => $workspaceId, 'endpoint_id' => (string) $endpoint->id]);
+            }
         }
 
         return $this->http->post((string) $endpoint->url, self::headers($type, $deliveryId, $body, $secrets), $body);
