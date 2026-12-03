@@ -72,7 +72,8 @@ services:
       HORIZON_APP_PROCESSES: "3"
     stop_signal: SIGTERM
     stop_grace_period: 60s
-    mem_limit: 640m
+    # 640m ran at the ceiling once automations joined (≈10 PHP workers of 60–70 MB each, constant reclaim).
+    mem_limit: 1024m
     cpus: 0.75
 
   # The only sender of outgoing webhooks: the `webhooks` Horizon supervisor, nothing else (config/horizon.php).
