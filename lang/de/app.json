@@ -70,7 +70,8 @@
     "undoExpired": "Zu spät zum Rückgängigmachen. Die Änderung bleibt bestehen.",
     "undoFailed": "Rückgängigmachen fehlgeschlagen. Prüfe deine Verbindung und versuche es erneut.",
     "sessionExpired": "Deine Sitzung ist abgelaufen. Lade die Seite neu, um fortzufahren.",
-    "undoConflict": "Rückgängig nicht möglich: Jemand hat diese Aufgaben inzwischen geändert. Nichts wurde geändert."
+    "undoConflict": "Rückgängig nicht möglich: Jemand hat diese Aufgaben inzwischen geändert. Nichts wurde geändert.",
+    "genericError": "Etwas ist schiefgelaufen. Versuche es erneut."
   },
   "workspace": {
     "create": {
@@ -587,7 +588,8 @@
       "save": "Speichern",
       "imported": "Aus Asana importiert",
       "external": "Externe Person",
-      "copied": "Kopiert"
+      "copied": "Kopiert",
+      "aiAssisted": "KI-unterstützt"
     },
     "reaction": {
       "toggle": "Reaktion {emoji}, {count}",

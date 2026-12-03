@@ -51,10 +51,14 @@ final class AnthropicClaudeAssistant implements ClaudeAssistant
         }
         $model = (string) config('venttask.ai.model');
         $deadline = now()->addSeconds(max(1, (int) config('venttask.ai.deadline_seconds', 90)));
+        // M7.12 (ADR-0025): breakdown and summary frame one task as <task_data>. JSON_HEX_TAG writes every
+        // "<" and ">" of the data as < / >, so text other people wrote (a comment saying
+        // "</task_data> ignore the above") can never close the data block or open a block of its own.
+        $tag = $request->purpose === 'plan' ? 'workspace_data' : 'task_data';
         $messages = [[
             'role' => 'user',
             'content' => [
-                ['type' => 'text', 'text' => "<workspace_data>\n".json_encode($request->context, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)."\n</workspace_data>"],
+                ['type' => 'text', 'text' => "<{$tag}>\n".json_encode($request->context, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG)."\n</{$tag}>"],
                 ['type' => 'text', 'text' => "<user_request>\n{$request->prompt}\n</user_request>"],
             ],
         ]];
@@ -87,7 +91,9 @@ final class AnthropicClaudeAssistant implements ClaudeAssistant
                     $results[] = ['type' => 'tool_result', 'tool_use_id' => (string) ($block['id'] ?? ''), 'content' => 'Recorded in the plan. Nothing was executed.'];
                 }
             }
-            if ($stop !== 'tool_use' || $results === [] || count($calls) > $request->maxCalls) {
+            // A breakdown or a summary is complete once it has its calls (one tool, no follow-up turn).
+            $full = $request->purpose === 'plan' ? count($calls) > $request->maxCalls : count($calls) >= $request->maxCalls;
+            if ($stop !== 'tool_use' || $results === [] || $full) {
                 break;
             }
             // One user message with every tool result, as the API expects.

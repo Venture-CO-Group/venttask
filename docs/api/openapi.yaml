@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ventTask API
-  version: 0.8.1
+  version: 0.11.0
   description: |
     Kontraktus-váz. A végpontok a csomagokkal együtt töltődnek fel (spec 17. fejezet).
 
@@ -534,6 +534,40 @@ paths:
       summary: "M7.2 (c): az oldal által hivatkozott fájlok állapota (?ids=a,b,c, legfeljebb 50): uploading | scanning | clean | infected | removed | unavailable. Csak ugyanannak a projektnek a doksi-fájlja oldódik fel; név / típus / méret csak az első négynél"
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Doc" }, { name: ids, in: query, schema: { type: string } }]
       responses: { "200": { description: "{ data: [{ id, state, name?, mime?, bytes?, preview? }], meta: { uploads_available } }" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /w/{workspace}/assistant/tasks/{task}/breakdown:
+    post:
+      summary: "M7.12 (ADR-0025): altask-bontás — legfeljebb 20 javasolt altask a taskra (terv, semmi nem jön létre). Aki altaskot hozhat létre (szerkesztő+, különben 403; vendég 403; nem látott task 404). Apply: /assistant/requests/{id}/apply (egy UndoToken, 60 s). 403 ai_disabled, 503 ai_unavailable, 429 ai_quota_exceeded / ai_daily_quota / ai_rate_limited / ai_busy, 422 ai_plan_too_large, 502 ai_failed"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { locale: { type: string, enum: [en, hu, de, ru, es] } } } } } }
+      responses: { "200": { description: "{ data: { request_id, parent: { id, title }, today, lines: [{ i, op: task, args: { title, parent_id, due_on?, assignee_sub? }, status, view }], people, changes } }" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" }, "429": { $ref: "#/components/responses/Error" } }
+  /w/{workspace}/assistant/tasks/{task}/summary:
+    post:
+      summary: "M7.12 (ADR-0025): task-összefoglaló a leírásból és a kérő által látható utolsó 50 kommentből — sima szöveg, semmit nem ír. Aki látja a taskot (vendég 403, nem látott 404). Hibakódok, mint a breakdownnál"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { locale: { type: string, enum: [en, hu, de, ru, es] } } } } } }
+      responses: { "200": { description: "{ data: { request_id, task_id, summary: { bullets (≤ 8), next_steps (≤ 5), open_questions (≤ 5) }, comments } }" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" }, "429": { $ref: "#/components/responses/Error" } }
+  /w/{workspace}/assistant/requests/{aiRequest}/comment:
+    post:
+      summary: "M7.12: „Beszúrás kommentként” — pontosan a megmutatott összefoglaló (hash), egyszer, a kérő nevében, ai_assisted jelöléssel (kommentelő+, különben 403); a timeline komment-eleme új ai_assisted mezőt kap (bővítés). Nem a kérő (vagy más workspace) kérése, ill. azóta nem látott task: 404; eltérő, más célú vagy lejárt kérés: 422 ai_plan_invalid"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { name: aiRequest, in: path, required: true, schema: { type: string } }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [task_id, summary]
+              properties:
+                task_id: { type: string }
+                locale: { type: string, enum: [en, hu, de, ru, es] }
+                summary:
+                  type: object
+                  required: [bullets, next_steps, open_questions]
+                  additionalProperties: false
+                  properties:
+                    bullets: { type: array, minItems: 1, maxItems: 8, items: { type: string, maxLength: 280 } }
+                    next_steps: { type: array, maxItems: 5, items: { type: string, maxLength: 280 } }
+                    open_questions: { type: array, maxItems: 5, items: { type: string, maxLength: 280 } }
+      responses: { "201": { description: "{ data: { comment_id } }" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" }, "422": { $ref: "#/components/responses/Error" } }
   /w/{workspace}/projects/{project}/claude-link:
     get:
       summary: "M7.14: a projekthez kötött Claude-projekt linkje (csak link: a szerver soha nem hívja a Claude-ot, nincs állapot, előnézet, ikon). Aki látja a projektet, olvas; meta.can_edit: szerkesztő és fölötte (archivált projektnél false)"

@@ -4,7 +4,7 @@
 
 Effective: [date of publication]
 
-Last amended: 2 December 2026 (public board link); before that 30 November 2026 (AI assistant, public forms, Google Drive, browser notifications, task from e-mail)
+Last amended: 2 December 2026 (AI: subtask breakdown and task summary; public board link); before that 30 November 2026 (AI assistant, public forms, Google Drive, browser notifications, task from e-mail)
 
 ## 1. The parties and the scope of this document
 
@@ -42,7 +42,8 @@ ventTask processes your content with artificial intelligence only if the Custome
 
 - The Customer (through the workspace owner or an admin) can turn on the Claude AI assistant for the workspace. It is off by default and can be turned off at any time. A monthly request quota applies.
 - Based on a user's request (prompt), the assistant proposes a plan for creating or changing projects, sections and tasks. Nothing is saved until the user explicitly clicks "Apply"; the changes are then made in the user's name, under the user's permissions, can be undone for a short time, and are marked as AI-made in the task's activity.
-- A proposal may be wrong or incomplete. The user decides whether to apply it and should check the plan before applying it.
+- On an open task the assistant can also propose up to 20 subtasks ("Break down into subtasks") and write a summary of the task ("Summarize"). The subtasks are created only when the user clicks "Apply", and can be undone for a short time. A summary writes nothing: it goes somewhere only if the user inserts it as a comment in their own name with "Insert as comment" (marked "AI-assisted"), or copies it.
+- A proposal or a summary may be wrong or incomplete. The user decides whether to apply or insert it and should check it first.
 - By turning it on, the Customer instructs that the request and minimised workspace data be processed by Anthropic, PBC as a sub-processor. Exactly what is sent and what is not, and what we store and for how long, is set out in the DPA and the Privacy Notice. Under the terms agreed with it, Anthropic may not use the data to train its models.
 
 ### The public board link

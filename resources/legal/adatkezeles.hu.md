@@ -4,7 +4,7 @@
 
 Hatályos: [dátum a közzétételkor]
 
-Utolsó módosítás: 2026. december 2. (nyilvános táblalink); előtte 2026. november 30. (AI-asszisztens, nyilvános űrlapok, Google Drive, böngésző-értesítés, e-mailből feladat)
+Utolsó módosítás: 2026. december 2. (AI: altask-bontás és feladat-összefoglaló; nyilvános táblalink); előtte 2026. november 30. (AI-asszisztens, nyilvános űrlapok, Google Drive, böngésző-értesítés, e-mailből feladat)
 
 Ez a tájékoztató elmondja, milyen személyes adatot kezelünk, amikor a ventTaskot (task.ventureco.app) használod, miért, meddig, kinek adjuk át, és mit tehetsz, ha kérdésed vagy kérésed van. Az (EU) 2016/679 rendelet (GDPR) 13. és 14. cikke szerinti tájékoztatás.
 
@@ -40,9 +40,11 @@ Automatizált döntéshozatalt és profilalkotást nem végzünk.
 
 - A munkaterület tulajdonosa vagy adminisztrátora a munkaterületen bekapcsolhatja a Claude AI-asszisztenst. Alapból ki van kapcsolva; amíg ki van kapcsolva, semmilyen adat nem megy az AI-szolgáltatóhoz.
 - Ha használod, a kérésed (prompt) és a munkaterület minimalizált adatai feldolgozásra az Anthropichoz kerülnek: a számodra látható projektek, szekciók és sablonok neve és azonosítója; a munkaterület tagjainak neve és azonosítója; a mai dátum, az időzónád és a nyelved; a promptban név szerint említett projektek számodra látható, nyitott feladatainak címe és mezői (szekció, felelős, kezdő- és határidő, prioritás).
-- Soha nem megy el: feladat leírása, hozzászólás, fájl, e-mail-cím, más munkaterület adata, és olyan feladat, amelyet nem látsz.
+- Ha egy feladatot alfeladatokra bontatsz, ezen felül elmegy a feladat címe és leírása, meglévő alfeladatainak címe, és a feladat projektje tagjainak neve és azonosítója.
+- Ha egy feladatot összefoglaltatsz, ezen felül elmegy a feladat címe és leírása, valamint a feladat utolsó 50, számodra látható hozzászólása (a szerző megjelenített neve, az időpont és a szöveg) — mások hozzászólásai is, de csak azok, amelyeket te is látsz. Ha valaki hozzászólt a feladathoz, az ő szövege is az Anthropichoz kerül (importált hozzászólásnál a külső szerző eredeti neve is); a leírásba vagy hozzászólásba írt, felismerhető e-mail-címek a küldés előtt „[email]” jelölésre cserélődnek.
+- Soha nem megy el: a tagok e-mail-címe, fájl, más munkaterület adata, olyan feladat vagy hozzászólás, amelyet nem látsz, és — a két fenti funkción kívül — feladat leírása és hozzászólás.
 - Az asszisztens csak javaslatot (tervet) ad. Semmi nem mentődik, amíg kifejezetten az „Alkalmaz” gombra nem kattintasz; a változás ekkor a te nevedben, a saját jogosultságaiddal történik, és rövid ideig visszavonható. Automatizált döntés nincs: minden változásról ember dönt.
-- A kérés és a terv tartalmát nem tároljuk. Kérésenként csak egy sort őrzünk: azonosítók (ki, melyik munkaterületen), időpont, modell, tokenszám, a használt eszközök neve, a változások száma, az állapot és a terv lenyomata (hash). A sorokat 13 hónap után töröljük; ha a Venture-fiókodat törlöd, a fiókazonosítód lekerül róluk. A naplókba tartalom nem kerül.
+- A kérés, a terv és az összefoglaló tartalmát nem tároljuk. Kérésenként csak egy sort őrzünk: azonosítók (ki, melyik munkaterületen), időpont, a kérés célja, modell, tokenszám, a használt eszközök neve, a változások száma, az állapot és a terv vagy az összefoglaló lenyomata (hash). Az összefoglaló csak akkor marad meg, ha te magad hozzászólásként beszúrod („AI által segített” jelöléssel). A sorokat 13 hónap után töröljük; ha a Venture-fiókodat törlöd, a fiókazonosítód lekerül róluk. A naplókba tartalom nem kerül.
 - Ezeknek az adatoknak is az Ügyfél (a munkaterület üzemeltetője) az adatkezelője; mi adatfeldolgozóként, az Anthropic további adatfeldolgozóként jár el (6. és 7. pont, adatfeldolgozói megállapodás).
 
 ### Nyilvános űrlapok beküldői
