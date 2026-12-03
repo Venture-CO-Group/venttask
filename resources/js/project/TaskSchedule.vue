@@ -126,6 +126,11 @@ const remove = (id: string) => save(blockers.value.filter((b) => b.id !== id).ma
 
 <style scoped>
 .ts__value {
+  /* WCAG 2.5.8: the value is the control's whole hit area — at least 24 × 24 px (the trigger button wraps it). */
+  display: inline-flex;
+  align-items: center;
+  min-width: var(--vt-space-6);
+  min-height: var(--vt-space-6);
   padding: 0;
   border: 0;
   background: none;

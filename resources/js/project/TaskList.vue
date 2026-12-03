@@ -557,7 +557,7 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
 }
 .row__text {
   all: unset;
-  min-width: 0;
+  min-width: calc(var(--vt-space-10) * 2); /* the title never collapses to nothing (390 px phone) */
   overflow: hidden;
   cursor: pointer;
   color: var(--vt-text-primary);
@@ -608,6 +608,17 @@ function onRowKey(event: KeyboardEvent, task: BoardTask) {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+/* Phone: the columns need more than the screen — the list scrolls sideways (head and rows together)
+   instead of squeezing the title to 0 px. */
+@media (max-width: 640px) {
+  .list {
+    overflow-x: auto;
+  }
+  .list__head,
+  .list__body {
+    min-width: calc(var(--vt-space-14) * 9);
+  }
 }
 /* M6.1 (U4): compact density — 32 px rows, Body/S. */
 :root[data-density='compact'] .row {

@@ -60,7 +60,17 @@ onMounted(async () => {
   }
 })
 
-async function saveDrive(change: { enabled?: boolean; allowed_domains?: string[] }): Promise<boolean> {
+// Saves run one after another and a reload never overwrites a newer local edit: an optimistic change made while
+// an earlier save's reload is still in flight must not be lost to the older server snapshot.
+let edits = 0
+let queue: Promise<unknown> = Promise.resolve()
+function saveDrive(change: { enabled?: boolean; allowed_domains?: string[] }): Promise<boolean> {
+  edits++
+  const run = queue.then(() => persistDrive(change))
+  queue = run.catch(() => undefined)
+  return run
+}
+async function persistDrive(change: { enabled?: boolean; allowed_domains?: string[] }): Promise<boolean> {
   const s = state.value
   if (!s) return false
   const before = { ...s.google_drive, allowed_domains: [...s.google_drive.allowed_domains] }
@@ -139,8 +149,10 @@ async function copyInstructions() {
   }
 }
 async function reload() {
+  const seen = edits
   try {
-    state.value = (await requestJson<{ data: State }>('GET', url.value)).data
+    const next = (await requestJson<{ data: State }>('GET', url.value)).data
+    if (seen === edits) state.value = next
   } catch {
     // the optimistic state stays; the next visit reads it again
   }
