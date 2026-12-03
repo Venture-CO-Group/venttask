@@ -26,6 +26,8 @@ export interface InboxItem {
   pin?: { file: string; number: number } | null
   /** M6.13 (H57 4): the doc page a mention was written in. */
   doc?: string | null
+  /** M7.7: the webhook endpoint (host and path) a switched-off line is about. */
+  endpoint?: string | null
   due_on: string | null
   due_at: string | null
   read: boolean

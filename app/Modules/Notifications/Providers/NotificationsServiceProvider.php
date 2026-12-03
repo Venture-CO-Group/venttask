@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Notifications\Providers;
 
 use App\Modules\Accounts\Domain\Events\AccountErased;
+use App\Modules\Api\Domain\Events\WebhookEndpointDisabled;
 use App\Modules\Collaboration\Domain\Events\CommentChanged;
 use App\Modules\Collaboration\Domain\Events\ProjectDocChanged;
 use App\Modules\Collaboration\Domain\Events\ProjectPostChanged;
@@ -22,6 +23,7 @@ use App\Modules\Notifications\Application\Actions\NotifyOnInfectedFile;
 use App\Modules\Notifications\Application\Actions\NotifyOnProjectPost;
 use App\Modules\Notifications\Application\Actions\NotifyOnStatusUpdate;
 use App\Modules\Notifications\Application\Actions\NotifyOnTaskChange;
+use App\Modules\Notifications\Application\Actions\NotifyOnWebhookDisabled;
 use App\Modules\Notifications\Application\Actions\SendPushes;
 use App\Modules\Notifications\Application\Queries\NotificationData;
 use App\Modules\Notifications\Console\NotifyDueTasksCommand;
@@ -108,6 +110,8 @@ class NotificationsServiceProvider extends ServiceProvider
         Event::listen(FileChanged::class, [NotifyOnInfectedFile::class, 'handle']);
         Event::listen(ImportProgressed::class, [NotifyOnImport::class, 'handle']);
         Event::listen(ExportFinished::class, [NotifyOnExport::class, 'handle']);
+        // M7.7 (ADR-0021): a webhook endpoint switched off automatically.
+        Event::listen(WebhookEndpointDisabled::class, [NotifyOnWebhookDisabled::class, 'handle']);
         Event::listen(ProjectStatusPosted::class, [NotifyOnStatusUpdate::class, 'handle']);
         Event::listen(ProjectPostChanged::class, [NotifyOnProjectPost::class, 'handle']); // M6.6 E1
         Event::listen(ProjectDocChanged::class, [NotifyOnDocMention::class, 'handle']); // M6.13 (H57 4)

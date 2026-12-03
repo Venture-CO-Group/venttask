@@ -34,7 +34,8 @@ it('keeps Horizon closed even when APP_ENV is local', function () {
 it('defines the queues of spec section 19 in Horizon, plus realtime (ADR-0012)', function () {
     $queues = collect(config('horizon.defaults'))->pluck('queue')->flatten()->all();
 
-    expect($queues)->toEqualCanonicalizing(['notify', 'default', 'files', 'search', 'maintenance', 'import', 'realtime']);
+    // M7.7 (ADR-0021): outgoing webhooks on their own queue.
+    expect($queues)->toEqualCanonicalizing(['notify', 'default', 'files', 'search', 'maintenance', 'import', 'realtime', 'webhooks']);
 });
 
 it('publishes reverb, broadcasting and scout configuration', function () {
@@ -53,4 +54,22 @@ it('runs the test suite against the test database, whatever the container enviro
 it('keeps the Inertia DevTools recorder off unless switched on explicitly (M5.6 security S5)', function () {
     expect(config('inertia.devtools.enabled'))->toBeFalse()
         ->and(config('inertia.devtools.storage.path'))->toBeString(); // the rest of the package's settings stay
+});
+
+it('sends outgoing webhooks from the dedicated container only (HORIZON_ROLE, fail closed)', function () {
+    $supervisors = function (?string $role): array {
+        $_ENV['HORIZON_ROLE'] = $_SERVER['HORIZON_ROLE'] = $role ?? '';
+        putenv('HORIZON_ROLE'.($role === null ? '' : '='.$role));
+
+        try {
+            return array_keys((require base_path('config/horizon.php'))['environments']['production']);
+        } finally {
+            unset($_ENV['HORIZON_ROLE'], $_SERVER['HORIZON_ROLE']);
+            putenv('HORIZON_ROLE');
+        }
+    };
+
+    expect($supervisors('webhooks'))->toBe(['webhooks'])
+        ->and($supervisors(null))->toEqualCanonicalizing(['app', 'import', 'realtime'])
+        ->and($supervisors('anything-else'))->not->toContain('webhooks');
 });

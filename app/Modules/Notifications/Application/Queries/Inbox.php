@@ -91,6 +91,8 @@ final class Inbox
                 'link' => $ws === null ? null : match ((string) $n->kind) {
                     'import_finished', 'import_failed' => is_string($data['run_id'] ?? null) ? "/w/{$ws['slug']}/import/{$data['run_id']}" : null,
                     'export_ready', 'export_failed' => "/w/{$ws['slug']}/settings/import-export",
+                    // M7.7: a switched-off webhook opens Settings · Webhooks.
+                    'webhook_failing', 'webhook_orphaned' => "/w/{$ws['slug']}/settings/webhooks",
                     // M6.10 extra 4: the file itself, by a signed link that dies with it (24 h); the failure opens the project.
                     'project_export_ready' => $project !== null && is_string($data['export_id'] ?? null) && is_string($data['expires_at'] ?? null) && strtotime($data['expires_at']) > now()->getTimestamp()
                         ? $this->exportLinks->signed($ws['slug'], $data['export_id'], new \DateTimeImmutable($data['expires_at'])) : null,
@@ -106,6 +108,8 @@ final class Inbox
                 'file' => is_string($data['file'] ?? null) ? $data['file'] : null,
                 // M6.13 (H57 4): the doc page a mention was written in.
                 'doc' => is_string($data['doc_title'] ?? null) ? $data['doc_title'] : null,
+                // M7.7: the webhook endpoint a line is about (host and path only).
+                'endpoint' => is_string($data['endpoint'] ?? null) ? $data['endpoint'] : null,
                 // M6.6 E4: a comment on a proofing pin (the image's name and the pin's number).
                 'pin' => is_array($data['pin'] ?? null) ? ['file' => (string) ($data['pin']['file'] ?? ''), 'number' => (int) ($data['pin']['number'] ?? 0)] : null,
                 'due_on' => $data['due_on'] ?? null,

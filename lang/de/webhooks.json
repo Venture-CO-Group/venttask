@@ -1,0 +1,159 @@
+{
+  "title": "Webhooks",
+  "subtitle": "Signierte HTTPS-POSTs an deine Systeme, wenn sich Aufgaben, Kommentare, Projekte oder Mitglieder ändern.",
+  "add": "Endpoint hinzufügen",
+  "loadFailed": "Die Webhooks konnten nicht geladen werden.",
+  "waiting": "Ausgehende Verbindungen sind auf diesem Server noch nicht freigegeben — Ereignisse warten in der Warteschlange.",
+  "notInPlan": "Webhooks sind nicht Teil des Tarifs dieses Workspace. Bestehende Endpoints bleiben unverändert.",
+  "limit": "Ein Workspace hat höchstens {max} Endpoints.",
+  "projectsFailed": "Die Projekte für den Filter konnten nicht geladen werden.",
+  "columns": {
+    "endpoint": "Endpoint",
+    "events": "Ereignisse",
+    "project": "Projekt",
+    "status": "Status",
+    "lastDelivery": "Letzte Zustellung",
+    "actions": "Aktionen"
+  },
+  "eventsCount": "{count, plural, one {# Ereignis} other {# Ereignisse}}",
+  "allProjects": "Alle Projekte",
+  "status": {
+    "active": "Aktiv",
+    "failing": "Fehlerhaft",
+    "disabled": "Ausgeschaltet"
+  },
+  "last": {
+    "none": "Noch keine Zustellungen",
+    "code": "{code} · {when}",
+    "retry": "{code} · Versuch {attempts} / {max}",
+    "since": "seit {date}"
+  },
+  "menu": {
+    "label": "Aktionen für {url}",
+    "edit": "Bearbeiten",
+    "ping": "Test-Ping senden",
+    "log": "Zustellprotokoll",
+    "rotate": "Secret erneuern",
+    "disable": "Ausschalten",
+    "enable": "Wieder einschalten",
+    "delete": "Löschen"
+  },
+  "empty": {
+    "title": "Noch keine Endpoints",
+    "body": "Füge einen HTTPS-Endpoint hinzu, um signierte Ereignisse aus diesem Workspace zu erhalten."
+  },
+  "dialog": {
+    "addTitle": "Endpoint hinzufügen",
+    "editTitle": "Endpoint bearbeiten",
+    "url": "Endpoint-URL",
+    "project": "Projekt",
+    "events": "Ereignisse",
+    "groups": {
+      "tasks": "Aufgaben",
+      "comments": "Kommentare",
+      "projects": "Projekte und Mitglieder"
+    },
+    "payloadNote": "Payload = die /v1-Ressource, gefiltert nach den Rechten der Person, die den Endpoint erstellt hat, zum Zeitpunkt der Zustellung.",
+    "ownerNote": "Wenn du URL, Ereignisse oder Projekt änderst, sendet der Endpoint das, was du sehen kannst.",
+    "recheck": "Dieselbe Prüfung läuft bei jeder Zustellung erneut (DNS → feste IP, keine Weiterleitungen).",
+    "save": "Endpoint speichern",
+    "saveFailed": "Der Endpoint konnte nicht gespeichert werden."
+  },
+  "errors": {
+    "url_invalid": "Gib eine vollständige https://-Adresse ein.",
+    "url_https": "Verwende eine https://-URL auf Port 443 oder 8443. Lokale, private und Metadaten-Adressen sind nicht erlaubt.",
+    "url_port": "Verwende eine https://-URL auf Port 443 oder 8443. Lokale, private und Metadaten-Adressen sind nicht erlaubt.",
+    "url_ip_literal": "Verwende einen Hostnamen, keine IP-Adresse.",
+    "url_private": "Diese Adresse führt in ein lokales, privates oder Metadaten-Netz — das ist nicht erlaubt.",
+    "url_unresolvable": "Dieser Hostname wurde nicht gefunden.",
+    "events_required": "Wähle mindestens ein Ereignis.",
+    "project_unknown": "Dieses Projekt ist nicht verfügbar."
+  },
+  "disabled": {
+    "title": "Endpoint ausgeschaltet",
+    "failing": "{url} ist seit 3 Tagen fehlgeschlagen (letzte Antwort: {code}). Bis du ihn wieder einschaltest, wird nichts gesendet.",
+    "failingNoAnswer": "{url} ist seit 3 Tagen fehlgeschlagen. Bis du ihn wieder einschaltest, wird nichts gesendet.",
+    "creator_lost_access": "Die Person, die {url} eingerichtet hat, ist kein Admin mehr. Bis ein Admin ihn wieder einschaltet, wird nichts gesendet — danach sendet er, was dieser Admin sehen kann.",
+    "creator_erased": "Die Person, die {url} eingerichtet hat, ist nicht mehr da. Bis ein Admin ihn wieder einschaltet, wird nichts gesendet — danach sendet er, was dieser Admin sehen kann.",
+    "manual": "{url} ist ausgeschaltet. Bis du ihn wieder einschaltest, wird nichts gesendet.",
+    "reenable": "Wieder einschalten"
+  },
+  "secret": {
+    "title": "Signatur-Secret",
+    "subtitle": "Prüfe X-VentTask-Signature mit HMAC-SHA256.",
+    "show": "Secret anzeigen",
+    "hide": "Secret verbergen",
+    "copy": "Kopieren",
+    "copied": "Secret kopiert",
+    "copyFailed": "Das Secret konnte nicht kopiert werden.",
+    "onlyOnce": "Das vollständige Secret ist nur direkt nach dem Erstellen oder Erneuern sichtbar. Kopiere es jetzt.",
+    "hidden": "Nur der Anfang des Secrets bleibt lesbar. Erneuere es, um ein neues zu erhalten.",
+    "rotate": "Erneuern",
+    "rotated": "Erneuert — das alte Secret gilt bis {date}",
+    "overlap": "24 Stunden lang werden beide Signaturen gesendet, damit du ohne Ausfall umstellen kannst.",
+    "rotateFailed": "Das Secret konnte nicht erneuert werden.",
+    "example": "Beispiel-Header"
+  },
+  "log": {
+    "title": "Zustellprotokoll",
+    "of": "Zustellprotokoll · {url}",
+    "all": "Alle",
+    "failed": "Fehlgeschlagen · {count}",
+    "kept": "Payloads bleiben 7 Tage zum erneuten Senden erhalten",
+    "columns": {
+      "status": "Status",
+      "event": "Ereignis",
+      "delivery": "Zustellung",
+      "attempts": "Versuche",
+      "duration": "Dauer",
+      "time": "Zeit"
+    },
+    "attempts": "{attempts} / {max}",
+    "duration": "{ms} ms",
+    "timeout": "Zeitüberschreitung",
+    "queued": "In der Warteschlange",
+    "error": "Fehler",
+    "resend": "Erneut senden",
+    "retry": "Jetzt wiederholen",
+    "next": "Nächster automatischer Versuch {when} (exponentiell, 8 Versuche in etwa einem Tag).",
+    "noNext": "Keine weiteren automatischen Versuche.",
+    "reason": "Letzter Fehler: {reason}",
+    "empty": "Noch keine Zustellungen.",
+    "loadFailed": "Das Zustellprotokoll konnte nicht geladen werden.",
+    "retryFailed": "Erneutes Senden fehlgeschlagen.",
+    "expired": "Diese Zustellung ist älter als 7 Tage und kann nicht erneut gesendet werden.",
+    "more": "Mehr anzeigen",
+    "details": "Details",
+    "close": "Zustellprotokoll schließen",
+    "ownerChanged": "Diese Zustellung wurde für die frühere Person erstellt, der der Endpoint gehörte, und kann nicht erneut gesendet werden."
+  },
+  "ping": {
+    "queued": "Ping gesendet — sieh im Zustellprotokoll nach",
+    "queuedBody": "Der Webhook-Worker sendet ihn in wenigen Sekunden; die Antwort erscheint im Protokoll.",
+    "failed": "Der Test-Ping konnte nicht eingereiht werden",
+    "retry": "Wiederholen"
+  },
+  "reasons": {
+    "timeout": "Keine Antwort innerhalb von 5 Sekunden.",
+    "connection_failed": "Verbindung abgelehnt.",
+    "tls_failed": "Das TLS-Zertifikat konnte nicht geprüft werden.",
+    "dns_failed": "Der Hostname wurde nicht gefunden.",
+    "address_blocked": "Der Host führt jetzt zu einer privaten Adresse.",
+    "url_rejected": "Die URL ist nicht mehr erlaubt.",
+    "network_failed": "Netzwerkfehler.",
+    "egress_off": "Ausgehende Verbindungen sind auf diesem Server noch nicht freigegeben.",
+    "http": "Der Endpoint hat mit {code} geantwortet.",
+    "creator_lost_access": "Die Person, die den Endpoint erstellt hat, ist kein Admin mehr.",
+    "owner_changed": "Für die frühere Person erstellt, der der Endpoint gehörte — nicht gesendet."
+  },
+  "toast": {
+    "created": "Endpoint hinzugefügt",
+    "saved": "Endpoint gespeichert",
+    "deleted": "Endpoint gelöscht",
+    "enabled": "Endpoint wieder eingeschaltet",
+    "disabled": "Endpoint ausgeschaltet",
+    "failed": "Der Endpoint konnte nicht geändert werden.",
+    "conflict": "Jemand anderes hat diesen Endpoint geändert — der neueste Stand wird angezeigt.",
+    "requeued": "Wird erneut gesendet"
+  }
+}

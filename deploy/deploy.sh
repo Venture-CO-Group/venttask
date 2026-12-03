@@ -30,7 +30,7 @@ log "migrate (owner role)"
 dc --profile ops run --rm ops artisan migrate --database=pgsql_owner --force --no-interaction
 
 log "app roles"
-dc up -d --wait --remove-orphans app web horizon scheduler reverb
+dc up -d --wait --remove-orphans app web horizon webhooks scheduler reverb
 
 log "search index settings"
 dc --profile ops run --rm ops artisan scout:sync-index-settings --no-interaction || log "scout:sync-index-settings failed (search keeps its previous settings)"
