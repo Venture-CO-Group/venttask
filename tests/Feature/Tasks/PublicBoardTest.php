@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Modules\Accounts\Domain\Events\AccountErased;
 use App\Modules\Platform\Infrastructure\Logging\RedactSecretPaths;
+use App\Modules\Tasks\Application\Actions\ForgetErasedPublicBoardLinks;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\Api;
 
@@ -55,6 +58,21 @@ function pbPage(object $test, string $token): TestResponse
 
     return $test->get("/b/{$token}");
 }
+
+describe('erasure — spec 18', function () {
+    it('forgets who turned the link on when the account is erased; the link keeps working', function () {
+        $token = pbToken(pbEnable($this));
+        expect(collect(Event::getRawListeners()[AccountErased::class] ?? [])->contains(fn ($l) => $l === [ForgetErasedPublicBoardLinks::class, 'handle']))->toBeTrue();
+        // The listener works on the owner connection across workspaces; here it shares the test's connection and transaction.
+        DB::purge('pgsql_owner');
+        app('db')->extend('pgsql_owner', fn () => DB::connection('pgsql'));
+        $creator = (string) Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('public_board_links')->where('project_id', $this->project['id'])->value('created_by'));
+        Api::inScope($this->ws, $this->t['owner'], fn () => app(ForgetErasedPublicBoardLinks::class)->handle(new AccountErased($creator, null, null)));
+        $row = Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('public_board_links')->where('project_id', $this->project['id'])->first());
+        expect($row)->not->toBeNull()->and($row->created_by)->toBeNull();
+        pbPage($this, $token)->assertOk();
+    });
+});
 
 describe('the share dialog — dev notes 1–3', function () {
     it('turns the link on for the project admin: a 43-character token, shown again later, stored only as a hash and a sealed copy, audited', function () {

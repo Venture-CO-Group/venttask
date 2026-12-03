@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ventTask API
-  version: 0.14.0
+  version: 0.15.0
   description: |
     Kontraktus-váz. A végpontok a csomagokkal együtt töltődnek fel (spec 17. fejezet).
 
@@ -57,6 +57,44 @@ paths:
         "200": { description: Visszavonva }
         "404": { $ref: "#/components/responses/NotFound" }
         "410": { $ref: "#/components/responses/Error" }
+  /me/deleted-workspaces:
+    get:
+      summary: "M6.12 (spec 18): a bejelentkezett személy törölt workspace-ei (csak az owner látja, 30 napos export- és visszaállítási ablakon belül); a törölt workspace maga 404"
+      responses:
+        "200": { description: "{ data: [{ id, slug, name, deleted_at, purge_after }] } — Cache-Control: no-store, private" }
+  /me/deleted-workspaces/{deletedWorkspace}/restore:
+    post:
+      summary: "M6.12: törölt workspace visszaállítása az ablakon belül (az ingyenes workspace-limit számít). Csak az owner; más 404"
+      parameters: [{ $ref: "#/components/parameters/DeletedWorkspace" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      responses: { "200": { description: "{ data: { slug } }" }, "404": { $ref: "#/components/responses/NotFound" }, "422": { $ref: "#/components/responses/Error" } }
+  /me/deleted-workspaces/{deletedWorkspace}/exports:
+    get:
+      summary: "M6.12: a törölt workspace-ről a kérő saját teljes archívumai, legújabb elöl (max. 20); csak az owner az ablakon belül, más 404"
+      parameters: [{ $ref: "#/components/parameters/DeletedWorkspace" }]
+      responses: { "200": { $ref: "#/components/responses/ExportRuns" }, "404": { $ref: "#/components/responses/NotFound" } }
+    post:
+      summary: "M6.12: a törölt workspace teljes archívumának összeállítása a háttérben (ugyanaz, mint a Beállítások · Import és export). 60 / óra"
+      parameters: [{ $ref: "#/components/parameters/DeletedWorkspace" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      responses: { "202": { description: "{ data: { id } } — sorba állítva" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /me/deleted-workspaces/{deletedWorkspace}/exports/{export}/download:
+    get:
+      summary: "M6.12: a kész archívum rövid életű letöltési linkje (mindig attachment); csak a kérőé és csak lejárat előtt, más 404"
+      parameters: [{ $ref: "#/components/parameters/DeletedWorkspace" }, { $ref: "#/components/parameters/Export" }]
+      responses: { "200": { description: "{ data: { url } } — Cache-Control: no-store, private" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /w/{workspace}/exports:
+    get:
+      summary: "M6.10: a kérő saját teljes workspace-archívumai (azt tartalmazzák, amit a személy lát), legújabb elöl (max. 20). Csak owner és admin; más 404"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }]
+      responses: { "200": { $ref: "#/components/responses/ExportRuns" }, "404": { $ref: "#/components/responses/NotFound" } }
+    post:
+      summary: "M6.10: teljes workspace-archívum összeállítása a háttérben. Csak owner és admin; más 404. 60 / óra"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      responses: { "202": { description: "{ data: { id } } — sorba állítva" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /w/{workspace}/exports/{export}/download:
+    get:
+      summary: "M6.10: a kész archívum rövid életű letöltési linkje (mindig attachment); csak a kérőé és csak lejárat előtt, más 404"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Export" }]
+      responses: { "200": { description: "{ data: { url } } — Cache-Control: no-store, private" }, "404": { $ref: "#/components/responses/NotFound" } }
   /w/{workspace}/templates:
     get:
       summary: Projekt-sablonok (5) a felhasználó nyelvén, szekciónevekkel
@@ -698,7 +736,7 @@ paths:
   /w/{workspace}/webhooks/{endpoint}/ping:
     post:
       summary: "M7.7: „Teszt-ping” — aláírt `ping` kézbesítés a `webhooks` sorra (csak a tűzfalazott webhooks-worker küldi), ugyanazzal az egress-szabállyal; egyszer próbálja, az eredmény a kézbesítési naplóban jelenik meg (event_type: ping). Kikapcsolt endpointra is. 6 / perc"
-      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Endpoint" }]
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Endpoint" }, { $ref: "#/components/parameters/IdempotencyKey" }]
       responses: { "202": { description: "{ data: { id, delivery_id, status: pending } } — sorba állítva; az eredmény a naplóban" }, "404": { $ref: "#/components/responses/NotFound" } }
   /w/{workspace}/webhooks/{endpoint}/deliveries:
     get:
@@ -708,7 +746,7 @@ paths:
   /w/{workspace}/webhooks/{endpoint}/deliveries/{delivery}/retry:
     post:
       summary: "M7.7: „Újra most” (ütemezett újrapróba azonnal) / „Újraküldés” (kézbesített vagy feladott: ugyanaz a body és delivery-id, a kísérletek elölről). 7 nap után 422 webhook_payload_expired; az endpoint előző gazdájának készült body 422 webhook_owner_changed"
-      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Endpoint" }, { name: delivery, in: path, required: true, schema: { type: string } }]
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Endpoint" }, { name: delivery, in: path, required: true, schema: { type: string } }, { $ref: "#/components/parameters/IdempotencyKey" }]
       responses: { "200": { description: "{ data: { id, status, attempts } }" }, "404": { $ref: "#/components/responses/NotFound" }, "422": { $ref: "#/components/responses/Error" } }
   /w/{workspace}/projects/{project}/automations:
     get:
@@ -806,6 +844,16 @@ components:
             profile: profil
             email: e-mail
   parameters:
+    DeletedWorkspace:
+      in: path
+      name: deletedWorkspace
+      required: true
+      schema: { type: string, description: ULID }
+    Export:
+      in: path
+      name: export
+      required: true
+      schema: { type: string, description: ULID }
     Rule:
       in: path
       name: rule
@@ -864,6 +912,9 @@ components:
       name: cursor
       schema: { type: string }
   responses:
+    ExportRuns:
+      description: "{ data: [{ id, status, bytes, counts, created_at, expires_at }] } — Cache-Control: no-store, private"
+      content: { application/json: { schema: { type: object } } }
     NotFound:
       description: Nem található — más workspace vagy nem látható erőforrás is ezt adja, soha nem 403.
       content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
