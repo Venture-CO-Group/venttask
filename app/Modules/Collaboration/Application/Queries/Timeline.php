@@ -134,6 +134,8 @@ final class Timeline
             ...($source === null ? [] : ['source' => ['id' => (string) $source['id'], 'title' => (string) $source['title'], 'kind' => 'task']]),
             // M6.9: a line the AI assistant's plan wrote ("with ventTask AI on behalf of …").
             ...($a->kind === 'assistant' ? ['created' => (bool) ($data['created'] ?? false)] : []),
+            // M7.8 (ADR-0022): a line an automation rule wrote on behalf of its creator ("Automation “name”").
+            ...(is_array($data['automation'] ?? null) ? ['automation' => ['name' => (string) ($data['automation']['name'] ?? '')]] : []),
         ];
     }
 

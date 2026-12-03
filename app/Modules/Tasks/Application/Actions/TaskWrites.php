@@ -92,7 +92,14 @@ final class TaskWrites
         // Who must hear that it left them: the project it was moved out of, the assignees taken off.
         $formerProjects = array_values(array_filter([is_string($before['project_id'] ?? null) ? $before['project_id'] : null]));
         $formerSubs = array_values(array_diff($assignedBefore, $assignedAfter));
-        $values = array_intersect_key($after ?? [], array_flip(['assignee_sub', 'assignees', 'completed', 'due_on', 'due_at', 'approval_status']));
+        // M7.8 (ADR-0022): plus where it went and its priority — what automation triggers listen for.
+        $values = array_intersect_key($after ?? [], array_flip(['assignee_sub', 'assignees', 'completed', 'due_on', 'due_at', 'approval_status', 'project_id', 'section_id', 'priority']));
+        if (array_key_exists('completed', $before ?? []) && array_key_exists('completed', $after ?? []) && $before['completed'] !== $after['completed']) {
+            $values['completed_changed'] = true; // a move into (or out of) the done column
+        }
+        if (array_key_exists('section_id', $before ?? []) && array_key_exists('section_id', $after ?? []) && $before['section_id'] !== $after['section_id']) {
+            $values['section_changed'] = true; // into another section — not a reorder within one
+        }
         if (array_key_exists('assignees', $after ?? [])) {
             $values['assignees_added'] = $added; // the assignment notification goes to these only
         }

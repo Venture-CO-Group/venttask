@@ -110,6 +110,9 @@ final class Inbox
                 'doc' => is_string($data['doc_title'] ?? null) ? $data['doc_title'] : null,
                 // M7.7: the webhook endpoint a line is about (host and path only).
                 'endpoint' => is_string($data['endpoint'] ?? null) ? $data['endpoint'] : null,
+                // M7.8: the automation rule a line is about (its name when it was written) and why it paused.
+                'rule' => is_string($data['rule'] ?? null) ? $data['rule'] : null,
+                'reason' => is_string($data['reason'] ?? null) ? $data['reason'] : null,
                 // M6.6 E4: a comment on a proofing pin (the image's name and the pin's number).
                 'pin' => is_array($data['pin'] ?? null) ? ['file' => (string) ($data['pin']['file'] ?? ''), 'number' => (int) ($data['pin']['number'] ?? 0)] : null,
                 'due_on' => $data['due_on'] ?? null,

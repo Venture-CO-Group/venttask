@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Modules\Tasks\Application\Actions;
 
+use App\Modules\Platform\Application\Support\EventCauses;
 use App\Modules\Platform\Domain\Contracts\UndoTokens;
+use App\Modules\Platform\Domain\EventCause;
 use App\Modules\Platform\Domain\IssuedUndo;
 use App\Modules\Tasks\Domain\Models\ProjectTask;
 use App\Modules\Tasks\Domain\Models\Task;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
+use Illuminate\Support\Str;
 
 /**
  * The bulk bar (UI/UX 5.3, M1.2): one change applied to every selected task — all or nothing,
@@ -34,7 +37,9 @@ final class BulkTasks
      */
     public function handle(WorkspaceContext $context, string $action, array $taskIds, array $value): array
     {
-        return $this->writes->db->transaction(function () use ($context, $action, $taskIds, $value): array {
+        // ADR-0022 / M7-terv: a bulk action is one event for an automation rule's rate — its per-task
+        // events carry one batch id.
+        return EventCauses::within(new EventCause([], (string) Str::ulid()), fn (): array => $this->writes->db->transaction(function () use ($context, $action, $taskIds, $value): array {
             $items = [];
             foreach (array_values(array_unique($taskIds)) as $taskId) {
                 [$task] = $this->writes->find($context, $taskId);
@@ -63,7 +68,7 @@ final class BulkTasks
             }
 
             return ['count' => count($items), 'undo' => $this->undo->issue(UndoBulkTasks::class, ['action' => $action, 'items' => $items])];
-        });
+        }));
     }
 
     /** @return array<string, mixed> */

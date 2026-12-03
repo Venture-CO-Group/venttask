@@ -54,6 +54,9 @@ Schedule::command('crdt:prune')->dailyAt('03:54')->withoutOverlapping()->onOneSe
 // M7.7 (ADR-0021): due webhook deliveries every minute; payloads after 7 days, log rows after 30, sweeps.
 Schedule::command('webhooks:dispatch')->everyMinute()->withoutOverlapping()->onOneServer();
 Schedule::command('webhooks:prune')->dailyAt('03:55')->onOneServer();
+// M7.8 (ADR-0022): due-date automation rules and lost runs every 15 minutes; runs older than 30 days nightly.
+Schedule::command('automations:due')->everyFifteenMinutes()->withoutOverlapping()->onOneServer();
+Schedule::command('automations:prune')->dailyAt('03:56')->onOneServer();
 Schedule::command('notifications:prune')->dailyAt('04:00')->onOneServer(); // spec 18: 90 days
 Schedule::command('accounts:erase-pending')->everyMinute()->withoutOverlapping()->onOneServer(); // spec 18: ventSSO erasures
 Schedule::command('accounts:reconcile')->dailyAt('02:15')->withoutOverlapping()->onOneServer(); // M6.13 (H19): a missed user.deleted

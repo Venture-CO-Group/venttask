@@ -9,6 +9,7 @@ import { useUndo } from '@/composables/useUndo'
 import FieldsEditor from '@/fields/FieldsEditor.vue'
 import IconColourButton from '@/projects/mark/IconColourButton.vue'
 import CardDefaultsSettings from '@/project/CardDefaultsSettings.vue'
+import AutomationsPanel from '@/project/automations/AutomationsPanel.vue'
 import { sidebarChanged } from '@/sidebar/api'
 import { projectSettingsApi, type ProjectInvitation, type ProjectMember, type SettingsSection } from '@/project/settingsApi'
 import type { ProjectSummary } from '@/project/types'
@@ -28,7 +29,7 @@ const page = usePage()
 const otherProjects = computed(() => ((page.props as { shell?: ShellProps }).shell?.projects ?? []).map((p) => ({ id: p.id, name: p.name })))
 
 const tab = ref('general')
-const tabs = computed(() => ['general', 'members', 'sections', 'danger'].map((id) => ({ id, label: t(`projectSettings.tabs.${id}`) })))
+const tabs = computed(() => ['general', 'members', 'sections', 'automations', 'danger'].map((id) => ({ id, label: t(`projectSettings.tabs.${id}`) })))
 const project = ref<ProjectSummary>({ ...props.project })
 // What the server last confirmed (its version is the If-Match of the next save).
 let server: ProjectSummary = { ...props.project }
@@ -309,6 +310,11 @@ onMounted(() => {
         <VtInput v-model="newSection" :placeholder="t('project.addSection')" :aria-label="t('project.addSection')" />
         <VtButton type="submit" variant="secondary" icon="plus">{{ t('project.addSection') }}</VtButton>
       </form>
+    </section>
+
+    <!-- M7.8 (ADR-0022, Figma 175:27535): the project's automation rules. -->
+    <section v-else-if="tab === 'automations'" class="ps__stack">
+      <AutomationsPanel :slug="workspace.slug" :project-id="project.id" />
     </section>
 
     <section v-else class="danger" :aria-label="t('projectSettings.tabs.danger')">

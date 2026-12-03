@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ventTask API
-  version: 0.13.0
+  version: 0.14.0
   description: |
     Kontraktus-váz. A végpontok a csomagokkal együtt töltődnek fel (spec 17. fejezet).
 
@@ -710,6 +710,48 @@ paths:
       summary: "M7.7: „Újra most” (ütemezett újrapróba azonnal) / „Újraküldés” (kézbesített vagy feladott: ugyanaz a body és delivery-id, a kísérletek elölről). 7 nap után 422 webhook_payload_expired; az endpoint előző gazdájának készült body 422 webhook_owner_changed"
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Endpoint" }, { name: delivery, in: path, required: true, schema: { type: string } }]
       responses: { "200": { description: "{ data: { id, status, attempts } }" }, "404": { $ref: "#/components/responses/NotFound" }, "422": { $ref: "#/components/responses/Error" } }
+  /w/{workspace}/projects/{project}/automations:
+    get:
+      summary: "M7.8 (ADR-0022): a projekt automatizációs szabályai — aki látja a projektet, olvassa (can_manage: projekt-admin / workspace owner, admin). { data: { rules: [AutomationRule], can_manage, catalogue: { sections, labels, people, fields }, limits: { conditions: 5, actions: 5 } } }"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
+      responses: { "200": { description: "{ data: { rules, can_manage, catalogue, limits } }" }, "404": { $ref: "#/components/responses/NotFound" } }
+    post:
+      summary: "M7.8: új szabály (projekt-admin). A létrehozó nevében fut, a jogát futáskor újraellenőrzi. Sémára validált JSON: ismeretlen trigger / akció / mező 422 a hibás útvonallal (pl. conditions.1.value); a hivatkozott szekció, címke, mező és személy a projekté kell legyen (refs.*)"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody: { content: { application/json: { schema: { $ref: "#/components/schemas/AutomationRuleInput" } } } }
+      responses: { "201": { description: "{ data: AutomationRule }" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" }, "422": { $ref: "#/components/responses/Error" } }
+  /w/{workspace}/projects/{project}/automations/runs:
+    get:
+      summary: "M7.8: futásnapló, 30 nap, legújabb elöl (filter=all|failed|conflict|skipped|stopped, rule, cursor). Tartalom nincs: a feladat címe csak annak, aki most látja"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }, { name: filter, in: query, schema: { type: string, enum: [all, failed, conflict, skipped, stopped] } }, { name: rule, in: query, schema: { type: string } }, { $ref: "#/components/parameters/Cursor" }]
+      responses: { "200": { description: "{ data: { items: [{ id, rule: { id, name }, task: { id, title } | null, status: success|skipped|conflict|failed|stopped, error_code, depth, actions: [type], created_at }], counts: { failed, conflict }, next_cursor } }" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /w/{workspace}/automations/{rule}:
+    patch:
+      summary: "M7.8: szabály módosítása (If-Match, 409 az aktuális szabállyal). A mentő lesz a létrehozó (az ő nevében fut tovább); a jogvesztés miatti szünet feloldódik"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Rule" }, { $ref: "#/components/parameters/IfMatch" }]
+      requestBody: { content: { application/json: { schema: { $ref: "#/components/schemas/AutomationRuleInput" } } } }
+      responses: { "200": { description: "{ data: AutomationRule }" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" }, "409": { $ref: "#/components/responses/Conflict" }, "422": { $ref: "#/components/responses/Error" } }
+    delete:
+      summary: "M7.8: törlés Visszavonással (4. szabály) — { data: { undo_token, undo_expires_at } }"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Rule" }]
+      responses: { "200": { description: "{ data: { undo_token, undo_expires_at } }" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /w/{workspace}/automations/{rule}/enabled:
+    put:
+      summary: "M7.8: be- / kikapcsolás (If-Match)"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Rule" }, { $ref: "#/components/parameters/IfMatch" }]
+      requestBody: { content: { application/json: { schema: { type: object, required: [enabled], properties: { enabled: { type: boolean } } } } } }
+      responses: { "200": { description: "{ data: AutomationRule }" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" }, "409": { $ref: "#/components/responses/Conflict" } }
+  /w/{workspace}/automations/{rule}/resume:
+    post:
+      summary: "M7.8: szüneteltetett szabály folytatása (hurokvédelem: rate; jogvesztés: access / erased). A jogvesztésnél újraellenőriz: még mindig nincs jog → 422 automations.errors.creator_access"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Rule" }]
+      responses: { "200": { description: "{ data: AutomationRule }" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" }, "422": { $ref: "#/components/responses/Error" } }
+  /w/{workspace}/automations/{rule}/duplicate:
+    post:
+      summary: "M7.8: másolat új néven, kikapcsolva, a másoló nevében"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Rule" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody: { content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string, maxLength: 120 } } } } } }
+      responses: { "201": { description: "{ data: AutomationRule }" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" }, "422": { $ref: "#/components/responses/Error" } }
 # M7.7 (ADR-0021): what ventTask POSTs to an endpoint. Every event has the same envelope; `data` is the
 # /v1 resource (it may only gain fields) seen with the endpoint creator's rights at the moment it was
 # queued — a private project or task they cannot see is never sent. What belongs to one viewer is left
@@ -764,6 +806,11 @@ components:
             profile: profil
             email: e-mail
   parameters:
+    Rule:
+      in: path
+      name: rule
+      required: true
+      schema: { type: string, description: ULID }
     Endpoint:
       in: path
       name: endpoint
@@ -829,6 +876,63 @@ components:
     Undo:
       description: "{ undo_token, undo_expires_at } — POST /undo/{token} 60 s-ig"
   schemas:
+    # M7.8 (ADR-0022): an automation rule — a versioned JSON triple (schema_version 1).
+    AutomationRuleInput:
+      type: object
+      properties:
+        name: { type: string, maxLength: 120 }
+        enabled: { type: boolean }
+        trigger:
+          type: object
+          required: [type]
+          properties:
+            type: { type: string, enum: [task.created, task.moved_to_section, task.completed, field.changed, due.approaching, comment.added] }
+            section_id: { type: string, description: "task.moved_to_section" }
+            field: { type: string, enum: [priority, assignee, due_date, labels], description: "field.changed" }
+            days: { type: integer, minimum: 0, maximum: 30, description: "due.approaching" }
+        conditions:
+          type: array
+          maxItems: 5
+          items:
+            type: object
+            required: [field, op]
+            properties:
+              field: { type: string, enum: [priority, assignee, label, section, due_date, title] }
+              op: { type: string, enum: [is, is_not, is_empty, is_not_empty, contains, not_contains, overdue] }
+              value: { type: string }
+        actions:
+          type: array
+          minItems: 1
+          maxItems: 5
+          items:
+            type: object
+            required: [type]
+            properties:
+              type: { type: string, enum: [assign, move_to_section, set_field, add_label, set_due_relative, complete, add_comment, notify, create_subtask] }
+              sub: { type: string, description: "assign — added to the assignee list (ADR-0027)" }
+              section_id: { type: string }
+              label_id: { type: string }
+              field: { type: string, description: "set_field: priority or a custom field id" }
+              value: {}
+              days: { type: integer, minimum: 0, maximum: 365 }
+              text: { type: string, maxLength: 1000, description: "add_comment — plain text" }
+              title: { type: string, maxLength: 200, description: "create_subtask" }
+              to: { type: string, description: "notify: assignees | followers | task_creator | a member's sub" }
+    AutomationRule:
+      allOf:
+        - $ref: "#/components/schemas/AutomationRuleInput"
+        - type: object
+          properties:
+            id: { type: string }
+            project_id: { type: string }
+            schema_version: { type: integer }
+            status: { type: string, enum: [active, off, paused] }
+            paused_reason: { type: string, nullable: true, enum: [rate, access, erased] }
+            paused_at: { type: string, format: date-time, nullable: true }
+            created_by: { type: object, nullable: true, properties: { sub: { type: string }, name: { type: string } } }
+            runs_24h: { type: integer }
+            version: { type: integer }
+            updated_at: { type: string, format: date-time }
     BoardLinkOptions:
       type: object
       properties:

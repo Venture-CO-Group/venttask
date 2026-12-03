@@ -22,7 +22,25 @@ final class DatabaseActivityLog implements ActivityLog
      */
     private static ?array $folding = null;
 
+    /**
+     * M7.8: the automation rule whose run writes the lines now, static like $folding.
+     *
+     * @var array{id: string, name: string}|null
+     */
+    private static ?array $automation = null;
+
     public function __construct(private readonly ConnectionInterface $db) {}
+
+    public function asAutomation(string $ruleId, string $name, callable $work): mixed
+    {
+        $outer = self::$automation;
+        self::$automation = ['id' => $ruleId, 'name' => $name];
+        try {
+            return $work();
+        } finally {
+            self::$automation = $outer;
+        }
+    }
 
     public function asAssistant(callable $work): mixed
     {
@@ -69,6 +87,9 @@ final class DatabaseActivityLog implements ActivityLog
     /** @param  array<string, mixed>  $data */
     private function insert(WorkspaceContext $context, string $taskId, string $kind, array $data): void
     {
+        if (self::$automation !== null) {
+            $data['automation'] = self::$automation; // "Automation “name”" on the timeline
+        }
         $this->db->table('activities')->insert([
             'id' => (string) Str::ulid(),
             'workspace_id' => $context->workspaceId,

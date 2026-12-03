@@ -534,7 +534,8 @@
       "latestKept": "Showing the latest list — your change wasn’t applied.",
       "cannotSee": "Only members of this private project can be assigned.",
       "notWorkspaceMember": "Only members of this workspace can be assigned."
-    }
+    },
+    "automations": "Automations"
   },
   "realtime": {
     "changed": "{name} changed {field, select, title {the title} assignee {the assignee} due {the due date} start {the start date} priority {the priority} status {the status} other {the task}}",
@@ -675,7 +676,8 @@
       "aiCreated": "{name} created this with ventTask AI",
       "aiChanged": "ventTask AI changed this on behalf of {name}",
       "assignees": "{name} changed the assignees",
-      "copied_in": "{name} copied this task from another workspace"
+      "copied_in": "{name} copied this task from another workspace",
+      "automation": "Automation “{name}”"
     },
     "at": "{time}",
     "crdt": {
@@ -818,7 +820,9 @@
       "project_export_failed": "Export of {task} could not be prepared",
       "doc_file_infected": "Infected file removed: {file} on the doc “{doc}” in {task}",
       "webhook_failing": "Webhook switched off after 3 days of failed deliveries: {endpoint}",
-      "webhook_orphaned": "Webhook switched off — its creator is no longer an admin: {endpoint}"
+      "webhook_orphaned": "Webhook switched off — its creator is no longer an admin: {endpoint}",
+      "automation_paused": "Automation paused · {rule}",
+      "automation_notice": "{name}'s automation “{rule}”: {task}"
     },
     "toast": {
       "loadFailed": "Could not load your Inbox.",
@@ -988,7 +992,9 @@
       "project_export_failed": "Your project export could not be prepared",
       "doc_file_infected": "Infected file removed: {file} on the doc “{doc}” in {task}",
       "webhook_failing": "Webhook switched off after 3 days of failed deliveries: {endpoint}",
-      "webhook_orphaned": "Webhook switched off — its creator is no longer an admin: {endpoint}"
+      "webhook_orphaned": "Webhook switched off — its creator is no longer an admin: {endpoint}",
+      "automation_paused": "Automation “{rule}” paused",
+      "automation_notice": "Automation “{rule}”: {task}"
     },
     "context": "In the {workspace} workspace",
     "open": "Open in ventTask",
@@ -1233,7 +1239,8 @@
       "general": "General",
       "members": "Members",
       "sections": "Sections",
-      "danger": "Danger zone"
+      "danger": "Danger zone",
+      "automations": "Automations"
     },
     "visibility": {
       "workspace": "Workspace — anyone in {workspace} can join",
@@ -2781,5 +2788,9 @@
       "title": "This view isn’t available",
       "text": "It was deleted or you no longer have access. Showing the default view."
     }
+  },
+  "projectAutomations": {
+    "title": "{name} · Automations",
+    "overline": "Project automations"
   }
 }

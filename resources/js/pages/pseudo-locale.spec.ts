@@ -61,6 +61,8 @@ const fixtures: Record<string, Record<string, unknown>> = {
   },
   'Invite/Join': { token: 'x', workspace: { name: 'Alpha', slug: 'alpha' } },
   // M6.10 extra 4: the printable project (its words load with the projectops namespace).
+  // M7.8: a project's automations (the list loads after mount).
+  'Project/Automations': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' }, project: { id: '01P', name: 'Alpha' }, canManage: true },
   'Project/Print': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' }, project: { id: '01P', name: 'Alpha' }, tasks: [] },
   'Project/Show': {
     workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' },
