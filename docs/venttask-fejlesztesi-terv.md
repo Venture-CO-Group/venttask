@@ -11,7 +11,7 @@
 > soha nem billent át magától.
 >
 > **v1 = M0–M5** (≈ 19–23 hét, egy fejlesztő Claude Code-dal és a `venture-kit` agent-hálózattal,
-> Mac mini host). **v1.1 = M6** (aktív, 12. fejezet; a régi M6-backlog M7).
+> Mac mini host). **v1.1 = M6** (megépült, 12. fejezet). **M7** (13. fejezet): megépült (M7.0–M7.14), a záró review és a deploy az M7.15.
 
 ---
 
@@ -85,7 +85,7 @@ Login: venture/socialite-ventsso. Saját users/password tábla NINCS.
 
 ## Modulok
 Platform · Tenancy · Accounts · Projects · Tasks · Fields · Collaboration · Files · Notifications ·
-Search · Import · Export · Billing · Localization · Realtime
+Search · Import · Export · Billing · Localization · Realtime · Api (ADR-0020)
 Modul csak Domain\Contracts-on, domain eventen vagy Application\Queries-en át hívhat másikat.
 
 ## A tíz nem felülírható szabály
@@ -115,7 +115,7 @@ Modul csak Domain\Contracts-on, domain eventen vagy Application\Queries-en át h
 - üzleti logikát kontrollerbe (Action osztály az egyetlen hely)
 - megosztott csomagot (@venture/*) ebből a repóból szerkeszteni
 - *_LIVE flaget átbillenteni; Null-drivert élesre cserélni emberi jóváhagyás nélkül
-- AI-hívást bekötni az M6.9 asszisztensen kívül (ADR-0016); ott is csak a `ClaudeAssistant` kontraktuson át
+- AI-hívást bekötni az M6.9 asszisztensen és az M7.12 altask-bontáson / összefoglalón kívül (ADR-0016, ADR-0025); ott is csak a `ClaudeAssistant` kontraktuson át, `CLAUDE_LIVE` átbillentése nélkül
 - scope-ot bővíteni magadtól — ha nincs a specben, kérdezz
 
 ## Munkamódszer
@@ -151,9 +151,10 @@ venttask/
 │  ├─ Search/          Meilisearch indexelők, ⌘K
 │  ├─ Import/          Importer, AsanaFile, AsanaApi, GenericCsv, external_refs
 │  ├─ Export/
+│  ├─ Api/             api_tokens, webhook_endpoints, webhook_deliveries, SafeHttpClient (M7)
 │  ├─ Billing/         entitlements, usage, Billing interfész
 │  ├─ Localization/    nyelvkezelés, QuickAddParser adattáblák
-│  └─ Realtime/        Reverb csatornák, jelenlét
+│  └─ Realtime/        Reverb csatornák, jelenlét, CRDT (M7)
 │     └─ <Modul>/{Domain,Application,Http,Infrastructure,Database,Providers,Tests,README.md}
 ├─ lang/{en,hu,de,ru,es}/*.json
 ├─ resources/js/
@@ -190,7 +191,7 @@ git switch -c feat/mN-<nev>
 | **M4** | Asana-import (fájl + API) és export | 3 hét |
 | **M5** | SaaS-élesítés: ventPay, onboarding, limitek, mobil, a11y, teljesítmény, **a Venture Asana-fiókjainak kiváltása** | 3–4 hét |
 | **M6** | v1.1: hibajavítások, shell és fiók, task-szint, nézetek, idő, sablonok, együttműködés, push, integrációk, AI-asszisztens (12. fejezet) | — |
-| **M7** | a régi M6-backlog (12.10) | — |
+| **M7** | nézetek (mentett, Táblázat, Timeline), API-kulcs és webhook, automatizáció, nyilvános board-link, közös szerkesztés, AI-bontás / összefoglaló, workspace-közi másolás, doksi-bővítések (13. fejezet) | ≈ 65 munkanap |
 
 **Review gate-ek:** `venture-reviewer` (más kontextus) minden PR-en · `venture-security` 2. reviewer: RLS-policy, szerep-mátrix, Asana-token ·
 Playwright: fő folyamatok, nyelvenként · Figma-egyezés (`/mockup-verify` a node-térkép szerint)
@@ -526,7 +527,7 @@ Asana-fiókjai kiváltva · `HUMAN-QUEUE.md` üres vagy dátumozott.
 **Cél:** a ventTask élesben, napi használatban is simán működik; a hibák eltűnnek, és a csapat megkapja
 a munkaeszközöket, amelyek miatt az Asana / ClickUp / monday / Trello / Notion nem hiányzik. A scope-ot
 a tulajdonos 2026-11-29-én bővítette (a webes push és a Claude-asszisztens behúzva); a teljes brief:
-`docs/prompts/M6-v1.1.md`, a PLAN és az állapot: `PHASE.md`. A régi M6-backlog **M7** (12.10).
+`docs/prompts/M6-v1.1.md`, a PLAN és az állapot: `PHASE.md`. A régi M6-backlog **M7** (13. fejezet).
 
 **Munkamódszer (tulajdonosi felülírás, 2026-11-29):** egy ág (`feat/m6-v1.1`), egy nagy csomag, nincs
 csomagonkénti PR; a sorrend M6.0 → M6.9; csomagonként „teszt előbb” → kis lépések → `make check`; a
@@ -673,18 +674,72 @@ bejövő e-mail (a csomagonkénti hozzárendelés: `PHASE.md` táblája).
       profil-API, venture-design világos téma, Claude API-kulcs és keret, ÁSZF/DPA AI-kiegészítés)
 - [ ] `make check` zöld, tag `m6`; push + deploy
 
-### 12.10 M7 — backlog (a régi M6)
+## 13. M7 — Nézetek, API és automatizáció, együttműködés, AI, doksik
 
-Timeline (Gantt) · Táblázat nézet · automatizációs szabályok · mentett, megosztott nézetek ·
-nyilvános API-tokenek és kimenő webhookok · Trello- és monday-import · csak olvasható nyilvános
-board-link · valós idejű közös leírás-szerkesztés (CRDT) · egyéb AI (altask-bontás, összefoglaló) ·
-mobil natív push · ventVault-driver · ventSupport / ventOS / ventPost task-integráció · task másolása
-workspace-ek között. (A webes push, az e-mailből task és a Claude-asszisztens az M6-ba került.)
-A v2 Vászon (Miro-szerű) csak gyűjtés: `BACKLOG.md`.
+**Cél:** a régi M6-backlog nagy részének megépítése: nézetek, nyilvános API és webhook, automatizáció,
+közös szerkesztés, bővített AI, doksi-bővítések. A tulajdonos 2026-12-01-én hagyta jóvá („jóváhagyom ahogy
+gondolod”). A teljes terv: `docs/plans/M7-terv.md` (≈ 65 munkanap), az állapot: `PHASE.md`, a spec: 24. fejezet,
+a képernyők: UI/UX 11.10, a döntések: ADR-0019…0027.
+
+**Munkamódszer:** csomagonként ág (`feat/m7.<n>-<név>`, az `origin/main`-ről), csomagonként „teszt előbb” →
+kis lépések → `make check` → egy review-kör (`venture-reviewer`, más kontextus; `venture-security` ahol előírt;
+a `venture-contract-guard` az API-ra és a gazda-szabályra) → merge a `main`-be, zöld CI-vel. A deploy csomagonként a
+review után, az M7.15-ben a fázis záró review-ja. Éles rendszer: csak bővítő migráció, `*_LIVE` flag nem változik.
+(Az M6 egyágas módszerétől eltér: 12. fejezet.)
+
+**Minden csomagra:** a 12. fejezet „Minden csomagra” blokkja érvényes (pozitív / negatív út, több workspace,
+404-szabály, vendég, privát projekt / task, `RoleMatrixTest`, öt nyelv, időzónák, If-Match, UndoToken, RLS +
+`TenantIsolationTest`, nyilvános végpontok rate limitje és enumeráció-tesztje, WCAG-audit, saját chunk).
+**TILOS (a fázisban):** a 12. fejezet listája, továbbá AI-hívás az M6.9-en és az M7.12-n kívül;
+`*_LIVE` flag átbillentése; a `VENTTASK_CRDT` élesben bekapcsolása; `@venture/*` szerkesztése; saját megoldás
+ott, ahol van gazda (az API-kulcs ventTask-kiadott, ADR-0020 — ez az egyetlen, dokumentált kivétel).
+
+| Csomag | Tartalom | Gate | Figma | ADR | Állapot |
+|---|---|---|---|---|---|
+| M7.0 | Előfeltételek, ADR-köteg, Figma 21. sor | — | `167:26609` | 0019–0027 | Figma kész; az ADR-ek elfogadva |
+| M7.1 | KEK-rotáció (`kid`, `secrets:rewrap`, `secrets:kek-status`) | reviewer + security | — | 0019 | kész |
+| M7.2 | Doksi-bővítések: sablon, kép / melléklet, Legutóbbi | reviewer + security | `167:26654` | — | kész |
+| M7.2a | Több felelős egy taskon | reviewer + security | `182:28544` | 0027 | kész |
+| M7.3 | Mentett nézetek | reviewer + security | `167:26610` | — | kész |
+| M7.4 | Táblázat nézet | reviewer | `167:26614` | — | kész |
+| M7.5 | Timeline | reviewer | `167:26618` | — | kész |
+| M7.6 | API-kulcsok, nyilvános `/v1`, új `Api` modul | reviewer + security + contract-guard | `167:26622` | 0020 | kész |
+| M7.7 | Kimenő webhookok, SSRF-kliens, egress-izoláció | reviewer + security + contract-guard | `167:26626` | 0021 | kész |
+| M7.8 | Automatizációk | reviewer + security | `167:26630` | 0022 | kész |
+| M7.9 | Nyilvános board-link | reviewer + security | `167:26634` | 0023 | kész |
+| M7.10 | CRDT-infra (Yjs a Reverb fölött), `VENTTASK_CRDT` mögött | reviewer + security | — | 0024 | kész |
+| M7.11 | Közös leírás-szerkesztés a task-panelen | reviewer + security | `167:26638` | 0024 | kész; élesben ki |
+| M7.12 | AI: altask-bontás és összefoglaló | reviewer + security + contract-guard | `167:26642` | 0025 | kész |
+| M7.13 | Task másolása workspace-ek között | reviewer + security | `167:26646` | 0026 | kész |
+| M7.14 | Claude-projekt link (csak link) | reviewer + security | `167:26650` | — | kész |
+| M7.15 | Fázis-review, teljes e2e, spec-sync, deploy | reviewer + security + contract-guard | — | — | spec-sync kész; a többi nyitott |
+
+**Állj meg és kérdezz:** a Figma-keret hiányában a felület nem készül (HUMAN-QUEUE, „Figma hiányzik: …”); új
+függőség jóváhagyás nélkül nem kerül be (az M7-ben jóváhagyott: `yjs`, `y-protocols`, `@tiptap/extension-collaboration`,
+`@tiptap/extension-collaboration-caret`, `@tiptap/y-tiptap`); az API-kulcs és az AI gazda-szabálya, ha a
+contract-guard elutasítja.
+
+### 13.1 M7 DoD
+
+- [x] M7.0–M7.14 kész, minden elfogadási kritériumhoz zöld teszt
+- [x] spec (7.5, 14, 15.1, 17, 21, 23, 24) + UI/UX terv (3, 11.10) + fejlesztési terv (13) + Figma node-térkép frissítve (`/spec-sync`)
+- [ ] fázisvégi `venture-reviewer` a teljes ágra; `venture-security` a 7.1, 7.2, 7.6–7.10, 7.12, 7.13 csomagra; `venture-contract-guard`: `/v1` csak bővül, gazda-szabály
+- [ ] `make check` zöld; Playwright öt nyelven, asztalon és mobilon, sötét és világos témán, WCAG-audittal
+- [ ] `TenantIsolation`, `ModuleBoundaries`, `RoleMatrix`, `I18nCoverage`, `ProjectVisibilityWalker`, `GuestWalker`, `NoRawCrypto` zöld
+- [ ] `docs/api/openapi.yaml` frissítve; nyilvános végpontok (`/b/*`, kulcsos API) rate limit- és enumeráció-tesztje zöld
+- [ ] KEK-rotáció: KAT-vektorok, dry-run, runbook (`docs/runbooks/deploy.md`) — kész; az éles rotáció emberi lépés
+- [ ] `HUMAN-QUEUE.md` új tételei dátummal (köztük: `CLAUDE_LIVE` előtti jogi átnézés, `WEBHOOKS_LIVE`, `VENTTASK_CRDT` bekapcsolása)
+- [ ] nem destruktív migrációk; `*_LIVE` flag nem változik; tag `m7`; push + deploy
+
+### 13.2 Backlog (az M7-ből kimaradt)
+
+Trello- és monday-import · natív mobil push · ventVault-driver · ventSupport / ventOS / ventPost task-integráció ·
+a doksik CRDT-s szerkesztése · „Webhook küldése” automatizáció-akció, cron-trigger, projektek közti szabály ·
+ventSSO-tokenes `/v1`-hozzáférés és saját MCP-szerver. A v2 Vászon (Miro-szerű) csak gyűjtés: `BACKLOG.md`.
 
 ---
 
-## 13. `HUMAN-QUEUE.md` — induló tételek
+## 14. `HUMAN-QUEUE.md` — induló tételek
 
 | # | Tétel | Mikor blokkol |
 |---|---|---|

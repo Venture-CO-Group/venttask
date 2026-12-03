@@ -178,6 +178,27 @@ marad: `TaskRow`, `TaskCard`, `MomentumLine`, `QuickAdd`, `WorkspaceSwitcher`.
 ### 13–19 · M6 (v1.1)
 Csomagonként a 11. fejezetben (M6.0: 11.0 … M6.9: 11.8); a teljes táblázat a `docs/design/README.md` „M6” szakaszában.
 
+### 21 · M7
+Sorkeret: `167:26609`. A keretek a meglévő komponensekből készültek; a teljes táblázat a `docs/design/README.md` „M7 (21. sor)” szakaszában, csomagonként a 11.10-ben.
+
+| Képernyő | Node |
+|---|---|
+| Több felelős (M7.2a) | `182:28544` |
+| Doksi-bővítések: sablon, kép, melléklet (M7.2) | `167:26654` (+ `157:26454`, `157:26298`) |
+| Mentett nézetek (M7.3) | `167:26610` |
+| Táblázat (M7.4) | `167:26614` |
+| Timeline (M7.5) | `167:26618` |
+| API-kulcsok (M7.6) | `167:26622` |
+| Webhookok (M7.7) | `167:26626` |
+| Automatizációk (M7.8) | `167:26630` |
+| Nyilvános board-link (M7.9) | `167:26634` |
+| Közös leírás-szerkesztés (M7.10–11) | `167:26638` |
+| AI: altask-bontás és összefoglaló (M7.12) | `167:26642` |
+| Másolás másik workspace-be (M7.13) | `167:26646` |
+| Claude-projekt link (M7.14) | `167:26650` |
+
+A KEK-rotációhoz (M7.1) és a CRDT-infrához (M7.10) nincs felület.
+
 ---
 
 ## 4. Felületi váz
@@ -408,8 +429,7 @@ Más workspace erőforrása a felületen is **„nem található"** — soha nem
 > viselkedési előírás. Ezek kötelező elfogadási kritériumok**, ugyanúgy, mint ez a dokumentum.
 > Ha egy képernyő vagy állapot hiányzik: a csomag megáll, HUMAN-QUEUE-tétel („Figma hiányzik: …”);
 > saját UI-t nem találunk ki. A „Light (proposal)” mód csak javaslat (11.1).
-> **Állapot: nem épült meg még** (az M6 megvalósításáig a 3. fejezet node-térképe és az 1–10. fejezet
-> az érvényes képernyőkészlet).
+> **Állapot: megépült és élesítve** (M6.0–M6.13). Az M7 képernyői: 11.10.
 
 ### 11.0 M6.0 — Hibajavítások
 
@@ -541,3 +561,36 @@ nyelvén születik.
 - a11y: WCAG-audit minden új képernyőn, sötét és világos témán; asztali és mobil Playwright-képek.
 - Új billentyűk (a `?` lapon, a `useHotkeys`-ból): `[` oldalsáv, `?` lap, ⌘J asszisztens, `F` fókuszmód,
   Shift+F10 kontextusmenü, ⌘K a link-popoverben. Egybetűs billentyű csak szövegmezőn kívül él (9. fejezet).
+
+### 11.10 M7 — Nézetek, API és automatizáció, együttműködés, AI, doksik
+
+> A tulajdonos döntése (2026-12-01); a scope: spec 24. fejezet. A képernyők a Figma `26 · ventTask` oldalának
+> **21. sorában** vannak (a koordinátor rajzolta a meglévő komponensekből; teljes táblázat: `docs/design/README.md`
+> „M7”). A „Dev notes” 1–5 pontjai kötelező elfogadási kritériumok. **Állapot: M7.0–M7.14 megépült.** Közös
+> eltérés minden csomagban: a Figma `text/tertiary` szövegei `text/secondary` színt kaptak (WCAG 1.4.3, H43 mintája).
+> A 21. sor sorkerete: `167:26609`.
+
+| Képernyő | Node | Viselkedés |
+|---|---|---|
+| Több felelős · választó, avatar-stack (M7.2a) | `182:28544` | többes választó (keresés, sorrend húzással és billentyűvel, elsődleges jelölés, Hozzám rendelés, Mind törlése, 20-as korlát); avatar-stack max. 3 + „+N” a kártyán, listán, panelen; telefonon alsó lap; optimista írás, 409-nél info-toast |
+| Doksi · sablonválasztó, Mentés sablonként, kép és melléklet (M7.2) | `167:26654` (+ `157:26454`, `157:26298`) | „From template” az üres projekten és az „Új oldal ▾” menüben; kép-csomópont hat állapota (uploading / scanning / clean / infected / removed / unavailable); csatolmány-chip; 422-toastok; hibánál a csomópont kikerül + toast |
+| Mentett nézetek (M7.3) | `167:26610` | „Nézetek ▾” pirula (SZEMÉLYES / MEGOSZTVA, Alapnézet sor), mentés-párbeszéd, „Módosítva” jelvény, kezelő párbeszéd, `?view={id}`; nem elérhető nézet → figyelmeztető sáv + alapnézet |
+| Táblázat (M7.4) | `167:26614` | oszlopválasztó, fejlécmenü (rendezés max. 3 szint, csoportosítás, elrejtés, mozgatás Alt+←/→), szélesség 48–640 px (húzás vagy ←/→), ragadós fejléc + rögzített Cím, ablakozott sorok; billentyűzet: nyilak, Enter, Esc, Tab, Shift+Szóköz; csak olvasható cella lakattal; telefonon vízszintes görgetés |
+| Timeline (M7.5) | `167:26618` | sáv / pötty / rombusz, Nap · Hét · Hónap zoom, Ma gomb, függőségi nyilak, ütközés danger színnel + riasztó ikon, húzás egész napokra szellemmel, Alt+←/→ (nap) és Shift+Alt+←/→ (hossz), Ütemezetlen fiók; telefonon csak olvasható |
+| API-kulcsok (M7.6) | `167:26622` | táblázat (tag) / kártyák (owner, admin); létrehozó dialógus, egyszeri felfedés (Másolás → Másolva, bezárás előtt kérdez), visszavonás megerősítés nélkül 10 s Visszavonás-toasttal |
+| Webhookok (M7.7) | `167:26626` | lista (Active / Failing / Disabled), szerkesztő, titok-kártya (maszk + szem + Másolás, rotáció figyelmeztetéssel), auto-kikapcsolt kártya (Teszt-ping, Újra bekapcsolás), kézbesítési napló (All / Failed), telefonon kártyás sorok |
+| Automatizációk (M7.8) | `167:26630` | lista kapcsolóval, „Amikor … → …” összefoglaló, Szünetel · hurok / jogosultság sorok, szerkesztő (WHEN / IF n / 5 / THEN n / 5), futásnapló (All / Failed / Conflicts), olvasó módban lakat |
+| Nyilvános board-link (M7.9) | `167:26634` | megosztás-párbeszéd (kapcsoló, link + Másolás, „Mi látszik”, Új link, Kikapcsolás), nyilvános oldal (két téma, telefonon összecsukható szekciók, „Csak olvasható” jelvény, „Made with ventTask” lábléc), egységes 404 oldal |
+| Közös leírás-szerkesztés (M7.10–11) | `167:26638` | presence-sor, színes kurzor névcímkével (telefonon csak szín), Szinkronban · Mentés · Offline · Újrakapcsolódás jelvény, reset-toast, olvasó mód lakattal, jogvesztés-kártya „Panel bezárása” gombbal |
+| AI · altask-bontás és összefoglaló (M7.12) | `167:26642` | ✨ a panel fejlécében és a ··· menü első két tétele; bontás-előnézet jelölőnégyzetekkel → „Alkalmaz N” → Visszavonás-toast (60 s); összefoglaló-kártya („AI által készített”, Másolás, Beszúrás kommentként); töltés Stoppal; hiba / napi / havi limit / kikapcsolt / nincs beállítva kártyák; „AI által segített” jelvény |
+| Másolás másik munkaterületre (M7.13) | `167:26646` | panel ··· menü (egy workspace-nél letiltva indokkal; vendégnek nincs), párbeszéd: munkaterület / projekt / szakasz, öt opció, „Csak megtekintés” projekt inline hibával, siker-toast Megnyitással, kimaradt mezők info-toastja |
+| Claude-projekt link (M7.14) | `167:26650` | chip a projektfejlécben és a task-panel címe alatt (szerkesztőnek menü: Open in Claude, Copy ventTask link, Edit link…, Unlink + Visszavonás; olvasónak sima link + lakat), szerkesztő-párbeszéd inline hibával |
+
+Állapotok minden képernyőn: üres, betöltő (skeleton), hiba (Újra gombbal). **Eltérések a Figmától (a kód az érvényes):**
+a link-visszavonás és -kikapcsolás megerősítő dialógus helyett Visszavonás-toast (4. szabály); a Timeline-ban előző /
+következő gomb a „Dec 1 – 14” helyett, nincsenek altask-sorok, a hónap-zoom napszélessége 6 px; a CRDT „Mentés…”,
+„Kapcsolódás…” és „Nincs szinkronban” sorának nincs saját Figma-kerete; a ··· menü AI-tételei ikon és elválasztó nélkül
+(`VtMenuItem` korlát); a fejléc Claude-chipje legfeljebb 6×`space-8` széles, az olvasó lakat-megjegyzése tooltip;
+a Táblázat „Followers” oszlopa kimaradt; a mentett nézetek menüjében „Alapnézet” sor van (a Figmában nincs); a
+választó a board- és listasorban nem zárolja a privát projekt nem-tagjait (a szerver 422-je véd).
+**Hiányzó keret:** doksi-lomtár (M6, H69).
