@@ -22,8 +22,8 @@ Route::middleware(['web', 'auth'])->group(function (): void {
             Route::post('/{endpoint}/rotate', [WebhooksController::class, 'rotate'])->middleware(['idempotent:secret', 'throttle:10,1,webhook-rotate'])->name('webhooks.rotate');
             Route::delete('/{endpoint}', [WebhooksController::class, 'destroy'])->name('webhooks.destroy');
             // A ping reaches out to the URL at once: a few a minute per person.
-            Route::post('/{endpoint}/ping', [WebhooksController::class, 'ping'])->middleware('throttle:6,1,webhook-ping')->name('webhooks.ping');
+            Route::post('/{endpoint}/ping', [WebhooksController::class, 'ping'])->middleware(['idempotent', 'throttle:6,1,webhook-ping'])->name('webhooks.ping');
             Route::get('/{endpoint}/deliveries', [WebhooksController::class, 'deliveries'])->name('webhooks.deliveries');
-            Route::post('/{endpoint}/deliveries/{delivery}/retry', [WebhooksController::class, 'retry'])->middleware('throttle:30,1,webhook-retry')->name('webhooks.retry');
+            Route::post('/{endpoint}/deliveries/{delivery}/retry', [WebhooksController::class, 'retry'])->middleware(['idempotent', 'throttle:30,1,webhook-retry'])->name('webhooks.retry');
         });
 });

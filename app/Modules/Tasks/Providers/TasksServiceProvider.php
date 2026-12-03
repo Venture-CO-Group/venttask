@@ -15,6 +15,7 @@ use App\Modules\Tasks\Application\Actions\ForgetErasedAssistantRequests;
 use App\Modules\Tasks\Application\Actions\ForgetErasedClaudeLinks;
 use App\Modules\Tasks\Application\Actions\ForgetErasedIntegrations;
 use App\Modules\Tasks\Application\Actions\ForgetErasedMyDay;
+use App\Modules\Tasks\Application\Actions\ForgetErasedPublicBoardLinks;
 use App\Modules\Tasks\Application\Actions\ForgetErasedReminders;
 use App\Modules\Tasks\Application\Actions\ManagePublicBoardLinks;
 use App\Modules\Tasks\Application\Actions\PauseAutomationsOfCreator;
@@ -96,6 +97,7 @@ class TasksServiceProvider extends ServiceProvider
         Event::listen(AccountErased::class, [ForgetErasedAssistantRequests::class, 'handle']); // M6.9, final review S8
         Event::listen(AccountErased::class, [ForgetErasedAssignments::class, 'handle']); // M6.13 (H19)
         Event::listen(AccountErased::class, [ForgetErasedClaudeLinks::class, 'handle']); // M7.14
+        Event::listen(AccountErased::class, [ForgetErasedPublicBoardLinks::class, 'handle']); // M7 closing
         // M7.9 (owner, 2026-12-02): a project made private loses its public board link at once, in the same transaction.
         Event::listen(ProjectMadePrivate::class, [ManagePublicBoardLinks::class, 'revokeForPrivateProject']);
         // M7.8 (ADR-0022): automation rules run from the outbox (once per event, never an import's) and
