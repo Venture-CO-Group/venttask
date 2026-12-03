@@ -27,6 +27,9 @@ $production = [
 $production = env('HORIZON_ROLE') === 'webhooks'
     ? ['webhooks' => $production['webhooks']]
     : array_diff_key($production, ['webhooks' => true]);
+$productionOnly = static fn (array $defaults): array => env('APP_ENV') === 'production'
+    ? array_intersect_key($defaults, $production)
+    : $defaults;
 
 return [
 
@@ -223,7 +226,9 @@ return [
     */
 
     // Queues per spec §19. `import` runs on its own supervisor (long jobs, per-tenant limits later).
-    'defaults' => [
+    // Horizon merges EVERY `defaults` supervisor into the environment's plan (array_replace_recursive), so in
+    // production the defaults are cut to the same role as $production — otherwise both containers run all four.
+    'defaults' => $productionOnly([
         'app' => [
             'connection' => 'redis',
             'queue' => ['notify', 'default', 'files', 'search', 'maintenance'],
@@ -276,7 +281,7 @@ return [
             'timeout' => 900,
             'nice' => 0,
         ],
-    ],
+    ]),
 
     'environments' => [
         'production' => $production,
