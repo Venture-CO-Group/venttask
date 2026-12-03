@@ -27,5 +27,5 @@
 | [0023](0023-nyilvanos-board-link-token-modellje.md) | Nyilvános, csak olvasható board-link: token-modell | javasolt (M7.0); privát projekt kizárva (tulajdonos, 2026-12-01) |
 | [0024](0024-crdt-kozos-leiras-szerkesztes.md) | CRDT: Yjs a Reverb fölött, REST-append + jelzés + pull | javasolt (M7.0); a függőségek jóváhagyva (2026-12-01); módosítja az ADR-0012-t |
 | [0025](0025-ai-bovites-az-adr-0016-kereteben.md) | AI-bővítés az ADR-0016 keretében: bontás és összefoglaló | javasolt (M7.0); a kontextus a tulajdonosé (2026-12-01) |
-| [0026](0026-workspace-kozi-masolas.md) | Task másolása workspace-ek között | javasolt (M7.0) |
+| [0026](0026-workspace-kozi-masolas.md) | Task másolása workspace-ek között | elfogadva (2026-12-02), megvalósítva (M7.13) |
 | [0027](0027-tobb-felelos-egy-taskon.md) | Több felelős egy taskon | javasolt (M7.0); a tulajdonos kérése (2026-12-02) |

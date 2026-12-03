@@ -33,6 +33,7 @@ use App\Modules\Tenancy\Domain\Queue\WithWorkspaceContext;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use App\Modules\Tenancy\Http\Middleware\ScopeToMyWorkspaces;
 use App\Modules\Tenancy\Http\Middleware\ScopeToWorkspace;
+use App\Modules\Tenancy\Http\Middleware\ScopeToWorkspaceInPhases;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Model;
@@ -41,6 +42,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use Tests\Support\Api;
 use Tests\Support\Tenancy;
 use Tests\TestCase;
 
@@ -375,7 +377,11 @@ describe('tenant isolation (ADR-0002) — M0.3', function () {
             // A 404 from a missing child resource would hide a missing scope: assert the middleware itself.
             // Aliases (workspace.scoped) resolved: other modules may not import Tenancy\Http.
             $middleware = app('router')->gatherRouteMiddleware($route);
-            expect(in_array(ScopeToWorkspace::class, $middleware, true))->toBeTrue("{$route->uri()} is not workspace-scoped");
+            // ADR-0026: the one two-workspace action resolves the same way but runs its own scopes
+            // (never one transaction for both) — on its allowlisted route names only.
+            $phased = in_array(ScopeToWorkspaceInPhases::class, $middleware, true)
+                && in_array($route->getName(), ScopeToWorkspaceInPhases::PHASED_ROUTES, true);
+            expect(in_array(ScopeToWorkspace::class, $middleware, true) || $phased)->toBeTrue("{$route->uri()} is not workspace-scoped");
         }
 
         foreach ($routes as $route) {
@@ -401,6 +407,30 @@ describe('tenant isolation (ADR-0002) — M0.3', function () {
         // The owner-role lookup answers only about the sub it is given.
         expect(DB::selectOne('select count(*) as c from venttask_running_timer(?)', [$this->u])->c)->toBe(1)
             ->and(trim((string) DB::selectOne('select workspace_id from venttask_running_timer(?)', [$this->u])->workspace_id))->toBe($this->a['id']);
+    });
+
+    it('copies a task between workspaces only for a member of both, and only the target\'s rows are written there (M7.13, both directions)', function () {
+        $bTask = (string) Api::inScope($this->b, $this->other, fn () => DB::table('tasks')->where('workspace_id', $this->b['id'])->whereNull('parent_id')->value('id'));
+        $this->actingAs(UserProfile::query()->findOrFail($this->u));
+        $aTask = $this->postJson('/api/v1/w/'.$this->a['slug'].'/tasks', ['title' => 'Alpha only'], ['Idempotency-Key' => (string) Str::uuid()])->assertCreated()->json('data.id');
+
+        // A → B by a member of A only: B does not exist for them. B → A: B's slug is not theirs.
+        $this->postJson('/api/v1/w/'.$this->a['slug']."/tasks/{$aTask}/copy-to-workspace", ['workspace_id' => $this->b['id']], ['Idempotency-Key' => (string) Str::uuid()])->assertNotFound();
+        $this->postJson('/api/v1/w/'.$this->b['slug']."/tasks/{$bTask}/copy-to-workspace", ['workspace_id' => $this->a['id']], ['Idempotency-Key' => (string) Str::uuid()])->assertNotFound();
+        // A task of B named under A's slug is not there (the source scope is A's).
+        $this->actingAs(UserProfile::query()->findOrFail($this->other));
+        $this->postJson('/api/v1/w/'.$this->a['slug']."/tasks/{$bTask}/copy-to-workspace", ['workspace_id' => $this->b['id']], ['Idempotency-Key' => (string) Str::uuid()])->assertNotFound();
+
+        // The member of both: B → A, and A holds the copy under A's id, B nothing new.
+        $before = Api::inScope($this->b, $this->other, fn () => DB::table('tasks')->count());
+        $copy = $this->postJson('/api/v1/w/'.$this->b['slug']."/tasks/{$bTask}/copy-to-workspace", ['workspace_id' => $this->a['id'], 'options' => ['subtasks' => true, 'description' => true, 'labels' => true, 'custom_fields' => true, 'due_dates' => true]], ['Idempotency-Key' => (string) Str::uuid()])
+            ->assertCreated()->json('data.id');
+        expect(trim((string) DB::selectOne('select workspace_id from tasks where id = ?', [$copy])?->workspace_id))->toBe('') // no scope: RLS shows nothing
+            ->and(Api::inScope($this->a, $this->other, fn () => trim((string) DB::table('tasks')->where('id', $copy)->value('workspace_id'))))->toBe($this->a['id'])
+            ->and(Api::inScope($this->b, $this->other, fn () => DB::table('tasks')->where('id', $copy)->count()))->toBe(0)
+            ->and(Api::inScope($this->b, $this->other, fn () => DB::table('tasks')->count()))->toBe($before)
+            ->and(Api::inScope($this->a, $this->other, fn () => DB::table('task_labels')->where('task_id', $copy)->pluck('label_id')->all()))->not->toContain(
+                Api::inScope($this->b, $this->other, fn () => DB::table('labels')->where('name', 'Probe')->value('id')));
     });
 
     it('answers the owner-role key lookup only for the exact hash of a live key (M7.6)', function () {

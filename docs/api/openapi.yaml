@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ventTask API
-  version: 0.10.0
+  version: 0.12.0
   description: |
     Kontraktus-váz. A végpontok a csomagokkal együtt töltődnek fel (spec 17. fejezet).
 
@@ -387,6 +387,41 @@ paths:
       summary: "M6.2 T1: másolat { title, include: { description, subtasks, assignee, dates, labels, followers, projects } } az eredeti után; a másoló a szerző; undo_token (a másolat a lomtárba)"
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }, { $ref: "#/components/parameters/IdempotencyKey" }]
       responses: { "201": { description: "{ data: Task, undo_token, undo_expires_at }" }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /w/{workspace}/tasks/{task}/copy-to-workspace:
+    post:
+      summary: "M7.13 (ADR-0026): a task másolata a kérő egy másik munkaterületére. Két fázis, soha egy tranzakció két munkaterületben: olvasás a forrás scope-jában, írás külön tranzakcióban a cél scope-jában. A forrásban csak egy `task.copied_out` audit-sor (a cél megnevezése nélkül), a célban `task.copied_in` és „másik munkaterületről másolva” aktivitás — forrás-név, -személy és -azonosító nélkül. Rate limit: 20/perc/fő."
+      parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Task" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [workspace_id]
+              properties:
+                workspace_id: { type: string, description: "A cél munkaterület ULID-je; a tagságot a szerver számolja (nem tag / nem létező → 404; ugyanaz → 422 copy_same_workspace)" }
+                project_id: { type: [string, "null"], description: "Célprojekt (szerkesztő vagy fölötte; nem látott → 404, csak olvasható → 403 copy_project_read_only); null: a kérő saját privát taskja" }
+                section_id: { type: [string, "null"], description: "A célprojekt szakasza (más projekté → 404 / 422)" }
+                options:
+                  type: object
+                  description: "Ami hiányzik: false. A cím, a típus és a prioritás mindig jön; fájl, komment, idő, követő, függőség, jóváhagyási döntés soha."
+                  properties:
+                    subtasks: { type: boolean }
+                    description: { type: boolean, description: "Az @-említés és a taskRef / taskCard sima szöveg lesz („@Név” csak a cél tagjánál, különben „@”; a link „#”)" }
+                    labels: { type: boolean, description: "Név szerint (kis- és nagybetűtől függetlenül); hiányzót létrehoz, ha a kérő a célban nem vendég, különben kimarad" }
+                    custom_fields: { type: boolean, description: "A célprojekt azonos nevű és típusú mezőjére; opció név szerint; személy csak hozzárendelhető tagnál; különben kimarad" }
+                    due_dates: { type: boolean, description: "start_on, due_on, due_at" }
+      responses:
+        "201": { description: "{ data: { id, workspace: { id, slug, name }, project: { id, name } | null, section: { id, name } | null, tasks }, skipped: { labels: string[], fields: string[], assignees: int }, undo_token, undo_expires_at } — a felelős csak akkor marad, ha a célban hozzárendelhető; az undo_token a célban érvényes (a másolat a lomtárba kerül)" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /w/{workspace}/copy-destinations:
+    get:
+      summary: "M7.13: a „Másolás másik munkaterületre” párbeszéd listája ebben a munkaterületben — az élő, nem archivált, látható projektek, can_add (szerkesztő vagy fölötte) és szakaszaik"
+      parameters: [{ $ref: "#/components/parameters/Workspace" }]
+      responses: { "200": { description: "{ projects: [{ id, name, can_add, sections: [{ id, name }] }] }" } }
   /w/{workspace}/tasks/{task}/follow-up:
     post:
       summary: "M6.2 T1: follow-up { title, assignee_sub?, due_on? | due_at?, project_id?, section_id?, complete_original? } (complete_original: If-Match az eredetire)"
