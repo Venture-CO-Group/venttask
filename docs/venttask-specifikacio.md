@@ -26,8 +26,8 @@ egy mondattal átírható, a szerkezetet nem borítja:
 |---|---|---|
 | F1 | Név | **ventTask** (két t-vel, a `vent*` családminta szerint); kódnév / slug: `venttask` |
 | F2 | Asana import | **fájl (CSV + JSON) és API-migrátor is** — a fájl-export nem tartalmaz kommentet és csatolmányt, a fiókok kiváltásához viszont ezek kellenek |
-| F3 | Nézetek v1 | **Saját napom, Lista, Board, Naptár**. Timeline (Gantt) és Táblázat: M7 (backlog); az M6 swimlane-t, Workloadot és Dashboardot ad (23.3) |
-| F4 | v1 extrák | **egyedi mezők, ismétlődő taskok, vendég-hozzáférés**. Automatizációk: M7 (backlog) |
+| F3 | Nézetek v1 | **Saját napom, Lista, Board, Naptár**. Timeline (Gantt) és Táblázat: megépült az M7-ben (24.3); az M6 swimlane-t, Workloadot és Dashboardot ad (23.3) |
+| F4 | v1 extrák | **egyedi mezők, ismétlődő taskok, vendég-hozzáférés**. Automatizációk: megépült az M7-ben (24.12) |
 | F5 | AI | v1-ben **nincs** AI (a ventSec ADR-0009 mintája); **Tamás döntése (2026-11-29): az M6.9 Claude-asszisztens a közös Venture AI-rétegen, csak tervet ad, ember hagyja jóvá (23.9, ADR-0016)** |
 | F6 | Fájltárolás | **Wasabi EU S3** egy `FileStorage` interfész mögött; ventVault-driver később (időben korlátos kivétel, ADR-0006) |
 | F7 | Nyelvek | **Tamás döntése (2026-11-25): HU, EN, DE, RU, ES — mind az öt a v1-ben**, nem fokozatosan (13.6) |
@@ -124,7 +124,7 @@ metaadatai, a task-értesítések, a „Saját napom" és az Asana-import.
 | ventSupport | jegyből task, task-link a jegyen | v1.1 | a ventTask API-n át |
 | ventOS | belső feladatok; a ventOS **nem** épít saját taskmodult | v1.1 | read/write API service tokennel |
 | ventPost / ventStudio | jóváhagyási és gyártási feladatok taskként | v1.1 | ugyanaz az API |
-| Claude (közös AI-réteg) | altask-bontás, összefoglaló | v1.1 | v1-ben nincs AI |
+| Claude (közös AI-réteg) | altask-bontás, összefoglaló | M7.12 (24.8) | `ClaudeAssistant` kontraktuson át, `CLAUDE_LIVE` kikapcsolva |
 | `@venture/design`, `@venture/ui`, `@venture/sdk` | tokenek, komponensek, OIDC/HTTP kliens | **igen** | saját design token tilos; hiányzó komponens a `venture-ui`-ba épül |
 
 ### 3.3 Amit nem tesz
@@ -1082,7 +1082,7 @@ amíg a tulajdonos nem hagyja jóvá: a család többi appjára is hat (állj me
 - **Task-sablon:** egy task az altaskjaival, a projekt „New task ▾” menüjéből.
 - **Láthatóság:** workspace-szintű (owner / admin kezeli) és saját sablonok.
 - **Alkalmazás:** egyetlen tranzakciós Action, idempotencia-kulccsal, visszavonható; az onboarding
-  sablonja is ezen az úton jön. Workspace-ek között nem visz át adatot (a másolás M7).
+  sablonja is ezen az úton jön. Workspace-ek között nem visz át adatot (a task másolása workspace-ek között: M7.13, 24.9).
 
 ### 23.6 M6.6 — Együttműködés
 
@@ -1175,7 +1175,7 @@ Döntés: ADR-0016. Összefoglaló:
 
 > **A tulajdonos döntése (2026-12-01, „jóváhagyom ahogy gondolod”).** A fázis terve: `docs/plans/M7-terv.md`;
 > az állapot és a csomagonkénti részletek: `PHASE.md`; a döntések: ADR-0019…0027. **Állapot: M7.0–M7.14
-> megépült** (2026-12-02); a fázis-review, a teljes e2e és a deploy az M7.15-ben (nyitott). A fejezet azt rögzíti,
+> megépült** (2026-12-02); az M7.15 fázis-review-ja és a teljes e2e lezárult (2026-12-03, 24.15), a deploy a tag után. A fejezet azt rögzíti,
 > amit a kód ténylegesen csinál; ahol a terv mást írt, a kód (és a tulajdonosi döntés) az érvényes (24.14).
 > A tíz nem felülírható szabály ebben a fázisban is érvényes. Az új `Api` modul a 16. modul (a `CLAUDE.md`
 > modullistájában szerepel, ADR-0020). A Figma-keretek: UI/UX terv 11.10.
@@ -1274,6 +1274,10 @@ Mindkettő saját lusta chunk és `lang/*/{table,timeline}.json`. Az egész napo
 - **Kézbesítés:** közös `EventSubscriptions` réteg (Platform), saját `webhooks` Horizon-sor, 8 kísérlet
   (1 p, 5 p, 15 p, 1 ó, 3 ó, 6 ó, 12 ó ±10 %). 3 nap hiba → kikapcsolás + Inbox a létrehozónak
   (`webhook_failing`); a létrehozó jogvesztése / fióktörlése → kikapcsolás + Inbox az adminoknak (`webhook_orphaned`).
+- **Újrapróba és Újraküldés (fázis-review, 2026-12-03):** minden kísérlet előtt újra ellenőrzi a létrehozó láthatóságát, a
+  részleges projekt-láthatóságot is; ha a tárgy már nem látható, a kézbesítés `subject_not_visible` hibával áll le.
+  Ha a `SecretSealer` elutasít (`SealRefused`), a hiba `secret_unavailable`; az előző titok opcionális. Fióktörléskor a
+  törölt `sub`-ot tartalmazó, tárolt payload nullázódik.
 
 ### 24.6 Nyilvános board-link (M7.9, ADR-0023)
 
@@ -1338,6 +1342,8 @@ Mindkettő saját lusta chunk és `lang/*/{table,timeline}.json`. Az egész napo
 - Nem másolódik: fájl, komment, idő, követő, függőség. Említés csak a cél tagjánál marad név, különben „@";
   címke név szerint; egyedi mező név + típus szerint; felelős csak hozzárendelhető tagként.
 - Audit: `task.copied_out` (a cél megnevezése nélkül) és `task.copied_in`; a másolat Visszavonással a lomtárba kerül.
+- Az egyedi mezők másolásakor a forrás nem látható projektjeinek mezői nem kerülnek át (2. szabály; a fázis-review
+  blokkolója, javítva).
 
 ### 24.10 Claude-projekt link (M7.14)
 
@@ -1396,18 +1402,22 @@ vehető ki (emberi lépés). Runbook: `docs/runbooks/deploy.md` „KEK-rotáció
 | 8 | A doksik CRDT-s szerkesztése, „Webhook küldése" akció, cron-trigger, projektek közti szabály, ventSSO-tokenes API, saját MCP-szerver | backlog (nem épült) |
 | 9 | `m7-automations` e2e megírva, nem futott; `m7-crdt` a flag mögött kihagyva | HUMAN-QUEUE |
 | 10 | Figma-hiányok: CRDT „Mentés…" / „Kapcsolódás…" sor, doksi-lomtár | HUMAN-QUEUE |
+| 11 | Fázis-review nyitott NIT-jei: `task.copied_out` audit outbox, fióktörlés közbeni küldés (HTTP-ablak) | BACKLOG |
+| 12 | Webhook-payload nevek megőrzése a GDPR-dokumentumokban; `APP_PREVIOUS_KEYS` az `APP_KEY` rotációhoz (ADR-0019) | HUMAN-QUEUE (H84) |
 
 A Figma `text/tertiary` szövegei az M7 csomagjaiban `text/secondary` színt kaptak (WCAG 1.4.3, a H43 mintája).
 
 ### 24.15 Definition of Done (M7)
 
 - [x] M7.0–M7.14 kész; minden elfogadási kritériumhoz zöld teszt
-- [ ] `make check` zöld; Playwright öt nyelven, asztalon és mobilon, WCAG-audittal minden új képernyőn (a záró futás: M7.15)
+- [x] Playwright öt nyelven, asztalon és mobilon, WCAG-audittal: teljes futás 1711 teszt (2026-12-03); a tömeges hibák környezetiek (munkamenet-lejárat a 2 órás futás alatt), a valódi hibák javítva (#105, #106), az újrafuttatás zöld
+- [ ] `make check` zöld (a tag előtt)
 - [ ] `TenantIsolation`, `ModuleBoundaries`, `RoleMatrix`, `I18nCoverage`, `ProjectVisibilityWalker`, `GuestWalker`, `PersonalReferences` zöld
 - [ ] `/v1` csak bővül; `docs/api/openapi.yaml` frissítve (`venture-contract-guard`)
-- [ ] `venture-reviewer` + `venture-security` + `venture-contract-guard` tiszta; záró fázis-review (M7.15)
+- [x] záró fázis-review (2026-12-03, `venture-reviewer` + `venture-security`): megállapítások javítva a #107-ben; a nyitott NIT-ek: 24.14 / 11–12
+- [ ] `venture-contract-guard` tiszta
 - [x] spec + UI/UX terv + fejlesztési terv + Figma node-térkép frissítve (`/spec-sync`)
-- [ ] nem destruktív migrációk; `*_LIVE` flag nem változik; tag `m7`; deploy a fázis-review után (M7.15)
+- [ ] nem destruktív migrációk; `*_LIVE` flag nem változik; tag `m7`; deploy a tag után (a koordinátor)
 
 ---
 

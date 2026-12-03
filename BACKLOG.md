@@ -133,6 +133,11 @@ Doksi-bővítések (a tulajdonos döntése, 2026-12-01, HUMAN-QUEUE H65 (1), (2)
 doksiban (eszköztár, `157:26298`; `files.doc_id`, kép-csomópont a Tiptap allowlistben, 9. szabály), és a
 doksik a „Jump back in” / ⌘K legutóbbi listájában.
 
+## M7 záró review utáni követők (2026-12-03, venture-security NIT-ek)
+
+- `task.copied_out` audit outbox: a workspace-közi másolás forrás-auditja kerüljön outboxba (ma közvetlen írás).
+- N1: fióktörlés közben már úton lévő webhook-küldés — a HTTP-ablak (a kérés már kiment, mire a payload nullázódik) zárása.
+
 ## v2 — Vászon (Miro-szerű)
 
 Csak gyűjtés, **nem épül**; a megkezdése tilos (M6 brief).
