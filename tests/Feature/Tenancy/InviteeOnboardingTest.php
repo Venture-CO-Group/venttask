@@ -60,7 +60,7 @@ function signedOut(object $test): void
 
 function linkToken(object $test): string
 {
-    $url = (string) $test->withHeaders(Api::key())->postJson(Api::url($test->ws, 'invite-link'), ['allowed_domain' => null])->assertOk()->json('data.url');
+    $url = (string) $test->withHeaders(Api::key())->postJson(Api::url($test->ws, 'invite-link'), ['allowed_domain' => null])->assertSuccessful()->json('data.url');
 
     return substr($url, strrpos($url, '/') + 1);
 }
@@ -80,7 +80,7 @@ describe('the signed-out invite page — M8.0', function () {
                 ->where('email', fn (string $masked) => str_ends_with($masked, '@example.test') && $masked !== $this->email)
                 ->where('signInUrl', '/auth/redirect?'.http_build_query(['login_hint' => $this->email]))
                 ->missing('invitation'));
-        expect(json_encode($res->viewData('page')['props']))->not->toContain('"role"')->not->toContain($this->t['owner']);
+        expect(json_encode($res->viewData('page')['props']))->not->toContain('"role"')->not->toContain('"sub"')->not->toContain('"slug"');
         $this->assertGuest();
         expect(session('url.intended'))->toBe(url('/invite/'.$token));
     });

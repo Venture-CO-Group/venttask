@@ -1011,7 +1011,7 @@
     "invite": {
       "subject": "{name} hat dich zu {workspace} in ventTask eingeladen",
       "heading": "Tritt {workspace} bei",
-      "intro": "{name} hat dich als {role, select, admin {Admin} guest {Gast} other {Mitglied}} zu {workspace} eingeladen.",
+      "intro": "{name} hat dich als {role, select, admin {Admin} guest {Gast} other {Mitglied}} zu {workspace} eingeladen. Melde dich zum Annehmen mit {email} an oder erstelle damit dein Venture-Konto.",
       "accept": "Einladung annehmen",
       "expires": "{days, plural, one {Diese Einladung läuft in # Tag ab.} other {Diese Einladung läuft in # Tagen ab.}}",
       "footer": "Wenn du das nicht erwartet hast, kannst du diese E-Mail ignorieren."
@@ -1223,11 +1223,24 @@
     "otherAccountLead": "Du bist als {name} angemeldet. Melde dich mit der Adresse an, an die die Einladung ging.",
     "unknownLead": "Der Link ist vielleicht alt oder falsch. Bitte um eine neue Einladung.",
     "failed": "Etwas ist schiefgelaufen. Versuche es erneut.",
-    "notConfirmed": "ventSSO hat es noch nicht bestätigt. Versuche es gleich noch einmal.",
+    "notConfirmed": "Dein Konto wurde noch nicht hinzugefügt. Versuche es gleich noch einmal.",
     "linkLead": "Du trittst mit deinem aktuellen Konto als Mitglied bei.",
     "joinButton": "Workspace beitreten",
     "linkGone": "Dieser Einladungslink wurde ausgeschaltet oder ersetzt. Bitte um einen neuen.",
-    "domain": "Dieser Einladungslink gilt für eine andere E-Mail-Domain."
+    "domain": "Dieser Einladungslink gilt für eine andere E-Mail-Domain.",
+    "unverified": "Bestätige deine E-Mail-Adresse und melde dich dann erneut an",
+    "unverifiedLead": "Die E-Mail-Adresse deines Venture-Kontos ist noch nicht bestätigt. Öffne die Bestätigungs-E-Mail und melde dich dann erneut an.",
+    "signInAgain": "Erneut anmelden",
+    "switchAccount": "Mit einem anderen Konto anmelden",
+    "public": {
+      "lead": "{name} hat dich zu {workspace} in ventTask eingeladen.",
+      "address": "Die Einladung ging an {email}. Melde dich mit dieser Adresse an oder erstelle damit dein Venture-Konto.",
+      "linkLead": "Du wurdest zu {workspace} in ventTask eingeladen. Melde dich an oder erstelle dein Venture-Konto, um fortzufahren.",
+      "signIn": "Anmelden oder Konto erstellen",
+      "invalidTitle": "Dieser Link kann nicht verwendet werden",
+      "invalidLead": "Er ist vielleicht alt, falsch geschrieben oder schon benutzt. Wenn du ein Konto hast, melde dich an, um deine Einladungen zu sehen.",
+      "signInPlain": "Anmelden"
+    }
   },
   "projectSettings": {
     "title": "{name} · Einstellungen",
@@ -1897,6 +1910,13 @@
       "title": "Du bist abgemeldet",
       "body": "Du bist auf diesem Gerät von ventTask und ventSSO abgemeldet.",
       "signIn": "Anmelden"
+    },
+    "failed": {
+      "deniedTitle": "Anmeldung abgebrochen",
+      "deniedBody": "Du hast die Anmeldung nicht abgeschlossen. Versuche es erneut, wenn du bereit bist.",
+      "expiredTitle": "Anmeldung nicht abgeschlossen",
+      "expiredBody": "Die Anmeldeseite war zu lange offen oder wurde zweimal verwendet. Versuche es erneut.",
+      "retry": "Erneut versuchen"
     }
   },
   "people": {

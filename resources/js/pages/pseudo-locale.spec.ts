@@ -50,6 +50,9 @@ const fixtures: Record<string, Record<string, unknown>> = {
   'Onboarding/Welcome': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
   'Errors/Status': { status: 500, reference: '01J' },
   'Auth/SignedOut': { cookieSettings: true },
+  // M8.0: a cancelled sign-in, and the signed-out invitee's page.
+  'Auth/SignInFailed': { reason: 'denied', retryUrl: '/auth/redirect' },
+  'Invite/Welcome': { kind: 'invitation', valid: true, workspace: 'Alpha', invitedBy: 'Kata', email: 'ka•••@example.test', signInUrl: '/auth/redirect' },
   'Project/Index': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
   'Import/Wizard': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' }, runId: null, asanaAvailable: true },
   'Invite/Accept': {
