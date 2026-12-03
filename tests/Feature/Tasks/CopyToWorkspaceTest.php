@@ -212,6 +212,32 @@ describe('copy a task to another workspace — M7.13', function () {
             ->and(count($extras['values']))->toBe(2);
     });
 
+    it('never carries the values or names of fields of a private project the person cannot see, nor of one the task left (rule 2)', function () {
+        $original = cwTask($this, ['title' => 'Multi-homed']);
+        $open = $this->postJson(Api::url($this->ws, "projects/{$this->project['id']}/fields"), ['name' => 'Open note', 'type' => 'text'], Api::key())->assertCreated()->json('data.id');
+        $this->putJson(Api::url($this->ws, "tasks/{$original['id']}/fields/{$open}"), ['value' => 'visible value'])->assertOk();
+        $this->postJson(Api::url($this->target, "projects/{$this->destination['id']}/fields"), ['name' => 'Open note', 'type' => 'text'], Api::key())->assertCreated();
+
+        $this->postJson(Api::url($this->target, "projects/{$this->destination['id']}/fields"), ['name' => 'Salary band', 'type' => 'text'], Api::key())->assertCreated();
+
+        // The owner's private project, which the person is not in; the task sits in it as well.
+        $this->actingAs(Api::user($this->t['owner']));
+        $secret = $this->postJson(Api::url($this->ws, 'projects'), ['name' => 'Hidden budget', 'visibility' => 'private'], Api::key())->json('data.id');
+        $secretSection = $this->postJson(Api::url($this->ws, "projects/{$secret}/sections"), ['name' => 'Col'], Api::key())->assertCreated()->json('data.id');
+        $this->postJson(Api::url($this->ws, "tasks/{$original['id']}/projects"), ['project_id' => $secret, 'section_id' => $secretSection], Api::key())->assertSuccessful();
+        $hidden = $this->postJson(Api::url($this->ws, "projects/{$secret}/fields"), ['name' => 'Salary band', 'type' => 'text'], Api::key())->assertCreated()->json('data.id');
+        $this->putJson(Api::url($this->ws, "tasks/{$original['id']}/fields/{$hidden}"), ['value' => 'classified-value'])->assertOk();
+        $unmatched = $this->postJson(Api::url($this->ws, "projects/{$secret}/fields"), ['name' => 'Cost center', 'type' => 'text'], Api::key())->assertCreated()->json('data.id');
+        $this->putJson(Api::url($this->ws, "tasks/{$original['id']}/fields/{$unmatched}"), ['value' => 'cc-9'])->assertOk();
+
+        $this->actingAs(Api::user($this->t['member']));
+        $copy = cwCopy($this, $original['id'])->assertCreated();
+
+        expect(json_encode($copy->json('skipped')))->not->toContain('Salary band')->and(json_encode($copy->json('skipped')))->not->toContain('Cost center')
+            ->and($copy->json('skipped.fields'))->toBe([])
+            ->and(cwTargetRows($this))->not->toContain('classified-value')->and(cwTargetRows($this))->toContain('visible value');
+    });
+
     it('copies without a project as the person\'s own private task there; fields are then skipped', function () {
         $field = $this->postJson(Api::url($this->ws, "projects/{$this->project['id']}/fields"), ['name' => 'Notes', 'type' => 'text'], Api::key())->json('data.id');
         $original = cwTask($this, ['title' => 'Mine']);

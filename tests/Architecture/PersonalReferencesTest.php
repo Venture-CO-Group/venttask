@@ -18,7 +18,7 @@ uses(TestCase::class);
  * covers those: notifications.data goes with the person's notifications (ForgetErasedNotifications)
  * and other people's lines name a system or deleted actor; mentions inside Tiptap bodies (comments,
  * descriptions, docs, posts) are relabelled "Deleted user" (RelabelErasedMentions,
- * RelabelErasedInDescriptions); saved view filters are scrubbed (ScrubErasedFromFilters, and ForgetErasedSavedViews for saved_views.config);
+ * RelabelErasedInDescriptions); webhook_deliveries.payload (text JSON: member.joined, comment author) is emptied and its delivery closed by EndWebhooksOfCreator::erased when it names the erased sub in quotes (AccountErasureTest); saved view filters are scrubbed (ScrubErasedFromFilters, and ForgetErasedSavedViews for saved_views.config);
  * user_profiles.ui_prefs is reset by EraseAccount; audit_logs before / after keep ids only
  * (append-only trail). A new JSON field holding subs needs its own erasure step and test.
  */
@@ -69,6 +69,7 @@ const ERASED = [
     // M7.7 (ADR-0021): an endpoint speaks for its creator — erased: no creator, switched off.
     'webhook_endpoints.created_by' => 'Api: EndWebhooksOfCreator nulls it and switches the endpoint off',
     'webhook_endpoints.deleted_by' => 'Api: EndWebhooksOfCreator nulls it',
+    'webhook_deliveries.built_for' => 'Api: EndWebhooksOfCreator::erased nulls it and the body; a body that names the person (member.joined, comment author) is emptied whoever it was built for',
     // M7.8 (ADR-0022): a rule runs as its creator — erased: no creator, paused (never deleted).
     'automation_rules.created_by' => 'Tasks: PauseAutomationsOfCreator nulls it and pauses the rule',
     'automation_rules.deleted_by' => 'Tasks: PauseAutomationsOfCreator nulls it',
@@ -135,7 +136,7 @@ it('knows what erasure does with every column that holds a person', function () 
     $columns = array_map(fn (object $c): string => $c->table_name.'.'.$c->column_name, DB::connection('pgsql_owner')->select(
         "select table_name, column_name from information_schema.columns
           where table_schema = 'public' and (column_name = 'sub' or column_name like '%\\_sub' or column_name like '%\\_subs'
-               or column_name like '%\\_by' or column_name like '%email%')
+               or column_name like '%\\_by' or column_name like '%\\_for' or column_name like '%email%')
           order by table_name, column_name",
     ));
     $listed = [...array_keys(ERASED), ...array_keys(KEPT_ON_PURPOSE)];

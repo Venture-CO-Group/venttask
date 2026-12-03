@@ -17,11 +17,13 @@ interface WorkspaceCopies
 {
     /**
      * In the source's scope: the task's live labels (names) and its values of live fields (by name,
-     * type and option names).
+     * type and option names) — of $projectIds only: the projects the task is in now and the caller
+     * may see (rule 2), so a private project's fields never travel.
      *
+     * @param  list<string>  $projectIds
      * @return Extras
      */
-    public function read(string $taskId): array;
+    public function read(string $taskId, array $projectIds): array;
 
     /**
      * In the target's scope: labels by name (case-insensitive) — a missing one is created when

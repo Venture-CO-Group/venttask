@@ -21,6 +21,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\Api;
 use Tests\Support\FakeDnsResolver;
@@ -335,6 +336,105 @@ describe('retries, rotation and switching off', function () {
             ->and($d->status)->toBe('failed')
             ->and($d->error_code)->toBe('owner_changed')
             ->and($d->payload)->toBeNull();
+    });
+
+    it('re-checks the creator\'s view of the subject before each attempt: a body for a task they can no longer see is dropped, never sent (security S1)', function () {
+        $this->wire->live = false;
+        $id = (string) whCreate($this, ['events' => ['task.created']])->json('data.id');
+        // Owners and admins see every project, so the creator sees a member's task through its project only.
+        $project = $this->postJson(Api::url($this->ws, 'projects'), ['name' => 'Open'], Api::key())->json('data.id');
+        $this->actingAs(Api::user($this->t['member']));
+        $task = $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Leaky', 'project_id' => $project], Api::key())->assertCreated()->json('data.id');
+        whDrain($this);
+        $queued = whDeliveries($this)[0];
+        expect($queued->status)->toBe('pending')->and($queued->payload)->not->toBeNull();
+
+        // The task leaves its project while the body waits: it is its author's private task now (rule 2).
+        Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('project_tasks')->where('task_id', $task)->delete());
+        $this->wire->live = true;
+        whDrain($this);
+
+        $d = whDeliveries($this)[0];
+        expect($this->wire->sent)->toBe([])
+            ->and($d->status)->toBe('failed')->and($d->error_code)->toBe('subject_not_visible')->and($d->payload)->toBeNull()->and($d->next_attempt_at)->toBeNull()
+            ->and(whRow($this, $id)->disabled_at)->toBeNull();
+    });
+
+    it('does not Resend a delivered body whose subject the creator can no longer see: it is emptied and closed (security S1)', function () {
+        $this->wire->live = false;
+        whCreate($this, ['events' => ['task.created']]);
+        // Owners and admins see every project, so the creator sees a member's task through its project only.
+        $project = $this->postJson(Api::url($this->ws, 'projects'), ['name' => 'Open'], Api::key())->json('data.id');
+        $this->actingAs(Api::user($this->t['member']));
+        $task = $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Leaky', 'project_id' => $project], Api::key())->assertCreated()->json('data.id');
+        whDrain($this);
+        $queued = whDeliveries($this)[0];
+        Api::inScope($this->ws, $this->t['owner'], function () use ($queued, $task) {
+            DB::table('webhook_deliveries')->where('id', $queued->id)->update(['status' => 'succeeded', 'next_attempt_at' => null, 'attempts' => 1]);
+            DB::table('project_tasks')->where('task_id', $task)->delete();
+        });
+
+        $this->wire->live = true;
+        $this->actingAs(Api::user($this->t['admin']));
+        $endpoint = Api::inScope($this->ws, $this->t['owner'], fn () => (string) DB::table('webhook_endpoints')->value('id'));
+        $res = $this->postJson(Api::url($this->ws, "webhooks/{$endpoint}/deliveries/{$queued->id}/retry"))->assertOk();
+        whDrain($this);
+
+        $d = whDeliveries($this)[0];
+        expect($res->json('data.status'))->toBe('failed')->and($this->wire->sent)->toBe([])
+            ->and($d->status)->toBe('failed')->and($d->error_code)->toBe('subject_not_visible')->and($d->payload)->toBeNull();
+    });
+
+    it('drops a body that names a project the creator no longer sees even while they still see the task through another one (security S1, partial)', function () {
+        $this->wire->live = false;
+        whCreate($this, ['events' => ['task.created', 'task.updated']]);
+        $open = $this->postJson(Api::url($this->ws, 'projects'), ['name' => 'Open A'], Api::key())->json('data.id');
+        $hidden = $this->postJson(Api::url($this->ws, 'projects'), ['name' => 'Hidden B'], Api::key())->json('data.id');
+        $this->actingAs(Api::user($this->t['member']));
+        $task = $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Both', 'project_id' => $open], Api::key())->assertCreated()->json('data.id');
+        $this->postJson(Api::url($this->ws, "tasks/{$task}/projects"), ['project_id' => $hidden], Api::key())->assertSuccessful();
+        whDrain($this);
+        $withHidden = collect(whDeliveries($this))->filter(fn ($d) => str_contains((string) $d->payload, 'Hidden B'));
+        expect($withHidden)->not->toBeEmpty();
+
+        // B goes out of the creator's sight (deleted here; the task stays visible through A).
+        Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('projects')->where('id', $hidden)->update(['deleted_at' => now()]));
+        $this->wire->live = true;
+        whDrain($this);
+
+        $rows = collect(whDeliveries($this))->keyBy('id');
+        foreach ($withHidden as $d) {
+            expect($rows[$d->id]->status)->toBe('failed')->and($rows[$d->id]->error_code)->toBe('subject_not_visible')->and($rows[$d->id]->payload)->toBeNull();
+        }
+        expect(json_encode($this->wire->sent))->not->toContain('Hidden B');
+    });
+
+    it('still sends with the current secret when only the previous one cannot be opened (N2)', function () {
+        $id = (string) whCreate($this, ['events' => ['task.created']])->json('data.id');
+        $this->postJson(Api::url($this->ws, "webhooks/{$id}/rotate"), [], Api::key())->assertSuccessful();
+        Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('webhook_endpoints')->where('id', $id)->update(['previous_secret_sealed' => base64_encode(random_bytes(64))]));
+        $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'One secret'], Api::key())->assertCreated();
+        whDrain($this);
+
+        $d = whDeliveries($this)[0];
+        expect($d->status)->toBe('succeeded')->and($d->error_code)->toBeNull()->and($this->wire->sent)->toHaveCount(1)
+            ->and(substr_count($this->wire->sent[0]->headers['X-VentTask-Signature'], 'v1='))->toBe(1);
+    });
+
+    it('closes a delivery whose secret cannot be opened as secret_unavailable, counts it toward the failing streak and logs ids only (security S2)', function () {
+        $id = (string) whCreate($this, ['events' => ['task.created']])->json('data.id');
+        $this->postJson(Api::url($this->ws, 'tasks'), ['title' => 'Sealed away'], Api::key())->assertCreated();
+        // The KEK that sealed the secret is gone: every open is refused.
+        app()->instance(SecretSealer::class, new FakeSecretSealer);
+        app()->forgetInstance(DeliverWebhooks::class);
+        Log::spy();
+        whDrain($this);
+
+        $d = whDeliveries($this)[0];
+        expect($d->status)->toBe('failed')->and($d->error_code)->toBe('secret_unavailable')->and($d->attempts)->toBe(1)->and($d->next_attempt_at)->toBeNull()
+            ->and($d->leased_until)->toBeNull()->and($this->wire->sent)->toBe([])
+            ->and(whRow($this, $id)->failing_since)->not->toBeNull();
+        Log::shouldHaveReceived('error')->withArgs(fn (string $m, array $ctx) => $m === 'webhook_secret_unavailable' && $ctx['endpoint_id'] === $id && $ctx['delivery_id'] === trim((string) $d->id) && ! str_contains(json_encode($ctx), 'vtwh_'))->once();
     });
 
     it('starts the failing streak again after a quiet day, so one stray error does not switch it off', function () {

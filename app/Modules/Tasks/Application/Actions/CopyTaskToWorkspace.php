@@ -16,6 +16,7 @@ use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Projects\Application\Queries\ProjectNames;
 use App\Modules\Tasks\Application\Jobs\RecordCopiedOut;
 use App\Modules\Tasks\Application\Queries\TaskAccess;
+use App\Modules\Tasks\Application\Queries\TaskIds;
 use App\Modules\Tasks\Domain\CopyRefused;
 use App\Modules\Tasks\Domain\Models\Task;
 use App\Modules\Tasks\Domain\TaskCopy;
@@ -62,6 +63,7 @@ final class CopyTaskToWorkspace
         private readonly WorkspaceScope $scope,
         private readonly AsMember $asMember,
         private readonly TaskAccess $access,
+        private readonly TaskIds $taskIds,
         private readonly CreateTask $create,
         private readonly TaskAssignees $assignees,
         private readonly ProjectAccess $projects,
@@ -100,7 +102,7 @@ final class CopyTaskToWorkspace
                 throw CopyRefused::guest();
             }
 
-            return $this->snapshot($task, $options);
+            return $this->snapshot($source, $task, $options);
         });
 
         if (strtoupper($workspaceId) === $source->workspaceId) {
@@ -138,17 +140,17 @@ final class CopyTaskToWorkspace
     }
 
     /** @param  array<string, bool>  $options */
-    private function snapshot(Task $task, array $options): TaskCopy
+    private function snapshot(WorkspaceContext $source, Task $task, array $options): TaskCopy
     {
         if (++$this->read > DuplicateTask::MAX_TASKS) {
             throw TaskRules::copyTooLarge();
         }
         $dates = $options['due_dates'] ?? false;
-        $extras = ($options['labels'] ?? false) || ($options['custom_fields'] ?? false) ? $this->extras->read($task->id) : ['labels' => [], 'fields' => []];
+        $extras = ($options['labels'] ?? false) || ($options['custom_fields'] ?? false) ? $this->extras->read($task->id, $this->projects->visibleIds($source, $this->taskIds->projectsOf($task->id))) : ['labels' => [], 'fields' => []];
         $subtasks = [];
         if ($options['subtasks'] ?? false) {
             foreach (Task::query()->where('parent_id', $task->id)->orderBy('position')->orderBy('id')->get() as $sub) {
-                $subtasks[] = $this->snapshot($sub, $options);
+                $subtasks[] = $this->snapshot($source, $sub, $options);
             }
         }
 

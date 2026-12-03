@@ -266,6 +266,35 @@ it('M6.13 (H19): leaves no personal reference behind — followers, mentions, re
     }
 });
 
+it('spec 18: empties the stored webhook bodies that name the erased person (member.joined, comment author), whoever they were built for', function () {
+    $t = Api::team();
+    $gone = $t['member2'];
+    $wid = $t['ws']['id'];
+    $owner = DB::connection('pgsql_owner');
+    $endpoint = (string) Str::ulid();
+    $owner->table('webhook_endpoints')->insert(['id' => $endpoint, 'workspace_id' => $wid, 'created_by' => $t['owner'], 'url' => 'https://hooks.example.com/in', 'events' => '["member.joined"]', 'secret_sealed' => 'x', 'secret_prefix' => 'whsec_', 'created_at' => now(), 'updated_at' => now()]);
+    $delivery = fn (string $status, string $body): string => tap((string) Str::ulid(), fn (string $id) => $owner->table('webhook_deliveries')->insert([
+        'id' => $id, 'workspace_id' => $wid, 'endpoint_id' => $endpoint, 'event_id' => (string) Str::ulid(), 'event_type' => 'member.joined', 'status' => $status,
+        'attempts' => 0, 'next_attempt_at' => $status === 'pending' ? now() : null, 'payload' => $body, 'built_for' => $t['owner'], 'created_at' => now(), 'updated_at' => now(),
+    ]));
+    $joined = $delivery('pending', json_encode(['type' => 'member.joined', 'data' => ['sub' => $gone, 'name' => 'Gone Person', 'role' => 'member']], JSON_THROW_ON_ERROR));
+    $comment = $delivery('succeeded', json_encode(['type' => 'comment.created', 'data' => ['author' => ['sub' => $gone, 'name' => 'Gone Person']]], JSON_THROW_ON_ERROR));
+    $other = $delivery('pending', json_encode(['type' => 'member.joined', 'data' => ['sub' => $t['admin'], 'name' => 'Someone Else']], JSON_THROW_ON_ERROR));
+
+    try {
+        expect(hook($this, 'user.deleted', ['user' => $gone])->status())->toBe(204);
+        $this->artisan('accounts:erase-pending')->assertSuccessful();
+
+        $row = fn (string $id) => $owner->table('webhook_deliveries')->where('id', $id)->first();
+        expect($row($joined)->payload)->toBeNull()->and($row($joined)->status)->toBe('failed')->and($row($joined)->next_attempt_at)->toBeNull()
+            ->and($row($comment)->payload)->toBeNull()->and($row($comment)->status)->toBe('succeeded')
+            ->and($row($other)->payload)->not->toBeNull()->and($row($other)->status)->toBe('pending');
+    } finally {
+        $owner->table('webhook_deliveries')->where('endpoint_id', $endpoint)->delete();
+        $owner->table('webhook_endpoints')->where('id', $endpoint)->delete();
+    }
+});
+
 it('M6.13 review B1: erases a member who never signed in (mirrored from ventSSO, no profile) — membership, assignment, follower, field value, mention', function () {
     $t = Api::team();
     $ws = $t['ws'];
