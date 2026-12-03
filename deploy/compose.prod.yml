@@ -99,7 +99,7 @@ services:
         ipv4_address: 172.31.21.10
         # The default route must be this network, not the internal products-db (no gateway there).
         gw_priority: 100
-    mem_limit: 256m
+    mem_limit: 512m
     cpus: 0.25
 
   scheduler:
