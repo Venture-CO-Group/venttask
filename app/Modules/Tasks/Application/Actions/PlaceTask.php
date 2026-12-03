@@ -68,6 +68,7 @@ final class PlaceTask
             $sectionId = array_key_exists('section_id', $to) ? $this->create->sectionIn($context, $projectId, $to['section_id']) : $placement->section_id;
             $this->writes->lockList('project:'.$projectId);
             $before = ['section_id' => $placement->section_id, 'position' => $placement->position];
+            $wasCompleted = $task->completed_at !== null;
             $placement->section_id = $sectionId;
             $placement->position = Positions::place(
                 $this->writes->db->table('project_tasks')->where('project_id', $projectId)->where('section_id', $sectionId)->where('task_id', '<>', $task->id),
@@ -92,7 +93,7 @@ final class PlaceTask
                 $task->save();
             }
 
-            $this->writes->record($context, 'moved', $task->id, $before + ['project_id' => $projectId], [
+            $this->writes->record($context, 'moved', $task->id, $before + ['project_id' => $projectId, 'completed' => $wasCompleted], [
                 'project_id' => $projectId, 'section_id' => $sectionId, 'position' => $placement->position, 'completed' => $task->completed_at !== null,
             ]);
             if ($completedNow) {

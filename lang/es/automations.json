@@ -1,0 +1,197 @@
+{
+  "title": "Automatizaciones",
+  "subtitle": "Las reglas se ejecutan en nombre de su creador cuando algo ocurre en este proyecto.",
+  "new": "Nueva regla",
+  "loadFailed": "No se pudieron cargar las automatizaciones.",
+  "readOnly": "Solo los administradores del proyecto pueden crear o cambiar automatizaciones.",
+  "toggle": "Activar o desactivar «{name}»",
+  "copyName": "Copia de {name}",
+  "empty": {
+    "title": "Aún no hay automatizaciones",
+    "body": "Deja la rutina a ventTask: asignar, mover, completar o avisar cuando algo ocurre."
+  },
+  "badge": {
+    "runs": "{count, plural, one {# ejecución · 24 h} other {# ejecuciones · 24 h}}",
+    "loop": "En pausa · bucle",
+    "access": "En pausa · acceso"
+  },
+  "paused": {
+    "title": "«{name}» está en pausa",
+    "rateLine": "Pausada automáticamente: se ejecutó más de 100 veces en un minuto.",
+    "accessLine": "En pausa: {name} ya no puede editar este proyecto.",
+    "erasedLine": "En pausa: se eliminó la cuenta de su creador.",
+    "rateBody": "Se ejecutó más de 100 veces en un minuto. Puede que dos reglas se anulen entre sí: revísalas antes de reanudar. Las cadenas también se detienen tras 3 niveles.",
+    "accessBody": "Su creador, {name}, ya no puede editar este proyecto, así que no puede ejecutarse en su nombre. Reanudar vuelve a comprobar el acceso.",
+    "erasedBody": "Se eliminó la cuenta de su creador, así que no puede ejecutarse en nombre de nadie. Edítala para que se ejecute en tu nombre.",
+    "edit": "Editar regla",
+    "resume": "Reanudar",
+    "delete": "Eliminar regla"
+  },
+  "menu": {
+    "label": "Acciones de «{name}»",
+    "edit": "Editar",
+    "log": "Registro de ejecuciones",
+    "duplicate": "Duplicar",
+    "delete": "Eliminar"
+  },
+  "toast": {
+    "saved": "Regla guardada.",
+    "created": "Regla creada.",
+    "conflict": "Otra persona cambió esta regla; esta es la versión más reciente.",
+    "saveFailed": "No se pudo guardar la regla.",
+    "failed": "No funcionó. No se cambió nada.",
+    "resumed": "Regla reanudada.",
+    "duplicated": "Regla duplicada: la copia está desactivada.",
+    "deleted": "«{name}» eliminada."
+  },
+  "editor": {
+    "newTitle": "Nueva regla",
+    "editTitle": "Editar regla",
+    "name": "Nombre",
+    "when": "Cuando",
+    "if": "Si · {count} / {max}",
+    "then": "Entonces · {count} / {max}",
+    "trigger": "Disparador",
+    "section": "Sección",
+    "field": "Campo",
+    "daysBefore": "Días antes del vencimiento",
+    "daysAfter": "Días a partir de hoy",
+    "pick": "Elegir…",
+    "pickSection": "Elegir una sección…",
+    "conditionField": "Condición {n}: campo",
+    "conditionOp": "Condición {n}: operador",
+    "conditionValue": "Condición {n}: valor",
+    "removeCondition": "Quitar la condición {n}",
+    "addCondition": "Añadir condición",
+    "actionType": "Acción {n}",
+    "actionValue": "Acción {n}: valor",
+    "removeAction": "Quitar la acción {n}",
+    "addAction": "Añadir acción",
+    "max": "{max} / {max}: máximo alcanzado.",
+    "commentPlaceholder": "Texto del comentario",
+    "subtaskPlaceholder": "Título de la subtarea",
+    "runsAs": "Se ejecuta en tu nombre ({name}) con tu acceso actual. No se ejecuta durante una importación. Sus propios cambios no la vuelven a disparar.",
+    "save": "Guardar regla"
+  },
+  "triggers": {
+    "task_created": "Tarea creada",
+    "task_moved_to_section": "Tarea movida a una sección",
+    "task_completed": "Tarea completada",
+    "field_changed": "Campo cambiado",
+    "due_approaching": "Vencimiento próximo",
+    "comment_added": "Comentario añadido"
+  },
+  "actions": {
+    "assign": "Asignar",
+    "move_to_section": "Mover a sección",
+    "set_field": "Establecer campo",
+    "add_label": "Añadir etiqueta",
+    "set_due_relative": "Vencimiento (relativo)",
+    "complete": "Completar la tarea",
+    "add_comment": "Añadir comentario",
+    "notify": "Avisar",
+    "create_subtask": "Crear subtarea"
+  },
+  "fields": {
+    "priority": "Prioridad",
+    "assignee": "Responsable",
+    "due_date": "Vencimiento",
+    "labels": "Etiquetas"
+  },
+  "conditionFields": {
+    "priority": "Prioridad",
+    "assignee": "Responsable",
+    "label": "Etiquetas",
+    "section": "Sección",
+    "due_date": "Vencimiento",
+    "title": "Título"
+  },
+  "ops": {
+    "is": "es",
+    "is_not": "no es",
+    "is_empty": "está vacío",
+    "is_not_empty": "tiene valor",
+    "contains": "contiene",
+    "not_contains": "no contiene",
+    "overdue": "está vencida"
+  },
+  "notify": {
+    "assignees": "Responsables",
+    "followers": "Seguidores",
+    "task_creator": "Creador de la tarea"
+  },
+  "summary": {
+    "rule": "Cuando {when} → {then}",
+    "withConditions": "Cuando {when}, si {count, plural, one {se cumple # condición} other {se cumplen # condiciones}} → {then}",
+    "trigger": {
+      "created": "se crea una tarea",
+      "moved": "una tarea pasa a {section}",
+      "completed": "se completa una tarea",
+      "field": "cambia {field}",
+      "due": "{count, plural, =0 {una tarea vence hoy} one {una tarea vence en # día} other {una tarea vence en # días}}",
+      "comment": "se añade un comentario"
+    },
+    "action": {
+      "assign": "asignar a {name}",
+      "move": "mover a {section}",
+      "label": "añadir la etiqueta {label}",
+      "priority": "prioridad {priority}",
+      "field": "establecer {field}",
+      "due": "{count, plural, =0 {vence hoy} one {vence en # día} other {vence en # días}}",
+      "complete": "completar la tarea",
+      "comment": "añadir un comentario",
+      "subtask": "añadir la subtarea «{title}»",
+      "notify": "avisar a {name}",
+      "notify_assignees": "avisar a los responsables",
+      "notify_followers": "avisar a los seguidores",
+      "notify_task_creator": "avisar al creador de la tarea"
+    },
+    "unknown": "(eliminado)",
+    "someone": "alguien"
+  },
+  "log": {
+    "title": "Registro de ejecuciones (30 días)",
+    "of": "Registro de ejecuciones · {name}",
+    "allRules": "Todas las reglas",
+    "filter": "Filtrar ejecuciones",
+    "all": "Todas",
+    "failed": "Fallidas · {count}",
+    "conflicts": "Conflictos · {count}",
+    "empty": "Sin ejecuciones en los últimos 30 días.",
+    "loadFailed": "No se pudo cargar el registro de ejecuciones.",
+    "more": "Cargar más",
+    "note": "Omitida = las condiciones no se cumplieron o el evento lo causó esta regla. Conflicto = 409, reintentado una vez. El registro no guarda contenido de tareas más allá del título que puedes ver.",
+    "hiddenTask": "Una tarea que no puedes ver",
+    "columns": {
+      "status": "Estado",
+      "task": "Tarea",
+      "rule": "Regla",
+      "depth": "Profundidad",
+      "time": "Hora"
+    },
+    "status": {
+      "success": "Correcta",
+      "skipped": "Omitida",
+      "conflict": "Conflicto",
+      "failed": "Fallida",
+      "stopped": "Detenida · nivel {depth}"
+    }
+  },
+  "errors": {
+    "trigger": "Elige un disparador.",
+    "required": "Elige un valor.",
+    "value": "Revisa este valor.",
+    "too_many": "Como máximo 5.",
+    "no_actions": "Añade al menos una acción.",
+    "name": "Ponle un nombre a la regla (máximo 120 caracteres).",
+    "days": "Elige entre 0 y 30 días.",
+    "conditions": "Revisa las condiciones.",
+    "section": "Una sección no es de este proyecto.",
+    "label": "Una etiqueta ya no existe.",
+    "field": "Un campo no es de este proyecto.",
+    "person": "Alguien aquí no puede ser asignado en este proyecto.",
+    "creator_access": "Su creador sigue sin poder editar este proyecto: edita la regla para que se ejecute en tu nombre.",
+    "resume": "Revisa la regla: algo que menciona ya no existe. Edítala y luego reanúdala.",
+    "limit": "Un proyecto tiene como máximo 50 reglas."
+  }
+}

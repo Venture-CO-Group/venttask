@@ -28,6 +28,10 @@ export interface InboxItem {
   doc?: string | null
   /** M7.7: the webhook endpoint (host and path) a switched-off line is about. */
   endpoint?: string | null
+  /** M7.8: the automation rule a line is about (its name when written). */
+  rule?: string | null
+  /** M7.8: why a rule paused (rate | access | erased). */
+  reason?: string | null
   due_on: string | null
   due_at: string | null
   read: boolean

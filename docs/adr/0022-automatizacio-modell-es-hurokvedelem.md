@@ -18,13 +18,16 @@ mint az emberi írásnak (Action az egyetlen hely, CLAUDE.md).
 
 - **Modell:** `automation_rules` bérlői tábla (projekthez kötött). Egy szabály verziózott JSON-hármas
   (`schema_version`):
-  - `trigger`: `task.created | task.moved_to_section | task.completed | field.changed | due.approaching`;
+  - `trigger`: `task.created | task.moved_to_section | task.completed | field.changed | due.approaching |
+    comment.added` (a `comment.added` a tulajdonos döntése, 2026-12-02, M7.8 / H80);
   - `conditions`: legfeljebb 5, `{field, op, value}`, ÉS-kapcsolattal;
   - `actions`: legfeljebb 5, sorrendben — `assign | move_to_section | set_field | add_label |
-    set_due_relative | complete | add_comment | notify`. Az `assign` a felelős-listához ad (ADR-0027);
+    set_due_relative | complete | add_comment | notify | create_subtask` (a `create_subtask` a
+    tulajdonos döntése, 2026-12-02, M7.8 / H80). Az `assign` a felelős-listához ad (ADR-0027);
     ha a task felelős nélküli, az új felelős lesz az elsődleges.
   A szerver mentéskor sémára validál (ismeretlen trigger / akció / mező 422); a hivatkozott szekció,
-  mező, címke és személy a projekté kell legyen. Szabad szöveg csak az `add_comment`-ben, sima szövegként
+  mező, címke és személy a projekté kell legyen. Szabad szöveg csak az `add_comment`-ben és a
+  `create_subtask` címében, sima szövegként
   (Tiptap JSON allowlist, nyers HTML soha).
 - **Futás:** az outbox-feliratkozó réteg (`EventSubscriptions`, ADR-0021-gyel közös) eseményenként a
   projekt engedélyezett szabályaira jobot indít (saját Horizon-sor: `automations`). Idempotens a
@@ -44,7 +47,9 @@ mint az emberi írásnak (Action az egyetlen hely, CLAUDE.md).
     szabály kimarad);
   - **`depth` ≤ 3** (tulajdonosi döntés): a 3. mélység fölötti esemény már nem indít szabályt;
   - szabályonként 100 futás / perc felett automatikus szünet (`paused_reason = rate`) és Inbox-sor a
-    létrehozónak; a tömeges művelet taskonként egy eseményt ad, de egy kötegben ütemeződik.
+    létrehozónak; a tömeges művelet taskonként egy eseményt ad, de a korlátban **egy eseménynek**
+    számít (az eseményei közös `cause_batch` azonosítót hordoznak; a futás `batch_id`-ja szerint
+    számolunk; tulajdonosi döntés, 2026-12-02).
 - **Import alatt nem fut** (8. szabály szelleme): a `cause = import` eseményre szabály nem indul.
 - **Értesítés:** az automatizáció okozta változás ugyanúgy értesít, mint az emberi (pl. kiosztás); a
   `notify` akció a projekt látóinak szólhat csak.

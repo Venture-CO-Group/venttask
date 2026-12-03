@@ -17,6 +17,10 @@ $production = [
     'import' => [
         'maxProcesses' => 2,
     ],
+    // M7.8 (ADR-0022): automation runs write only through the app's Actions (no egress) — the app role.
+    'automations' => [
+        'maxProcesses' => 2,
+    ],
     'webhooks' => [
         'maxProcesses' => 2,
     ],
@@ -267,6 +271,19 @@ return [
             'memory' => 128,
             'tries' => 1,
             'timeout' => 30,
+            'nice' => 0,
+        ],
+        // M7.8 (ADR-0022): automation runs on their own queue — a storm of rules never holds up the app's jobs.
+        'automations' => [
+            'connection' => 'redis',
+            'queue' => ['automations'],
+            'balance' => 'simple',
+            'maxProcesses' => 1,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 128,
+            'tries' => 1,
+            'timeout' => 60,
             'nice' => 0,
         ],
         'import' => [

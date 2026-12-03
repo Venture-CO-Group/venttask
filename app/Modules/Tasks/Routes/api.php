@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Tasks\Http\Controllers\AiSettingsController;
 use App\Modules\Tasks\Http\Controllers\AssistantController;
+use App\Modules\Tasks\Http\Controllers\AutomationsController;
 use App\Modules\Tasks\Http\Controllers\BoardController;
 use App\Modules\Tasks\Http\Controllers\ClaudeProjectLinkController;
 use App\Modules\Tasks\Http\Controllers\CopyToWorkspaceController;
@@ -24,7 +25,7 @@ use Illuminate\Support\Facades\Route;
 
 // /api/v1/w/{slug}: workspace-scoped (every route is walked by the 404 test, TenantIsolationTest).
 Route::prefix('/api/v1/w/{slug}')
-    ->where(['slug' => '[a-z0-9-]{1,64}', 'project' => '[0-9A-HJKMNP-TV-Z]{26}', 'task' => '[0-9A-HJKMNP-TV-Z]{26}', 'reminder' => '[0-9A-HJKMNP-TV-Z]{26}', 'entry' => '[0-9A-HJKMNP-TV-Z]{26}', 'form' => '[0-9A-HJKMNP-TV-Z]{26}'])
+    ->where(['slug' => '[a-z0-9-]{1,64}', 'project' => '[0-9A-HJKMNP-TV-Z]{26}', 'task' => '[0-9A-HJKMNP-TV-Z]{26}', 'reminder' => '[0-9A-HJKMNP-TV-Z]{26}', 'entry' => '[0-9A-HJKMNP-TV-Z]{26}', 'form' => '[0-9A-HJKMNP-TV-Z]{26}', 'rule' => '[0-9A-HJKMNP-TV-Z]{26}'])
     ->middleware(['web', 'auth', 'throttle:600,1,api', 'workspace.scoped'])
     ->group(function (): void {
         // M6.9 (ADR-0016): "Ask ventTask" — a plan to preview, then Apply (rate limits and quota in the Action).
@@ -51,6 +52,15 @@ Route::prefix('/api/v1/w/{slug}')
         Route::patch('/projects/{project}/public-link', [PublicBoardLinkController::class, 'update'])->name('public-link.update');
         Route::delete('/projects/{project}/public-link', [PublicBoardLinkController::class, 'destroy'])->name('public-link.destroy');
         // M6.6 E3: a project's public forms (owner, admin, project admin).
+        // M7.8 (ADR-0022): a project's automation rules (who sees the project reads; the project admin manages) and their run log.
+        Route::get('/projects/{project}/automations', [AutomationsController::class, 'index'])->name('automations.index');
+        Route::post('/projects/{project}/automations', [AutomationsController::class, 'store'])->middleware(['idempotent', 'throttle:60,1,automation-write'])->name('automations.store');
+        Route::get('/projects/{project}/automations/runs', [AutomationsController::class, 'runs'])->name('automations.runs');
+        Route::patch('/automations/{rule}', [AutomationsController::class, 'update'])->middleware('throttle:60,1,automation-write')->name('automations.update');
+        Route::put('/automations/{rule}/enabled', [AutomationsController::class, 'enabled'])->middleware('throttle:60,1,automation-write')->name('automations.enabled');
+        Route::post('/automations/{rule}/resume', [AutomationsController::class, 'resume'])->middleware('throttle:60,1,automation-write')->name('automations.resume');
+        Route::post('/automations/{rule}/duplicate', [AutomationsController::class, 'duplicate'])->middleware(['idempotent', 'throttle:60,1,automation-write'])->name('automations.duplicate');
+        Route::delete('/automations/{rule}', [AutomationsController::class, 'destroy'])->middleware('throttle:60,1,automation-write')->name('automations.destroy');
         Route::get('/projects/{project}/forms', [FormController::class, 'index'])->name('forms.index');
         Route::post('/projects/{project}/forms', [FormController::class, 'store'])->middleware('idempotent')->name('forms.store');
         Route::get('/forms/{form}', [FormController::class, 'show'])->name('forms.show');

@@ -32,6 +32,9 @@ final class NotificationSettings
         'invited' => 'invited', 'file_infected' => 'files', 'post_file_infected' => 'files', 'doc_file_infected' => 'files', 'import_finished' => 'import', 'import_failed' => 'import', 'export_ready' => 'import', 'export_failed' => 'import', 'project_export_ready' => 'import', 'project_export_failed' => 'import',
         // M7.7 (ADR-0021): a webhook endpoint switched off — with the workspace's integrations (import & export).
         'webhook_failing' => 'import', 'webhook_orphaned' => 'import',
+        // M7.8 (ADR-0022): a paused automation rule goes with the integrations, as a webhook does; a
+        // rule's "Notify" line with the followed tasks (no new settings row — HUMAN-QUEUE).
+        'automation_paused' => 'import', 'automation_notice' => 'followed',
     ];
 
     /**

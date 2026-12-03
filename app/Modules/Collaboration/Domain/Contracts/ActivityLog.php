@@ -30,4 +30,15 @@ interface ActivityLog
      * @return T
      */
     public function asAssistant(callable $work): mixed;
+
+    /**
+     * M7.8 (ADR-0022): runs $work with every line it writes marked as done by the automation rule
+     * ($ruleId, its name at that moment) — the actor stays the rule's creator, on whose behalf it ran.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $work
+     * @return T
+     */
+    public function asAutomation(string $ruleId, string $name, callable $work): mixed;
 }

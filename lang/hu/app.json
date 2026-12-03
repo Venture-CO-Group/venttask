@@ -532,7 +532,8 @@
       "latestKept": "A legfrissebb listát látod — a módosításod nem lett elmentve.",
       "cannotSee": "Ehhez a privát projekthez csak a tagjai rendelhetők.",
       "notWorkspaceMember": "Csak a munkaterület tagjai lehetnek felelősök."
-    }
+    },
+    "automations": "Automatizációk"
   },
   "realtime": {
     "changed": "{name} {field, select, title {módosította a címet} assignee {módosította a felelőst} due {módosította a határidőt} start {módosította a kezdést} priority {módosította a prioritást} status {módosította az állapotot} other {módosította a taskot}}",
@@ -673,7 +674,8 @@
       "aiCreated": "{name} a ventTask AI-jal hozta létre",
       "aiChanged": "A ventTask AI módosította {name} nevében",
       "assignees": "{name} módosította a felelősöket",
-      "copied_in": "{name} másik munkaterületről másolta ide a taskot"
+      "copied_in": "{name} másik munkaterületről másolta ide a taskot",
+      "automation": "„{name}” automatizáció"
     },
     "at": "{time}",
     "crdt": {
@@ -816,7 +818,9 @@
       "project_export_failed": "A(z) {task} exportja nem készült el",
       "doc_file_infected": "Fertőzött fájl eltávolítva: {file} a(z) „{doc}” doksiban ({task})",
       "webhook_failing": "A webhook kikapcsolt, mert 3 napja nem sikerül a kézbesítés: {endpoint}",
-      "webhook_orphaned": "A webhook kikapcsolt, mert a létrehozója már nem admin: {endpoint}"
+      "webhook_orphaned": "A webhook kikapcsolt, mert a létrehozója már nem admin: {endpoint}",
+      "automation_paused": "Automatizáció szünetel · {rule}",
+      "automation_notice": "{name} „{rule}” automatizációja: {task}"
     },
     "toast": {
       "loadFailed": "Nem sikerült betölteni az Inboxot.",
@@ -986,7 +990,9 @@
       "project_export_failed": "A projektexportod nem készült el",
       "doc_file_infected": "Fertőzött fájl eltávolítva: {file} a(z) „{doc}” doksiban ({task})",
       "webhook_failing": "A webhook kikapcsolt, mert 3 napja nem sikerül a kézbesítés: {endpoint}",
-      "webhook_orphaned": "A webhook kikapcsolt, mert a létrehozója már nem admin: {endpoint}"
+      "webhook_orphaned": "A webhook kikapcsolt, mert a létrehozója már nem admin: {endpoint}",
+      "automation_paused": "A(z) „{rule}” automatizáció szünetel",
+      "automation_notice": "„{rule}” automatizáció: {task}"
     },
     "context": "Workspace: {workspace}",
     "open": "Megnyitás a ventTaskban",
@@ -1231,7 +1237,8 @@
       "general": "Általános",
       "members": "Tagok",
       "sections": "Szekciók",
-      "danger": "Veszélyzóna"
+      "danger": "Veszélyzóna",
+      "automations": "Automatizációk"
     },
     "visibility": {
       "workspace": "Workspace — {workspace} bármely tagja csatlakozhat",
@@ -2779,5 +2786,9 @@
       "title": "Ez a nézet nem érhető el",
       "text": "Törölték, vagy már nincs hozzáférésed. Az alapnézet látszik."
     }
+  },
+  "projectAutomations": {
+    "title": "{name} · Automatizációk",
+    "overline": "Projekt-automatizációk"
   }
 }

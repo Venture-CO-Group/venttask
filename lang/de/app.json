@@ -532,7 +532,8 @@
       "latestKept": "Du siehst die neueste Liste. Deine Änderung wurde nicht übernommen.",
       "cannotSee": "Nur Mitglieder dieses privaten Projekts können zuständig sein.",
       "notWorkspaceMember": "Nur Mitglieder dieses Workspace können zuständig sein."
-    }
+    },
+    "automations": "Automatisierungen"
   },
   "realtime": {
     "changed": "{name} hat {field, select, title {den Titel} assignee {die zuständige Person} due {das Fälligkeitsdatum} start {das Startdatum} priority {die Priorität} status {den Status} other {die Aufgabe}} geändert",
@@ -673,7 +674,8 @@
       "aiCreated": "{name} hat dies mit ventTask AI angelegt",
       "aiChanged": "ventTask AI hat dies im Auftrag von {name} geändert",
       "assignees": "{name} hat die Zuständigen geändert",
-      "copied_in": "{name} hat diese Aufgabe aus einem anderen Workspace kopiert"
+      "copied_in": "{name} hat diese Aufgabe aus einem anderen Workspace kopiert",
+      "automation": "Automatisierung „{name}“"
     },
     "at": "{time}",
     "crdt": {
@@ -816,7 +818,9 @@
       "project_export_failed": "Der Export von {task} konnte nicht vorbereitet werden",
       "doc_file_infected": "Infizierte Datei entfernt: {file} im Dokument „{doc}“ in {task}",
       "webhook_failing": "Webhook nach 3 Tagen fehlgeschlagener Zustellungen ausgeschaltet: {endpoint}",
-      "webhook_orphaned": "Webhook ausgeschaltet – die Person, die ihn erstellt hat, ist kein Admin mehr: {endpoint}"
+      "webhook_orphaned": "Webhook ausgeschaltet – die Person, die ihn erstellt hat, ist kein Admin mehr: {endpoint}",
+      "automation_paused": "Automatisierung pausiert · {rule}",
+      "automation_notice": "Automatisierung „{rule}“ von {name}: {task}"
     },
     "toast": {
       "loadFailed": "Der Posteingang konnte nicht geladen werden.",
@@ -986,7 +990,9 @@
       "project_export_failed": "Dein Projektexport konnte nicht vorbereitet werden",
       "doc_file_infected": "Infizierte Datei entfernt: {file} im Dokument „{doc}“ in {task}",
       "webhook_failing": "Webhook nach 3 Tagen fehlgeschlagener Zustellungen ausgeschaltet: {endpoint}",
-      "webhook_orphaned": "Webhook ausgeschaltet – die Person, die ihn erstellt hat, ist kein Admin mehr: {endpoint}"
+      "webhook_orphaned": "Webhook ausgeschaltet – die Person, die ihn erstellt hat, ist kein Admin mehr: {endpoint}",
+      "automation_paused": "Automatisierung „{rule}“ pausiert",
+      "automation_notice": "Automatisierung „{rule}“: {task}"
     },
     "context": "Im Workspace {workspace}",
     "open": "In ventTask öffnen",
@@ -1231,7 +1237,8 @@
       "general": "Allgemein",
       "members": "Mitglieder",
       "sections": "Abschnitte",
-      "danger": "Gefahrenzone"
+      "danger": "Gefahrenzone",
+      "automations": "Automatisierungen"
     },
     "visibility": {
       "workspace": "Workspace — alle in {workspace} können beitreten",
@@ -2779,5 +2786,9 @@
       "title": "Diese Ansicht ist nicht verfügbar",
       "text": "Sie wurde gelöscht oder du hast keinen Zugriff mehr. Die Standardansicht wird angezeigt."
     }
+  },
+  "projectAutomations": {
+    "title": "{name} · Automatisierungen",
+    "overline": "Projekt-Automatisierungen"
   }
 }
