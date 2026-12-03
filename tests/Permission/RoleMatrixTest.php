@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Api\Domain\Contracts\DnsResolver;
 use App\Modules\Files\Application\Actions\CloudDriveConnections;
 use App\Modules\Files\Domain\Contracts\CloudDriveLinker;
 use App\Modules\Files\Domain\Contracts\FileStorage;
@@ -16,6 +17,7 @@ use Illuminate\Support\Str;
 use Tests\Support\Api;
 use Tests\Support\FakeClaudeAssistant;
 use Tests\Support\FakeCloudDriveLinker;
+use Tests\Support\FakeDnsResolver;
 use Tests\Support\FakeSecretSealer;
 
 uses(DatabaseTransactions::class);
@@ -85,12 +87,18 @@ $implemented = [
     'public_boards.toggle' => ['owner' => true, 'admin' => true, 'member' => 403, 'guest' => 403],
     'public_boards.read' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 404],
     'ai.use' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 403],
+    // M7.12 (ADR-0025): AI on one task (their own one here) is never a guest's — 403 before anything is read.
+    'ai.breakdown_own' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 403],
+    'ai.summary_own' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 403],
     // M6.12 (spec 5.1): only the owner deletes the workspace (another workspace's: 404, WorkspaceDeletionTest).
     'workspace.delete' => ['owner' => true, 'admin' => 403, 'member' => 403, 'guest' => 403],
     // M7.6 (ADR-0020): personal API keys — everyone but a guest makes their own (a guest has none: 404);
     // owners and admins see and revoke everyone's, a member never sees another's (404).
     'api_token.manage_own' => ['owner' => true, 'admin' => true, 'member' => true, 'guest' => 404],
     'api_token.manage_other' => ['owner' => true, 'admin' => true, 'member' => 404, 'guest' => 404],
+    // M7.7 (ADR-0021): webhooks are the owners' and admins'; for anyone else they do not exist (404).
+    'webhooks.manage' => ['owner' => true, 'admin' => true, 'member' => 404, 'guest' => 404],
+    'webhooks.create' => ['owner' => true, 'admin' => true, 'member' => 404, 'guest' => 404],
 ];
 /** Acceptance criteria of later packages: each becomes a real cell with its feature. */
 $pending = [
@@ -173,6 +181,19 @@ function workspaceAction(object $test, string $action, string $role): bool|int
 
             return $test->actingAs(Api::user($t[$role]))->postJson(Api::url($t['ws'], 'assistant/plan'), ['prompt' => 'Add a task'], Api::key());
         })(),
+        'ai.breakdown_own', 'ai.summary_own' => (function () use ($test, $t, $role, $action) {
+            $summary = $action === 'ai.summary_own';
+            $ai = new FakeClaudeAssistant;
+            $ai->willPlan($summary ? [['name' => 'propose_summary', 'input' => ['bullets' => ['Fine']]]] : [['name' => 'add_subtasks', 'input' => ['subtasks' => [['title' => 'Step']]]]]);
+            app()->instance(ClaudeAssistant::class, $ai);
+            $test->actingAs(Api::user($t['owner']))->patchJson(Api::url($t['ws'], 'workspace-integrations/ai'), ['enabled' => true])->assertOk();
+            RateLimiter::clear('ai:workspace:'.$t['ws']['id']);
+            RateLimiter::clear('ai:user:'.$t[$role]);
+            $task = $test->actingAs(Api::user($t[$role]))->postJson(Api::url($t['ws'], 'tasks'), ['title' => 'Mine'], Api::key())->json('data.id')
+                ?? $test->actingAs(Api::user($t['owner']))->postJson(Api::url($t['ws'], 'tasks'), ['title' => 'For the guest', 'assignee_sub' => $t[$role]], Api::key())->json('data.id');
+
+            return $test->actingAs(Api::user($t[$role]))->postJson(Api::url($t['ws'], "assistant/tasks/{$task}/".($summary ? 'summary' : 'breakdown')), [], Api::key());
+        })(),
         'templates.save_workspace' => $test->postJson(Api::url($t['ws'], "projects/{$test->open['id']}/templates"), ['name' => 'T', 'scope' => 'workspace'], Api::key()),
         'templates.save_personal' => $test->postJson(Api::url($t['ws'], "projects/{$test->open['id']}/templates"), ['name' => 'T', 'scope' => 'personal'], Api::key()),
         'templates.manage_workspace' => (function () use ($test, $t, $role) {
@@ -183,6 +204,13 @@ function workspaceAction(object $test, string $action, string $role): bool|int
             return $test->deleteJson(Api::url($t['ws'], "project-templates/{$id}"));
         })(),
         'workspace.delete' => $test->postJson(Api::url($t['ws'], 'deletion'), ['name' => 'Alpha'], Api::key()),
+        'webhooks.manage' => $test->getJson(Api::url($t['ws'], 'webhooks')),
+        'webhooks.create' => (function () use ($test, $t) {
+            app()->instance(SecretSealer::class, new FakeSecretSealer);
+            app()->instance(DnsResolver::class, (new FakeDnsResolver)->set('hooks.example.com', ['93.184.216.34']));
+
+            return $test->postJson(Api::url($t['ws'], 'webhooks'), ['url' => 'https://hooks.example.com/in', 'events' => ['task.created']], Api::key());
+        })(),
         'templates.new_project' => $test->postJson(Api::url($t['ws'], 'projects/from-template'), ['template' => 'starter:kanban'], Api::key()),
         'api_token.manage_own' => $test->postJson(Api::url($t['ws'], 'api-tokens'), ['name' => "K-{$role}", 'scope' => 'read'], Api::key()),
         'api_token.manage_other' => (function () use ($test, $t, $role) {
@@ -383,6 +411,9 @@ $projectMatrix = [
     // live (state, pull); who may edit the task writes (updates, snapshots, checkpoints).
     'crdt.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
     'crdt.write' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    // M7.12 (ADR-0025): a breakdown is for who may create subtasks; a summary for whoever sees the task.
+    'ai.breakdown' => ['admin' => true, 'editor' => true, 'commenter' => false, 'viewer' => false],
+    'ai.summary' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
     // M7.14 (Figma 167:26650 dev note 4): a Claude project link — everyone who sees the project or
     // task sees the chip; editors and up link, edit and unlink (with an Undo).
     'claude_link.read' => ['admin' => true, 'editor' => true, 'commenter' => true, 'viewer' => true],
@@ -616,6 +647,17 @@ foreach ($projectRoles as $projectRole) {
                 'pin.kind_other' => $this->putJson(Api::url($ws, 'pins/'.rmOthersPin($this, $t, $ws, $other['id']).'/kind'), ['kind' => 'changes']),
                 'pin.subtask' => $this->postJson(Api::url($ws, 'pins/'.rmOthersPin($this, $t, $ws, $other['id']).'/subtask')),
                 'pin.delete_other' => $this->deleteJson(Api::url($ws, 'pins/'.rmOthersPin($this, $t, $ws, $other['id']))),
+                'ai.breakdown', 'ai.summary' => (function () use ($ws, $t, $other, $action) {
+                    $summary = $action === 'ai.summary';
+                    $ai = new FakeClaudeAssistant;
+                    $ai->willPlan($summary ? [['name' => 'propose_summary', 'input' => ['bullets' => ['Fine']]]] : [['name' => 'add_subtasks', 'input' => ['subtasks' => [['title' => 'Step']]]]]);
+                    app()->instance(ClaudeAssistant::class, $ai);
+                    $this->actingAs(Api::user($t['owner']))->patchJson(Api::url($ws, 'workspace-integrations/ai'), ['enabled' => true])->assertOk();
+                    RateLimiter::clear('ai:workspace:'.$ws['id']);
+                    RateLimiter::clear('ai:user:'.$t['member']);
+
+                    return $this->actingAs(Api::user($t['member']))->postJson(Api::url($ws, "assistant/tasks/{$other['id']}/".($summary ? 'summary' : 'breakdown')), [], Api::key());
+                })(),
                 'view.read_shared' => $this->getJson(Api::url($ws, 'saved-views/'.rmSharedView($this, $t, $ws, $project['id']))),
                 'view.save_personal' => $this->postJson(Api::url($ws, "projects/{$project['id']}/saved-views"), ['name' => 'Mine', 'view_type' => 'list', 'config' => ['group' => 'due'], 'shared' => false], Api::key()),
                 'view.save_shared' => $this->postJson(Api::url($ws, "projects/{$project['id']}/saved-views"), ['name' => 'Ours', 'view_type' => 'board', 'config' => [], 'shared' => true], Api::key()),

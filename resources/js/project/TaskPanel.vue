@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { usePage } from '@inertiajs/vue3'
 import { VtAvatar, VtIcon, VtMenu, VtPopover, useToast, type VtMenuItem } from '@venture-co-group/ui'
-import { useI18n } from '@/i18n'
+import { loadNamespace, useI18n } from '@/i18n'
 import { isTyping } from '@/composables/useHotkeys'
 import AssigneesField from './cells/AssigneesField.vue'
 import { assigneesOf, isAssignee } from './assignees'
@@ -41,6 +42,8 @@ const ApprovalBar = defineAsyncComponent(() => import('@/tasklevel/ApprovalBar.v
 const DuplicateDialog = defineAsyncComponent(() => import('@/tasklevel/DuplicateDialog.vue'))
 const FollowUpDialog = defineAsyncComponent(() => import('@/tasklevel/FollowUpDialog.vue'))
 const ParentPicker = defineAsyncComponent(() => import('@/tasklevel/ParentPicker.vue'))
+// M7.12 (ADR-0025): Claude's breakdown / summary card — its own chunk and words, loaded on the first ask.
+const TaskAiPanel = defineAsyncComponent(() => import('@/assistant/TaskAiPanel.vue'))
 // M7.14 (Figma 167:26650): the Claude project chip under the title — its own chunk.
 const ClaudeProjectLink = defineAsyncComponent(() => import('@/claude/ClaudeProjectLink.vue'))
 
@@ -237,7 +240,31 @@ const convertItems = computed<VtMenuItem[]>(() => {
   ]
 })
 const isGuest = computed(() => props.members.find((m) => m.sub === props.me)?.role === 'guest')
+// M7.12: the shell's shared `ai` — the workspace has AI on and I am not a guest (the server decides).
+const page = (() => {
+  try {
+    return usePage<{ shell?: { ai?: boolean } | null }>()
+  } catch {
+    return null
+  }
+})()
+// The shell's `ai` is the OPEN workspace's switch: a task of another workspace (opened from a
+// cross-workspace list) gets no AI entries rather than a card that says "turned off" (review NIT).
+const aiOn = computed(() => page?.props?.shell?.ai === true && !isGuest.value && (page?.url ?? '').startsWith(`/w/${props.slug}/`))
+const aiMode = ref<'breakdown' | 'summary' | null>(null)
+// The menu entries' words live in the lazy `assistant` namespace: the entries appear once it is there
+// (the catalogue is not reactive, so this flag is what re-renders them).
+const aiWords = ref(false)
+watch([aiOn, isGuest], ([on, guest]) => {
+  if (on || guest) void loadNamespace('assistant').then(() => (aiWords.value = true)).catch(() => undefined)
+}, { immediate: true })
+const isAdmin = computed(() => ['owner', 'admin'].includes(props.members.find((m) => m.sub === props.me)?.role ?? ''))
+// Break down needs the right to add subtasks; Summarize is for anyone who sees the task.
+const aiItems = computed<VtMenuItem[]>(() => (aiOn.value && aiWords.value ? [...(canEdit.value ? [{ key: 'ai:breakdown', label: t('assistant.taskai.menu.breakdown') }] : []), { key: 'ai:summary', label: t('assistant.taskai.menu.summarize') }] : []))
+// The guests' menu says so once (Figma 167:26642, "Guest · no AI entries"): a muted, disabled line.
+const aiGuestItems = computed<VtMenuItem[]>(() => (isGuest.value && aiWords.value ? [{ key: 'ai:guest', label: t('assistant.taskai.menu.guest'), disabled: true }] : []))
 const menuItems = computed<VtMenuItem[]>(() => [
+  ...aiItems.value,
   { key: 'copy', label: t('project.panel.copyLink') },
   ...(canEdit.value ? [{ key: 'duplicate', label: t('tasklevel.duplicate.menu'), description: '⌘D' }] : []),
   // M6.10 (Figma 156:26272): "Save as template…" — anyone but a guest.
@@ -247,6 +274,7 @@ const menuItems = computed<VtMenuItem[]>(() => [
   // Moving between sections only for a task of this project (not a subtask, not one opened from a link elsewhere).
   ...(canEdit.value && inThisProject.value ? props.sections.filter((s) => s.id !== here.value?.section_id).map((s) => ({ key: `move:${s.id}`, label: t('project.panel.moveTo', { section: s.name }) })) : []),
   ...(canEdit.value ? [{ key: 'delete', label: t('project.bulk.delete'), danger: true }] : []),
+  ...aiGuestItems.value,
 ])
 
 // ---- editing ----------------------------------------------------------------------------------
@@ -312,8 +340,24 @@ const dueOpen = ref(false)
 const projectOpen = ref(false)
 const newSubtask = ref('')
 
+/**
+ * Closing the Claude card (Discard, ×, Esc, after Apply / Insert) removes the focused element: give the
+ * focus back to an entry point — ✨, else the ··· trigger — so a keyboard user keeps their place.
+ */
+async function closeAi() {
+  aiMode.value = null
+  await nextTick()
+  const opener = document.querySelector<HTMLElement>('[data-testid="task-ai-menu"]')
+    ?? document.querySelector<HTMLElement>('[data-testid="task-more"]')
+  opener?.focus()
+}
+
 async function onMenu(item: VtMenuItem) {
-  if (item.key === 'copy') {
+  if (item.key === 'ai:breakdown' || item.key === 'ai:summary') {
+    aiMode.value = null
+    await nextTick()
+    aiMode.value = item.key === 'ai:breakdown' ? 'breakdown' : 'summary'
+  } else if (item.key === 'copy') {
     try {
       await navigator.clipboard.writeText(window.location.href)
       toast({ variant: 'success', title: t('project.panel.linkCopied') })
@@ -398,6 +442,11 @@ watch([task, () => props.intent], async ([loaded, intent]) => {
   emit('intentDone')
 }, { immediate: true })
 
+/** Subtasks were added by Claude (or taken back by Undo): read them the way a change of theirs is read. */
+function refreshSubtasks() {
+  void detail.open(props.taskId).then(() => props.onTasksChanged?.())
+}
+
 function addSubtask() {
   const value = newSubtask.value.trim()
   if (value === '') return
@@ -435,8 +484,11 @@ function addSubtask() {
       <span v-if="viewers?.length" class="panel__viewers" role="group" :aria-label="t('realtime.alsoHere')">
         <VtAvatar v-for="v in viewers" :key="v.sub" :name="v.name" size="xs" :title="v.name" :alt="v.name" />
       </span>
+      <VtMenu v-if="task && aiItems.length" :items="aiItems" :label="t('assistant.taskai.menu.label')" align="end" @select="onMenu">
+        <template #trigger="slot"><button type="button" class="icon" v-bind="slot" :aria-label="t('assistant.taskai.menu.label')" :title="t('assistant.taskai.menu.label')" data-testid="task-ai-menu"><VtIcon name="sparkle" :size="16" /></button></template>
+      </VtMenu>
       <VtMenu v-if="task" :items="menuItems" :label="t('project.panel.more')" align="end" @select="onMenu">
-        <template #trigger="slot"><button type="button" class="icon" v-bind="slot" :aria-label="t('project.panel.more')"><VtIcon name="more" :size="16" /></button></template>
+        <template #trigger="slot"><button type="button" class="icon" v-bind="slot" :aria-label="t('project.panel.more')" data-testid="task-more"><VtIcon name="more" :size="16" /></button></template>
       </VtMenu>
       <button v-if="task" type="button" class="icon" :aria-pressed="!!task.following" :aria-label="t(task.following ? 'inbox.unfollow' : 'inbox.follow')" :title="t(task.following ? 'inbox.unfollow' : 'inbox.follow')" @click="toggleFollow"><VtIcon :name="task.following ? 'eye' : 'eye-off'" :size="16" /></button>
       <button type="button" class="icon panel__close" :aria-label="t('project.panel.close')" @click="emit('close')"><VtIcon name="x" :size="16" /></button>
@@ -467,6 +519,19 @@ function addSubtask() {
         />
       </div>
       <div class="panel__claude"><ClaudeProjectLink :key="task.id" :slug="slug" subject-type="task" :subject-id="task.id" :backlink="`/w/${slug}?task=${task.id}`" /></div>
+      <TaskAiPanel
+        v-if="aiMode"
+        :key="aiMode"
+        :mode="aiMode"
+        :task-id="task.id"
+        :slug="slug"
+        :locale="locale"
+        :time-zone="timeZone"
+        :is-admin="isAdmin"
+        :on-changed="refreshSubtasks"
+        :on-inserted="() => timeline?.reload()"
+        @close="closeAi"
+      />
       <p v-if="isApproval || task.type === 'milestone'" class="panel__kind">
         <span class="panel__kindname">{{ t(`tasklevel.type.${task.type}`) }}</span>
         <ApprovalBadge v-if="isApproval" :task="task" :me="me" data-testid="approval-badge" />

@@ -70,7 +70,8 @@
     "undoExpired": "Too late to undo. The change is kept.",
     "undoFailed": "Could not undo. Check your connection and try again.",
     "sessionExpired": "Your session expired. Reload the page to continue.",
-    "undoConflict": "Could not undo: someone changed these tasks in the meantime. Nothing was changed."
+    "undoConflict": "Could not undo: someone changed these tasks in the meantime. Nothing was changed.",
+    "genericError": "Something went wrong. Try again."
   },
   "workspace": {
     "create": {
@@ -585,7 +586,8 @@
       "save": "Save",
       "imported": "Imported from Asana",
       "external": "External author",
-      "copied": "Copied"
+      "copied": "Copied",
+      "aiAssisted": "AI-assisted"
     },
     "reaction": {
       "toggle": "Reaction {emoji}, {count}",
@@ -811,7 +813,9 @@
       "pin_mentioned": "{name} mentioned you on {file} #{number} in {task}",
       "project_export_ready": "Export of {task} is ready — the link works for 24 h",
       "project_export_failed": "Export of {task} could not be prepared",
-      "doc_file_infected": "Infected file removed: {file} on the doc “{doc}” in {task}"
+      "doc_file_infected": "Infected file removed: {file} on the doc “{doc}” in {task}",
+      "webhook_failing": "Webhook switched off after 3 days of failed deliveries: {endpoint}",
+      "webhook_orphaned": "Webhook switched off — its creator is no longer an admin: {endpoint}"
     },
     "toast": {
       "loadFailed": "Could not load your Inbox.",
@@ -834,6 +838,7 @@
       "profile": "Profile and settings",
       "workspaceIntegrations": "Integrations",
       "ai": "AI",
+      "webhooks": "Webhooks",
       "general": "General",
       "apiKeys": "API keys"
     },
@@ -978,7 +983,9 @@
       "form_submitted": "New form response: {task}",
       "project_export_ready": "Your project export is ready — the link works for 24 h",
       "project_export_failed": "Your project export could not be prepared",
-      "doc_file_infected": "Infected file removed: {file} on the doc “{doc}” in {task}"
+      "doc_file_infected": "Infected file removed: {file} on the doc “{doc}” in {task}",
+      "webhook_failing": "Webhook switched off after 3 days of failed deliveries: {endpoint}",
+      "webhook_orphaned": "Webhook switched off — its creator is no longer an admin: {endpoint}"
     },
     "context": "In the {workspace} workspace",
     "open": "Open in ventTask",

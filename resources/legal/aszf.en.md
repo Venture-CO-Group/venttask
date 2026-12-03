@@ -4,7 +4,7 @@
 
 Effective: [date of publication]
 
-Last amended: 2 December 2026 (public board link); before that 30 November 2026 (AI assistant, public forms, Google Drive, browser notifications, task from e-mail)
+Last amended: 2 December 2026 (AI: subtask breakdown and task summary; public board link; outgoing webhooks); before that 30 November 2026 (AI assistant, public forms, Google Drive, browser notifications, task from e-mail)
 
 ## 1. The parties and the scope of this document
 
@@ -42,7 +42,8 @@ ventTask processes your content with artificial intelligence only if the Custome
 
 - The Customer (through the workspace owner or an admin) can turn on the Claude AI assistant for the workspace. It is off by default and can be turned off at any time. A monthly request quota applies.
 - Based on a user's request (prompt), the assistant proposes a plan for creating or changing projects, sections and tasks. Nothing is saved until the user explicitly clicks "Apply"; the changes are then made in the user's name, under the user's permissions, can be undone for a short time, and are marked as AI-made in the task's activity.
-- A proposal may be wrong or incomplete. The user decides whether to apply it and should check the plan before applying it.
+- On an open task the assistant can also propose up to 20 subtasks ("Break down into subtasks") and write a summary of the task ("Summarize"). The subtasks are created only when the user clicks "Apply", and can be undone for a short time. A summary writes nothing: it goes somewhere only if the user inserts it as a comment in their own name with "Insert as comment" (marked "AI-assisted"), or copies it.
+- A proposal or a summary may be wrong or incomplete. The user decides whether to apply or insert it and should check it first.
 - By turning it on, the Customer instructs that the request and minimised workspace data be processed by Anthropic, PBC as a sub-processor. Exactly what is sent and what is not, and what we store and for how long, is set out in the DPA and the Privacy Notice. Under the terms agreed with it, Anthropic may not use the data to train its models.
 
 ### The public board link
@@ -53,6 +54,15 @@ ventTask processes your content with artificial intelligence only if the Custome
 - The workspace owner or an admin can turn off all public board links in the workspace at once; none of them opens then, and no new one can be made.
 - The admin can regenerate the link (the old link stops at once) or turn it off at any time. We do not offer the public page to search engines for indexing, and the page sends no referrer when a visitor moves on from it.
 - The Customer is responsible for sharing the link and for the content shown on the board being fit to make public (section 7).
+
+### Outgoing webhooks
+
+- A workspace owner or admin can set up a webhook endpoint: for the events they choose (a task created, updated, completed or deleted; a new comment; a project created or updated; a new member), ventTask sends a signed notice to an `https://` address they give. Only owners and admins see and manage endpoints.
+- What leaves: the event's type and time, the workspace's identifier, and the data of the event in the shape of ventTask's public API (`/v1`) — for example a task's title, description, due date and assignees, a comment's text and author, a new member's name and role. Only what the person who set up the endpoint can see in the workspace is sent; if another admin changes the endpoint or turns it back on, their access counts from then on. Nothing is sent while an import runs.
+- Every request is signed with the endpoint's secret key (HMAC-SHA256), so the receiver can check that it came from us; when the key is replaced, both signatures are sent for 24 hours. The key is stored encrypted and shown only once, when it is created or replaced.
+- Delivery: if the endpoint does not answer with success, we retry up to 8 times over about a day; after 3 days of failures in a row the endpoint is switched off and the person who set it up is told. An endpoint is also switched off when the person who set it up is no longer an admin or a member. The data sent is kept for 7 days for resending, the delivery log for 30 days.
+- For security, we send only to public internet addresses (on port 443 or 8443) and follow no redirects.
+- The Customer is responsible for what the system behind the endpoint does with the data (section 7).
 
 ## 3. Registration and sign-in
 
@@ -98,6 +108,7 @@ You may not use ventTask:
 - Uploaded files are scanned for malware; downloads are always delivered as files (attachments).
 - Public forms: the Customer is the controller of the data submitted through a form. The public page refers to the Privacy Notice; the Customer is responsible for the form asking only for the data it needs, and for the processing having a legal basis.
 - Public board link: the Customer (the project admin) decides whether to share the link and is responsible for the content shown on the board — the task titles and, if turned on, the assignees' initials, due dates and labels — being fit to make public. In a small team even initials can identify someone; this is worth weighing before turning on assignees.
+- Outgoing webhook: the Customer (the workspace owner or an admin) decides which external system of its choice receives the workspace's data; the Customer is the controller of the data passed on to such third parties, and is responsible for a legal basis for passing it on and for the receiving system protecting it properly.
 
 ## 8. Data processing
 

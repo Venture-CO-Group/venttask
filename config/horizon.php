@@ -4,6 +4,33 @@ declare(strict_types=1);
 
 use Illuminate\Support\Str;
 
+// Production runs the supervisors in two containers (deploy/compose.prod.yml). HORIZON_ROLE=webhooks starts ONLY
+// the `webhooks` supervisor: the one container behind the host egress firewall (venture-infra, VENTURE-EGRESS), so
+// it is the only place outgoing webhook HTTP is sent from. Every other value (including unset) starts every
+// supervisor EXCEPT `webhooks`: a forgotten variable can never make an unfirewalled container send.
+$production = [
+    'app' => [
+        'maxProcesses' => (int) env('HORIZON_APP_PROCESSES', 10),
+        'balanceMaxShift' => 1,
+        'balanceCooldown' => 3,
+    ],
+    'import' => [
+        'maxProcesses' => 2,
+    ],
+    'webhooks' => [
+        'maxProcesses' => 2,
+    ],
+    'realtime' => [
+        'maxProcesses' => 2,
+    ],
+];
+$production = env('HORIZON_ROLE') === 'webhooks'
+    ? ['webhooks' => $production['webhooks']]
+    : array_diff_key($production, ['webhooks' => true]);
+$productionOnly = static fn (array $defaults): array => env('APP_ENV') === 'production'
+    ? array_intersect_key($defaults, $production)
+    : $defaults;
+
 return [
 
     /*
@@ -199,7 +226,9 @@ return [
     */
 
     // Queues per spec §19. `import` runs on its own supervisor (long jobs, per-tenant limits later).
-    'defaults' => [
+    // Horizon merges EVERY `defaults` supervisor into the environment's plan (array_replace_recursive), so in
+    // production the defaults are cut to the same role as $production — otherwise both containers run all four.
+    'defaults' => $productionOnly([
         'app' => [
             'connection' => 'redis',
             'queue' => ['notify', 'default', 'files', 'search', 'maintenance'],
@@ -227,6 +256,19 @@ return [
             'timeout' => 15,
             'nice' => 0,
         ],
+        // M7.7 (ADR-0021): outgoing webhooks on their own queue — a slow receiver (5 s each) never holds up the app's jobs.
+        'webhooks' => [
+            'connection' => 'redis',
+            'queue' => ['webhooks'],
+            'balance' => 'simple',
+            'maxProcesses' => 1,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 128,
+            'tries' => 1,
+            'timeout' => 30,
+            'nice' => 0,
+        ],
         'import' => [
             'connection' => 'redis',
             'queue' => ['import'],
@@ -239,22 +281,12 @@ return [
             'timeout' => 900,
             'nice' => 0,
         ],
-    ],
+    ]),
 
-    'environments' => [
-        'production' => [
-            'app' => [
-                'maxProcesses' => (int) env('HORIZON_APP_PROCESSES', 10),
-                'balanceMaxShift' => 1,
-                'balanceCooldown' => 3,
-            ],
-            'import' => [
-                'maxProcesses' => 2,
-            ],
-            'realtime' => [
-                'maxProcesses' => 2,
-            ],
-        ],
+    // Horizon parses EVERY environment at start, so in production the others must not exist: a role-cut
+    // `defaults` leaves them without a connection ("Undefined array key connection").
+    'environments' => env('APP_ENV') === 'production' ? ['production' => $production] : [
+        'production' => $production,
 
         'local' => [
             'app' => [

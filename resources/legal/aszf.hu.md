@@ -4,7 +4,7 @@
 
 Hatályos: [dátum a közzétételkor]
 
-Utolsó módosítás: 2026. december 2. (nyilvános táblalink); előtte 2026. november 30. (AI-asszisztens, nyilvános űrlapok, Google Drive, böngésző-értesítés, e-mailből feladat)
+Utolsó módosítás: 2026. december 2. (AI: altask-bontás és feladat-összefoglaló; nyilvános táblalink; kimenő webhookok); előtte 2026. november 30. (AI-asszisztens, nyilvános űrlapok, Google Drive, böngésző-értesítés, e-mailből feladat)
 
 ## 1. A felek és a dokumentum hatálya
 
@@ -42,7 +42,8 @@ A ventTask a tartalmaidat mesterséges intelligenciával csak akkor dolgozza fel
 
 - Az Ügyfél (a munkaterület tulajdonosa vagy adminisztrátora útján) a munkaterületen bekapcsolhatja a Claude AI-asszisztenst. Alapból ki van kapcsolva, és bármikor kikapcsolható. Havi kérés-keret vonatkozik rá.
 - Az asszisztens a felhasználó kérése (promptja) alapján javaslatot (tervet) ad projektek, szekciók és feladatok létrehozására vagy módosítására. Semmi nem mentődik, amíg a felhasználó kifejezetten az „Alkalmaz” gombra nem kattint; a változás ekkor a felhasználó nevében, a jogosultságai szerint történik, rövid ideig visszavonható, és a feladat tevékenységében AI-eredetűként jelenik meg.
-- A javaslat hibás vagy hiányos lehet. Az alkalmazásról a felhasználó dönt; ellenőrizze a tervet, mielőtt alkalmazza.
+- Egy megnyitott feladatnál az asszisztens két további dolgot tud: javaslatot ad legfeljebb 20 alfeladatra („Bontás alfeladatokra”), és összefoglalót ír a feladatról („Összefoglalás”). Az alfeladatok csak az „Alkalmaz” gombra jönnek létre, és rövid ideig visszavonhatók. Az összefoglaló semmit nem ír: csak akkor kerül bárhová, ha a felhasználó a „Beszúrás kommentként” gombbal a saját nevében hozzászólásként beszúrja (ez „AI által segített” jelölést kap), vagy kimásolja.
+- A javaslat és az összefoglaló hibás vagy hiányos lehet. Az alkalmazásról és a beszúrásról a felhasználó dönt; ellenőrizze, mielőtt alkalmazza vagy beszúrja.
 - A bekapcsolással az Ügyfél utasítást ad arra, hogy a kérést és a munkaterület minimalizált adatait az Anthropic, PBC további adatfeldolgozóként feldolgozza. Hogy pontosan mi megy el és mi nem, mit tárolunk és meddig, azt az Adatfeldolgozói megállapodás és az adatkezelési tájékoztató írja le. Az Anthropic az adatokat a vele kötött feltételek szerint nem használhatja modelljei tanítására.
 
 ### A nyilvános táblalink
@@ -53,6 +54,15 @@ A ventTask a tartalmaidat mesterséges intelligenciával csak akkor dolgozza fel
 - A munkaterület tulajdonosa vagy adminisztrátora a munkaterületen az összes nyilvános táblalinket egyszerre letilthatja; ilyenkor egyik sem nyílik meg, és új sem készíthető.
 - A linket az adminisztrátor bármikor újragenerálhatja (a régi link azonnal megszűnik) vagy kikapcsolhatja. A nyilvános oldalt a keresőknek nem adjuk át indexelésre, és az oldalról továbblépve nem küldünk hivatkozó címet (referrert).
 - A link megosztásáért és azért, hogy a táblán megjelenő tartalom nyilvánosságra hozható, az Ügyfél felel (7. pont).
+
+### Kimenő webhookok
+
+- A munkaterület tulajdonosa vagy adminisztrátora webhook-végpontot állíthat be: egy általa megadott, `https://` címre a ventTask a kiválasztott eseményekről (feladat létrehozása, módosítása, befejezése, törlése; új hozzászólás; projekt létrehozása vagy módosítása; új tag) aláírt értesítést küld. Végpontot csak tulajdonos vagy adminisztrátor lát és kezel.
+- Ami kimegy: az esemény típusa és ideje, a munkaterület azonosítója, és az eseményhez tartozó adat a ventTask nyilvános API-jának (`/v1`) formájában — például a feladat címe, leírása, határideje, felelősei, a hozzászólás szövege és szerzője, az új tag neve és szerepe. Csak az megy ki, amit a végpontot beállító személy a munkaterületen láthat; ha a végpontot más adminisztrátor módosítja vagy kapcsolja vissza, ettől kezdve az ő jogosultságai számítanak. Importálás közben webhook nem megy ki.
+- Minden kérést a végponthoz tartozó titkos kulccsal aláírunk (HMAC-SHA256), hogy a fogadó ellenőrizhesse, tőlünk jött; a kulcs cseréjekor 24 órán át mindkét aláírás megy. A kulcsot titkosítva tároljuk, és csak a létrehozáskor, illetve a cserekor mutatjuk meg egyszer.
+- Kézbesítés: ha a végpont nem válaszol sikerrel, legfeljebb 8-szor, nagyjából egy napon át újrapróbáljuk; ha 3 napon át folyamatosan sikertelen, a végpontot kikapcsoljuk és a beállítóját értesítjük. A végpontot az is kikapcsolja, ha a beállítója már nem adminisztrátor vagy tag. A kiküldött adatot 7 napig tartjuk meg az újraküldéshez, a kézbesítési naplót 30 napig.
+- Biztonsági okból csak nyilvános internetcímre küldünk (a 443-as vagy 8443-as porton), átirányítást nem követünk.
+- Hogy a végpont mögötti rendszer mit kezd az adatokkal, azért az Ügyfél felel (7. pont).
 
 ## 3. Regisztráció és belépés
 
@@ -98,6 +108,7 @@ A ventTaskot nem használhatod:
 - A feltöltött fájlokat kártevőszűrésen futtatjuk; a letöltés mindig fájlként (mellékletként) történik.
 - Nyilvános űrlap: az űrlapon beküldött adatoknak az Ügyfél az adatkezelője. A nyilvános oldal az adatkezelési tájékoztatóra hivatkozik; az Ügyfél felel azért, hogy az űrlap csak a szükséges adatot kérje, és hogy az adatkezelésnek legyen jogalapja.
 - Nyilvános táblalink: a link megosztásáról az Ügyfél (a projekt adminisztrátora) dönt, és ő felel azért, hogy a táblán megjelenő tartalom — a feladatok címe, és ha bekapcsolja, a felelősök monogramja, a határidők és a címkék — nyilvánosságra hozható. Kis csapatban a monogram is azonosíthat valakit; ezt a felelősök megjelenítésének bekapcsolása előtt érdemes mérlegelni.
+- Kimenő webhook: hogy a munkaterület adatai mely, általa választott külső rendszerbe kerülnek, arról az Ügyfél (a munkaterület tulajdonosa vagy adminisztrátora) dönt; a harmadik félnek így továbbított adatoknak az Ügyfél az adatkezelője, és ő felel azért, hogy a továbbításnak legyen jogalapja, és hogy a fogadó rendszer megfelelően védje az adatokat.
 
 ## 8. Adatkezelés
 

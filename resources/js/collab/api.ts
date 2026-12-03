@@ -13,6 +13,8 @@ export interface CommentItem {
   author: Person
   /** spec 11.3: brought in by an import; `external` = its author is not a member here */
   imported?: { from: string; external: boolean } | null
+  /** M7.12 (ADR-0025): inserted from Claude's summary, in the person's name. */
+  ai_assisted?: boolean
   body: RichDoc | null
   deleted: boolean
   edited: boolean

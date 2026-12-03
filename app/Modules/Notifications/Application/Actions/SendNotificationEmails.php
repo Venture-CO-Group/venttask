@@ -112,6 +112,7 @@ final class SendNotificationEmails
             'name' => OneLine::of($actor !== '' ? $actor : $this->messages->format($locale, 'realtime.someone')), 'task' => OneLine::of((string) ($data['title'] ?? '')),
             'count' => $count, 'workspace' => OneLine::of((string) ($workspace['name'] ?? '')), 'file' => OneLine::of((string) ($data['file'] ?? '')),
             'doc' => OneLine::of((string) ($data['doc_title'] ?? '')), // M6.13 (H57 4)
+            'endpoint' => OneLine::of((string) ($data['endpoint'] ?? '')), // M7.7
         ];
         $base = rtrim((string) config('app.url'), '/');
         $slug = (string) ($workspace['slug'] ?? '');

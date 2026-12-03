@@ -43,26 +43,31 @@ final class Comments
         private readonly TaskLinks $links,
     ) {}
 
-    /** @param  array<mixed>  $body */
-    public function post(WorkspaceContext $context, string $taskId, array $body): string
+    /**
+     * @param  array<mixed>  $body
+     * @param  bool  $aiAssisted  M7.12: inserted from an AI summary — marked "AI-assisted", and it may
+     *                            mention nobody (a mention would only stay as words, notifying no one)
+     */
+    public function post(WorkspaceContext $context, string $taskId, array $body, bool $aiAssisted = false): string
     {
-        return $this->db->transaction(function () use ($context, $taskId, $body): string {
+        return $this->db->transaction(function () use ($context, $taskId, $body, $aiAssisted): string {
             $role = $this->roleOn($context, $taskId);
             if (! $role->canComment()) {
                 throw new Forbidden;
             }
-            $clean = RichText::clean($body, $this->mentionable($context), false, $context->workspaceId);
+            $clean = RichText::clean($body, $aiAssisted ? [] : $this->mentionable($context), false, $context->workspaceId);
             $id = (string) Str::ulid();
             $this->db->table('comments')->insert([
                 'id' => $id, 'workspace_id' => $context->workspaceId, 'task_id' => $taskId, 'author_sub' => $context->sub,
                 'body' => json_encode($clean->document, JSON_THROW_ON_ERROR), 'body_text' => $clean->text,
                 'created_at' => now(), 'updated_at' => now(),
+                ...($aiAssisted ? ['ai_assisted' => true] : []),
             ]);
             $this->saveMentions($context, $id, $taskId, $clean->mentions);
             // Who comments or is mentioned follows the task from now on (spec 8.1).
             $this->followers->add($context, $taskId, [$context->sub, ...$clean->mentions]);
             $this->links->note($context, $taskId, $clean->taskRefs);
-            $this->audit->record('comment.posted', $context->workspaceId, 'comment', $id, null, ['task_id' => $taskId], $context->sub);
+            $this->audit->record('comment.posted', $context->workspaceId, 'comment', $id, null, ['task_id' => $taskId, ...($aiAssisted ? ['ai_assisted' => true] : [])], $context->sub);
             $this->outbox->record(new CommentChanged('posted', (string) $context->workspaceId, $taskId, $id, $context->sub, $clean->mentions));
 
             return $id;

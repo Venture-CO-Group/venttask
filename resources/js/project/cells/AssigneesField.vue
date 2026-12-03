@@ -133,7 +133,8 @@ function change(list: string[]) {
   white-space: nowrap;
 }
 .af__summary.is-empty {
-  color: var(--vt-text-tertiary);
+  /* M7.12 e2e WCAG audit: tertiary is 3.6:1 on the dark panel — secondary is AA (the H43 pattern). */
+  color: var(--vt-text-secondary);
 }
 .af__muted {
   flex: none;

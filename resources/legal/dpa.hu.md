@@ -4,7 +4,7 @@
 
 Hatályos: [dátum a közzétételkor]
 
-Utolsó módosítás: 2026. december 2. (nyilvános táblalink); előtte 2026. november 30. (AI-asszisztens, nyilvános űrlapok, Google Drive, böngésző-értesítés, e-mailből feladat)
+Utolsó módosítás: 2026. december 2. (AI: altask-bontás és feladat-összefoglaló; nyilvános táblalink; kimenő webhookok); előtte 2026. november 30. (AI-asszisztens, nyilvános űrlapok, Google Drive, böngésző-értesítés, e-mailből feladat)
 
 ## 1. A felek és a megállapodás tárgya
 
@@ -19,7 +19,7 @@ Nem tartoznak a Megállapodás alá azok az adatok, amelyeknek a ventTask maga a
 
 ## 2. Az adatkezelés jellege, célja és időtartama
 
-- Tárgy és cél: a ventTask az Ügyfél megbízásából, a feladat- és projektkezelő szolgáltatás nyújtásához kezeli a munkaterület tartalmát: projektek és feladatok kezelése, hozzászólások, fájlmellékletek, értesítések, keresés, Asana-import és export, nyilvános űrlapok, nyilvános (csak olvasható) táblalink, feladat e-mailből, Google Drive-linkek, böngésző-értesítések, és ha az Ügyfél bekapcsolja, az AI-asszisztens.
+- Tárgy és cél: a ventTask az Ügyfél megbízásából, a feladat- és projektkezelő szolgáltatás nyújtásához kezeli a munkaterület tartalmát: projektek és feladatok kezelése, hozzászólások, fájlmellékletek, értesítések, keresés, Asana-import és export, nyilvános űrlapok, nyilvános (csak olvasható) táblalink, kimenő webhookok, feladat e-mailből, Google Drive-linkek, böngésző-értesítések, és ha az Ügyfél bekapcsolja, az AI-asszisztens.
 - Jelleg: tárolás, rendszerezés, lekérdezés, keresési index készítése, megjelenítés, értesítések kiküldése, import, export, törlés; bekapcsolt AI-asszisztensnél a kérés és a minimalizált adatok továbbítása az AI-szolgáltatónak (3. pont).
 - Időtartam: az ÁSZF szerinti szerződés hatálya alatt, és a megszűnése után a 10. pontban írt ideig.
 
@@ -44,13 +44,22 @@ Nem tartoznak a Megállapodás alá azok az adatok, amelyeknek a ventTask maga a
 - Privát projekthez link nem kapcsolható be; a priváttá tett projekt linkje azonnal megszűnik. Az Ügyfél a linket bármikor újragenerálhatja vagy kikapcsolhatja, és a munkaterületen az összes nyilvános linket letilthatja.
 - A link titkos részét csak lenyomatként (hash) és titkosított másolatban tároljuk, naplóba nem kerül. A megnyitóról nem tárolunk adatot (süti és IP-cím nincs; a túlterhelés elleni számláló legfeljebb egy percig él); az oldal nem indexelhető, és nem küld hivatkozó címet.
 
+### Kimenő webhookok
+
+- Csak akkor működik, ha az Ügyfél (a munkaterület tulajdonosa vagy adminisztrátora) végpontot állít be; a végpont címe, az események köre és a projektszűrő az Ügyfél utasítása (4. pont). A végpont mögötti rendszer az Ügyfél választása, nem további adatfeldolgozó (7. pont): az oda továbbított adatoknak az Ügyfél az adatkezelője, és ő felel a továbbítás jogalapjáért.
+- Ami kimegy: az esemény típusa és ideje, a munkaterület azonosítója és az esemény adata a `/v1` API formájában (feladat, hozzászólás, projekt, új tag — nevek és azonosítók, a tartalommal), de csak az, amit a végpontot beállító személy láthat; privát projekt és privát feladat, amelyet nem lát, nem megy ki. E-mail-cím nem megy ki; importálás közben semmi nem megy ki.
+- Biztonság: aláírt kérések (HMAC-SHA256, a kulcs titkosítva tárolva, cseréjekor 24 órás átfedéssel), HTTPS, csak nyilvános internetcímre (443 / 8443), a cím minden kézbesítés előtti újraellenőrzésével, átirányítás nélkül.
+- Megőrzés: a kiküldött adat 7 napig (újraküldéshez), a kézbesítési napló (tartalom nélkül) 30 napig; a fogadó válaszának tartalmát nem tároljuk. Legfeljebb 8 újrapróba nagyjából egy napon át; 3 napnyi folyamatos hiba után, illetve ha a beállító már nem adminisztrátor, a végpont kikapcsol.
+
 ### AI-asszisztens
 
 - Csak akkor működik, ha az Ügyfél (tulajdonos vagy adminisztrátor) a munkaterületen bekapcsolta; alapból ki van kapcsolva. A bekapcsolás az Ügyfél utasítása (4. pont).
 - Ami az Anthropichoz kerül: a felhasználó kérése (prompt); a felhasználó által látható projektek, szekciók és sablonok neve és azonosítója; a munkaterület tagjainak neve és azonosítója; a mai dátum, a felhasználó időzónája és nyelve; a promptban név szerint említett projektek felhasználó által látható, nyitott feladatainak címe és mezői (szekció, felelős, kezdő- és határidő, prioritás).
-- Ami soha nem kerül oda: feladat leírása, hozzászólás, fájl, e-mail-cím, más munkaterület adata, és olyan feladat, amelyet a felhasználó nem lát.
+- Altask-bontásnál (egy megnyitott feladat alfeladatokra bontása) ezen felül: a feladat címe és leírása (sima szövegként), meglévő alfeladatainak címe, és a feladat projektje tagjainak neve és azonosítója.
+- Feladat-összefoglalónál ezen felül: a feladat címe és leírása, valamint a feladat utolsó 50, a kérő felhasználó által látható hozzászólása (a szerző megjelenített neve, az időpont és a hozzászólás sima szövege) — más felhasználók hozzászólásai is, de csak azok, amelyeket a kérő a feladatnál maga is lát. Importált hozzászólásnál a szerző neve a külső szerző eredeti neve. A leírásba vagy hozzászólásba írt, felismerhető e-mail-címek a küldés előtt „[email]” jelölésre cserélődnek.
+- Ami soha nem kerül oda: a tagok e-mail-címe, fájl, más munkaterület adata, olyan feladat vagy hozzászólás, amelyet a felhasználó nem lát, és — a fenti két funkción kívül — feladat leírása és hozzászólás.
 - A modell csak tervet ad. Semmi nem mentődik, amíg a felhasználó kifejezetten az „Alkalmaz” gombra nem kattint; ekkor a változás a felhasználó jogosultságai szerint, a szokásos ellenőrzésekkel és naplózással történik, és rövid ideig visszavonható.
-- Amit tárolunk: a kérés és a terv tartalmát nem. Kérésenként egy sort őrzünk: azonosítók, időpont, modell, tokenszám, a használt eszközök neve, a változások száma, az állapot és a terv lenyomata (hash). A sorokat 13 hónap után töröljük; a felhasználó Venture-fiókjának törlésekor a fiókazonosító lekerül róluk.
+- Amit tárolunk: a kérés, a terv és az összefoglaló tartalmát nem. Kérésenként egy sort őrzünk: azonosítók, időpont, a kérés célja (terv, altask-bontás vagy összefoglaló), modell, tokenszám, a használt eszközök neve, a változások száma, az állapot és a terv vagy az összefoglaló lenyomata (hash). Az összefoglaló csak akkor tárolódik, ha a felhasználó hozzászólásként beszúrja; onnantól a feladat többi hozzászólásával azonos módon kezeljük. A sorokat 13 hónap után töröljük; a felhasználó Venture-fiókjának törlésekor a fiókazonosító lekerül róluk.
 
 ## 4. Az Ügyfél utasításai és felelőssége
 
