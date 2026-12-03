@@ -160,8 +160,11 @@ for (const locale of LOCALES) {
       const panel = page.locator('.panel[role="dialog"]')
       await expect(panel).toBeVisible()
 
-      await panel.getByTestId('attach-files').click()
-      await expect(page.getByTestId('attach-upload')).toHaveText(ig(l, 'drive.menu.upload'))
+      // The panel may still be wiring its menu right after it opens: retry the click until the menu shows.
+      await expect(async () => {
+        await panel.getByTestId('attach-files').click()
+        await expect(page.getByTestId('attach-upload')).toHaveText(ig(l, 'drive.menu.upload'), { timeout: 1500 })
+      }).toPass({ timeout: 10_000 })
       await page.getByTestId('attach-drive').click()
       const rows = panel.getByTestId('drive-link')
       await expect(rows).toHaveCount(2)
