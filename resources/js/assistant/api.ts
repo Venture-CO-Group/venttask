@@ -47,6 +47,28 @@ export interface Applied {
   undo_expires_at: string
 }
 
+/** M7.12 (ADR-0025): the breakdown of one task into subtasks — a plan of `task` lines under a fixed parent. */
+export interface Breakdown extends Plan {
+  parent: { id: string; title: string }
+  /** The server's "today" (YYYY-MM-DD, workspace day) the relative due dates were made against. */
+  today: string
+}
+
+/** M7.12: the summary the model proposed — plain text only; sent back exactly as received to be inserted. */
+export interface TaskSummary {
+  bullets: string[]
+  next_steps: string[]
+  open_questions: string[]
+}
+
+export interface SummaryResult {
+  request_id: string
+  task_id: string
+  summary: TaskSummary
+  /** How many visible comments went into it. */
+  comments: number
+}
+
 export function assistantApi(slug: string) {
   const base = `/api/v1/w/${encodeURIComponent(slug)}/assistant`
   return {
@@ -59,7 +81,26 @@ export function assistantApi(slug: string) {
         { lines: plan.lines.map((l) => ({ op: l.op, args: l.args })), selected, picks, locale },
         idempotencyKey(),
       ),
+    breakdown: (taskId: string, locale: string, signal?: AbortSignal) =>
+      requestJson<{ data: Breakdown }>('POST', `${base}/tasks/${encodeURIComponent(taskId)}/breakdown`, { locale }, idempotencyKey(), undefined, { signal }).then((r) => r.data),
+    summary: (taskId: string, locale: string, signal?: AbortSignal) =>
+      requestJson<{ data: SummaryResult }>('POST', `${base}/tasks/${encodeURIComponent(taskId)}/summary`, { locale }, idempotencyKey(), undefined, { signal }).then((r) => r.data),
+    /** Inserts the summary as a comment (the server rejects anything but what it handed out: 422 ai_plan_invalid). */
+    insertSummary: (result: SummaryResult, locale: string) =>
+      requestJson<{ data: { comment_id: string } }>(
+        'POST',
+        `${base}/requests/${encodeURIComponent(result.request_id)}/comment`,
+        { task_id: result.task_id, summary: result.summary, locale },
+        idempotencyKey(),
+      ).then((r) => r.data),
   }
+}
+
+/** "Due in n days" for a relative due date: whole days from today (both YYYY-MM-DD), or null with no date. */
+export function daysUntil(dueOn: unknown, today: string): number | null {
+  if (typeof dueOn !== 'string' || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}/.test(dueOn)) return null
+  const day = (iso: string) => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)))
+  return Math.round((day(dueOn) - day(today)) / 86_400_000)
 }
 
 /** A line can be applied: ready, or an unknown person for whom a member was picked. */

@@ -70,7 +70,8 @@
     "undoExpired": "Zu spät zum Rückgängigmachen. Die Änderung bleibt bestehen.",
     "undoFailed": "Rückgängigmachen fehlgeschlagen. Prüfe deine Verbindung und versuche es erneut.",
     "sessionExpired": "Deine Sitzung ist abgelaufen. Lade die Seite neu, um fortzufahren.",
-    "undoConflict": "Rückgängig nicht möglich: Jemand hat diese Aufgaben inzwischen geändert. Nichts wurde geändert."
+    "undoConflict": "Rückgängig nicht möglich: Jemand hat diese Aufgaben inzwischen geändert. Nichts wurde geändert.",
+    "genericError": "Etwas ist schiefgelaufen. Versuche es erneut."
   },
   "workspace": {
     "create": {
@@ -585,7 +586,8 @@
       "save": "Speichern",
       "imported": "Aus Asana importiert",
       "external": "Externe Person",
-      "copied": "Kopiert"
+      "copied": "Kopiert",
+      "aiAssisted": "KI-unterstützt"
     },
     "reaction": {
       "toggle": "Reaktion {emoji}, {count}",
@@ -673,7 +675,30 @@
       "assignees": "{name} hat die Zuständigen geändert",
       "copied_in": "{name} hat diese Aufgabe aus einem anderen Workspace kopiert"
     },
-    "at": "{time}"
+    "at": "{time}",
+    "crdt": {
+      "presence": "Personen mit geöffneter Beschreibung",
+      "editing": "{count, plural, one {{names} bearbeitet} other {{names} bearbeiten}}",
+      "others": "{count, plural, one {# weitere Person} other {# weitere Personen}}",
+      "lastSeen": "{names} (zuletzt gesehen {ago})",
+      "connecting": "Verbinden…",
+      "synced": "Synchronisiert · alles gespeichert",
+      "saving": "Speichern…",
+      "offline": "Offline",
+      "offlineNote": "Du bist offline. Schreib einfach weiter — die Änderungen werden synchronisiert, sobald du wieder online bist.",
+      "reconnecting": "Neu verbinden…",
+      "notSynced": "Nicht synchronisiert — dein Text bleibt auf diesem Gerät.",
+      "readOnly": "Du siehst Änderungen live, kannst die Beschreibung aber nicht bearbeiten.",
+      "revokedTitle": "Du hast keinen Zugriff mehr auf diese Aufgabe",
+      "revokedBody": "Die Live-Sitzung wurde beendet. Kopiere, was du brauchst — hier kann es nicht gespeichert werden.",
+      "closePanel": "Bereich schließen",
+      "resetTitle": "Die Beschreibung wurde anderswo geändert",
+      "resetBody": "Sie wurde über die API oder Claude geändert. Wir haben die neueste Version geladen.",
+      "failedTitle": "Die Beschreibung konnte nicht synchronisiert werden",
+      "failedBody": "Dein Text bleibt auf diesem Gerät. Neuer Versuch…",
+      "notSaved": "Dieser Text kann nicht als Beschreibung gespeichert werden: Er enthält Inhalte, die die Beschreibung nicht erlaubt.",
+      "corrupt": "Der gemeinsame Text konnte nicht geladen werden. Die gespeicherte Beschreibung wird angezeigt."
+    }
   },
   "files": {
     "label": "Anhänge",
@@ -789,7 +814,9 @@
       "pin_mentioned": "{name} hat dich bei {file} #{number} in {task} erwähnt",
       "project_export_ready": "Der Export von {task} ist fertig — der Link gilt 24 h",
       "project_export_failed": "Der Export von {task} konnte nicht vorbereitet werden",
-      "doc_file_infected": "Infizierte Datei entfernt: {file} im Dokument „{doc}“ in {task}"
+      "doc_file_infected": "Infizierte Datei entfernt: {file} im Dokument „{doc}“ in {task}",
+      "webhook_failing": "Webhook nach 3 Tagen fehlgeschlagener Zustellungen ausgeschaltet: {endpoint}",
+      "webhook_orphaned": "Webhook ausgeschaltet – die Person, die ihn erstellt hat, ist kein Admin mehr: {endpoint}"
     },
     "toast": {
       "loadFailed": "Der Posteingang konnte nicht geladen werden.",
@@ -812,6 +839,7 @@
       "profile": "Profil und Einstellungen",
       "workspaceIntegrations": "Integrationen",
       "ai": "KI",
+      "webhooks": "Webhooks",
       "general": "Allgemein",
       "apiKeys": "API-Schlüssel"
     },
@@ -956,7 +984,9 @@
       "form_submitted": "Neue Formularantwort: {task}",
       "project_export_ready": "Dein Projektexport ist fertig — der Link gilt 24 h",
       "project_export_failed": "Dein Projektexport konnte nicht vorbereitet werden",
-      "doc_file_infected": "Infizierte Datei entfernt: {file} im Dokument „{doc}“ in {task}"
+      "doc_file_infected": "Infizierte Datei entfernt: {file} im Dokument „{doc}“ in {task}",
+      "webhook_failing": "Webhook nach 3 Tagen fehlgeschlagener Zustellungen ausgeschaltet: {endpoint}",
+      "webhook_orphaned": "Webhook ausgeschaltet – die Person, die ihn erstellt hat, ist kein Admin mehr: {endpoint}"
     },
     "context": "Im Workspace {workspace}",
     "open": "In ventTask öffnen",

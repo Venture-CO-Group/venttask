@@ -324,7 +324,10 @@ it('says whether the crypto-core library or the key ring is missing', function (
 
 it('registers the sealed columns of the modules with the aad their owners seal with', function () {
     $columns = collect(app(SealedColumns::class)->all())->keyBy(fn (SealedColumn $c): string => $c->name());
-    expect($columns->keys()->sort()->values()->all())->toBe(['import_runs.token_sealed', 'oauth_connections.refresh_token_sealed'])
+    expect($columns->keys()->sort()->values()->all())->toBe(['import_runs.token_sealed', 'oauth_connections.refresh_token_sealed', 'webhook_endpoints.previous_secret_sealed', 'webhook_endpoints.secret_sealed'])
+        // M7.7 (ADR-0021): both webhook secrets, bound to their workspace and endpoint.
+        ->and($columns['webhook_endpoints.secret_sealed']->aadFor((object) ['id' => '01EP', 'workspace_id' => '01WS']))->toBe('venttask:webhook:01WS:01EP')
+        ->and($columns['webhook_endpoints.previous_secret_sealed']->aadFor((object) ['id' => '01EP', 'workspace_id' => '01WS']))->toBe('venttask:webhook:01WS:01EP')
         ->and($columns['oauth_connections.refresh_token_sealed']->aadFor((object) ['id' => '01ID', 'provider' => 'google', 'sub' => 'sub-a']))
         ->toBe(CloudDriveConnections::aad('google', 'sub-a', '01ID'))
         ->and($columns['import_runs.token_sealed']->aadFor((object) ['id' => '01RUN', 'workspace_id' => '01WS']))->toBe(AsanaConnection::aadFor('01WS', '01RUN'))

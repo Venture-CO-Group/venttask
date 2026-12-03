@@ -10,7 +10,9 @@ use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 
 /**
  * M7.10 (ADR-0024, ADR-0012): the thin CRDT signal on crdt.{ws}.{subject}.{id} — "there is
- * something new up to seq" (type crdt) or "start again from the canonical text" (crdt.reset). Never
+ * something new up to seq" (type crdt), "start again from the canonical text" (crdt.reset) or
+ * "this person lost access" (crdt.revoked, M7.11, with their sub) or "who sees it changed: check"
+ * (crdt.access, M7.11). Never
  * the update itself: each client pulls it through the API, which checks its rights every time.
  */
 final class CrdtSignal implements ShouldBroadcast
@@ -31,6 +33,8 @@ final class CrdtSignal implements ShouldBroadcast
         public readonly string $id,
         public readonly int $seq,
         public readonly int $epoch,
+        /** crdt.revoked only: whose access is gone (their client closes; the others drop them from presence). */
+        public readonly ?string $sub = null,
     ) {
         $this->connection = (string) config('venttask.realtime.queue_connection');
     }
@@ -51,9 +55,11 @@ final class CrdtSignal implements ShouldBroadcast
         return 'crdt';
     }
 
-    /** @return array{type: string, subject: string, id: string, seq: int, epoch: int} */
+    /** @return array{type: string, subject: string, id: string, seq: int, epoch: int, sub?: string} */
     public function broadcastWith(): array
     {
-        return ['type' => $this->type, 'subject' => $this->subject, 'id' => $this->id, 'seq' => $this->seq, 'epoch' => $this->epoch];
+        $body = ['type' => $this->type, 'subject' => $this->subject, 'id' => $this->id, 'seq' => $this->seq, 'epoch' => $this->epoch];
+
+        return $this->sub === null ? $body : [...$body, 'sub' => $this->sub];
     }
 }

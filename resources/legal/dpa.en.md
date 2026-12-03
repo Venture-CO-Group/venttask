@@ -4,7 +4,7 @@
 
 Effective: [date of publication]
 
-Last amended: 2 December 2026 (public board link); before that 30 November 2026 (AI assistant, public forms, Google Drive, browser notifications, task from e-mail)
+Last amended: 2 December 2026 (AI: subtask breakdown and task summary; public board link; outgoing webhooks); before that 30 November 2026 (AI assistant, public forms, Google Drive, browser notifications, task from e-mail)
 
 ## 1. The parties and the subject of the agreement
 
@@ -19,7 +19,7 @@ The Agreement does not cover data for which ventTask itself is the controller (u
 
 ## 2. Nature, purpose and duration of the processing
 
-- Subject and purpose: ventTask processes the workspace content on the Customer's behalf in order to provide the task and project management service: managing projects and tasks, comments, file attachments, notifications, search, Asana import and export, public forms, the public (read-only) board link, task from e-mail, Google Drive links, browser notifications and, if the Customer turns it on, the AI assistant.
+- Subject and purpose: ventTask processes the workspace content on the Customer's behalf in order to provide the task and project management service: managing projects and tasks, comments, file attachments, notifications, search, Asana import and export, public forms, the public (read-only) board link, outgoing webhooks, task from e-mail, Google Drive links, browser notifications and, if the Customer turns it on, the AI assistant.
 - Nature: storage, organisation, retrieval, building a search index, display, sending notifications, import, export, erasure; with the AI assistant turned on, sending the request and minimised data to the AI provider (section 3).
 - Duration: for the term of the contract under the Terms, and after its termination for the period set out in section 10.
 
@@ -44,13 +44,22 @@ The Agreement does not cover data for which ventTask itself is the controller (u
 - A private project cannot have a link; a project made private loses its link at once. The Customer can regenerate or turn off the link at any time and can turn off all public links in the workspace.
 - The secret part of the link is stored only as a hash and an encrypted copy, and never logged. We store nothing about the person opening it (no cookies, no IP address; the overload counter lives for at most one minute); the page is not indexable and sends no referrer.
 
+### Outgoing webhooks
+
+- Works only when the Customer (a workspace owner or admin) sets up an endpoint; the endpoint's address, the events and the project filter are the Customer's instruction (section 4). The system behind the endpoint is the Customer's choice, not a sub-processor (section 7): the Customer is the controller of the data passed on to it and is responsible for the legal basis of passing it on.
+- What leaves: the event's type and time, the workspace's identifier and the event's data in the shape of the `/v1` API (task, comment, project, new member — names and identifiers, with the content), but only what the person who set up the endpoint can see; a private project or private task they cannot see is never sent. E-mail addresses are not sent; nothing is sent during an import.
+- Security: signed requests (HMAC-SHA256, the key stored encrypted, with a 24-hour overlap when it is replaced), HTTPS, only to public internet addresses (443 / 8443), the address checked again before every delivery, no redirects followed.
+- Retention: the data sent for 7 days (for resending), the delivery log (no content) for 30 days; the content of the receiver's answer is not stored. At most 8 retries over about a day; after 3 days of failures in a row, or when the person who set it up is no longer an admin, the endpoint is switched off.
+
 ### AI assistant
 
 - It works only if the Customer (an owner or admin) has turned it on for the workspace; it is off by default. Turning it on is the Customer's instruction (section 4).
 - Sent to Anthropic: the user's request (prompt); the names and identifiers of the projects, sections and templates the user can see; the names and identifiers of the workspace members; today's date, the user's time zone and language; and, for projects the prompt names, the titles and fields (section, assignee, start and due date, priority) of the open tasks the user can see.
-- Never sent: task descriptions, comments, files, e-mail addresses, data of other workspaces, or tasks the user cannot see.
+- For a subtask breakdown (breaking an open task down into subtasks), in addition: the task's title and description (as plain text), the titles of its existing subtasks, and the names and identifiers of the members of the task's project.
+- For a task summary, in addition: the task's title and description, and the last 50 comments on the task that the requesting user can see (the author's display name, the time and the comment's plain text) — including other users' comments, but only those the requesting user can see on the task themselves. For an imported comment, the author name is the external author's original name. Recognisable e-mail addresses written into the description or a comment are replaced with "[email]" before sending.
+- Never sent: the members' e-mail addresses, files, data of other workspaces, tasks or comments the user cannot see, and — outside the two features above — task descriptions and comments.
 - The model only returns a plan. Nothing is saved until the user explicitly clicks "Apply"; the changes are then made under the user's permissions, with the usual checks and audit logging, and can be undone for a short time.
-- What we store: not the content of the request or the plan. For each request we keep one row: identifiers, time, model, token counts, the names of the tools used, the number of changes, the status and a fingerprint (hash) of the plan. These rows are deleted after 13 months; when the user's Venture account is deleted, the account identifier is removed from them.
+- What we store: not the content of the request, the plan or the summary. For each request we keep one row: identifiers, time, the purpose of the request (plan, subtask breakdown or summary), model, token counts, the names of the tools used, the number of changes, the status and a fingerprint (hash) of the plan or the summary. A summary is stored only if the user inserts it as a comment; from then on it is handled like the task's other comments. These rows are deleted after 13 months; when the user's Venture account is deleted, the account identifier is removed from them.
 
 ## 4. The Customer's instructions and responsibilities
 

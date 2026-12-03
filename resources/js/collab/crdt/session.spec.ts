@@ -491,3 +491,49 @@ describe('CRDT session (M7.10)', () => {
     eb.destroy()
   })
 })
+
+describe('CRDT session — access signals (M7.11)', () => {
+  function openAs(who: string) {
+    const s = createCrdtSession({ transport: server.transport(who), channel: server.channel(who), seed: seedFromJson(schema), retryMs: 100, me: who })
+    sessions.push(s)
+    return s
+  }
+
+  it('closes at once on crdt.revoked naming me; the others only hear who left', async () => {
+    const a = openAs('anna')
+    const b = openAs('bence')
+    await a.start()
+    await b.start()
+    let closed = 0
+    const gone: string[] = []
+    a.onRevoked(() => closed++)
+    b.onPeerRevoked((sub) => gone.push(sub))
+    for (const c of server.channels) c.emit({ type: 'crdt.revoked', subject: 'task_description', id: 'T', seq: 0, epoch: 1, sub: 'anna' })
+    await settle()
+    expect(a.status.value).toBe('revoked')
+    expect(closed).toBe(1)
+    expect(server.channels.find((c) => c.who === 'anna')!.closed).toBe(true)
+    expect(b.status.value).not.toBe('revoked')
+    expect(gone).toEqual(['anna'])
+  })
+
+  it('checks its access on crdt.access: whoever gets 404 closes, the others keep going', async () => {
+    const a = openAs('anna')
+    const b = openAs('bence')
+    await a.start()
+    await b.start()
+    server.revoked.add('anna')
+    for (const c of server.channels) c.emit({ type: 'crdt.access', subject: 'task_description', id: 'T', seq: 0, epoch: 1 })
+    await settle()
+    expect(a.status.value).toBe('revoked')
+    expect(b.status.value).toBe('synced')
+  })
+
+  it('ignores a revoked signal without a sub', async () => {
+    const a = openAs('anna')
+    await a.start()
+    server.channels[0].emit({ type: 'crdt.revoked', subject: 'task_description', id: 'T', seq: 0, epoch: 1 })
+    await settle()
+    expect(a.status.value).toBe('synced')
+  })
+})

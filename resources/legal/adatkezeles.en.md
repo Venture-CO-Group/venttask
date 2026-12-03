@@ -4,7 +4,7 @@
 
 Effective: [date of publication]
 
-Last amended: 2 December 2026 (public board link); before that 30 November 2026 (AI assistant, public forms, Google Drive, browser notifications, task from e-mail)
+Last amended: 2 December 2026 (AI: subtask breakdown and task summary; public board link; outgoing webhooks); before that 30 November 2026 (AI assistant, public forms, Google Drive, browser notifications, task from e-mail)
 
 This notice explains what personal data we process when you use ventTask (task.ventureco.app), why, for how long, to whom we disclose it, and what you can do if you have a question or request. It is the information required by Articles 13 and 14 of Regulation (EU) 2016/679 (GDPR).
 
@@ -40,9 +40,11 @@ We carry out no automated decision-making or profiling.
 
 - The owner or an admin of a workspace can turn on the Claude AI assistant for that workspace. It is off by default; while it is off, no data goes to the AI provider.
 - When you use it, your request (prompt) and minimised workspace data are sent to Anthropic for processing: the names and identifiers of the projects, sections and templates you can see; the names and identifiers of the workspace members; today's date, your time zone and your language; and, for projects your prompt names, the titles and fields (section, assignee, start and due date, priority) of the open tasks you can see.
-- Never sent: task descriptions, comments, files, e-mail addresses, data of other workspaces, or tasks you cannot see.
+- If you have a task broken down into subtasks, the task's title and description, the titles of its existing subtasks, and the names and identifiers of the members of the task's project are sent as well.
+- If you have a task summarized, the task's title and description and the last 50 comments on the task that you can see (the author's display name, the time and the text) are sent as well — other people's comments too, but only those you can see yourself. So if someone commented on that task, their text goes to Anthropic too (for an imported comment, also the external author's original name); recognisable e-mail addresses written into the description or a comment are replaced with "[email]" before sending.
+- Never sent: the members' e-mail addresses, files, data of other workspaces, tasks or comments you cannot see, and — outside the two features above — task descriptions and comments.
 - The assistant only proposes a plan. Nothing is saved until you explicitly click "Apply"; the changes are then made in your name, with your own permissions, and can be undone for a short time. There is no automated decision: a person decides on every change.
-- We do not store the content of the request or the plan. For each request we keep one row only: identifiers (who, in which workspace), time, model, token counts, the names of the tools used, the number of changes, the status and a fingerprint (hash) of the plan. These rows are deleted after 13 months; if you delete your Venture account, your account identifier is removed from them. Logs contain no content.
+- We do not store the content of the request, the plan or the summary. For each request we keep one row only: identifiers (who, in which workspace), time, the purpose of the request, model, token counts, the names of the tools used, the number of changes, the status and a fingerprint (hash) of the plan or the summary. A summary is kept only if you insert it as a comment yourself (marked "AI-assisted"). These rows are deleted after 13 months; if you delete your Venture account, your account identifier is removed from them. Logs contain no content.
 - The controller of this data is also the Customer (who runs the workspace); we act as processor and Anthropic as sub-processor (sections 6 and 7, and the data processing agreement).
 
 ### People who submit public forms
@@ -68,6 +70,15 @@ A workspace can show a project's board through a public, read-only link. This pa
 - The person opening the link: does not need to sign in; we set no cookies and do not store their IP address; to prevent overload we keep a counter tied to the IP address for at most one minute. The page is not indexed by search engines and sends no referrer when the visitor moves on.
 - The link can end at any time: the admin can turn it off or regenerate it, the workspace owner or an admin can turn off all public links, and if the project is made private its link ends at once.
 
+### Outgoing webhooks
+
+A workspace owner or admin can have ventTask send notices about certain events to an external system of their choice (a webhook endpoint).
+
+- Controller: the Customer using the workspace is the controller of the data sent; we send it as a processor, and the receiving system is the Customer's choice, not our processor. What happens to the data there is decided by the Customer (and whoever runs the receiving system) — if you have a question about it, ask the workspace admin.
+- What about you may leave: your name and identifier (if you wrote a comment, are an assignee, or joined the workspace), the text of your comment, and the data in tasks and projects — but only what the person who set up the endpoint can see in the workspace. Your e-mail address is not sent. Nothing is sent during an import.
+- How long we keep it: the data sent for 7 days (so a failed delivery can be resent), the delivery log (event type, time, response code — no content) for 30 days. We do not store the content of the receiving system's answers.
+- Security: every request is signed (HMAC-SHA256) and goes over an encrypted connection (HTTPS), only to public internet addresses; the endpoint's secret key is stored encrypted.
+
 ## 4. Why, and on what legal basis?
 
 - Sign-in with the Venture account, profile, memberships, invitations, notifications, providing the service: performance of a contract (Article 6(1)(b) GDPR).
@@ -89,6 +100,7 @@ A workspace can show a project's board through a public, read-only link. This pa
 - Browser notification subscription: until you sign out (for that device), turn it off or delete your account.
 - Google Drive connection: until you disconnect it or delete your account; on disconnecting we also revoke the access at Google.
 - Deleted workspace: can still be exported for 30 days, then permanently deleted, together with the stored files.
+- Outgoing webhooks: the data sent for 7 days, the delivery log (no content) for 30 days.
 - Daily database backups: 30 days, in storage protected against modification and deletion (object lock); backups are used only for restoration.
 - Accounting records (with paid plans): for the period required by accounting law. [to be verified when paid plans are introduced.]
 
@@ -105,7 +117,7 @@ We never sell personal data and never use it for advertising. We disclose data t
 
 The search engine (Meilisearch) and the real-time server (Laravel Reverb) run on our own servers; they are not external providers.
 
-Not our processors, but connected to the service by your own choice: Google (if you connect your Google account; Google's own terms apply to that account, and we send it no workspace content), and your browser's push service (for example Google, Mozilla, Apple, Microsoft), through which only a signal without content passes.
+Not our processors, but connected to the service by your own choice: Google (if you connect your Google account; Google's own terms apply to that account, and we send it no workspace content), and your browser's push service (for example Google, Mozilla, Apple, Microsoft), through which only a signal without content passes. Nor is the external system a workspace owner or admin sets up as a webhook endpoint our processor: we send data there on the Customer's instruction and responsibility (section 3, "Outgoing webhooks").
 
 ## 7. Transfers outside the EU
 

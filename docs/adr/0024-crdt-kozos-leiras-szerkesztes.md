@@ -136,3 +136,35 @@ kanonikus, validált állapotnak máshonnan kell jönnie.
   felület jelzi, hogy leírásként nem mentődött. Írásnál a 403 olvasó módot jelent, nem kizárást.
 - Elfogadott maradék kockázat: a snapshot ellenőrizetlen bináris állapot, amit csak a később
   csatlakozó tölt be; a kanonikus szöveg ettől függetlenül csak az allowlisten át változik.
+
+## M7.11 — a task-panel bekötése és a szerveroldali jogvesztés-jelzés (2026-12-02)
+
+- **`crdt.revoked` / `crdt.access`** (az M7.10 követő feladata, ADR-0012 M3.1): ha valaki elveszítheti a
+  hozzáférést — tag eltávolítása (`MemberLeft`), szerepváltás (új Tenancy-esemény: `MemberRoleChanged`, a
+  tagság-tükörből), projekt láthatóságának vagy tagjainak változása, a task kikerül egy projektből, lekerül
+  róla valaki, vagy törlődik —, a szerver a kérésen kívül (`RevokeLostCrdtAccess`, `realtime` sor) újra
+  ellenőrzi a közösen szerkesztett subjecteket (`crdt_subjects` sor van rá, legfeljebb 500 a legutóbb
+  aktívak közül): ismert személynél (`MemberLeft`, szerepváltás, levett felelős) a `CrdtSubjects`
+  szabályával; aki elvesztette **és jelen van** a subject presence-csatornáján (Reverb HTTP API,
+  `PresenceDirectory`), `crdt.revoked`-ot kap a `sub`-jával — a kliense bezárja a munkamenetet, a
+  többiek (akik eddig is látták a sorban) kiveszik a presence-sorból. Ahol nincs jelen, nem megy semmi;
+  ahol a jelenlét nem ismert, `crdt.access` (`sub` nélkül) — így egy `sub` soha nem jut olyanhoz, aki
+  addig nem látta. Szerepváltásnál csak lefokozás indít ellenőrzést. Ha nem tudni, ki láthatta előtte
+  (a projekt láthatósága változott vagy tagot vettek ki belőle — a `ProjectChanged` új, bővítő `fields`
+  mezője mondja meg —, a task kikerült egy projektből vagy törlődött), `crdt.access` megy a task
+  egész részfájának (altaskok is) subjectjeire: minden kliens húz, akinek 404 jön, bezár. A job a
+  commit után kerül sorba (`afterCommit`), egyedi (10 s) és egyszer fut. Csak azonosító és szám
+  utazik, szöveg soha.
+- Ismert maradék: a jelzés egy jól viselkedő klienst zár; egy rosszindulatú kliens a csatornán maradhat,
+  de tartalmat nem kap (a tartalom csak az API-n át jön, ami minden kérésnél ellenőriz), a társai pedig
+  kiveszik a presence-ből. Reverb-kapcsolat bontása (`terminate_connections`) nincs.
+- **Felület:** a task-panel leírása a flag mögött a CRDT-szerkesztő (Figma `167:26638`): presence-sor,
+  kurzor tokenszínnel (csak a témát követő tokenek — accent, success, warning, info —, hogy a címke
+  világos témában is olvasható legyen) és névcímkével (telefonon csak szín), kijelölés 28 %-os árnyalattal, reduced motion
+  mellett címke-animáció nélkül; Szinkronban / Mentés / Offline / Újrakapcsolódás; hibatoast Újra gombbal;
+  reset-toast; olvasó mód lakat-jelzéssel; jogvesztés-kártya. Kikapcsolt flagnél a klasszikus szerkesztő.
+- **Csomag:** a `crdt` kézi chunk csak a Yjs-t (`yjs`, `y-protocols`, `lib0`) kapja; a Tiptap-kötés és a
+  kiterjesztések a lusta `CrdtDescription` chunkban vannak — különben a Rollup a ProseMirrort is a `crdt`
+  chunkba húzná, és a klasszikus szerkesztő is letöltené a Yjs-t.
+- **Élesítés:** a flag élesben ki marad; a bekapcsolás és a kill switch a `docs/runbooks/deploy.md`-ben,
+  a tulajdonosi lépés a HUMAN-QUEUE H81-ban.

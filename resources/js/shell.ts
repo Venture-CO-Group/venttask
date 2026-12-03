@@ -30,6 +30,8 @@ export interface ShellProps {
   timer?: import('@/time/api').RunningTimer | null
   /** M6.9: the open workspace has the AI assistant on (and I am not a guest). */
   ai?: boolean
+  /** M7.11 (ADR-0024): the task description is edited together (venttask.features.crdt). */
+  crdt?: boolean
   /** Unread count per workspace id (Inbox); absent until notifications exist. */
   unread?: Record<string, number>
   /** M6.12: how many deleted workspaces I own that I can still export or restore (switcher link). */

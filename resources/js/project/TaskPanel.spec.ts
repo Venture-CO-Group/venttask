@@ -7,6 +7,14 @@ import type { ProjectApi, TaskPayload } from './api'
 
 enableAutoUnmount(afterEach)
 
+// M7.12: the shell's shared `ai` prop (workspace has AI on and I am not a guest).
+let shellAi: boolean | undefined
+let pageUrl = '/w/alpha/p/P1'
+vi.mock('@inertiajs/vue3', async (original) => ({
+  ...(await original<typeof import('@inertiajs/vue3')>()),
+  usePage: () => ({ url: pageUrl, props: { shell: { ai: shellAi } } }),
+}))
+
 const task: TaskPayload = {
   id: 'T', title: 'Review homepage hero copy', assignee_sub: 'me', priority: 'high', start_on: null, due_on: '2026-11-26', due_at: null,
   completed: false, completed_at: null, version: 1, created_at: null, position: 'V', role: 'editor', parent_id: null,
@@ -39,7 +47,10 @@ function render(api: Partial<ProjectApi> = {}, extra: Record<string, unknown> = 
   return { w, api: full }
 }
 
-beforeEach(() => useToast().clear())
+beforeEach(() => {
+  useToast().clear()
+  shellAi = undefined
+})
 
 describe('TaskPanel (Figma 114:3248)', () => {
   it('shows the task: title, assignee, due today, priority, project chip and subtasks 1 / 2', async () => {
@@ -187,5 +198,114 @@ describe('TaskPanel (Figma 114:3248)', () => {
     const guest = render({}, { me: 'g', members: [{ sub: 'me', name: 'Tamás Vezér', role: 'owner' }, { sub: 'g', name: 'Guest', role: 'guest' }] })
     await flushPromises()
     expect((guest.w.findComponent({ name: 'VtMenu' }).props('items') as { key: string }[]).some((i) => i.key === 'copyWorkspace')).toBe(false)
+  })
+})
+
+describe('Claude entries (M7.12, Figma 167:26642)', () => {
+  type Item = { key: string; label: string; disabled?: boolean }
+  const menus = (w: ReturnType<typeof render>['w']) => w.findAllComponents({ name: 'VtMenu' }).map((m) => m.props('items') as Item[])
+  const aiKeys = (items: Item[]) => items.filter((i) => i.key.startsWith('ai:')).map((i) => i.key)
+  /** The words come with the lazy `assistant` namespace: the entries appear once it is loaded. */
+  const settled = async (w: ReturnType<typeof render>['w'], count: number) => {
+    await flushPromises()
+    await vi.waitFor(() => expect(menus(w).flatMap(aiKeys).length).toBeGreaterThanOrEqual(count))
+  }
+  const members = (role: string) => [{ sub: 'me', name: 'Tamás Vezér', role }]
+
+  it('AI on, an editor: a ✨ button before the ··· menu, and both entries first in the ··· menu', async () => {
+    shellAi = true
+    const { w } = render()
+    await settled(w, 4)
+    const [sparkle, more] = menus(w)
+    expect(sparkle.map((i) => i.label)).toEqual(['Break down into subtasks', 'Summarize'])
+    expect(w.get('[data-testid="task-ai-menu"]').attributes('aria-label')).toBe('Ask Claude')
+    expect(aiKeys(more)).toEqual(['ai:breakdown', 'ai:summary'])
+    expect(more.slice(0, 2).map((i) => i.key)).toEqual(['ai:breakdown', 'ai:summary'])
+    const icons = w.findAll('.panel__head .icon')
+    expect(icons[0]!.attributes('data-testid')).toBe('task-ai-menu')
+    expect(icons[1]!.attributes('aria-label')).toBe(createI18n('en').t('project.panel.more'))
+  })
+
+  it('AI off: no ✨ and no entries in the ··· menu', async () => {
+    shellAi = false
+    const { w } = render()
+    await flushPromises()
+    expect(w.find('[data-testid="task-ai-menu"]').exists()).toBe(false)
+    expect(menus(w).flatMap(aiKeys)).toEqual([])
+  })
+
+  it('a task of another workspace than the open one: no AI entries (the shell flag is the open workspace\'s)', async () => {
+    shellAi = true
+    pageUrl = '/me/day'
+    try {
+      const { w } = render()
+      await flushPromises()
+      expect(w.find('[data-testid="task-ai-menu"]').exists()).toBe(false)
+      expect(menus(w).flatMap(aiKeys)).toEqual([])
+    } finally {
+      pageUrl = '/w/alpha/p/P1'
+    }
+  })
+
+  it('a guest: no entries even when the flag is on, only the muted "not available to guests" line', async () => {
+    shellAi = true
+    const { w } = render({}, { members: members('guest') })
+    await settled(w, 1)
+    expect(w.find('[data-testid="task-ai-menu"]').exists()).toBe(false)
+    const [more] = menus(w)
+    expect(aiKeys(more)).toEqual(['ai:guest'])
+    expect(more.find((i) => i.key === 'ai:guest')).toMatchObject({ label: 'Claude isn’t available to guests.', disabled: true })
+  })
+
+  it('a viewer who sees the task may summarize but not break down', async () => {
+    shellAi = true
+    const { w } = render({ getTask: vi.fn().mockResolvedValue({ data: { ...task, role: 'viewer' } }) })
+    await settled(w, 2)
+    const [sparkle, more] = menus(w)
+    expect(sparkle.map((i) => i.key)).toEqual(['ai:summary'])
+    expect(aiKeys(more)).toEqual(['ai:summary'])
+  })
+
+  it('choosing Summarize opens the Claude card and asks the server; Discard closes it without writing', async () => {
+    shellAi = true
+    const calls: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      calls.push(url)
+      return new Response(JSON.stringify({ data: { request_id: '01JREQREQREQREQREQREQREQRS', task_id: 'T', comments: 0, summary: { bullets: ['One'], next_steps: [], open_questions: [] } } }))
+    }))
+    try {
+      const { w } = render()
+      await settled(w, 4)
+      w.findAllComponents({ name: 'VtMenu' })[0]!.vm.$emit('select', { key: 'ai:summary', label: '' })
+      await vi.waitFor(() => expect(document.querySelector('[data-testid="task-ai-summary"]')).not.toBeNull())
+      const asked = () => calls.filter((u) => u.includes('/assistant/'))
+      expect(asked()).toEqual(['/api/v1/w/alpha/assistant/tasks/T/summary'])
+      document.querySelector<HTMLElement>('[data-testid="task-ai-discard"]')!.click()
+      await flushPromises()
+      expect(document.querySelector('[data-testid="task-ai"]')).toBeNull()
+      expect(asked()).toHaveLength(1)
+      expect(w.emitted('close')).toBeUndefined()
+      // The focus goes back to an entry point (✨), not to <body> (review SHOULD).
+      expect(document.activeElement?.getAttribute('data-testid')).toBe('task-ai-menu')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('Escape inside the Claude card closes the card, not the task panel', async () => {
+    shellAi = true
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => undefined)))
+    try {
+      const { w } = render()
+      await settled(w, 4)
+      w.findAllComponents({ name: 'VtMenu' })[0]!.vm.$emit('select', { key: 'ai:summary', label: '' })
+      await vi.waitFor(() => expect(document.querySelector('[data-testid="task-ai-busy"]')).not.toBeNull())
+      document.querySelector('[data-testid="task-ai"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      await flushPromises()
+      expect(document.querySelector('[data-testid="task-ai"]')).toBeNull()
+      expect(w.emitted('close')).toBeUndefined()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

@@ -6,21 +6,12 @@ namespace App\Modules\Tasks\Application\Actions;
 
 use App\Modules\Platform\Domain\Forbidden;
 use App\Modules\Tasks\Application\Queries\AssistantContext;
-use App\Modules\Tasks\Application\Queries\AssistantUsage;
 use App\Modules\Tasks\Domain\Assistant\AssistantRefused;
 use App\Modules\Tasks\Domain\Assistant\AssistantRequest;
 use App\Modules\Tasks\Domain\Assistant\AssistantTools;
 use App\Modules\Tasks\Domain\Contracts\ClaudeAssistant;
 use App\Modules\Tenancy\Application\Queries\WorkspaceIntegrations;
-use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
-use Illuminate\Contracts\Cache\Lock;
-use Illuminate\Database\ConnectionInterface;
-use Illuminate\Database\ConnectionResolverInterface;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -57,10 +48,8 @@ final class PlanWithAssistant
         private readonly ClaudeAssistant $assistant,
         private readonly AssistantContext $data,
         private readonly AssistantPlans $plans,
-        private readonly AssistantUsage $usage,
+        private readonly AssistantLedger $ledger,
         private readonly WorkspaceIntegrations $integrations,
-        private readonly WorkspaceScope $scope,
-        private readonly ConnectionResolverInterface $connections,
     ) {}
 
     /**
@@ -72,58 +61,48 @@ final class PlanWithAssistant
     public function handle(WorkspaceContext $context, string $prompt, string $language): array
     {
         self::guard($context, $this->integrations);
-        if (! $this->assistant->available()) {
-            throw AssistantRefused::unavailable();
-        }
-        $this->throttle($context);
-        $slot = $this->slot($context);
-        try {
-            return $this->planInSlot($context, $prompt, $language);
-        } finally {
-            $slot->release();
-        }
+
+        return $this->ledger->run($context, 'plan', fn (string $id): array => $this->planInSlot($context, $id, $prompt, $language));
     }
 
     /**
      * @return array{request_id: string, lines: list<array<string, mixed>>, people: array<string, string>, changes: int}|array{refused: AssistantRefused}
      */
-    private function planInSlot(WorkspaceContext $context, string $prompt, string $language): array
+    private function planInSlot(WorkspaceContext $context, string $id, string $prompt, string $language): array
     {
-        $id = $this->reserve($context);
-
         $max = (int) config('venttask.ai.max_changes', 50);
         try {
             $data = $this->data->build($context, $prompt, $language);
-            $reply = $this->assistant->plan(new AssistantRequest(self::SYSTEM, $prompt, $data, AssistantTools::definitions(), $max));
+            $reply = $this->assistant->plan(new AssistantRequest(self::SYSTEM, $prompt, $data, AssistantTools::definitions('plan'), $max, 'plan'));
         } catch (AssistantRefused $e) {
             if ($e->errorCode() === 'ai_unavailable') {
-                $this->record($context, $id, 'unavailable', null, 0, 0, [], 0, null);
+                $this->ledger->record($context, $id, 'unavailable', null, 0, 0, [], 0, null);
 
                 throw $e;
             }
-            $this->record($context, $id, 'failed', null, 0, 0, [], 0, null);
+            $this->ledger->record($context, $id, 'failed', null, 0, 0, [], 0, null);
 
             return ['refused' => $e];
         } catch (Throwable $e) {
             // Never leave a reservation pending behind an unexpected error.
-            $this->record($context, $id, 'failed', null, 0, 0, [], 0, null);
+            $this->ledger->record($context, $id, 'failed', null, 0, 0, [], 0, null);
 
             throw $e;
         }
         $tools = array_map(fn (array $c): string => in_array($c['name'], AssistantTools::NAMES, true) ? $c['name'] : 'unknown', $reply->calls);
         $lines = $this->plans->lines($reply->calls);
         if (count($lines) > $max) {
-            $this->record($context, $id, 'too_large', $reply->model, $reply->inputTokens, $reply->outputTokens, $tools, count($lines), null);
+            $this->ledger->record($context, $id, 'too_large', $reply->model, $reply->inputTokens, $reply->outputTokens, $tools, count($lines), null);
 
             return ['refused' => AssistantRefused::tooLarge($max)];
         }
         if ($lines === []) {
-            $this->record($context, $id, 'empty', $reply->model, $reply->inputTokens, $reply->outputTokens, $tools, 0, null);
+            $this->ledger->record($context, $id, 'empty', $reply->model, $reply->inputTokens, $reply->outputTokens, $tools, 0, null);
 
             return ['refused' => AssistantRefused::failed()];
         }
         $checked = $this->plans->check($context, $lines);
-        $this->record($context, $id, 'planned', $reply->model, $reply->inputTokens, $reply->outputTokens, $tools, count($checked), AssistantPlans::hash($checked));
+        $this->ledger->record($context, $id, 'planned', $reply->model, $reply->inputTokens, $reply->outputTokens, $tools, count($checked), AssistantPlans::hash($checked));
 
         return [
             'request_id' => $id,
@@ -141,23 +120,6 @@ final class PlanWithAssistant
         }
         if (! $integrations->of((string) $context->workspaceId, 'ai')['enabled']) {
             throw AssistantRefused::disabled();
-        }
-    }
-
-    private function throttle(WorkspaceContext $context): void
-    {
-        $scale = app()->environment('local') ? max(1, (int) config('venttask.throttle_multiplier', 1)) : 1;
-        $limits = [
-            'ai:user:'.$context->sub => (int) config('venttask.ai.per_user_per_minute', 6) * $scale,
-            'ai:workspace:'.$context->workspaceId => (int) config('venttask.ai.per_workspace_per_minute', 30) * $scale,
-        ];
-        foreach ($limits as $key => $max) {
-            if (RateLimiter::tooManyAttempts($key, max(1, $max))) {
-                throw AssistantRefused::rateLimited(RateLimiter::availableIn($key));
-            }
-        }
-        foreach (array_keys($limits) as $key) {
-            RateLimiter::hit($key, 60);
         }
     }
 
@@ -188,83 +150,5 @@ final class PlanWithAssistant
         }
 
         return $pick ? $all : $needed;
-    }
-
-    /**
-     * One of the server's few live slots (venttask.ai.concurrency), so a handful of slow model calls
-     * can never take every PHP worker. A slot frees itself after the deadline if its worker died.
-     */
-    private function slot(WorkspaceContext $context): Lock
-    {
-        $ttl = max(1, (int) config('venttask.ai.deadline_seconds', 90)) + 30;
-        for ($i = 0; $i < max(1, (int) config('venttask.ai.concurrency', 2)); $i++) {
-            $lock = Cache::lock('venttask:ai:slot:'.$i, $ttl);
-            if ($lock->get()) {
-                return $lock;
-            }
-        }
-        Log::warning('ai.busy', ['event' => 'ai.busy', 'workspace_id' => $context->workspaceId]);
-
-        throw AssistantRefused::busy((int) config('venttask.ai.busy_retry_after', 5));
-    }
-
-    /**
-     * The quota is reserved, not checked-then-used: in a short transaction of its own on the ledger
-     * connection, under the workspace's advisory lock (tried, never waited for: taken → ai_busy), the
-     * month's rows are counted and this request's `pending` row is inserted, then committed — so two
-     * concurrent requests can never both take the last slot, and nothing is held during the model call.
-     * A reservation still pending after venttask.ai.pending_timeout_seconds belongs to a request that
-     * died: it is closed as `failed` and still counts (it may have reached the model), but it never
-     * holds a lock or blocks anyone.
-     */
-    private function reserve(WorkspaceContext $context): string
-    {
-        return $this->scope->runOn($this->ledgerName(), $context, function () use ($context): string {
-            $db = $this->ledger();
-            $locked = $db->selectOne('select pg_try_advisory_xact_lock(hashtext(?)) as ok', ['venttask:ai:quota:'.$context->workspaceId]);
-            if (! (bool) ($locked->ok ?? false)) {
-                throw AssistantRefused::busy((int) config('venttask.ai.busy_retry_after', 5));
-            }
-            $db->table('ai_requests')->where('workspace_id', $context->workspaceId)->where('status', 'pending')
-                ->where('created_at', '<', now()->subSeconds(max(1, (int) config('venttask.ai.pending_timeout_seconds', 180))))
-                ->update(['status' => 'failed', 'updated_at' => now()]);
-            if ($this->usage->thisMonth((string) $context->workspaceId, $db) >= $this->usage->quota()) {
-                throw AssistantRefused::quota();
-            }
-            // Extra 7: the daily quota, in the same reservation (same lock, same count of pending rows).
-            if ($this->usage->today((string) $context->workspaceId, $db) >= $this->usage->dailyQuota()) {
-                throw AssistantRefused::dailyQuota($this->usage->secondsToDailyReset());
-            }
-            $id = (string) Str::ulid();
-            $db->table('ai_requests')->insert([
-                'id' => $id, 'workspace_id' => $context->workspaceId, 'sub' => $context->sub, 'status' => 'pending',
-                'tool_names' => '[]', 'created_at' => now(), 'updated_at' => now(),
-            ]);
-
-            return $id;
-        });
-    }
-
-    private function ledgerName(): string
-    {
-        return (string) config('venttask.ai.ledger_connection', 'pgsql_ai');
-    }
-
-    private function ledger(): ConnectionInterface
-    {
-        return $this->connections->connection($this->ledgerName());
-    }
-
-    /** @param  list<string>  $tools */
-    private function record(WorkspaceContext $context, string $id, string $status, ?string $model, int $in, int $out, array $tools, int $changes, ?string $hash): void
-    {
-        // Its own short transaction on the ledger connection: the result stays whatever the request's
-        // own transaction does (a 502 rolls the request back, but the call still counts).
-        $this->scope->runOn($this->ledgerName(), $context, fn (): int => $this->ledger()->table('ai_requests')->where('id', $id)->update([
-            'status' => $status, 'model' => $model, 'input_tokens' => $in, 'output_tokens' => $out,
-            'tool_names' => json_encode($tools, JSON_THROW_ON_ERROR), 'change_count' => $changes, 'plan_hash' => $hash, 'updated_at' => now(),
-        ]));
-        // No prompt, no workspace data, no plan: ids, counts and tool names only.
-        Log::info('ai.request', ['event' => 'ai.request', 'workspace_id' => $context->workspaceId, 'ai_request_id' => $id, 'status' => $status, 'model' => $model, 'input_tokens' => $in, 'output_tokens' => $out, 'tools' => $tools, 'changes' => $changes]);
     }
 }

@@ -70,7 +70,8 @@
     "undoExpired": "Ya no se puede deshacer. El cambio se mantiene.",
     "undoFailed": "No se pudo deshacer. Comprueba tu conexión e inténtalo de nuevo.",
     "sessionExpired": "Tu sesión ha caducado. Recarga la página para continuar.",
-    "undoConflict": "No se puede deshacer: alguien cambió estas tareas mientras tanto. No se cambió nada."
+    "undoConflict": "No se puede deshacer: alguien cambió estas tareas mientras tanto. No se cambió nada.",
+    "genericError": "Algo salió mal. Inténtalo de nuevo."
   },
   "workspace": {
     "create": {
@@ -585,7 +586,8 @@
       "save": "Guardar",
       "imported": "Importado de Asana",
       "external": "Autor externo",
-      "copied": "Copiado"
+      "copied": "Copiado",
+      "aiAssisted": "Asistido por IA"
     },
     "reaction": {
       "toggle": "Reacción {emoji}, {count}",
@@ -673,7 +675,30 @@
       "assignees": "{name} cambió los responsables",
       "copied_in": "{name} copió esta tarea desde otro espacio de trabajo"
     },
-    "at": "{time}"
+    "at": "{time}",
+    "crdt": {
+      "presence": "Personas con la descripción abierta",
+      "editing": "{count, plural, one {{names} está editando} other {{names} están editando}}",
+      "others": "{count, plural, one {# persona más} other {# personas más}}",
+      "lastSeen": "{names} (visto por última vez {ago})",
+      "connecting": "Conectando…",
+      "synced": "Sincronizado · todo guardado",
+      "saving": "Guardando…",
+      "offline": "Sin conexión",
+      "offlineNote": "Estás sin conexión. Sigue escribiendo: los cambios se sincronizan cuando vuelvas.",
+      "reconnecting": "Reconectando…",
+      "notSynced": "Sin sincronizar: tu texto se guarda en este dispositivo.",
+      "readOnly": "Puedes seguir los cambios en vivo, pero no puedes editar la descripción.",
+      "revokedTitle": "Ya no tienes acceso a esta tarea",
+      "revokedBody": "La sesión en vivo se cerró. Copia lo que necesites: aquí no se puede guardar.",
+      "closePanel": "Cerrar panel",
+      "resetTitle": "La descripción se actualizó en otro lugar",
+      "resetBody": "Cambió a través de la API o de Claude. Cargamos la versión más reciente.",
+      "failedTitle": "No se pudo sincronizar la descripción",
+      "failedBody": "Tu texto se guarda en este dispositivo. Reintentando…",
+      "notSaved": "Este texto no se puede guardar como descripción: tiene contenido que la descripción no admite.",
+      "corrupt": "No se pudo cargar el texto compartido. Se muestra la descripción guardada."
+    }
   },
   "files": {
     "label": "Adjuntos",
@@ -789,7 +814,9 @@
       "pin_mentioned": "{name} te mencionó en {file} #{number} de {task}",
       "project_export_ready": "La exportación de {task} está lista: el enlace funciona 24 h",
       "project_export_failed": "No se pudo preparar la exportación de {task}",
-      "doc_file_infected": "Archivo infectado eliminado: {file} en el documento «{doc}» de {task}"
+      "doc_file_infected": "Archivo infectado eliminado: {file} en el documento «{doc}» de {task}",
+      "webhook_failing": "Webhook desactivado tras 3 días de entregas fallidas: {endpoint}",
+      "webhook_orphaned": "Webhook desactivado: quien lo creó ya no es administrador — {endpoint}"
     },
     "toast": {
       "loadFailed": "No se pudo cargar la bandeja.",
@@ -812,6 +839,7 @@
       "profile": "Perfil y configuración",
       "workspaceIntegrations": "Integraciones",
       "ai": "IA",
+      "webhooks": "Webhooks",
       "general": "General",
       "apiKeys": "Claves de API"
     },
@@ -956,7 +984,9 @@
       "form_submitted": "Nueva respuesta de formulario: {task}",
       "project_export_ready": "Tu exportación del proyecto está lista: el enlace funciona 24 h",
       "project_export_failed": "No se pudo preparar tu exportación del proyecto",
-      "doc_file_infected": "Archivo infectado eliminado: {file} en el documento «{doc}» de {task}"
+      "doc_file_infected": "Archivo infectado eliminado: {file} en el documento «{doc}» de {task}",
+      "webhook_failing": "Webhook desactivado tras 3 días de entregas fallidas: {endpoint}",
+      "webhook_orphaned": "Webhook desactivado: quien lo creó ya no es administrador — {endpoint}"
     },
     "context": "En el espacio de trabajo {workspace}",
     "open": "Abrir en ventTask",

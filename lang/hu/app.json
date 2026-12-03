@@ -70,7 +70,8 @@
     "undoExpired": "Ezt már nem lehet visszavonni. A változás megmarad.",
     "undoFailed": "Nem sikerült visszavonni. Ellenőrizd a kapcsolatot, és próbáld újra.",
     "sessionExpired": "A munkameneted lejárt. A folytatáshoz töltsd újra az oldalt.",
-    "undoConflict": "Nem lehet visszavonni: valaki közben módosította ezeket a feladatokat. Semmi nem változott."
+    "undoConflict": "Nem lehet visszavonni: valaki közben módosította ezeket a feladatokat. Semmi nem változott.",
+    "genericError": "Valami hiba történt. Próbáld újra."
   },
   "workspace": {
     "create": {
@@ -585,7 +586,8 @@
       "save": "Mentés",
       "imported": "Asanából importálva",
       "external": "Külső szerző",
-      "copied": "Másolat"
+      "copied": "Másolat",
+      "aiAssisted": "AI-támogatott"
     },
     "reaction": {
       "toggle": "{emoji} reakció, {count}",
@@ -673,7 +675,30 @@
       "assignees": "{name} módosította a felelősöket",
       "copied_in": "{name} másik munkaterületről másolta ide a taskot"
     },
-    "at": "{time}"
+    "at": "{time}",
+    "crdt": {
+      "presence": "Akiknél nyitva van a leírás",
+      "editing": "{count, plural, one {{names} szerkeszti} other {{names} szerkesztik}}",
+      "others": "{count, plural, one {még # ember} other {még # ember}}",
+      "lastSeen": "{names} (utoljára {ago})",
+      "connecting": "Kapcsolódás…",
+      "synced": "Szinkronban · minden mentve",
+      "saving": "Mentés…",
+      "offline": "Offline",
+      "offlineNote": "Nincs kapcsolat. Írj nyugodtan tovább — a változások visszatéréskor szinkronizálódnak.",
+      "reconnecting": "Újrakapcsolódás…",
+      "notSynced": "Nincs szinkronban — a szöveged ezen az eszközön megmarad.",
+      "readOnly": "Élőben követheted a változásokat, de a leírást nem szerkesztheted.",
+      "revokedTitle": "Már nincs hozzáférésed ehhez a taskhoz",
+      "revokedBody": "Az élő munkamenet lezárult. Másold ki, amire szükséged van — itt már nem menthető.",
+      "closePanel": "Panel bezárása",
+      "resetTitle": "A leírás máshol módosult",
+      "resetBody": "Az API-n vagy Claude-on át változott. Betöltöttük a legfrissebb változatot.",
+      "failedTitle": "Nem sikerült szinkronizálni a leírást",
+      "failedBody": "A szöveged ezen az eszközön megmarad. Újrapróbálás…",
+      "notSaved": "Ez a szöveg nem menthető leírásként: olyan tartalom van benne, amit a leírás nem enged.",
+      "corrupt": "A közös szöveget nem sikerült betölteni. A mentett leírás látszik."
+    }
   },
   "files": {
     "label": "Csatolmányok",
@@ -789,7 +814,9 @@
       "pin_mentioned": "{name} megemlített: {file} #{number} – {task}",
       "project_export_ready": "A(z) {task} exportja elkészült — a link 24 óráig él",
       "project_export_failed": "A(z) {task} exportja nem készült el",
-      "doc_file_infected": "Fertőzött fájl eltávolítva: {file} a(z) „{doc}” doksiban ({task})"
+      "doc_file_infected": "Fertőzött fájl eltávolítva: {file} a(z) „{doc}” doksiban ({task})",
+      "webhook_failing": "A webhook kikapcsolt, mert 3 napja nem sikerül a kézbesítés: {endpoint}",
+      "webhook_orphaned": "A webhook kikapcsolt, mert a létrehozója már nem admin: {endpoint}"
     },
     "toast": {
       "loadFailed": "Nem sikerült betölteni az Inboxot.",
@@ -812,6 +839,7 @@
       "profile": "Profil és beállítások",
       "workspaceIntegrations": "Integrációk",
       "ai": "AI",
+      "webhooks": "Webhookok",
       "general": "Általános",
       "apiKeys": "API-kulcsok"
     },
@@ -956,7 +984,9 @@
       "form_submitted": "Új űrlapválasz: {task}",
       "project_export_ready": "Elkészült a projektexportod — a link 24 óráig él",
       "project_export_failed": "A projektexportod nem készült el",
-      "doc_file_infected": "Fertőzött fájl eltávolítva: {file} a(z) „{doc}” doksiban ({task})"
+      "doc_file_infected": "Fertőzött fájl eltávolítva: {file} a(z) „{doc}” doksiban ({task})",
+      "webhook_failing": "A webhook kikapcsolt, mert 3 napja nem sikerül a kézbesítés: {endpoint}",
+      "webhook_orphaned": "A webhook kikapcsolt, mert a létrehozója már nem admin: {endpoint}"
     },
     "context": "Workspace: {workspace}",
     "open": "Megnyitás a ventTaskban",
