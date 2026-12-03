@@ -11,7 +11,10 @@ use App\Modules\Api\Domain\WebhookSecret;
 use App\Modules\Api\Domain\WebhookSignature;
 use App\Modules\Api\Infrastructure\SafeHttpClient;
 use App\Modules\Platform\Domain\Contracts\SecretSealer;
+use App\Modules\Platform\Domain\SealRefused;
 use App\Modules\Platform\Domain\Secret;
+use App\Modules\Projects\Application\Queries\ProjectAccess;
+use App\Modules\Tasks\Application\Queries\TaskPayload;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Carbon\CarbonImmutable;
@@ -49,6 +52,8 @@ final class DeliverWebhooks
         private readonly SecretSealer $sealer,
         private readonly SafeHttpClient $http,
         private readonly WebhookEndpointGuard $guard,
+        private readonly TaskPayload $tasks,
+        private readonly ProjectAccess $projects,
     ) {}
 
     /**
@@ -161,6 +166,9 @@ final class DeliverWebhooks
 
                 return null;
             }
+            if ($this->closeIfSubjectGone($endpoint, $delivery)) {
+                return null;
+            }
             $this->db->table('webhook_deliveries')->where('id', $deliveryId)->update(['leased_until' => now()->addSeconds(self::LEASE_SECONDS)]);
 
             return ['delivery' => $delivery, 'endpoint' => $endpoint];
@@ -168,10 +176,55 @@ final class DeliverWebhooks
         if ($claim === null) {
             return null;
         }
-        $result = $this->send($claim['endpoint'], (string) $claim['delivery']->event_type, $deliveryId, (string) $claim['delivery']->payload);
-        $this->scope->run($context, fn () => $this->record($claim['endpoint'], $claim['delivery'], $result));
+        $terminal = false;
+        try {
+            $result = $this->send($claim['endpoint'], (string) $claim['delivery']->event_type, $deliveryId, (string) $claim['delivery']->payload);
+        } catch (SealRefused) {
+            // The KEK that sealed the secret is gone (before a rewrap): nothing can be signed. Closed, not looped; ids only in the log.
+            $result = TransportResult::failed('secret_unavailable');
+            $terminal = true;
+            Log::error('webhook_secret_unavailable', ['event' => 'webhook_secret_unavailable', 'workspace_id' => $workspaceId, 'endpoint_id' => (string) $claim['endpoint']->id, 'delivery_id' => $deliveryId]);
+        }
+        $this->scope->run($context, fn () => $this->record($claim['endpoint'], $claim['delivery'], $result, $terminal));
 
         return $result;
+    }
+
+    /**
+     * Rule 2 at send time: a body is frozen when it is queued, but the creator's view is not. If they can no
+     * longer see the task / project it is about (taken out of a private project, the task moved away…), the
+     * body is emptied and the delivery closed as `subject_not_visible` — before any attempt and on a Resend.
+     * Pings and member.joined carry no such subject. Call inside the workspace's scope.
+     *
+     * @return bool whether the delivery was closed
+     */
+    public function closeIfSubjectGone(object $endpoint, object $delivery): bool
+    {
+        $role = $this->guard->creatorRole($endpoint);
+        if ($role === null || $delivery->payload === null) {
+            return false; // no creator: the attempt's own check handles it
+        }
+        $body = json_decode((string) $delivery->payload, true);
+        $data = is_array($body) && is_array($body['data'] ?? null) ? $body['data'] : [];
+        $creator = WorkspaceContext::scoped((string) $endpoint->created_by, (string) $endpoint->workspace_id, $role);
+        $type = (string) $delivery->event_type;
+        $taskId = match (true) {
+            str_starts_with($type, 'task.') => $data['id'] ?? null,
+            $type === 'comment.created' => $data['task_id'] ?? null,
+            default => null,
+        };
+        $projectId = str_starts_with($type, 'project.') ? ($data['id'] ?? null) : null;
+        $visible = match (true) {
+            is_string($taskId) => $this->tasks->visibleEvenTrashed($creator, $taskId),
+            is_string($projectId) => $this->projects->roleFor($creator, $projectId, withTrashed: true, ignoreArchive: true) !== null,
+            default => true,
+        };
+        if ($visible) {
+            return false;
+        }
+        $this->db->table('webhook_deliveries')->where('id', $delivery->id)->update(['status' => 'failed', 'next_attempt_at' => null, 'leased_until' => null, 'payload' => null, 'error_code' => 'subject_not_visible', 'updated_at' => now()]);
+
+        return true;
     }
 
     /** Signs and sends one body to an endpoint row (deliveries and the test ping). */
@@ -202,7 +255,7 @@ final class DeliverWebhooks
         ];
     }
 
-    private function record(object $endpoint, object $delivery, TransportResult $result): void
+    private function record(object $endpoint, object $delivery, TransportResult $result, bool $terminal = false): void
     {
         $attempts = (int) $delivery->attempts + 1;
         $base = ['attempts' => $attempts, 'last_attempt_at' => now(), 'leased_until' => null, 'response_code' => $result->status, 'duration_ms' => $result->durationMs, 'error_code' => $result->ok() ? null : ($result->error ?? 'http_'.$result->status), 'updated_at' => now()];
@@ -221,7 +274,7 @@ final class DeliverWebhooks
 
             return;
         }
-        $last = $attempts >= self::MAX_ATTEMPTS;
+        $last = $terminal || $attempts >= self::MAX_ATTEMPTS;
         $wait = (int) round(self::BACKOFF[min($attempts, count(self::BACKOFF)) - 1] * (0.9 + random_int(0, 200) / 1000));
         $row()->update([
             ...$base, 'status' => $last ? 'failed' : 'retrying', 'next_attempt_at' => $last ? null : now()->addSeconds($wait),

@@ -22,7 +22,7 @@ final class DatabaseWorkspaceCopies implements WorkspaceCopies
         private readonly Billing $billing,
     ) {}
 
-    public function read(string $taskId): array
+    public function read(string $taskId, array $projectIds): array
     {
         $labels = $this->db->table('task_labels')->join('labels', 'labels.id', '=', 'task_labels.label_id')
             ->where('task_labels.task_id', $taskId)->whereNull('labels.deleted_at')->orderBy('labels.name')
@@ -32,7 +32,7 @@ final class DatabaseWorkspaceCopies implements WorkspaceCopies
             ->leftJoin('custom_field_options as o', function ($join): void {
                 $join->on('o.id', '=', 'v.option_id')->whereNull('o.deleted_at');
             })
-            ->where('v.task_id', $taskId)->whereNull('f.deleted_at')
+            ->where('v.task_id', $taskId)->whereNull('f.deleted_at')->whereIn('f.project_id', $projectIds)
             ->orderBy('f.position')->orderBy('f.id')->orderBy('o.position')
             ->get(['f.id as field_id', 'f.name', 'f.type', 'v.value_text', 'v.value_number', 'v.value_date', 'v.value_bool', 'v.value_sub', 'o.name as option']);
 

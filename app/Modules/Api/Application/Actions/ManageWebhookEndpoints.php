@@ -244,6 +244,12 @@ final class ManageWebhookEndpoints
             // Built with the rights of whoever owned the endpoint then (security review B1): never resent to the new owner's URL.
             throw WebhookRefused::ownerChanged();
         }
+        if ($this->deliver->closeIfSubjectGone($endpoint, $delivery)) {
+            // The creator no longer sees what the body is about (rule 2): emptied and closed, never resent.
+            $this->audit->record('webhook.delivery_retried', (string) $context->workspaceId, 'webhook_delivery', $deliveryId, ['status' => $delivery->status], ['status' => 'failed', 'error_code' => 'subject_not_visible'], $context->sub);
+
+            return ['id' => $deliveryId, 'status' => 'failed', 'attempts' => (int) $delivery->attempts];
+        }
         $update = in_array($delivery->status, ['pending', 'retrying'], true)
             ? ['next_attempt_at' => now(), 'updated_at' => now()]
             : ['status' => 'pending', 'attempts' => 0, 'next_attempt_at' => now(), 'error_code' => null, 'updated_at' => now()];
