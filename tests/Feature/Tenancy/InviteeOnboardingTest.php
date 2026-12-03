@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Notifications\Domain\Contracts\Mailer;
 use App\Modules\Platform\Infrastructure\Logging\RedactSecretPaths;
+use App\Modules\Tenancy\Http\Controllers\InvitationPageController;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -78,12 +79,30 @@ describe('the signed-out invite page — M8.0', function () {
                 ->where('kind', 'invitation')->where('valid', true)
                 ->where('workspace', 'Alpha')->where('invitedBy', $owner)
                 ->where('email', fn (string $masked) => str_ends_with($masked, '@example.test') && $masked !== $this->email)
-                ->where('signInUrl', '/auth/redirect?'.http_build_query(['login_hint' => $this->email]))
+                ->where('signInUrl', '/invite/'.$token.'/sign-in')
                 ->missing('invitation'));
-        expect(json_encode($res->viewData('page')['props']))->not->toContain('"role"')->not->toContain('"sub"')->not->toContain('"slug"');
+        // The full address is not part of the page: only the masked one.
+        expect(json_encode($res->viewData('page')['props']))->not->toContain('"role"')->not->toContain('"sub"')->not->toContain('"slug"')->not->toContain($this->newcomer.'@');
         $this->assertGuest();
         expect(session('url.intended'))->toBe(url('/invite/'.$token));
+
+        // The button: on to ventSSO with the invited address as the hint, back to this link afterwards.
+        $this->flushSession();
+        $this->get('/invite/'.$token.'/sign-in')->assertRedirect('/auth/redirect?'.http_build_query(['login_hint' => $this->email]));
+        expect(session('url.intended'))->toBe(url('/invite/'.$token));
+        $this->get('/invite/'.str_repeat('Z', 48).'/sign-in')->assertRedirect('/auth/redirect');
     });
+
+    it('never shows more than two letters of the address', function (string $email, string $masked) {
+        $method = new ReflectionMethod(InvitationPageController::class, 'masked');
+
+        expect($method->invoke(null, $email))->toBe($masked);
+    })->with([
+        ['kata@example.test', 'ka•••@example.test'],
+        ['ab@example.test', 'a•••@example.test'],
+        ['a@example.test', '•••@example.test'],
+        ['ádám@example.test', 'ád•••@example.test'],
+    ]);
 
     it('tells nothing about an unknown, expired or revoked token', function (string $case) {
         $id = onboardingInvite($this, ['emails' => [$this->email], 'role' => 'member'])->json('data.invited.0.id');

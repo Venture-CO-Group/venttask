@@ -8,7 +8,7 @@ use App\Modules\Accounts\Application\Actions\SignInWithVentSso;
 use App\Modules\Accounts\Application\Queries\SignInUrl;
 use App\Modules\Accounts\Http\Requests\SignInRedirectRequest;
 use App\Modules\Platform\Application\Support\VentCookie;
-use GuzzleHttp\Exception\ClientException;
+use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -50,7 +50,7 @@ final class VentSsoController
         }
         try {
             $ventUser = $error === null ? Socialite::driver('ventsso')->user() : null;
-        } catch (InvalidStateException|ClientException) {
+        } catch (InvalidStateException|GuzzleException) { // a stale state, a used code, ventSSO unreachable
             $ventUser = null;
         }
         if ($ventUser === null) {
@@ -69,7 +69,10 @@ final class VentSsoController
     /** One automatic restart, keeping where the person was going (url.intended) and the same hint. */
     private function restartOnce(Request $request): RedirectResponse|InertiaResponse
     {
-        if ($request->session()->pull('sso.restarted') === true) {
+        // /auth/redirect always leaves `sso.authorize` behind: without it this browser kept no session
+        // (cookies blocked or lost), so the restart flag could not be kept either — no restart, or
+        // the two sites would send the browser back and forth for ever.
+        if ($request->session()->pull('sso.restarted') === true || ! $request->session()->has('sso.authorize')) {
             return $this->failed($request, 'expired');
         }
         $request->session()->put('sso.restarted', true);

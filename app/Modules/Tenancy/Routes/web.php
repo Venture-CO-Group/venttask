@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['web', 'throttle:30,1,invitee-page', ScopeToMyWorkspacesWhenSignedIn::class])->group(function (): void {
     Route::get('/invite/{token}', [InvitationPageController::class, 'byToken'])->where('token', '[A-Za-z0-9]{48}')->name('invitations.token');
     Route::get('/join/{token}', [InvitationPageController::class, 'joinPage'])->where('token', '[A-Za-z0-9]{32}')->name('invite-link.page');
+    Route::get('/invite/{token}/sign-in', [InvitationPageController::class, 'signIn'])->where('token', '[A-Za-z0-9]{48}')->name('invitations.sign-in');
 });
 
 // M8.0: an unconfirmed address or another account — sign out here and sign in again, back to the link.

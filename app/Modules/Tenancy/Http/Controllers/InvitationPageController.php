@@ -42,7 +42,8 @@ final class InvitationPageController
                 'workspace' => $preview['workspace'] ?? null,
                 'invitedBy' => $preview === null ? null : ($names->of([$preview['invited_by']])[$preview['invited_by']] ?? ''),
                 'email' => $preview === null ? null : self::masked($preview['email']),
-                'signInUrl' => SignInUrl::to($preview['email'] ?? null),
+                // The full address never sits in the page: this hop resolves it from the token.
+                'signInUrl' => $preview === null ? SignInUrl::to() : '/invite/'.$token.'/sign-in',
             ]);
         }
 
@@ -120,6 +121,17 @@ final class InvitationPageController
         return $this->restartSignIn($request, '/invite/'.$token, $invitations->addressFor($token));
     }
 
+    /**
+     * M8.0: the signed-out page's button — on to ventSSO with the invited address as the hint
+     * (only for a link that still works), so the address is never part of the page itself.
+     */
+    public function signIn(Request $request, Invitations $invitations, string $token): SymfonyResponse
+    {
+        $request->session()->put('url.intended', url('/invite/'.$token));
+
+        return redirect(SignInUrl::to($invitations->addressFor($token)));
+    }
+
     public function joinSignInAgain(SignInAgainRequest $request, string $token): SymfonyResponse
     {
         return $this->restartSignIn($request, '/join/'.$token, null);
@@ -182,11 +194,13 @@ final class InvitationPageController
     /** "ka•••@example.test": enough to recognise one's own address on a shared screen. */
     private static function masked(string $email): string
     {
-        $at = strrpos($email, '@');
-        if ($at === false) {
+        $at = mb_strrpos($email, '@');
+        if ($at === false || $at === 0) {
             return '•••';
         }
+        // At most two characters of the local part, and never all of it.
+        $shown = $at <= 2 ? 1 : 2;
 
-        return mb_substr($email, 0, min(2, max(1, $at - 1))).'•••'.substr($email, $at);
+        return ($at === 1 ? '' : mb_substr($email, 0, $shown)).'•••'.mb_substr($email, $at);
     }
 }

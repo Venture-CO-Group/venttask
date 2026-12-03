@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use GuzzleHttp\Exception\ServerException;
+use GuzzleHttp\Psr7\Request;
+use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Log;
 use Laravel\Socialite\Facades\Socialite;
@@ -83,8 +86,23 @@ describe('/auth/callback failures — M8.0', function () {
     });
 
     it('starts again once on any other error ventSSO sends back', function () {
-        $this->get('/auth/callback?error=server_error&state=x')->assertRedirect('/auth/redirect');
+        $this->withSession(['sso.authorize' => []])->get('/auth/callback?error=server_error&state=x')->assertRedirect('/auth/redirect');
         $this->get('/auth/callback?error=server_error&state=x')->assertOk()->assertInertia(fn ($p) => $p->component('Auth/SignInFailed')->where('reason', 'expired'));
+    });
+
+    it('starts again once when ventSSO\'s token endpoint fails or cannot be reached', function () {
+        $request = new Request('POST', 'https://sso.example.test/oauth/token');
+        Socialite::shouldReceive('driver->user')->andThrow(new ServerException('down', $request, new Response(503)));
+
+        $this->withSession(['sso.authorize' => []])->get('/auth/callback?code=c&state=s')->assertRedirect('/auth/redirect');
+        $this->get('/auth/callback?code=c&state=s')->assertOk()->assertInertia(fn ($p) => $p->component('Auth/SignInFailed'));
+    });
+
+    it('does not restart when the browser kept no session — no endless back and forth', function () {
+        Socialite::shouldReceive('driver->user')->andThrow(new InvalidStateException);
+
+        $this->get('/auth/callback?code=c&state=s')->assertOk()
+            ->assertInertia(fn ($p) => $p->component('Auth/SignInFailed')->where('reason', 'expired')->where('retryUrl', '/auth/redirect'));
     });
 
     it('forgets the restart once the sign-in succeeds', function () {
