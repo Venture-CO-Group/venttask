@@ -90,7 +90,7 @@ for (const locale of LOCALES) {
       await page.goto(`/w/${ws.slug}/p/${project.id}`)
       await page.locator('.row__text', { hasText: task.title }).click()
 
-      await panel(page).locator('dl.fields .value').nth(1).click()
+      await panel(page).locator('dl.fields > dd').nth(1).locator('.value').click()
       await page.getByTestId('range-start').click()
       // A start before the due date among the days the picker shows (it opens on today's month).
       const shown = (await page.locator('.vt-datepicker__day').evaluateAll((els) => els.map((e) => e.getAttribute('data-iso') ?? ''))).filter((d) => d !== '' && d < isoDay(5))

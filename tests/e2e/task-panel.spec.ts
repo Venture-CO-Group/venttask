@@ -64,7 +64,7 @@ for (const locale of LOCALES) {
       expect((await getTask(page, ws.slug, task.id)).title).toBe(renamed)
     })
 
-    test('pickers: assignee, due date (tomorrow, none), priority, another project', async ({ page }) => {
+    test('pickers: assignee, due date (tomorrow, none), priority, another project', async ({ page, isMobile }) => {
       const { ws, task, title } = await openProject(page)
       const other = await newProject(page, ws.slug)
       const me = await mySub(page, ws.slug)
@@ -72,9 +72,14 @@ for (const locale of LOCALES) {
       await page.locator('.row__text', { hasText: title }).click()
       const p = panel(page)
 
-      await p.locator('.value', { hasText: msg(l, 'project.assignee.none') }).click()
-      await page.locator('.picker__item:not(.picker__none)').first().click()
+      // M7.2a: the multi-select assignee picker (a bottom sheet on a phone).
+      await p.getByTestId('assignees-trigger').click()
+      await page.getByTestId('assignees-picker').locator(`[data-testid="assignee-option"][data-sub="${me}"] label.vt-check`).click()
       await expect.poll(async () => (await getTask(page, ws.slug, task.id)).assignee_sub, { intervals: [300, 700, 1000] }).toBe(me)
+      // Closed with Done on a phone; on a desktop a click outside the popover (Escape would close the panel too).
+      if (isMobile) await page.getByTestId('assignees-done').click()
+      else await p.locator('dl.fields > dt').first().click()
+      await expect(page.getByTestId('assignees-picker')).toHaveCount(0)
 
       await p.locator('.value', { hasText: msg(l, 'project.due.none') }).click()
       await page.getByRole('button', { name: msg(l, 'project.panel.tomorrow'), exact: true }).click()
