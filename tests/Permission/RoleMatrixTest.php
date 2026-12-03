@@ -216,6 +216,7 @@ function workspaceAction(object $test, string $action, string $role): bool|int
             $test->actingAs(Api::user($t[$role]));
 
             return $test->postJson(Api::url($t['ws'], "tasks/{$task}/copy-to-workspace"), ['workspace_id' => $target['id']], Api::key());
+        })(),
         'webhooks.manage' => $test->getJson(Api::url($t['ws'], 'webhooks')),
         'webhooks.create' => (function () use ($test, $t) {
             app()->instance(SecretSealer::class, new FakeSecretSealer);
