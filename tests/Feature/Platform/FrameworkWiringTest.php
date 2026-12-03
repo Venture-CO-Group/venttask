@@ -69,7 +69,7 @@ it('sends outgoing webhooks from the dedicated container only (HORIZON_ROLE, fai
         try {
             $config = require base_path('config/horizon.php');
 
-            return array_keys((new ProvisioningPlan('test', ['production' => $config['environments']['production']], $config['defaults']))->plan['production']);
+            return array_keys((new ProvisioningPlan('test', $config['environments'], $config['defaults']))->plan['production']);
         } finally {
             unset($_ENV['HORIZON_ROLE'], $_SERVER['HORIZON_ROLE']);
             putenv('HORIZON_ROLE');

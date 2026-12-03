@@ -283,7 +283,9 @@ return [
         ],
     ]),
 
-    'environments' => [
+    // Horizon parses EVERY environment at start, so in production the others must not exist: a role-cut
+    // `defaults` leaves them without a connection ("Undefined array key connection").
+    'environments' => env('APP_ENV') === 'production' ? ['production' => $production] : [
         'production' => $production,
 
         'local' => [
