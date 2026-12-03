@@ -214,7 +214,11 @@ for (const locale of LOCALES) {
       await mockDrive(page, slug, task.id, { connected: false })
       await page.goto(`/w/${slug}/p/${project.id}?task=${task.id}`)
       const panel = page.locator('.panel[role="dialog"]')
-      await panel.getByTestId('attach-files').click()
+      // The panel may still be wiring its menu right after it opens: retry the click until the menu shows.
+      await expect(async () => {
+        await panel.getByTestId('attach-files').click()
+        await expect(page.getByTestId('attach-drive')).toBeVisible({ timeout: 1500 })
+      }).toPass({ timeout: 10_000 })
       await page.getByTestId('attach-drive').click()
       // The real server: not connected (409) → /integrations/google/connect → the Null driver sends it back.
       await expect(errorToast(page).getByText(ig(l, 'drive.error.drive_unavailable'))).toBeVisible()
