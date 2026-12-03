@@ -61,12 +61,14 @@ helyi naponként egyszer (`digest_runs.frequency`), távollét alatt (ha kérte)
 
 ## `venttask_invitation` (M3.1)
 
-Meghívó egy workspace-be (spec 5.4). A nyelvet a meghívó választja; ha nem választ, angol.
+Meghívó egy workspace-be (spec 5.4). A nyelvet a meghívó választja; ha nem választ, a meghívó saját
+felületi nyelve (M8.0; korábban angol).
 
 | Változó | Tartalom |
 |---|---|
 | `subject`, `heading` | „{name} meghívott a(z) {workspace} workspace-be…”, „Csatlakozz: {workspace}” |
-| `intro` | ki, hova, milyen szerepben |
+| `intro` | ki, hova, milyen szerepben — és (M8.0) melyik címmel kell belépni vagy a Venture-fiókot létrehozni |
+| `recipient` | (M8.0, új, visszafelé kompatibilis) a címzett címe — a sablon kiírhatja; az `intro` már tartalmazza |
 | `note` | a meghívó személyes üzenete (sima szöveg, ≤500) vagy üres |
 | `cta_label`, `cta_url` | „Meghívó elfogadása” → `/invite/{token}` (48 karakteres token; csak a hash-e tárolt) |
 | `expires` | „A meghívó 7 nap múlva lejár.” |
