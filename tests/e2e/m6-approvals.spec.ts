@@ -157,7 +157,7 @@ for (const locale of LOCALES) {
           await expect(page.locator(`.cal__seg[data-cal-task="${ranged.id}"]`).first()).toBeVisible()
           await check('calendar')
           await page.goto(`/w/${ws.slug}/p/${project.id}?task=${ranged.id}`)
-          await page.locator('.panel[role="dialog"] dl.fields .value').nth(1).click()
+          await page.locator('.panel[role="dialog"] dl.fields > dd').nth(1).locator('.value').click()
           await expect(page.locator(`.vt-datepicker__day[data-iso="${isoDay(3)}"]`)).toHaveAttribute('data-range', 'end')
           await check('range-picker')
           expect(found, found.join('\n')).toEqual([])

@@ -143,7 +143,7 @@ for (const locale of LOCALES) {
       await expect(page.getByTestId('doc-meta')).toContainText('v2')
       await expect(page.getByTestId('doc-node').first()).toHaveText(title)
       await page.getByRole('button', { name: msg(l, 'docs.tree.actions', { title }) }).click()
-      await expect(page.getByRole('menuitem')).toHaveText([md(l, 'tree.addSub'), md(l, 'tree.rename'), md(l, 'tree.duplicate'), md(l, 'menu.copyLink'), md(l, 'tree.moveTo'), md(l, 'tree.delete')])
+      await expect(page.getByRole('menuitem')).toHaveText([md(l, 'tree.addSub'), md(l, 'tree.rename'), md(l, 'tree.duplicate'), md(l, 'templates.save'), md(l, 'menu.copyLink'), md(l, 'tree.moveTo'), md(l, 'tree.delete')])
       await shot(page, 'docs-tree-menu', l, isMobile)
       await page.getByRole('menuitem', { name: md(l, 'tree.addSub') }).click()
       await expect(page.getByTestId('doc-node')).toHaveCount(2)

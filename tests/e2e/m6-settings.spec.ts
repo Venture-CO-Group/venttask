@@ -104,9 +104,11 @@ for (const locale of LOCALES) {
 
       await page.goto(`/w/${ws.slug}/p/${project.id}?task=${task.id}`)
       await expect(page.getByTestId('avatar-button')).toHaveClass(/is-away/)
-      await page.locator('.value', { hasText: msg(l, 'project.assignee.none') }).first().click()
-      await expect(page.getByTestId('picker-away').first()).toBeVisible()
-      await page.getByTestId('picker-away').first().click()
+      // M7.2a: the multi-select assignee picker marks who is away (.ap__away) and warns on the pick.
+      await page.locator('.panel[role="dialog"]').getByTestId('assignees-trigger').click()
+      const away = page.getByTestId('assignee-option').filter({ has: page.locator('.ap__away') }).first()
+      await expect(away).toBeVisible()
+      await away.locator('.ap__away').click()
       await expect(page.locator('.vt-toast--warning')).toBeVisible()
       await page.waitForTimeout(400) // the toast's enter transition, for the screenshot
       await shot(page, 'ooo-warning', l, isMobile)

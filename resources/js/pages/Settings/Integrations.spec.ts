@@ -21,6 +21,7 @@ type GoogleState = { enabled: boolean; allowed_domains: string[]; available: boo
 let state: { can_manage: boolean; google_drive: GoogleState; email: { enabled: boolean; accepting: boolean }; calendar: { ready: boolean }; asana: { ready: boolean } }
 let calls: [string, string, unknown][]
 let refuse = false
+let gate: Promise<void> | null = null // holds the GET (the reload) until released
 
 enableAutoUnmount(afterEach)
 beforeEach(async () => {
@@ -33,6 +34,7 @@ beforeEach(async () => {
   }
   calls = []
   refuse = false
+  gate = null
   await loadNamespace('integrations')
   vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
     const method = init.method ?? 'GET'
@@ -49,7 +51,9 @@ beforeEach(async () => {
       state.google_drive = g
       return new Response(JSON.stringify({ data: { enabled: g.enabled, allowed_domains: g.allowed_domains } }))
     }
-    return new Response(JSON.stringify({ data: state }))
+    const snapshot = JSON.parse(JSON.stringify(state))
+    if (gate) await gate
+    return new Response(JSON.stringify({ data: snapshot }))
   }))
   useToast().clear()
 })
@@ -91,6 +95,23 @@ describe('workspace integrations — M6.10 Google Workspace', () => {
     expect(calls.find(([m]) => m === 'PATCH')?.[2]).toEqual({ enabled: false })
     expect(w.get('[data-testid="wi-google-badge"]').text()).toBe('Pending')
     expect(useToast().toasts.at(-1)?.variant).toBe('error')
+  })
+
+  it('keeps a domain added while the reload after Connect is still in flight', async () => {
+    const w = render()
+    await flushPromises()
+    let release!: () => void
+    gate = new Promise<void>((r) => (release = r))
+    await w.get('form').trigger('submit') // any account: on at once, then a (held) reload
+    await flushPromises()
+    await w.get('[data-testid="wi-domain-add"]').trigger('click')
+    await w.get('input[data-testid="wi-domain-add-input"], [data-testid="wi-domain-add-input"] input').setValue('ventureco.group')
+    await w.get('.wi__add').trigger('submit')
+    await flushPromises()
+    release() // the stale snapshot (no domain) arrives last
+    await flushPromises()
+    expect(w.get('[data-testid="wi-domain"]').text()).toBe('@ventureco.group')
+    expect(state.google_drive.allowed_domains).toEqual(['ventureco.group'])
   })
 
   it('is read-only for a member, with their own Google account to link', async () => {

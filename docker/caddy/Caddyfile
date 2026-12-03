@@ -25,8 +25,11 @@
 	file_server
 	header {
 		X-Content-Type-Options nosniff
-		Referrer-Policy strict-origin-when-cross-origin
 		X-Frame-Options DENY
+		# Default only: the app sets its own (no-referrer on /f/*, /b/*, /ics/u/*); `defer` + `?` adds ours
+		# only when the response carries none, so exactly one Referrer-Policy is sent.
+		defer
+		?Referrer-Policy strict-origin-when-cross-origin
 	}
 }
 
