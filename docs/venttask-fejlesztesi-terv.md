@@ -11,7 +11,7 @@
 > soha nem billent át magától.
 >
 > **v1 = M0–M5** (≈ 19–23 hét, egy fejlesztő Claude Code-dal és a `venture-kit` agent-hálózattal,
-> Mac mini host). **v1.1 = M6** (megépült, 12. fejezet). **M7** (13. fejezet): megépült (M7.0–M7.14), a záró review és a deploy az M7.15.
+> Mac mini host). **v1.1 = M6** (megépült, 12. fejezet). **M7** (13. fejezet): megépült (M7.0–M7.14), a záró review és az e2e lezárult (M7.15), a deploy a tag után.
 
 ---
 
@@ -712,7 +712,7 @@ ott, ahol van gazda (az API-kulcs ventTask-kiadott, ADR-0020 — ez az egyetlen,
 | M7.12 | AI: altask-bontás és összefoglaló | reviewer + security + contract-guard | `167:26642` | 0025 | kész |
 | M7.13 | Task másolása workspace-ek között | reviewer + security | `167:26646` | 0026 | kész |
 | M7.14 | Claude-projekt link (csak link) | reviewer + security | `167:26650` | — | kész |
-| M7.15 | Fázis-review, teljes e2e, spec-sync, deploy | reviewer + security + contract-guard | — | — | spec-sync kész; a többi nyitott |
+| M7.15 | Fázis-review, teljes e2e, spec-sync, deploy | reviewer + security + contract-guard | — | — | review, e2e és spec-sync kész (2026-12-03); a deploy a tag után |
 
 **Állj meg és kérdezz:** a Figma-keret hiányában a felület nem készül (HUMAN-QUEUE, „Figma hiányzik: …”); új
 függőség jóváhagyás nélkül nem kerül be (az M7-ben jóváhagyott: `yjs`, `y-protocols`, `@tiptap/extension-collaboration`,
@@ -723,8 +723,10 @@ contract-guard elutasítja.
 
 - [x] M7.0–M7.14 kész, minden elfogadási kritériumhoz zöld teszt
 - [x] spec (7.5, 14, 15.1, 17, 21, 23, 24) + UI/UX terv (3, 11.10) + fejlesztési terv (13) + Figma node-térkép frissítve (`/spec-sync`)
-- [ ] fázisvégi `venture-reviewer` a teljes ágra; `venture-security` a 7.1, 7.2, 7.6–7.10, 7.12, 7.13 csomagra; `venture-contract-guard`: `/v1` csak bővül, gazda-szabály
-- [ ] `make check` zöld; Playwright öt nyelven, asztalon és mobilon, sötét és világos témán, WCAG-audittal
+- [x] fázisvégi `venture-reviewer` + `venture-security` (2026-12-03): a megállapítások javítva a #107-ben, a nyitott NIT-ek: `BACKLOG.md`, `HUMAN-QUEUE.md` H84
+- [ ] `venture-contract-guard`: `/v1` csak bővül, gazda-szabály
+- [x] Playwright öt nyelven, asztalon és mobilon, sötét és világos témán, WCAG-audittal: teljes futás 1711 teszt, zöld (a tömeges hibák környezetiek voltak)
+- [ ] `make check` zöld (a tag előtt)
 - [ ] `TenantIsolation`, `ModuleBoundaries`, `RoleMatrix`, `I18nCoverage`, `ProjectVisibilityWalker`, `GuestWalker`, `NoRawCrypto` zöld
 - [ ] `docs/api/openapi.yaml` frissítve; nyilvános végpontok (`/b/*`, kulcsos API) rate limit- és enumeráció-tesztje zöld
 - [ ] KEK-rotáció: KAT-vektorok, dry-run, runbook (`docs/runbooks/deploy.md`) — kész; az éles rotáció emberi lépés

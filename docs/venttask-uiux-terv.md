@@ -12,7 +12,7 @@
 >
 > **Lefedettség:** 73 képernyő/állapot, 12 sorban. Minden, a specifikációban szereplő funkciónak
 > van képernyője, a nyilvános marketing-landinggel együtt. Ami szándékosan nincs: a v1.1-es
-> funkciók (Timeline, Táblázat, automatizációk — M7 backlog). Az M6 (v1.1) képernyői a 13–19. sorban
+> funkciók (az M7-ben megépült Timeline, Táblázat, automatizációk képernyői: 11.10). Az M6 (v1.1) képernyői a 13–19. sorban
 > vannak, viselkedésük a 11. fejezetben (node-térkép: `docs/design/README.md` „M6”).
 
 ---
