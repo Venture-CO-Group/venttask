@@ -71,14 +71,14 @@ describe('/auth/callback failures — M8.0', function () {
 
         $this->withSession(['url.intended' => $intended, 'sso.authorize' => $hint])
             ->get('/auth/callback?code=used&state=old')
-            ->assertRedirect('/auth/redirect?'.http_build_query($hint))
+            ->assertRedirect('/auth/redirect?prompt=login&login_hint=kata%40example.test')
             ->assertSessionHas('url.intended', $intended)
             ->assertSessionHas('sso.restarted', true);
 
         // A second failure in a row: no loop — the page with Try again.
         $this->get('/auth/callback?code=used&state=old')
             ->assertOk()
-            ->assertInertia(fn ($p) => $p->component('Auth/SignInFailed')->where('reason', 'expired')->where('retryUrl', '/auth/redirect?'.http_build_query($hint)))
+            ->assertInertia(fn ($p) => $p->component('Auth/SignInFailed')->where('reason', 'expired')->where('retryUrl', '/auth/redirect?prompt=login&login_hint=kata%40example.test'))
             ->assertSessionMissing('sso.restarted');
     });
 
