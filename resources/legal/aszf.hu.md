@@ -4,7 +4,7 @@
 
 Hatályos: [dátum a közzétételkor]
 
-Utolsó módosítás: 2026. december 2. (nyilvános táblalink, kimenő webhookok); előtte 2026. november 30. (AI-asszisztens, nyilvános űrlapok, Google Drive, böngésző-értesítés, e-mailből feladat)
+Utolsó módosítás: 2026. december 2. (AI: altask-bontás és feladat-összefoglaló; nyilvános táblalink; kimenő webhookok); előtte 2026. november 30. (AI-asszisztens, nyilvános űrlapok, Google Drive, böngésző-értesítés, e-mailből feladat)
 
 ## 1. A felek és a dokumentum hatálya
 
@@ -42,7 +42,8 @@ A ventTask a tartalmaidat mesterséges intelligenciával csak akkor dolgozza fel
 
 - Az Ügyfél (a munkaterület tulajdonosa vagy adminisztrátora útján) a munkaterületen bekapcsolhatja a Claude AI-asszisztenst. Alapból ki van kapcsolva, és bármikor kikapcsolható. Havi kérés-keret vonatkozik rá.
 - Az asszisztens a felhasználó kérése (promptja) alapján javaslatot (tervet) ad projektek, szekciók és feladatok létrehozására vagy módosítására. Semmi nem mentődik, amíg a felhasználó kifejezetten az „Alkalmaz” gombra nem kattint; a változás ekkor a felhasználó nevében, a jogosultságai szerint történik, rövid ideig visszavonható, és a feladat tevékenységében AI-eredetűként jelenik meg.
-- A javaslat hibás vagy hiányos lehet. Az alkalmazásról a felhasználó dönt; ellenőrizze a tervet, mielőtt alkalmazza.
+- Egy megnyitott feladatnál az asszisztens két további dolgot tud: javaslatot ad legfeljebb 20 alfeladatra („Bontás alfeladatokra”), és összefoglalót ír a feladatról („Összefoglalás”). Az alfeladatok csak az „Alkalmaz” gombra jönnek létre, és rövid ideig visszavonhatók. Az összefoglaló semmit nem ír: csak akkor kerül bárhová, ha a felhasználó a „Beszúrás kommentként” gombbal a saját nevében hozzászólásként beszúrja (ez „AI által segített” jelölést kap), vagy kimásolja.
+- A javaslat és az összefoglaló hibás vagy hiányos lehet. Az alkalmazásról és a beszúrásról a felhasználó dönt; ellenőrizze, mielőtt alkalmazza vagy beszúrja.
 - A bekapcsolással az Ügyfél utasítást ad arra, hogy a kérést és a munkaterület minimalizált adatait az Anthropic, PBC további adatfeldolgozóként feldolgozza. Hogy pontosan mi megy el és mi nem, mit tárolunk és meddig, azt az Adatfeldolgozói megállapodás és az adatkezelési tájékoztató írja le. Az Anthropic az adatokat a vele kötött feltételek szerint nem használhatja modelljei tanítására.
 
 ### A nyilvános táblalink

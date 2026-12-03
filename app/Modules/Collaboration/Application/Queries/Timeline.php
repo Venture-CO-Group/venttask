@@ -97,6 +97,8 @@ final class Timeline
             // spec 11.3: an imported comment keeps its author's original name; one who is not a member is "external".
             'author' => ['sub' => (string) $c->author_sub, 'name' => $people[(string) $c->author_sub] ?? (string) ($c->imported_author ?? '')],
             'imported' => isset($c->imported_from) ? ['from' => (string) $c->imported_from, 'external' => str_starts_with((string) $c->author_sub, 'external:')] : null,
+            // M7.12: inserted by its author from an AI summary ("AI-assisted").
+            'ai_assisted' => (bool) ($c->ai_assisted ?? false),
             'body' => $deleted ? null : json_decode((string) $c->body, true),
             'deleted' => $deleted,
             'edited' => $c->edited_at !== null,

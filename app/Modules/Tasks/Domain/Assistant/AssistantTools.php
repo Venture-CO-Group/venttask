@@ -14,10 +14,37 @@ namespace App\Modules\Tasks\Domain\Assistant;
  * A call may name things the same plan creates with `*_ref` (its own `ref`, e.g. "p1"), and things
  * that already exist with `*_id`. A person or project the model could not find in the workspace data
  * goes into `unknown_assignee` / `unknown_project` with the words the person used — never invented.
+ *
+ * M7.12 (ADR-0025): the allowlist is per PURPOSE. A tool of another purpose is unknown here and refused:
+ *  - plan: the nine tools above, unchanged;
+ *  - breakdown: only `add_subtasks {subtasks: [{title ≤ 200, due_in_days?, assignee_sub?}] ≤ 20}` — no
+ *    parent: the server fixes it to the opened task;
+ *  - summary: only `propose_summary {bullets ≤ 8, next_steps ≤ 5, open_questions ≤ 5}`, each one line of
+ *    plain text ≤ 280.
  */
 final class AssistantTools
 {
+    public const PURPOSES = ['plan', 'breakdown', 'summary'];
+
     public const NAMES = ['create_project', 'create_section', 'create_task', 'update_task', 'move_task', 'assign', 'set_dates', 'add_subtasks', 'apply_template'];
+
+    public const BREAKDOWN_TITLE_MAX = 200;
+
+    public const BREAKDOWN_DUE_MAX_DAYS = 365;
+
+    public const SUMMARY_LINE_MAX = 280;
+
+    public const SUMMARY_LIMITS = ['bullets' => 8, 'next_steps' => 5, 'open_questions' => 5];
+
+    /** @var array<string, array<string, array{0: string, 1: bool}>> */
+    private const BREAKDOWN_FIELDS = [
+        'add_subtasks' => ['subtasks' => ['subtasks', true]],
+    ];
+
+    /** @var array<string, array<string, array{0: string, 1: bool}>> */
+    private const SUMMARY_FIELDS = [
+        'propose_summary' => ['bullets' => ['lines:bullets', true], 'next_steps' => ['lines:next_steps', false], 'open_questions' => ['lines:open_questions', false]],
+    ];
 
     public const PRIORITIES = ['none', 'low', 'medium', 'high', 'urgent'];
 
@@ -75,16 +102,34 @@ final class AssistantTools
         ],
     ];
 
+    /** @return list<string> the tools this purpose allows */
+    public static function namesFor(string $purpose): array
+    {
+        return array_keys(self::fieldsFor($purpose));
+    }
+
+    /** @return array<string, array<string, array{0: string, 1: bool}>> */
+    private static function fieldsFor(string $purpose): array
+    {
+        return match ($purpose) {
+            'plan' => self::FIELDS,
+            'breakdown' => self::BREAKDOWN_FIELDS,
+            'summary' => self::SUMMARY_FIELDS,
+            default => throw new InvalidToolCall('unknown_tool'),
+        };
+    }
+
     /**
-     * The call's arguments when they have exactly this tool's shape — trimmed texts, nothing else.
+     * The call's arguments when they have exactly this tool's shape — trimmed texts, nothing else. A
+     * tool outside the purpose's allowlist is unknown (ADR-0025).
      *
      * @return array<string, mixed>
      *
      * @throws InvalidToolCall
      */
-    public static function check(string $tool, mixed $input): array
+    public static function check(string $tool, mixed $input, string $purpose = 'plan'): array
     {
-        $fields = self::FIELDS[$tool] ?? throw new InvalidToolCall('unknown_tool');
+        $fields = self::fieldsFor($purpose)[$tool] ?? throw new InvalidToolCall('unknown_tool');
         if (! is_array($input) || ($input !== [] && array_is_list($input))) {
             throw new InvalidToolCall('invalid_arguments');
         }
@@ -103,7 +148,9 @@ final class AssistantTools
                 throw new InvalidToolCall('invalid_arguments');
             }
         }
-        self::rules($tool, $out);
+        if ($purpose === 'plan') {
+            self::rules($tool, $out);
+        }
 
         return $out;
     }
@@ -133,8 +180,77 @@ final class AssistantTools
             'enum:priority' => is_string($value) && in_array($value, self::PRIORITIES, true) ? $value : $fail(),
             'enum:type' => is_string($value) && in_array($value, self::TYPES, true) ? $value : $fail(),
             'titles' => self::titles($value),
+            'subtasks' => self::subtasks($value),
+            'lines:bullets', 'lines:next_steps', 'lines:open_questions' => self::summaryLines($value, self::SUMMARY_LIMITS[substr($type, 6)], $type === 'lines:bullets'),
             default => $fail(),
         };
+    }
+
+    /**
+     * M7.12 breakdown: 1–20 subtasks, each a closed object — a title (one line, ≤ 200), optionally a
+     * due date as whole days from today (0–365) and a member's sub. Anything else: refused.
+     *
+     * @return list<array{title: string, due_in_days?: int, assignee_sub?: string}>
+     */
+    private static function subtasks(mixed $value): array
+    {
+        if (! is_array($value) || ! array_is_list($value) || $value === [] || count($value) > self::MAX_SUBTASKS) {
+            throw new InvalidToolCall('invalid_arguments');
+        }
+        $out = [];
+        foreach ($value as $item) {
+            if (! is_array($item) || ($item !== [] && array_is_list($item)) || array_diff(array_keys($item), ['title', 'due_in_days', 'assignee_sub']) !== []) {
+                throw new InvalidToolCall('invalid_arguments');
+            }
+            $row = ['title' => self::oneLine($item['title'] ?? null, self::BREAKDOWN_TITLE_MAX)];
+            $due = $item['due_in_days'] ?? null;
+            if ($due !== null) {
+                if (! is_int($due) || $due < 0 || $due > self::BREAKDOWN_DUE_MAX_DAYS) {
+                    throw new InvalidToolCall('invalid_arguments');
+                }
+                $row['due_in_days'] = $due;
+            }
+            $sub = $item['assignee_sub'] ?? null;
+            if ($sub !== null) {
+                if (! is_string($sub) || preg_match(self::SUB, $sub) !== 1) {
+                    throw new InvalidToolCall('invalid_arguments');
+                }
+                $row['assignee_sub'] = $sub;
+            }
+            $out[] = $row;
+        }
+
+        return $out;
+    }
+
+    /**
+     * M7.12 summary: a list of at most $max lines, each one line of plain text ≤ 280 (control and
+     * bidi-override characters dropped, whitespace folded). It stays text: never rendered as markup.
+     *
+     * @return list<string>
+     */
+    private static function summaryLines(mixed $value, int $max, bool $required): array
+    {
+        if (! is_array($value) || ! array_is_list($value) || count($value) > $max || ($required && $value === [])) {
+            throw new InvalidToolCall('invalid_arguments');
+        }
+
+        return array_map(fn (mixed $line): string => self::oneLine($line, self::SUMMARY_LINE_MAX), $value);
+    }
+
+    /** One line of plain text, 1–$max characters after cleaning. */
+    public static function oneLine(mixed $value, int $max): string
+    {
+        if (! is_string($value)) {
+            throw new InvalidToolCall('invalid_arguments');
+        }
+        $stripped = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F\x{200B}-\x{200F}\x{202A}-\x{202E}\x{2066}-\x{2069}]/u', '', $value);
+        $text = trim(preg_replace('/\s+/u', ' ', $stripped ?? '') ?? '');
+        if ($text === '' || mb_strlen($text) > $max) {
+            throw new InvalidToolCall('invalid_arguments');
+        }
+
+        return $text;
     }
 
     /** @return list<string> */
@@ -182,8 +298,16 @@ final class AssistantTools
      *
      * @return list<array<string, mixed>>
      */
-    public static function definitions(): array
+    public static function definitions(string $purpose = 'plan'): array
     {
+        if ($purpose === 'breakdown') {
+            return [self::breakdownDefinition()];
+        }
+        if ($purpose === 'summary') {
+            return [self::summaryDefinition()];
+        }
+        self::fieldsFor($purpose);
+
         $describe = [
             'create_project' => 'Propose a new project. Optionally from a template (template_id from workspace_data.templates, kind "project") with its dates counted from start_on.',
             'create_section' => 'Propose a new section (board column) in a project: an existing one (project_id) or one this plan creates (project_ref).',
@@ -229,5 +353,56 @@ final class AssistantTools
         }
 
         return $out;
+    }
+
+    /** @return array<string, mixed> M7.12: the one breakdown tool (not strict, like the plan's — see above). */
+    private static function breakdownDefinition(): array
+    {
+        return [
+            'name' => 'add_subtasks',
+            'description' => 'Propose the subtasks that break the task in <task_data> into concrete steps, in the order they should be done. The parent is always that task. Nothing is created until the user reviews and applies them.',
+            'input_schema' => [
+                'type' => 'object',
+                'properties' => [
+                    'subtasks' => [
+                        'type' => 'array',
+                        'maxItems' => self::MAX_SUBTASKS,
+                        'items' => [
+                            'type' => 'object',
+                            'properties' => [
+                                'title' => ['type' => 'string', 'maxLength' => self::BREAKDOWN_TITLE_MAX, 'description' => 'One short line.'],
+                                'due_in_days' => ['type' => 'integer', 'minimum' => 0, 'maximum' => self::BREAKDOWN_DUE_MAX_DAYS, 'description' => 'Optional: due this many days after task_data.today.'],
+                                'assignee_sub' => ['type' => 'string', 'description' => 'Optional: a sub from task_data.members only. Never guess a person.'],
+                            ],
+                            'required' => ['title'],
+                            'additionalProperties' => false,
+                        ],
+                    ],
+                ],
+                'required' => ['subtasks'],
+                'additionalProperties' => false,
+            ],
+        ];
+    }
+
+    /** @return array<string, mixed> M7.12: the one summary tool (not strict). */
+    private static function summaryDefinition(): array
+    {
+        $lines = fn (int $max, string $about): array => ['type' => 'array', 'maxItems' => $max, 'items' => ['type' => 'string', 'maxLength' => self::SUMMARY_LINE_MAX], 'description' => $about];
+
+        return [
+            'name' => 'propose_summary',
+            'description' => 'Propose a short summary of the task in <task_data>: where it stands, what to do next, what is still open. Plain sentences only: no markdown, no HTML.',
+            'input_schema' => [
+                'type' => 'object',
+                'properties' => [
+                    'bullets' => $lines(self::SUMMARY_LIMITS['bullets'], 'At most 8 one-line points (each at most 280 characters) on where the task stands.'),
+                    'next_steps' => $lines(self::SUMMARY_LIMITS['next_steps'], 'At most 5 one-line next steps.'),
+                    'open_questions' => $lines(self::SUMMARY_LIMITS['open_questions'], 'At most 5 one-line open questions.'),
+                ],
+                'required' => ['bullets'],
+                'additionalProperties' => false,
+            ],
+        ];
     }
 }

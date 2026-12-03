@@ -4,7 +4,7 @@
 
 Effective: [date of publication]
 
-Last amended: 2 December 2026 (public board link, outgoing webhooks); before that 30 November 2026 (AI assistant, public forms, Google Drive, browser notifications, task from e-mail)
+Last amended: 2 December 2026 (AI: subtask breakdown and task summary; public board link; outgoing webhooks); before that 30 November 2026 (AI assistant, public forms, Google Drive, browser notifications, task from e-mail)
 
 This notice explains what personal data we process when you use ventTask (task.ventureco.app), why, for how long, to whom we disclose it, and what you can do if you have a question or request. It is the information required by Articles 13 and 14 of Regulation (EU) 2016/679 (GDPR).
 
@@ -40,9 +40,11 @@ We carry out no automated decision-making or profiling.
 
 - The owner or an admin of a workspace can turn on the Claude AI assistant for that workspace. It is off by default; while it is off, no data goes to the AI provider.
 - When you use it, your request (prompt) and minimised workspace data are sent to Anthropic for processing: the names and identifiers of the projects, sections and templates you can see; the names and identifiers of the workspace members; today's date, your time zone and your language; and, for projects your prompt names, the titles and fields (section, assignee, start and due date, priority) of the open tasks you can see.
-- Never sent: task descriptions, comments, files, e-mail addresses, data of other workspaces, or tasks you cannot see.
+- If you have a task broken down into subtasks, the task's title and description, the titles of its existing subtasks, and the names and identifiers of the members of the task's project are sent as well.
+- If you have a task summarized, the task's title and description and the last 50 comments on the task that you can see (the author's display name, the time and the text) are sent as well — other people's comments too, but only those you can see yourself. So if someone commented on that task, their text goes to Anthropic too (for an imported comment, also the external author's original name); recognisable e-mail addresses written into the description or a comment are replaced with "[email]" before sending.
+- Never sent: the members' e-mail addresses, files, data of other workspaces, tasks or comments you cannot see, and — outside the two features above — task descriptions and comments.
 - The assistant only proposes a plan. Nothing is saved until you explicitly click "Apply"; the changes are then made in your name, with your own permissions, and can be undone for a short time. There is no automated decision: a person decides on every change.
-- We do not store the content of the request or the plan. For each request we keep one row only: identifiers (who, in which workspace), time, model, token counts, the names of the tools used, the number of changes, the status and a fingerprint (hash) of the plan. These rows are deleted after 13 months; if you delete your Venture account, your account identifier is removed from them. Logs contain no content.
+- We do not store the content of the request, the plan or the summary. For each request we keep one row only: identifiers (who, in which workspace), time, the purpose of the request, model, token counts, the names of the tools used, the number of changes, the status and a fingerprint (hash) of the plan or the summary. A summary is kept only if you insert it as a comment yourself (marked "AI-assisted"). These rows are deleted after 13 months; if you delete your Venture account, your account identifier is removed from them. Logs contain no content.
 - The controller of this data is also the Customer (who runs the workspace); we act as processor and Anthropic as sub-processor (sections 6 and 7, and the data processing agreement).
 
 ### People who submit public forms

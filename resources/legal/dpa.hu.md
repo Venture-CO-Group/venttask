@@ -4,7 +4,7 @@
 
 Hatályos: [dátum a közzétételkor]
 
-Utolsó módosítás: 2026. december 2. (nyilvános táblalink, kimenő webhookok); előtte 2026. november 30. (AI-asszisztens, nyilvános űrlapok, Google Drive, böngésző-értesítés, e-mailből feladat)
+Utolsó módosítás: 2026. december 2. (AI: altask-bontás és feladat-összefoglaló; nyilvános táblalink; kimenő webhookok); előtte 2026. november 30. (AI-asszisztens, nyilvános űrlapok, Google Drive, böngésző-értesítés, e-mailből feladat)
 
 ## 1. A felek és a megállapodás tárgya
 
@@ -55,9 +55,11 @@ Nem tartoznak a Megállapodás alá azok az adatok, amelyeknek a ventTask maga a
 
 - Csak akkor működik, ha az Ügyfél (tulajdonos vagy adminisztrátor) a munkaterületen bekapcsolta; alapból ki van kapcsolva. A bekapcsolás az Ügyfél utasítása (4. pont).
 - Ami az Anthropichoz kerül: a felhasználó kérése (prompt); a felhasználó által látható projektek, szekciók és sablonok neve és azonosítója; a munkaterület tagjainak neve és azonosítója; a mai dátum, a felhasználó időzónája és nyelve; a promptban név szerint említett projektek felhasználó által látható, nyitott feladatainak címe és mezői (szekció, felelős, kezdő- és határidő, prioritás).
-- Ami soha nem kerül oda: feladat leírása, hozzászólás, fájl, e-mail-cím, más munkaterület adata, és olyan feladat, amelyet a felhasználó nem lát.
+- Altask-bontásnál (egy megnyitott feladat alfeladatokra bontása) ezen felül: a feladat címe és leírása (sima szövegként), meglévő alfeladatainak címe, és a feladat projektje tagjainak neve és azonosítója.
+- Feladat-összefoglalónál ezen felül: a feladat címe és leírása, valamint a feladat utolsó 50, a kérő felhasználó által látható hozzászólása (a szerző megjelenített neve, az időpont és a hozzászólás sima szövege) — más felhasználók hozzászólásai is, de csak azok, amelyeket a kérő a feladatnál maga is lát. Importált hozzászólásnál a szerző neve a külső szerző eredeti neve. A leírásba vagy hozzászólásba írt, felismerhető e-mail-címek a küldés előtt „[email]” jelölésre cserélődnek.
+- Ami soha nem kerül oda: a tagok e-mail-címe, fájl, más munkaterület adata, olyan feladat vagy hozzászólás, amelyet a felhasználó nem lát, és — a fenti két funkción kívül — feladat leírása és hozzászólás.
 - A modell csak tervet ad. Semmi nem mentődik, amíg a felhasználó kifejezetten az „Alkalmaz” gombra nem kattint; ekkor a változás a felhasználó jogosultságai szerint, a szokásos ellenőrzésekkel és naplózással történik, és rövid ideig visszavonható.
-- Amit tárolunk: a kérés és a terv tartalmát nem. Kérésenként egy sort őrzünk: azonosítók, időpont, modell, tokenszám, a használt eszközök neve, a változások száma, az állapot és a terv lenyomata (hash). A sorokat 13 hónap után töröljük; a felhasználó Venture-fiókjának törlésekor a fiókazonosító lekerül róluk.
+- Amit tárolunk: a kérés, a terv és az összefoglaló tartalmát nem. Kérésenként egy sort őrzünk: azonosítók, időpont, a kérés célja (terv, altask-bontás vagy összefoglaló), modell, tokenszám, a használt eszközök neve, a változások száma, az állapot és a terv vagy az összefoglaló lenyomata (hash). Az összefoglaló csak akkor tárolódik, ha a felhasználó hozzászólásként beszúrja; onnantól a feladat többi hozzászólásával azonos módon kezeljük. A sorokat 13 hónap után töröljük; a felhasználó Venture-fiókjának törlésekor a fiókazonosító lekerül róluk.
 
 ## 4. Az Ügyfél utasításai és felelőssége
 

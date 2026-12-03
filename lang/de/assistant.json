@@ -128,5 +128,51 @@
     "resetsMonth": "Zurückgesetzt am {date}",
     "limits": "Die Limits gelten für diesen Server; für Änderungen wende dich an das ventTask-Team.",
     "loadFailed": "Die KI-Einstellungen konnten nicht geladen werden."
+  },
+  "taskai": {
+    "comment": {
+      "nextSteps": "Nächste Schritte",
+      "openQuestions": "Offene Fragen"
+    },
+    "menu": {
+      "label": "Claude fragen",
+      "breakdown": "In Teilaufgaben aufteilen",
+      "summarize": "Zusammenfassen",
+      "guest": "Claude ist für Gäste nicht verfügbar."
+    },
+    "breakdown": {
+      "title": "Mit Claude aufteilen",
+      "parent": "Übergeordnet: {title} · nutzt Titel + Beschreibung",
+      "count": "{count, plural, one {Vorgeschlagene Teilaufgabe · #} other {Vorgeschlagene Teilaufgaben · #}}",
+      "list": "Vorgeschlagene Teilaufgaben",
+      "due": "{count, plural, =0 {Fällig heute} one {Fällig in # Tag} other {Fällig in # Tagen}}",
+      "note": "Es wird nichts erstellt, bis du übernimmst. Höchstens 20 Teilaufgaben; Titel ≤ 200 Zeichen; nur Mitglieder des Projekts der Aufgabe werden als Zuständige vorgeschlagen.",
+      "apply": "{count} übernehmen",
+      "applied": "{count, plural, one {# Teilaufgabe hinzugefügt} other {# Teilaufgaben hinzugefügt}}",
+      "undoHint": "60 Sekunden lang rückgängig zu machen."
+    },
+    "summary": {
+      "title": "Zusammenfassung",
+      "badge": "KI-generiert",
+      "source": "Aus der Beschreibung und den letzten 50 Kommentaren, die du sehen kannst",
+      "copy": "Kopieren",
+      "copied": "Kopiert",
+      "copyFailed": "Die Zusammenfassung konnte nicht kopiert werden",
+      "insert": "Als Kommentar einfügen",
+      "inserted": "Zusammenfassung als Kommentar hinzugefügt"
+    },
+    "loading": {
+      "breakdown": "Claude teilt auf…",
+      "summary": "Claude fasst zusammen…"
+    },
+    "failed": {
+      "breakdown": "Claude konnte die Aufteilung nicht abschließen",
+      "summary": "Claude konnte die Zusammenfassung nicht abschließen",
+      "body": "Es wurde nichts geändert. Versuche es gleich noch einmal."
+    },
+    "error": {
+      "expired": "Diese Vorschau ist abgelaufen oder die Aufgabe hat sich geändert. Es wurde nichts geändert.",
+      "askAgain": "Claude erneut fragen"
+    }
   }
 }
