@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Support\Facades\Gate;
+use Laravel\Horizon\ProvisioningPlan;
 use Laravel\Scout\EngineManager;
 
 it('runs Inertia on the web middleware group', function () {
@@ -57,15 +58,23 @@ it('keeps the Inertia DevTools recorder off unless switched on explicitly (M5.6 
 });
 
 it('sends outgoing webhooks from the dedicated container only (HORIZON_ROLE, fail closed)', function () {
+    // The plan Horizon really provisions: it merges every `defaults` supervisor into the environment's plan.
     $supervisors = function (?string $role): array {
+        $previousEnv = getenv('APP_ENV');
         $_ENV['HORIZON_ROLE'] = $_SERVER['HORIZON_ROLE'] = $role ?? '';
         putenv('HORIZON_ROLE'.($role === null ? '' : '='.$role));
+        $_ENV['APP_ENV'] = $_SERVER['APP_ENV'] = 'production';
+        putenv('APP_ENV=production');
 
         try {
-            return array_keys((require base_path('config/horizon.php'))['environments']['production']);
+            $config = require base_path('config/horizon.php');
+
+            return array_keys((new ProvisioningPlan('test', ['production' => $config['environments']['production']], $config['defaults']))->plan['production']);
         } finally {
             unset($_ENV['HORIZON_ROLE'], $_SERVER['HORIZON_ROLE']);
             putenv('HORIZON_ROLE');
+            $_ENV['APP_ENV'] = $_SERVER['APP_ENV'] = (string) $previousEnv;
+            putenv('APP_ENV='.$previousEnv);
         }
     };
 
