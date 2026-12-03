@@ -19,6 +19,15 @@ describe('saved views (M7.3, Figma 167:26610)', () => {
     expect(configOf({ sort: { field: 'position', dir: 'asc' }, group: 'section', lanes: { by: 'none' } })).toEqual({})
   })
 
+  it('M7.5: a timeline view keeps its zoom and grouping; any other type leaves them out (the server refuses them)', () => {
+    const prefs = { zoom: 'month' as const, timeline_group: 'assignee' as const, sort: { field: 'due' as const, dir: 'asc' as const } }
+    expect(configOf(prefs, 'timeline')).toEqual({ zoom: 'month', timeline_group: 'assignee', sort: { field: 'due', dir: 'asc' } })
+    expect(configOf(prefs, 'list')).toEqual({ sort: { field: 'due', dir: 'asc' } })
+    expect(configOf({ zoom: 'week', timeline_group: 'section' }, 'timeline')).toEqual({})
+    expect(applyConfig({ zoom: 'day' }, { zoom: 'month' })).toEqual({ zoom: 'month' })
+    expect(applyConfig({ zoom: 'day' }, {})).toEqual({})
+  })
+
   it('compares configs by meaning, not by key order or list order', () => {
     expect(sameConfig({ filter: { assignees: ['b', 'a'], mine: true } }, { filter: { mine: true, assignees: ['a', 'b'] }, group: 'section' })).toBe(true)
     expect(sameConfig({ sort: { field: 'due', dir: 'asc' } }, { sort: { field: 'due', dir: 'desc' } })).toBe(false)

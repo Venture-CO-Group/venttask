@@ -94,18 +94,28 @@ it('validates the name (1–60), the type and the closed config shape', function
     'empty name' => [['name' => '   '], 'name'],
     'long name' => [['name' => str_repeat('a', 61)], 'name'],
     'unknown type' => [['view_type' => 'gantt'], 'view_type'],
-    'not yet a type' => [['view_type' => 'timeline'], 'view_type'],
     'unknown config key' => [['config' => ['secret' => 1]], 'config'],
     'bad sort' => [['config' => ['sort' => ['field' => 'drop table', 'dir' => 'asc']]], 'config.sort.field'],
     'too many assignees' => [['config' => ['filter' => ['assignees' => array_fill(0, 21, 'x')]]], 'config.filter.assignees'],
-    // Columns and zoom come with the table and the timeline (M7.4, M7.5): refused until then.
-    'zoom before the timeline' => [['config' => ['zoom' => 'week']], 'config.zoom'],
+    // Columns come with the table (M7.4); the timeline's zoom and grouping only on a timeline view (M7.5).
+    'zoom on a list view' => [['config' => ['zoom' => 'week']], 'config.zoom'],
+    'timeline grouping on a list view' => [['config' => ['timeline_group' => 'assignee']], 'config.timeline_group'],
+    'unknown zoom' => [['view_type' => 'timeline', 'config' => ['zoom' => 'quarter']], 'config.zoom'],
     'columns before the table' => [['config' => ['columns' => ['title']]], 'config.columns'],
     // Security review: a keyed object in place of a list, and a config over the size limit.
     'keyed assignees' => [['config' => ['filter' => ['assignees' => ['k' => 'sub-a']]]], 'config.filter.assignees'],
     'keyed columns' => [['config' => ['columns' => ['evil' => 'title']]], 'config.columns'],
     'keyed card fields' => [['config' => ['card' => ['fields' => ['foo' => '01J0000000000000000000000A']]]], 'config.card.fields'],
 ]);
+
+it('M7.5: keeps a timeline view with its zoom and grouping; a list view cannot take them in an update', function () {
+    $made = $this->postJson(Api::url($this->ws, "projects/{$this->project}/saved-views"), ['name' => 'Plan', 'view_type' => 'timeline', 'config' => ['zoom' => 'month', 'timeline_group' => 'assignee'], 'shared' => false], Api::key())
+        ->assertCreated()->assertJsonPath('data.view_type', 'timeline')->assertJsonPath('data.config.zoom', 'month')->assertJsonPath('data.config.timeline_group', 'assignee')->json('data');
+    $this->patchJson(Api::url($this->ws, "saved-views/{$made['id']}"), ['config' => ['zoom' => 'day']], Api::ifMatch($made['version']))->assertOk()->assertJsonPath('data.config.zoom', 'day');
+
+    $list = svCreate($this, 'Flat')->json('data');
+    $this->patchJson(Api::url($this->ws, "saved-views/{$list['id']}"), ['config' => ['zoom' => 'day']], Api::ifMatch($list['version']))->assertUnprocessable()->assertJsonValidationErrors('config.zoom');
+});
 
 it('fits the largest valid config under the size limit (the limit itself answers 422, never a CHECK 500)', function () {
     $labels = array_map(fn (int $i): string => '01J00000000000000000000'.str_pad((string) $i, 3, '0', STR_PAD_LEFT), range(1, 10));

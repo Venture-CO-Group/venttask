@@ -149,7 +149,7 @@ paths:
     get:
       security: [{ ventsso: [] }, { bearerAuth: [] }]
       x-api-token: true
-      summary: "Lista és board: { role, sections[], data: Task[] (section_id, position, subtasks), next_cursor }. M7.4: ?view=table — minden sor `logged_minutes` mezőt is kap (a task és élő altaskjai rögzített perce; oldalanként egy lekérdezés)"
+      summary: "Lista és board: { role, sections[], data: Task[] (section_id, position, subtasks), next_cursor }. M7.4: ?view=table — minden sor `logged_minutes` mezőt is kap (a task és élő altaskjai rögzített perce; oldalanként egy lekérdezés) M7.5: minden sor `blocked_by` mezőt is kap — a task blokkolói, amelyek ebben a projektben vannak és nincsenek törölve (a Timeline függőségi nyilai); más projekt vagy privát task azonosítója soha nem kerül bele."
       parameters:
         - { $ref: "#/components/parameters/Workspace" }
         - { $ref: "#/components/parameters/Project" }
@@ -230,7 +230,7 @@ paths:
         "422": { $ref: "#/components/responses/Error" }
   /w/{workspace}/projects/{project}/view-preferences:
     get:
-      summary: Szűrő / rendezés / csoportosítás / csukott szekciók / board-görgetés — személyenként és projektenként
+      summary: Szűrő / rendezés / csoportosítás / csukott szekciók / board-görgetés / Timeline-zoom és -csoportosítás (M7.5, zoom day|week|month, timeline_group section|assignee) — személyenként és projektenként
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
       responses: { "200": { description: "{ data: ViewPreferences }" } }
     put:
@@ -243,7 +243,7 @@ paths:
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }]
       responses: { "200": { description: "{ data: SavedView[], meta: { can_save_personal, can_save_shared } }" }, "404": { $ref: "#/components/responses/NotFound" } }
     post:
-      summary: "M7.3: nézet mentése { name (1–60), view_type (list|board|calendar), config, shared }; megosztott: szerkesztő+; legfeljebb 50 személyes / fő / projekt és 50 megosztott / projekt (422 saved_views_limit)"
+      summary: "M7.3: nézet mentése { name (1–60), view_type (list|board|calendar|table|timeline), config, shared }; megosztott: szerkesztő+; legfeljebb 50 személyes / fő / projekt és 50 megosztott / projekt (422 saved_views_limit)"
       parameters: [{ $ref: "#/components/parameters/Workspace" }, { $ref: "#/components/parameters/Project" }, { $ref: "#/components/parameters/IdempotencyKey" }]
       requestBody:
         content: { application/json: { schema: { $ref: "#/components/schemas/SavedViewInput" } } }
@@ -967,13 +967,14 @@ components:
         columns: { type: array, maxItems: 60, items: { type: string }, description: "M7.4: a táblázat látható oszlopai sorrendben (title, assignees, due, start, section, priority, labels, completed, estimate, logged, field:{id}) — csak table nézetben" }
         widths: { type: object, additionalProperties: { type: integer, minimum: 48, maximum: 640 }, description: "M7.4: oszlopszélesség px-ben — csak table nézetben" }
         table_sort: { type: array, maxItems: 3, items: { type: object, properties: { field: { type: string }, dir: { type: string, enum: [asc, desc] } } }, description: "M7.4: a táblázat rendezési szintjei — csak table nézetben" }
-        zoom: { type: string, enum: [day, week, month, quarter], description: "M7.5 — addig 422 (prohibited)" }
+        zoom: { type: string, enum: [day, week, month], description: "M7.5: a Timeline nagyítása — csak timeline nézetben (máshol 422)" }
+        timeline_group: { type: string, enum: [section, assignee], description: "M7.5: a Timeline csoportosítása — csak timeline nézetben (máshol 422)" }
     SavedViewInput:
       type: object
       required: [name, view_type, config]
       properties:
         name: { type: string, minLength: 1, maxLength: 60 }
-        view_type: { type: string, enum: [list, board, calendar, table] }
+        view_type: { type: string, enum: [list, board, calendar, table, timeline] }
         config: { $ref: "#/components/schemas/SavedViewConfig" }
         shared: { type: boolean, default: false }
     SavedView:

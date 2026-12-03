@@ -19,8 +19,9 @@ export interface SavedViewConfig {
   columns?: string[]
   widths?: Record<string, number>
   table_sort?: SortLevel[]
-  /** M7.5: the timeline's zoom (kept as it is). */
-  zoom?: 'day' | 'week' | 'month' | 'quarter'
+  /** M7.5: the Timeline's zoom and its own grouping. */
+  zoom?: 'day' | 'week' | 'month'
+  timeline_group?: 'section' | 'assignee'
 }
 
 export interface SavedView {
@@ -45,10 +46,13 @@ export interface SavedViewMeta {
 }
 
 /** The preference keys a view carries; everything else stays the person's. */
-export const VIEW_KEYS = ['filter', 'sort', 'table_sort', 'group', 'lanes', 'card', 'columns', 'widths'] as const
+export const VIEW_KEYS = ['filter', 'sort', 'table_sort', 'group', 'lanes', 'card', 'columns', 'widths', 'zoom', 'timeline_group'] as const
 
 /** M7.4: what only a table view carries (another type would hold it unseen — the server refuses it). */
 export const TABLE_KEYS = ['columns', 'widths', 'table_sort'] as const
+
+/** M7.5: what only a timeline view carries (the server refuses it on any other type). */
+export const TIMELINE_KEYS = ['zoom', 'timeline_group'] as const
 type ViewKey = (typeof VIEW_KEYS)[number]
 
 export const NAME_MAX = 60
@@ -86,16 +90,19 @@ export function normalizeConfig(source: SavedViewConfig): SavedViewConfig {
   if (source.card) out.card = { ...source.card }
   if (source.columns) out.columns = [...source.columns]
   if (source.widths && Object.keys(source.widths).length > 0) out.widths = { ...source.widths }
-  if (source.zoom) out.zoom = source.zoom
+  if (source.zoom && source.zoom !== 'week') out.zoom = source.zoom
+  if (source.timeline_group && source.timeline_group !== 'section') out.timeline_group = source.timeline_group
   return out
 }
 
 /**
  * The view settings of the current preferences, as a view of `type` saves them: the table's own
- * settings (columns, widths, then-by levels) only in a table view (M7.4).
+ * settings (columns, widths, then-by levels) only in a table view (M7.4), the timeline's (zoom,
+ * grouping) only in a timeline view (M7.5).
  */
-export function configOf(prefs: ViewPreferences & Pick<SavedViewConfig, 'zoom'>, type?: SavedViewType | null): SavedViewConfig {
+export function configOf(prefs: ViewPreferences, type?: SavedViewType | null): SavedViewConfig {
   const config = normalizeConfig(prefs)
+  if (type !== 'timeline') for (const key of TIMELINE_KEYS) delete config[key]
   if (type !== 'table') for (const key of TABLE_KEYS) delete config[key]
   // A table view sorts by its own levels: the list's sort would ride along unseen.
   else delete config.sort
@@ -133,6 +140,8 @@ export function applyConfig(prefs: ViewPreferences, config: SavedViewConfig): Vi
   if (c.table_sort) out.table_sort = c.table_sort
   if (c.columns) out.columns = c.columns
   if (c.widths) out.widths = c.widths
+  if (c.zoom) out.zoom = c.zoom
+  if (c.timeline_group) out.timeline_group = c.timeline_group
   return out
 }
 

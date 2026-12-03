@@ -1,0 +1,59 @@
+{
+  "label": "Timeline",
+  "zoom": "Zoom",
+  "zoomLevel": {
+    "day": "Day",
+    "week": "Week",
+    "month": "Month"
+  },
+  "today": "Today",
+  "earlier": "Earlier",
+  "later": "Later",
+  "range": "{from} → {to}",
+  "group": "Group: {by}",
+  "groupMenu": "Group by",
+  "groupBy": {
+    "section": "Section",
+    "assignee": "Assignee"
+  },
+  "unscheduled": "Unscheduled · {count}",
+  "unscheduledTitle": "Unscheduled",
+  "unscheduledHint": "Drag onto the timeline to set start and due dates.",
+  "unscheduledNone": "Every open task has a date.",
+  "noDates": "No dates",
+  "startOnly": "Start only · {date}",
+  "trayKeys": "Alt+→ schedules it for today",
+  "taskColumn": "Task",
+  "weekBand": "Week {week} · {range}",
+  "weekTick": "W{week}",
+  "dueLabel": "{title} · due {date}",
+  "dateLabel": "{title} · {date}",
+  "barLabel": "{title}, {range}",
+  "lockedLabel": "{label} (you can’t change its dates)",
+  "locked": "You can’t change this task’s dates.",
+  "keys": "Alt+←/→ moves a day, Shift+Alt+←/→ changes the length",
+  "dragRange": "{range} · {count, plural, one {# day} other {# days}}",
+  "conflict": "Starts before “{title}” ends",
+  "loading": "Loading the timeline",
+  "viewOnly": "View only",
+  "phoneHint": "Swipe to scroll in time. Tap a bar to open the task.",
+  "toast": {
+    "moved": "Dates changed",
+    "movedBody": "{title} · {range}",
+    "failed": "Couldn’t move the task",
+    "failedBody": "It jumped back to {range}.",
+    "failedUnscheduled": "It went back to Unscheduled.",
+    "changedBy": "Changed by {name} meanwhile",
+    "changedBySomeone": "Changed by someone else meanwhile",
+    "latestKept": "Showing the latest dates — drag again to change."
+  },
+  "empty": {
+    "title": "Nothing on the timeline yet",
+    "body": "Add a start or due date to a task, or drag one from Unscheduled.",
+    "open": "Open Unscheduled · {count}"
+  },
+  "error": {
+    "title": "Couldn’t load the timeline",
+    "body": "Your tasks are fine — only this view failed."
+  }
+}

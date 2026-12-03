@@ -296,6 +296,8 @@
       "board": "Tablero",
       "calendar": "Calendario",
       "table": "Tabla",
+      "timeline": "Cronograma",
+      "timelineNotInPlan": "La vista Cronograma no forma parte de este plan.",
       "workload": "Carga",
       "dashboard": "Panel",
       "messages": "Mensajes",

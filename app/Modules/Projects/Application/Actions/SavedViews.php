@@ -14,10 +14,12 @@ use App\Modules\Platform\Domain\VersionConflict;
 use App\Modules\Projects\Application\Queries\ProjectAccess;
 use App\Modules\Projects\Application\Queries\SavedViewData;
 use App\Modules\Projects\Domain\SavedViewRefused;
+use App\Modules\Projects\Http\Requests\SavedViewRequest;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * M7.3 (Figma 167:26610 dev notes 1–4): saving, updating (If-Match, rule 7), reordering (fractional
@@ -106,6 +108,13 @@ final class SavedViews
                 }
             }
             if (array_key_exists('config', $changes)) {
+                // M7.5: the timeline's keys only on a timeline view (the request may not name the type).
+                $type = $changes['view_type'] ?? (string) $row->view_type;
+                foreach (SavedViewRequest::TIMELINE_KEYS as $key) {
+                    if ($type !== 'timeline' && array_key_exists($key, (array) $changes['config'])) {
+                        throw ValidationException::withMessages(["config.{$key}" => 'errors.validation_failed']);
+                    }
+                }
                 $update['config'] = self::json((array) $changes['config']);
             }
             if (($changes['after_id'] ?? null) !== null || ($changes['before_id'] ?? null) !== null) {

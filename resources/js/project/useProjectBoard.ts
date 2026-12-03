@@ -25,17 +25,25 @@ export interface CreateExtra {
   priority?: string
 }
 
+/** M7.5: how a task write ended — the Timeline says it in its own words (Figma 172:27203). */
+export type UpdateOutcome = 'ok' | 'conflict' | 'failed' | 'queued' | 'skipped'
+
 export interface ProjectBoard {
   role: Ref<ProjectRole>
   sections: Ref<Section[]>
   tasks: Ref<BoardTask[]>
   loading: Ref<boolean>
+  /** M7.5: the last full (not quiet) read failed — a view may show its error state with Retry. */
+  failed: Ref<boolean>
   load: (quiet?: boolean) => Promise<void>
   task: (id: string) => BoardTask | undefined
   ordered: (sectionId: string | null) => BoardTask[]
   overLimit: (sectionId: string) => boolean
-  /** `notify`: M7.4 — the caller says what went wrong (its own toast) instead of the generic one. */
-  update: (id: string, changes: Partial<BoardTask> & Record<string, unknown>, notify?: WriteNotify) => Promise<void>
+  /**
+   * `notify`: M7.4 — the caller says what went wrong (its own toast) instead of the generic one.
+   * M7.5: how the write ended comes back (the Timeline words its own toasts from it).
+   */
+  update: (id: string, changes: Partial<BoardTask> & Record<string, unknown>, notify?: WriteNotify) => Promise<UpdateOutcome>
   /** M7.2a: the whole ordered assignee list (PUT, If-Match) — optimistic, reverts with a Retry toast. */
   setAssignees: (id: string, list: string[]) => Promise<void>
   move: (id: string, sectionId: string | null, at: { afterId?: string | null; beforeId?: string | null }, notify?: WriteNotify) => Promise<boolean>
@@ -73,6 +81,7 @@ export function useProjectBoard(projectId: string, api: ProjectApi, options: { t
   const sections = ref<Section[]>([])
   const tasks = ref<BoardTask[]>([])
   const loading = ref(true)
+  const failedLoad = ref(false)
 
   const task = (id: string) => tasks.value.find((x) => x.id === id)
   const ordered = (sectionId: string | null) =>
@@ -93,7 +102,9 @@ export function useProjectBoard(projectId: string, api: ProjectApi, options: { t
       // Kept once: the next read is the truth (it may have been deleted elsewhere meanwhile).
       for (const id of [...justCreated]) if (!id.startsWith('tmp-')) justCreated.delete(id)
       tasks.value = [...board.tasks.map((x) => ({ ...x, ...pendingFields(x.id) }) as BoardTask), ...kept]
+      failedLoad.value = false
     } catch {
+      if (!quiet) failedLoad.value = true
       // A quiet re-read (realtime, reconnect, sync) that fails keeps what is on screen, silently:
       // offline the banner says why. A first load that fails is said.
       if (!quiet) toast({ variant: 'error', title: t('project.toast.loadFailed') })
@@ -153,26 +164,27 @@ export function useProjectBoard(projectId: string, api: ProjectApi, options: { t
   // two quick edits never collide with each other (If-Match, rule 7).
   const queues = new Map<string, Promise<void>>()
 
-  function update(id: string, changes: Partial<BoardTask> & Record<string, unknown>, notify?: WriteNotify): Promise<void> {
+  function update(id: string, changes: Partial<BoardTask> & Record<string, unknown>, notify?: WriteNotify): Promise<UpdateOutcome> {
     const local = task(id)
     if (local && id.startsWith('tmp-')) notYet()
-    if (!local || id.startsWith('tmp-')) return Promise.resolve()
+    if (!local || id.startsWith('tmp-')) return Promise.resolve('skipped')
     const snapshot = { ...local }
     // ADR-0027: `assignee_sub` replaces the primary; the other assignees stay (and show so at once).
     const list = 'assignee_sub' in changes && !('assignees' in changes) ? { assignees: replacePrimary(assigneesOf(local), (changes.assignee_sub as string | null) ?? null) } : {}
     Object.assign(local, changes, list, 'completed' in changes ? { completed_at: changes.completed ? new Date().toISOString() : null } : {})
-    const run = (queues.get(id) ?? Promise.resolve()).then(async () => {
+    const run = (queues.get(id) ?? Promise.resolve()).then(async (): Promise<UpdateOutcome> => {
       try {
         const { data } = await api.updateTask(id, task(id)?.version ?? snapshot.version, changes, taskWrite(changeKind(changes), snapshot.title, baseOf(snapshot, changes)))
         apply(id, data)
         // A repeating task was completed: its next instance now exists (spec 8.4) — show it.
         if (changes.completed === true && data.recurrence) void load(true)
+        return 'ok'
       } catch (error) {
         // Offline: the change waits on this device and stays on screen (Figma 121:9510).
-        if (error instanceof QueuedOffline) return
+        if (error instanceof QueuedOffline) return 'queued'
         if (error instanceof HttpError && error.status === 409) {
           failed(error, [{ ...snapshot, version: task(id)?.version ?? snapshot.version }], notify)
-          return
+          return 'conflict'
         }
         // Only this change's fields jump back; a later pending change stays on screen.
         const row = task(id)
@@ -182,9 +194,10 @@ export function useProjectBoard(projectId: string, api: ProjectApi, options: { t
         }
         if (notify) notify('error', error)
         else toast({ variant: 'error', title: t('toast.saveFailed') })
+        return 'failed'
       }
     })
-    queues.set(id, run)
+    queues.set(id, run.then(() => undefined))
     return run
   }
 
@@ -402,5 +415,5 @@ export function useProjectBoard(projectId: string, api: ProjectApi, options: { t
     return run
   }
 
-  return { role, sections, tasks, loading, load, task, ordered, overLimit, update, setAssignees, move, create, remove, fromTemplate, bulk, applyServer: (data) => apply(data.id, data), remote, queued }
+  return { role, sections, tasks, loading, failed: failedLoad, load, task, ordered, overLimit, update, setAssignees, move, create, remove, fromTemplate, bulk, applyServer: (data) => apply(data.id, data), remote, queued }
 }

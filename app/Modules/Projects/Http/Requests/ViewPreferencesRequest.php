@@ -104,6 +104,10 @@ final class ViewPreferencesRequest extends FormRequest
             'lanes.collapsed' => ['sometimes', 'array', 'max:20'],
             'lanes.collapsed.*' => ['string', 'max:64'],
             ...self::tableRules(),
+            // M7.5 (Figma 167:26618 dev note 4): the Timeline's zoom.
+            'zoom' => ['sometimes', Rule::in(['day', 'week', 'month'])],
+            // Its own grouping, so the list's (priority, due) is never overwritten by the Timeline's.
+            'timeline_group' => ['sometimes', Rule::in(['section', 'assignee'])],
         ];
     }
 }

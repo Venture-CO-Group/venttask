@@ -296,6 +296,8 @@
       "board": "Board",
       "calendar": "Calendar",
       "table": "Table",
+      "timeline": "Timeline",
+      "timelineNotInPlan": "The Timeline view is not part of this plan.",
       "workload": "Workload",
       "dashboard": "Dashboard",
       "messages": "Messages",
