@@ -4,7 +4,7 @@
 
 Effective: [date of publication]
 
-Last amended: 2 December 2026 (AI: subtask breakdown and task summary; public board link); before that 30 November 2026 (AI assistant, public forms, Google Drive, browser notifications, task from e-mail)
+Last amended: 2 December 2026 (AI: subtask breakdown and task summary; public board link; outgoing webhooks); before that 30 November 2026 (AI assistant, public forms, Google Drive, browser notifications, task from e-mail)
 
 ## 1. The parties and the subject of the agreement
 
@@ -19,7 +19,7 @@ The Agreement does not cover data for which ventTask itself is the controller (u
 
 ## 2. Nature, purpose and duration of the processing
 
-- Subject and purpose: ventTask processes the workspace content on the Customer's behalf in order to provide the task and project management service: managing projects and tasks, comments, file attachments, notifications, search, Asana import and export, public forms, the public (read-only) board link, task from e-mail, Google Drive links, browser notifications and, if the Customer turns it on, the AI assistant.
+- Subject and purpose: ventTask processes the workspace content on the Customer's behalf in order to provide the task and project management service: managing projects and tasks, comments, file attachments, notifications, search, Asana import and export, public forms, the public (read-only) board link, outgoing webhooks, task from e-mail, Google Drive links, browser notifications and, if the Customer turns it on, the AI assistant.
 - Nature: storage, organisation, retrieval, building a search index, display, sending notifications, import, export, erasure; with the AI assistant turned on, sending the request and minimised data to the AI provider (section 3).
 - Duration: for the term of the contract under the Terms, and after its termination for the period set out in section 10.
 
@@ -43,6 +43,13 @@ The Agreement does not cover data for which ventTask itself is the controller (u
 - What the link makes visible to anyone: the workspace and project names, the section names, the task titles and whether they are done, and only if the Customer turns them on: the assignees' initials, due dates and labels. Never task descriptions, comments, files, custom fields, names, e-mail addresses, subtasks or private tasks.
 - A private project cannot have a link; a project made private loses its link at once. The Customer can regenerate or turn off the link at any time and can turn off all public links in the workspace.
 - The secret part of the link is stored only as a hash and an encrypted copy, and never logged. We store nothing about the person opening it (no cookies, no IP address; the overload counter lives for at most one minute); the page is not indexable and sends no referrer.
+
+### Outgoing webhooks
+
+- Works only when the Customer (a workspace owner or admin) sets up an endpoint; the endpoint's address, the events and the project filter are the Customer's instruction (section 4). The system behind the endpoint is the Customer's choice, not a sub-processor (section 7): the Customer is the controller of the data passed on to it and is responsible for the legal basis of passing it on.
+- What leaves: the event's type and time, the workspace's identifier and the event's data in the shape of the `/v1` API (task, comment, project, new member — names and identifiers, with the content), but only what the person who set up the endpoint can see; a private project or private task they cannot see is never sent. E-mail addresses are not sent; nothing is sent during an import.
+- Security: signed requests (HMAC-SHA256, the key stored encrypted, with a 24-hour overlap when it is replaced), HTTPS, only to public internet addresses (443 / 8443), the address checked again before every delivery, no redirects followed.
+- Retention: the data sent for 7 days (for resending), the delivery log (no content) for 30 days; the content of the receiver's answer is not stored. At most 8 retries over about a day; after 3 days of failures in a row, or when the person who set it up is no longer an admin, the endpoint is switched off.
 
 ### AI assistant
 

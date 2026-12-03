@@ -790,7 +790,9 @@
       "pin_mentioned": "{name} hat dich bei {file} #{number} in {task} erwähnt",
       "project_export_ready": "Der Export von {task} ist fertig — der Link gilt 24 h",
       "project_export_failed": "Der Export von {task} konnte nicht vorbereitet werden",
-      "doc_file_infected": "Infizierte Datei entfernt: {file} im Dokument „{doc}“ in {task}"
+      "doc_file_infected": "Infizierte Datei entfernt: {file} im Dokument „{doc}“ in {task}",
+      "webhook_failing": "Webhook nach 3 Tagen fehlgeschlagener Zustellungen ausgeschaltet: {endpoint}",
+      "webhook_orphaned": "Webhook ausgeschaltet – die Person, die ihn erstellt hat, ist kein Admin mehr: {endpoint}"
     },
     "toast": {
       "loadFailed": "Der Posteingang konnte nicht geladen werden.",
@@ -813,6 +815,7 @@
       "profile": "Profil und Einstellungen",
       "workspaceIntegrations": "Integrationen",
       "ai": "KI",
+      "webhooks": "Webhooks",
       "general": "Allgemein",
       "apiKeys": "API-Schlüssel"
     },
@@ -957,7 +960,9 @@
       "form_submitted": "Neue Formularantwort: {task}",
       "project_export_ready": "Dein Projektexport ist fertig — der Link gilt 24 h",
       "project_export_failed": "Dein Projektexport konnte nicht vorbereitet werden",
-      "doc_file_infected": "Infizierte Datei entfernt: {file} im Dokument „{doc}“ in {task}"
+      "doc_file_infected": "Infizierte Datei entfernt: {file} im Dokument „{doc}“ in {task}",
+      "webhook_failing": "Webhook nach 3 Tagen fehlgeschlagener Zustellungen ausgeschaltet: {endpoint}",
+      "webhook_orphaned": "Webhook ausgeschaltet – die Person, die ihn erstellt hat, ist kein Admin mehr: {endpoint}"
     },
     "context": "Im Workspace {workspace}",
     "open": "In ventTask öffnen",

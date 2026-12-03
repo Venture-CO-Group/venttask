@@ -51,6 +51,9 @@ Schedule::command('docs:purge')->dailyAt('03:52')->onOneServer();
 Schedule::command('api-tokens:prune')->dailyAt('03:53')->onOneServer();
 // M7.10 (ADR-0024): CRDT retention — dead epochs and purged tasks' rows on this run, snapshot-covered updates after 7 days.
 Schedule::command('crdt:prune')->dailyAt('03:54')->withoutOverlapping()->onOneServer();
+// M7.7 (ADR-0021): due webhook deliveries every minute; payloads after 7 days, log rows after 30, sweeps.
+Schedule::command('webhooks:dispatch')->everyMinute()->withoutOverlapping()->onOneServer();
+Schedule::command('webhooks:prune')->dailyAt('03:55')->onOneServer();
 Schedule::command('notifications:prune')->dailyAt('04:00')->onOneServer(); // spec 18: 90 days
 Schedule::command('accounts:erase-pending')->everyMinute()->withoutOverlapping()->onOneServer(); // spec 18: ventSSO erasures
 Schedule::command('accounts:reconcile')->dailyAt('02:15')->withoutOverlapping()->onOneServer(); // M6.13 (H19): a missed user.deleted
