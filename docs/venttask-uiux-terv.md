@@ -134,6 +134,15 @@ marad: `TaskRow`, `TaskCard`, `MomentumLine`, `QuickAdd`, `WorkspaceSwitcher`.
 | 2 Where are you coming from | `119:8971` |
 | 3 First project | `119:9044` |
 | 4 Invite your team | `119:9133` |
+| M8.0 sor címke — meghívott útja (2026-12-04) | `184:28738` |
+| Invite · kijelentkezve · meghívó (meghívó, workspace, maszkolt cím) | `184:28739` |
+| Invite · kijelentkezve · meghívó-link (csak workspace) | `184:28787` |
+| Invite · a link nem használható (semleges) | `184:28834` |
+| Auth · sikertelen bejelentkezés („Try again”) | `184:28882` |
+| Invite · Accept · erősítsd meg a címed | `184:28932` |
+| Invite · Accept · másik fiók („Sign in with another account”) | `184:28979` |
+| Invite · Join · más e-mail-domain | `184:29023` |
+| Mobil · Invite · kijelentkezve · meghívó (390) | `184:29067` |
 | Guest view (restricted) | `119:9235` |
 
 ### 09 · System
@@ -414,7 +423,7 @@ A teljes lista a `117:9139` képernyőn. Kiegészítő szabályok:
 | Lejárt munkamenet, új verzió | globális | `121:9984` |
 | 404 · privát projekt · törölt task · 500 · ventSSO nem elérhető · csak olvasható workspace | teljes oldal | `121:10462` |
 | Archivált projekt | projekt | `116:5388` |
-| Lejárt / visszavont meghívó | onboarding | `119:8841` |
+| Lejárt / visszavont meghívó | onboarding | `119:8841`, kijelentkezve `184:28834` |
 | Csomaglimit, ülés-limit, tárhely | számlázás, meghívó, fájlok | `117:7887`, `115:4229` |
 
 Más workspace erőforrása a felületen is **„nem található"** — soha nem „nincs jogosultság".

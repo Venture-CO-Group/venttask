@@ -1,4 +1,19 @@
-# PHASE — M7
+# PHASE — M7 (lezárva) · M8.0
+
+## M8.0 — meghívott útja: meghívó → ventSSO-regisztráció → elfogadás (2026-12-04)
+
+A tulajdonos kérése (2026-12-03): „az invitation – ventSSO regisztráció – companyhoz hozzáadás – belépés venttaskba
+user journey akadozós”. Elemzés után két csomag, mindkettő jóváhagyva 2026-12-04.
+
+| Csomag | Tartalom | Állapot |
+|---|---|---|
+| A · ventTask (#111) | kijelentkezve is látható meghívóoldal (`/invite`, `/join`) `login_hint`-tel; `/auth/redirect` `login_hint` + `prompt`; `/app` a függő meghívóhoz visz; megerősítetlen cím és „másik fiók” saját állapot + „Belépés másik fiókkal”; hibás callback egyszeri újraindítás, `Auth/SignInFailed` 500 helyett; régi/újraküldött link a cserélt meghívóhoz (`invitations.previous_token_hashes`, bővítő); meghívó-levél a címzett címével, a meghívó UI-nyelvén | merge-elve, élesítés folyamatban |
+| B · ventSSO 1.13.0 (#51) | jelszavas regisztráció és e-mail-megerősítés után vissza az authorize-hoz; megerősítő link más böngészőből (csak a saját fiókjára bejelentkezve erősít); regisztráció kitöltött címmel; lista-only `organizations` scope-nál nincs szervezetválasztó; előre regisztrált, soha meg nem erősített fiók visszavétele | merge-elve, release/deploy folyamatban |
+| B · ventSSO 1.13.1 (R1–R4) | biztonsági értesítő a visszavétel után; a támadó hagyta állapot törlése; `RequireRecentSignIn` host-ellenőrzés; lejárt megerősítő link oldala | fejlesztés alatt |
+| R5 | ventSSO `venttask` kliens: regisztráció bekapcsolva (google, microsoft, apple, password, magic_link), auditálva `client.login_policy_updated` | ✅ élesben 2026-12-04 |
+| Figma | „M8.0 — meghívott útja” sor, `184:28738`–`184:29067` (UI/UX terv 3. fejezet, 08) | ✅ kész |
+
+Nyitott: a ventMail meghívósablon a `recipient` változót még nem rendereli (a cím az `intro`-ban benne van).
 
 ## M7 — Nézetek, API és automatizáció, együttműködés, AI, doksik (jóváhagyva 2026-12-01)
 
