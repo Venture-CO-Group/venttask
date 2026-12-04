@@ -248,7 +248,7 @@ describe('the share dialog — dev notes 1–3', function () {
 describe('the public page — dev notes 4–5', function () {
     it('shows sections, titles, done state and the chosen fields only; outside the app, no cookie, not cached or indexed, no referrer', function () {
         $label = $this->postJson(Api::url($this->ws, 'labels'), ['name' => 'i18n', 'color' => 'mail'], Api::key())->json('data');
-        $task = pbTask($this, 'Translate landing to DE, RU, ES', ['due_on' => '2026-12-04', 'assignee_sub' => $this->t['member'], 'description' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Inner description']]]]]]);
+        $task = pbTask($this, 'Translate landing to DE, RU, ES', ['due_on' => '2031-03-14', 'assignee_sub' => $this->t['member'], 'description' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Inner description']]]]]]);
         $this->putJson(Api::url($this->ws, "tasks/{$task['id']}/labels"), ['label_ids' => [$label['id']]], Api::ifMatch($task['version']))->assertOk();
         $this->postJson(Api::url($this->ws, "tasks/{$task['id']}/comments"), ['body' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Secret comment']]]]]], Api::key())->assertCreated();
         $done = pbTask($this, 'Wireframes');
@@ -260,7 +260,7 @@ describe('the public page — dev notes 4–5', function () {
         $page = pbPage($this, $token)->assertOk();
         $html = (string) $page->getContent();
         $page->assertSee('Website relaunch')->assertSee('Alpha')->assertSee($this->sections[0]['name'])
-            ->assertSee('Translate landing to DE, RU, ES')->assertSee('Wireframes')->assertSee('i18n')->assertSee('2026-12-04')
+            ->assertSee('Translate landing to DE, RU, ES')->assertSee('Wireframes')->assertSee('i18n')->assertSee('2031-03-14')
             ->assertSee('Made with')->assertSee('Read-only');
         expect($html)->not->toContain('Inner description')->not->toContain('Secret comment')->not->toContain('A subtask')->not->toContain('My private task')
             ->not->toContain($task['id'])->not->toContain($this->project['id'])->not->toContain($this->ws['id'])
@@ -276,7 +276,7 @@ describe('the public page — dev notes 4–5', function () {
         $this->actingAs(Api::user($this->t['owner']));
         $this->patchJson(pbUrl($this), ['show_assignees' => true, 'show_due' => false, 'show_labels' => false], Api::ifMatch(1))->assertOk();
         $html = (string) pbPage($this, $token)->assertOk()->getContent();
-        expect($html)->toContain('>AK<')->not->toContain('Anna')->not->toContain('Kovács')->not->toContain('2026-12-04')->not->toContain('>i18n<');
+        expect($html)->toContain('>AK<')->not->toContain('Anna')->not->toContain('Kovács')->not->toContain('2031-03-14')->not->toContain('>i18n<');
     });
 
     it('shows nothing of a neighbouring project, private or not, in the same workspace', function () {
