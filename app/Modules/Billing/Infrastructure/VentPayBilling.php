@@ -4,17 +4,18 @@ declare(strict_types=1);
 
 namespace App\Modules\Billing\Infrastructure;
 
-use App\Modules\Billing\Application\Actions\WriteBillingMirror;
+use App\Modules\Billing\Application\Actions\SyncSeatQuantity;
 use App\Modules\Billing\Application\Jobs\RefreshEntitlementsJob;
+use App\Modules\Billing\Application\Jobs\SyncSeatQuantityJob;
 use App\Modules\Billing\Application\Queries\BillingMirror;
 use App\Modules\Billing\Domain\BillingRefused;
 use App\Modules\Billing\Domain\Contracts\Billing;
-use App\Modules\Billing\Domain\Contracts\VentPayClient;
 use App\Modules\Billing\Domain\EntitlementMapping;
 use App\Modules\Billing\Domain\Entitlements;
-use App\Modules\Billing\Domain\VentPayRefused;
+use App\Modules\Billing\Domain\SeatSyncOutcome;
 use App\Modules\Billing\Domain\VentPayUnavailable;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * The ventPay driver (VENTPAY_LIVE=true; spec 16, ADR-0013). Entitlements come from the mirror, never
@@ -27,14 +28,7 @@ use Illuminate\Support\Facades\Log;
  */
 final class VentPayBilling implements Billing
 {
-    /** The subscription states a seat change makes sense for. */
-    private const RUNNING = ['active', 'trialing', 'past_due'];
-
-    public function __construct(
-        private readonly BillingMirror $mirror,
-        private readonly WriteBillingMirror $writer,
-        private readonly VentPayClient $client,
-    ) {}
+    public function __construct(private readonly BillingMirror $mirror) {}
 
     public function entitlementsFor(string $workspaceId): Entitlements
     {
@@ -58,33 +52,24 @@ final class VentPayBilling implements Billing
     }
 
     /**
-     * spec 16 (per-seat): the running subscription's quantity becomes $seats, on its current plan
-     * version (`reason: quantity_change`). No subscription yet: nothing to change (logged). ventPay
-     * refusing (e.g. a quantity-only change on the same plan version, ventPay BACKLOG) is a 422.
+     * spec 16 (per-seat): the running subscription's quantity becomes $seats (ventPay 1.33.0 PATCH, the plan version
+     * stays), under the caller's Idempotency-Key. No running subscription: nothing to change (logged). ventPay
+     * refusing (a plan that carries no seats, a quantity above its tiers, a closed subscription) is a 422, silence a
+     * 503. The automatic sync does not come through here: SyncSeatQuantityJob keys its own changes.
      */
     public function changeSeatQuantity(string $workspaceId, int $seats, string $idempotencyKey): void
     {
-        $mirror = $this->mirror->find($workspaceId);
-        $subscription = $mirror['subscription_id'] ?? null;
-        $version = $mirror['plan_version_id'] ?? null;
-        if ($subscription === null || $version === null || ! in_array($mirror['subscription_state'] ?? null, self::RUNNING, true)) {
-            Log::info('billing.seat_change_skipped', ['event' => 'billing.seat_change_skipped', 'workspace_id' => $workspaceId, 'seats' => $seats, 'reason' => 'no_running_subscription']);
-
-            return;
-        }
-        if (($mirror['seats_quantity'] ?? null) === max(1, $seats)) {
-            return;
-        }
-
         try {
-            $this->client->changeSubscription($subscription, $version, max(1, $seats), 'quantity_change', $idempotencyKey);
-        } catch (VentPayRefused $e) {
-            Log::warning('billing.seat_change_refused', ['event' => 'billing.seat_change_refused', 'workspace_id' => $workspaceId, 'status' => $e->status, 'problem' => $e->problem]);
-
-            throw BillingRefused::refused();
-        } catch (VentPayUnavailable) {
+            // The job's own lock (WithoutOverlapping's key), so a caller and a queued sync never change the same subscription at once.
+            $outcome = Cache::lock(SyncSeatQuantityJob::lockName($workspaceId), 300)->block(10, function () use ($workspaceId, $seats, $idempotencyKey): SeatSyncOutcome {
+                // Resolved here, not injected: the seat count (Seats) asks this driver for the guest allowance.
+                return app(SyncSeatQuantity::class)->push($workspaceId, $seats, $idempotencyKey);
+            });
+        } catch (VentPayUnavailable|LockTimeoutException) {
             throw BillingRefused::unreachable();
         }
-        $this->writer->write($workspaceId, ['seats_quantity' => max(1, $seats), 'checked_at' => null]);
+        if ($outcome === SeatSyncOutcome::Refused || $outcome === SeatSyncOutcome::Deferred) {
+            throw BillingRefused::refused();
+        }
     }
 }

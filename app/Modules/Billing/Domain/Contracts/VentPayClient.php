@@ -24,21 +24,28 @@ interface VentPayClient
     /**
      * GET /v1/subscriptions/{id}; null for a 404 (not ours, or no such subscription).
      *
-     * @return array{id: string, customer_ref: string|null, plan_version_id: string, state: string, cancel_at_period_end: bool}|null
+     * `quantity` (the seat count, ventPay 1.33.0) is null when ventPay does not say.
+     *
+     * @return array{id: string, customer_ref: string|null, plan_version_id: string, state: string, cancel_at_period_end: bool, quantity: int|null}|null
      */
     public function subscription(string $subscriptionId): ?array;
 
-    /** POST /v1/subscriptions/{id}/change. */
-    public function changeSubscription(string $subscriptionId, string $planVersionId, int $quantity, string $reason, string $idempotencyKey): void;
+    /**
+     * PATCH /v1/subscriptions/{id} `{quantity}` (ventPay 1.33.0): the seat count on the same plan version,
+     * prorated. Returns the quantity ventPay recorded, null when its answer carries none. A 4xx is a VentPayRefused whose `problem` is the
+     * RFC 7807 slug (quantity-unchanged, quantity-not-applicable, quantity-above-price-tiers, 409s …).
+     */
+    public function changeQuantity(string $subscriptionId, int $quantity, string $idempotencyKey): ?int;
 
     /**
-     * POST /v1/checkout-sessions.
+     * POST /v1/checkout-sessions. `url` is ventPay's own `hosted_url` (the /r/ link), the provider's
+     * deprecated `url` only when ventPay sent no `hosted_url`; https only.
      *
      * @param  array<string, mixed>  $body
      * @return array{url: string|null, subscription_id: string, subscription_state: string}
      */
     public function checkout(array $body, string $idempotencyKey): array;
 
-    /** POST /v1/billing-portal-sessions: the hosted page's address. */
+    /** POST /v1/billing-portal-sessions: the hosted page's address (`hosted_url`, else the deprecated `url`; https only). */
     public function portal(string $customerRef, string $returnUrl, string $idempotencyKey): string;
 }

@@ -76,6 +76,8 @@ VENTSEC_SCAN_LIVE=false
 
 VENTMAIL_LIVE=true
 VENTPAY_LIVE=false
+# Where a ventPay checkout / card page may send the browser (exact https origins; the provider's two only while ventPay answers the deprecated url).
+VENTPAY_HOSTED_ORIGINS=https://pay.ventureco.app,https://checkout.stripe.com,https://billing.stripe.com
 # M6.7 E5: browser push stays on the Null driver until the VAPID key pair is in place (HUMAN-QUEUE H39).
 WEB_PUSH_LIVE=false
 EOF

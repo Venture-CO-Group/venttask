@@ -30,7 +30,7 @@ final class BillingMirror
     /**
      * @return array{plan: string|null, status: string|null, access: string|null, valid_until: CarbonImmutable|null,
      *               cancel_at_period_end: bool, etag: string|null, subscription_id: string|null, plan_version_id: string|null,
-     *               subscription_state: string|null, seats_quantity: int|null, synced_at: CarbonImmutable|null,
+     *               subscription_state: string|null, seats_quantity: int|null, seats_changes: int, seats_deferred_until: CarbonImmutable|null, seats_refusal: string|null, seats_refusal_code: string|null, seats_refusal_at: CarbonImmutable|null, synced_at: CarbonImmutable|null,
      *               checked_at: CarbonImmutable|null, features: array<string, int|null>}|null
      */
     public function find(string $workspaceId): ?array
@@ -56,6 +56,11 @@ final class BillingMirror
                 'plan_version_id' => self::string($row->plan_version_id),
                 'subscription_state' => self::string($row->subscription_state),
                 'seats_quantity' => $row->seats_quantity === null ? null : (int) $row->seats_quantity,
+                'seats_changes' => (int) $row->seats_changes,
+                'seats_deferred_until' => self::time($row->seats_deferred_until),
+                'seats_refusal' => self::string($row->seats_refusal),
+                'seats_refusal_code' => self::string($row->seats_refusal_code),
+                'seats_refusal_at' => self::time($row->seats_refusal_at),
                 'synced_at' => self::time($row->synced_at),
                 'checked_at' => self::time($row->checked_at),
                 'features' => $features,

@@ -247,6 +247,25 @@ return [
             'business' => env('VENTPAY_PLAN_BUSINESS', ''),
         ],
         'currencies' => ['HUF', 'EUR', 'USD'],
+        // Seats (ventPay 1.33.0, HUMAN-QUEUE H6 step 5): the billable seats are sent as the checkout `quantity` and kept
+        // in step with PATCH /v1/subscriptions/{id}. `plans`: the ventPay plan slugs priced per seat (spec 16: Team and
+        // Business; a flat price would answer 422 quantity-not-applicable). The sync is queued after `debounce_seconds`
+        // (a burst of members is one call); a 409 is looked at again after `defer_seconds`.
+        'seats' => [
+            'plans' => ['team', 'business'],
+            // MIRRORS THE VENTPAY CATALOGUE: each value is that plan's `guests.max` there — change it together with the catalogue.
+            // Free guests per plan at checkout (spec 16: Team 10, Business unlimited = the entitlement mapping's 1 000 000);
+            // the checkout counts seats before the workspace is on the plan, so it cannot read the plan's `guests.max`.
+            'guests' => ['team' => 10, 'business' => 1_000_000],
+            'debounce_seconds' => 60,
+            'defer_seconds' => 900,
+            // A remembered content refusal (422 quantity-*) is not resent for this long, then once more.
+            'refusal_hours' => 24,
+        ],
+        // Where the browser may be sent from a ventPay checkout / card page: exact https origins. ventPay's own
+        // address; the provider's two only while ventPay still answers the deprecated `url` as the fallback (remove them
+        // when it is dropped).
+        'hosted_origins' => array_values(array_filter(array_map('trim', explode(',', (string) env('VENTPAY_HOSTED_ORIGINS', 'https://pay.ventureco.app,https://checkout.stripe.com,https://billing.stripe.com'))))),
         // Billing interval sent to the checkout (spec 16: yearly); empty: ventPay's default for the plan.
         'interval' => env('VENTPAY_INTERVAL', 'year'),
     ],

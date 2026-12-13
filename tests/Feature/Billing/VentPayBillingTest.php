@@ -206,25 +206,28 @@ function vpbSubscribed(object $test): void
     Http::fake([
         'sso.test/*' => Http::response(['access_token' => 'tok-1', 'expires_in' => 900]),
         'pay.test/v1/entitlements*' => Http::response(vpbEntitlements(), 200, ['ETag' => '"e1"']),
-        'pay.test/v1/subscriptions/'.VPB_SUB => Http::response(['data' => ['id' => VPB_SUB, 'customer_ref' => $test->ref, 'plan_version_id' => VPB_TEAM, 'state' => 'active', 'cancel_at_period_end' => false]]),
-        'pay.test/v1/subscriptions/'.VPB_SUB.'/change' => Http::sequence()
-            ->push(['data' => ['id' => VPB_SUB, 'plan_version_id' => VPB_TEAM, 'state' => 'active', 'current_period_end' => '2027-12-13T00:00:00Z', 'proration' => []]])
-            ->push(['type' => 'https://ventpay.app/problems/invalid-request', 'title' => 'That subscription is already on this plan version.', 'status' => 400], 400),
+        // GET and PATCH share the URL: the sequence answers the read-back first (a GET), then the two seat changes.
+        'pay.test/v1/subscriptions/'.VPB_SUB => Http::sequence()
+            ->push(['data' => ['id' => VPB_SUB, 'customer_ref' => $test->ref, 'plan_version_id' => VPB_TEAM, 'state' => 'active', 'cancel_at_period_end' => false, 'quantity' => 3]])
+            ->push(['data' => ['id' => VPB_SUB, 'plan_version_id' => VPB_TEAM, 'state' => 'active', 'quantity' => 7, 'current_period_end' => '2027-12-13T00:00:00Z', 'proration' => ['lines' => []]]])
+            ->push(['type' => 'https://ventpay.app/problems/quantity-not-applicable', 'title' => 'This price carries no seats.', 'status' => 422], 422),
     ]);
     app(RefreshEntitlements::class)->handle($test->ws['id'], VPB_SUB);
 }
 
 it('changes the seat quantity on the running subscription, with the caller\'s Idempotency-Key', function () {
+    Queue::fake(); // the read-back's reconcile would queue a sync; this test drives the change itself
     vpbLive();
     vpbSubscribed($this);
     app(Billing::class)->changeSeatQuantity($this->ws['id'], 7, 'seats-key-1');
 
-    Http::assertSent(fn (Request $r) => $r->url() === 'https://pay.test/v1/subscriptions/'.VPB_SUB.'/change' && $r->method() === 'POST'
+    // ventPay 1.33.0: PATCH /v1/subscriptions/{id} {quantity} — the plan version stays, so none is sent.
+    Http::assertSent(fn (Request $r) => $r->url() === 'https://pay.test/v1/subscriptions/'.VPB_SUB && $r->method() === 'PATCH'
         && $r->hasHeader('Idempotency-Key', 'seats-key-1')
-        && $r->data() === ['plan_version_id' => VPB_TEAM, 'quantity' => 7, 'reason' => 'quantity_change']);
+        && $r->data() === ['quantity' => 7]);
     expect(app(BillingMirror::class)->find($this->ws['id'])['seats_quantity'])->toBe(7);
 
-    // ventPay refusing (a quantity-only change on the same plan version is not open there yet) is a 422.
+    // ventPay refusing (a price that carries no seats) is a 422.
     expect(fn () => app(Billing::class)->changeSeatQuantity($this->ws['id'], 8, 'seats-key-2'))
         ->toThrow(fn (BillingRefused $e) => expect([$e->getStatusCode(), $e->errorCode()])->toBe([422, 'billing_refused']));
 });

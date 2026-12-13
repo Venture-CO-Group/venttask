@@ -13,6 +13,7 @@ use DateTimeImmutable;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
@@ -84,16 +85,16 @@ final class HttpVentPayClient implements VentPayClient
             'plan_version_id' => $data['plan_version_id'],
             'state' => $data['state'],
             'cancel_at_period_end' => ($data['cancel_at_period_end'] ?? false) === true,
+            'quantity' => is_int($data['quantity'] ?? null) && $data['quantity'] >= 1 ? $data['quantity'] : null,
         ];
     }
 
-    public function changeSubscription(string $subscriptionId, string $planVersionId, int $quantity, string $reason, string $idempotencyKey): void
+    public function changeQuantity(string $subscriptionId, int $quantity, string $idempotencyKey): ?int
     {
-        $this->send(fn () => $this->request($idempotencyKey)->post($this->url('/subscriptions/'.rawurlencode($subscriptionId).'/change'), [
-            'plan_version_id' => $planVersionId,
-            'quantity' => $quantity,
-            'reason' => $reason,
-        ]));
+        $response = $this->send(fn () => $this->request($idempotencyKey)->patch($this->url('/subscriptions/'.rawurlencode($subscriptionId)), ['quantity' => $quantity]));
+        $recorded = $this->json($response)['data']['quantity'] ?? null;
+
+        return is_int($recorded) && $recorded >= 1 ? $recorded : null; // never the requested number: only ventPay says what it holds
     }
 
     public function checkout(array $body, string $idempotencyKey): array
@@ -105,7 +106,7 @@ final class HttpVentPayClient implements VentPayClient
         }
 
         return [
-            'url' => is_string($data['url'] ?? null) && str_starts_with($data['url'], 'https://') ? $data['url'] : null,
+            'url' => self::address($data),
             'subscription_id' => $data['subscription_id'],
             'subscription_state' => is_string($data['subscription_state'] ?? null) ? $data['subscription_state'] : 'incomplete',
         ];
@@ -117,12 +118,56 @@ final class HttpVentPayClient implements VentPayClient
             'customer_ref' => $customerRef,
             'return_url' => $returnUrl,
         ]));
-        $url = $this->json($response)['data']['url'] ?? null;
-        if (! is_string($url) || ! str_starts_with($url, 'https://')) {
+        $url = self::address($this->json($response)['data'] ?? null);
+        if ($url === null) {
             throw new VentPayUnavailable('ventPay answered the card page without an https address.');
         }
 
         return $url;
+    }
+
+    /**
+     * The page the browser goes to: ventPay's own `hosted_url` (v1.33.0, the /r/{token} link), and only when it
+     * sent none (absent, null or empty) the provider's `url`, deprecated. A `hosted_url` that is there but not
+     * https is no answer — it is not swapped for the provider's address. https only.
+     */
+    private static function address(mixed $data): ?string
+    {
+        if (! is_array($data)) {
+            return null;
+        }
+        $hosted = $data['hosted_url'] ?? null;
+        $address = is_string($hosted) && $hosted !== '' ? $hosted : ($data['url'] ?? null);
+
+        return is_string($address) && self::allowed($address) ? $address : null;
+    }
+
+    /** https, no userinfo, and the exact origin (scheme + host + port, host case-insensitive) on `venttask.ventpay.hosted_origins`. */
+    private static function allowed(string $address): bool
+    {
+        $origin = self::origin($address);
+        if ($origin === null) {
+            return false;
+        }
+        foreach ((array) config('venttask.ventpay.hosted_origins', []) as $entry) {
+            if (is_string($entry) && self::origin(trim($entry)) === $origin) {
+                return true;
+            }
+        }
+        Log::warning('ventpay.hosted_page_origin_refused', ['event' => 'ventpay.hosted_page_origin_refused', 'host' => parse_url($address, PHP_URL_HOST)]);
+
+        return false;
+    }
+
+    private static function origin(string $url): ?string
+    {
+        $parts = parse_url($url);
+        if (! is_array($parts) || ($parts['scheme'] ?? '') !== 'https' || ($parts['host'] ?? '') === '' || isset($parts['user']) || isset($parts['pass'])) {
+            return null;
+        }
+        $port = $parts['port'] ?? 443;
+
+        return 'https://'.strtolower($parts['host']).($port === 443 ? '' : ':'.$port);
     }
 
     private function request(?string $idempotencyKey = null): PendingRequest

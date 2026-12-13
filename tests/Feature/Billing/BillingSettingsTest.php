@@ -29,6 +29,7 @@ function vpsLive(): void
         'venttask.ventpay.client_id' => 'venttask-test',
         'venttask.ventpay.client_secret' => 'test-only',
         'venttask.ventpay.plans' => ['team' => VPS_TEAM, 'business' => ''],
+        'venttask.ventpay.hosted_origins' => ['https://pay.test', 'https://checkout.stripe.test', 'https://billing.stripe.test'],
     ]);
     app()->forgetInstance(Billing::class);
 }
@@ -126,4 +127,93 @@ it('opens ventPay\'s card page, and says so when there is no billing account yet
     Http::assertSent(fn (Request $r) => $r->url() === 'https://pay.test/v1/billing-portal-sessions'
         && $r['customer_ref'] === 'venttask:ws_'.$this->ws['id'] && $r['return_url'] === url("/w/{$this->ws['slug']}/settings/billing") && $r->hasHeader('Idempotency-Key'));
     $this->postJson(Api::url($this->ws, 'billing/portal'), [], Api::key())->assertStatus(409)->assertJsonPath('code', 'no_billing_account');
+});
+
+// ── ventPay v1.33.0: hosted_url first, url as the fallback; the seat count at checkout ─────────────
+
+it('hands back ventPay\'s own /r/ link (hosted_url) for checkout and card page, the provider url only as a fallback', function (array $data, ?string $expected) {
+    vpsLive();
+    $checkout = ['id' => 'cs-1', 'status' => 'open', 'expires_at' => null, 'customer_id' => 'c1', 'subscription_id' => VPS_SUBSCRIPTION, 'subscription_state' => 'incomplete', 'billing_missing' => []];
+    Http::fake([
+        'sso.test/*' => Http::response(['access_token' => 'tok-1', 'expires_in' => 900]),
+        'pay.test/v1/checkout-sessions' => Http::response(['data' => [...$checkout, ...$data]], 201),
+        'pay.test/v1/billing-portal-sessions' => Http::response(['data' => $data], 201),
+    ]);
+    $response = $this->postJson(Api::url($this->ws, 'billing/checkout'), ['plan' => 'team', 'currency' => 'HUF'], Api::key());
+    $expected === null ? $response->assertStatus(503)->assertJsonPath('code', 'billing_unreachable') : $response->assertCreated()->assertJsonPath('data.url', $expected);
+
+    $portal = $this->postJson(Api::url($this->ws, 'billing/portal'), [], Api::key());
+    $expected === null ? $portal->assertStatus(503)->assertJsonPath('code', 'billing_unreachable') : $portal->assertCreated()->assertJsonPath('data.url', $expected);
+})->with([
+    'hosted_url preferred' => [['hosted_url' => 'https://pay.test/r/tok-1', 'url' => 'https://checkout.stripe.test/c/pay_1'], 'https://pay.test/r/tok-1'],
+    'hosted_url absent: url' => [['url' => 'https://checkout.stripe.test/c/pay_1'], 'https://checkout.stripe.test/c/pay_1'],
+    'hosted_url null: url' => [['hosted_url' => null, 'url' => 'https://checkout.stripe.test/c/pay_1'], 'https://checkout.stripe.test/c/pay_1'],
+    'hosted_url empty: url' => [['hosted_url' => '', 'url' => 'https://checkout.stripe.test/c/pay_1'], 'https://checkout.stripe.test/c/pay_1'],
+    'hosted_url not https: refused, no fallback' => [['hosted_url' => 'http://pay.test/r/tok-1', 'url' => 'https://checkout.stripe.test/c/pay_1'], null],
+    'neither usable' => [['hosted_url' => null, 'url' => null], null],
+]);
+
+it('sends the billable seat count as the checkout quantity where the plan is per seat', function () {
+    vpsLive();
+    Http::fake([
+        'sso.test/*' => Http::response(['access_token' => 'tok-1', 'expires_in' => 900]),
+        'pay.test/v1/checkout-sessions' => Http::response(['data' => ['id' => 'cs-1', 'status' => 'open', 'url' => 'https://checkout.stripe.test/c/pay_1', 'hosted_url' => 'https://pay.test/r/tok-1', 'customer_id' => 'c1', 'subscription_id' => VPS_SUBSCRIPTION, 'subscription_state' => 'incomplete', 'quantity' => 4]], 201),
+    ]);
+    $this->postJson(Api::url($this->ws, 'billing/checkout'), ['plan' => 'team', 'currency' => 'EUR'], Api::key())->assertCreated();
+
+    // Api::team(): owner, admin and two members take a seat; the guest is inside the allowance.
+    Http::assertSent(fn (Request $r) => $r->url() === 'https://pay.test/v1/checkout-sessions' && $r['quantity'] === 4);
+    // Not stored: only ventPay's read-back may say what the quantity is (an unconfirmed number would make the sync skip a real change).
+    expect(app(BillingMirror::class)->find($this->ws['id'])['seats_quantity'])->toBeNull();
+});
+
+it('counts the checkout seats with the target plan\'s guest allowance, not the current entitlements\'', function () {
+    vpsLive();
+    config(['venttask.ventpay.seats.guests.team' => 0]); // spec 16 / ventPay catalogue: this plan allows no free guests
+    Http::fake([
+        'sso.test/*' => Http::response(['access_token' => 'tok-1', 'expires_in' => 900]),
+        'pay.test/v1/checkout-sessions' => Http::response(['data' => ['id' => 'cs-1', 'status' => 'open', 'url' => 'https://checkout.stripe.test/c/pay_1', 'customer_id' => 'c1', 'subscription_id' => VPS_SUBSCRIPTION, 'subscription_state' => 'incomplete']], 201),
+    ]);
+    $this->postJson(Api::url($this->ws, 'billing/checkout'), ['plan' => 'team', 'currency' => 'EUR'], Api::key())->assertCreated();
+    Http::assertSent(fn (Request $r) => $r->url() === 'https://pay.test/v1/checkout-sessions' && $r['quantity'] === 5); // owner, admin, 2 members + the guest
+});
+
+it('sends no quantity for a plan that is not per seat', function () {
+    vpsLive();
+    config(['venttask.ventpay.seats.plans' => []]);
+    Http::fake([
+        'sso.test/*' => Http::response(['access_token' => 'tok-1', 'expires_in' => 900]),
+        'pay.test/v1/checkout-sessions' => Http::response(['data' => ['id' => 'cs-1', 'status' => 'open', 'url' => 'https://checkout.stripe.test/c/pay_1', 'customer_id' => 'c1', 'subscription_id' => VPS_SUBSCRIPTION, 'subscription_state' => 'incomplete']], 201),
+    ]);
+    $this->postJson(Api::url($this->ws, 'billing/checkout'), ['plan' => 'team', 'currency' => 'EUR'], Api::key())->assertCreated();
+    Http::assertSent(fn (Request $r) => $r->url() === 'https://pay.test/v1/checkout-sessions' && ! array_key_exists('quantity', $r->data()));
+    expect(app(BillingMirror::class)->find($this->ws['id'])['seats_quantity'])->toBeNull();
+});
+
+it('hands a page address to the browser only on an allowed origin: exact host, no userinfo, https', function (string $address) {
+    vpsLive();
+    Http::fake([
+        'sso.test/*' => Http::response(['access_token' => 'tok-1', 'expires_in' => 900]),
+        'pay.test/v1/checkout-sessions' => Http::response(['data' => ['id' => 'cs-1', 'status' => 'open', 'hosted_url' => $address, 'url' => 'https://checkout.stripe.test/c/ok', 'customer_id' => 'c1', 'subscription_id' => VPS_SUBSCRIPTION, 'subscription_state' => 'incomplete']], 201),
+        'pay.test/v1/billing-portal-sessions' => Http::response(['data' => ['hosted_url' => $address, 'url' => 'https://billing.stripe.test/p/ok']], 201),
+    ]);
+    $this->postJson(Api::url($this->ws, 'billing/checkout'), ['plan' => 'team', 'currency' => 'EUR'], Api::key())->assertStatus(503)->assertJsonPath('code', 'billing_unreachable');
+    $this->postJson(Api::url($this->ws, 'billing/portal'), [], Api::key())->assertStatus(503)->assertJsonPath('code', 'billing_unreachable');
+})->with([
+    'other host' => ['https://evil.test/r/tok'],
+    'lookalike suffix' => ['https://pay.test.evil.test/r/tok'],
+    'userinfo' => ['https://pay.test@evil.test/r/tok'],
+    'other port' => ['https://pay.test:8443/r/tok'],
+]);
+
+it('refuses the provider url fallback too when it is off the allow-list, and accepts a host in any case', function () {
+    vpsLive();
+    Http::fake([
+        'sso.test/*' => Http::response(['access_token' => 'tok-1', 'expires_in' => 900]),
+        'pay.test/v1/billing-portal-sessions' => Http::sequence()
+            ->push(['data' => ['url' => 'https://evil.test/p/1']], 201)
+            ->push(['data' => ['hosted_url' => 'https://PAY.test/r/tok']], 201),
+    ]);
+    $this->postJson(Api::url($this->ws, 'billing/portal'), [], Api::key())->assertStatus(503);
+    $this->postJson(Api::url($this->ws, 'billing/portal'), [], Api::key())->assertCreated()->assertJsonPath('data.url', 'https://PAY.test/r/tok');
 });
