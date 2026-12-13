@@ -15,8 +15,9 @@ use Illuminate\Support\Facades\Log;
 /**
  * Asks ventPay what a workspace may use and keeps the answer (spec 16, ADR-0013; ventPay
  * webhook-consumers.md 3.0.3): `GET /v1/entitlements` with the stored ETag — 200 replaces the snapshot,
- * 304 confirms it, 404 changes nothing (an unknown reference is a configuration question, never a
- * reason to take anything away). The subscription ventTask knows about (or one a signed event named)
+ * 304 confirms it. A 404 never overwrites a snapshot that holds a plan (it may be a configuration
+ * question; the 72-hour grace still runs out); for a workspace with no plan on record it is ventPay
+ * saying "not a customer" — recorded as answered without a plan, so the Free profile applies. The subscription ventTask knows about (or one a signed event named)
  * is read back too, and kept only when ventPay says it is this workspace's. ventPay not answering
  * leaves the last snapshot in place; it counts for 72 hours from its last answer.
  */
@@ -70,6 +71,9 @@ final class RefreshEntitlements
             $columns['synced_at'] = now();
         } else {
             Log::info('ventpay.customer_unknown', ['event' => 'ventpay.customer_unknown', 'workspace_id' => $workspaceId]);
+            if (($known['plan'] ?? null) === null) {
+                $columns += ['plan' => null, 'access' => null, 'status' => 'none', 'etag' => null, 'synced_at' => now()];
+            }
         }
         $columns += $this->subscription($workspaceId, $ref, $subscriptionHint ?? ($known['subscription_id'] ?? null));
         $changed = $features !== null && (($known['plan'] ?? null) !== $columns['plan'] || ($known['access'] ?? null) !== $columns['access']);

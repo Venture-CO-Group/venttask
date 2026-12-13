@@ -20,8 +20,10 @@ use Illuminate\Support\Facades\Log;
  * The ventPay driver (VENTPAY_LIVE=true; spec 16, ADR-0013). Entitlements come from the mirror, never
  * from a call in the request: a snapshot older than five minutes (or none) queues a read-back (ETag,
  * so usually a 304), and a signed ventPay event queues one at once. The snapshot counts for 72 hours
- * after ventPay last answered; without a usable one — none yet, no plan, revoked, or too old — the
- * default entitlements apply (fails open; rule 10: nothing is taken away here, M5.2 decides downgrades).
+ * after ventPay last answered. Before ventPay ever answered, the defaults apply (fails open); once it
+ * has, a snapshot that grants nothing — no plan, revoked, a confirmed non-customer, or past the grace —
+ * means the Free profile (`venttask.free_entitlements`). Rule 10: nothing is taken away here; M5.2
+ * decides what happens to data above the Free limits.
  */
 final class VentPayBilling implements Billing
 {
@@ -42,8 +44,14 @@ final class VentPayBilling implements Billing
         if (BillingMirror::due($mirror)) {
             RefreshEntitlementsJob::dispatch($workspaceId)->afterCommit();
         }
-        if ($mirror === null || ! BillingMirror::usable($mirror)) {
+        if ($mirror === null || $mirror['synced_at'] === null) {
             return new Entitlements($defaults);
+        }
+        if (! BillingMirror::usable($mirror)) {
+            /** @var array<string, int|bool> $free */
+            $free = config('venttask.free_entitlements', []);
+
+            return new Entitlements($free);
         }
 
         return new Entitlements(EntitlementMapping::map($mirror['features'], $defaults));
@@ -64,7 +72,7 @@ final class VentPayBilling implements Billing
 
             return;
         }
-        if (($mirror['seats_quantity'] ?? null) === $seats) {
+        if (($mirror['seats_quantity'] ?? null) === max(1, $seats)) {
             return;
         }
 

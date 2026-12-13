@@ -78,6 +78,14 @@ it('starts ventPay\'s hosted checkout for the configured plan version and hands 
     $mirror = app(BillingMirror::class)->find($this->ws['id']);
     expect($mirror['subscription_id'])->toBe(VPS_SUBSCRIPTION)->and($mirror['subscription_state'])->toBe('incomplete')->and($mirror['plan'])->toBeNull();
     expect(Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('audit_logs')->where('workspace_id', $this->ws['id'])->where('action', 'billing.checkout_started')->count()))->toBe(1);
+
+    // The hosted address is a bearer link to a payment page: the idempotency store keeps no copy, and a
+    // replay of the same key asks for a new request instead of handing it out again.
+    $stored = DB::table('idempotency_keys')->where('key', $key['Idempotency-Key'])->first();
+    expect($stored)->not->toBeNull()->and($stored->response_body)->toBeNull();
+    $this->postJson(Api::url($this->ws, 'billing/checkout'), ['plan' => 'team', 'currency' => 'HUF'], $key)
+        ->assertStatus(409)->assertJsonPath('code', 'idempotency_not_replayable');
+    Http::assertSentCount(2); // the token and one checkout — the replay never reached ventPay
 });
 
 it('refuses a plan that is not offered, an unknown currency and a missing Idempotency-Key', function () {
@@ -111,7 +119,10 @@ it('opens ventPay\'s card page, and says so when there is no billing account yet
             ->push(['data' => ['url' => 'https://billing.stripe.test/p/session_1']], 201)
             ->push(['type' => 'https://ventpay.app/problems/not-found'], 404),
     ]);
-    $this->postJson(Api::url($this->ws, 'billing/portal'), [], Api::key())->assertCreated()->assertJsonPath('data.url', 'https://billing.stripe.test/p/session_1');
+    $key = Api::key();
+    $this->postJson(Api::url($this->ws, 'billing/portal'), [], $key)->assertCreated()->assertJsonPath('data.url', 'https://billing.stripe.test/p/session_1');
+    expect(DB::table('idempotency_keys')->where('key', $key['Idempotency-Key'])->value('response_body'))->toBeNull();
+    $this->postJson(Api::url($this->ws, 'billing/portal'), [], $key)->assertStatus(409)->assertJsonPath('code', 'idempotency_not_replayable');
     Http::assertSent(fn (Request $r) => $r->url() === 'https://pay.test/v1/billing-portal-sessions'
         && $r['customer_ref'] === 'venttask:ws_'.$this->ws['id'] && $r['return_url'] === url("/w/{$this->ws['slug']}/settings/billing") && $r->hasHeader('Idempotency-Key'));
     $this->postJson(Api::url($this->ws, 'billing/portal'), [], Api::key())->assertStatus(409)->assertJsonPath('code', 'no_billing_account');

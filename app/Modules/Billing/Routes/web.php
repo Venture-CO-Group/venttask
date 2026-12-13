@@ -18,8 +18,9 @@ Route::middleware(['web', 'auth'])->group(function (): void {
         ->where(['slug' => '[a-z0-9-]{1,64}'])
         ->middleware(['throttle:60,1,billing', 'workspace.scoped'])
         ->group(function (): void {
+            // idempotent:secret — the answer is a bearer link to a hosted payment / card page: never kept, a replay is 409.
             Route::get('/', [BillingController::class, 'show'])->name('billing.show');
-            Route::post('/checkout', [BillingController::class, 'checkout'])->middleware(['idempotent', 'throttle:10,1,billing-checkout'])->name('billing.checkout');
-            Route::post('/portal', [BillingController::class, 'portal'])->middleware(['idempotent', 'throttle:10,1,billing-portal'])->name('billing.portal');
+            Route::post('/checkout', [BillingController::class, 'checkout'])->middleware(['idempotent:secret', 'throttle:10,1,billing-checkout'])->name('billing.checkout');
+            Route::post('/portal', [BillingController::class, 'portal'])->middleware(['idempotent:secret', 'throttle:10,1,billing-portal'])->name('billing.portal');
         });
 });

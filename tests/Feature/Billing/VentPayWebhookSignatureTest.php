@@ -40,6 +40,21 @@ it('accepts a correct v2 signature and refuses every alteration', function () {
         ->and(VentPayWebhookSignature::valid("t={$t},v2=".hash_hmac('sha256', $t."\n".VPS_ID."\nentitlement.changed\n".$body, (string) hex2bin(vpsSecret())), VPS_ID, 'entitlement.changed', $body, vpsSecret()))->toBeFalse();
 });
 
+it('verifies the fixed cross-repo vector that ventPay\'s own WebhookSignature::signV2() produced', function () {
+    // Known answer, computed once in the ventPay repo with App\Modules\Webhooks\Domain\WebhookSignature::signV2()
+    // (2026-12-13) over these exact inputs — not with this file's helper, so a drift on either side fails here.
+    // The key is derived from a readable phrase; the expected MAC is written in 16-character groups.
+    $key = hash('sha256', 'venttask kat v2');
+    $t = 1765584000;
+    $id = '3f2b6c1e-8a4d-4e5f-9b7a-2c1d0e9f8a7b';
+    $body = '{"data":{"customer_ref":"venttask:ws_01JZ0000000000000000000000"}}';
+    $expected = implode('', ['d1acd3fda3f98d2d', '17908ddbcc5dba38', '422e3ba4afeca0b8', '8c802902c3456c76']);
+    CarbonImmutable::setTestNow(CarbonImmutable::createFromTimestamp($t));
+
+    expect(VentPayWebhookSignature::valid("t={$t},v2={$expected}", $id, 'entitlement.changed', $body, $key))->toBeTrue()
+        ->and(VentPayWebhookSignature::valid("t={$t},v2={$expected}", $id, 'entitlement.changed', $body.' ', $key))->toBeFalse();
+});
+
 it('refuses a stamp older or newer than 300 seconds, and accepts the edge', function () {
     $body = '{}';
     foreach ([-301 => false, 301 => false, -300 => true, 300 => true] as $shift => $ok) {

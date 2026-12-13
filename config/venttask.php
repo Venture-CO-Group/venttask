@@ -496,4 +496,27 @@ return [
         // M7.7 (ADR-0021, spec 16): webhooks are a Business feature — on until billing exists (fails open, owner 2026-12-01).
         'webhooks.enabled' => true,
     ],
+
+    /*
+     * M5.1 (spec 16 „Free" column; venture-security review of PR #113): what a workspace may use once
+     * ventPay has answered but grants nothing — revoked, no plan, a confirmed non-customer (404), or a
+     * snapshot past the 72-hour grace. Only with VENTPAY_LIVE (the Null driver keeps the defaults).
+     * Proposal values, to be confirmed by the owner (HUMAN-QUEUE H6); keys the spec does not price
+     * (timeline, public board links) are off. Nothing is taken away here: M5.2 handles over-limit data.
+     */
+    'free_entitlements' => [
+        'seats.max' => 5,
+        'projects.active.max' => 5,
+        'guests.max' => 2,
+        'storage.gb' => 2,
+        'file.max_mb' => 25,
+        'views.calendar' => false,
+        'views.timeline' => false,
+        'custom_fields.enabled' => false,
+        'private_projects.enabled' => false,
+        'public_board_links.enabled' => false,
+        'trash.retention_days' => 30,
+        'api.enabled' => false,
+        'webhooks.enabled' => false,
+    ],
 ];

@@ -35,7 +35,7 @@ final class BillingOverview
             'subscription_state' => $mirror['subscription_state'] ?? null,
             'has_account' => ($mirror['subscription_id'] ?? null) !== null || ($mirror['plan'] ?? null) !== null,
             'synced_at' => ($mirror['synced_at'] ?? null)?->toIso8601String(),
-            // ventPay has not answered within the grace period: the defaults apply meanwhile.
+            // ventPay has not answered within the grace period: the Free profile applies meanwhile.
             'stale' => $mirror !== null && $mirror['plan'] !== null && ! BillingMirror::usable($mirror),
             'plans' => $plans,
             'currencies' => array_values((array) config('venttask.ventpay.currencies', [])),

@@ -3,7 +3,10 @@
 declare(strict_types=1);
 
 use App\Modules\Billing\Application\Jobs\RefreshEntitlementsJob;
+use App\Modules\Billing\Domain\WebhookEventKey;
+use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -74,6 +77,19 @@ it('queues one read-back for a signed entitlement.changed about one of ours, onc
 
     Queue::assertPushed(RefreshEntitlementsJob::class, 1);
     Queue::assertPushed(RefreshEntitlementsJob::class, fn (RefreshEntitlementsJob $job) => $job->workspaceId === $this->ws['id'] && $job->subscriptionHint === null);
+    // The dedupe is the event id's marker, not the job's uniqueness: one row for the repeated id ...
+    $marked = fn (): array => DB::table('processed_events')->where('consumer', 'ventpay-webhook')->orderBy('event_id')->pluck('event_id')->all();
+    expect($marked())->toBe([WebhookEventKey::of($id)]);
+
+    // ... and a second, different event about the same workspace is a new delivery with its own marker.
+    $other = (string) Str::uuid();
+    vpwSend($this, 'entitlement.changed', ['customer_ref' => $this->ref], $other)->assertNoContent();
+    expect($marked())->toEqualCanonicalizing([WebhookEventKey::of($id), WebhookEventKey::of($other)]);
+});
+
+it('lets a new event queue a fresh read-back once the queued one has started (unique until processing)', function () {
+    // A change that lands while a read-back is already running must not be swallowed by its lock.
+    expect(new RefreshEntitlementsJob($this->ws['id']))->toBeInstanceOf(ShouldBeUniqueUntilProcessing::class);
 });
 
 it('passes a subscription event\'s subscription id on as a hint to read back', function () {

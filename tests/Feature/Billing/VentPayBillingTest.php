@@ -22,7 +22,8 @@ uses(DatabaseTransactions::class);
 /*
  * M5.1 (spec 16, ADR-0013): the ventPay driver — entitlements by customer_ref venttask:ws_<id>, read
  * back with the ETag, the last known snapshot for 72 hours while ventPay does not answer, then the
- * defaults; seats through the subscription change. Zero credentials outside the test, no stray call.
+ * Free profile (as for revoked, no plan, or a confirmed non-customer); the defaults only before ventPay
+ * ever answered; seats through the subscription change. Zero credentials outside the test, no stray call.
  */
 const VPB_SUB = '0f4b5c6d-1a2b-4c3d-8e9f-a0b1c2d3e4f5';
 const VPB_TEAM = '11111111-2222-4333-8444-555555555555';
@@ -111,7 +112,7 @@ it('asks again with the stored ETag; a 304 keeps the snapshot and renews it', fu
     expect(app(Billing::class)->entitlementsFor($this->ws['id'])->int('guests.max'))->toBe(10);
 });
 
-it('keeps the last known snapshot for 72 hours while ventPay does not answer, then the defaults', function () {
+it('keeps the last known snapshot for 72 hours while ventPay does not answer, then the Free profile', function () {
     vpbLive();
     Http::fake([
         'sso.test/*' => Http::response(['access_token' => 'tok-1', 'expires_in' => 900]),
@@ -124,7 +125,7 @@ it('keeps the last known snapshot for 72 hours while ventPay does not answer, th
     expect(app(Billing::class)->entitlementsFor($this->ws['id'])->int('guests.max'))->toBe(10);
 
     $this->travel(2)->hours(); // 73 hours after the last answer
-    expect(app(Billing::class)->entitlementsFor($this->ws['id'])->values)->toBe(config('venttask.default_entitlements'));
+    expect(app(Billing::class)->entitlementsFor($this->ws['id'])->values)->toBe(config('venttask.free_entitlements'));
 });
 
 it('never takes anything away on a 404: the snapshot stays as it was', function () {
@@ -139,7 +140,29 @@ it('never takes anything away on a 404: the snapshot stays as it was', function 
     expect($mirror['plan'])->toBe('team')->and($mirror['features']['guests.max'])->toBe(10);
 });
 
-it('falls back to the defaults for a revoked snapshot or one without a plan', function (array $body) {
+it('takes a 404 for a workspace ventPay never knew as "not a customer": the Free profile, not the defaults', function () {
+    vpbLive();
+    Http::fake([
+        'sso.test/*' => Http::response(['access_token' => 'tok-1', 'expires_in' => 900]),
+        'pay.test/v1/entitlements*' => Http::response(['type' => 'https://ventpay.app/problems/not-found'], 404),
+    ]);
+    app(RefreshEntitlements::class)->handle($this->ws['id']);
+    $mirror = app(BillingMirror::class)->find($this->ws['id']);
+    expect($mirror['plan'])->toBeNull()->and($mirror['synced_at'])->not->toBeNull();
+    Queue::fake();
+    expect(app(Billing::class)->entitlementsFor($this->ws['id'])->values)->toBe(config('venttask.free_entitlements'));
+});
+
+it('keeps the Free profile within spec 16\'s Free column and every key the defaults know', function () {
+    $free = config('venttask.free_entitlements');
+    expect(array_keys($free))->toEqualCanonicalizing(array_keys(config('venttask.default_entitlements')))
+        ->and($free['seats.max'])->toBe(5)->and($free['projects.active.max'])->toBe(5)->and($free['guests.max'])->toBe(2)
+        ->and($free['storage.gb'])->toBe(2)->and($free['file.max_mb'])->toBe(25)->and($free['trash.retention_days'])->toBe(30)
+        ->and($free['custom_fields.enabled'])->toBeFalse()->and($free['private_projects.enabled'])->toBeFalse()
+        ->and($free['api.enabled'])->toBeFalse()->and($free['webhooks.enabled'])->toBeFalse();
+});
+
+it('falls back to the Free profile for a revoked snapshot or one without a plan', function (array $body) {
     vpbLive();
     Http::fake([
         'sso.test/*' => Http::response(['access_token' => 'tok-1', 'expires_in' => 900]),
@@ -147,7 +170,7 @@ it('falls back to the defaults for a revoked snapshot or one without a plan', fu
     ]);
     app(RefreshEntitlements::class)->handle($this->ws['id']);
     Queue::fake();
-    expect(app(Billing::class)->entitlementsFor($this->ws['id'])->values)->toBe(config('venttask.default_entitlements'));
+    expect(app(Billing::class)->entitlementsFor($this->ws['id'])->values)->toBe(config('venttask.free_entitlements'));
 })->with([
     'revoked' => [['access' => 'revoked', 'features' => []]],
     'no plan' => [['plan' => null, 'status' => 'none']],

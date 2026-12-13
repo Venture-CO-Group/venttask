@@ -33,12 +33,18 @@ A kapcsolót csak ember billenti (HUMAN-QUEUE H6).
   régebben volt ellenőrizve (vagy nincs), sorba tesz egy visszakérdezést (`RefreshEntitlementsJob`,
   workspace-enként egyedi). Az aláírt webhook azonnal sorba teszi.
 - A visszakérdezés (`RefreshEntitlements`): `GET /v1/entitlements` a tárolt `ETag`-gel
-  (`If-None-Match`). `200` → új pillanatkép + features; `304` → a pillanatkép megújul; `404` → **semmi
-  nem íródik felül** (konfigurációs kérdés, nem visszavonás); ventPay-hiba → a régi marad, a job újrapróbál.
+  (`If-None-Match`). `200` → új pillanatkép + features; `304` → a pillanatkép megújul; `404` → csomaggal bíró
+  pillanatképet **soha nem ír felül** (lehet konfigurációs hiba; a 72 óra attól még lejár), csomag nélküli
+  workspace-nél viszont a ventPay válasza „nem ügyfél” → megválaszoltként, csomag nélkül rögzül (Free);
+  ventPay-hiba → a régi marad, a job újrapróbál (`ShouldBeUniqueUntilProcessing`: a futás közben érkező
+  esemény új visszakérdezést tesz sorba).
   Tervváltáskor (`plan` / `access`) audit: `billing.plan_changed`.
 - **72 órás türelmi idő:** a pillanatkép a ventPay utolsó válaszától (`synced_at`) 72 óráig érvényes.
-  Utána — és ha nincs pillanatkép, nincs `plan`, vagy `access = revoked` — a
-  `venttask.default_entitlements` érvényes (fails open; az M5.2 dönt a Free-re esésről).
+- **Free-profil** (`venttask.free_entitlements`, a spec 16 Free oszlopa, a tulajdonos megerősítésére vár):
+  ha a ventPay már válaszolt, de semmit nem ad — nincs `plan`, `access = revoked`, „nem ügyfél” (404), vagy
+  a pillanatkép 72 óránál régebbi. A `venttask.default_entitlements` (minden nyitva) csak addig él, amíg a
+  ventPay egyszer sem válaszolt (és a Null-driverrel). Elvenni itt sem veszünk el semmit: a kereten
+  felüli adatok kezelése (csak olvasható projektek) az M5.2.
 - **Leképezés** (`EntitlementMapping`): a ventPay `features` `null` = korlátlan, `0` = nincs a csomagban.
   Logikai kulcs: be, ha a korlát `null` vagy > 0. Számkulcs: a korlát, korlátlan = `1 000 000`. A ventPay
   által nem küldött kulcs az alapértéket kapja → **a ventPay katalógusban minden csomagnak minden kulcsot
@@ -65,6 +71,8 @@ A kapcsolót csak ember billenti (HUMAN-QUEUE H6).
   választható), `interval` = `VENTPAY_INTERVAL` (alapból `year`, spec 16). A válasz a hosztolt oldal címe.
 - `POST …/billing/portal` — `POST /v1/billing-portal-sessions` (kártyacsere).
 - Mindkettő `Idempotency-Key`-t követel; a ventPay-nek workspace-hez és művelethez kötött saját kulcs megy.
+  `idempotent:secret`: a válasz (a hosztolt oldal bearer-linkje) nem kerül az `idempotency_keys`-be; ugyanaz
+  a kulcs újra → 409 `idempotency_not_replayable`, a kliens új kulccsal kér.
 
 ## Ülések — `changeSeatQuantity()`
 
@@ -77,6 +85,6 @@ tagság-változásokra. A bekötés a ventPay-bővítés után (lásd HUMAN-QUEU
 
 ## Nincs benne (M5.2)
 
-Limitek kikényszerítése és a lefelé váltás (csak olvasható projektek kiválasztása), a Free csomagra esés
-`revoked` / lejárt előfizetésnél, `read_only` hozzáférés, a `usage_counters` töltése, ülésenkénti
-tárhely (`storage.gb` × ülés), automatikus ülés-szinkron, a 14 napos próbaidő felülete, Figma 117:7887.
+Limitek kikényszerítése és a lefelé váltás (csak olvasható projektek kiválasztása), `read_only` hozzáférés, a `usage_counters` töltése, ülésenkénti
+tárhely (`storage.gb` × ülés), automatikus ülés-szinkron, a 14 napos próbaidő felülete, a csomagleírások
+(`planBody`) a backendtől (most i18n-szöveg a felületen), Figma 117:7887.
