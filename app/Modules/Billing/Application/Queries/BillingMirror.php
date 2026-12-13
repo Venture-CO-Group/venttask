@@ -30,7 +30,7 @@ final class BillingMirror
     /**
      * @return array{plan: string|null, status: string|null, access: string|null, valid_until: CarbonImmutable|null,
      *               cancel_at_period_end: bool, etag: string|null, subscription_id: string|null, plan_version_id: string|null,
-     *               subscription_state: string|null, seats_quantity: int|null, synced_at: CarbonImmutable|null,
+     *               subscription_state: string|null, seats_quantity: int|null, seats_changes: int, synced_at: CarbonImmutable|null,
      *               checked_at: CarbonImmutable|null, features: array<string, int|null>}|null
      */
     public function find(string $workspaceId): ?array
@@ -56,6 +56,7 @@ final class BillingMirror
                 'plan_version_id' => self::string($row->plan_version_id),
                 'subscription_state' => self::string($row->subscription_state),
                 'seats_quantity' => $row->seats_quantity === null ? null : (int) $row->seats_quantity,
+                'seats_changes' => (int) $row->seats_changes,
                 'synced_at' => self::time($row->synced_at),
                 'checked_at' => self::time($row->checked_at),
                 'features' => $features,

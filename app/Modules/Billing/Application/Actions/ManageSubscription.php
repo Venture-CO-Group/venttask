@@ -12,6 +12,7 @@ use App\Modules\Billing\Domain\VentPayRefused;
 use App\Modules\Billing\Domain\VentPayUnavailable;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Platform\Domain\ResourceNotFound;
+use App\Modules\Tenancy\Application\Queries\Seats;
 use App\Modules\Tenancy\Application\Queries\WorkspaceSummary;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Support\Facades\Log;
@@ -31,6 +32,7 @@ final class ManageSubscription
         private readonly BillingMirror $mirror,
         private readonly WriteBillingMirror $writer,
         private readonly WorkspaceSummary $summary,
+        private readonly Seats $seats,
         private readonly AuditLog $audit,
     ) {}
 
@@ -72,11 +74,14 @@ final class ManageSubscription
         $workspace = $this->summary->handle($context) ?? throw new ResourceNotFound;
         $back = url('/w/'.$workspace['slug'].'/settings/billing');
         $interval = (string) config('venttask.ventpay.interval', '');
+        // ventPay 1.33.0: a per-seat plan starts at the workspace's billable seats (not at one), so the first invoice is right.
+        $quantity = in_array($plan, SyncSeatQuantity::perSeatPlans(), true) ? max(1, $this->seats->of($context)['used']) : null;
         $body = array_filter([
             'customer_ref' => CustomerRef::forWorkspace($workspaceId),
             'plan_version_id' => $version,
             'currency' => $currency,
             'interval' => $interval === '' ? null : $interval,
+            'quantity' => $quantity,
             'success_url' => $back.'?checkout=done',
             'cancel_url' => $back.'?checkout=cancelled',
             'customer' => array_filter(['name' => mb_substr($workspace['name'], 0, 255), 'email' => $email], fn ($v) => $v !== null && $v !== ''),
@@ -99,7 +104,8 @@ final class ManageSubscription
             throw BillingRefused::unreachable();
         }
         // The read-back after the hosted page decides the plan; this only remembers which subscription to ask about.
-        $this->writer->write($workspaceId, ['subscription_id' => $session['subscription_id'], 'plan_version_id' => $version, 'subscription_state' => mb_substr($session['subscription_state'], 0, 32), 'checked_at' => null],
+        $this->writer->write($workspaceId, ['subscription_id' => $session['subscription_id'], 'plan_version_id' => $version, 'subscription_state' => mb_substr($session['subscription_state'], 0, 32), 'checked_at' => null]
+            + ($quantity === null ? [] : ['seats_quantity' => $quantity]),
             also: fn () => $this->audit->record('billing.checkout_started', $workspaceId, 'workspace', $workspaceId, null, ['plan' => $plan, 'currency' => $currency], $context->sub));
 
         return ['url' => $session['url']];

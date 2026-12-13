@@ -247,6 +247,15 @@ return [
             'business' => env('VENTPAY_PLAN_BUSINESS', ''),
         ],
         'currencies' => ['HUF', 'EUR', 'USD'],
+        // Seats (ventPay 1.33.0, HUMAN-QUEUE H6 step 5): the billable seats are sent as the checkout `quantity` and kept
+        // in step with PATCH /v1/subscriptions/{id}. `plans`: the ventPay plan slugs priced per seat (spec 16: Team and
+        // Business; a flat price would answer 422 quantity-not-applicable). The sync is queued after `debounce_seconds`
+        // (a burst of members is one call); a 409 is looked at again after `defer_seconds`.
+        'seats' => [
+            'plans' => ['team', 'business'],
+            'debounce_seconds' => 60,
+            'defer_seconds' => 900,
+        ],
         // Billing interval sent to the checkout (spec 16: yearly); empty: ventPay's default for the plan.
         'interval' => env('VENTPAY_INTERVAL', 'year'),
     ],

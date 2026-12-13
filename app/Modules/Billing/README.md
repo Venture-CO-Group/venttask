@@ -74,17 +74,39 @@ A kapcsolót csak ember billenti (HUMAN-QUEUE H6).
   `idempotent:secret`: a válasz (a hosztolt oldal bearer-linkje) nem kerül az `idempotency_keys`-be; ugyanaz
   a kulcs újra → 409 `idempotency_not_replayable`, a kliens új kulccsal kér.
 
-## Ülések — `changeSeatQuantity()`
+## Ülések (ventPay 1.33.0 — a HUMAN-QUEUE H6 5. lépés ventPay-oldali hiánya megszűnt)
 
-`POST /v1/subscriptions/{id}/change` a futó előfizetés jelenlegi plan-verziójával, `quantity` és
-`reason: quantity_change`, a hívó `Idempotency-Key`-ével. Futó előfizetés nélkül nem hív ki.
-**Ismert ventPay-hiány:** a ventPay ma a csak darabszám-változást ugyanazon a plan-verzión elutasítja
-(ventPay BACKLOG „Férőhely-váltás (quantity-only change) külön packet”), és a checkout sem fogad
-`quantity`-t — ezért a hívás ma 422 `billing_refused`-dal zárul, és **nincs automatikusan bekötve** a
-tagság-változásokra. A bekötés a ventPay-bővítés után (lásd HUMAN-QUEUE H6).
+- **Számlázható ülés** = `Tenancy\Queries\Seats::of()['used']` (spec 16): tulajdonos + adminok + tagok, plusz a
+  csomag `guests.max` keretén **felüli** vendégek (a keretig a vendég ingyenes; függő meghívó nem számít), legalább 1.
+  Egy definíció van: a felület is, a checkout is, a szinkron is ezt számolja.
+- **Checkout:** per-ülés csomagnál (`venttask.ventpay.seats.plans`, alapból `team`, `business`) a kérés `quantity`-je a
+  számlázható ülések száma, nem egy; a tükör `seats_quantity`-je is ezt kapja, hogy az első szinkron ne ismételje meg.
+- **Szinkron:** `MemberJoined` / `MemberLeft` / `MemberRoleChanged` (vendég-határt átlépő) → `QueueSeatSync` →
+  `SyncSeatQuantityJob`, `venttask.ventpay.seats.debounce_seconds` (60) késleltetéssel és `ShouldBeUniqueUntilProcessing`-gel:
+  egy sor tagváltozás egy hívás, és a szám a futáskor számolódik, nem a sorba tételkor. Kérésben soha nem hív ki.
+  Csak `VENTPAY_LIVE=true` mellett, csak ha van `subscription_id`; a job tovább szűr: futó állapot
+  (`active`/`trialing`/`past_due`), per-ülés csomag, és hogy a szám tényleg változott-e (`seats_quantity` ≠ cél).
+- **`PATCH /v1/subscriptions/{id}` `{quantity}`**, `Idempotency-Key` = `venttask-seats-` + sha256(`workspace|cél|szekvencia`).
+  A szekvencia a `subscriptions_mirror.seats_changes`: a ventPay által *megerősített* változások száma. Ugyanannak a
+  változásnak az újrapróbálása ugyanazt a kulcsot adja (a ventPay visszajátssza), a következő változás — akkor is, ha
+  egy korábbi számra tér vissza (4 → 3 → 4) — újat; különben a ventPay a régi választ játszaná vissza.
+- **Hibák** (`SeatSyncOutcome`): `422 quantity-not-applicable` / `quantity-above-price-tiers` (és minden más 4xx) →
+  `Refused`: naplózva (`billing.seat_change_refused`), nem dob, nem újrapróbál — az újrapróbálás nem változtatna a
+  válaszon, a döntés a tulajdonosé (HUMAN-QUEUE H6). `422 quantity-unchanged` → „már ott van”, a tükör utolér, változás
+  nem számolódik. `409` (lezárt / szüneteltetett előfizetés, vagy a periódus még nem lépett tovább) → `Deferred`: a job
+  `defer_seconds` (900) múlva újra nézi, és egy visszakérdezést is sorba tesz. Csönd / 5xx / 401 → a job újrapróbál,
+  ugyanazzal a kulccsal.
+- **A visszakérdezés az igazság:** `GET /v1/subscriptions/{id}` most `quantity`-t is ad, a `RefreshEntitlements` ezt írja a
+  `seats_quantity`-be; amit a szinkron egy 200 után ír, csak átmeneti, és `checked_at = null`-lal visszakérdezést kér.
+  Audit: `billing.seats_changed` (előtte / utána a darabszám).
+- `Billing::changeSeatQuantity()` (a kontraktus) ugyanezt az utat használja a hívó saját kulcsával; 4xx / 409 → 422
+  `billing_refused`, csönd → 503.
+- **Hosztolt oldal:** a checkout és a kártyaoldal a ventPay `data.hosted_url`-jét (`/r/{token}`) adja tovább, és csak
+  ennek hiányában (nincs, `null`, üres) az elavult `data.url`-t; https kötelező. Egy megadott, de nem https `hosted_url`
+  nem cserélődik a szolgáltató címére (503 `billing_unreachable`).
 
 ## Nincs benne (M5.2)
 
 Limitek kikényszerítése és a lefelé váltás (csak olvasható projektek kiválasztása), `read_only` hozzáférés, a `usage_counters` töltése, ülésenkénti
-tárhely (`storage.gb` × ülés), automatikus ülés-szinkron, a 14 napos próbaidő felülete, a csomagleírások
+tárhely (`storage.gb` × ülés), a 14 napos próbaidő felülete, a csomagleírások
 (`planBody`) a backendtől (most i18n-szöveg a felületen), Figma 117:7887.

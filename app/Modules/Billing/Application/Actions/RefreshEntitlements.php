@@ -104,6 +104,8 @@ final class RefreshEntitlements
             return [];
         }
 
-        return ['subscription_id' => $subscription['id'], 'plan_version_id' => $subscription['plan_version_id'], 'subscription_state' => mb_substr($subscription['state'], 0, 32)];
+        // The seat count is ventPay's to say (1.33.0): what the read-back answers replaces what ventTask last sent.
+        return ['subscription_id' => $subscription['id'], 'plan_version_id' => $subscription['plan_version_id'], 'subscription_state' => mb_substr($subscription['state'], 0, 32)]
+            + ($subscription['quantity'] === null ? [] : ['seats_quantity' => $subscription['quantity']]);
     }
 }

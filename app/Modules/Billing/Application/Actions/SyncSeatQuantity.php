@@ -1,0 +1,143 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Billing\Application\Actions;
+
+use App\Modules\Billing\Application\Jobs\RefreshEntitlementsJob;
+use App\Modules\Billing\Application\Queries\BillingMirror;
+use App\Modules\Billing\Domain\Contracts\VentPayClient;
+use App\Modules\Billing\Domain\SeatSyncOutcome;
+use App\Modules\Billing\Domain\VentPayRefused;
+use App\Modules\Billing\Domain\VentPayUnavailable;
+use App\Modules\Platform\Domain\Contracts\AuditLog;
+use App\Modules\Tenancy\Application\Queries\Seats;
+use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * Keeps ventPay's seat count (PATCH /v1/subscriptions/{id}, ventPay 1.33.0) equal to the workspace's billable
+ * seats — HUMAN-QUEUE H6 step 5. The billable seats are the ones the plan counts (Seats::of()['used']: owners,
+ * admins, members, and the guests above the plan's guest allowance, spec 16), at least one.
+ *
+ * Only with the ventPay driver, only for a running subscription on a per-seat plan (`venttask.ventpay.seats.plans`).
+ * The Idempotency-Key is workspace + target quantity + `seats_changes` (the confirmed changes so far): a retry of
+ * the same change repeats it, the next change gets a new one even when it returns to an earlier quantity. The
+ * mirror's `seats_quantity` is what the entitlement read-back last said (GET /v1/subscriptions/{id}) — the truth;
+ * what this writes after a 200 is only a stop-gap until that read-back, which `checked_at = null` asks for.
+ *
+ * Never from a request: SyncSeatQuantityJob runs it, debounced.
+ */
+final class SyncSeatQuantity
+{
+    /** The subscription states a seat change makes sense for. */
+    private const RUNNING = ['active', 'trialing', 'past_due'];
+
+    public function __construct(
+        private readonly VentPayClient $client,
+        private readonly BillingMirror $mirror,
+        private readonly WriteBillingMirror $writer,
+        private readonly WorkspaceScope $scope,
+        private readonly Seats $seats,
+        private readonly AuditLog $audit,
+    ) {}
+
+    /** The key ventPay sees for the change to $quantity as the ($changes + 1)th confirmed one. */
+    public static function key(string $workspaceId, int $quantity, int $changes): string
+    {
+        return 'venttask-seats-'.hash('sha256', $workspaceId.'|'.$quantity.'|'.$changes);
+    }
+
+    /** @return list<string> the plan slugs priced per seat */
+    public static function perSeatPlans(): array
+    {
+        return array_values(array_map('strval', (array) config('venttask.ventpay.seats.plans', [])));
+    }
+
+    /** @throws VentPayUnavailable ventPay did not answer — the job retries, with the same key */
+    public function handle(string $workspaceId): SeatSyncOutcome
+    {
+        if (config('venttask.drivers.billing') !== 'ventpay' || ! $this->writer->workspaceLive($workspaceId)) {
+            return SeatSyncOutcome::Skipped;
+        }
+        $mirror = $this->mirror->find($workspaceId);
+        if (! in_array($mirror['plan'] ?? null, self::perSeatPlans(), true)) {
+            Log::info('billing.seat_sync_skipped', ['event' => 'billing.seat_sync_skipped', 'workspace_id' => $workspaceId, 'reason' => 'plan_not_per_seat']);
+
+            return SeatSyncOutcome::Skipped;
+        }
+
+        return $this->push($workspaceId, $this->billableSeats($workspaceId), null);
+    }
+
+    /**
+     * The billable seats right now (at least one), counted inside the workspace's scope.
+     */
+    public function billableSeats(string $workspaceId): int
+    {
+        $context = BillingMirror::context($workspaceId);
+
+        return max(1, (int) $this->scope->run($context, fn (): int => $this->seats->of($context)['used']));
+    }
+
+    /**
+     * Makes ventPay's quantity $seats on the running subscription. $key: null derives it (see key()); the
+     * Billing contract passes its caller's.
+     *
+     * @throws VentPayUnavailable
+     */
+    public function push(string $workspaceId, int $seats, ?string $key): SeatSyncOutcome
+    {
+        $seats = max(1, $seats);
+        $mirror = $this->mirror->find($workspaceId);
+        $subscription = $mirror['subscription_id'] ?? null;
+        if ($subscription === null || ! in_array($mirror['subscription_state'] ?? null, self::RUNNING, true)) {
+            Log::info('billing.seat_change_skipped', ['event' => 'billing.seat_change_skipped', 'workspace_id' => $workspaceId, 'seats' => $seats, 'reason' => 'no_running_subscription']);
+
+            return SeatSyncOutcome::Skipped;
+        }
+        if (($mirror['seats_quantity'] ?? null) === $seats) {
+            return SeatSyncOutcome::InSync;
+        }
+        $changes = $mirror['seats_changes'];
+
+        try {
+            $recorded = $this->client->changeQuantity($subscription, $seats, $key ?? self::key($workspaceId, $seats, $changes));
+        } catch (VentPayRefused $e) {
+            return $this->refused($workspaceId, $subscription, $seats, $e);
+        }
+        $before = $mirror['seats_quantity'];
+        $this->writer->write($workspaceId, ['seats_quantity' => $recorded, 'seats_changes' => $changes + 1, 'checked_at' => null],
+            also: fn () => $this->audit->record('billing.seats_changed', $workspaceId, 'workspace', $workspaceId, ['quantity' => $before], ['quantity' => $recorded], BillingMirror::ACTOR));
+
+        return SeatSyncOutcome::Applied;
+    }
+
+    /**
+     * @throws VentPayUnavailable a 401 (the client already forgot the token: the retry asks for a new one)
+     */
+    private function refused(string $workspaceId, string $subscription, int $seats, VentPayRefused $e): SeatSyncOutcome
+    {
+        if ($e->status === 401) {
+            throw new VentPayUnavailable('ventPay did not accept the service token.');
+        }
+        if ($e->status === 422 && $e->problem === 'quantity-unchanged') {
+            // ventPay already has it: the mirror was behind. No change happened, so no sequence step.
+            $this->writer->write($workspaceId, ['seats_quantity' => $seats]);
+
+            return SeatSyncOutcome::InSync;
+        }
+        if ($e->status === 409) {
+            // Closed, paused, or the period has not moved on: ask what the subscription is now; the job looks again.
+            Log::info('billing.seat_change_deferred', ['event' => 'billing.seat_change_deferred', 'workspace_id' => $workspaceId, 'seats' => $seats, 'problem' => $e->problem]);
+            RefreshEntitlementsJob::dispatch($workspaceId, $subscription)->afterCommit();
+
+            return SeatSyncOutcome::Deferred;
+        }
+        // quantity-not-applicable, quantity-above-price-tiers, not-proratable-by-day, 403 (scope), 404, 400 …:
+        // trying again with the same number cannot change the answer. The owner's decision, not a retry.
+        Log::warning('billing.seat_change_refused', ['event' => 'billing.seat_change_refused', 'workspace_id' => $workspaceId, 'seats' => $seats, 'status' => $e->status, 'problem' => $e->problem]);
+
+        return SeatSyncOutcome::Refused;
+    }
+}
