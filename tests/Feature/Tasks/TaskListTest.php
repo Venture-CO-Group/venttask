@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\Api;
 
 uses(DatabaseTransactions::class);
@@ -80,9 +82,12 @@ it('filters by project, section, completion, due dates, update time and labels',
         ->and(listIds($this, 'due_after=2026-12-06'))->toEqualCanonicalizing([$b, $c])
         ->and(listIds($this, 'labels[]='.$label))->toBe([$b]);
 
-    $this->travel(2)->days(); // past any database-clock write of the fixtures above
+    // Past any database-clock write of the fixtures above (the label write uses the database's own
+    // clock, which no travel moves): measured from that clock, not from a fixed date.
+    $database = CarbonImmutable::parse((string) DB::selectOne('select now() as t')->t)->utc();
+    $this->travelTo($database->addDays(2));
     $this->patchJson(Api::url($this->ws, "tasks/{$a}"), ['title' => 'A2'], Api::ifMatch(1))->assertOk();
-    expect(listIds($this, 'updated_since='.urlencode('2026-12-04T09:00:00Z')))->toBe([$a]);
+    expect(listIds($this, 'updated_since='.urlencode($database->addDay()->format('Y-m-d\TH:i:s\Z'))))->toBe([$a]);
 });
 
 it('pages with a cursor and refuses bad filters with 422', function () {

@@ -847,7 +847,8 @@
       "ai": "ИИ",
       "webhooks": "Вебхуки",
       "general": "Общие",
-      "apiKeys": "API-ключи"
+      "apiKeys": "API-ключи",
+      "billing": "Оплата"
     },
     "account": {
       "title": "Мои данные",

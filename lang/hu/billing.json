@@ -1,0 +1,42 @@
+{
+  "subtitle": "A workspace csomagja a ventPay-ből. A fizetés és a kártya a ventPay biztonságos oldalain történik.",
+  "loadFailed": "Nem sikerült betölteni a számlázási adatokat.",
+  "notConnected": "A számlázás még nincs bekötve — egyelőre minden funkció ingyenesen elérhető.",
+  "current": "Jelenlegi csomag: {plan}",
+  "renewsOn": "Megújul: {date}.",
+  "endsOn": "Lemondva — lejár: {date}.",
+  "defaults": "Még nincs fizetős csomag: a workspace az alapértelmezett kereteket használja.",
+  "stale": "A számlázási szolgáltatás egy ideje nem válaszol, ezért amíg nem jelentkezik, az alapértelmezett keretek érvényesek.",
+  "pending": "A fizetés még nem fejeződött be. A csomag itt akkor változik, amikor a fizetés megerősítést kap.",
+  "portal": "Fizetési mód kezelése",
+  "choose": "Válassz csomagot",
+  "currency": "Pénznem",
+  "subscribe": "Előfizetés",
+  "priceOnCheckout": "Az ülésenkénti árat a biztonságos fizetési oldal mutatja, mielőtt fizetnél. A díj ülésenként számít: tulajdonosok, adminok és tagok.",
+  "checkoutDone": "Köszönjük! Az új csomag egy pillanat múlva itt megjelenik.",
+  "checkoutCancelled": "A fizetés megszakadt. Nem történt terhelés.",
+  "access": {
+    "full": "Aktív",
+    "read_only": "Csak olvasható",
+    "revoked": "Inaktív"
+  },
+  "plans": {
+    "none": "Free",
+    "free": "Free",
+    "team": "Team",
+    "business": "Business"
+  },
+  "planBody": {
+    "free": "Legfeljebb 5 ülés és 5 aktív projekt.",
+    "team": "Korlátlan ülés és projekt, naptárnézet, egyedi mezők és privát projektek.",
+    "business": "Minden, ami a Teamben, és korlátlan vendég, több tárhely, 90 napos lomtár."
+  },
+  "errors": {
+    "billing_not_connected": "A számlázás még nincs bekötve.",
+    "billing_unreachable": "A számlázási szolgáltatás nem válaszolt. Próbáld újra egy perc múlva.",
+    "plan_unavailable": "Ez a csomag most nem választható.",
+    "subscription_exists": "Ennek a workspace-nek már van előfizetése.",
+    "no_billing_account": "Ennek a workspace-nek még nincs számlázási fiókja.",
+    "generic": "Valami hiba történt. Próbáld újra."
+  }
+}

@@ -1,0 +1,204 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Billing\Infrastructure;
+
+use App\Modules\Billing\Domain\Contracts\VentPayClient;
+use App\Modules\Billing\Domain\EntitlementsFetch;
+use App\Modules\Billing\Domain\EntitlementsSnapshot;
+use App\Modules\Billing\Domain\VentPayRefused;
+use App\Modules\Billing\Domain\VentPayUnavailable;
+use DateTimeImmutable;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Http;
+use Throwable;
+
+/**
+ * ventPay /v1 over HTTPS with a ventSSO service token (ventPay docs/openapi/ventpay-v1.yaml). Never
+ * follows a redirect (the answer would no longer be ventPay's); a 401 forgets the cached token.
+ * Response bodies are never logged: a checkout URL is a capability.
+ */
+final class HttpVentPayClient implements VentPayClient
+{
+    private const UUID = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iD';
+
+    public function __construct(private readonly VentPayTokenProvider $tokens) {}
+
+    public function entitlements(string $customerRef, ?string $etag): EntitlementsFetch
+    {
+        $request = $this->request();
+        if ($etag !== null && $etag !== '') {
+            $request = $request->withHeaders(['If-None-Match' => $etag]);
+        }
+        $response = $this->send(fn () => $request->get($this->url('/entitlements'), ['customer_ref' => $customerRef]), [304, 404]);
+        if ($response->status() === 304) {
+            return EntitlementsFetch::notModified();
+        }
+        if ($response->status() === 404) {
+            return EntitlementsFetch::notFound();
+        }
+        $body = $this->json($response);
+        $access = $body['access'] ?? null;
+        if (! is_string($access) || ! in_array($access, ['full', 'read_only', 'revoked'], true)) {
+            throw new VentPayUnavailable('ventPay answered entitlements without a known access value.');
+        }
+        $features = [];
+        foreach (is_array($body['features'] ?? null) ? $body['features'] : [] as $key => $value) {
+            // null is UNLIMITED (kept as null), an integer is the limit; anything else is not an answer.
+            if ($value === null || is_int($value)) {
+                $features[(string) $key] = $value;
+            }
+        }
+        $etagHeader = $response->header('ETag');
+
+        return EntitlementsFetch::fresh(new EntitlementsSnapshot(
+            plan: is_string($body['plan'] ?? null) ? $body['plan'] : null,
+            status: is_string($body['status'] ?? null) ? $body['status'] : '',
+            features: $features,
+            access: $access,
+            validUntil: $this->date($body['valid_until'] ?? null),
+            etag: $etagHeader !== '' ? $etagHeader : (is_string($body['etag'] ?? null) ? '"'.$body['etag'].'"' : ''),
+            cancelAtPeriodEnd: ($body['cancel_at_period_end'] ?? false) === true,
+        ));
+    }
+
+    public function subscription(string $subscriptionId): ?array
+    {
+        if (preg_match(self::UUID, $subscriptionId) !== 1) {
+            return null;
+        }
+        $response = $this->send(fn () => $this->request()->get($this->url('/subscriptions/'.$subscriptionId)), [404]);
+        if ($response->status() === 404) {
+            return null;
+        }
+        $data = $this->json($response)['data'] ?? null;
+        if (! is_array($data) || ! is_string($data['id'] ?? null) || ! is_string($data['plan_version_id'] ?? null) || ! is_string($data['state'] ?? null)) {
+            throw new VentPayUnavailable('ventPay answered a subscription without its fields.');
+        }
+
+        return [
+            'id' => $data['id'],
+            'customer_ref' => is_string($data['customer_ref'] ?? null) ? $data['customer_ref'] : null,
+            'plan_version_id' => $data['plan_version_id'],
+            'state' => $data['state'],
+            'cancel_at_period_end' => ($data['cancel_at_period_end'] ?? false) === true,
+        ];
+    }
+
+    public function changeSubscription(string $subscriptionId, string $planVersionId, int $quantity, string $reason, string $idempotencyKey): void
+    {
+        $this->send(fn () => $this->request($idempotencyKey)->post($this->url('/subscriptions/'.rawurlencode($subscriptionId).'/change'), [
+            'plan_version_id' => $planVersionId,
+            'quantity' => $quantity,
+            'reason' => $reason,
+        ]));
+    }
+
+    public function checkout(array $body, string $idempotencyKey): array
+    {
+        $response = $this->send(fn () => $this->request($idempotencyKey)->post($this->url('/checkout-sessions'), $body));
+        $data = $this->json($response)['data'] ?? null;
+        if (! is_array($data) || ! is_string($data['subscription_id'] ?? null)) {
+            throw new VentPayUnavailable('ventPay answered a checkout without its fields.');
+        }
+
+        return [
+            'url' => is_string($data['url'] ?? null) && str_starts_with($data['url'], 'https://') ? $data['url'] : null,
+            'subscription_id' => $data['subscription_id'],
+            'subscription_state' => is_string($data['subscription_state'] ?? null) ? $data['subscription_state'] : 'incomplete',
+        ];
+    }
+
+    public function portal(string $customerRef, string $returnUrl, string $idempotencyKey): string
+    {
+        $response = $this->send(fn () => $this->request($idempotencyKey)->post($this->url('/billing-portal-sessions'), [
+            'customer_ref' => $customerRef,
+            'return_url' => $returnUrl,
+        ]));
+        $url = $this->json($response)['data']['url'] ?? null;
+        if (! is_string($url) || ! str_starts_with($url, 'https://')) {
+            throw new VentPayUnavailable('ventPay answered the card page without an https address.');
+        }
+
+        return $url;
+    }
+
+    private function request(?string $idempotencyKey = null): PendingRequest
+    {
+        $request = Http::withToken($this->tokens->token())->acceptJson()
+            ->timeout((int) config('venttask.ventpay.timeout', 5))
+            ->connectTimeout((int) config('venttask.ventpay.connect_timeout', 3))
+            ->withOptions(['allow_redirects' => false]);
+
+        return $idempotencyKey === null ? $request : $request->withHeaders(['Idempotency-Key' => $idempotencyKey]);
+    }
+
+    /**
+     * 2xx and the statuses the caller reads as a value go back; 401 forgets the token; any other 4xx is
+     * a refusal with its problem type; a 5xx, a redirect or the network is "unavailable".
+     *
+     * @param  callable(): Response  $call
+     * @param  list<int>  $values
+     */
+    private function send(callable $call, array $values = []): Response
+    {
+        try {
+            $response = $call();
+        } catch (VentPayUnavailable $e) {
+            throw $e;
+        } catch (Throwable $e) {
+            throw new VentPayUnavailable('ventPay did not answer ('.$e::class.').');
+        }
+        $status = $response->status();
+        if ($status === 401) {
+            $this->tokens->forget();
+        }
+        if ($response->successful() || in_array($status, $values, true)) {
+            return $response;
+        }
+        if ($status >= 400 && $status < 500) {
+            $type = $response->json('type');
+            $problem = is_string($type) ? (string) preg_replace('/[^a-z0-9._:\/-]/i', '', substr($type, 0, 120)) : '';
+
+            throw new VentPayRefused($status, basename($problem));
+        }
+
+        throw new VentPayUnavailable("ventPay answered {$status}.");
+    }
+
+    /** @return array<string, mixed> */
+    private function json(Response $response): array
+    {
+        $json = $response->json();
+        if (! is_array($json)) {
+            throw new VentPayUnavailable('ventPay answered without a JSON body.');
+        }
+
+        return $json;
+    }
+
+    private function date(mixed $value): ?DateTimeImmutable
+    {
+        if (! is_string($value) || $value === '') {
+            return null;
+        }
+
+        try {
+            return new DateTimeImmutable($value);
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    private function url(string $path): string
+    {
+        $base = rtrim((string) config('venttask.ventpay.base_url'), '/');
+        if (! VentPayTokenProvider::secure($base)) {
+            throw new VentPayUnavailable('The ventPay base URL must be https.');
+        }
+
+        return $base.'/v1'.$path;
+    }
+}

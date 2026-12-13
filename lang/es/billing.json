@@ -1,0 +1,42 @@
+{
+  "subtitle": "El plan del espacio de trabajo, desde ventPay. El pago y las tarjetas se gestionan en las páginas seguras de ventPay.",
+  "loadFailed": "No se pudieron cargar los datos de facturación.",
+  "notConnected": "La facturación aún no está conectada; por ahora todas las funciones son gratuitas.",
+  "current": "Plan actual: {plan}",
+  "renewsOn": "Se renueva el {date}.",
+  "endsOn": "Cancelado: termina el {date}.",
+  "defaults": "Aún no hay plan de pago: el espacio usa los límites predeterminados.",
+  "stale": "El servicio de facturación lleva un tiempo sin responder, así que se aplican los límites predeterminados hasta que lo haga.",
+  "pending": "El pago aún no ha terminado. El plan cambiará aquí cuando se confirme el pago.",
+  "portal": "Gestionar método de pago",
+  "choose": "Elige un plan",
+  "currency": "Moneda",
+  "subscribe": "Suscribirse",
+  "priceOnCheckout": "El precio por puesto se muestra en la página de pago segura antes de pagar. Se factura por puesto: propietarios, administradores y miembros.",
+  "checkoutDone": "¡Gracias! El nuevo plan aparecerá aquí en un momento.",
+  "checkoutCancelled": "El pago se canceló. No se ha cobrado nada.",
+  "access": {
+    "full": "Activo",
+    "read_only": "Solo lectura",
+    "revoked": "Inactivo"
+  },
+  "plans": {
+    "none": "Free",
+    "free": "Free",
+    "team": "Team",
+    "business": "Business"
+  },
+  "planBody": {
+    "free": "Hasta 5 puestos y 5 proyectos activos.",
+    "team": "Puestos y proyectos ilimitados, vista de calendario, campos personalizados y proyectos privados.",
+    "business": "Todo lo de Team, además de invitados ilimitados, más almacenamiento y papelera de 90 días."
+  },
+  "errors": {
+    "billing_not_connected": "La facturación aún no está conectada.",
+    "billing_unreachable": "El servicio de facturación no respondió. Inténtalo de nuevo en un minuto.",
+    "plan_unavailable": "Este plan no se puede elegir ahora.",
+    "subscription_exists": "Este espacio de trabajo ya tiene una suscripción.",
+    "no_billing_account": "Este espacio de trabajo aún no tiene cuenta de facturación.",
+    "generic": "Algo salió mal. Inténtalo de nuevo."
+  }
+}

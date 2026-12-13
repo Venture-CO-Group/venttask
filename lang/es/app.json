@@ -847,7 +847,8 @@
       "ai": "IA",
       "webhooks": "Webhooks",
       "general": "General",
-      "apiKeys": "Claves de API"
+      "apiKeys": "Claves de API",
+      "billing": "Facturación"
     },
     "account": {
       "title": "Mis datos",

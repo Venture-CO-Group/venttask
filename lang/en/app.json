@@ -847,7 +847,8 @@
       "ai": "AI",
       "webhooks": "Webhooks",
       "general": "General",
-      "apiKeys": "API keys"
+      "apiKeys": "API keys",
+      "billing": "Billing"
     },
     "account": {
       "title": "My data",

@@ -1,0 +1,42 @@
+{
+  "subtitle": "Der Tarif des Workspace, aus ventPay. Zahlung und Karten laufen über die sicheren Seiten von ventPay.",
+  "loadFailed": "Die Abrechnungsdaten konnten nicht geladen werden.",
+  "notConnected": "Die Abrechnung ist noch nicht angebunden — vorerst sind alle Funktionen kostenlos verfügbar.",
+  "current": "Aktueller Tarif: {plan}",
+  "renewsOn": "Verlängert sich am {date}.",
+  "endsOn": "Gekündigt — endet am {date}.",
+  "defaults": "Noch kein bezahlter Tarif: Der Workspace nutzt die Standardlimits.",
+  "stale": "Der Abrechnungsdienst antwortet seit einer Weile nicht, daher gelten bis dahin die Standardlimits.",
+  "pending": "Der Bezahlvorgang ist noch nicht abgeschlossen. Der Tarif ändert sich hier, sobald die Zahlung bestätigt ist.",
+  "portal": "Zahlungsmethode verwalten",
+  "choose": "Tarif wählen",
+  "currency": "Währung",
+  "subscribe": "Abonnieren",
+  "priceOnCheckout": "Der Preis pro Platz wird auf der sicheren Bezahlseite angezeigt, bevor du zahlst. Abgerechnet wird pro Platz: Eigentümer, Admins und Mitglieder.",
+  "checkoutDone": "Danke! Der neue Tarif erscheint hier in Kürze.",
+  "checkoutCancelled": "Der Bezahlvorgang wurde abgebrochen. Es wurde nichts belastet.",
+  "access": {
+    "full": "Aktiv",
+    "read_only": "Nur lesen",
+    "revoked": "Inaktiv"
+  },
+  "plans": {
+    "none": "Free",
+    "free": "Free",
+    "team": "Team",
+    "business": "Business"
+  },
+  "planBody": {
+    "free": "Bis zu 5 Plätze und 5 aktive Projekte.",
+    "team": "Unbegrenzte Plätze und Projekte, Kalenderansicht, benutzerdefinierte Felder und private Projekte.",
+    "business": "Alles aus Team, dazu unbegrenzte Gäste, mehr Speicher und 90 Tage Papierkorb."
+  },
+  "errors": {
+    "billing_not_connected": "Die Abrechnung ist noch nicht angebunden.",
+    "billing_unreachable": "Der Abrechnungsdienst hat nicht geantwortet. Versuche es in einer Minute erneut.",
+    "plan_unavailable": "Dieser Tarif kann gerade nicht gewählt werden.",
+    "subscription_exists": "Dieser Workspace hat bereits ein Abonnement.",
+    "no_billing_account": "Dieser Workspace hat noch kein Abrechnungskonto.",
+    "generic": "Etwas ist schiefgelaufen. Versuche es erneut."
+  }
+}

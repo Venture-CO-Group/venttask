@@ -1,0 +1,44 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Billing\Domain\Contracts;
+
+use App\Modules\Billing\Domain\EntitlementsFetch;
+use App\Modules\Billing\Domain\VentPayRefused;
+use App\Modules\Billing\Domain\VentPayUnavailable;
+
+/**
+ * ventPay's /v1 API as ventTask uses it (ventPay docs/openapi/ventpay-v1.yaml). Every state-changing
+ * call carries an Idempotency-Key. Card data never passes through here: the checkout and the card
+ * page are ventPay's (its gateway's) hosted pages.
+ *
+ * @throws VentPayUnavailable not configured, no token, network or 5xx
+ * @throws VentPayRefused a 4xx other than the ones a method turns into a value
+ */
+interface VentPayClient
+{
+    /** GET /v1/entitlements?customer_ref=…, If-None-Match with the stored ETag (304 and 404 are values). */
+    public function entitlements(string $customerRef, ?string $etag): EntitlementsFetch;
+
+    /**
+     * GET /v1/subscriptions/{id}; null for a 404 (not ours, or no such subscription).
+     *
+     * @return array{id: string, customer_ref: string|null, plan_version_id: string, state: string, cancel_at_period_end: bool}|null
+     */
+    public function subscription(string $subscriptionId): ?array;
+
+    /** POST /v1/subscriptions/{id}/change. */
+    public function changeSubscription(string $subscriptionId, string $planVersionId, int $quantity, string $reason, string $idempotencyKey): void;
+
+    /**
+     * POST /v1/checkout-sessions.
+     *
+     * @param  array<string, mixed>  $body
+     * @return array{url: string|null, subscription_id: string, subscription_state: string}
+     */
+    public function checkout(array $body, string $idempotencyKey): array;
+
+    /** POST /v1/billing-portal-sessions: the hosted page's address. */
+    public function portal(string $customerRef, string $returnUrl, string $idempotencyKey): string;
+}
