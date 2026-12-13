@@ -16,12 +16,18 @@ uses(DatabaseTransactions::class);
  * M5.1 (spec 17): POST /webhooks/ventpay — the v2 signature, one handling per X-VentPay-Event-Id, only
  * our own customer_ref, and the payload only as a trigger: a queued read-back, nothing stored from it.
  */
-const VPW_SECRET = 'b4e2d3c5f6a7b8c9d0e1f2a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7';
 const VPW_SUB = '0f4b5c6d-1a2b-4c3d-8e9f-a0b1c2d3e4f5';
 
-/** @param  array<string, mixed>  $payload */
-function vpwSend(object $test, string $type, array $payload, ?string $eventId = null, ?string $secret = VPW_SECRET, ?string $signature = null): TestResponse
+/** A made-up key of the right shape (64 hex characters), derived here rather than written out. */
+function vpwSecret(): string
 {
+    return hash('sha256', 'venttask-test: ventpay webhook key');
+}
+
+/** @param  array<string, mixed>  $payload */
+function vpwSend(object $test, string $type, array $payload, ?string $eventId = null, ?string $secret = null, ?string $signature = null): TestResponse
+{
+    $secret ??= vpwSecret();
     $eventId ??= (string) Str::uuid();
     $body = json_encode($payload, JSON_THROW_ON_ERROR);
     $t = (string) now()->getTimestamp();
@@ -40,7 +46,7 @@ function vpwSend(object $test, string $type, array $payload, ?string $eventId = 
 beforeEach(function () {
     Http::preventStrayRequests();
     Queue::fake();
-    config(['venttask.ventpay.webhook_secret' => VPW_SECRET]);
+    config(['venttask.ventpay.webhook_secret' => vpwSecret()]);
     $this->t = Api::team();
     $this->ws = $this->t['ws'];
     $this->ref = 'venttask:ws_'.$this->ws['id'];
@@ -53,7 +59,7 @@ it('does not exist without a configured secret', function () {
 });
 
 it('answers 401 to a bad, old or v1-only signature and queues nothing', function () {
-    vpwSend($this, 'entitlement.changed', ['customer_ref' => $this->ref], secret: strrev(VPW_SECRET))->assertUnauthorized();
+    vpwSend($this, 'entitlement.changed', ['customer_ref' => $this->ref], secret: strrev(vpwSecret()))->assertUnauthorized();
     $old = (string) (now()->getTimestamp() - 301);
     vpwSend($this, 'entitlement.changed', ['customer_ref' => $this->ref], signature: "t={$old},v2=".str_repeat('a', 64))->assertUnauthorized();
     vpwSend($this, 'entitlement.changed', ['customer_ref' => $this->ref], signature: 't='.now()->getTimestamp().',v1='.str_repeat('a', 64))->assertUnauthorized();
