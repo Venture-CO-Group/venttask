@@ -19,11 +19,14 @@ use Illuminate\Queue\SerializesModels;
  * One seat sync of a workspace (SyncSeatQuantity). Dispatched with a delay (`venttask.ventpay.seats.debounce_seconds`)
  * and unique until it starts: the members added in that window are one job, and it counts the seats when it runs,
  * not when it was queued. Retried with backoff for up to 48 hours while ventPay does not answer (same Idempotency-Key —
- * the action derives it from state that only a confirmed change moves); a 409 releases it for a later look.
+ * the action derives it from state that only a confirmed change moves); a 409 ends it and leaves one delayed successor.
  */
 final class SyncSeatQuantityJob implements ShouldBeUniqueUntilProcessing, ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+
+    /** A non-transient error does not retry for the whole window. */
+    public int $maxExceptions = 5;
 
     // No $tries: a 409 deferral releases the job on purpose and must not burn attempts; the window below bounds it.
     // The read-back reconcile (RefreshEntitlements) is the safety net if it ever gives up.
@@ -63,7 +66,9 @@ final class SyncSeatQuantityJob implements ShouldBeUniqueUntilProcessing, Should
     public function handle(SyncSeatQuantity $sync): void
     {
         if ($sync->handle($this->workspaceId) === SeatSyncOutcome::Deferred) {
-            $this->release((int) config('venttask.ventpay.seats.defer_seconds', 900));
+            // One job per workspace: this one ends, a fresh delayed one takes over (a release() would leave this one alive
+            // beside whatever the next read-back queues).
+            self::dispatch($this->workspaceId)->delay((int) config('venttask.ventpay.seats.defer_seconds', 900));
         }
     }
 }

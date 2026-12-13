@@ -32,6 +32,9 @@ use Illuminate\Support\Facades\Log;
  */
 final class SyncSeatQuantity
 {
+    /** What ventPay's answer ends: the deferral and the remembered refusal. */
+    private const CLEARED = ['seats_deferred_until' => null, 'seats_refusal' => null, 'seats_refusal_code' => null];
+
     /** The subscription states a seat change makes sense for. */
     private const RUNNING = ['active', 'trialing', 'past_due'];
 
@@ -71,12 +74,26 @@ final class SyncSeatQuantity
             || ! BillingMirror::usable($mirror)) {
             return false;
         }
-        if ($mirror['seats_quantity'] === $this->billableSeats($workspaceId)) {
+        $target = $this->billableSeats($workspaceId);
+        if ($mirror['seats_quantity'] === $target
+            || ($mirror['seats_deferred_until'] !== null && $mirror['seats_deferred_until']->isFuture()) // ventPay said 409: nothing before it ends
+            || self::refused($mirror, $target)) { // ventPay said no to exactly this, and nothing it rested on has changed
             return false;
         }
         SyncSeatQuantityJob::dispatch($workspaceId)->delay((int) config('venttask.ventpay.seats.debounce_seconds', 60))->afterCommit();
 
         return true;
+    }
+
+    /**
+     * Whether ventPay already refused exactly this: the fingerprint of subscription + plan version + plan + target.
+     *
+     * @param  array{subscription_id: string|null, plan_version_id: string|null, plan: string|null, seats_refusal: string|null}  $mirror
+     */
+    private static function refused(array $mirror, int $target): bool
+    {
+        return $mirror['seats_refusal'] !== null
+            && hash_equals($mirror['seats_refusal'], hash('sha256', ($mirror['subscription_id'] ?? '').'|'.($mirror['plan_version_id'] ?? '').'|'.($mirror['plan'] ?? '').'|'.$target));
     }
 
     /** @return list<string> the plan slugs priced per seat */
@@ -130,45 +147,64 @@ final class SyncSeatQuantity
         if (($mirror['seats_quantity'] ?? null) === $seats) {
             return SeatSyncOutcome::InSync;
         }
+        if ($key === null) { // the automatic path respects what ventPay said; a caller with its own key asked on purpose
+            if ($mirror['seats_deferred_until'] !== null && $mirror['seats_deferred_until']->isFuture()) {
+                return SeatSyncOutcome::Deferred;
+            }
+            if (self::refused($mirror, $seats)) {
+                return SeatSyncOutcome::Refused;
+            }
+        }
         $changes = $mirror['seats_changes']; // the key's sequence; read once, the increment below is atomic
 
         try {
             $recorded = $this->client->changeQuantity($subscription, $seats, $key ?? self::key($workspaceId, $subscription, $seats, $changes));
         } catch (VentPayRefused $e) {
-            return $this->refused($workspaceId, $subscription, $seats, $e);
+            return $this->handleRefusal($workspaceId, $subscription, $seats, $mirror, $e);
         }
         $before = $mirror['seats_quantity'];
         // seats_quantity: only what ventPay answered (null: unknown until the read-back); the counter moves atomically.
-        $this->writer->write($workspaceId, ['seats_quantity' => $recorded, 'seats_changes' => new Expression('seats_changes + 1'), 'checked_at' => null],
+        $this->writer->write($workspaceId, ['seats_quantity' => $recorded, 'seats_changes' => new Expression('seats_changes + 1'), 'checked_at' => null, ...self::CLEARED],
             also: fn () => $this->audit->record('billing.seats_changed', $workspaceId, 'workspace', $workspaceId, ['quantity' => $before], $recorded === null ? ['quantity' => null, 'requested' => $seats] : ['quantity' => $recorded], BillingMirror::ACTOR));
 
         return SeatSyncOutcome::Applied;
     }
 
     /**
+     * The one place a ventPay refusal is handled.
+     *
+     * @param  array<string, mixed>  $mirror
+     *
      * @throws VentPayUnavailable a 401 (the client already forgot the token: the retry asks for a new one)
      */
-    private function refused(string $workspaceId, string $subscription, int $seats, VentPayRefused $e): SeatSyncOutcome
+    private function handleRefusal(string $workspaceId, string $subscription, int $seats, array $mirror, VentPayRefused $e): SeatSyncOutcome
     {
         if ($e->status === 401) {
             throw new VentPayUnavailable('ventPay did not accept the service token.');
         }
         if ($e->status === 422 && $e->problem === 'quantity-unchanged') {
             // ventPay already has it: the mirror was behind. No change happened, so no sequence step.
-            $this->writer->write($workspaceId, ['seats_quantity' => $seats]);
+            $this->writer->write($workspaceId, ['seats_quantity' => $seats, ...self::CLEARED]);
 
             return SeatSyncOutcome::InSync;
         }
         if ($e->status === 409) {
-            // Closed, paused, or the period has not moved on: ask what the subscription is now; the job looks again.
+            // Closed, paused, or the period has not moved on. Remember it: until the window ends neither the reconcile nor the
+            // job asks again, and the job leaves ONE delayed successor. One read-back to learn what the subscription is now.
             Log::info('billing.seat_change_deferred', ['event' => 'billing.seat_change_deferred', 'workspace_id' => $workspaceId, 'seats' => $seats, 'problem' => $e->problem]);
+            $this->writer->write($workspaceId, ['seats_deferred_until' => now()->addSeconds((int) config('venttask.ventpay.seats.defer_seconds', 900))]);
             RefreshEntitlementsJob::dispatch($workspaceId, $subscription)->afterCommit();
 
             return SeatSyncOutcome::Deferred;
         }
-        // quantity-not-applicable, quantity-above-price-tiers, not-proratable-by-day, 403 (scope), 404, 400 …:
-        // trying again with the same number cannot change the answer. The owner's decision, not a retry.
-        Log::warning('billing.seat_change_refused', ['event' => 'billing.seat_change_refused', 'workspace_id' => $workspaceId, 'seats' => $seats, 'status' => $e->status, 'problem' => $e->problem]);
+        // quantity-not-applicable, quantity-above-price-tiers, not-proratable-by-day, 403 (scope), 404, 400 …: the same request
+        // cannot change the answer. Remembered by fingerprint, so a read-back does not send it again; surfaced once (audit + log).
+        $fingerprint = hash('sha256', $subscription.'|'.($mirror['plan_version_id'] ?? '').'|'.($mirror['plan'] ?? '').'|'.$seats);
+        if (($mirror['seats_refusal'] ?? null) !== $fingerprint) {
+            Log::warning('billing.seat_change_refused', ['event' => 'billing.seat_change_refused', 'workspace_id' => $workspaceId, 'seats' => $seats, 'status' => $e->status, 'problem' => $e->problem]);
+            $this->writer->write($workspaceId, ['seats_refusal' => $fingerprint, 'seats_refusal_code' => mb_substr($e->problem, 0, 100)],
+                also: fn () => $this->audit->record('billing.seats_refused', $workspaceId, 'workspace', $workspaceId, null, ['code' => $e->problem, 'quantity' => $seats], BillingMirror::ACTOR));
+        }
 
         return SeatSyncOutcome::Refused;
     }

@@ -6,6 +6,7 @@ namespace App\Modules\Billing\Infrastructure;
 
 use App\Modules\Billing\Application\Actions\SyncSeatQuantity;
 use App\Modules\Billing\Application\Jobs\RefreshEntitlementsJob;
+use App\Modules\Billing\Application\Jobs\SyncSeatQuantityJob;
 use App\Modules\Billing\Application\Queries\BillingMirror;
 use App\Modules\Billing\Domain\BillingRefused;
 use App\Modules\Billing\Domain\Contracts\Billing;
@@ -13,6 +14,8 @@ use App\Modules\Billing\Domain\EntitlementMapping;
 use App\Modules\Billing\Domain\Entitlements;
 use App\Modules\Billing\Domain\SeatSyncOutcome;
 use App\Modules\Billing\Domain\VentPayUnavailable;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * The ventPay driver (VENTPAY_LIVE=true; spec 16, ADR-0013). Entitlements come from the mirror, never
@@ -57,9 +60,12 @@ final class VentPayBilling implements Billing
     public function changeSeatQuantity(string $workspaceId, int $seats, string $idempotencyKey): void
     {
         try {
-            // Resolved here, not injected: the seat count (Seats) asks this driver for the guest allowance.
-            $outcome = app(SyncSeatQuantity::class)->push($workspaceId, $seats, $idempotencyKey);
-        } catch (VentPayUnavailable) {
+            // The job's own lock (WithoutOverlapping's key), so a caller and a queued sync never change the same subscription at once.
+            $outcome = Cache::lock('laravel-queue-overlap:'.SyncSeatQuantityJob::class.':'.$workspaceId, 300)->block(10, function () use ($workspaceId, $seats, $idempotencyKey): SeatSyncOutcome {
+                // Resolved here, not injected: the seat count (Seats) asks this driver for the guest allowance.
+                return app(SyncSeatQuantity::class)->push($workspaceId, $seats, $idempotencyKey);
+            });
+        } catch (VentPayUnavailable|LockTimeoutException) {
             throw BillingRefused::unreachable();
         }
         if ($outcome === SeatSyncOutcome::Refused || $outcome === SeatSyncOutcome::Deferred) {

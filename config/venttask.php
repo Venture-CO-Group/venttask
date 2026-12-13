@@ -253,6 +253,7 @@ return [
         // (a burst of members is one call); a 409 is looked at again after `defer_seconds`.
         'seats' => [
             'plans' => ['team', 'business'],
+            // MIRRORS THE VENTPAY CATALOGUE: each value is that plan's `guests.max` there — change it together with the catalogue.
             // Free guests per plan at checkout (spec 16: Team 10, Business unlimited = the entitlement mapping's 1 000 000);
             // the checkout counts seats before the workspace is on the plan, so it cannot read the plan's `guests.max`.
             'guests' => ['team' => 10, 'business' => 1_000_000],

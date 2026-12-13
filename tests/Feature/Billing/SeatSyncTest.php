@@ -19,6 +19,7 @@ use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\Client\Request;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -264,24 +265,55 @@ it('defers on a 409 and asks ventPay what the subscription is now', function () 
     expect(app(SyncSeatQuantity::class)->handle($this->ws['id']))->toBe(SeatSyncOutcome::Deferred);
     expect(app(BillingMirror::class)->find($this->ws['id'])['seats_quantity'])->toBe(3);
     Queue::assertPushed(RefreshEntitlementsJob::class, fn ($job) => $job->workspaceId === $this->ws['id']);
+    expect(app(BillingMirror::class)->find($this->ws['id'])['seats_deferred_until']?->isFuture())->toBeTrue();
 });
 
-it('the job releases itself on a deferral, retries on silence, and is done on everything else', function () {
+it('the job re-dispatches itself once on a deferral (no release), retries on silence, and is done on everything else', function () {
     vssSubscribed($this, quantity: 3, patch: [vssProblem(409, 'subscription-not-changeable'), Http::response(['title' => 'down'], 503), vssProblem(422, 'quantity-not-applicable')]);
+    $defer = (int) config('venttask.ventpay.seats.defer_seconds');
+    Cache::lock('laravel_unique_job:'.SyncSeatQuantityJob::class.':'.$this->ws['id'])->forceRelease(); // the job has started: its lock is lifted
 
     $job = (new SyncSeatQuantityJob($this->ws['id']))->withFakeQueueInteractions();
     $job->handle(app(SyncSeatQuantity::class));
-    $job->assertReleased(delay: config('venttask.ventpay.seats.defer_seconds'));
+    $job->assertNotReleased(); // one job per workspace: a fresh delayed one replaces it, it does not live on
+    Queue::assertPushed(SyncSeatQuantityJob::class, fn (SyncSeatQuantityJob $j) => $j->workspaceId === $this->ws['id'] && $j->delay === $defer);
+    expect(app(BillingMirror::class)->find($this->ws['id'])['seats_deferred_until']?->isFuture())->toBeTrue();
 
+    $this->travel($defer + 60)->seconds();
     expect(fn () => (new SyncSeatQuantityJob($this->ws['id']))->handle(app(SyncSeatQuantity::class)))->toThrow(VentPayUnavailable::class);
 
     $done = (new SyncSeatQuantityJob($this->ws['id']))->withFakeQueueInteractions();
     $done->handle(app(SyncSeatQuantity::class));
     $done->assertNotReleased()->assertNotFailed();
-    expect(property_exists($job, 'tries'))->toBeFalse() // time-bound, not count-bound: a deferral must not burn attempts
+    expect(property_exists($job, 'tries'))->toBeFalse() // time-bound, not count-bound
+        ->and($job->maxExceptions)->toBe(5) // a non-transient error does not retry for 48 hours
         ->and($job->backoff())->not->toBeEmpty()
         ->and($job->retryUntil()->getTimestamp())->toBeGreaterThan(now()->addHours(47)->getTimestamp())->toBeLessThan(now()->addHours(49)->getTimestamp())
         ->and(collect($job->middleware())->contains(fn ($m) => $m instanceof WithoutOverlapping))->toBeTrue();
+});
+
+it('a persistent 409 plays out as one job per workspace, not a growing chain', function () {
+    $patches = array_fill(0, 20, vssProblem(409, 'subscription-not-changeable'));
+    vssSubscribed($this, quantity: 3, patch: $patches);
+    $lock = fn () => Cache::lock('laravel_unique_job:'.SyncSeatQuantityJob::class.':'.$this->ws['id'])->forceRelease();
+    $queued = fn (string $class) => Queue::pushed($class)->count();
+
+    for ($cycle = 1; $cycle <= 5; $cycle++) {
+        $lock(); // the queued job starts: its unique lock lifts, as in production
+        (new SyncSeatQuantityJob($this->ws['id']))->handle(app(SyncSeatQuantity::class)); // 409 / still deferred
+        $afterJob = $queued(SyncSeatQuantityJob::class);
+        app(RefreshEntitlements::class)->handle($this->ws['id']); // the read-back its 409 asked for, with its reconcile
+        // The reconcile adds nothing while the deferral lasts; the job left exactly one successor per run.
+        expect($queued(SyncSeatQuantityJob::class))->toBe($afterJob)->and($afterJob)->toBe($cycle + 1); // +1: vssSubscribed's own reconcile
+    }
+    expect(count(vssPatches()))->toBe(1) // ventPay was asked once; the rest waited out the deferral
+        ->and($queued(RefreshEntitlementsJob::class))->toBeLessThanOrEqual(1);
+
+    // A real clock: after the window one more attempt, and again exactly one successor.
+    $this->travel(config('venttask.ventpay.seats.defer_seconds') + 60)->seconds();
+    $lock();
+    (new SyncSeatQuantityJob($this->ws['id']))->handle(app(SyncSeatQuantity::class));
+    expect(count(vssPatches()))->toBe(2)->and($queued(SyncSeatQuantityJob::class))->toBe(7);
 });
 
 // ── The read-back stays the source of truth ────────────────────────────────────────────────────
@@ -390,4 +422,41 @@ it('resolves the ventPay driver without recursing (the app() locator in VentPayB
     vssLive();
     expect(app(Billing::class))->toBeInstanceOf(VentPayBilling::class)
         ->and(app(SyncSeatQuantity::class))->toBeInstanceOf(SyncSeatQuantity::class);
+});
+
+// ── A permanent refusal is remembered, not resent on every read-back ───────────────────────────
+
+it('remembers a refusal: no reconcile job and no second PATCH while subscription, plan version, target and code stand', function (string $slug) {
+    vssSubscribed($this, quantity: 3, patch: [vssProblem(422, $slug)]);
+    Queue::fake(); // forget the reconcile of the first read-back
+    expect(app(SyncSeatQuantity::class)->handle($this->ws['id']))->toBe(SeatSyncOutcome::Refused);
+
+    $mirror = app(BillingMirror::class)->find($this->ws['id']);
+    expect($mirror['seats_refusal_code'])->toBe($slug);
+
+    foreach ([1, 2, 3] as $_) {
+        app(RefreshEntitlements::class)->handle($this->ws['id']); // reconcile: 3 != 4, but refused already
+        expect(app(SyncSeatQuantity::class)->handle($this->ws['id']))->toBe(SeatSyncOutcome::Refused);
+    }
+    Queue::assertNotPushed(SyncSeatQuantityJob::class);
+    expect(count(vssPatches()))->toBe(1);
+
+    $audits = Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('audit_logs')->where('workspace_id', $this->ws['id'])->where('action', 'billing.seats_refused')->get());
+    expect($audits)->toHaveCount(1) // surfaced once
+        ->and(json_decode((string) $audits[0]->after, true))->toBe(['code' => $slug, 'quantity' => 4]);
+})->with(['quantity-not-applicable', 'quantity-above-price-tiers']);
+
+it('tries again when anything the refusal rested on changes: the target, the plan version, the subscription', function () {
+    vssSubscribed($this, quantity: 3, patch: [vssProblem(422, 'quantity-above-price-tiers')]);
+    app(SyncSeatQuantity::class)->handle($this->ws['id']);
+    expect(count(vssPatches()))->toBe(1);
+
+    // the target moves (a guest above the allowance): another number to ask for
+    config(['vss.guests' => 0]);
+    app(RefreshEntitlements::class)->handle($this->ws['id']);
+    expect(app(SyncSeatQuantity::class)->handle($this->ws['id']))->toBe(SeatSyncOutcome::Applied);
+    expect(count(vssPatches()))->toBe(2);
+
+    $mirror = app(BillingMirror::class)->find($this->ws['id']);
+    expect($mirror['seats_refusal_code'])->toBeNull(); // an applied change clears it
 });
