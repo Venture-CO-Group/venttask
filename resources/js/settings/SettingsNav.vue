@@ -33,6 +33,8 @@ const sections = computed(() => {
           { key: 'apiKeys', icon: 'key', href: `${base}/api-keys` },
           // M7.7 (ADR-0021): outgoing webhooks — owners and admins only (anyone else: 404).
           ...(props.workspace.role === 'owner' || props.workspace.role === 'admin' ? [{ key: 'webhooks', icon: 'webhook' as VtIconName, href: `${base}/webhooks` }] : []),
+          // M5.1 (spec 16): the plan and its payment — the owner only (anyone else: 404).
+          ...(props.workspace.role === 'owner' ? [{ key: 'billing', icon: 'wallet' as VtIconName, href: `${base}/billing` }] : []),
         ]
   const account: { key: string; icon: VtIconName; href: string; tab?: SettingsTab }[] = [
     { key: 'profile', icon: 'user', href: `${base}/profile`, tab: 'profile' },

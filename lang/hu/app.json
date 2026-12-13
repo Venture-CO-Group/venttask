@@ -847,7 +847,8 @@
       "ai": "AI",
       "webhooks": "Webhookok",
       "general": "Általános",
-      "apiKeys": "API-kulcsok"
+      "apiKeys": "API-kulcsok",
+      "billing": "Számlázás"
     },
     "account": {
       "title": "Saját adataim",
