@@ -214,6 +214,10 @@ beforeEach(function () {
         $rule = (string) Str::ulid();
         DB::table('automation_rules')->insert(['id' => $rule, 'workspace_id' => $this->b['id'], 'project_id' => $project->id, 'name' => 'Bravo rule', 'created_by' => $this->other, 'trigger' => '{"type":"task.created"}', 'conditions' => '[]', 'actions' => '[{"type":"complete"}]', 'created_at' => now(), 'updated_at' => now()]);
         DB::table('automation_runs')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'rule_id' => $rule, 'event_id' => (string) Str::ulid(), 'task_id' => $task, 'status' => 'success', 'depth' => 1, 'created_at' => now()]);
+        // M5.1 (spec 16): the ventPay mirror — a snapshot, one entitlement, one usage counter.
+        DB::table('subscriptions_mirror')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'customer_ref' => 'venttask:ws_'.$this->b['id'], 'plan' => 'team', 'access' => 'full', 'synced_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('entitlements')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'key' => 'seats.max', 'value' => 10, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('usage_counters')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $this->b['id'], 'key' => 'storage.bytes', 'value' => 1, 'created_at' => now(), 'updated_at' => now()]);
     });
 });
 

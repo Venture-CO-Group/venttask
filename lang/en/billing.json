@@ -1,0 +1,42 @@
+{
+  "subtitle": "The workspace's plan, from ventPay. Payment and cards are handled on ventPay's secure pages.",
+  "loadFailed": "Could not load the billing details.",
+  "notConnected": "Billing is not connected yet — every feature is available for free for now.",
+  "current": "Current plan: {plan}",
+  "renewsOn": "Renews on {date}.",
+  "endsOn": "Cancelled — ends on {date}.",
+  "defaults": "No paid plan: the workspace has the Free plan's limits.",
+  "stale": "The billing service has not answered for a while, so the Free plan's limits apply until it does.",
+  "pending": "Your checkout is not finished yet. The plan changes here once the payment is confirmed.",
+  "portal": "Manage payment method",
+  "choose": "Choose a plan",
+  "currency": "Currency",
+  "subscribe": "Subscribe",
+  "priceOnCheckout": "The price per seat is shown on the secure checkout page before you pay. Billing is per seat: owners, admins and members.",
+  "checkoutDone": "Thank you! The new plan appears here in a moment.",
+  "checkoutCancelled": "The checkout was cancelled. Nothing was charged.",
+  "access": {
+    "full": "Active",
+    "read_only": "Read-only",
+    "revoked": "Inactive"
+  },
+  "plans": {
+    "none": "Free",
+    "free": "Free",
+    "team": "Team",
+    "business": "Business"
+  },
+  "planBody": {
+    "free": "Up to 5 seats and 5 active projects.",
+    "team": "Unlimited seats and projects, calendar view, custom fields and private projects.",
+    "business": "Everything in Team, plus unlimited guests, more storage and 90-day trash."
+  },
+  "errors": {
+    "billing_not_connected": "Billing is not connected yet.",
+    "billing_unreachable": "The billing service did not answer. Try again in a minute.",
+    "plan_unavailable": "This plan cannot be chosen right now.",
+    "subscription_exists": "This workspace already has a subscription.",
+    "no_billing_account": "This workspace has no billing account yet.",
+    "generic": "Something went wrong. Try again."
+  }
+}

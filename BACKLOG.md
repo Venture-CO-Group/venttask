@@ -56,8 +56,8 @@ Egy csomag csak akkor indul, ha a `PHASE.md`-ben az előző fázis DoD-ja teljes
 
 | # | Csomag | Figma |
 |---|---|---|
-| M5.1 | Billing (ventPay), entitlementek, webhook | 117:6997 |
-| M5.2 | Limitek, lefelé váltás | 117:7887 |
+| M5.1 | Billing (ventPay), entitlementek, webhook — **kód kész a Null-driver mögött (2026-12-13, `feat/m5-1-ventpay-billing`); élesítés: HUMAN-QUEUE H6** | 117:6997 |
+| M5.2 | Limitek, lefelé váltás; a csomagleírások (`billing.planBody`) a backendtől / ventPay-ből, ne felületi szövegből (M5.1 review NIT) | 117:7887 |
 | — | Riasztás a beragadt workspace-purge-re (`purge_started_at` > 1 nap, `purged_at` üres; H72 (15)) | — |
 | — | Törölt workspace exportja fájlokkal (ZIP) — most csak JSON-archívum, a mellékletek visszaállítás után tölthetők le (a tulajdonos döntése, 2026-12-02; H72 (3)) | — |
 | — | Kész-ünneplés: ha egy task készre vált, egy rövid animált figura ugrik fel (vidra, láma vagy golden retriever, véletlenszerűen). A személyes beállításokban kikapcsolható (alapból be); `prefers-reduced-motion` mellett nem animál; a felület nem blokkol, kattintásra / pár másodperc után eltűnik; szöveg csak fordítási kulccsal, öt nyelven. Előtte kell: Figma-keret és a figurák (illusztráció / Lottie, licenc), a teljesítménykeret (lusta chunk). (a tulajdonos kérése, 2026-12-03) | — |

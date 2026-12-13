@@ -220,11 +220,35 @@ return [
         'weekly_template' => env('VENTTASK_DIGEST_WEEKLY_TEMPLATE', 'venttask_digest'),
     ],
 
+    // M5.1 (spec 16, ADR-0013): ventPay — entitlements, checkout, the card page, seats. ventPay takes a
+    // ventSSO client_credentials token for its own address (RFC 8707 `resource`), not an API key; the
+    // client is registered in ventPay with the `venttask` customer_ref prefix (HUMAN-QUEUE H6).
     'ventpay' => [
         'base_url' => env('VENTPAY_BASE_URL', 'https://pay.ventureco.app'),
-        'api_key' => env('VENTPAY_API_KEY'),
+        'token_url' => env('VENTPAY_TOKEN_URL', ''),
+        'client_id' => env('VENTPAY_CLIENT_ID', ''),
+        'client_secret' => env('VENTPAY_CLIENT_SECRET', ''),
+        // The token's audience: ventPay's own address (its VENTPAY_SERVICE_TOKEN_AUDIENCE).
+        'resource' => env('VENTPAY_RESOURCE', env('VENTPAY_BASE_URL', 'https://pay.ventureco.app')),
+        'scope' => 'ventpay:entitlements.read ventpay:subscriptions.read ventpay:subscriptions.write ventpay:checkout.write',
+        // The hex string `ventpay:webhook-key` printed, used as it is (not hex-decoded).
         'webhook_secret' => env('VENTPAY_WEBHOOK_SECRET'),
+        'signature_tolerance' => 300,
+        // The last known entitlements hold this long while ventPay does not answer (ADR-0013).
         'grace_hours' => 72,
+        // A snapshot older than this is asked again (ETag, so usually a 304); a webhook asks at once.
+        'refresh_seconds' => 300,
+        'timeout' => 5,
+        'connect_timeout' => 3,
+        // The plan versions a workspace owner can choose (ventPay catalog ids, HUMAN-QUEUE H6). Empty:
+        // the plan is not offered. Prices live in ventPay only.
+        'plans' => [
+            'team' => env('VENTPAY_PLAN_TEAM', ''),
+            'business' => env('VENTPAY_PLAN_BUSINESS', ''),
+        ],
+        'currencies' => ['HUF', 'EUR', 'USD'],
+        // Billing interval sent to the checkout (spec 16: yearly); empty: ventPay's default for the plan.
+        'interval' => env('VENTPAY_INTERVAL', 'year'),
     ],
 
     // ventSec Scan API (H7): a ventSSO machine-to-machine token, the synchronous scan on the private
@@ -471,5 +495,28 @@ return [
         'api.enabled' => true,
         // M7.7 (ADR-0021, spec 16): webhooks are a Business feature — on until billing exists (fails open, owner 2026-12-01).
         'webhooks.enabled' => true,
+    ],
+
+    /*
+     * M5.1 (spec 16 „Free" column; venture-security review of PR #113): what a workspace may use once
+     * ventPay has answered but grants nothing — revoked, no plan, a confirmed non-customer (404), or a
+     * snapshot past the 72-hour grace. Only with VENTPAY_LIVE (the Null driver keeps the defaults).
+     * Proposal values, to be confirmed by the owner (HUMAN-QUEUE H6); keys the spec does not price
+     * (timeline, public board links) are off. Nothing is taken away here: M5.2 handles over-limit data.
+     */
+    'free_entitlements' => [
+        'seats.max' => 5,
+        'projects.active.max' => 5,
+        'guests.max' => 2,
+        'storage.gb' => 2,
+        'file.max_mb' => 25,
+        'views.calendar' => false,
+        'views.timeline' => false,
+        'custom_fields.enabled' => false,
+        'private_projects.enabled' => false,
+        'public_board_links.enabled' => false,
+        'trash.retention_days' => 30,
+        'api.enabled' => false,
+        'webhooks.enabled' => false,
     ],
 ];
