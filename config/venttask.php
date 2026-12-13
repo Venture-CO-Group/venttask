@@ -259,6 +259,8 @@ return [
             'guests' => ['team' => 10, 'business' => 1_000_000],
             'debounce_seconds' => 60,
             'defer_seconds' => 900,
+            // A remembered content refusal (422 quantity-*) is not resent for this long, then once more.
+            'refusal_hours' => 24,
         ],
         // Where the browser may be sent from a ventPay checkout / card page: exact https origins. ventPay's own
         // address; the provider's two only while ventPay still answers the deprecated `url` as the fallback (remove them

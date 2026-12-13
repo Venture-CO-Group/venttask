@@ -14,6 +14,7 @@ use App\Modules\Billing\Domain\VentPayUnavailable;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Tenancy\Application\Queries\Seats;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Expression;
 use Illuminate\Support\Facades\Log;
 
@@ -33,7 +34,10 @@ use Illuminate\Support\Facades\Log;
 final class SyncSeatQuantity
 {
     /** What ventPay's answer ends: the deferral and the remembered refusal. */
-    private const CLEARED = ['seats_deferred_until' => null, 'seats_refusal' => null, 'seats_refusal_code' => null];
+    private const CLEARED = ['seats_deferred_until' => null, 'seats_refusal' => null, 'seats_refusal_code' => null, 'seats_refusal_at' => null];
+
+    /** The 422 problems that say "ventPay will not take this number on this price" — the only refusals worth remembering. */
+    private const CONTENT_REFUSALS = ['quantity-not-applicable', 'quantity-above-price-tiers', 'not-proratable-by-day'];
 
     /** The subscription states a seat change makes sense for. */
     private const RUNNING = ['active', 'trialing', 'past_due'];
@@ -88,11 +92,13 @@ final class SyncSeatQuantity
     /**
      * Whether ventPay already refused exactly this: the fingerprint of subscription + plan version + plan + target.
      *
-     * @param  array{subscription_id: string|null, plan_version_id: string|null, plan: string|null, seats_refusal: string|null}  $mirror
+     * @param  array{subscription_id: string|null, plan_version_id: string|null, plan: string|null, seats_refusal: string|null, seats_refusal_at: CarbonImmutable|null}  $mirror
      */
     private static function refused(array $mirror, int $target): bool
     {
         return $mirror['seats_refusal'] !== null
+            && $mirror['seats_refusal_at'] !== null
+            && $mirror['seats_refusal_at']->greaterThan(now()->subHours((int) config('venttask.ventpay.seats.refusal_hours', 24)))
             && hash_equals($mirror['seats_refusal'], hash('sha256', ($mirror['subscription_id'] ?? '').'|'.($mirror['plan_version_id'] ?? '').'|'.($mirror['plan'] ?? '').'|'.$target));
     }
 
@@ -197,14 +203,15 @@ final class SyncSeatQuantity
 
             return SeatSyncOutcome::Deferred;
         }
-        // quantity-not-applicable, quantity-above-price-tiers, not-proratable-by-day, 403 (scope), 404, 400 …: the same request
-        // cannot change the answer. Remembered by fingerprint, so a read-back does not send it again; surfaced once (audit + log).
+        // A content 422 (the number does not fit this price): the same request cannot change the answer, so it is remembered by
+        // fingerprint for refusal_hours and not resent by a read-back. Anything else (400, 403 scope, 404, other 422) is a
+        // set-up or a transient problem: logged and audited, never remembered — the next reconcile asks again.
+        Log::warning('billing.seat_change_refused', ['event' => 'billing.seat_change_refused', 'workspace_id' => $workspaceId, 'seats' => $seats, 'status' => $e->status, 'problem' => $e->problem]);
+        $remember = $e->status === 422 && in_array($e->problem, self::CONTENT_REFUSALS, true);
         $fingerprint = hash('sha256', $subscription.'|'.($mirror['plan_version_id'] ?? '').'|'.($mirror['plan'] ?? '').'|'.$seats);
-        if (($mirror['seats_refusal'] ?? null) !== $fingerprint) {
-            Log::warning('billing.seat_change_refused', ['event' => 'billing.seat_change_refused', 'workspace_id' => $workspaceId, 'seats' => $seats, 'status' => $e->status, 'problem' => $e->problem]);
-            $this->writer->write($workspaceId, ['seats_refusal' => $fingerprint, 'seats_refusal_code' => mb_substr($e->problem, 0, 100)],
-                also: fn () => $this->audit->record('billing.seats_refused', $workspaceId, 'workspace', $workspaceId, null, ['code' => $e->problem, 'quantity' => $seats], BillingMirror::ACTOR));
-        }
+        $columns = $remember ? ['seats_refusal' => $fingerprint, 'seats_refusal_code' => mb_substr($e->problem, 0, 100), 'seats_refusal_at' => now()] : [];
+        $this->writer->write($workspaceId, $columns,
+            also: fn () => $this->audit->record('billing.seats_refused', $workspaceId, 'workspace', $workspaceId, null, ['code' => $e->problem, 'quantity' => $seats], BillingMirror::ACTOR));
 
         return SeatSyncOutcome::Refused;
     }

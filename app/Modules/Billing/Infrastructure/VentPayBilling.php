@@ -61,7 +61,7 @@ final class VentPayBilling implements Billing
     {
         try {
             // The job's own lock (WithoutOverlapping's key), so a caller and a queued sync never change the same subscription at once.
-            $outcome = Cache::lock('laravel-queue-overlap:'.SyncSeatQuantityJob::class.':'.$workspaceId, 300)->block(10, function () use ($workspaceId, $seats, $idempotencyKey): SeatSyncOutcome {
+            $outcome = Cache::lock(SyncSeatQuantityJob::lockName($workspaceId), 300)->block(10, function () use ($workspaceId, $seats, $idempotencyKey): SeatSyncOutcome {
                 // Resolved here, not injected: the seat count (Seats) asks this driver for the guest allowance.
                 return app(SyncSeatQuantity::class)->push($workspaceId, $seats, $idempotencyKey);
             });

@@ -444,7 +444,7 @@ it('remembers a refusal: no reconcile job and no second PATCH while subscription
     $audits = Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('audit_logs')->where('workspace_id', $this->ws['id'])->where('action', 'billing.seats_refused')->get());
     expect($audits)->toHaveCount(1) // surfaced once
         ->and(json_decode((string) $audits[0]->after, true))->toBe(['code' => $slug, 'quantity' => 4]);
-})->with(['quantity-not-applicable', 'quantity-above-price-tiers']);
+})->with(['quantity-not-applicable', 'quantity-above-price-tiers', 'not-proratable-by-day']);
 
 it('tries again when anything the refusal rested on changes: the target, the plan version, the subscription', function () {
     vssSubscribed($this, quantity: 3, patch: [vssProblem(422, 'quantity-above-price-tiers')]);
@@ -459,4 +459,58 @@ it('tries again when anything the refusal rested on changes: the target, the pla
 
     $mirror = app(BillingMirror::class)->find($this->ws['id']);
     expect($mirror['seats_refusal_code'])->toBeNull(); // an applied change clears it
+});
+
+it('remembers only content 422s: a 400, 403 or 404 is logged and audited, never remembered, and the next reconcile asks again', function (int $status, string $slug) {
+    vssSubscribed($this, quantity: 3, patch: [vssProblem($status, $slug)]);
+    Queue::fake();
+    expect(app(SyncSeatQuantity::class)->handle($this->ws['id']))->toBe(SeatSyncOutcome::Refused);
+
+    $mirror = app(BillingMirror::class)->find($this->ws['id']);
+    expect($mirror['seats_refusal'])->toBeNull()->and($mirror['seats_refusal_code'])->toBeNull();
+    $audits = Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('audit_logs')->where('workspace_id', $this->ws['id'])->where('action', 'billing.seats_refused')->count());
+    expect($audits)->toBe(1);
+
+    app(RefreshEntitlements::class)->handle($this->ws['id']);
+    Queue::assertPushed(SyncSeatQuantityJob::class, 1); // retried by the next reconcile
+})->with([[400, 'invalid-request'], [403, 'insufficient-scope'], [404, 'not-found']]);
+
+it('forgets a remembered refusal after 24 hours: the reconcile tries once more', function () {
+    vssSubscribed($this, quantity: 3, patch: [vssProblem(422, 'quantity-above-price-tiers')]);
+    Queue::fake();
+    app(SyncSeatQuantity::class)->handle($this->ws['id']);
+
+    $this->travel(23)->hours();
+    app(RefreshEntitlements::class)->handle($this->ws['id']);
+    Queue::assertNotPushed(SyncSeatQuantityJob::class);
+
+    $this->travel(2)->hours(); // 25 hours after the refusal
+    app(RefreshEntitlements::class)->handle($this->ws['id']);
+    Queue::assertPushed(SyncSeatQuantityJob::class, 1);
+});
+
+it('keeps the unique lock longer than the debounce and the deferral together, from config', function () {
+    $job = new SyncSeatQuantityJob($this->ws['id']);
+    expect($job->uniqueFor())->toBeGreaterThan((int) config('venttask.ventpay.seats.defer_seconds') + (int) config('venttask.ventpay.seats.debounce_seconds'));
+    config(['venttask.ventpay.seats.defer_seconds' => 3600]);
+    expect($job->uniqueFor())->toBeGreaterThan(3600 + (int) config('venttask.ventpay.seats.debounce_seconds'));
+});
+
+it('the changeSeatQuantity lock is the very lock the job\'s WithoutOverlapping takes', function () {
+    $job = (new SyncSeatQuantityJob($this->ws['id']))->withFakeQueueInteractions();
+    $middleware = $job->middleware()[0];
+    $ran = false;
+
+    $held = Cache::lock(SyncSeatQuantityJob::lockName($this->ws['id']), 60);
+    expect($held->get())->toBeTrue();
+    $middleware->handle($job, function () use (&$ran) {
+        $ran = true;
+    });
+    expect($ran)->toBeFalse(); // the middleware found the helper's lock taken: one key, not two that look alike
+    $held->release();
+
+    $middleware->handle($job, function () use (&$ran) {
+        $ran = true;
+    });
+    expect($ran)->toBeTrue();
 });

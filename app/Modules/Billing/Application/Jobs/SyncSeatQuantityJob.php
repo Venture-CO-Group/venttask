@@ -31,8 +31,20 @@ final class SyncSeatQuantityJob implements ShouldBeUniqueUntilProcessing, Should
     // No $tries: a 409 deferral releases the job on purpose and must not burn attempts; the window below bounds it.
     // The read-back reconcile (RefreshEntitlements) is the safety net if it ever gives up.
 
-    /** Longer than the debounce delay, so the lock outlives the wait; it lifts when the job starts. */
-    public int $uniqueFor = 900;
+    /** Longer than the debounce wait and a deferral together (both from config); the lock lifts when the job starts. */
+    public function uniqueFor(): int
+    {
+        return (int) config('venttask.ventpay.seats.defer_seconds', 900) + (int) config('venttask.ventpay.seats.debounce_seconds', 60) + 300;
+    }
+
+    /**
+     * The cache lock WithoutOverlapping takes for this workspace (its prefix + class + key), spelled once here so
+     * VentPayBilling::changeSeatQuantity locks the same name; SeatSyncTest pins that the middleware really uses it.
+     */
+    public static function lockName(string $workspaceId): string
+    {
+        return 'laravel-queue-overlap:'.self::class.':'.$workspaceId;
+    }
 
     public function __construct(public readonly string $workspaceId) {}
 
