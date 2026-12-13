@@ -11,6 +11,7 @@ use App\Modules\Tenancy\Domain\Contracts\MembershipMirror;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
 use App\Modules\Tenancy\Domain\Events\MemberLeft;
 use App\Modules\Tenancy\Domain\Events\MemberRoleChanged;
+use App\Modules\Tenancy\Domain\Events\MembershipChanged;
 use App\Modules\Tenancy\Domain\Membership;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Contracts\Cache\Repository;
@@ -78,11 +79,13 @@ final class DirectoryMembershipMirror implements MembershipMirror
         $touched = array_values(array_unique([...$kept, ...$lost]));
         /** @var list<array{0: string, 1: string, 2: string}> $roleChanges workspace, from, to (M7.6) */
         $roleChanges = [];
+        /** @var list<string> $added workspaces this account was newly mirrored into (seat count: Billing) */
+        $added = [];
 
         if ($touched !== []) {
             // The scope is the set of workspaces ventSSO just reported for this account (plus the
             // ones it lost) — computed here on the server, never taken from the client.
-            $this->scope->run(WorkspaceContext::personal($sub, $touched), function () use ($sub, $memberships, $lost, &$roleChanges): void {
+            $this->scope->run(WorkspaceContext::personal($sub, $touched), function () use ($sub, $memberships, $lost, &$roleChanges, &$added): void {
                 $now = now();
                 $roles = $this->db->table('workspace_members')->where('sub', $sub)->pluck('role', 'workspace_id')->all();
 
@@ -105,6 +108,7 @@ final class DirectoryMembershipMirror implements MembershipMirror
 
                     $previous = $roles[$membership->workspaceId] ?? null;
                     if ($previous === null) {
+                        $added[] = $membership->workspaceId;
                         $this->audit->record('membership.added', $membership->workspaceId, 'member', $sub, null, ['role' => $membership->role], self::ACTOR);
                     } elseif ($previous !== $membership->role) {
                         $this->audit->record('membership.role_changed', $membership->workspaceId, 'member', $sub, ['role' => $previous], ['role' => $membership->role], self::ACTOR);
@@ -133,6 +137,10 @@ final class DirectoryMembershipMirror implements MembershipMirror
         }
         foreach ($roleChanges as [$workspaceId, $from, $to]) {
             event(new MemberRoleChanged($workspaceId, $sub, $from, $to));
+        }
+        // Newly mirrored members raise no MemberJoined (nobody accepted anything here); the seat count still moves.
+        foreach ($added as $workspaceId) {
+            event(new MembershipChanged($workspaceId));
         }
 
         return $memberships;

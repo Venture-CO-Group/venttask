@@ -32,10 +32,10 @@ interface VentPayClient
 
     /**
      * PATCH /v1/subscriptions/{id} `{quantity}` (ventPay 1.33.0): the seat count on the same plan version,
-     * prorated. Returns the quantity ventPay recorded. A 4xx is a VentPayRefused whose `problem` is the
+     * prorated. Returns the quantity ventPay recorded, null when its answer carries none. A 4xx is a VentPayRefused whose `problem` is the
      * RFC 7807 slug (quantity-unchanged, quantity-not-applicable, quantity-above-price-tiers, 409s …).
      */
-    public function changeQuantity(string $subscriptionId, int $quantity, string $idempotencyKey): int;
+    public function changeQuantity(string $subscriptionId, int $quantity, string $idempotencyKey): ?int;
 
     /**
      * POST /v1/checkout-sessions. `url` is ventPay's own `hosted_url` (the /r/ link), the provider's

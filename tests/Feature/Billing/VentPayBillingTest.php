@@ -216,6 +216,7 @@ function vpbSubscribed(object $test): void
 }
 
 it('changes the seat quantity on the running subscription, with the caller\'s Idempotency-Key', function () {
+    Queue::fake(); // the read-back's reconcile would queue a sync; this test drives the change itself
     vpbLive();
     vpbSubscribed($this);
     app(Billing::class)->changeSeatQuantity($this->ws['id'], 7, 'seats-key-1');

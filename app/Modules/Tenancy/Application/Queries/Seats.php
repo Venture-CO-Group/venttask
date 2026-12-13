@@ -20,15 +20,19 @@ final class Seats
         private readonly Billing $billing,
     ) {}
 
-    /** @return array{used: int, max: int, guests: int, guests_max: int, pending: int, pending_guests: int} */
-    public function of(WorkspaceContext $context): array
+    /**
+     * @param  int|null  $guestAllowance  count the guests against this allowance instead of the workspace's current
+     *                                    `guests.max` (a checkout for a plan it is not on yet); null: the current one
+     * @return array{used: int, max: int, guests: int, guests_max: int, pending: int, pending_guests: int}
+     */
+    public function of(WorkspaceContext $context, ?int $guestAllowance = null): array
     {
         $entitlements = $this->billing->entitlementsFor((string) $context->workspaceId);
         $roles = $this->db->table('workspace_members')->where('workspace_id', $context->workspaceId)->groupBy('role')->selectRaw('role, count(*) as n')->pluck('n', 'role');
         $pending = $this->db->table('invitations')->where('workspace_id', $context->workspaceId)->where('status', 'pending')->where('expires_at', '>', now())
             ->groupBy('role')->selectRaw('role, count(*) as n')->pluck('n', 'role');
         $guests = (int) ($roles['guest'] ?? 0);
-        $guestsMax = $entitlements->int('guests.max');
+        $guestsMax = $guestAllowance ?? $entitlements->int('guests.max');
 
         return [
             'used' => (int) ($roles['owner'] ?? 0) + (int) ($roles['admin'] ?? 0) + (int) ($roles['member'] ?? 0) + max(0, $guests - $guestsMax),

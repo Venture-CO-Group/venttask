@@ -80,13 +80,16 @@ A kapcsolót csak ember billenti (HUMAN-QUEUE H6).
   csomag `guests.max` keretén **felüli** vendégek (a keretig a vendég ingyenes; függő meghívó nem számít), legalább 1.
   Egy definíció van: a felület is, a checkout is, a szinkron is ezt számolja.
 - **Checkout:** per-ülés csomagnál (`venttask.ventpay.seats.plans`, alapból `team`, `business`) a kérés `quantity`-je a
-  számlázható ülések száma, nem egy; a tükör `seats_quantity`-je is ezt kapja, hogy az első szinkron ne ismételje meg.
-- **Szinkron:** `MemberJoined` / `MemberLeft` / `MemberRoleChanged` (vendég-határt átlépő) → `QueueSeatSync` →
+  számlázható ülések száma, nem egy — a **célcsomag** vendégkeretével számolva (`venttask.ventpay.seats.guests`: Team 10,
+  Business korlátlan, spec 16), mert a workspace még nem azon a csomagon van. A tükör `seats_quantity`-jét a checkout **nem**
+  írja: egy meg nem erősített szám elnyelné a valódi változást; csak a ventPay visszakérdezése mondja meg.
+- **Szinkron:** `MemberJoined` / `MemberLeft` / `MemberRoleChanged` (vendég-határt átlépő) / `MembershipChanged` (a ventSSO-tükör új
+  tagja, törölt fiók távozása — ezekről nincs más esemény; a `MembershipChanged` nem `MemberJoined`, így az üdvözlő listenerek nem hallják) → `QueueSeatSync` →
   `SyncSeatQuantityJob`, `venttask.ventpay.seats.debounce_seconds` (60) késleltetéssel és `ShouldBeUniqueUntilProcessing`-gel:
   egy sor tagváltozás egy hívás, és a szám a futáskor számolódik, nem a sorba tételkor. Kérésben soha nem hív ki.
   Csak `VENTPAY_LIVE=true` mellett, csak ha van `subscription_id`; a job tovább szűr: futó állapot
   (`active`/`trialing`/`past_due`), per-ülés csomag, és hogy a szám tényleg változott-e (`seats_quantity` ≠ cél).
-- **`PATCH /v1/subscriptions/{id}` `{quantity}`**, `Idempotency-Key` = `venttask-seats-` + sha256(`workspace|cél|szekvencia`).
+- **`PATCH /v1/subscriptions/{id}` `{quantity}`**, `Idempotency-Key` = `venttask-seats-` + sha256(`workspace|subscription|cél|szekvencia`).
   A szekvencia a `subscriptions_mirror.seats_changes`: a ventPay által *megerősített* változások száma. Ugyanannak a
   változásnak az újrapróbálása ugyanazt a kulcsot adja (a ventPay visszajátssza), a következő változás — akkor is, ha
   egy korábbi számra tér vissza (4 → 3 → 4) — újat; különben a ventPay a régi választ játszaná vissza.
@@ -96,6 +99,13 @@ A kapcsolót csak ember billenti (HUMAN-QUEUE H6).
   nem számolódik. `409` (lezárt / szüneteltetett előfizetés, vagy a periódus még nem lépett tovább) → `Deferred`: a job
   `defer_seconds` (900) múlva újra nézi, és egy visszakérdezést is sorba tesz. Csönd / 5xx / 401 → a job újrapróbál,
   ugyanazzal a kulccsal.
+- **Önjavítás — egyeztetés minden visszakérdezés végén** (`SyncSeatQuantity::reconcile`): ha az előfizetés fut, a csomag per-ülés,
+  és a ventPay `quantity`-je ≠ a számlázható ülések (a **frissen visszaolvasott** csomag / `guests.max` szerint számolva), sorba kerül
+  egy `SyncSeatQuantityJob`. Ez fedi: a kihagyott eseményt, az elveszett PATCH-választ, az `incomplete` alatti belépést, a Team→Business
+  váltást és a Free→Team-et vendégekkel. A visszakérdezés, ha a ventPay száma eltér a tükörétől, a `seats_changes`-t is lépteti
+  (elveszett 200 után se ütközzön a következő kulcs); a számlálót a sikeres PATCH atomikusan növeli.
+- **Job:** `retryUntil` 48 óra (nincs `tries`: a 409-es `release` nem fogyasztja a próbákat), backoff 30/120/600 mp,
+  `WithoutOverlapping(workspace)`. A válaszban hiányzó `quantity` nem a kért számot tárolja, hanem `null`-t (a visszakérdezés tölti).
 - **A visszakérdezés az igazság:** `GET /v1/subscriptions/{id}` most `quantity`-t is ad, a `RefreshEntitlements` ezt írja a
   `seats_quantity`-be; amit a szinkron egy 200 után ír, csak átmeneti, és `checked_at = null`-lal visszakérdezést kér.
   Audit: `billing.seats_changed` (előtte / utána a darabszám).
@@ -103,7 +113,11 @@ A kapcsolót csak ember billenti (HUMAN-QUEUE H6).
   `billing_refused`, csönd → 503.
 - **Hosztolt oldal:** a checkout és a kártyaoldal a ventPay `data.hosted_url`-jét (`/r/{token}`) adja tovább, és csak
   ennek hiányában (nincs, `null`, üres) az elavult `data.url`-t; https kötelező. Egy megadott, de nem https `hosted_url`
-  nem cserélődik a szolgáltató címére (503 `billing_unreachable`).
+  nem cserélődik a szolgáltató címére (503 `billing_unreachable`). Az átirányítási cél pontos origin (https, userinfo nélkül)
+  a `venttask.ventpay.hosted_origins` listán (`VENTPAY_HOSTED_ORIGINS`; alapból a ventPay saját címe + a két szolgáltatói origin,
+  amíg az `url` a fallback — az `url` kivezetésekor a szolgáltatói origineket ki kell venni).
+- **`app()` a `VentPayBilling`-ben szándékos:** a `SyncSeatQuantity` → `Seats` → `Billing` kör konstruktor-injektálva rekurzió
+  lenne (`tests/Architecture/BillingDriverLocatorTest.php` őrzi).
 
 ## Nincs benne (M5.2)
 

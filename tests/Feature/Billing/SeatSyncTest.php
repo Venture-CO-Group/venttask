@@ -11,16 +11,19 @@ use App\Modules\Billing\Domain\BillingRefused;
 use App\Modules\Billing\Domain\Contracts\Billing;
 use App\Modules\Billing\Domain\SeatSyncOutcome;
 use App\Modules\Billing\Domain\VentPayUnavailable;
+use App\Modules\Billing\Infrastructure\VentPayBilling;
 use App\Modules\Tenancy\Domain\Events\MemberJoined;
 use App\Modules\Tenancy\Domain\Events\MemberLeft;
 use App\Modules\Tenancy\Domain\Events\MemberRoleChanged;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\Client\Request;
+use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Tests\Support\Api;
+use Tests\Support\Tenancy;
 
 uses(DatabaseTransactions::class);
 
@@ -62,17 +65,18 @@ function vssEntitlements(int $guestsMax = 10, string $plan = 'team'): array
  */
 function vssFake(object $test, array $patch = [], ?int $quantity = 3, int $guestsMax = 10, string $plan = 'team', string $state = 'active'): void
 {
-    config(['vss.quantity' => $quantity]); // what ventPay answers to GET /subscriptions/{id}; a test may change it later
-    Http::fake(function (Request $r) use (&$patch, $test, $guestsMax, $plan, $state) {
+    // What ventPay answers to the read-back; a test may change these later (Http::fake keeps the first stub).
+    config(['vss.quantity' => $quantity, 'vss.guests' => $guestsMax, 'vss.plan' => $plan, 'vss.state' => $state]);
+    Http::fake(function (Request $r) use (&$patch, $test) {
         $url = $r->url();
         if (str_starts_with($url, 'https://sso.test/')) {
             return Http::response(['access_token' => 'tok-1', 'expires_in' => 900]);
         }
         if (str_starts_with($url, 'https://pay.test/v1/entitlements')) {
-            return Http::response(vssEntitlements($guestsMax, $plan), 200, ['ETag' => '"e1"']);
+            return Http::response(vssEntitlements((int) config('vss.guests'), (string) config('vss.plan')), 200, ['ETag' => '"'.md5(json_encode(config('vss'))).'"']);
         }
         if ($url === 'https://pay.test/v1/subscriptions/'.VSS_SUB && $r->method() === 'GET') {
-            return Http::response(['data' => ['id' => VSS_SUB, 'customer_ref' => $test->ref, 'plan_version_id' => VSS_TEAM, 'state' => $state, 'cancel_at_period_end' => false, 'quantity' => config('vss.quantity')]]);
+            return Http::response(['data' => ['id' => VSS_SUB, 'customer_ref' => $test->ref, 'plan_version_id' => VSS_TEAM, 'state' => config('vss.state'), 'cancel_at_period_end' => false, 'quantity' => config('vss.quantity')]]);
         }
         if ($url === 'https://pay.test/v1/subscriptions/'.VSS_SUB && $r->method() === 'PATCH') {
             return array_shift($patch) ?? Http::response(['data' => ['id' => VSS_SUB, 'plan_version_id' => VSS_TEAM, 'state' => 'active', 'quantity' => $r['quantity'], 'current_period_end' => '2027-12-13T00:00:00Z', 'proration' => ['lines' => []]]]);
@@ -95,6 +99,12 @@ function vssSubscribed(object $test, ?int $quantity = 3, int $guestsMax = 10, st
     app(RefreshEntitlements::class)->handle($test->ws['id'], VSS_SUB);
 }
 
+/** The sequence the mirror is at: the first read-back already moved it (null -> ventPay's quantity is a change). */
+function vssChanges(object $test): int
+{
+    return app(BillingMirror::class)->find($test->ws['id'])['seats_changes'];
+}
+
 /** @return list<Request> */
 function vssPatches(): array
 {
@@ -112,7 +122,7 @@ beforeEach(function () {
 // ── Which events queue a sync ──────────────────────────────────────────────────────────────────
 
 it('queues one debounced sync when someone joins, leaves, or becomes a guest', function () {
-    vssSubscribed($this);
+    vssSubscribed($this, quantity: 4);
     event(new MemberJoined($this->ws['id'], $this->t['member2']));
     event(new MemberLeft($this->ws['id'], $this->t['member2'], 0));
     event(new MemberRoleChanged($this->ws['id'], $this->t['member'], 'member', 'guest'));
@@ -125,7 +135,7 @@ it('queues one debounced sync when someone joins, leaves, or becomes a guest', f
 });
 
 it('queues a sync for a member who stops being a guest too, but not for admin to member', function () {
-    vssSubscribed($this);
+    vssSubscribed($this, quantity: 4);
     event(new MemberRoleChanged($this->ws['id'], $this->t['admin'], 'admin', 'member'));
     Queue::assertNotPushed(SyncSeatQuantityJob::class);
 
@@ -147,16 +157,17 @@ it('queues nothing with the Null driver or without a subscription', function () 
 it('sets the quantity to the billable seats with PATCH, keyed by workspace, quantity and sequence', function () {
     vssSubscribed($this, quantity: 3);
     expect(app(BillingMirror::class)->find($this->ws['id'])['seats_quantity'])->toBe(3); // read back, not assumed
+    $base = vssChanges($this);
 
     expect(app(SyncSeatQuantity::class)->handle($this->ws['id']))->toBe(SeatSyncOutcome::Applied);
 
     $patches = vssPatches();
     expect($patches)->toHaveCount(1);
     expect($patches[0]->data())->toBe(['quantity' => 4]) // owner + admin + 2 members; the guest is within the allowance
-        ->and($patches[0]->header('Idempotency-Key')[0])->toBe('venttask-seats-'.hash('sha256', $this->ws['id'].'|4|0'))
+        ->and($patches[0]->header('Idempotency-Key')[0])->toBe('venttask-seats-'.hash('sha256', $this->ws['id'].'|'.VSS_SUB.'|4|'.$base))
         ->and($patches[0]->header('Authorization')[0])->toBe('Bearer tok-1');
     $mirror = app(BillingMirror::class)->find($this->ws['id']);
-    expect($mirror['seats_quantity'])->toBe(4)->and($mirror['seats_changes'])->toBe(1);
+    expect($mirror['seats_quantity'])->toBe(4)->and($mirror['seats_changes'])->toBe($base + 1);
     $audit = Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('audit_logs')->where('workspace_id', $this->ws['id'])->where('action', 'billing.seats_changed')->first());
     expect($audit)->not->toBeNull()->and(json_decode((string) $audit->before, true))->toBe(['quantity' => 3])->and(json_decode((string) $audit->after, true))->toBe(['quantity' => 4]);
 });
@@ -205,17 +216,19 @@ it('does nothing with the Null driver: no call at all', function () {
 it('retries with the very same key when ventPay did not answer, and moves the sequence only on success', function () {
     vssSubscribed($this, quantity: 3, patch: [Http::response(['title' => 'down'], 503)]);
     $sync = app(SyncSeatQuantity::class);
+    $base = vssChanges($this);
 
     expect(fn () => $sync->handle($this->ws['id']))->toThrow(VentPayUnavailable::class);
-    expect(app(BillingMirror::class)->find($this->ws['id'])['seats_changes'])->toBe(0);
+    expect(vssChanges($this))->toBe($base);
     expect($sync->handle($this->ws['id']))->toBe(SeatSyncOutcome::Applied);
 
     $keys = array_map(fn (Request $r) => $r->header('Idempotency-Key')[0], vssPatches());
-    expect($keys)->toHaveCount(2)->and($keys[0])->toBe($keys[1])->and($keys[0])->toBe(SyncSeatQuantity::key($this->ws['id'], 4, 0));
+    expect($keys)->toHaveCount(2)->and($keys[0])->toBe($keys[1])->and($keys[0])->toBe(SyncSeatQuantity::key($this->ws['id'], VSS_SUB, 4, $base));
 });
 
 it('derives a new key when the same quantity comes round again', function () {
     vssSubscribed($this, quantity: 3);
+    $base = vssChanges($this);
     $sync = app(SyncSeatQuantity::class);
     $sync->handle($this->ws['id']); // 3 -> 4, key (4, seq 0)
     Api::inScope($this->ws, $this->t['owner'], fn () => DB::table('workspace_members')->where('sub', $this->t['member2'])->update(['role' => 'guest']));
@@ -225,23 +238,25 @@ it('derives a new key when the same quantity comes round again', function () {
 
     $keys = array_map(fn (Request $r) => $r->header('Idempotency-Key')[0], vssPatches());
     expect($keys)->toHaveCount(3)->and(array_unique($keys))->toHaveCount(3);
-    expect(app(BillingMirror::class)->find($this->ws['id'])['seats_changes'])->toBe(3);
+    expect(vssChanges($this))->toBe($base + 3);
 });
 
 // ── ventPay's refusals ─────────────────────────────────────────────────────────────────────────
 
 it('takes the 422 codes without throwing and without touching the mirror', function (string $slug) {
     vssSubscribed($this, quantity: 3, patch: [vssProblem(422, $slug)]);
+    $base = vssChanges($this);
     expect(app(SyncSeatQuantity::class)->handle($this->ws['id']))->toBe(SeatSyncOutcome::Refused);
     $mirror = app(BillingMirror::class)->find($this->ws['id']);
-    expect($mirror['seats_quantity'])->toBe(3)->and($mirror['seats_changes'])->toBe(0);
+    expect($mirror['seats_quantity'])->toBe(3)->and($mirror['seats_changes'])->toBe($base);
 })->with(['quantity-not-applicable', 'quantity-above-price-tiers']);
 
 it('reads quantity-unchanged as "already there": the mirror catches up, no change is counted', function () {
     vssSubscribed($this, quantity: null, patch: [vssProblem(422, 'quantity-unchanged')]);
+    $base = vssChanges($this);
     expect(app(SyncSeatQuantity::class)->handle($this->ws['id']))->toBe(SeatSyncOutcome::InSync);
     $mirror = app(BillingMirror::class)->find($this->ws['id']);
-    expect($mirror['seats_quantity'])->toBe(4)->and($mirror['seats_changes'])->toBe(0);
+    expect($mirror['seats_quantity'])->toBe(4)->and($mirror['seats_changes'])->toBe($base);
 });
 
 it('defers on a 409 and asks ventPay what the subscription is now', function () {
@@ -263,7 +278,10 @@ it('the job releases itself on a deferral, retries on silence, and is done on ev
     $done = (new SyncSeatQuantityJob($this->ws['id']))->withFakeQueueInteractions();
     $done->handle(app(SyncSeatQuantity::class));
     $done->assertNotReleased()->assertNotFailed();
-    expect($job->tries)->toBeGreaterThan(1)->and($job->backoff())->not->toBeEmpty();
+    expect(property_exists($job, 'tries'))->toBeFalse() // time-bound, not count-bound: a deferral must not burn attempts
+        ->and($job->backoff())->not->toBeEmpty()
+        ->and($job->retryUntil()->getTimestamp())->toBeGreaterThan(now()->addHours(47)->getTimestamp())->toBeLessThan(now()->addHours(49)->getTimestamp())
+        ->and(collect($job->middleware())->contains(fn ($m) => $m instanceof WithoutOverlapping))->toBeTrue();
 });
 
 // ── The read-back stays the source of truth ────────────────────────────────────────────────────
@@ -290,4 +308,86 @@ it('changeSeatQuantity sends PATCH with the caller\'s key and maps a refusal to 
 
     expect(fn () => app(Billing::class)->changeSeatQuantity($this->ws['id'], 8, 'seats-key-2'))
         ->toThrow(fn (BillingRefused $e) => expect([$e->getStatusCode(), $e->errorCode()])->toBe([422, 'billing_refused']));
+});
+
+// ── Reconcile on every entitlement read-back: a missed event heals itself ───────────────────────
+
+it('queues a sync after a read-back when ventPay\'s quantity is not the billable seats', function () {
+    vssSubscribed($this, quantity: 3);
+    Queue::assertPushed(SyncSeatQuantityJob::class, fn (SyncSeatQuantityJob $job) => $job->workspaceId === $this->ws['id'] && $job->delay === config('venttask.ventpay.seats.debounce_seconds'));
+});
+
+it('queues nothing after a read-back that agrees', function () {
+    vssSubscribed($this, quantity: 4);
+    Queue::assertNotPushed(SyncSeatQuantityJob::class);
+});
+
+it('queues nothing for a subscription that is not running, or a plan that is not per seat', function (string $plan, string $state) {
+    vssSubscribed($this, quantity: 1, plan: $plan, state: $state);
+    Queue::assertNotPushed(SyncSeatQuantityJob::class);
+})->with([['team', 'incomplete'], ['team', 'canceled'], ['free', 'active']]);
+
+it('Free to Team with guests: the target plan\'s guest allowance, as just read back, decides the count', function () {
+    // The checkout went out at 4 seats; the Team plan, read back now, allows no guests: the guest is a fifth seat.
+    vssSubscribed($this, quantity: 4, guestsMax: 0);
+    Queue::assertPushed(SyncSeatQuantityJob::class, 1);
+    expect(app(SyncSeatQuantity::class)->billableSeats($this->ws['id']))->toBe(5);
+});
+
+it('a join while the subscription was incomplete is picked up when the read-back says it runs', function () {
+    vssSubscribed($this, quantity: 1, state: 'incomplete');
+    event(new MemberJoined($this->ws['id'], $this->t['member2'])); // queued, but the job skips: not running
+    expect(app(SyncSeatQuantity::class)->handle($this->ws['id']))->toBe(SeatSyncOutcome::Skipped);
+
+    config(['vss.state' => 'active']);
+    app(RefreshEntitlements::class)->handle($this->ws['id']);
+    Queue::assertPushed(SyncSeatQuantityJob::class, fn (SyncSeatQuantityJob $job) => $job->workspaceId === $this->ws['id']);
+});
+
+it('a plan change Team to Business is reconciled with the new plan\'s allowance', function () {
+    vssSubscribed($this, quantity: 4);
+    Queue::assertNotPushed(SyncSeatQuantityJob::class);
+
+    config(['vss.plan' => 'business', 'vss.guests' => 0]); // ventPay now answers Business, no free guests
+    app(RefreshEntitlements::class)->handle($this->ws['id']);
+    Queue::assertPushed(SyncSeatQuantityJob::class, 1);
+});
+
+it('a lost response heals: ventPay took the change, the read-back brings the mirror up and moves the sequence', function () {
+    vssSubscribed($this, quantity: 3, guestsMax: 0, patch: [Http::response(['title' => 'down'], 503)]);
+    expect(fn () => app(SyncSeatQuantity::class)->handle($this->ws['id']))->toThrow(VentPayUnavailable::class);
+    $base = vssChanges($this);
+
+    config(['vss.quantity' => 5]); // the PATCH had landed; only its answer was lost
+    Queue::fake();
+    app(RefreshEntitlements::class)->handle($this->ws['id']);
+
+    $mirror = app(BillingMirror::class)->find($this->ws['id']);
+    expect($mirror['seats_quantity'])->toBe(5)->and($mirror['seats_changes'])->toBe($base + 1); // a new key for the next change
+    Queue::assertNotPushed(SyncSeatQuantityJob::class); // 5 is the billable count: nothing left to do
+});
+
+it('stores no quantity when ventPay\'s PATCH answer carries none, and the sequence still moves', function () {
+    vssSubscribed($this, quantity: 3, patch: [Http::response(['data' => ['id' => VSS_SUB, 'state' => 'active']])]);
+    $base = vssChanges($this);
+    expect(app(SyncSeatQuantity::class)->handle($this->ws['id']))->toBe(SeatSyncOutcome::Applied);
+    $mirror = app(BillingMirror::class)->find($this->ws['id']);
+    expect($mirror['seats_quantity'])->toBeNull()->and($mirror['seats_changes'])->toBe($base + 1);
+});
+
+// ── Membership changes that raise no MemberJoined / MemberLeft ─────────────────────────────────
+
+it('queues a sync when the ventSSO mirror adds someone, which no existing event announces', function () {
+    vssSubscribed($this, quantity: 4);
+    $newcomer = Tenancy::sub();
+    Tenancy::profile($newcomer);
+    Tenancy::join($this->ws, $newcomer, 'member');
+
+    Queue::assertPushed(SyncSeatQuantityJob::class, fn (SyncSeatQuantityJob $job) => $job->workspaceId === $this->ws['id']);
+});
+
+it('resolves the ventPay driver without recursing (the app() locator in VentPayBilling)', function () {
+    vssLive();
+    expect(app(Billing::class))->toBeInstanceOf(VentPayBilling::class)
+        ->and(app(SyncSeatQuantity::class))->toBeInstanceOf(SyncSeatQuantity::class);
 });

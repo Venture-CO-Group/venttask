@@ -11,6 +11,7 @@ use App\Modules\Billing\Domain\VentPayRefused;
 use App\Modules\Billing\Domain\VentPayUnavailable;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * Asks ventPay what a workspace may use and keeps the answer (spec 16, ADR-0013; ventPay
@@ -28,6 +29,7 @@ final class RefreshEntitlements
         private readonly BillingMirror $mirror,
         private readonly WriteBillingMirror $writer,
         private readonly AuditLog $audit,
+        private readonly SyncSeatQuantity $seats,
     ) {}
 
     /** @throws VentPayUnavailable so a queued run is retried */
@@ -76,10 +78,21 @@ final class RefreshEntitlements
             }
         }
         $columns += $this->subscription($workspaceId, $ref, $subscriptionHint ?? ($known['subscription_id'] ?? null));
+        // ventPay's number replaced ours: the next seat change must not reuse a key an earlier (lost-answer) one may hold.
+        if (isset($columns['seats_quantity']) && ($known['seats_quantity'] ?? null) !== $columns['seats_quantity']) {
+            $columns['seats_changes'] = ($known['seats_changes'] ?? 0) + 1;
+        }
         $changed = $features !== null && (($known['plan'] ?? null) !== $columns['plan'] || ($known['access'] ?? null) !== $columns['access']);
         $this->writer->write($workspaceId, $columns, $features, $changed ? fn () => $this->audit->record('billing.plan_changed', $workspaceId, 'workspace', $workspaceId,
             ['plan' => $known['plan'] ?? null, 'access' => $known['access'] ?? null],
             ['plan' => $columns['plan'], 'access' => $columns['access']], BillingMirror::ACTOR) : null);
+        // Last: with the plan, features and quantity just stored, is ventPay's seat count the billable one?
+        try {
+            $this->seats->reconcile($workspaceId);
+        } catch (Throwable $e) {
+            // The safety net must never fail the read-back it hangs off; the next read-back looks again.
+            Log::warning('billing.seat_reconcile_failed', ['event' => 'billing.seat_reconcile_failed', 'workspace_id' => $workspaceId, 'error' => $e::class]);
+        }
     }
 
     /**

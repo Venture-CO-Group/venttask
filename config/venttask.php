@@ -253,9 +253,16 @@ return [
         // (a burst of members is one call); a 409 is looked at again after `defer_seconds`.
         'seats' => [
             'plans' => ['team', 'business'],
+            // Free guests per plan at checkout (spec 16: Team 10, Business unlimited = the entitlement mapping's 1 000 000);
+            // the checkout counts seats before the workspace is on the plan, so it cannot read the plan's `guests.max`.
+            'guests' => ['team' => 10, 'business' => 1_000_000],
             'debounce_seconds' => 60,
             'defer_seconds' => 900,
         ],
+        // Where the browser may be sent from a ventPay checkout / card page: exact https origins. ventPay's own
+        // address; the provider's two only while ventPay still answers the deprecated `url` as the fallback (remove them
+        // when it is dropped).
+        'hosted_origins' => array_values(array_filter(array_map('trim', explode(',', (string) env('VENTPAY_HOSTED_ORIGINS', 'https://pay.ventureco.app,https://checkout.stripe.com,https://billing.stripe.com'))))),
         // Billing interval sent to the checkout (spec 16: yearly); empty: ventPay's default for the plan.
         'interval' => env('VENTPAY_INTERVAL', 'year'),
     ],

@@ -9,6 +9,7 @@ use App\Modules\Billing\Application\Queries\BillingMirror;
 use App\Modules\Tenancy\Domain\Events\MemberJoined;
 use App\Modules\Tenancy\Domain\Events\MemberLeft;
 use App\Modules\Tenancy\Domain\Events\MemberRoleChanged;
+use App\Modules\Tenancy\Domain\Events\MembershipChanged;
 
 /**
  * The membership events that can change the billable seats (Seats): someone joins, leaves, or crosses the
@@ -26,6 +27,12 @@ final class QueueSeatSync
     }
 
     public function left(MemberLeft $event): void
+    {
+        $this->queue($event->workspaceId);
+    }
+
+    /** The ventSSO sync added someone, or an erased account left. */
+    public function changed(MembershipChanged $event): void
     {
         $this->queue($event->workspaceId);
     }

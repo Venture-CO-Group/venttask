@@ -74,8 +74,9 @@ final class ManageSubscription
         $workspace = $this->summary->handle($context) ?? throw new ResourceNotFound;
         $back = url('/w/'.$workspace['slug'].'/settings/billing');
         $interval = (string) config('venttask.ventpay.interval', '');
-        // ventPay 1.33.0: a per-seat plan starts at the workspace's billable seats (not at one), so the first invoice is right.
-        $quantity = in_array($plan, SyncSeatQuantity::perSeatPlans(), true) ? max(1, $this->seats->of($context)['used']) : null;
+        // ventPay 1.33.0: a per-seat plan starts at the workspace's billable seats (not at one), so the first invoice is right —
+        // counted with the TARGET plan's guest allowance (the workspace is not on it yet, its entitlements are the old plan's).
+        $quantity = in_array($plan, SyncSeatQuantity::perSeatPlans(), true) ? max(1, $this->seats->of($context, self::guestAllowance($plan))['used']) : null;
         $body = array_filter([
             'customer_ref' => CustomerRef::forWorkspace($workspaceId),
             'plan_version_id' => $version,
@@ -104,8 +105,7 @@ final class ManageSubscription
             throw BillingRefused::unreachable();
         }
         // The read-back after the hosted page decides the plan; this only remembers which subscription to ask about.
-        $this->writer->write($workspaceId, ['subscription_id' => $session['subscription_id'], 'plan_version_id' => $version, 'subscription_state' => mb_substr($session['subscription_state'], 0, 32), 'checked_at' => null]
-            + ($quantity === null ? [] : ['seats_quantity' => $quantity]),
+        $this->writer->write($workspaceId, ['subscription_id' => $session['subscription_id'], 'plan_version_id' => $version, 'subscription_state' => mb_substr($session['subscription_state'], 0, 32), 'checked_at' => null],
             also: fn () => $this->audit->record('billing.checkout_started', $workspaceId, 'workspace', $workspaceId, null, ['plan' => $plan, 'currency' => $currency], $context->sub));
 
         return ['url' => $session['url']];
@@ -131,6 +131,14 @@ final class ManageSubscription
         $this->audit->record('billing.portal_opened', $workspaceId, 'workspace', $workspaceId, null, null, $context->sub);
 
         return ['url' => $url];
+    }
+
+    /** The free guests of the plan being bought (config, spec 16); null: not configured, the current entitlements count. */
+    private static function guestAllowance(string $plan): ?int
+    {
+        $allowance = config('venttask.ventpay.seats.guests.'.$plan);
+
+        return is_int($allowance) ? $allowance : null;
     }
 
     /** ventPay's key: the client's own key, bound to the workspace and the action (never reused across them). */

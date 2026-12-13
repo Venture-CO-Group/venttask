@@ -9,6 +9,7 @@ use App\Modules\Accounts\Domain\Events\AccountErased;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Projects\Domain\Contracts\ProjectMemberships;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
+use App\Modules\Tenancy\Domain\Events\MembershipChanged;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Support\Facades\DB;
 
@@ -45,6 +46,7 @@ final class ForgetErasedMember
                 DB::table('workspace_members')->where('sub', $event->sub)->delete();
                 $this->audit->record('membership.removed', $workspaceId, 'member', $event->sub, ['role' => $role], ['reason' => 'account_erased'], self::ACTOR);
             });
+            event(new MembershipChanged($workspaceId)); // the seat count (Billing) moves; no MemberLeft: nothing of theirs is revoked here
         }
         if ($event->email !== null && $event->email !== '') {
             $owner->table('invitations')->whereRaw('lower(email) = ?', [mb_strtolower($event->email)])->delete();

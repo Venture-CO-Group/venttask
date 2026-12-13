@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Billing\Application\Actions;
 
 use App\Modules\Billing\Application\Jobs\RefreshEntitlementsJob;
+use App\Modules\Billing\Application\Jobs\SyncSeatQuantityJob;
 use App\Modules\Billing\Application\Queries\BillingMirror;
 use App\Modules\Billing\Domain\Contracts\VentPayClient;
 use App\Modules\Billing\Domain\SeatSyncOutcome;
@@ -13,6 +14,7 @@ use App\Modules\Billing\Domain\VentPayUnavailable;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Tenancy\Application\Queries\Seats;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
+use Illuminate\Database\Query\Expression;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -42,10 +44,39 @@ final class SyncSeatQuantity
         private readonly AuditLog $audit,
     ) {}
 
-    /** The key ventPay sees for the change to $quantity as the ($changes + 1)th confirmed one. */
-    public static function key(string $workspaceId, int $quantity, int $changes): string
+    /**
+     * The key ventPay sees for the change to $quantity as the ($changes + 1)th confirmed one on this subscription
+     * (a workspace that subscribes again starts a new subscription: its keys never meet the old one's).
+     */
+    public static function key(string $workspaceId, string $subscriptionId, int $quantity, int $changes): string
     {
-        return 'venttask-seats-'.hash('sha256', $workspaceId.'|'.$quantity.'|'.$changes);
+        return 'venttask-seats-'.hash('sha256', $workspaceId.'|'.$subscriptionId.'|'.$quantity.'|'.$changes);
+    }
+
+    /**
+     * After an entitlement read-back: whether the subscription runs on a per-seat plan and ventPay's quantity is not
+     * the billable seats — counted now, with the plan and guest allowance the read-back just stored. If so, a sync is
+     * queued (debounced, unique). This is what heals a missed membership event, a lost PATCH answer, a join during
+     * `incomplete`, a plan change, and the Free-to-Team step with guests.
+     */
+    public function reconcile(string $workspaceId): bool
+    {
+        if (config('venttask.drivers.billing') !== 'ventpay') {
+            return false;
+        }
+        $mirror = $this->mirror->find($workspaceId);
+        if ($mirror === null || ($mirror['subscription_id'] ?? null) === null
+            || ! in_array($mirror['subscription_state'], self::RUNNING, true)
+            || ! in_array($mirror['plan'], self::perSeatPlans(), true)
+            || ! BillingMirror::usable($mirror)) {
+            return false;
+        }
+        if ($mirror['seats_quantity'] === $this->billableSeats($workspaceId)) {
+            return false;
+        }
+        SyncSeatQuantityJob::dispatch($workspaceId)->delay((int) config('venttask.ventpay.seats.debounce_seconds', 60))->afterCommit();
+
+        return true;
     }
 
     /** @return list<string> the plan slugs priced per seat */
@@ -99,16 +130,17 @@ final class SyncSeatQuantity
         if (($mirror['seats_quantity'] ?? null) === $seats) {
             return SeatSyncOutcome::InSync;
         }
-        $changes = $mirror['seats_changes'];
+        $changes = $mirror['seats_changes']; // the key's sequence; read once, the increment below is atomic
 
         try {
-            $recorded = $this->client->changeQuantity($subscription, $seats, $key ?? self::key($workspaceId, $seats, $changes));
+            $recorded = $this->client->changeQuantity($subscription, $seats, $key ?? self::key($workspaceId, $subscription, $seats, $changes));
         } catch (VentPayRefused $e) {
             return $this->refused($workspaceId, $subscription, $seats, $e);
         }
         $before = $mirror['seats_quantity'];
-        $this->writer->write($workspaceId, ['seats_quantity' => $recorded, 'seats_changes' => $changes + 1, 'checked_at' => null],
-            also: fn () => $this->audit->record('billing.seats_changed', $workspaceId, 'workspace', $workspaceId, ['quantity' => $before], ['quantity' => $recorded], BillingMirror::ACTOR));
+        // seats_quantity: only what ventPay answered (null: unknown until the read-back); the counter moves atomically.
+        $this->writer->write($workspaceId, ['seats_quantity' => $recorded, 'seats_changes' => new Expression('seats_changes + 1'), 'checked_at' => null],
+            also: fn () => $this->audit->record('billing.seats_changed', $workspaceId, 'workspace', $workspaceId, ['quantity' => $before], $recorded === null ? ['quantity' => null, 'requested' => $seats] : ['quantity' => $recorded], BillingMirror::ACTOR));
 
         return SeatSyncOutcome::Applied;
     }
