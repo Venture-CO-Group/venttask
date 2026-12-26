@@ -48,7 +48,7 @@ final class Messages
     private function catalogue(string $locale): array
     {
         if (! isset($this->catalogues[$locale])) {
-            // app.json is the UI's (keys as they are); every other file is a namespace (landing.json → landing.*).
+            // app.json is the UI's (keys as they are); every other file is a namespace (publicform.json → publicform.*).
             $catalogue = [];
             foreach (glob(lang_path("{$locale}/*.json")) ?: [] as $file) {
                 $data = json_decode((string) file_get_contents($file), true, 32, JSON_THROW_ON_ERROR);

@@ -11,12 +11,12 @@
     <link rel="icon" href="/favicon.ico" sizes="48x48">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-    @vite(['resources/css/landing.css'])
+    @vite(['resources/css/legal.css'])
 </head>
 <body>
 <div class="glow" aria-hidden="true"></div>
 <main id="main" class="wrap legal">
-    <p><a class="brand" href="{{ url('/'.$locale) }}"><span>ventTask</span></a></p>
+    <p><a class="brand" href="{{ url('/') }}"><span>ventTask</span></a></p>
     {{-- Markdown from resources/legal (this repository), raw HTML stripped. --}}
     <article class="legal__body">{!! $body !!}</article>
 </main>

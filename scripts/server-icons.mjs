@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * M5.9: the server-rendered landing draws the design system's own glyphs — the path data of
- * @venture-co-group/ui's VtIcon, copied here for the icons the landing uses (it ships no JS).
+ * The server-rendered public pages (public form, public board) draw the design system's own glyphs —
+ * the path data of @venture-co-group/ui's VtIcon, copied here for the icons they use (no app bundle).
  *
- *   node scripts/landing-icons.mjs   → resources/data/vt-icons.json
+ *   node scripts/server-icons.mjs   → resources/data/vt-icons.json
  *
  * Run it again after a ui package update.
  */
@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const ui = readFileSync(resolve(root, 'node_modules/@venture-co-group/ui/dist/venture-ui.js'), 'utf8')
-const NAMES = ['check', 'key', 'plus', 'link', 'lock', 'download', 'server', 'shield', 'globe', 'target', 'columns', 'zap', 'building', 'users', 'paperclip', 'chevron-down', 'grid', 'wallet', 'mail', 'cookie', 'arrow-up-right', 'message', 'calendar', 'flag', 'branch', 'upload', 'alert', 'x', 'image', 'ban', 'pause', 'clock']
+const NAMES = ['check', 'link', 'globe', 'chevron-down', 'mail', 'calendar', 'upload', 'alert', 'ban', 'pause', 'clock']
 const stroke = /stroke: \{\s*width: ([\d.]+)/.exec(ui)?.[1]
 const icons = {}
 for (const name of NAMES) {

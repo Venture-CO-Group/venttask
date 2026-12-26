@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use App\Modules\Platform\Http\Controllers\ChangelogFeedController;
+use App\Modules\Platform\Http\Controllers\FrontDoorController;
 use App\Modules\Platform\Http\Controllers\HealthController;
 use App\Modules\Platform\Http\Controllers\IntegrationStatusController;
-use App\Modules\Platform\Http\Controllers\LandingController;
 use App\Modules\Platform\Http\Controllers\LegalPageController;
 use App\Modules\Platform\Http\Controllers\LivenessController;
 use App\Modules\Platform\Http\Controllers\OfflinePageController;
@@ -44,10 +44,10 @@ Route::get('/changelog.json', ChangelogFeedController::class)
     ->middleware(['throttle:60,1'])
     ->name('platform.changelog');
 
-// M5.9: the public landing (server-rendered), one address per language, and the pasted invite link.
+// The front door (owner decision 2026-12-26): no landing here — the ventSuite's is on ventureco.app.
+// `/` opens the app (a guest signs in first), the old language addresses lead there for good.
 Route::middleware(['web', 'throttle:120,1'])->group(function (): void {
-    Route::get('/', LandingController::class)->name('landing');
-    Route::get('/{locale}', LandingController::class)->where('locale', 'en|hu|de|ru|es')->name('landing.locale');
-    Route::get('/join-link', [LandingController::class, 'invite'])->name('landing.invite');
+    Route::get('/', FrontDoorController::class)->name('front-door');
+    Route::permanentRedirect('/{locale}', '/')->where('locale', 'en|hu|de|ru|es')->name('front-door.locale');
     Route::get('/legal/{doc}/{locale}', LegalPageController::class)->where(['doc' => 'terms|privacy|dpa', 'locale' => 'en|hu|de|ru|es'])->name('legal');
 });
