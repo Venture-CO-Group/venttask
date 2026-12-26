@@ -54,6 +54,9 @@ services:
     <<: *php
     entrypoint: ["entrypoint", "sh", "-c", *boot, "sh"]
     command: ["php-fpm"]
+    environment:
+      # GET /health reports the deployed image tag as "version".
+      APP_VERSION: ${VENTTASK_TAG}
     stop_signal: SIGQUIT
     stop_grace_period: 30s
     healthcheck:

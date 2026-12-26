@@ -30,6 +30,9 @@ return [
 
     'env' => env('APP_ENV', 'production'),
 
+    // The release (image) tag GET /health reports as "version"; deploy/compose.prod.yml sets it, null when unset.
+    'version' => env('APP_VERSION'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Debug Mode

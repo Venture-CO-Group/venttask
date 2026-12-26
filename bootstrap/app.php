@@ -41,7 +41,6 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
-        health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [
@@ -59,6 +58,8 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->prepend(AssignRequestId::class);
+        // The liveness probe (/up, Platform routes) stays up in maintenance mode, as Laravel's `health:` did.
+        $middleware->preventRequestsDuringMaintenance(except: ['/up']);
         // `throttle:N,M` limits, raised by VENTTASK_THROTTLE_MULTIPLIER in the local environment only (e2e).
         $middleware->alias(['throttle' => ThrottleRequests::class]);
         // HUMAN-QUEUE H32: CSP, HSTS and the hardening headers on every answer (pages, API, offline page,

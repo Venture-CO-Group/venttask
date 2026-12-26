@@ -3,13 +3,23 @@
 declare(strict_types=1);
 
 use App\Modules\Platform\Http\Controllers\ChangelogFeedController;
+use App\Modules\Platform\Http\Controllers\HealthController;
 use App\Modules\Platform\Http\Controllers\IntegrationStatusController;
 use App\Modules\Platform\Http\Controllers\LandingController;
 use App\Modules\Platform\Http\Controllers\LegalPageController;
+use App\Modules\Platform\Http\Controllers\LivenessController;
 use App\Modules\Platform\Http\Controllers\OfflinePageController;
 use App\Modules\Platform\Http\Controllers\UndoController;
 use App\Modules\Platform\Http\Middleware\RequireOpsToken;
 use Illuminate\Support\Facades\Route;
+
+// The unified Venture health format (application/health+json), outside the web group: no session, no cookie.
+//   /up     — cheap liveness for deploy.sh and the container healthcheck: no dependency checks
+//   /health — the per-dependency document ventHub reads: ~10 s cache, 503 only on fail
+Route::get('/up', LivenessController::class)->name('platform.up');
+Route::get('/health', HealthController::class)
+    ->middleware(['throttle:60,1,health'])
+    ->name('platform.health');
 
 Route::get('/up/integrations', IntegrationStatusController::class)
     ->middleware(['throttle:30,1,ops', RequireOpsToken::class])
