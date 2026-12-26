@@ -19,9 +19,9 @@ it('takes a visitor straight into the app, which starts the ventSSO sign-in', fu
 });
 
 it('serves no marketing page any more', function () {
-    $html = (string) $this->withHeader('Accept-Language', 'hu-HU,hu;q=0.9')->followingRedirects()->get('/')->getContent();
+    $this->withHeader('Accept-Language', 'hu-HU,hu;q=0.9')->get('/')->assertStatus(302)->assertRedirect('/app');
 
-    expect($html)->not->toContain('Kész a munka.')->not->toContain('hreflang');
+    expect(view()->exists('landing'))->toBeFalse();
 });
 
 it('takes a signed-in person straight into the app', function () {
