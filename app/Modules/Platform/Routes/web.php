@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Platform\Http\Controllers\ChangelogFeedController;
 use App\Modules\Platform\Http\Controllers\IntegrationStatusController;
 use App\Modules\Platform\Http\Controllers\LandingController;
 use App\Modules\Platform\Http\Controllers\LegalPageController;
@@ -26,6 +27,12 @@ Route::get('/offline/{locale?}', OfflinePageController::class)
     ->where('locale', '[a-z]{2}')
     ->middleware(['throttle:60,1'])
     ->name('platform.offline');
+
+// The public release notes ventHub reads (docs/integrations: changelog-feed). Outside the web group like
+// the offline page: no session, no cookie — the same cacheable answer for everyone, never a redirect.
+Route::get('/changelog.json', ChangelogFeedController::class)
+    ->middleware(['throttle:60,1'])
+    ->name('platform.changelog');
 
 // M5.9: the public landing (server-rendered), one address per language, and the pasted invite link.
 Route::middleware(['web', 'throttle:120,1'])->group(function (): void {
