@@ -34,7 +34,7 @@ make check    # pint + larastan 6 + pest (architektúra-tesztekkel) + vue-tsc + 
 
 A `bootstrap.sh` egyszer már lefutott; újra csak `FORCE=1 ./bootstrap.sh`-val kell.
 
-- `/up` — élő-e az app · `/up/integrations` — a külső gazdák driver-állapota modulonként
+- `/up` — élő-e az app (olcsó élőjel, függőség-ellenőrzés nélkül) · `/health` — egységes Venture health-dokumentum (`application/health+json`: `database`, `redis`, `search`, `queue`; a ventHub olvassa) · `/up/integrations` — a külső gazdák driver-állapota modulonként
   (`Authorization: Bearer $UP_INTEGRATIONS_TOKEN`; üres tokennel mindig 401)
 
 `TRUSTED_PROXIES` élesben is **üres**: a Caddy FastCGI-n (`php_fastcgi`) beszél a PHP-val, így a

@@ -2,18 +2,159 @@
 
 declare(strict_types=1);
 
+use App\Modules\Platform\Domain\Contracts\DependencyProbe;
+use App\Modules\Platform\Infrastructure\Health\LiveDependencyProbe;
 use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 const OPS_TOKEN = 'test-ops-token-0123456789abcdef0123456789';
 
 beforeEach(function () {
     config(['venttask.ops.integrations_token' => OPS_TOKEN]);
+    Cache::flush();
 });
 
-it('answers /up with 200', function () {
-    $this->get('/up')->assertOk();
+/*
+ * The unified Venture health format (application/health+json, read by ventHub):
+ *   GET /up     — cheap liveness for deploy.sh and the container healthcheck: no dependency checks
+ *   GET /health — per-dependency document, ~10 s cache, 503 only on fail, no token, no session
+ */
+function fakeDependencies(bool $database = true, bool $redis = true, ?bool $search = null, ?bool $queue = null): void
+{
+    app()->instance(DependencyProbe::class, new class($database, $redis, $search, $queue) implements DependencyProbe
+    {
+        public function __construct(private bool $db, private bool $redis, private ?bool $search, private ?bool $queue) {}
+
+        public function database(): bool
+        {
+            return $this->db;
+        }
+
+        public function redis(): bool
+        {
+            return $this->redis;
+        }
+
+        public function search(): ?bool
+        {
+            return $this->search;
+        }
+
+        public function queue(): ?bool
+        {
+            return $this->queue;
+        }
+    });
+}
+
+it('answers /up with 200 and a health+json pass, touching no dependency and setting no cookie', function () {
+    fakeDependencies(database: false, redis: false);
+    DB::enableQueryLog();
+
+    $response = $this->get('/up')->assertOk();
+
+    expect($response->headers->get('Content-Type'))->toStartWith('application/health+json')
+        ->and($response->json())->toBe(['status' => 'pass'])
+        ->and($response->headers->getCookies())->toBe([])
+        ->and(DB::getQueryLog())->toBe([]);
+});
+
+it('answers /health in the unified format, without a token or a session cookie', function () {
+    fakeDependencies();
+    config(['app.version' => 'sha-abc1234']);
+
+    $response = $this->get('/health')->assertOk();
+
+    expect($response->headers->get('Content-Type'))->toStartWith('application/health+json')
+        ->and($response->json())->toBe([
+            'status' => 'pass',
+            'version' => 'sha-abc1234',
+            'checks' => [
+                'database' => [['status' => 'pass', 'componentType' => 'datastore']],
+                'redis' => [['status' => 'pass', 'componentType' => 'datastore']],
+            ],
+        ])
+        ->and($response->headers->getCookies())->toBe([]);
+});
+
+it('reports a null version when no release tag is set', function () {
+    fakeDependencies();
+    config(['app.version' => null]);
+
+    $this->get('/health')->assertOk()->assertJsonPath('version', null);
+});
+
+it('fails /health with 503 when the database or redis is down', function (bool $database, bool $redis, string $failing) {
+    fakeDependencies(database: $database, redis: $redis);
+
+    $response = $this->get('/health')->assertStatus(503)
+        ->assertJsonPath('status', 'fail')
+        ->assertJsonPath("checks.{$failing}.0.status", 'fail');
+
+    expect($response->headers->get('Content-Type'))->toStartWith('application/health+json');
+})->with([
+    'database' => [false, true, 'database'],
+    'redis' => [true, false, 'redis'],
+]);
+
+it('warns (200) when search or the queue workers are down', function () {
+    fakeDependencies(search: false, queue: false);
+
+    $this->get('/health')->assertOk()
+        ->assertJsonPath('status', 'warn')
+        ->assertJsonPath('checks.search', [['status' => 'warn', 'componentType' => 'datastore']])
+        ->assertJsonPath('checks.queue', [['status' => 'warn', 'componentType' => 'component']]);
+});
+
+it('caches the /health result for about ten seconds', function () {
+    fakeDependencies();
+    $this->get('/health')->assertOk();
+
+    fakeDependencies(database: false);
+    $this->get('/health')->assertOk();
+
+    $this->travel(11)->seconds();
+    $this->get('/health')->assertStatus(503);
+});
+
+it('never leaks error details or hosts from /health', function () {
+    fakeDependencies(database: false, redis: false, search: false, queue: false);
+    config(['scout.meilisearch.host' => 'http://meili-internal-42:7700']);
+
+    $body = (string) $this->get('/health')->getContent();
+
+    expect($body)->not->toContain('Exception')
+        ->and($body)->not->toContain('meili-internal-42')
+        ->and($body)->not->toContain((string) config('database.connections.pgsql.host'));
+});
+
+it('rate-limits /health', function () {
+    $route = collect(app('router')->getRoutes()->getRoutes())->first(fn ($r) => $r->uri() === 'health');
+
+    expect($route)->not->toBeNull()
+        ->and(collect($route->gatherMiddleware())->contains(fn ($m) => str_starts_with((string) $m, 'throttle:')))->toBeTrue();
+});
+
+it('probes the real database and redis, and leaves search and queue out when they are not wired', function () {
+    config(['scout.driver' => 'collection', 'queue.default' => 'sync']);
+
+    $probe = app(LiveDependencyProbe::class);
+
+    expect($probe->database())->toBeTrue()
+        ->and($probe->redis())->toBeTrue()
+        ->and($probe->search())->toBeNull()
+        ->and($probe->queue())->toBeNull();
+});
+
+it('reports search as down when Meilisearch does not answer', function () {
+    config(['scout.driver' => 'meilisearch', 'scout.meilisearch.host' => 'http://meili.test']);
+    Http::fake(['meili.test/*' => Http::response(['status' => 'unavailable'], 503)]);
+
+    expect(app(LiveDependencyProbe::class)->search())->toBeFalse();
 });
 
 it('refuses /up/integrations without a token', function () {
