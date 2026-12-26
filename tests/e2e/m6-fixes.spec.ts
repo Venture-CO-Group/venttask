@@ -32,7 +32,7 @@ test.describe('favicon and icons (B1)', () => {
       expect((await res.body()).length, path).toBeGreaterThan(0)
     }
     const ws = await workspace(page)
-    for (const path of ['/en', '/hu', '/legal/terms/en', '/signed-out', '/offline', `/w/${ws.slug}`, `/w/${ws.slug}/p/01ARZ3NDEKTSV4RRFFQ69G5FAV`]) {
+    for (const path of ['/legal/terms/en', '/legal/privacy/hu', '/signed-out', '/offline', `/w/${ws.slug}`, `/w/${ws.slug}/p/01ARZ3NDEKTSV4RRFFQ69G5FAV`]) {
       await page.goto(path)
       const hrefs = await page.locator('link[rel="icon"]').evaluateAll((links) => links.map((l) => l.getAttribute('href')))
       expect(hrefs, path).toEqual(['/favicon.ico', '/favicon.svg'])

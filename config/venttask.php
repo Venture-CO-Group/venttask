@@ -292,12 +292,10 @@ return [
     // site → snippet; both empty = no loader). Signed-in pages carry no tracking.
     'ventcookie' => [
         'domain_token' => env('VENTCOOKIE_DOMAIN_TOKEN', ''),
-        // ventCookie proves we control task.ventureco.app (its scanner only visits verified domains).
-        'site_verification' => env('VENTCOOKIE_SITE_VERIFICATION', ''),
         'loader_src' => env('VENTCOOKIE_LOADER_SRC', 'https://cookie.ventureco.app/cdn/v1/loader.js'),
         'loader_sri' => env('VENTCOOKIE_LOADER_SRI', ''),
         // Not the public form pages (/f/*): their URL is the secret and they use no cookies (final M6 review, S4).
-        'public_routes' => ['signed-out', 'landing', 'landing.locale', 'legal'],
+        'public_routes' => ['signed-out', 'legal'],
     ],
 
     // spec 17 internal API (M5.7): the ventSSO client ids allowed to call it (ventHub's, H36).

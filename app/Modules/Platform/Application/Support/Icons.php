@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Platform\Application\Support;
 
 /**
- * The design system's VtIcon glyphs for server-rendered pages (the landing ships no JS): path data
- * from @venture-co-group/ui, copied by scripts/landing-icons.mjs into resources/data/vt-icons.json.
+ * The design system's VtIcon glyphs for server-rendered pages (the public form and board): path data
+ * from @venture-co-group/ui, copied by scripts/server-icons.mjs into resources/data/vt-icons.json.
  */
 final class Icons
 {

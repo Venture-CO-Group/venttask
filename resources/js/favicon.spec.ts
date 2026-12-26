@@ -22,7 +22,7 @@ describe('favicon (B1)', () => {
     expect(statSync(resolve(root, 'public/icons/icon-32.png')).size).toBeGreaterThan(0)
   })
 
-  it.each(['app.blade.php', 'landing.blade.php', 'legal.blade.php'])('%s links both icons', (view) => {
+  it.each(['app.blade.php', 'legal.blade.php'])('%s links both icons', (view) => {
     const html = readFileSync(resolve(root, 'resources/views', view), 'utf8')
     for (const link of ICON_LINKS) expect(html).toContain(link)
   })
