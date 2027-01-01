@@ -25,11 +25,12 @@ final class DatabaseProjectImports implements ProjectImports
         private readonly Outbox $outbox,
     ) {}
 
-    public function create(WorkspaceContext $context, string $name, string $visibility): string
+    public function create(WorkspaceContext $context, string $name, string $visibility, string $description = ''): string
     {
         $id = (string) Str::ulid();
         $this->db->table('projects')->insert([
-            'id' => $id, 'workspace_id' => $context->workspaceId, 'name' => mb_substr(trim($name) !== '' ? trim($name) : 'Asana', 0, 120),
+            'id' => $id, 'workspace_id' => $context->workspaceId, 'name' => mb_substr(trim($name) !== '' ? trim($name) : '—', 0, 120),
+            'description' => trim($description) === '' ? null : mb_substr(trim($description), 0, 500),
             'visibility' => $visibility === 'private' ? 'private' : 'workspace', 'default_view' => 'list', 'member_default_role' => 'editor',
             'template' => 'blank', 'created_by' => $context->sub, 'version' => 1, 'created_at' => now(), 'updated_at' => now(),
         ]);

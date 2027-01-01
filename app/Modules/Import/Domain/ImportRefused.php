@@ -22,7 +22,7 @@ final class ImportRefused extends HttpException implements HasErrorCode
 
     public static function unreadable(): self
     {
-        return new self(422, 'import_unreadable', 'This file is neither an Asana export nor a CSV we can read.');
+        return new self(422, 'import_unreadable', 'This file is not an Asana export, a monday.com Excel export or a CSV we can read.');
     }
 
     public static function empty(): self
@@ -33,6 +33,11 @@ final class ImportRefused extends HttpException implements HasErrorCode
     public static function tooLarge(): self
     {
         return new self(413, 'import_too_large', 'This file is larger than an import can take.');
+    }
+
+    public static function sheetTooLarge(): self
+    {
+        return new self(413, 'import_sheet_too_large', 'This Excel file is larger than an import can take: at most 10 MB and 50,000 rows.');
     }
 
     public static function tooManyFiles(): self

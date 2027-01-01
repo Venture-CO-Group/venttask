@@ -41,7 +41,7 @@ final class ImportPlan
         $out = [];
         foreach ($files as $file) {
             $source = new Source((string) $file->file_name, $this->storage->get((string) $file->file_key));
-            $columns = (array) (json_decode((string) ($file->columns ?? '[]'), true) ?: []);
+            $columns = $file->columns === null ? null : (array) json_decode((string) $file->columns, true); // [] is a choice too: none
             $out[(string) $file->id] = ['file' => $file, 'project' => Formats::named((string) $file->format)->read($source, $columns)];
         }
 
@@ -65,8 +65,8 @@ final class ImportPlan
         foreach ($projects as ['project' => $project]) {
             $assigned = [];
             foreach ($project->tasks as $task) {
-                if ($task->assigneeKey !== null) {
-                    $assigned[$task->assigneeKey] = ($assigned[$task->assigneeKey] ?? 0) + 1;
+                foreach ($task->people() as $key) {
+                    $assigned[$key] = ($assigned[$key] ?? 0) + 1;
                 }
             }
             foreach ($project->people as $person) {

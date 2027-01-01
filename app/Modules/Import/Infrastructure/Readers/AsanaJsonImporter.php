@@ -58,7 +58,7 @@ final class AsanaJsonImporter implements Importer
         ], $tasks)];
     }
 
-    public function read(Source $source, array $columns = []): ImportedProject
+    public function read(Source $source, ?array $columns = null): ImportedProject
     {
         $raw = $this->flatten($this->decode($source));
         if ($raw === []) {
@@ -153,7 +153,8 @@ final class AsanaJsonImporter implements Importer
             );
         }
 
-        return new ImportedProject($projectName, $projectId, $sections, array_values($fields), $people, Ordering::parentsFirst($tasks));
+        return new ImportedProject($projectName, $projectId, $sections, array_values($fields), $people, Ordering::parentsFirst($tasks),
+            description: is_string($notes = $this->decode($source)['project']['notes'] ?? null) ? $notes : ''); // only an API snapshot has it
     }
 
     /** @return array<string, mixed> */

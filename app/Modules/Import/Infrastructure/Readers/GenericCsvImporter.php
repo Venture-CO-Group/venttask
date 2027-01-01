@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Import\Infrastructure\Readers;
 
-use App\Modules\Import\Domain\Contracts\Importer;
+use App\Modules\Import\Domain\Contracts\ChoosesColumns;
 use App\Modules\Import\Domain\ImportRefused;
 use App\Modules\Import\Domain\Model\Detection;
 use App\Modules\Import\Domain\Model\ImportedPerson;
@@ -17,7 +17,7 @@ use App\Modules\Import\Domain\Model\Source;
  * fields (typed by guess) unless skipped. Rows have no ids, so the external id is the row's
  * content hash — a re-import of the same file finds the same tasks.
  */
-final class GenericCsvImporter implements Importer
+final class GenericCsvImporter implements ChoosesColumns
 {
     public const ROLES = ['title', 'notes', 'section', 'assignee', 'assignee_email', 'start_on', 'due_on', 'completed_at', 'tags', 'parent'];
 
@@ -34,6 +34,16 @@ final class GenericCsvImporter implements Importer
         'tags' => ['tags', 'labels', 'címkék', 'címke', 'etiketten', 'метки', 'etiquetas'],
         'parent' => ['parent', 'szülő', 'übergeordnet', 'родитель', 'padre'],
     ];
+
+    public static function roles(): array
+    {
+        return self::ROLES;
+    }
+
+    public function guessColumns(Source $source): array
+    {
+        return self::guess($this->detect($source)->columns);
+    }
 
     public function format(): string
     {
@@ -86,8 +96,9 @@ final class GenericCsvImporter implements Importer
         return $map;
     }
 
-    public function read(Source $source, array $columns = []): ImportedProject
+    public function read(Source $source, ?array $columns = null): ImportedProject
     {
+        $columns ??= [];
         $title = $columns['title'] ?? null;
         [$text] = TextFile::decode($source->bytes);
         [$header, $rows] = TextFile::rows($text, TextFile::delimiter($text));

@@ -523,6 +523,25 @@ Projektenként CSV és JSON; workspace-szinten teljes JSON-archívum (taskok, ko
 
 ---
 
+### 11.7 monday.com-import (M8.1, ADR-0028)
+
+Ugyanaz a varázsló, futás, jelentés, újraimport és 7 napos visszavonás, mint az Asanánál. Két út: **A)** a board
+Excel-exportja (`.xlsx`), **B)** API-token (M8.1.2–M8.1.3).
+
+| monday | ventTask | Út |
+|---|---|---|
+| Board, leírása | Projekt, leírása (500 karakterig) | A, B |
+| Group | Szekció, sorrenddel | A, B |
+| Item / Subitem | Task / altask | A, B |
+| People oszlop | Felelősök: az első az elsődleges | A, B |
+| Status oszlop | Választó mező **és** kész-állapot (a kész-címke a varázslóban választható) | A, B |
+| Date, Timeline | Határidő, kezdés; a további dátumok mezők | A, B |
+| Tags | Címkék | A, B |
+| Többi oszlop | Egyedi mező, tippelt típussal (átírható, kihagyható) | A, B |
+| Updates, fájlok, függőségek, eredeti időpontok, színek | Komment, csatolmány, függőség | csak B |
+
+A fájlban nincs e-mail-cím: az embereket kézzel kell párosítani. A fájlos és az API-s import külön taskokat ad.
+
 ## 12. Onboarding
 
 1. Belépés ventSSO-val. Ha a felhasználónak nincs workspace-e: név megadása → létrejön a ventSSO-

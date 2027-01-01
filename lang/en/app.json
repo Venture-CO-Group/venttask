@@ -587,7 +587,7 @@
       "editLabel": "Edit comment",
       "cancel": "Cancel",
       "save": "Save",
-      "imported": "Imported from Asana",
+      "imported": "{source, select, monday {Imported from monday.com} other {Imported from Asana}}",
       "external": "External author",
       "copied": "Copied",
       "aiAssisted": "AI-assisted"
@@ -669,7 +669,7 @@
       "repeatSet": "{name} set this task to repeat",
       "repeatRemoved": "{name} stopped the repeat",
       "waitingOn": "{count, plural, =0 {{name} cleared what this task waits on} one {{name} set this task to wait on # task} other {{name} set this task to wait on # tasks}}",
-      "imported": "{name} imported this task",
+      "imported": "{source, select, asana {{name} imported this task from Asana} monday {{name} imported this task from monday.com} other {{name} imported this task}}",
       "pin_comment": "{name} commented on {file} #{number}",
       "pin_resolved": "{name} resolved {file} #{number}",
       "pin_subtask": "{name} made {file} #{number} a subtask",
@@ -1019,7 +1019,7 @@
       "footer": "If you did not expect this, you can ignore this e-mail."
     },
     "import": {
-      "subject": "Your Asana import is done: {projects, plural, one {# project} other {# projects}}, {tasks, plural, one {# task} other {# tasks}}",
+      "subject": "{source, select, asana {Your Asana import is done} monday {Your monday.com import is done} other {Your import is done}}: {projects, plural, one {# project} other {# projects}}, {tasks, plural, one {# task} other {# tasks}}",
       "heading": "Your import is done",
       "summary": "{projects, plural, one {# project} other {# projects}} and {tasks, plural, one {# task} other {# tasks}} arrived. {warnings, plural, =0 {No warnings.} one {There is # warning in the report.} other {There are # warnings in the report.}}",
       "open": "Open the report",
@@ -1448,7 +1448,7 @@
   },
   "import": {
     "title": "Import",
-    "eyebrow": "Import from Asana · {workspace}",
+    "eyebrow": "Import · {workspace}",
     "loadFailed": "The import could not be loaded.",
     "discard": "Discard import",
     "discarded": "Import discarded",
@@ -1467,12 +1467,12 @@
       "upcoming": "not started"
     },
     "source": {
-      "title": "Bring your Asana projects over",
+      "title": "Bring your projects over from Asana or monday.com",
       "subtitle": "Free on every plan. Run it as often as you like — re-importing updates tasks instead of duplicating them.",
       "files": "Upload export files",
       "quickest": "Quickest",
       "howTo": "In Asana: project menu → Export/Print → JSON (best) or CSV. One file per project.",
-      "drop": "Drop .json or .csv files, or browse",
+      "drop": "Drop .json, .csv or .xlsx files, or browse",
       "limits": "Up to {files} files · {mb} MB each",
       "list": "Files in this import",
       "uploading": "Uploading and checking…",
@@ -1484,7 +1484,8 @@
       "tooMany": "One import takes at most {max} files.",
       "brings": "Brings: tasks, subtasks, sections, assignees, dates, tags, custom fields. Not in the files: comments and attachments.",
       "otherSources": "Any other CSV works too — you choose which column is what.",
-      "continue": "{count, plural, one {Continue with # file} other {Continue with # files}}"
+      "continue": "{count, plural, one {Continue with # file} other {Continue with # files}}",
+      "howToMonday": "In monday.com: board menu → More actions → Export board to Excel. One file per board."
     },
     "status": {
       "uploading": "Uploading",
@@ -1493,16 +1494,18 @@
       "refused": "Unsupported"
     },
     "errors": {
-      "import_unreadable": "Not an Asana export or a readable CSV",
+      "import_unreadable": "Not an Asana export, a monday.com Excel export or a readable CSV",
       "import_empty": "No tasks in this file",
       "import_too_large": "Larger than 50 MB",
       "import_too_many_files": "Too many files in one import",
-      "import_upload_failed": "The upload did not finish"
+      "import_upload_failed": "The upload did not finish",
+      "import_sheet_too_large": "Too large for an Excel file: at most 10 MB and 50,000 rows"
     },
     "format": {
       "asana_json": "Asana JSON",
       "asana_csv": "Asana CSV",
-      "generic_csv": "CSV"
+      "generic_csv": "CSV",
+      "monday_xlsx": "monday.com Excel"
     },
     "encoding": {
       "utf-8": "UTF-8",
@@ -1530,7 +1533,8 @@
       "showing": "Showing {shown} of {total} rows.",
       "csvLacks": "A CSV has no comments or attachments.",
       "totals": "{files, plural, one {# file} other {# files}} · {tasks, plural, one {# task} other {# tasks}} · {subtasks, plural, one {# subtask} other {# subtasks}} in total",
-      "continue": "Continue to mapping"
+      "continue": "Continue to mapping",
+      "xlsxLacks": "A monday.com Excel export has no comments, files or e-mail addresses: match the people by hand in the next step."
     },
     "columns": {
       "title": "Which column is what",
@@ -1548,8 +1552,13 @@
         "due_on": "Due date",
         "completed_at": "Completed",
         "tags": "Tags",
-        "parent": "Parent task"
-      }
+        "parent": "Parent task",
+        "status": "Status",
+        "done": "Label that means done"
+      },
+      "boardTitle": "What the board's columns mean",
+      "boardSubtitle": "Our guess is filled in. Columns not chosen here become custom fields; the status stays a field too.",
+      "doneAuto": "By its name (Done)"
     },
     "confirmDiscard": {
       "title": "Discard this import?",
@@ -1563,7 +1572,8 @@
       "assignee": "Assignee",
       "due_on": "Due date",
       "completed": "Completed",
-      "done": "Done"
+      "done": "Done",
+      "group": "Group"
     },
     "map": {
       "title": "Match people and fields",
@@ -1672,7 +1682,8 @@
       "pending_assignees": "{count, plural, one {# invited person} other {# invited people}}: their tasks are unassigned until they join",
       "unassigned": "{count, plural, one {# person was} other {# people were}} not matched: their tasks are unassigned",
       "fields_limit": "{count, plural, one {# field} other {# fields}} not created: a project has at most 20",
-      "completed_skipped": "{count, plural, one {# completed task was} other {# completed tasks were}} left out as chosen"
+      "completed_skipped": "{count, plural, one {# completed task was} other {# completed tasks were}} left out as chosen",
+      "rows_unread": "{count, plural, one {# row of the file was} other {# rows of the file were}} not recognised and left out"
     },
     "confirmUndo": {
       "title": "Undo this import?",

@@ -118,6 +118,19 @@ describe('the run — M4.2', function () {
         expect(count(array_filter($extras, fn ($v) => $v !== null && $v !== [])))->toBe(6);
     });
 
+    it('lets a task wait on one an earlier import brought', function () {
+        startRun($this, runWith($this, 'tests/Fixtures/import/asana-rich.json'));
+        $json = json_encode(['data' => [['gid' => 'later1', 'name' => 'Later', 'resource_type' => 'task', 'completed' => false, 'projects' => [['gid' => 'p-later', 'name' => 'Later']],
+            'memberships' => [['project' => ['gid' => 'p-later', 'name' => 'Later'], 'section' => ['gid' => 's-later', 'name' => 'Doing']]], 'dependencies' => [['gid' => 't1']]]]]);
+        $run = $this->postJson(Api::url($this->ws, 'imports'), [], Api::key())->json('data.id');
+        $file = $this->postJson(Api::url($this->ws, "imports/{$run}/files"), ['name' => 'later.json', 'bytes' => strlen((string) $json)], Api::key())->json('data.id');
+        $this->storage->arrive(inWs($this, fn () => (string) DB::table('import_sources')->where('id', $file)->value('file_key')), (string) $json);
+        $this->postJson(Api::url($this->ws, "imports/{$run}/files/{$file}/uploaded"))->assertOk();
+        expect(startRun($this, $run)['status'])->toBe('done');
+        $ids = inWs($this, fn () => DB::table('external_refs')->where('entity_type', 'task')->pluck('entity_id', 'external_id')->map(fn ($id) => trim((string) $id))->all());
+        expect(inWs($this, fn () => DB::table('task_dependencies')->where('task_id', $ids['later1'])->pluck('blocker_id')->map(fn ($b) => trim((string) $b))->all()))->toBe([$ids['t1']]);
+    });
+
     it('maps Asana milestones and approvals with their status; a re-run updates the status, nothing twice (M6.2)', function () {
         $file = startRun($this, runWith($this, 'tests/Fixtures/import/asana-types.json'))['report']['files'][0];
         $ids = inWs($this, fn () => DB::table('external_refs')->where('entity_type', 'task')->pluck('entity_id', 'external_id')->map(fn ($id) => trim((string) $id))->all());

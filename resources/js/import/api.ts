@@ -1,7 +1,7 @@
 import { requestJson } from '@/http'
 
 /** M4.1: a draft import (spec 11.2) — several files, each recognised on the server. */
-export type ImportFormat = 'asana_csv' | 'asana_json' | 'generic_csv'
+export type ImportFormat = 'asana_csv' | 'asana_json' | 'monday_xlsx' | 'generic_csv'
 
 export interface ImportCounts {
   tasks: number
@@ -25,6 +25,8 @@ export interface ImportFile {
     delimiter: string | null
     rows: number
     columns: string[]
+    /** M8.1: a choice column's labels, to say which one means done. */
+    labels?: Record<string, string[]>
     preview?: { columns: string[]; rows: Record<string, string>[] }
   } | null
   columns: Record<string, string> | null
@@ -104,6 +106,8 @@ export interface ImportPlan {
 }
 
 export const COLUMN_ROLES = ['title', 'notes', 'section', 'assignee', 'assignee_email', 'start_on', 'due_on', 'completed_at', 'tags', 'parent'] as const
+/** M8.1: a monday.com board's columns; `done` is a label of the status column, not a column. */
+export const BOARD_ROLES = ['assignee', 'status', 'done', 'start_on', 'due_on', 'notes', 'tags'] as const
 export const MAX_FILES = 50
 export const MAX_BYTES = 50 * 1024 * 1024
 
@@ -147,5 +151,5 @@ export async function putFile(upload: { url: string; method: 'PUT'; headers: Rec
 
 /** Files the importer can read, by extension (the server decides for real). */
 export function acceptable(name: string): boolean {
-  return /\.(json|csv|tsv|txt)$/i.test(name)
+  return /\.(json|csv|tsv|txt|xlsx)$/i.test(name)
 }

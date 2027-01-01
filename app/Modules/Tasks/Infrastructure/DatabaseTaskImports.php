@@ -65,12 +65,18 @@ final class DatabaseTaskImports implements TaskImports
                     $values['completed_at'] = (string) $current->completed_at;
                     $values['completed_by'] = $current->completed_by;
                 }
-                $changed = $this->differs($current, $values);
+                // The source's first assignee is the primary, its others are added; who was added here stays (ADR-0027).
+                $was = $this->assignees->listOf((string) $task['id']);
+                if ($values['assignee_sub'] === null && ($task['keep_assignees'] ?? false)) {
+                    $values['assignee_sub'] = $current->assignee_sub; // the source names nobody we know: whoever is on it here stays
+                }
+                $list = $current->assignee_sub === $values['assignee_sub'] ? $was : TaskAssignees::withPrimary($was, $values['assignee_sub']);
+                $list = array_slice(array_values(array_unique([...$list, ...($task['co_assignees'] ?? [])])), 0, TaskAssignees::MAX);
+                $changed = $list !== $was || $this->differs($current, $values);
                 if ($changed) {
-                    // The source has one assignee (Asana): it is the primary; the others stay (ADR-0027).
                     $this->db->table('tasks')->where('id', $task['id'])->update([...array_diff_key($values, array_flip(['assignee_sub'])), 'version' => $this->db->raw('version + 1'), 'updated_at' => now()]);
-                    if ($current->assignee_sub !== $values['assignee_sub']) {
-                        $this->assignees->putRow((string) $context->workspaceId, (string) $task['id'], TaskAssignees::withPrimary($this->assignees->listOf((string) $task['id']), $values['assignee_sub']), false);
+                    if ($list !== $was) {
+                        $this->assignees->putRow((string) $context->workspaceId, (string) $task['id'], $list, false);
                     }
                 }
 
@@ -95,11 +101,11 @@ final class DatabaseTaskImports implements TaskImports
             'created_at' => $task['created_at'] ?? now(),
             'updated_at' => now(),
         ]);
-        $this->assignees->seed((string) $context->workspaceId, [$id => array_values(array_filter([$values['assignee_sub']]))]);
+        $this->assignees->seed((string) $context->workspaceId, [$id => $values['assignee_sub'] === null ? [] : [$values['assignee_sub'], ...($task['co_assignees'] ?? [])]]);
         if ($parent === null) {
             $this->addToProject($context, $id, $task['project_id'], $task['section_id']);
         }
-        $this->activities->record($context, $id, 'imported', null, null); // the one row an imported task gets (spec 11.4)
+        $this->activities->record($context, $id, 'imported', null, ['source' => $task['source']]); // the one row an imported task gets (spec 11.4)
 
         return ['id' => $id, 'changed' => true, 'version' => 1];
     }
@@ -162,6 +168,22 @@ final class DatabaseTaskImports implements TaskImports
             foreach ($open as $id) {
                 $this->assignees->putRow((string) $context->workspaceId, trim((string) $id), [$sub]);
                 $count++;
+            }
+        }
+
+        return $count;
+    }
+
+    public function addAssignee(WorkspaceContext $context, array $taskIds, string $sub): int
+    {
+        $count = 0;
+        foreach (array_chunk($taskIds, 1000) as $chunk) {
+            foreach ($this->db->table('tasks')->whereIn('id', $chunk)->whereNull('deleted_at')->lockForUpdate()->pluck('id') as $id) {
+                $list = $this->assignees->listOf(trim((string) $id));
+                if (! in_array($sub, $list, true) && count($list) < TaskAssignees::MAX) {
+                    $this->assignees->putRow((string) $context->workspaceId, trim((string) $id), [...$list, $sub]);
+                    $count++;
+                }
             }
         }
 

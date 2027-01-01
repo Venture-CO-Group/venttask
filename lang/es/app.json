@@ -587,7 +587,7 @@
       "editLabel": "Editar comentario",
       "cancel": "Cancelar",
       "save": "Guardar",
-      "imported": "Importado de Asana",
+      "imported": "{source, select, monday {Importado de monday.com} other {Importado de Asana}}",
       "external": "Autor externo",
       "copied": "Copiado",
       "aiAssisted": "Asistido por IA"
@@ -669,7 +669,7 @@
       "repeatSet": "{name} hizo que esta tarea se repita",
       "repeatRemoved": "{name} detuvo la repetición",
       "waitingOn": "{count, plural, =0 {{name} quitó las esperas de esta tarea} one {{name} hizo que esta tarea espere a # tarea} other {{name} hizo que esta tarea espere a # tareas}}",
-      "imported": "{name} importó esta tarea",
+      "imported": "{source, select, asana {{name} importó esta tarea de Asana} monday {{name} importó esta tarea de monday.com} other {{name} importó esta tarea}}",
       "pin_comment": "{name} comentó {file} #{number}",
       "pin_resolved": "{name} resolvió {file} #{number}",
       "pin_subtask": "{name} convirtió {file} #{number} en subtarea",
@@ -1019,7 +1019,7 @@
       "footer": "Si no esperabas este correo, puedes ignorarlo."
     },
     "import": {
-      "subject": "Tu importación de Asana ha terminado: {projects, plural, one {# proyecto} other {# proyectos}}, {tasks, plural, one {# tarea} other {# tareas}}",
+      "subject": "{source, select, asana {Tu importación de Asana ha terminado} monday {Tu importación de monday.com ha terminado} other {Tu importación ha terminado}}: {projects, plural, one {# proyecto} other {# proyectos}}, {tasks, plural, one {# tarea} other {# tareas}}",
       "heading": "Tu importación ha terminado",
       "summary": "Llegaron {projects, plural, one {# proyecto} other {# proyectos}} y {tasks, plural, one {# tarea} other {# tareas}}. {warnings, plural, =0 {No hay avisos.} one {El informe tiene # aviso.} other {El informe tiene # avisos.}}",
       "open": "Abrir el informe",
@@ -1448,7 +1448,7 @@
   },
   "import": {
     "title": "Importar",
-    "eyebrow": "Importar desde Asana · {workspace}",
+    "eyebrow": "Importar · {workspace}",
     "loadFailed": "No se pudo cargar la importación.",
     "discard": "Descartar importación",
     "discarded": "Importación descartada",
@@ -1467,12 +1467,12 @@
       "upcoming": "sin empezar"
     },
     "source": {
-      "title": "Trae tus proyectos de Asana",
+      "title": "Trae tus proyectos de Asana o monday.com",
       "subtitle": "Gratis en todos los planes. Ejecútala cuantas veces quieras: volver a importar actualiza las tareas en lugar de duplicarlas.",
       "files": "Subir archivos exportados",
       "quickest": "Lo más rápido",
       "howTo": "En Asana: menú del proyecto → Export/Print → JSON (lo mejor) o CSV. Un archivo por proyecto.",
-      "drop": "Arrastra archivos .json o .csv, o búscalos",
+      "drop": "Arrastra archivos .json, .csv o .xlsx, o búscalos",
       "limits": "Hasta {files} archivos · {mb} MB cada uno",
       "list": "Archivos de esta importación",
       "uploading": "Subiendo y comprobando…",
@@ -1484,7 +1484,8 @@
       "tooMany": "Una importación admite como máximo {max} archivos.",
       "brings": "Trae: tareas, subtareas, secciones, responsables, fechas, etiquetas y campos personalizados. No están en los archivos: comentarios ni adjuntos.",
       "otherSources": "También sirve cualquier otro CSV: tú eliges qué columna es qué.",
-      "continue": "{count, plural, one {Continuar con # archivo} other {Continuar con # archivos}}"
+      "continue": "{count, plural, one {Continuar con # archivo} other {Continuar con # archivos}}",
+      "howToMonday": "En monday.com: menú del tablero → More actions → Export board to Excel. Un archivo por tablero."
     },
     "status": {
       "uploading": "Subiendo",
@@ -1493,16 +1494,18 @@
       "refused": "No compatible"
     },
     "errors": {
-      "import_unreadable": "No es una exportación de Asana ni un CSV legible",
+      "import_unreadable": "No es una exportación de Asana, ni una exportación a Excel de monday.com, ni un CSV legible",
       "import_empty": "Este archivo no tiene tareas",
       "import_too_large": "Más de 50 MB",
       "import_too_many_files": "Demasiados archivos en una importación",
-      "import_upload_failed": "La subida no terminó"
+      "import_upload_failed": "La subida no terminó",
+      "import_sheet_too_large": "Demasiado grande para un archivo de Excel: como máximo 10 MB y 50.000 filas"
     },
     "format": {
       "asana_json": "Asana JSON",
       "asana_csv": "Asana CSV",
-      "generic_csv": "CSV"
+      "generic_csv": "CSV",
+      "monday_xlsx": "Excel de monday.com"
     },
     "encoding": {
       "utf-8": "UTF-8",
@@ -1530,7 +1533,8 @@
       "showing": "Se muestran {shown} de {total} filas.",
       "csvLacks": "Un CSV no tiene comentarios ni adjuntos.",
       "totals": "En total: {files, plural, one {# archivo} other {# archivos}} · {tasks, plural, one {# tarea} other {# tareas}} · {subtasks, plural, one {# subtarea} other {# subtareas}}",
-      "continue": "Continuar a la correspondencia"
+      "continue": "Continuar a la correspondencia",
+      "xlsxLacks": "Una exportación a Excel de monday.com no tiene comentarios, archivos ni correos: asigna las personas a mano en el siguiente paso."
     },
     "columns": {
       "title": "Qué columna es qué",
@@ -1548,8 +1552,13 @@
         "due_on": "Fecha de vencimiento",
         "completed_at": "Completada",
         "tags": "Etiquetas",
-        "parent": "Tarea principal"
-      }
+        "parent": "Tarea principal",
+        "status": "Estado",
+        "done": "Etiqueta que significa completado"
+      },
+      "boardTitle": "Qué significan las columnas del tablero",
+      "boardSubtitle": "Hemos rellenado nuestra propuesta. Las columnas que no elijas aquí se convierten en campos personalizados; el estado también se conserva como campo.",
+      "doneAuto": "Por su nombre (Listo)"
     },
     "confirmDiscard": {
       "title": "¿Descartar esta importación?",
@@ -1563,7 +1572,8 @@
       "assignee": "Responsable",
       "due_on": "Vencimiento",
       "completed": "Completada",
-      "done": "Completada"
+      "done": "Completada",
+      "group": "Grupo"
     },
     "map": {
       "title": "Asocia personas y campos",
@@ -1672,7 +1682,8 @@
       "pending_assignees": "{count, plural, one {# persona invitada} other {# personas invitadas}}: sus tareas quedan sin responsable hasta que se unan",
       "unassigned": "{count, plural, one {# persona no se asoció} other {# personas no se asociaron}}: sus tareas quedaron sin responsable",
       "fields_limit": "{count, plural, one {No se creó # campo} other {No se crearon # campos}}: un proyecto tiene como máximo 20",
-      "completed_skipped": "{count, plural, one {Se omitió # tarea completada} other {Se omitieron # tareas completadas}}, como elegiste"
+      "completed_skipped": "{count, plural, one {Se omitió # tarea completada} other {Se omitieron # tareas completadas}}, como elegiste",
+      "rows_unread": "{count, plural, one {No se reconoció # fila del archivo y se omitió} other {No se reconocieron # filas del archivo y se omitieron}}"
     },
     "confirmUndo": {
       "title": "¿Deshacer esta importación?",

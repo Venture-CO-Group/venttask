@@ -53,7 +53,7 @@ final class AsanaCsvImporter implements Importer
         return ['columns' => $columns, 'rows' => array_slice($rows, 0, $limit)];
     }
 
-    public function read(Source $source, array $columns = []): ImportedProject
+    public function read(Source $source, ?array $columns = null): ImportedProject
     {
         [$text] = TextFile::decode($source->bytes);
         [$header, $rows] = TextFile::rows($text, TextFile::delimiter($text));

@@ -5,7 +5,7 @@ import { VtBadge, VtButton, VtIcon, VtModal, VtSelect, VtStepper, VtTabs, useToa
 import { useI18n } from '@/i18n'
 import { HttpError } from '@/http'
 import AppShell from '@/layouts/AppShell.vue'
-import { COLUMN_ROLES, MAX_BYTES, MAX_FILES, acceptable, importApi, putFile, type FieldChoice, type ImportFile, type ImportOptions, type ImportPlan, type ImportRun, type PersonChoice } from '@/import/api'
+import { BOARD_ROLES, COLUMN_ROLES, MAX_BYTES, MAX_FILES, acceptable, importApi, putFile, type FieldChoice, type ImportFile, type ImportOptions, type ImportPlan, type ImportRun, type PersonChoice } from '@/import/api'
 import AsanaTokenCard from '@/import/AsanaTokenCard.vue'
 import MapStep from '@/import/MapStep.vue'
 import OptionsStep from '@/import/OptionsStep.vue'
@@ -14,7 +14,7 @@ import { onChanges } from '@/realtime/channels'
 import type { ShellProps, WorkspaceItem } from '@/shell'
 
 /**
- * Import from Asana (spec 11.2, Figma 118:7908 Source, 118:8270 Detect). Files go straight to the
+ * Import from Asana or monday.com (spec 11.2, ADR-0028, Figma 118:7908 Source, 118:8270 Detect). Files go straight to the
  * storage, each one is recognised on the server; the draft is kept under its own URL, so the
  * wizard can be left and picked up again (uiux 5.10). Steps 3–6 arrive with M4.2.
  */
@@ -326,14 +326,17 @@ const previewColumns = computed(() => preview.value.columns.slice(0, 8))
 // An Asana JSON preview has field keys, not headers: they are named here, in the reader's language.
 const JSON_COLUMNS = ['name', 'section', 'assignee', 'due_on', 'completed']
 const isJson = computed(() => current.value?.format === 'asana_json')
-const heading = (column: string) => (isJson.value && JSON_COLUMNS.includes(column) ? t(`import.preview.${column}`) : column)
+const isBoard = computed(() => current.value?.format === 'monday_xlsx')
+const heading = (column: string) => (column === '#section' ? t('import.preview.group') : isJson.value && JSON_COLUMNS.includes(column) ? t(`import.preview.${column}`) : column)
 const cell = (column: string, value: string | undefined) => {
   if (!value) return '—'
   return isJson.value && column === 'completed' ? t('import.preview.done') : value
 }
 
-// A generic CSV: which column is what.
+// A generic CSV or a monday.com board: which column is what.
 const roleOptions = computed(() => [{ value: '', label: t('import.columns.none') }, ...(current.value?.detection?.columns ?? []).map((c) => ({ value: c, label: c }))])
+// The board's done label: one of its status column's; not chosen, it is told by its name.
+const doneOptions = computed(() => [{ value: '', label: t('import.columns.doneAuto') }, ...(current.value?.detection?.labels?.[current.value.columns?.status ?? ''] ?? []).map((l) => ({ value: l, label: l }))])
 async function setRole(role: string, column: string) {
   const f = current.value
   if (!f || !run.value) return
@@ -341,6 +344,7 @@ async function setRole(role: string, column: string) {
   delete columns.skip
   if (column === '') delete columns[role]
   else columns[role] = column
+  if (role === 'status') delete columns.done // another column has other labels
   const skip = (f.columns?.skip ?? '').split(',').filter(Boolean)
   const before = run.value
   run.value = { ...before, files: before.files.map((x) => (x.id === f.id ? { ...x, columns } : x)) }
@@ -372,11 +376,12 @@ async function setRole(role: string, column: string) {
           <VtBadge tone="accent">{{ t('import.source.quickest') }}</VtBadge>
         </div>
         <p class="muted">{{ t('import.source.howTo') }}</p>
+        <p class="muted">{{ t('import.source.howToMonday') }}</p>
         <label class="drop" :class="{ 'is-over': dragging }" @dragover.prevent="dragging = true" @dragleave="dragging = false" @drop.prevent="onDrop">
           <VtIcon name="upload" :size="20" />
           <span class="drop__main">{{ t('import.source.drop') }}</span>
           <span class="muted">{{ t('import.source.limits', { files: MAX_FILES, mb: MAX_BYTES / 1024 / 1024 }) }}</span>
-          <input ref="picker" class="drop__input" type="file" multiple accept=".json,.csv,.tsv,.txt" @change="onPick" />
+          <input ref="picker" class="drop__input" type="file" multiple accept=".json,.csv,.tsv,.txt,.xlsx" @change="onPick" />
         </label>
         <ul v-if="rows.length > 0" class="files" :aria-label="t('import.source.list')">
           <li v-for="row in rows" :key="row.key" class="files__row">
@@ -414,6 +419,16 @@ async function setRole(role: string, column: string) {
           </div>
           <p v-if="!current.counts" class="im__warn" role="alert">{{ t('import.columns.needTitle') }}</p>
         </section>
+        <section v-else-if="isBoard" class="card" aria-labelledby="im-columns">
+          <h2 id="im-columns" class="card__title">{{ t('import.columns.boardTitle') }}</h2>
+          <p class="muted">{{ t('import.columns.boardSubtitle') }}</p>
+          <div class="roles">
+            <label v-for="role in BOARD_ROLES" :key="role" class="roles__item">
+              <span class="muted">{{ t(`import.columns.roles.${role}`) }}</span>
+              <VtSelect :model-value="current.columns?.[role] ?? ''" :options="role === 'done' ? doneOptions : roleOptions" :disabled="role === 'done' && !current.columns?.status" @update:model-value="(v: string | number) => setRole(role, String(v))" />
+            </label>
+          </div>
+        </section>
         <div class="scroll">
           <table class="tbl">
             <thead>
@@ -429,7 +444,7 @@ async function setRole(role: string, column: string) {
         <p class="note" role="note">
           <VtIcon name="info" :size="16" />
           <span>{{ t('import.detect.showing', { shown: Math.min(SHOWN, current.detection?.rows ?? 0), total: current.detection?.rows ?? 0 }) }}
-            <template v-if="current.format !== 'asana_json'"> {{ t('import.detect.csvLacks') }}</template></span>
+            <template v-if="current.format !== 'asana_json'"> {{ t(isBoard ? 'import.detect.xlsxLacks' : 'import.detect.csvLacks') }}</template></span>
         </p>
       </template>
 

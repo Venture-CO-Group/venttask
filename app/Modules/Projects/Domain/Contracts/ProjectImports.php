@@ -13,7 +13,7 @@ use App\Modules\Tenancy\Domain\WorkspaceContext;
 interface ProjectImports
 {
     /** A new project, its creator its admin (spec 5.2); a ProjectChanged('created') tells the others. */
-    public function create(WorkspaceContext $context, string $name, string $visibility): string;
+    public function create(WorkspaceContext $context, string $name, string $visibility, string $description = ''): string;
 
     /** The project is there (not deleted, not in the trash). */
     public function exists(string $projectId): bool;
