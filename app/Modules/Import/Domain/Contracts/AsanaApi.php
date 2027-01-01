@@ -10,7 +10,7 @@ use App\Modules\Import\Domain\SecretToken;
  * The Asana REST API, read-only (spec 11.1 B). Pages are followed, a 429 waits for Retry-After,
  * downloads come only from Asana's known hosts (SSRF). The token is passed in, never kept here.
  */
-interface AsanaApi
+interface AsanaApi extends DownloadsAttachments
 {
     /** @return array{name: string, email: string|null, workspaces: list<array{gid: string, name: string}>} */
     public function me(SecretToken $token): array;
@@ -43,7 +43,4 @@ interface AsanaApi
 
     /** @return array{name: string, host: string, download_url: string|null, view_url: string|null} one attachment, with a fresh download link */
     public function attachment(SecretToken $token, string $attachmentGid): array;
-
-    /** The bytes behind a download URL of Asana's — null if the host is not Asana's or it is too large. */
-    public function download(SecretToken $token, string $url, int $maxBytes): ?string;
 }

@@ -11,7 +11,10 @@ use App\Modules\Files\Domain\Contracts\FileImports;
 use App\Modules\Files\Domain\Contracts\FileStorage;
 use App\Modules\Import\Application\Queries\ImportPlan;
 use App\Modules\Import\Domain\Contracts\AsanaApi;
+use App\Modules\Import\Domain\Contracts\MondayApi;
 use App\Modules\Import\Domain\Events\ImportProgressed;
+use App\Modules\Import\Domain\ImportRefused;
+use App\Modules\Import\Domain\Model\ImportedAttachment;
 use App\Modules\Import\Domain\Model\ImportedProject;
 use App\Modules\Import\Domain\Model\ImportedTask;
 use App\Modules\Import\Infrastructure\Readers\Formats;
@@ -61,6 +64,9 @@ final class RunImport
     /** @var array<string, true> "project|sub" already made a member in this run */
     private array $opened = [];
 
+    /** The service will give no more files today: the rest of the run does not ask again. */
+    private bool $noMoreFiles = false;
+
     public function __construct(
         private readonly ConnectionInterface $db,
         private readonly WorkspaceScope $scope,
@@ -81,6 +87,8 @@ final class RunImport
         private readonly FileImports $fileImports,
         private readonly AsanaApi $asana,
         private readonly AsanaConnection $asanaConnection,
+        private readonly MondayApi $monday,
+        private readonly MondayConnection $mondayConnection,
     ) {}
 
     public function handle(string $workspaceId, string $runId): void
@@ -134,6 +142,7 @@ final class RunImport
         $log = [['file', 'external_id', 'title', 'action', 'task_id']];
         $this->refs = $this->createdNow = $this->private = $this->opened = [];
         $this->noteLocale = null;
+        $this->noMoreFiles = false;
         // The bar runs over what will be imported, not what the files hold (a filter leaves some out).
         $total = array_sum(array_map(fn (array $f): int => count($this->filtered($f['project']->tasks, (string) ($options['completed'] ?? 'all'))), $files));
         $done = 0;
@@ -186,7 +195,7 @@ final class RunImport
                     continue;
                 }
                 $type = in_array($choice['type'] ?? null, ['text', 'number', 'select', 'multi_select', 'date', 'person', 'checkbox'], true) ? (string) $choice['type'] : $field->type;
-                $made = $this->fields->field($context, $projectId, $field->name, $type, $type === 'select' || $type === 'multi_select' ? $this->optionsOf($field->key, $field->options, $tasks) : []);
+                $made = $this->fields->field($context, $projectId, $field->name, $type, $type === 'select' || $type === 'multi_select' ? $this->optionsOf($field->key, $field->options, $tasks) : [], $field->colors);
                 if ($made === null) {
                     $result['fields_skipped']++;
 
@@ -339,7 +348,7 @@ final class RunImport
             }
         }
         $this->comments($context, $runId, $source, $task, $id, $people, $result);
-        $this->attachments($context, $runId, $task, $id, $result);
+        $this->attachments($context, $runId, $source, $task, $id, $result);
         $this->timeEntries($context, $writer, $runId, $source, $task, $id, $people, $result);
         $this->actualTime($context, $writer, $runId, $task, $id, $result);
         $log[] = [$fileName, $task->externalId, $task->title, $existing === null ? 'created' : ($written['changed'] ? 'updated' : 'unchanged'), $id];
@@ -421,38 +430,55 @@ final class RunImport
     }
 
     /**
-     * Asana-hosted attachments are downloaded (only from Asana's hosts) and stored, then scanned;
-     * one that lives elsewhere stays a link, in a comment. Each only once.
+     * Attachments in the source's own store are downloaded (only from its hosts) and stored, then
+     * scanned; one that lives elsewhere stays a link, in a comment. Each only once.
      *
      * @param  array<string, mixed>  $result
      */
-    private function attachments(WorkspaceContext $context, string $runId, ImportedTask $task, string $taskId, array &$result): void
+    private function attachments(WorkspaceContext $context, string $runId, string $source, ImportedTask $task, string $taskId, array &$result): void
     {
-        if ($task->attachments === []) {
+        $new = array_values(array_filter($task->attachments, fn (ImportedAttachment $a): bool => $this->refOf($source, 'file', $a->externalId, false) === null));
+        $hosted = array_values(array_filter($new, fn (ImportedAttachment $a): bool => $a->isHosted()));
+        foreach ($new as $attachment) {
+            if (! $attachment->isHosted()) {
+                $this->attached($context, $runId, $source, $attachment, $attachment->viewUrl === null ? null
+                    : $this->commentImports->add($context, $taskId, null, $source === 'monday' ? 'monday.com' : 'Asana', $attachment->name.' — '.$attachment->viewUrl, null, $source), $result);
+            }
+        }
+        if ($hosted === []) {
             return;
         }
-        $token = $this->asanaConnection->tokenFor($context, $runId);
-        foreach ($task->attachments as $attachment) {
-            if ($this->refOf('asana', 'file', $attachment->externalId, false) !== null) {
-                continue;
+        [$api, $token] = $source === 'monday'
+            ? [$this->monday, $this->mondayConnection->tokenFor($context, $runId)]
+            : [$this->asana, $this->asanaConnection->tokenFor($context, $runId)];
+        foreach (array_chunk($hosted, max(1, $api->linksPerCall())) as $some) {
+            $urls = [];
+            if ($token !== null && ! $this->noMoreFiles) {
+                try {
+                    $urls = $api->downloadUrls($token, array_map(fn (ImportedAttachment $a): string => $a->externalId, $some));
+                } catch (ImportRefused $e) {
+                    $this->noMoreFiles = $e->errorCode() === 'import_monday_daily_limit';
+                }
             }
-            $id = null;
-            if ($attachment->isHostedByAsana() && $token !== null) {
-                $fresh = $this->asana->attachment($token, $attachment->externalId);
-                $bytes = $fresh['download_url'] === null ? null : $this->asana->download($token, $fresh['download_url'], (int) config('venttask.asana.attachment_max_bytes'));
-                $id = $bytes === null ? null : $this->fileImports->store($context, $taskId, $attachment->name, $bytes);
-            } elseif ($attachment->viewUrl !== null) {
-                $id = $this->commentImports->add($context, $taskId, null, 'Asana', $attachment->name.' — '.$attachment->viewUrl, null, 'asana');
+            foreach ($some as $attachment) {
+                $url = $urls[$attachment->externalId] ?? null;
+                $bytes = $token === null || $url === null ? null : $api->download($token, $url, (int) config("venttask.{$source}.attachment_max_bytes"));
+                $this->attached($context, $runId, $source, $attachment, $bytes === null ? null : $this->fileImports->store($context, $taskId, $attachment->name, $bytes), $result);
             }
-            if ($id === null) {
-                $result['attachments_failed'] = ($result['attachments_failed'] ?? 0) + 1; // partial failure is not a failure: the report lists it
-
-                continue;
-            }
-            $this->ref($context, $runId, 'asana', 'file', $attachment->externalId, $id);
-            $this->items($context, $runId, $attachment->isHostedByAsana() ? 'file' : 'comment', [$id]);
-            $result['attachments'] = ($result['attachments'] ?? 0) + 1;
         }
+    }
+
+    /** @param  array<string, mixed>  $result */
+    private function attached(WorkspaceContext $context, string $runId, string $source, ImportedAttachment $attachment, ?string $id, array &$result): void
+    {
+        if ($id === null) {
+            $result['attachments_failed'] = ($result['attachments_failed'] ?? 0) + 1; // partial failure is not a failure: the report lists it
+
+            return;
+        }
+        $this->ref($context, $runId, $source, 'file', $attachment->externalId, $id);
+        $this->items($context, $runId, $attachment->isHosted() ? 'file' : 'comment', [$id]);
+        $result['attachments'] = ($result['attachments'] ?? 0) + 1;
     }
 
     private function ref(WorkspaceContext $context, string $runId, string $source, string $type, string $externalId, string $entityId): void

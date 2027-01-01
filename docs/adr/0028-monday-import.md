@@ -42,7 +42,17 @@ visszavonhatóan. Az Excel-export szerkezetét a monday nem dokumentálja; az AP
 - A `COMPLEXITY_BUDGET_EXHAUSTED` és a 429 után a `retry_in_seconds` / `Retry-After` szerinti várakozás.
 - A csatolmány `public_url`-je 1 óráig él: közvetlenül letöltés előtt kérjük. Letöltés csak engedélyezett
   monday-hostról, méretkorláttal, átirányítás követése nélkül.
-- A token az ADR-0010 szerint: pecsételve, a futás végén törölve, se logban, se válaszban.
+- A token az ADR-0010 szerint: pecsételve, a futás végén törölve, se logban, se válaszban. Egy futás egy szolgáltatásé
+  (`import_runs.api_provider`): az Asana-token nem mehet a mondayhez, és fordítva sem.
+- **Kevés, kötegelt hívás**, mert a mondaynél a fiók napi hívásszáma korlátos (ingyenes csomagon 200). Ha elfogy, a
+  board sora ezt írja ki, és nem próbálkozunk újra; ha futás közben fogy el, a fájlok kimaradnak, a taskok nem.
+- Túl összetett lekérdezésnél kisebb lapokkal próbáljuk újra.
+- Egy megszakadt beolvasás a boardot elölről kezdi; maga az import itemenként folytatódik (`external_refs`).
+- „Kész ideje” = mikor állították be a kész címkét (ennél pontosabbat a monday nem ad).
+- A válasz külön komment, az eredeti első sorát idézve, mert nálunk a kommentek nem ágaznak el.
+- A csapat-hozzárendelés kimarad (itt csak személy lehet felelős), a jelentés megszámolja.
+- A „multi-level” boardok nem jelennek meg a listában; ezekhez az Excel-út marad.
+- Bekapcsolás: `MONDAY_API_LIVE` (alapból ki, Null driver), a tulajdonos billenti (H90).
 
 ## Következmények
 

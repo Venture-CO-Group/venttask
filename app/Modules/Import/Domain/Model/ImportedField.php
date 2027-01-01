@@ -11,12 +11,16 @@ namespace App\Modules\Import\Domain\Model;
  */
 final readonly class ImportedField
 {
-    /** @param  list<string>  $options  for select and multi_select, in first-seen order */
+    /**
+     * @param  list<string>  $options  for select and multi_select, in first-seen order
+     * @param  array<string, string>  $colors  option name → one of our option colours, where the source has one
+     */
     public function __construct(
         public string $key,
         public string $name,
         public string $type,
         public array $options = [],
         public bool $inferred = false,
+        public array $colors = [],
     ) {}
 }

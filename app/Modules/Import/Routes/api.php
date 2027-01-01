@@ -30,4 +30,8 @@ Route::prefix('/api/v1/w/{slug}')
         Route::post('/imports/{run}/asana/connect', [ImportController::class, 'asanaConnect'])->middleware('throttle:10,1,asana-connect')->name('imports.asana.connect');
         Route::get('/imports/{run}/asana/projects', [ImportController::class, 'asanaProjects'])->name('imports.asana.projects');
         Route::post('/imports/{run}/asana/projects', [ImportController::class, 'asanaChoose'])->name('imports.asana.choose');
+        // ADR-0028: each of these is one of the monday account's counted calls.
+        Route::post('/imports/{run}/monday/connect', [ImportController::class, 'mondayConnect'])->middleware('throttle:10,1,monday-connect')->name('imports.monday.connect');
+        Route::get('/imports/{run}/monday/boards', [ImportController::class, 'mondayBoards'])->middleware('throttle:20,1,monday-boards')->name('imports.monday.boards');
+        Route::post('/imports/{run}/monday/boards', [ImportController::class, 'mondayChoose'])->name('imports.monday.choose');
     });

@@ -47,7 +47,7 @@ final class ImportRefused extends HttpException implements HasErrorCode
 
     public static function apiUnavailable(): self
     {
-        return new self(503, 'import_api_unavailable', 'The Asana token import is not available yet; use export files.');
+        return new self(503, 'import_api_unavailable', 'The token import is not available yet; use export files.');
     }
 
     public static function tokenRejected(): self
@@ -58,6 +58,31 @@ final class ImportRefused extends HttpException implements HasErrorCode
     public static function asanaUnreachable(): self
     {
         return new self(502, 'import_asana_unreachable', 'Asana could not be reached. Try again in a moment.');
+    }
+
+    public static function mondayTokenRejected(): self
+    {
+        return new self(422, 'import_monday_token_rejected', 'monday.com did not accept this token.');
+    }
+
+    public static function mondayUnreachable(): self
+    {
+        return new self(502, 'import_monday_unreachable', 'monday.com could not be reached. Try again in a moment.');
+    }
+
+    public static function mondayDailyLimit(): self
+    {
+        return new self(503, 'import_monday_daily_limit', 'The monday.com account has used up its API calls of today.');
+    }
+
+    public static function mondayTooComplex(): self
+    {
+        return new self(422, 'import_monday_too_complex', 'This board is too large for the monday.com API; use its Excel export.');
+    }
+
+    public static function oneService(): self
+    {
+        return new self(422, 'import_one_service', 'One import reads from one service: start another import for the other one.');
     }
 
     public static function noTitleColumn(): self

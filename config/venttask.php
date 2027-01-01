@@ -65,6 +65,8 @@ return [
         'file_storage' => env('FILE_STORAGE_DRIVER', 'fake'),
         // M7.7 (ADR-0021): outgoing webhooks leave the server only once its HTTPS egress is opened (HUMAN-QUEUE); Null until then.
         'webhooks' => env('WEBHOOKS_LIVE', false) ? 'curl' : 'null',
+        // M8.1.2 (ADR-0028): boards through the monday.com API with the user's own token (HUMAN-QUEUE H90); Null until then.
+        'monday_api' => env('MONDAY_API_LIVE', false) ? 'http' : 'null',
     ],
 
     /*
@@ -391,6 +393,15 @@ return [
         'allowed_download_hosts' => ['app.asana.com', 'asana-user-private-us-east-1.s3.amazonaws.com'],
         'attachment_max_bytes' => 100 * 1024 * 1024,
         'undo_days' => 7,
+    ],
+
+    'monday' => [
+        'api_url' => env('MONDAY_API_URL', 'https://api.monday.com/v2'),
+        // A quarterly version of theirs: raising it is a maintenance task, with the tests read again.
+        'api_version' => '2026-10',
+        // The file stores (US and EU) a public_url points at; the exact hosts, no wildcard. H90: checked with the trial import.
+        'allowed_download_hosts' => ['files-monday-com.s3.amazonaws.com', 'prod-euc1-files-monday-com.s3.eu-central-1.amazonaws.com'],
+        'attachment_max_bytes' => 100 * 1024 * 1024,
     ],
 
     'undo' => [
