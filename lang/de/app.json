@@ -1725,6 +1725,7 @@
         "import_api_unavailable": "Der Token-Import ist hier noch nicht eingeschaltet.",
         "failed": "Mit Asana ist etwas schiefgelaufen. Versuche es noch einmal."
       },
+      "selected": "{count} ausgewählt",
       "tooMany": "Wähle höchstens {max} auf einmal."
     },
     "actualTime": {

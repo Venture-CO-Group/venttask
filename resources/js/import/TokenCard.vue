@@ -4,7 +4,7 @@ import { VtBadge, VtButton, VtCheckbox, VtIcon } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 
 /**
- * Spec 11.1 B (Figma 118:7908, right card): a token of another service, then what to bring from it.
+ * Spec 11.1 B (Figma 118:7908 right card; 287:28735, 287:29113, 287:29505 with monday.com): a token of another service, then what to bring from it.
  * The token is kept in its field only until the service accepted it: after "try again" it must not be lost.
  */
 export interface TokenChoice {
@@ -58,16 +58,19 @@ watch(
     <template v-else>
       <p class="ok"><VtIcon name="check" :size="16" />{{ t('import.api.connected', { name: connected }) }}</p>
       <slot />
-      <ul class="list" :aria-label="list">
-        <li v-for="item in items" :key="item.id" class="list__row">
-          <VtCheckbox :model-value="chosen.has(item.id)" @update:model-value="(v: boolean) => emit('toggle', item.id, v)">{{ item.name }}</VtCheckbox>
-          <span v-if="item.note" class="muted">{{ item.note }}</span>
-        </li>
-      </ul>
+      <div class="list">
+        <p class="list__head"><span>{{ list }} · {{ items.length }}</span><span class="muted" role="status">{{ t('import.api.selected', { count: chosen.size }) }}</span></p>
+        <ul class="list__rows" :aria-label="list">
+          <li v-for="item in items" :key="item.id" class="list__row">
+            <VtCheckbox :model-value="chosen.has(item.id)" @update:model-value="(v: boolean) => emit('toggle', item.id, v)">{{ item.name }}</VtCheckbox>
+            <span v-if="item.note" class="muted">{{ item.note }}</span>
+          </li>
+        </ul>
+      </div>
       <p v-if="chosen.size > max" class="muted" role="alert">{{ t('import.api.tooMany', { max }) }}</p>
       <VtButton :disabled="busy || chosen.size === 0 || chosen.size > max" @click="emit('choose')">{{ chooseLabel }}</VtButton>
     </template>
-    <p v-if="error" class="muted" role="alert"><VtIcon name="info" :size="14" />{{ error }}</p>
+    <p v-if="error" class="muted error" role="alert"><VtIcon name="info" :size="14" />{{ error }}</p>
     <p class="muted"><VtIcon name="shield" :size="14" />{{ t('import.api.safety') }}</p>
   </section>
 </template>
@@ -131,21 +134,36 @@ watch(
   color: var(--vt-status-success);
   font: var(--vt-type-body-s-medium);
 }
+.error {
+  color: var(--vt-status-danger);
+}
 .list {
-  display: grid;
-  gap: var(--vt-space-1);
-  max-height: calc(var(--vt-space-14) * 5);
-  margin: 0;
-  padding: var(--vt-space-2);
-  overflow-y: auto;
+  overflow: hidden;
   border: 1px solid var(--vt-border-subtle);
   border-radius: var(--vt-radius-md);
-  list-style: none;
+  background: var(--vt-surface-2);
 }
+.list__head,
 .list__row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--vt-space-2);
+  padding: var(--vt-space-2) var(--vt-space-3);
+}
+.list__head {
+  margin: 0;
+  color: var(--vt-text-primary);
+  font: var(--vt-type-body-s-medium);
+}
+.list__rows {
+  max-height: calc(var(--vt-space-14) * 5);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.list__row {
+  border-top: 1px solid var(--vt-border-subtle);
 }
 </style>

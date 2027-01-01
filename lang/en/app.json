@@ -1725,6 +1725,7 @@
         "import_api_unavailable": "The token import is not switched on here yet.",
         "failed": "Something went wrong with Asana. Try again."
       },
+      "selected": "{count} selected",
       "tooMany": "Choose at most {max} at once."
     },
     "actualTime": {

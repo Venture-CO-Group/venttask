@@ -1725,6 +1725,7 @@
         "import_api_unavailable": "A tokenes import itt még nincs bekapcsolva.",
         "failed": "Hiba történt az Asanával. Próbáld újra."
       },
+      "selected": "{count} kijelölve",
       "tooMany": "Egyszerre legfeljebb {max} választható."
     },
     "actualTime": {
