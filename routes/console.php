@@ -29,6 +29,7 @@ Schedule::command('boards:prune')->hourly()->onOneServer(); // M7.9: revoked pub
 Schedule::command('assistant:prune')->dailyAt('03:48')->onOneServer(); // M6.9: AI request rows after 13 months
 Schedule::command('exports:expire')->dailyAt('03:50')->onOneServer();
 Schedule::command('imports:prune')->dailyAt('03:55')->onOneServer(); // GDPR: sources, logs, idle drafts
+Schedule::command('queue:prune-failed --hours=168')->dailyAt('03:57')->onOneServer(); // a failed job's exception can hold personal data: a week
 Schedule::command('imports:forget-tokens')->hourly()->onOneServer(); // ADR-0010: no token waits more than a day
 // spec 10: notification e-mails through ventMail every minute; the summaries every half hour (M6.10: 30-minute send times).
 Schedule::command('notifications:send')->everyMinute()->withoutOverlapping()->onOneServer();

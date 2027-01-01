@@ -50,7 +50,7 @@ final class DatabaseFieldImports implements FieldImports
         }
     }
 
-    public function field(WorkspaceContext $context, string $projectId, string $name, string $type, array $options): ?array
+    public function field(WorkspaceContext $context, string $projectId, string $name, string $type, array $options, array $colors = []): ?array
     {
         $name = mb_substr(trim($name), 0, 80);
         $field = $this->db->table('custom_fields')->where('project_id', $projectId)->whereNull('deleted_at')->whereRaw('lower(name) = ?', [mb_strtolower($name)])->where('type', $type)->first(['id']);
@@ -81,7 +81,7 @@ final class DatabaseFieldImports implements FieldImports
             }
             $last = FractionalIndex::between($last === null ? null : (string) $last, null);
             $map[$option] = (string) Str::ulid();
-            $this->db->table('custom_field_options')->insert(['id' => $map[$option], 'workspace_id' => $context->workspaceId, 'field_id' => $id, 'name' => $option, 'color' => self::COLORS[count($map) % count(self::COLORS)], 'position' => $last, 'created_at' => now(), 'updated_at' => now()]);
+            $this->db->table('custom_field_options')->insert(['id' => $map[$option], 'workspace_id' => $context->workspaceId, 'field_id' => $id, 'name' => $option, 'color' => in_array($colors[$option] ?? null, self::COLORS, true) ? $colors[$option] : self::COLORS[count($map) % count(self::COLORS)], 'position' => $last, 'created_at' => now(), 'updated_at' => now()]);
         }
 
         return ['id' => $id, 'created' => $created, 'options' => $map];

@@ -28,9 +28,10 @@ interface FieldImports
      * (missing options are added). Null when the project already has the most fields it may.
      *
      * @param  list<string>  $options
+     * @param  array<string, string>  $colors  option name → colour, for the options it creates
      * @return array{id: string, created: bool, options: array<string, string>}|null options: name → option id
      */
-    public function field(WorkspaceContext $context, string $projectId, string $name, string $type, array $options): ?array;
+    public function field(WorkspaceContext $context, string $projectId, string $name, string $type, array $options, array $colors = []): ?array;
 
     /**
      * Sets one value (replacing the task's earlier value of this field). Null or empty clears it.

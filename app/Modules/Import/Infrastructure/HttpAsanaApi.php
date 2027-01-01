@@ -7,7 +7,6 @@ namespace App\Modules\Import\Infrastructure;
 use App\Modules\Import\Domain\Contracts\AsanaApi;
 use App\Modules\Import\Domain\ImportRefused;
 use App\Modules\Import\Domain\SecretToken;
-use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Log;
@@ -24,6 +23,8 @@ final class HttpAsanaApi implements AsanaApi
 
     private const MAX_TRIES = 5;
 
+    private const MAX_ANSWER = 25 * 1024 * 1024;
+
     public function __construct(
         private readonly Factory $http,
         private readonly string $baseUrl,
@@ -31,6 +32,7 @@ final class HttpAsanaApi implements AsanaApi
         private readonly array $downloadHosts,
         /** @var \Closure(int): void */
         private readonly \Closure $sleep,
+        private readonly int $timeout = 30,
     ) {}
 
     public function me(SecretToken $token): array
@@ -96,42 +98,24 @@ final class HttpAsanaApi implements AsanaApi
         return ['name' => (string) ($a['name'] ?? 'attachment'), 'host' => (string) ($a['host'] ?? 'external'), 'download_url' => is_string($a['download_url'] ?? null) ? $a['download_url'] : null, 'view_url' => is_string($a['view_url'] ?? null) ? $a['view_url'] : null];
     }
 
+    public function linksPerCall(): int
+    {
+        return 1; // Asana's links live for minutes
+    }
+
+    public function downloadUrls(SecretToken $token, array $ids): array
+    {
+        $urls = [];
+        foreach ($ids as $id) {
+            $urls[$id] = $this->attachment($token, $id)['download_url'];
+        }
+
+        return $urls;
+    }
+
     public function download(SecretToken $token, string $url, int $maxBytes): ?string
     {
-        // SSRF: https only, and only Asana's own hosts (config venttask.asana.allowed_download_hosts).
-        $parts = parse_url($url);
-        $host = is_array($parts) ? strtolower((string) ($parts['host'] ?? '')) : '';
-        if (! is_array($parts) || ($parts['scheme'] ?? '') !== 'https' || ! in_array($host, $this->downloadHosts, true) || isset($parts['user']) || isset($parts['port'])) {
-            Log::warning('import.download_refused', ['event' => 'import.download_refused', 'host' => $host]);
-
-            return null;
-        }
-
-        try {
-            // Asana's own API host needs the token; a presigned storage URL must not get it. The body is
-            // cut off as soon as it passes the limit — announced or not — so memory stays bounded.
-            $request = $this->http->withOptions([
-                'allow_redirects' => false,
-                'on_headers' => function ($response) use ($maxBytes): void {
-                    if ((int) ($response->getHeaderLine('Content-Length') ?: 0) > $maxBytes) {
-                        throw new \RuntimeException('too large');
-                    }
-                },
-                'progress' => function ($total, $downloaded) use ($maxBytes): void {
-                    if ($downloaded > $maxBytes) {
-                        throw new \RuntimeException('too large');
-                    }
-                },
-            ])->timeout(60);
-            $response = ($host === parse_url($this->baseUrl, PHP_URL_HOST) ? $request->withToken($token->reveal()) : $request)->get($url);
-        } catch (\Throwable) {
-            return null; // nothing reported: the exception would carry the signed URL
-        }
-        if (! $response->successful() || strlen($response->body()) > $maxBytes) {
-            return null;
-        }
-
-        return $response->body();
+        return (new AttachmentDownload($this->http, $this->downloadHosts))->get($url, $maxBytes, $token, (string) parse_url($this->baseUrl, PHP_URL_HOST));
     }
 
     /**
@@ -165,9 +149,9 @@ final class HttpAsanaApi implements AsanaApi
     {
         for ($try = 1; ; $try++) {
             try {
-                $response = $this->http->baseUrl($this->baseUrl)->withToken($token->reveal())->acceptJson()->timeout(30)
-                    ->withOptions(['allow_redirects' => false])->get($path, $query);
-            } catch (ConnectionException) {
+                $response = $this->http->baseUrl($this->baseUrl)->withToken($token->reveal())->acceptJson()->timeout($this->timeout)
+                    ->withOptions(AttachmentDownload::atMost(self::MAX_ANSWER))->get($path, $query);
+            } catch (\Throwable) { // not reported: what an HTTP client throws can quote the request
                 throw ImportRefused::asanaUnreachable();
             }
             if ($response->status() === 429 && $try < self::MAX_TRIES) {

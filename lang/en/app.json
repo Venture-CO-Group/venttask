@@ -1499,13 +1499,23 @@
       "import_too_large": "Larger than 50 MB",
       "import_too_many_files": "Too many files in one import",
       "import_upload_failed": "The upload did not finish",
-      "import_sheet_too_large": "Too large for an Excel file: at most 10 MB and 50,000 rows"
+      "import_sheet_too_large": "Too large for an Excel file: at most 10 MB and 50,000 rows",
+      "import_monday_token_rejected": "monday.com did not accept this token",
+      "import_monday_unreachable": "monday.com could not be reached",
+      "import_monday_daily_limit": "The monday.com account has used up its API calls for today. Try again tomorrow, or use the Excel export",
+      "import_monday_too_complex": "This board is too large for the monday.com API. Use its Excel export",
+      "import_one_service": "One import reads from one service. Start another import for the other one",
+      "import_service_busy": "The service asks for a pause. Try again in a minute",
+      "import_token_rejected": "Asana did not accept this token",
+      "import_asana_unreachable": "Asana could not be reached. Try again in a moment",
+      "import_token_gone": "The token is no longer here. Connect again"
     },
     "format": {
       "asana_json": "Asana JSON",
       "asana_csv": "Asana CSV",
       "generic_csv": "CSV",
-      "monday_xlsx": "monday.com Excel"
+      "monday_xlsx": "monday.com Excel",
+      "monday_api": "monday.com API"
     },
     "encoding": {
       "utf-8": "UTF-8",
@@ -1683,7 +1693,10 @@
       "unassigned": "{count, plural, one {# person was} other {# people were}} not matched: their tasks are unassigned",
       "fields_limit": "{count, plural, one {# field} other {# fields}} not created: a project has at most 20",
       "completed_skipped": "{count, plural, one {# completed task was} other {# completed tasks were}} left out as chosen",
-      "rows_unread": "{count, plural, one {# row of the file was} other {# rows of the file were}} not recognised and left out"
+      "rows_unread": "{count, plural, one {# row of the file was} other {# rows of the file were}} not recognised and left out",
+      "teams_unread": "{count, plural, one {# team assignment was} other {# team assignments were}} left out: a task here belongs to people",
+      "attachments_failed": "{count, plural, one {# attachment} other {# attachments}} could not be brought over. Importing again tries them again",
+      "formulas_unread": "{count, plural, one {# formula column was} other {# formula columns were}} left out"
     },
     "confirmUndo": {
       "title": "Undo this import?",

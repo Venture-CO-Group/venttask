@@ -287,7 +287,7 @@ return [
             'nice' => 0,
         ],
         'import' => [
-            'connection' => 'redis',
+            'connection' => 'redis-import',
             'queue' => ['import'],
             'balance' => 'simple',
             'maxProcesses' => 1,

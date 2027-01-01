@@ -1499,13 +1499,23 @@
       "import_too_large": "Größer als 50 MB",
       "import_too_many_files": "Zu viele Dateien in einem Import",
       "import_upload_failed": "Das Hochladen wurde nicht abgeschlossen",
-      "import_sheet_too_large": "Zu groß für eine Excel-Datei: höchstens 10 MB und 50.000 Zeilen"
+      "import_sheet_too_large": "Zu groß für eine Excel-Datei: höchstens 10 MB und 50.000 Zeilen",
+      "import_monday_token_rejected": "monday.com hat dieses Token nicht akzeptiert",
+      "import_monday_unreachable": "monday.com ist nicht erreichbar",
+      "import_monday_daily_limit": "Das monday.com-Konto hat seine API-Aufrufe für heute aufgebraucht. Versuche es morgen erneut oder nutze den Excel-Export",
+      "import_monday_too_complex": "Dieses Board ist zu groß für die monday.com-API. Nutze den Excel-Export",
+      "import_one_service": "Ein Import liest aus einem Dienst. Starte für den anderen einen neuen Import",
+      "import_service_busy": "Der Dienst bittet um eine Pause. Versuche es in einer Minute erneut",
+      "import_token_rejected": "Asana hat dieses Token nicht akzeptiert",
+      "import_asana_unreachable": "Asana ist nicht erreichbar. Versuche es gleich noch einmal",
+      "import_token_gone": "Das Token ist nicht mehr vorhanden. Verbinde dich erneut"
     },
     "format": {
       "asana_json": "Asana JSON",
       "asana_csv": "Asana CSV",
       "generic_csv": "CSV",
-      "monday_xlsx": "monday.com Excel"
+      "monday_xlsx": "monday.com Excel",
+      "monday_api": "monday.com API"
     },
     "encoding": {
       "utf-8": "UTF-8",
@@ -1683,7 +1693,10 @@
       "unassigned": "{count, plural, one {# Person wurde} other {# Personen wurden}} nicht zugeordnet: ihre Aufgaben haben keine Zuständigkeit",
       "fields_limit": "{count, plural, one {# Feld wurde} other {# Felder wurden}} nicht angelegt: ein Projekt hat höchstens 20",
       "completed_skipped": "{count, plural, one {# erledigte Aufgabe wurde} other {# erledigte Aufgaben wurden}} wie gewählt ausgelassen",
-      "rows_unread": "{count, plural, one {# Zeile der Datei wurde} other {# Zeilen der Datei wurden}} nicht erkannt und ausgelassen"
+      "rows_unread": "{count, plural, one {# Zeile der Datei wurde} other {# Zeilen der Datei wurden}} nicht erkannt und ausgelassen",
+      "teams_unread": "{count, plural, one {# Team-Zuweisung wurde} other {# Team-Zuweisungen wurden}} ausgelassen: Aufgaben gehören hier Personen",
+      "attachments_failed": "{count, plural, one {# Anhang konnte} other {# Anhänge konnten}} nicht übernommen werden. Ein erneuter Import versucht es noch einmal",
+      "formulas_unread": "{count, plural, one {# Formelspalte wurde} other {# Formelspalten wurden}} ausgelassen"
     },
     "confirmUndo": {
       "title": "Diesen Import rückgängig machen?",

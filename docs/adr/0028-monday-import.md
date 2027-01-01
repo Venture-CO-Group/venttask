@@ -42,7 +42,29 @@ visszavonhatóan. Az Excel-export szerkezetét a monday nem dokumentálja; az AP
 - A `COMPLEXITY_BUDGET_EXHAUSTED` és a 429 után a `retry_in_seconds` / `Retry-After` szerinti várakozás.
 - A csatolmány `public_url`-je 1 óráig él: közvetlenül letöltés előtt kérjük. Letöltés csak engedélyezett
   monday-hostról, méretkorláttal, átirányítás követése nélkül.
-- A token az ADR-0010 szerint: pecsételve, a futás végén törölve, se logban, se válaszban.
+- A token az ADR-0010 szerint: pecsételve, a futás végén törölve, se logban, se válaszban. Egy futás egy szolgáltatásé
+  (`import_runs.api_provider`): az Asana-token nem mehet a mondayhez, és fordítva sem.
+- **Kevés, kötegelt hívás**, mert a mondaynél a fiók napi hívásszáma korlátos (ingyenes csomagon 200). Ha elfogy, a
+  board sora ezt írja ki, és nem próbálkozunk újra; ha futás közben fogy el, a fájlok kimaradnak, a taskok nem.
+- Túl összetett lekérdezésnél kisebb lapokkal próbáljuk újra.
+- Egy megszakadt beolvasás a boardot elölről kezdi; maga az import itemenként folytatódik (`external_refs`).
+- „Kész ideje” = mikor állították be a kész címkét (ennél pontosabbat a monday nem ad).
+- A válasz külön komment, az eredeti első sorát idézve, mert nálunk a kommentek nem ágaznak el.
+- A csapat-hozzárendelés kimarad (itt csak személy lehet felelős), a jelentés megszámolja.
+- A képletoszlopok kimaradnak (a monday kérésenként legfeljebb ötöt ad), a jelentés megszámolja; a tükrözött oszlop utolsó
+  értéke szövegmező.
+- A fájlok a taskok mentése után, kötegelt linkkéréssel jönnek; két egymás utáni elutasítás után a futás nem kér többet.
+- **Ki választhat:** csak az, aki a tokent megadta (`import_runs.token_sub`); más admin a vázlatot látja, a token
+  boardjait nem. A választás auditba kerül. Feltöltött fájlhoz a futás soha nem használ tokent. *
+- **Webkérésben nem várunk** a szolgáltatásra: 429 `Retry-After`-rel, hívásonként 10 mp korláttal. Várni csak a job vár.
+- **Közös sor:** egy workspace egyszerre egy boardot vagy projektet olvas be, egy futás legfeljebb 50 forrást kap; az
+  `import` sor saját kapcsolata 960 mp után adja újra ki a jobot (a jobok 880 mp-ig futhatnak).
+- **Méretek:** egy válasz 25 MB, egy pillanatkép 50 MB, egy csatolmány mondayről 50 MB.
+- **Személyes adat:** közben elvetett vázlat pillanatképe azonnal törlődik, a lezárt futás minden forrásfájlja a
+  visszavonási idő után (`import_sources.pruned_at`); a hibás jobok adatai 7 napig maradnak. Az egy napja nem
+  mozduló futást az óránkénti takarítás lezárja, és a tokenjét törli.
+- A „multi-level” boardok nem jelennek meg a listában; ezekhez az Excel-út marad.
+- Bekapcsolás: `MONDAY_API_LIVE` (alapból ki, Null driver), a tulajdonos billenti (H90).
 
 ## Következmények
 

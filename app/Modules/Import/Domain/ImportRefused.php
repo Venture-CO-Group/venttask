@@ -10,9 +10,10 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 /** A source that cannot be imported as it is; the code says why, in words the wizard can show. */
 final class ImportRefused extends HttpException implements HasErrorCode
 {
-    private function __construct(int $status, private readonly string $failure, string $message)
+    /** @param  array<string, string>  $headers */
+    private function __construct(int $status, private readonly string $failure, string $message, array $headers = [])
     {
-        parent::__construct($status, $message);
+        parent::__construct($status, $message, null, $headers);
     }
 
     public function errorCode(): string
@@ -47,7 +48,7 @@ final class ImportRefused extends HttpException implements HasErrorCode
 
     public static function apiUnavailable(): self
     {
-        return new self(503, 'import_api_unavailable', 'The Asana token import is not available yet; use export files.');
+        return new self(503, 'import_api_unavailable', 'The token import is not available yet; use export files.');
     }
 
     public static function tokenRejected(): self
@@ -58,6 +59,42 @@ final class ImportRefused extends HttpException implements HasErrorCode
     public static function asanaUnreachable(): self
     {
         return new self(502, 'import_asana_unreachable', 'Asana could not be reached. Try again in a moment.');
+    }
+
+    public static function mondayTokenRejected(): self
+    {
+        return new self(422, 'import_monday_token_rejected', 'monday.com did not accept this token.');
+    }
+
+    public static function mondayUnreachable(): self
+    {
+        return new self(502, 'import_monday_unreachable', 'monday.com could not be reached. Try again in a moment.');
+    }
+
+    public static function mondayDailyLimit(): self
+    {
+        return new self(503, 'import_monday_daily_limit', 'The monday.com account has used up its API calls of today.');
+    }
+
+    public static function mondayTooComplex(): self
+    {
+        return new self(422, 'import_monday_too_complex', 'This board is too large for the monday.com API; use its Excel export.');
+    }
+
+    public static function serviceBusy(int $seconds): self
+    {
+        return new self(429, 'import_service_busy', 'The service asks for a pause. Try again in a moment.', ['Retry-After' => (string) $seconds]);
+    }
+
+    /** Forgotten after a day, replaced by the other service's, or another admin's: it has to be given again. */
+    public static function tokenGone(): self
+    {
+        return new self(422, 'import_token_gone', 'The token is no longer here. Connect again.');
+    }
+
+    public static function oneService(): self
+    {
+        return new self(422, 'import_one_service', 'One import reads from one service: start another import for the other one.');
     }
 
     public static function noTitleColumn(): self

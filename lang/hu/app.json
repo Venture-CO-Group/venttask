@@ -1499,13 +1499,23 @@
       "import_too_large": "Nagyobb 50 MB-nál",
       "import_too_many_files": "Túl sok fájl egy importban",
       "import_upload_failed": "A feltöltés nem fejeződött be",
-      "import_sheet_too_large": "Excel-fájlnak túl nagy: legfeljebb 10 MB és 50 000 sor"
+      "import_sheet_too_large": "Excel-fájlnak túl nagy: legfeljebb 10 MB és 50 000 sor",
+      "import_monday_token_rejected": "A monday.com nem fogadta el ezt a tokent",
+      "import_monday_unreachable": "A monday.com nem érhető el",
+      "import_monday_daily_limit": "A monday.com-fiók mára elhasználta az API-hívásait. Próbáld újra holnap, vagy használd az Excel-exportot",
+      "import_monday_too_complex": "Ez a tábla túl nagy a monday.com API-jához. Használd az Excel-exportját",
+      "import_one_service": "Egy import egy szolgáltatásból olvas. A másikhoz indíts új importot",
+      "import_service_busy": "A szolgáltatás szünetet kér. Próbáld újra egy perc múlva",
+      "import_token_rejected": "Az Asana nem fogadta el ezt a tokent",
+      "import_asana_unreachable": "Az Asana nem érhető el. Próbáld újra kicsit később",
+      "import_token_gone": "A token már nincs meg. Csatlakozz újra"
     },
     "format": {
       "asana_json": "Asana JSON",
       "asana_csv": "Asana CSV",
       "generic_csv": "CSV",
-      "monday_xlsx": "monday.com Excel"
+      "monday_xlsx": "monday.com Excel",
+      "monday_api": "monday.com API"
     },
     "encoding": {
       "utf-8": "UTF-8",
@@ -1683,7 +1693,10 @@
       "unassigned": "{count} embert nem feleltettél meg: a taskjaik felelős nélkül maradtak",
       "fields_limit": "{count} mező nem jött létre: egy projektben legfeljebb 20 lehet",
       "completed_skipped": "{count} kész task kimaradt, ahogy választottad",
-      "rows_unread": "A fájl {count} sorát nem ismertük fel, ezért kimaradt"
+      "rows_unread": "A fájl {count} sorát nem ismertük fel, ezért kimaradt",
+      "teams_unread": "{count} csapat-hozzárendelés kimaradt: itt egy feladat felelőse csak személy lehet",
+      "attachments_failed": "{count} csatolmányt nem sikerült áthozni. Az újraimport újra megpróbálja",
+      "formulas_unread": "{count} képletoszlop kimaradt"
     },
     "confirmUndo": {
       "title": "Visszavonod ezt az importot?",

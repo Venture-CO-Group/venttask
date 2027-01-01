@@ -8,6 +8,7 @@ use App\Modules\Files\Domain\Contracts\FileStorage;
 use App\Modules\Import\Application\Actions\AsanaConnection;
 use App\Modules\Import\Application\Actions\ControlImport;
 use App\Modules\Import\Application\Actions\ImportDrafts;
+use App\Modules\Import\Application\Actions\MondayConnection;
 use App\Modules\Import\Application\Queries\ImportPlan;
 use App\Modules\Import\Application\Queries\ImportRuns;
 use App\Modules\Import\Http\Requests\ColumnsRequest;
@@ -156,7 +157,7 @@ final class ImportController
     public function asanaConnect(Request $request, WorkspaceContext $context, AsanaConnection $asana, ImportRuns $runs, string $slug, string $run): JsonResponse
     {
         $this->visible($context, $runs, $run);
-        $token = $request->validate(['token' => ['required', 'string', 'min:10', 'max:200']])['token'];
+        $token = $request->validate(['token' => ['required', 'string', 'min:10', 'max:200', 'regex:/\A\s*[\x21-\x7E]+\s*\z/']])['token'];
         $request->request->remove('token'); // nothing further down the request sees it
 
         return new JsonResponse(['data' => $asana->connect($context, $run, (string) $token)], 200, ['Cache-Control' => 'no-store, private']);
@@ -184,6 +185,36 @@ final class ImportController
         return new JsonResponse(['data' => $runs->one($run)], 202);
     }
 
+    /** ADR-0028: as Asana's, for monday.com. The token goes into a header: one line of visible ASCII, nothing else. */
+    public function mondayConnect(Request $request, WorkspaceContext $context, MondayConnection $monday, ImportRuns $runs, string $slug, string $run): JsonResponse
+    {
+        $this->visible($context, $runs, $run);
+        $token = $request->validate(['token' => ['required', 'string', 'min:10', 'max:2000', 'regex:/\A\s*[\x21-\x7E]+\s*\z/']])['token'];
+        $request->request->remove('token');
+
+        return new JsonResponse(['data' => $monday->connect($context, $run, (string) $token)], 200, ['Cache-Control' => 'no-store, private']);
+    }
+
+    public function mondayBoards(WorkspaceContext $context, MondayConnection $monday, ImportRuns $runs, string $slug, string $run): JsonResponse
+    {
+        $this->visible($context, $runs, $run);
+
+        return new JsonResponse(['data' => $monday->boards($context, $run)], 200, ['Cache-Control' => 'no-store, private']);
+    }
+
+    public function mondayChoose(Request $request, WorkspaceContext $context, MondayConnection $monday, ImportRuns $runs, string $slug, string $run): JsonResponse
+    {
+        $this->visible($context, $runs, $run);
+        $input = $request->validate([
+            'boards' => ['required', 'array', 'min:1', 'max:'.ImportDrafts::MAX_FILES],
+            'boards.*.id' => ['required', 'string', 'regex:/^\d{1,32}$/'],
+            'boards.*.name' => ['required', 'string', 'max:255'],
+        ]);
+        $monday->choose($context, $run, array_values($input['boards']));
+
+        return new JsonResponse(['data' => $runs->one($run)], 202);
+    }
+
     /** The wizard, inside the workspace shell; only owners and admins see it. */
     public function page(WorkspaceContext $context, WorkspaceSummary $summary, string $slug, ?string $run = null): Response
     {
@@ -191,7 +222,7 @@ final class ImportController
             throw new ResourceNotFound;
         }
 
-        return Inertia::render('Import/Wizard', ['workspace' => $summary->handle($context) ?? abort(404), 'runId' => $run, 'asanaAvailable' => app(AsanaConnection::class)->available()]);
+        return Inertia::render('Import/Wizard', ['workspace' => $summary->handle($context) ?? abort(404), 'runId' => $run, 'asanaAvailable' => app(AsanaConnection::class)->available(), 'mondayAvailable' => app(MondayConnection::class)->available()]);
     }
 
     /** Visibility before validation: another workspace's import is 404, never 422. */

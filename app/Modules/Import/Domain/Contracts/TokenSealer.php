@@ -7,7 +7,7 @@ namespace App\Modules\Import\Domain\Contracts;
 use App\Modules\Import\Domain\SecretToken;
 
 /**
- * Envelope encryption of the Asana token for the duration of one run (ADR-0010): a fresh data
+ * Envelope encryption of the Asana or monday.com token for the duration of one run (ADR-0010): a fresh data
  * key per token under a key-encryption key from the environment, bound to the run (`aad`). The
  * live driver uses @venture/crypto-core; until it is installed (HUMAN-QUEUE H28) the null driver
  * refuses, so the API import is not offered — there is no "temporary" own crypto.

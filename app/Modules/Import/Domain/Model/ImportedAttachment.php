@@ -13,12 +13,13 @@ final readonly class ImportedAttachment
     public function __construct(
         public string $externalId,
         public string $name,
-        public string $host,             // asana | gdrive | dropbox | box | onedrive | external …
+        public string $host,             // asana | monday | gdrive | dropbox | box | onedrive | external …
         public ?string $viewUrl = null,  // where a person opens it (kept as a link for external hosts)
     ) {}
 
-    public function isHostedByAsana(): bool
+    /** In the service's own store: the import can download it. */
+    public function isHosted(): bool
     {
-        return $this->host === 'asana';
+        return in_array($this->host, ['asana', 'monday'], true);
     }
 }

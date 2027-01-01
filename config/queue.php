@@ -75,6 +75,17 @@ return [
             'after_commit' => false,
         ],
 
+        // The same store as 'redis', popped by the import supervisor: a job there runs up to 15 minutes,
+        // and after 'retry_after' a second worker would take it up while the first is still at it.
+        'redis-import' => [
+            'driver' => 'redis',
+            'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
+            'queue' => 'import',
+            'retry_after' => 960,
+            'block_for' => null,
+            'after_commit' => false,
+        ],
+
         // Realtime messages (ADR-0012): their own queue, popped with a blocking read — no polling
         // pause between a change and its broadcast.
         'redis-realtime' => [

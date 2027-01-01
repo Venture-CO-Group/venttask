@@ -14,7 +14,7 @@ final class Formats
     /** @return list<Importer> */
     public static function all(): array
     {
-        return [new MondayXlsxImporter, new AsanaJsonImporter, new AsanaCsvImporter, new GenericCsvImporter];
+        return [new MondayXlsxImporter, new MondayApiImporter, new AsanaJsonImporter, new AsanaCsvImporter, new GenericCsvImporter];
     }
 
     public static function for(Source $source): Importer

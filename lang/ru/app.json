@@ -1499,13 +1499,23 @@
       "import_too_large": "Больше 50 МБ",
       "import_too_many_files": "Слишком много файлов в одном импорте",
       "import_upload_failed": "Загрузка не завершилась",
-      "import_sheet_too_large": "Слишком большой файл Excel: не более 10 МБ и 50 000 строк"
+      "import_sheet_too_large": "Слишком большой файл Excel: не более 10 МБ и 50 000 строк",
+      "import_monday_token_rejected": "monday.com не принял этот токен",
+      "import_monday_unreachable": "Не удалось связаться с monday.com",
+      "import_monday_daily_limit": "Аккаунт monday.com исчерпал лимит вызовов API на сегодня. Повторите завтра или используйте экспорт в Excel",
+      "import_monday_too_complex": "Эта доска слишком велика для API monday.com. Используйте экспорт в Excel",
+      "import_one_service": "Один импорт читает из одного сервиса. Для другого начните новый импорт",
+      "import_service_busy": "Сервис просит сделать паузу. Повторите через минуту",
+      "import_token_rejected": "Asana не приняла этот токен",
+      "import_asana_unreachable": "Asana недоступна. Повторите попытку чуть позже",
+      "import_token_gone": "Токена больше нет. Подключитесь снова"
     },
     "format": {
       "asana_json": "Asana JSON",
       "asana_csv": "Asana CSV",
       "generic_csv": "CSV",
-      "monday_xlsx": "monday.com Excel"
+      "monday_xlsx": "monday.com Excel",
+      "monday_api": "monday.com API"
     },
     "encoding": {
       "utf-8": "UTF-8",
@@ -1683,7 +1693,10 @@
       "unassigned": "Не сопоставлено людей: {count} — их задачи остались без исполнителя",
       "fields_limit": "Не создано полей: {count} — в проекте не больше 20",
       "completed_skipped": "Пропущено выполненных задач: {count}, как вы выбрали",
-      "rows_unread": "Не распознано и пропущено строк файла: {count}"
+      "rows_unread": "Не распознано и пропущено строк файла: {count}",
+      "teams_unread": "{count, plural, one {Пропущено # назначение команды} few {Пропущено # назначения команд} many {Пропущено # назначений команд} other {Пропущено # назначения команд}}: здесь задачи назначают людям",
+      "attachments_failed": "{count, plural, one {Не удалось перенести # вложение} few {Не удалось перенести # вложения} many {Не удалось перенести # вложений} other {Не удалось перенести # вложения}}. Повторный импорт попробует снова",
+      "formulas_unread": "{count, plural, one {Пропущен # столбец с формулой} few {Пропущено # столбца с формулами} many {Пропущено # столбцов с формулами} other {Пропущено # столбца с формулами}}"
     },
     "confirmUndo": {
       "title": "Отменить этот импорт?",
