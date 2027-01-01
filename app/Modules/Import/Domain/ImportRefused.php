@@ -22,7 +22,7 @@ final class ImportRefused extends HttpException implements HasErrorCode
 
     public static function unreadable(): self
     {
-        return new self(422, 'import_unreadable', 'This file is neither an Asana export nor a CSV we can read.');
+        return new self(422, 'import_unreadable', 'This file is not an Asana export, a monday.com Excel export or a CSV we can read.');
     }
 
     public static function empty(): self

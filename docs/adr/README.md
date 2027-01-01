@@ -29,3 +29,4 @@
 | [0025](0025-ai-bovites-az-adr-0016-kereteben.md) | AI-bővítés az ADR-0016 keretében: bontás és összefoglaló | javasolt (M7.0); a kontextus a tulajdonosé (2026-12-01) |
 | [0026](0026-workspace-kozi-masolas.md) | Task másolása workspace-ek között | elfogadva (2026-12-02), megvalósítva (M7.13) |
 | [0027](0027-tobb-felelos-egy-taskon.md) | Több felelős egy taskon | javasolt (M7.0); a tulajdonos kérése (2026-12-02) |
+| [0028](0028-monday-import.md) | monday.com-import: fájl és API, xlsx-olvasó, azonosítók | elfogadva a terv szerint (2026-12-11); részletek javaslat szerint (H88) |

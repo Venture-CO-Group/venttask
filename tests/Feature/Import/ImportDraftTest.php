@@ -70,7 +70,7 @@ it('tells a file it cannot read, and refuses what is not a CSV or JSON, too larg
     $unreadable = importedFile(importFile($this, 'docs/fixtures/asana/README.md', 'notes.json')->assertOk(), $this);
     expect([$unreadable['status'], $unreadable['error_code']])->toBe(['unreadable', 'import_unreadable']);
     $files = Api::url($this->ws, "imports/{$this->run}/files");
-    $this->postJson($files, ['name' => 'sheet.xlsx', 'bytes' => 10], Api::key())->assertUnprocessable()->assertJsonPath('code', 'import_unreadable');
+    $this->postJson($files, ['name' => 'sheet.xls', 'bytes' => 10], Api::key())->assertUnprocessable()->assertJsonPath('code', 'import_unreadable');
     $this->postJson($files, ['name' => 'big.csv', 'bytes' => 60 * 1024 * 1024], Api::key())->assertStatus(413)->assertJsonPath('code', 'import_too_large');
     foreach (range(2, 50) as $n) {
         $this->postJson($files, ['name' => "p{$n}.csv", 'bytes' => 10], Api::key())->assertCreated();

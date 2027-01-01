@@ -587,7 +587,7 @@
       "editLabel": "Изменить комментарий",
       "cancel": "Отмена",
       "save": "Сохранить",
-      "imported": "Импортировано из Asana",
+      "imported": "{source, select, monday {Импортировано из monday.com} other {Импортировано из Asana}}",
       "external": "Внешний автор",
       "copied": "Скопировано",
       "aiAssisted": "С помощью ИИ"
@@ -669,7 +669,7 @@
       "repeatSet": "{name} включил(а) повтор задачи",
       "repeatRemoved": "{name} отключил(а) повтор",
       "waitingOn": "{count, plural, =0 {{name} убрал(а) ожидания этой задачи} one {{name}: задача ждёт # задачу} few {{name}: задача ждёт # задачи} many {{name}: задача ждёт # задач} other {{name}: задача ждёт # задачи}}",
-      "imported": "{name} импортировал(а) эту задачу",
+      "imported": "{source, select, asana {{name} импортировал(а) эту задачу из Asana} monday {{name} импортировал(а) эту задачу из monday.com} other {{name} импортировал(а) эту задачу}}",
       "pin_comment": "{name} прокомментировал(а) {file} #{number}",
       "pin_resolved": "{name} отметил(а) решённым {file} #{number}",
       "pin_subtask": "{name} сделал(а) подзадачу из {file} #{number}",
@@ -1019,7 +1019,7 @@
       "footer": "Если вы не ждали этого письма, просто проигнорируйте его."
     },
     "import": {
-      "subject": "Импорт из Asana завершён: {projects, plural, one {# проект} few {# проекта} many {# проектов} other {# проекта}}, {tasks, plural, one {# задача} few {# задачи} many {# задач} other {# задачи}}",
+      "subject": "{source, select, asana {Импорт из Asana завершён} monday {Импорт из monday.com завершён} other {Импорт завершён}}: {projects, plural, one {# проект} few {# проекта} many {# проектов} other {# проекта}}, {tasks, plural, one {# задача} few {# задачи} many {# задач} other {# задачи}}",
       "heading": "Импорт завершён",
       "summary": "Перенесено: {projects, plural, one {# проект} few {# проекта} many {# проектов} other {# проекта}} и {tasks, plural, one {# задача} few {# задачи} many {# задач} other {# задачи}}. {warnings, plural, =0 {Предупреждений нет.} one {В отчёте # предупреждение.} few {В отчёте # предупреждения.} many {В отчёте # предупреждений.} other {В отчёте # предупреждения.}}",
       "open": "Открыть отчёт",
@@ -1448,7 +1448,7 @@
   },
   "import": {
     "title": "Импорт",
-    "eyebrow": "Импорт из Asana · {workspace}",
+    "eyebrow": "Импорт · {workspace}",
     "loadFailed": "Не удалось загрузить импорт.",
     "discard": "Отменить импорт",
     "discarded": "Импорт отменён",
@@ -1467,12 +1467,12 @@
       "upcoming": "не начато"
     },
     "source": {
-      "title": "Перенесите проекты из Asana",
+      "title": "Перенесите проекты из Asana или monday.com",
       "subtitle": "Бесплатно в любом тарифе. Запускайте сколько угодно — повторный импорт обновляет задачи, а не дублирует их.",
       "files": "Загрузить файлы экспорта",
       "quickest": "Быстрее всего",
       "howTo": "В Asana: меню проекта → Export/Print → JSON (лучше всего) или CSV. Один файл на проект.",
-      "drop": "Перетащите файлы .json или .csv или выберите их",
+      "drop": "Перетащите файлы .json, .csv или .xlsx или выберите их",
       "limits": "До {files} файлов · до {mb} МБ каждый",
       "list": "Файлы этого импорта",
       "uploading": "Загрузка и проверка…",
@@ -1484,7 +1484,8 @@
       "tooMany": "В одном импорте не более {max} файлов.",
       "brings": "Переносит: задачи, подзадачи, разделы, исполнителей, даты, метки, настраиваемые поля. В файлах нет комментариев и вложений.",
       "otherSources": "Подойдёт и любой другой CSV — вы сами укажете, какой столбец что означает.",
-      "continue": "{count, plural, one {Продолжить с # файлом} few {Продолжить с # файлами} many {Продолжить с # файлами} other {Продолжить с # файла}}"
+      "continue": "{count, plural, one {Продолжить с # файлом} few {Продолжить с # файлами} many {Продолжить с # файлами} other {Продолжить с # файла}}",
+      "howToMonday": "В monday.com: меню доски → More actions → Export board to Excel. Один файл на доску."
     },
     "status": {
       "uploading": "Загрузка",
@@ -1493,7 +1494,7 @@
       "refused": "Не поддерживается"
     },
     "errors": {
-      "import_unreadable": "Это не экспорт Asana и не читаемый CSV",
+      "import_unreadable": "Это не экспорт Asana, не экспорт monday.com в Excel и не читаемый CSV",
       "import_empty": "В этом файле нет задач",
       "import_too_large": "Больше 50 МБ",
       "import_too_many_files": "Слишком много файлов в одном импорте",
@@ -1502,7 +1503,8 @@
     "format": {
       "asana_json": "Asana JSON",
       "asana_csv": "Asana CSV",
-      "generic_csv": "CSV"
+      "generic_csv": "CSV",
+      "monday_xlsx": "monday.com Excel"
     },
     "encoding": {
       "utf-8": "UTF-8",
@@ -1530,7 +1532,8 @@
       "showing": "Показано {shown} из {total} строк.",
       "csvLacks": "В CSV нет комментариев и вложений.",
       "totals": "Всего: {files, plural, one {# файл} few {# файла} many {# файлов} other {# файла}} · {tasks, plural, one {# задача} few {# задачи} many {# задач} other {# задачи}} · {subtasks, plural, one {# подзадача} few {# подзадачи} many {# подзадач} other {# подзадачи}}",
-      "continue": "К сопоставлению"
+      "continue": "К сопоставлению",
+      "xlsxLacks": "В экспорте monday.com в Excel нет комментариев, файлов и адресов почты: сопоставьте людей вручную на следующем шаге."
     },
     "columns": {
       "title": "Какой столбец что означает",
@@ -1548,8 +1551,13 @@
         "due_on": "Срок",
         "completed_at": "Выполнено",
         "tags": "Метки",
-        "parent": "Родительская задача"
-      }
+        "parent": "Родительская задача",
+        "status": "Статус",
+        "done": "Метка «выполнено»"
+      },
+      "boardTitle": "Что означают столбцы доски",
+      "boardSubtitle": "Мы заполнили свои предположения. Столбцы, не выбранные здесь, станут настраиваемыми полями; статус также останется полем.",
+      "doneAuto": "По названию (Готово)"
     },
     "confirmDiscard": {
       "title": "Отменить этот импорт?",
@@ -1563,7 +1571,8 @@
       "assignee": "Исполнитель",
       "due_on": "Срок",
       "completed": "Выполнено",
-      "done": "Выполнено"
+      "done": "Выполнено",
+      "group": "Группа"
     },
     "map": {
       "title": "Сопоставьте людей и поля",
@@ -1672,7 +1681,8 @@
       "pending_assignees": "Приглашённых: {count} — их задачи останутся без исполнителя, пока они не присоединятся",
       "unassigned": "Не сопоставлено людей: {count} — их задачи остались без исполнителя",
       "fields_limit": "Не создано полей: {count} — в проекте не больше 20",
-      "completed_skipped": "Пропущено выполненных задач: {count}, как вы выбрали"
+      "completed_skipped": "Пропущено выполненных задач: {count}, как вы выбрали",
+      "rows_unread": "Не распознано и пропущено строк файла: {count}"
     },
     "confirmUndo": {
       "title": "Отменить этот импорт?",

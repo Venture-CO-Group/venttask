@@ -93,7 +93,7 @@ function sentences(a: ActivityItem): string[] {
   if (a.kind === 'pin_comment' || a.kind === 'pin_resolved' || a.kind === 'pin_subtask') {
     return [t(`collab.activity.${a.kind}`, { name, file: String(after.file ?? ''), number: Number(after.number ?? 0) })]
   }
-  if (a.kind === 'imported') return [t('collab.activity.imported', { name })]
+  if (a.kind === 'imported') return [t('collab.activity.imported', { name, source: String(after.source ?? 'none') })]
   if (a.kind === 'labels') return [t('collab.activity.labels', { name, labels: ((after.labels as string[] | undefined) ?? []).join(', ') || t('project.panel.noLabels') })]
   if (a.kind === 'field') {
     return [after.value ? t('collab.activity.fieldSet', { name, field: String(after.field ?? ''), to: String(after.value) }) : t('collab.activity.fieldCleared', { name, field: String(after.field ?? '') })]
@@ -283,7 +283,7 @@ defineExpose({ reload: load })
               <strong>{{ item.author.name }}</strong> <time :datetime="item.created_at">{{ when(item.created_at) }}</time>
               <span v-if="item.edited && !item.deleted" class="comment__edited">· {{ t('collab.comment.edited') }}</span>
               <span v-if="item.pinned" class="comment__badge">{{ t('collab.comment.pinned') }}</span>
-              <span v-if="item.imported" class="comment__badge">{{ item.imported.from === 'duplicate' ? t('collab.comment.copied') : t('collab.comment.imported') }}</span>
+              <span v-if="item.imported" class="comment__badge">{{ item.imported.from === 'duplicate' ? t('collab.comment.copied') : t('collab.comment.imported', { source: item.imported.from }) }}</span>
               <span v-if="item.imported?.external" class="comment__badge">{{ t('collab.comment.external') }}</span>
               <span v-if="item.ai_assisted" class="comment__badge" data-testid="comment-ai-badge">{{ t('collab.comment.aiAssisted') }}</span>
               <span class="comment__spacer" />

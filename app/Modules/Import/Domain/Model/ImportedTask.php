@@ -20,6 +20,7 @@ final readonly class ImportedTask
      * @param  list<ImportedComment>  $comments
      * @param  list<ImportedAttachment>  $attachments
      * @param  list<ImportedTimeEntry>  $timeEntries
+     * @param  list<string>  $coAssigneeKeys
      */
     public function __construct(
         public string $externalId,
@@ -53,12 +54,20 @@ final readonly class ImportedTask
          */
         public ?int $actualMinutes = null,
         public ?string $actualOn = null,
+        /** M8.1 (ADR-0028): everyone else the source has on the task, in its order (monday.com; Asana has one). */
+        public array $coAssigneeKeys = [],
     ) {}
 
     /** What the task becomes here (spec 23.2): a milestone only when the run keeps milestones. */
     public function type(bool $keepMilestones): string
     {
         return $this->approval ? 'approval' : ($this->milestone && $keepMilestones ? 'milestone' : 'task');
+    }
+
+    /** @return list<string> everyone on the task, the first one first */
+    public function people(): array
+    {
+        return array_values(array_unique([...($this->assigneeKey === null ? [] : [$this->assigneeKey]), ...$this->coAssigneeKeys]));
     }
 
     public function completed(): bool

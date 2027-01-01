@@ -138,6 +138,42 @@ doksik a „Jump back in” / ⌘K legutóbbi listájában.
 - `task.copied_out` audit outbox: a workspace-közi másolás forrás-auditja kerüljön outboxba (ma közvetlen írás).
 - N1: fióktörlés közben már úton lévő webhook-küldés — a HTTP-ablak (a kérés már kiment, mire a payload nullázódik) zárása.
 
+## M8 — Ügynökök, GitHub, események, chat és mobil (backlog, a tulajdonos döntése, 2026-12-06)
+
+A teljes backlog-prompt: `docs/prompts/M8-backlog.md`. Nem indul magától; a tulajdonos nyitja meg a
+`PHASE.md`-ben, vagy csomagot kér belőle. Forrás: a Tuff (AGPL) összevetése — csak ötlet, kódot nem
+veszünk át.
+
+| # | Csomag |
+|---|---|
+| M8.1 | monday.com-import — **folyamatban**, terv: `docs/plans/M8.1-monday-terv.md` |
+| M8.1b | AI-ügynökök mint tagok + MCP-szerver (nincs törlés) — a `docs/prompts/M8-backlog.md`-ben M8.1 |
+| M8.2 | „Needs you”: kérdés választható opciókkal, Inbox-fül |
+| M8.3 | Ügynök-beállítások: kitől fogad munkát, CLI / modell / párhuzamosság, lista ügynöknek, utasítás-doksi, statisztika |
+| M8.4 | Helyi runner (`runner/`, npx) — taskonként friss Claude Code / Codex / Cursor az ügynök nevében, Stop |
+| M8.5 | GitHub App: taskazonosító (`WEB-12`), PR / commit → státusz, `Fixes` → Kész, kétirányú issue-szinkron |
+| M8.6 | Események a naptárban: résztvevők, ismétlés, időzóna, join-link, emlékeztető, ICS |
+| M8.7 | Nyilvános doksi-link, doksi letöltése (MD / PDF / HTML; PDF a böngésző nyomtatásával), Mermaid és LaTeX |
+| M8.8 | Melléklet-előnézet (CSV, XLSX, DOCX, MD), PDF- és táblázat-szöveg az ügynököknek |
+| M8.9 | Listából taskok (ejtés, beillesztés, doksiból) |
+| M8.10 | Offline olvasás (írás-sor nélkül), értesítés olvasatlanra |
+| M8.11 | Chat: projektcsatornák, DM, thread, üzenetből task, task-kártya |
+| M8.12 | Ütemezett üzenet, szoba némítása egy időre, „Emlékeztess” |
+| M8.13 | Bejövő webhook csatornába (Slack-formátum) |
+| M8.14 | „Seen by” posztokon, piszkozat-poszt |
+| M8.15 | Projekteszközök be / ki és saját sorrend |
+| M8.16 | Teljesítménybüdzsé CI-ben (10 000 task, 100 000 üzenet, < 200 ms) |
+| M8.17 | Natív iOS-app (technológia-döntés előbb) |
+| M8.18 | UX-polish I: billentyű a soron (x / s / p / a), több sor egyszerre, ablakcím, egységes eszközsáv, 404 ≠ nem elérhető, olvasás megvárja az írást, Inbox-kiemelés, fájlejtés a teljes felületre |
+| M8.19 | UX-polish II: egyoszlopos task-képernyő, 1024 px töréspont, ikonsávra pattanó sidebar, magassághoz igazított lista + saját sorrend + rejtett szobák, azonnali keret, ⌘K legutóbbiak, képernyőn belüli keresés, személykártya, jelenlét, hangjelzés, egyszintű kommentthread, emoji-választó kereséssel, projektek oldal |
+| M8.20 | Fázis-review, e2e, deploy |
+
+## Függőségek biztonsági frissítése (2027-01-01, `composer audit`)
+
+A `composer audit --no-dev` 13 éles csomagra jelez, köztük „high”: `symfony/http-foundation`, `symfony/mime`,
+`symfony/http-kernel`, `phpseclib/phpseclib`, `guzzlehttp/guzzle`, `egulias/email-validator`. Külön csomag:
+javító verziók (`composer update` csak ezekre), teljes kapu, review. Nem az M8.1 része. Lásd HUMAN-QUEUE H89.
+
 ## v2 — Vászon (Miro-szerű)
 
 Csak gyűjtés, **nem épül**; a megkezdése tilos (M6 brief).

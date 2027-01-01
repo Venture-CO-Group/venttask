@@ -153,7 +153,8 @@ final class AsanaJsonImporter implements Importer
             );
         }
 
-        return new ImportedProject($projectName, $projectId, $sections, array_values($fields), $people, Ordering::parentsFirst($tasks));
+        return new ImportedProject($projectName, $projectId, $sections, array_values($fields), $people, Ordering::parentsFirst($tasks),
+            description: is_string($notes = $this->decode($source)['project']['notes'] ?? null) ? $notes : ''); // only an API snapshot has it
     }
 
     /** @return array<string, mixed> */

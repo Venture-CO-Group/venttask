@@ -19,7 +19,7 @@ interface TaskImports
      *
      * @param  array{id: string|null, project_id: string, section_id: string|null, parent_id: string|null, title: string,
      *     notes: string, assignee_sub: string|null, start_on: string|null, due_on: string|null, due_at: string|null,
-     *     completed_at: string|null, created_at: string|null, source: string, type?: string, approval_status?: string|null, estimate_minutes?: int}  $task
+     *     completed_at: string|null, created_at: string|null, source: string, type?: string, approval_status?: string|null, estimate_minutes?: int, co_assignees?: list<string>}  $task
      * @return array{id: string, changed: bool, version: int}
      */
     public function write(WorkspaceContext $context, array $task): array;
@@ -56,6 +56,13 @@ interface TaskImports
      * @param  list<string>  $taskIds
      */
     public function assign(WorkspaceContext $context, array $taskIds, string $sub): int;
+
+    /**
+     * The same where the source had several people on the task (ADR-0027): added after whoever is on it.
+     *
+     * @param  list<string>  $taskIds
+     */
+    public function addAssignee(WorkspaceContext $context, array $taskIds, string $sub): int;
 
     /**
      * @param  list<string>  $taskIds

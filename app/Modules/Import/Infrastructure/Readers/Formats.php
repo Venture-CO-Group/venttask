@@ -14,7 +14,7 @@ final class Formats
     /** @return list<Importer> */
     public static function all(): array
     {
-        return [new AsanaJsonImporter, new AsanaCsvImporter, new GenericCsvImporter];
+        return [new MondayXlsxImporter, new AsanaJsonImporter, new AsanaCsvImporter, new GenericCsvImporter];
     }
 
     public static function for(Source $source): Importer
@@ -26,6 +26,16 @@ final class Formats
         }
 
         throw ImportRefused::unreadable();
+    }
+
+    /** Whose export a format is: the `source` of its external_refs, which keeps their ids apart (rule 8). */
+    public static function source(string $format): string
+    {
+        return match (true) {
+            str_starts_with($format, 'monday_') => 'monday',
+            $format === 'generic_csv' => 'csv',
+            default => 'asana',
+        };
     }
 
     public static function named(string $format): Importer

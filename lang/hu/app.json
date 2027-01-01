@@ -587,7 +587,7 @@
       "editLabel": "Komment szerkesztése",
       "cancel": "Mégse",
       "save": "Mentés",
-      "imported": "Asanából importálva",
+      "imported": "{source, select, monday {monday.comból importálva} other {Asanából importálva}}",
       "external": "Külső szerző",
       "copied": "Másolat",
       "aiAssisted": "AI-támogatott"
@@ -669,7 +669,7 @@
       "repeatSet": "{name} ismétlődőre állította a feladatot",
       "repeatRemoved": "{name} leállította az ismétlődést",
       "waitingOn": "{count, plural, =0 {{name} törölte, mire vár ez a feladat} one {{name} beállította, hogy ez # feladatra várjon} other {{name} beállította, hogy ez # feladatra várjon}}",
-      "imported": "{name} importálta ezt a taskot",
+      "imported": "{source, select, asana {{name} importálta ezt a taskot az Asanából} monday {{name} importálta ezt a taskot a monday.comból} other {{name} importálta ezt a taskot}}",
       "pin_comment": "{name} megjegyzést írt: {file} #{number}",
       "pin_resolved": "{name} megoldottnak jelölte: {file} #{number}",
       "pin_subtask": "{name} altaskot készített: {file} #{number}",
@@ -1019,7 +1019,7 @@
       "footer": "Ha nem számítottál erre, nyugodtan hagyd figyelmen kívül ezt a levelet."
     },
     "import": {
-      "subject": "Kész az Asana-import: {projects} projekt, {tasks} task",
+      "subject": "{source, select, asana {Kész az Asana-import} monday {Kész a monday.com-import} other {Kész az import}}: {projects} projekt, {tasks} task",
       "heading": "Kész az import",
       "summary": "{projects} projekt és {tasks} task érkezett meg. {warnings, plural, =0 {Figyelmeztetés nincs.} other {A jelentésben # figyelmeztetés van.}}",
       "open": "A jelentés megnyitása",
@@ -1448,7 +1448,7 @@
   },
   "import": {
     "title": "Import",
-    "eyebrow": "Import az Asanából · {workspace}",
+    "eyebrow": "Importálás · {workspace}",
     "loadFailed": "Az importot nem sikerült betölteni.",
     "discard": "Import elvetése",
     "discarded": "Az import elvetve",
@@ -1467,12 +1467,12 @@
       "upcoming": "még nem kezdődött el"
     },
     "source": {
-      "title": "Hozd át az Asana-projektjeidet",
+      "title": "Hozd át a projektjeidet az Asanából vagy a monday.comból",
       "subtitle": "Minden csomagban ingyenes. Bármikor újrafuttathatod — az újraimport frissíti a taskokat, nem duplikálja őket.",
       "files": "Exportfájlok feltöltése",
       "quickest": "A leggyorsabb",
       "howTo": "Az Asanában: projektmenü → Export/Print → JSON (a legjobb) vagy CSV. Projektenként egy fájl.",
-      "drop": "Húzd ide a .json vagy .csv fájlokat, vagy válaszd ki őket",
+      "drop": "Húzd ide a .json, .csv vagy .xlsx fájlokat, vagy válaszd ki őket",
       "limits": "Legfeljebb {files} fájl · fájlonként {mb} MB",
       "list": "Az import fájljai",
       "uploading": "Feltöltés és ellenőrzés…",
@@ -1484,7 +1484,8 @@
       "tooMany": "Egy importban legfeljebb {max} fájl lehet.",
       "brings": "Áthozza: taskok, altaskok, szekciók, felelősök, dátumok, címkék, egyedi mezők. A fájlokban nincs benne: kommentek és csatolmányok.",
       "otherSources": "Bármilyen más CSV is jó — te mondod meg, melyik oszlop mi.",
-      "continue": "Tovább {count} fájllal"
+      "continue": "Tovább {count} fájllal",
+      "howToMonday": "A monday.comban: a tábla menüje → More actions → Export board to Excel. Táblánként egy fájl."
     },
     "status": {
       "uploading": "Feltöltés",
@@ -1493,7 +1494,7 @@
       "refused": "Nem támogatott"
     },
     "errors": {
-      "import_unreadable": "Se nem Asana-export, se nem olvasható CSV",
+      "import_unreadable": "Se nem Asana-export, se nem monday.com Excel-export, se nem olvasható CSV",
       "import_empty": "Ebben a fájlban nincs task",
       "import_too_large": "Nagyobb 50 MB-nál",
       "import_too_many_files": "Túl sok fájl egy importban",
@@ -1502,7 +1503,8 @@
     "format": {
       "asana_json": "Asana JSON",
       "asana_csv": "Asana CSV",
-      "generic_csv": "CSV"
+      "generic_csv": "CSV",
+      "monday_xlsx": "monday.com Excel"
     },
     "encoding": {
       "utf-8": "UTF-8",
@@ -1530,7 +1532,8 @@
       "showing": "{total} sorból {shown} látszik.",
       "csvLacks": "A CSV-ben nincsenek kommentek és csatolmányok.",
       "totals": "Összesen {files} fájl · {tasks} task · {subtasks} altask",
-      "continue": "Tovább a megfeleltetéshez"
+      "continue": "Tovább a megfeleltetéshez",
+      "xlsxLacks": "A monday.com Excel-exportjában nincsenek kommentek, fájlok és e-mail-címek: az embereket a következő lépésben kézzel párosítsd."
     },
     "columns": {
       "title": "Melyik oszlop mi",
@@ -1548,8 +1551,13 @@
         "due_on": "Határidő",
         "completed_at": "Kész",
         "tags": "Címkék",
-        "parent": "Szülő task"
-      }
+        "parent": "Szülő task",
+        "status": "Állapot",
+        "done": "A kész állapot címkéje"
+      },
+      "boardTitle": "Mit jelentenek a tábla oszlopai",
+      "boardSubtitle": "A tippünket kitöltöttük. Az itt nem választott oszlopokból egyedi mező lesz; az állapot mezőként is megmarad.",
+      "doneAuto": "A neve alapján (Kész)"
     },
     "confirmDiscard": {
       "title": "Elveted ezt az importot?",
@@ -1563,7 +1571,8 @@
       "assignee": "Felelős",
       "due_on": "Határidő",
       "completed": "Kész",
-      "done": "Kész"
+      "done": "Kész",
+      "group": "Csoport"
     },
     "map": {
       "title": "Emberek és mezők megfeleltetése",
@@ -1672,7 +1681,8 @@
       "pending_assignees": "{count} meghívott ember: a taskjaik felelős nélkül maradnak, amíg nem csatlakoznak",
       "unassigned": "{count} embert nem feleltettél meg: a taskjaik felelős nélkül maradtak",
       "fields_limit": "{count} mező nem jött létre: egy projektben legfeljebb 20 lehet",
-      "completed_skipped": "{count} kész task kimaradt, ahogy választottad"
+      "completed_skipped": "{count} kész task kimaradt, ahogy választottad",
+      "rows_unread": "A fájl {count} sorát nem ismertük fel, ezért kimaradt"
     },
     "confirmUndo": {
       "title": "Visszavonod ezt az importot?",

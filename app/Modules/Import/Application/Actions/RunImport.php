@@ -14,6 +14,7 @@ use App\Modules\Import\Domain\Contracts\AsanaApi;
 use App\Modules\Import\Domain\Events\ImportProgressed;
 use App\Modules\Import\Domain\Model\ImportedProject;
 use App\Modules\Import\Domain\Model\ImportedTask;
+use App\Modules\Import\Infrastructure\Readers\Formats;
 use App\Modules\Localization\Application\Queries\Messages;
 use App\Modules\Notifications\Domain\Contracts\Mailer;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
@@ -163,11 +164,11 @@ final class RunImport
      */
     private function file(WorkspaceContext $context, string $runId, string $fileId, string $fileName, string $format, ImportedProject $project, array $people, array $fieldMapping, array $options, int $before, int $total, array &$log): array
     {
-        $source = $format === 'generic_csv' ? 'csv' : 'asana';
+        $source = Formats::source($format);
         $tasks = $this->filtered($project->tasks, (string) ($options['completed'] ?? 'all'));
         $result = ['file_id' => $fileId, 'file' => $fileName, 'project_id' => null, 'project' => $project->name, 'project_new' => false,
             'source' => count($project->tasks), 'selected' => count($tasks), 'skipped' => count($project->tasks) - count($tasks),
-            'created' => 0, 'updated' => 0, 'unchanged' => 0, 'linked' => 0, 'subtasks' => 0, 'fields_skipped' => 0, 'cancelled' => false];
+            'created' => 0, 'updated' => 0, 'unchanged' => 0, 'linked' => 0, 'subtasks' => 0, 'fields_skipped' => 0, 'cancelled' => false, 'origin' => $source, 'notices' => $project->notices];
 
         // The project, its sections, labels and fields: one transaction.
         $setup = $this->scope->run($context, function () use ($context, $runId, $fileId, $source, $project, $tasks, $fieldMapping, $options, &$result): array {
@@ -223,7 +224,7 @@ final class RunImport
         $this->scope->run($context, function () use ($context, $tasks, $ids, $setup): void {
             $writer = app(TaskImports::class);
             foreach ($tasks as $task) {
-                $blockers = array_values(array_filter(array_map(fn (string $ext): ?string => $ids[$ext] ?? $this->refOf('asana', 'task', $ext), $task->blockedBy)));
+                $blockers = array_values(array_filter(array_map(fn (string $ext): ?string => $ids[$ext] ?? $this->refOf($source, 'task', $ext), $task->blockedBy)));
                 if (isset($ids[$task->externalId]) && $blockers !== []) {
                     $writer->waitOn($context, $ids[$task->externalId], $blockers);
                 }
@@ -247,7 +248,9 @@ final class RunImport
     {
         $existing = $this->refOf($source, 'task', $task->externalId);
         $parent = $task->parentExternalId === null ? null : ($ids[$task->parentExternalId] ?? $this->refOf($source, 'task', $task->parentExternalId));
-        $assignee = $task->assigneeKey === null ? null : ($people['assign'][$task->assigneeKey] ?? null);
+        // The first of the source's people who is a member here is the primary, the others stand beside (ADR-0027).
+        $assignees = array_values(array_unique(array_filter(array_map(fn (string $key): ?string => $people['assign'][$key] ?? null, $task->people()))));
+        $assignee = $assignees[0] ?? null;
         $keepDates = (bool) ($options['keep_dates'] ?? true);
 
         // Already imported in this run from another file (Asana multi-homing): also in this project.
@@ -271,6 +274,7 @@ final class RunImport
             'title' => $task->title,
             'notes' => $task->notes,
             'assignee_sub' => $assignee,
+            'co_assignees' => array_slice($assignees, 1),
             'start_on' => $task->startOn,
             'due_on' => $task->dueOn,
             'due_at' => $task->dueAt,
@@ -303,14 +307,18 @@ final class RunImport
             $result['subtasks']++;
         }
 
-        if ($assignee !== null && $this->isPrivate($setup['project_id']) && ! isset($this->opened[$setup['project_id'].'|'.$assignee])) {
-            // The assignee must see their task: a member if not one yet — an existing role is never lowered.
-            $this->memberships->ensureMember($context, $setup['project_id'], $assignee, 'editor');
-            $this->opened[$setup['project_id'].'|'.$assignee] = true;
+        foreach ($assignees as $sub) {
+            if ($this->isPrivate($setup['project_id']) && ! isset($this->opened[$setup['project_id'].'|'.$sub])) {
+                // An assignee must see their task: a member if not one yet — an existing role is never lowered.
+                $this->memberships->ensureMember($context, $setup['project_id'], $sub, 'editor');
+                $this->opened[$setup['project_id'].'|'.$sub] = true;
+            }
         }
-        if ($task->assigneeKey !== null && isset($people['pending'][$task->assigneeKey])) {
-            $this->db->table('import_pending_assignees')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $context->workspaceId, 'run_id' => $runId, 'email' => $people['pending'][$task->assigneeKey], 'task_id' => $id, 'project_id' => $setup['project_id'], 'created_at' => now()]);
-        } elseif ($task->assigneeKey !== null && $assignee === null) {
+        $waiting = array_values(array_intersect_key($people['pending'], array_flip($task->people())));
+        foreach ($waiting as $email) {
+            $this->db->table('import_pending_assignees')->insert(['id' => (string) Str::ulid(), 'workspace_id' => $context->workspaceId, 'run_id' => $runId, 'email' => $email, 'task_id' => $id, 'project_id' => $setup['project_id'], 'additional' => count($task->people()) > 1, 'created_at' => now()]);
+        }
+        if ($task->assigneeKey !== null && $assignee === null && $waiting === []) {
             $result['unassigned_tasks'] = ($result['unassigned_tasks'] ?? 0) + 1;
         }
         $followers = array_values(array_unique(array_filter(array_map(fn (string $key): ?string => $people['assign'][$key] ?? null, $task->followerKeys))));
@@ -328,9 +336,9 @@ final class RunImport
                 $this->fields->value($context, $id, $field['id'], $field['type'], $value, $field['options']);
             }
         }
-        $this->comments($context, $runId, $task, $id, $people, $result);
+        $this->comments($context, $runId, $source, $task, $id, $people, $result);
         $this->attachments($context, $runId, $task, $id, $result);
-        $this->timeEntries($context, $writer, $runId, $task, $id, $people, $result);
+        $this->timeEntries($context, $writer, $runId, $source, $task, $id, $people, $result);
         $this->actualTime($context, $writer, $runId, $task, $id, $result);
         $log[] = [$fileName, $task->externalId, $task->title, $existing === null ? 'created' : ($written['changed'] ? 'updated' : 'unchanged'), $id];
     }
@@ -342,10 +350,10 @@ final class RunImport
      * @param  array{assign: array<string, string|null>, pending: array<string, string>, invited: int, unmapped: int}  $people
      * @param  array<string, mixed>  $result
      */
-    private function timeEntries(WorkspaceContext $context, TaskImports $writer, string $runId, ImportedTask $task, string $taskId, array $people, array &$result): void
+    private function timeEntries(WorkspaceContext $context, TaskImports $writer, string $runId, string $source, ImportedTask $task, string $taskId, array $people, array &$result): void
     {
         foreach ($task->timeEntries as $entry) {
-            if ($this->refOf('asana', 'time_entry', $entry->externalId, false) !== null) {
+            if ($this->refOf($source, 'time_entry', $entry->externalId, false) !== null) {
                 continue;
             }
             $sub = $entry->personKey === null ? null : ($people['assign'][$entry->personKey] ?? null);
@@ -355,7 +363,7 @@ final class RunImport
                 continue;
             }
             $id = $writer->logTime($context, $taskId, $sub, $entry->minutes, $entry->enteredOn);
-            $this->ref($context, $runId, 'asana', 'time_entry', $entry->externalId, $id);
+            $this->ref($context, $runId, $source, 'time_entry', $entry->externalId, $id);
             $this->items($context, $runId, 'time_entry', [$id]);
             $result['time_entries'] = ($result['time_entries'] ?? 0) + 1;
         }
@@ -394,16 +402,16 @@ final class RunImport
      * @param  array{assign: array<string, string|null>, pending: array<string, string>, invited: int, unmapped: int}  $people
      * @param  array<string, mixed>  $result
      */
-    private function comments(WorkspaceContext $context, string $runId, ImportedTask $task, string $taskId, array $people, array &$result): void
+    private function comments(WorkspaceContext $context, string $runId, string $source, ImportedTask $task, string $taskId, array $people, array &$result): void
     {
         foreach ($task->comments as $comment) {
-            if ($this->refOf('asana', 'comment', $comment->externalId, false) !== null) {
+            if ($this->refOf($source, 'comment', $comment->externalId, false) !== null) {
                 continue;
             }
             $author = $comment->authorKey === null ? null : ($people['assign'][$comment->authorKey] ?? null);
-            $id = $this->commentImports->add($context, $taskId, $author, $comment->authorName, $comment->text, $comment->createdAt, 'asana');
+            $id = $this->commentImports->add($context, $taskId, $author, $comment->authorName, $comment->text, $comment->createdAt, $source);
             if ($id !== null) {
-                $this->ref($context, $runId, 'asana', 'comment', $comment->externalId, $id);
+                $this->ref($context, $runId, $source, 'comment', $comment->externalId, $id);
                 $this->items($context, $runId, 'comment', [$id]);
                 $result['comments'] = ($result['comments'] ?? 0) + 1;
             }
@@ -467,7 +475,7 @@ final class RunImport
                 $projectId = $earlier;
             } else {
                 $name = is_string($target['name'] ?? null) && trim($target['name']) !== '' ? trim($target['name']) : $project->name;
-                $projectId = $this->projects->create($context, $name, $visibility);
+                $projectId = $this->projects->create($context, $name, $visibility, $project->description);
                 $this->db->table('external_refs')->upsert([['id' => (string) Str::ulid(), 'workspace_id' => $context->workspaceId, 'source' => $source, 'entity_type' => 'project', 'external_id' => $externalId, 'entity_id' => $projectId, 'run_id' => $runId, 'created_at' => now(), 'updated_at' => now()]], ['workspace_id', 'source', 'entity_type', 'external_id'], ['entity_id', 'run_id', 'updated_at']);
                 $this->items($context, $runId, 'project', [$projectId]);
                 $result['project_new'] = true;
@@ -594,6 +602,15 @@ final class RunImport
         if ($optionSkipped > 0) {
             $warnings[] = ['code' => 'completed_skipped', 'count' => $optionSkipped];
         }
+        $notices = [];
+        foreach ($files as $file) {
+            foreach ((array) ($file['notices'] ?? []) as $code => $count) {
+                $notices[$code] = ($notices[$code] ?? 0) + (int) $count;
+            }
+        }
+        foreach ($notices as $code => $count) {
+            $warnings[] = ['code' => (string) $code, 'count' => $count];
+        }
 
         return $warnings;
     }
@@ -716,7 +733,8 @@ final class RunImport
         }
         $locale = $this->accounts->locale($context->sub);
         $files = (array) ($report['files'] ?? []);
-        $values = ['projects' => count($files), 'tasks' => array_sum(array_column($files, 'created')) + array_sum(array_column($files, 'updated')), 'warnings' => count((array) ($report['warnings'] ?? []))];
+        $origins = array_values(array_unique(array_column($files, 'origin')));
+        $values = ['source' => count($origins) === 1 ? $origins[0] : 'several', 'projects' => count($files), 'tasks' => array_sum(array_column($files, 'created')) + array_sum(array_column($files, 'updated')), 'warnings' => count((array) ($report['warnings'] ?? []))];
         $slug = $this->scope->run($context, fn (): string => (string) $this->db->table('workspaces')->where('id', $context->workspaceId)->value('slug'));
         try {
             $this->mailer->send('venttask_import_report', $email, $locale, [

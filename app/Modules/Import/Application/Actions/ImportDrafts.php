@@ -7,11 +7,11 @@ namespace App\Modules\Import\Application\Actions;
 use App\Modules\Files\Domain\Contracts\FileStorage;
 use App\Modules\Files\Domain\FileRefused;
 use App\Modules\Files\Domain\PresignedUpload;
+use App\Modules\Import\Domain\Contracts\ChoosesColumns;
 use App\Modules\Import\Domain\Contracts\Importer;
 use App\Modules\Import\Domain\ImportRefused;
 use App\Modules\Import\Domain\Model\Source;
 use App\Modules\Import\Infrastructure\Readers\Formats;
-use App\Modules\Import\Infrastructure\Readers\GenericCsvImporter;
 use App\Modules\Import\Infrastructure\Readers\TextFile;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Platform\Domain\Forbidden;
@@ -31,7 +31,8 @@ final class ImportDrafts
 {
     public const MAX_FILES = 50;
 
-    private const MIME = ['json' => 'application/json', 'csv' => 'text/csv', 'tsv' => 'text/tab-separated-values', 'txt' => 'text/plain'];
+    private const MIME = ['json' => 'application/json', 'csv' => 'text/csv', 'tsv' => 'text/tab-separated-values', 'txt' => 'text/plain',
+        'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'];
 
     public function __construct(
         private readonly ConnectionInterface $db,
@@ -102,7 +103,7 @@ final class ImportDrafts
         try {
             $importer = Formats::for($source);
             $detection = $importer->detect($source);
-            $columns = $importer->format() === 'generic_csv' ? GenericCsvImporter::guess($detection->columns) : [];
+            $columns = $importer instanceof ChoosesColumns ? $importer->guessColumns($source) : [];
             $this->db->table('import_sources')->where('id', $sourceId)->update([
                 'status' => 'ready', 'format' => $importer->format(), 'error_code' => null,
                 'detection' => json_encode([...(array) $detection, 'preview' => $importer->preview($source)], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE),
@@ -120,7 +121,8 @@ final class ImportDrafts
     }
 
     /**
-     * A generic CSV: which column is what (role → column), and which columns to leave out.
+     * A generic CSV or a monday.com board: which column is what (role → column), which columns to
+     * leave out, and — for a board — which label of its status column means done.
      *
      * @param  array<string, string>  $columns
      * @param  list<string>  $skip
@@ -128,20 +130,29 @@ final class ImportDrafts
     public function columns(WorkspaceContext $context, string $runId, string $sourceId, array $columns, array $skip): void
     {
         $file = $this->file($context, $runId, $sourceId);
-        if ($file->format !== 'generic_csv') {
+        $importer = $file->format === null ? null : Formats::named((string) $file->format);
+        if (! $importer instanceof ChoosesColumns) {
             throw new ResourceNotFound;
         }
-        $known = (array) (json_decode((string) $file->detection, true)['columns'] ?? []);
-        foreach ([...array_values($columns), ...$skip] as $column) {
+        if (array_diff_key($columns, array_flip($importer::roles())) !== []) {
+            throw ValidationException::withMessages(['columns' => 'errors.import_column_unknown']);
+        }
+        $detection = (array) json_decode((string) $file->detection, true);
+        $known = (array) ($detection['columns'] ?? []);
+        // "done" names a label, not a column: one of the chosen status column's.
+        if (isset($columns['done']) && ! in_array($columns['done'], (array) ($detection['labels'][$columns['status'] ?? ''] ?? []), true)) {
+            throw ValidationException::withMessages(['columns' => 'errors.import_column_unknown']);
+        }
+        foreach ([...array_values(array_diff_key($columns, ['done' => true])), ...$skip] as $column) {
             if (! in_array($column, $known, true)) {
                 throw ValidationException::withMessages(['columns' => 'errors.import_column_unknown']);
             }
         }
-        $columns = array_intersect_key($columns, array_flip(GenericCsvImporter::ROLES)) + ($skip === [] ? [] : ['skip' => implode(',', $skip)]);
+        $columns = $columns + ($skip === [] ? [] : ['skip' => implode(',', $skip)]);
         $source = new Source((string) $file->file_name, $this->storage->get((string) $file->file_key));
         $this->db->table('import_sources')->where('id', $sourceId)->update([
             'columns' => json_encode($columns, JSON_THROW_ON_ERROR),
-            'counts' => json_encode($this->counts(Formats::named('generic_csv'), $source, $columns), JSON_THROW_ON_ERROR),
+            'counts' => json_encode($this->counts($importer, $source, $columns), JSON_THROW_ON_ERROR),
             'updated_at' => now(),
         ]);
     }

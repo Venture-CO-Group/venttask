@@ -587,7 +587,7 @@
       "editLabel": "Kommentar bearbeiten",
       "cancel": "Abbrechen",
       "save": "Speichern",
-      "imported": "Aus Asana importiert",
+      "imported": "{source, select, monday {Aus monday.com importiert} other {Aus Asana importiert}}",
       "external": "Externe Person",
       "copied": "Kopiert",
       "aiAssisted": "KI-unterstützt"
@@ -669,7 +669,7 @@
       "repeatSet": "{name} hat die Aufgabe auf Wiederholung gestellt",
       "repeatRemoved": "{name} hat die Wiederholung beendet",
       "waitingOn": "{count, plural, =0 {{name} hat entfernt, worauf diese Aufgabe wartet} one {{name} lässt diese Aufgabe auf # Aufgabe warten} other {{name} lässt diese Aufgabe auf # Aufgaben warten}}",
-      "imported": "{name} hat diese Aufgabe importiert",
+      "imported": "{source, select, asana {{name} hat diese Aufgabe aus Asana importiert} monday {{name} hat diese Aufgabe aus monday.com importiert} other {{name} hat diese Aufgabe importiert}}",
       "pin_comment": "{name} hat {file} #{number} kommentiert",
       "pin_resolved": "{name} hat {file} #{number} als erledigt markiert",
       "pin_subtask": "{name} hat aus {file} #{number} eine Unteraufgabe gemacht",
@@ -1019,7 +1019,7 @@
       "footer": "Wenn du das nicht erwartet hast, kannst du diese E-Mail ignorieren."
     },
     "import": {
-      "subject": "Dein Asana-Import ist fertig: {projects, plural, one {# Projekt} other {# Projekte}}, {tasks, plural, one {# Aufgabe} other {# Aufgaben}}",
+      "subject": "{source, select, asana {Dein Asana-Import ist fertig} monday {Dein monday.com-Import ist fertig} other {Dein Import ist fertig}}: {projects, plural, one {# Projekt} other {# Projekte}}, {tasks, plural, one {# Aufgabe} other {# Aufgaben}}",
       "heading": "Dein Import ist fertig",
       "summary": "{projects, plural, one {# Projekt} other {# Projekte}} und {tasks, plural, one {# Aufgabe} other {# Aufgaben}} sind angekommen. {warnings, plural, =0 {Keine Warnungen.} one {Der Bericht enthält # Warnung.} other {Der Bericht enthält # Warnungen.}}",
       "open": "Bericht öffnen",
@@ -1448,7 +1448,7 @@
   },
   "import": {
     "title": "Import",
-    "eyebrow": "Import aus Asana · {workspace}",
+    "eyebrow": "Import · {workspace}",
     "loadFailed": "Der Import konnte nicht geladen werden.",
     "discard": "Import verwerfen",
     "discarded": "Import verworfen",
@@ -1467,12 +1467,12 @@
       "upcoming": "noch nicht begonnen"
     },
     "source": {
-      "title": "Hol deine Asana-Projekte herüber",
+      "title": "Hol deine Projekte aus Asana oder monday.com herüber",
       "subtitle": "In jedem Tarif kostenlos. So oft du willst — ein erneuter Import aktualisiert Aufgaben, statt sie zu verdoppeln.",
       "files": "Exportdateien hochladen",
       "quickest": "Am schnellsten",
       "howTo": "In Asana: Projektmenü → Export/Print → JSON (am besten) oder CSV. Eine Datei pro Projekt.",
-      "drop": ".json- oder .csv-Dateien hierher ziehen oder auswählen",
+      "drop": ".json-, .csv- oder .xlsx-Dateien hierher ziehen oder auswählen",
       "limits": "Bis zu {files} Dateien · je {mb} MB",
       "list": "Dateien in diesem Import",
       "uploading": "Wird hochgeladen und geprüft …",
@@ -1484,7 +1484,8 @@
       "tooMany": "Ein Import nimmt höchstens {max} Dateien.",
       "brings": "Übernimmt: Aufgaben, Unteraufgaben, Abschnitte, Zuständige, Daten, Tags, benutzerdefinierte Felder. Nicht in den Dateien: Kommentare und Anhänge.",
       "otherSources": "Jede andere CSV geht auch — du legst fest, welche Spalte was ist.",
-      "continue": "{count, plural, one {Weiter mit # Datei} other {Weiter mit # Dateien}}"
+      "continue": "{count, plural, one {Weiter mit # Datei} other {Weiter mit # Dateien}}",
+      "howToMonday": "In monday.com: Board-Menü → More actions → Export board to Excel. Eine Datei pro Board."
     },
     "status": {
       "uploading": "Hochladen",
@@ -1493,7 +1494,7 @@
       "refused": "Nicht unterstützt"
     },
     "errors": {
-      "import_unreadable": "Weder ein Asana-Export noch eine lesbare CSV",
+      "import_unreadable": "Weder ein Asana-Export noch ein Excel-Export aus monday.com noch eine lesbare CSV",
       "import_empty": "Keine Aufgaben in dieser Datei",
       "import_too_large": "Größer als 50 MB",
       "import_too_many_files": "Zu viele Dateien in einem Import",
@@ -1502,7 +1503,8 @@
     "format": {
       "asana_json": "Asana JSON",
       "asana_csv": "Asana CSV",
-      "generic_csv": "CSV"
+      "generic_csv": "CSV",
+      "monday_xlsx": "monday.com Excel"
     },
     "encoding": {
       "utf-8": "UTF-8",
@@ -1530,7 +1532,8 @@
       "showing": "{shown} von {total} Zeilen werden angezeigt.",
       "csvLacks": "Eine CSV enthält keine Kommentare oder Anhänge.",
       "totals": "Insgesamt {files, plural, one {# Datei} other {# Dateien}} · {tasks, plural, one {# Aufgabe} other {# Aufgaben}} · {subtasks, plural, one {# Unteraufgabe} other {# Unteraufgaben}}",
-      "continue": "Weiter zum Zuordnen"
+      "continue": "Weiter zum Zuordnen",
+      "xlsxLacks": "Ein Excel-Export aus monday.com enthält keine Kommentare, Dateien oder E-Mail-Adressen: Ordne die Personen im nächsten Schritt von Hand zu."
     },
     "columns": {
       "title": "Welche Spalte was ist",
@@ -1548,8 +1551,13 @@
         "due_on": "Fälligkeitsdatum",
         "completed_at": "Erledigt",
         "tags": "Tags",
-        "parent": "Übergeordnete Aufgabe"
-      }
+        "parent": "Übergeordnete Aufgabe",
+        "status": "Status",
+        "done": "Label für „erledigt“"
+      },
+      "boardTitle": "Was die Spalten des Boards bedeuten",
+      "boardSubtitle": "Unser Vorschlag ist eingetragen. Hier nicht gewählte Spalten werden zu benutzerdefinierten Feldern; der Status bleibt zusätzlich ein Feld.",
+      "doneAuto": "Nach dem Namen (Erledigt)"
     },
     "confirmDiscard": {
       "title": "Diesen Import verwerfen?",
@@ -1563,7 +1571,8 @@
       "assignee": "Zuständig",
       "due_on": "Fällig",
       "completed": "Erledigt",
-      "done": "Erledigt"
+      "done": "Erledigt",
+      "group": "Gruppe"
     },
     "map": {
       "title": "Personen und Felder zuordnen",
@@ -1672,7 +1681,8 @@
       "pending_assignees": "{count, plural, one {# eingeladene Person} other {# eingeladene Personen}}: ihre Aufgaben bleiben bis zum Beitritt ohne Zuständigkeit",
       "unassigned": "{count, plural, one {# Person wurde} other {# Personen wurden}} nicht zugeordnet: ihre Aufgaben haben keine Zuständigkeit",
       "fields_limit": "{count, plural, one {# Feld wurde} other {# Felder wurden}} nicht angelegt: ein Projekt hat höchstens 20",
-      "completed_skipped": "{count, plural, one {# erledigte Aufgabe wurde} other {# erledigte Aufgaben wurden}} wie gewählt ausgelassen"
+      "completed_skipped": "{count, plural, one {# erledigte Aufgabe wurde} other {# erledigte Aufgaben wurden}} wie gewählt ausgelassen",
+      "rows_unread": "{count, plural, one {# Zeile der Datei wurde} other {# Zeilen der Datei wurden}} nicht erkannt und ausgelassen"
     },
     "confirmUndo": {
       "title": "Diesen Import rückgängig machen?",

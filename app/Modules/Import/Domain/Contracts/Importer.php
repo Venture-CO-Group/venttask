@@ -11,11 +11,11 @@ use App\Modules\Import\Domain\Model\Source;
 /**
  * One source format (ADR-0009). An importer only reads: it turns a source into the normalised
  * ImportedProject. Mapping, the run, its report and its undo are the same for every format and
- * live in the Application layer (M4.2). Trello and monday (v1.1) come in as further importers.
+ * live in the Application layer (M4.2). monday.com came in as one in M8.1 (ADR-0028).
  */
 interface Importer
 {
-    /** asana_csv | asana_json | generic_csv */
+    /** asana_csv | asana_json | monday_xlsx | generic_csv */
     public function format(): string;
 
     /** Whether this source is in this importer's format (cheap: looks at the head of the file). */

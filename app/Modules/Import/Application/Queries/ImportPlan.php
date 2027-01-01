@@ -65,8 +65,8 @@ final class ImportPlan
         foreach ($projects as ['project' => $project]) {
             $assigned = [];
             foreach ($project->tasks as $task) {
-                if ($task->assigneeKey !== null) {
-                    $assigned[$task->assigneeKey] = ($assigned[$task->assigneeKey] ?? 0) + 1;
+                foreach ($task->people() as $key) {
+                    $assigned[$key] = ($assigned[$key] ?? 0) + 1;
                 }
             }
             foreach ($project->people as $person) {
