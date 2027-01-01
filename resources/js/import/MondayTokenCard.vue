@@ -13,7 +13,7 @@ const props = defineProps<{
 }>()
 const { t } = useI18n()
 
-const CODES = ['import_monday_token_rejected', 'import_monday_unreachable', 'import_monday_daily_limit', 'import_service_busy', 'import_too_many_files', 'import_one_service']
+const CODES = ['import_monday_token_rejected', 'import_monday_unreachable', 'import_monday_daily_limit', 'import_service_busy', 'import_too_many_files', 'import_one_service', 'import_token_gone']
 const connected = ref<string | null>(null)
 const boards = ref<{ id: string; name: string; workspace: string | null }[]>([])
 const chosen = ref<Set<string>>(new Set())
@@ -28,6 +28,7 @@ async function attempt(work: () => Promise<void>) {
     await work()
   } catch (e) {
     const code = e instanceof HttpError ? (e.code ?? '') : ''
+    if (code === 'import_token_gone') connected.value = null // back to the token field: nothing here works without it
     error.value = code === 'files_unavailable' ? t('files.refused.files_unavailable') : CODES.includes(code) ? t(`import.errors.${code}`) : t('import.monday.failed')
   } finally {
     busy.value = false

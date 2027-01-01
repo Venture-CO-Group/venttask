@@ -120,6 +120,12 @@ elutasítanak, a task-panel a klasszikus leírás-szerkesztőt mutatja, és a Yj
    adat a checkpoint óta gépelt, még nem mentett szövegen túl nem vész el. A CRDT-táblák maradnak,
    a `crdt:prune` takarítja őket.
 
+## Első kiadás az M8.1 importtal
+
+A kiadást üres `import` sornál indítsd (nincs futó vagy várakozó import). A régi kód által sorba tett beolvasások 3 próbát
+kaptak, és az új, workspace-enkénti várakozás ebbe beleszámít, ezért hibásan „nem érhető el” állapotba kerülhetnének.
+Az érintett forrást törölni és újra kiválasztani elég, adat nem vész el.
+
 ## Kimenő webhookok — egress és tűzfal (M7.7, ADR-0021)
 
 A webhookot **kizárólag** a dedikált `webhooks` konténer küldi (`deploy/compose.prod.yml`; `HORIZON_ROLE=webhooks`

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import { VtSelect } from '@venture-co-group/ui'
 import { defineComponent } from 'vue'
 import { I18N_KEY, createI18n } from '@/i18n'
 import { acceptable, type ImportRun } from '@/import/api'
@@ -127,10 +128,67 @@ describe('the import wizard with a monday.com token', () => {
     await connect()
     expect(card().get('[role="alert"]').text()).toBe('monday.com did not accept this token')
   })
+
   it('says when monday asks for a pause', async () => {
     const { card, connect } = source(answers({ 'POST /monday/connect': () => json({ message: 'x', code: 'import_service_busy' }, 429) }))
     await connect()
     expect(card().get('[role="alert"]').text()).toBe('The service asks for a pause. Try again in a minute')
+    expect((card().get('input[type="password"]').element as HTMLInputElement).value).toBe(TOKEN) // a retry needs it
   })
 
+  it('goes back to the token field when the token is gone from the server', async () => {
+    const { card, connect } = source(answers({ 'POST /monday/boards': () => json({ message: 'x', code: 'import_token_gone' }, 422) }))
+    await connect()
+    await card().findAll('input[type="checkbox"]')[0]!.setValue(true)
+    await card().findAll('button').find((b) => b.text().startsWith('Import'))!.trigger('click')
+    await flushPromises()
+    expect(card().get('[role="alert"]').text()).toBe('The token is no longer here. Connect again')
+    expect((card().get('input[type="password"]').element as HTMLInputElement).value).toBe('')
+  })
+
+  describe('and the Asana card beside it', () => {
+    const R = '/api/v1/w/alpha/imports/r1/asana'
+    const project = (gid: string, name: string, archived = false) => ({ gid, name, archived, team: 'Ops' })
+    const asana = (more: Record<string, () => Response> = {}) => source({
+      [`POST ${R}/connect`]: () => json({ data: { name: 'Kata', workspaces: [{ gid: 'w1', name: 'Agency' }, { gid: 'w2', name: 'Side' }] } }),
+      [`GET ${R}/projects?workspace=w1`]: () => json({ data: [project('p1', 'Launch'), project('p2', 'Old', true)] }),
+      [`GET ${R}/projects?workspace=w2`]: () => json({ data: [project('p3', 'Garden'), project('p4', 'House')] }),
+      [`POST ${R}/projects`]: () => json({ data: draft }, 202),
+      ...more,
+    })
+    const open = async (made: ReturnType<typeof source>) => {
+      const card = () => made.wrapper.get('[data-testid="token-asana"]')
+      await card().get('input[type="password"]').setValue('2/120987/secret')
+      await card().findAll('button').find((b) => b.text() === 'Connect')!.trigger('click')
+      await flushPromises()
+      const ticked = () => card().findAll('input[type="checkbox"]').map((c) => (c.element as HTMLInputElement).checked)
+      const choose = async () => {
+        await card().findAll('button').find((b) => b.text().startsWith('Import'))!.trigger('click')
+        await flushPromises()
+      }
+      return { card, ticked, choose }
+    }
+
+    it('ticks what is not archived, follows the workspace, and sends the chosen projects', async () => {
+      const made = asana()
+      const { card, ticked, choose } = await open(made)
+      expect(card().text()).toContain('Kata')
+      expect(ticked()).toEqual([true, false])
+      card().getComponent(VtSelect).vm.$emit('update:modelValue', 'w2')
+      await flushPromises()
+      expect(ticked()).toEqual([true, true])
+      await card().findAll('input[type="checkbox"]')[0]!.setValue(false)
+      await choose()
+      expect(made.calls.find((c) => c.method === 'POST' && c.url.endsWith('/asana/projects'))?.body).toEqual({ workspace: 'w2', projects: [{ gid: 'p4', name: 'House' }] })
+    })
+
+    it('keeps the token for a retry, and asks for it again when it is gone', async () => {
+      const busy = await open(asana({ [`POST ${R}/connect`]: () => json({ message: 'x', code: 'import_service_busy' }, 429) }))
+      expect((busy.card().get('input[type="password"]').element as HTMLInputElement).value).toBe('2/120987/secret')
+      const gone = await open(asana({ [`POST ${R}/projects`]: () => json({ message: 'x', code: 'import_token_gone' }, 422) }))
+      expect(gone.card().find('input[type="password"]').exists()).toBe(false)
+      await gone.choose()
+      expect((gone.card().get('input[type="password"]').element as HTMLInputElement).value).toBe('')
+    })
+  })
 })

@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { VtBadge, VtButton, VtCheckbox, VtIcon } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 
 /**
  * Spec 11.1 B (Figma 118:7908, right card): a token of another service, then what to bring from it.
- * The token is handed on once and is not kept here either.
+ * The token is kept in its field only until the service accepted it: after "try again" it must not be lost.
  */
 export interface TokenChoice {
   id: string
   name: string
   note: string | null
 }
-defineProps<{
+const props = defineProps<{
   service: 'asana' | 'monday'
   title: string
   brings: string
@@ -30,11 +30,12 @@ defineProps<{
 const emit = defineEmits<{ connect: [token: string]; toggle: [id: string, on: boolean]; choose: [] }>()
 const { t } = useI18n()
 const token = ref('')
-function connect() {
-  const value = token.value
-  token.value = ''
-  emit('connect', value)
-}
+watch(
+  () => props.connected,
+  (name) => {
+    if (name !== null) token.value = ''
+  },
+)
 </script>
 
 <template>
@@ -50,7 +51,7 @@ function connect() {
         <span class="muted">{{ t('import.api.token') }}</span>
         <span class="row">
           <input v-model="token" class="input" type="password" autocomplete="off" spellcheck="false" :placeholder="placeholder" />
-          <VtButton :disabled="busy || token.trim().length < 10" @click="connect">{{ t('import.api.connect') }}</VtButton>
+          <VtButton :disabled="busy || token.trim().length < 10" @click="emit('connect', token)">{{ t('import.api.connect') }}</VtButton>
         </span>
       </label>
     </template>

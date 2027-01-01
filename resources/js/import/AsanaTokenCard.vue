@@ -27,9 +27,10 @@ const busy = ref(false)
 const runId = ref('')
 
 const API = ['import_token_rejected', 'import_asana_unreachable', 'import_api_unavailable']
-const IMPORT = ['import_one_service', 'import_service_busy', 'import_too_many_files']
+const IMPORT = ['import_one_service', 'import_service_busy', 'import_too_many_files', 'import_token_gone']
 function refused(error: unknown) {
   const code = error instanceof HttpError ? (error.code ?? '') : ''
+  if (code === 'import_token_gone') connected.value = null // back to the token field: nothing here works without it
   toast({
     variant: 'error',
     title: code === 'files_unavailable' ? t('files.refused.files_unavailable') : IMPORT.includes(code) ? t(`import.errors.${code}`) : t(`import.api.errors.${API.includes(code) ? code : 'failed'}`),
