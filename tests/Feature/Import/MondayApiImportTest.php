@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Modules\Accounts\Domain\Events\AccountErased;
 use App\Modules\Files\Domain\Contracts\FileStorage;
 use App\Modules\Files\Infrastructure\FakeFileStorage;
 use App\Modules\Import\Application\Actions\AsanaConnection;
+use App\Modules\Import\Application\Actions\ForgetErasedHandOvers;
 use App\Modules\Import\Application\Actions\MondayConnection;
 use App\Modules\Import\Application\Jobs\FetchMondayBoard;
 use App\Modules\Import\Domain\Contracts\MondayApi;
@@ -14,6 +16,7 @@ use App\Modules\Import\Infrastructure\NullMondayApi;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -308,7 +311,7 @@ it('takes at most 50 boards in all, and lets one workspace read one at a time', 
 it('shows a board only to the admin whose token it is', function () {
     ($this->connect)()->assertOk();
     $this->actingAs(Api::user($this->t['admin']));
-    $this->getJson(($this->url)('/monday/boards'))->assertUnprocessable();
+    $this->getJson(($this->url)('/monday/boards'))->assertUnprocessable()->assertJsonPath('code', 'import_token_gone');
     ($this->choose)()->assertUnprocessable();
     expect($this->monday->asked)->toBe(['Me']);
 });
@@ -324,6 +327,34 @@ it('uses no token for an uploaded file that pretends to be a snapshot', function
     }
     expect(($this->start)()['status'])->toBe('done')->and($this->monday->asked)->toBe(['Me']);
     Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'asana.com'));
+});
+
+it('gives a board up after three starts, also when the worker was killed each time', function () {
+    ($this->connect)()->assertOk();
+    Queue::fake();
+    ($this->choose)()->assertStatus(202);
+    $job = Queue::pushed(FetchMondayBoard::class)->first();
+    Cache::put("import-fetch-starts:{$job->sourceId}", 3, 60);
+    $asked = count($this->monday->asked);
+    $job->withFakeQueueInteractions()->handle();
+    $job->assertFailed();
+    expect($this->monday->asked)->toHaveCount($asked);
+});
+
+it('forgets the token of an erased account', function () {
+    ($this->connect)()->assertOk();
+    $sub = ($this->db)(fn () => (string) DB::table('import_runs')->where('id', $this->run)->value('token_sub'));
+    expect($sub)->not->toBe('');
+    // The erasure runs on the owner connection; here it borrows the test's, inside its transaction.
+    DB::purge('pgsql_owner');
+    app('db')->extend('pgsql_owner', fn () => DB::connection('pgsql'));
+    try {
+        ($this->db)(fn () => app(ForgetErasedHandOvers::class)->handle(new AccountErased($sub)));
+    } finally {
+        app('db')->forgetExtension('pgsql_owner');
+        DB::purge('pgsql_owner');
+    }
+    expect(($this->sealed)())->toBeNull()->and(($this->db)(fn () => DB::table('import_runs')->where('id', $this->run)->value('token_sub')))->toBeNull();
 });
 
 it('ends a run whose job was lost, and its token with it', function () {

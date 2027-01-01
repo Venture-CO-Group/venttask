@@ -1505,7 +1505,10 @@
       "import_monday_daily_limit": "The monday.com account has used up its API calls for today. Try again tomorrow, or use the Excel export",
       "import_monday_too_complex": "This board is too large for the monday.com API. Use its Excel export",
       "import_one_service": "One import reads from one service. Start another import for the other one",
-      "import_service_busy": "The service asks for a pause. Try again in a minute"
+      "import_service_busy": "The service asks for a pause. Try again in a minute",
+      "import_token_rejected": "Asana did not accept this token",
+      "import_asana_unreachable": "Asana could not be reached. Try again in a moment",
+      "import_token_gone": "The token is no longer here. Connect again"
     },
     "format": {
       "asana_json": "Asana JSON",

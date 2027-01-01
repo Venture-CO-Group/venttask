@@ -86,6 +86,12 @@ final class ImportRefused extends HttpException implements HasErrorCode
         return new self(429, 'import_service_busy', 'The service asks for a pause. Try again in a moment.', ['Retry-After' => (string) $seconds]);
     }
 
+    /** Forgotten after a day, replaced by the other service's, or another admin's: it has to be given again. */
+    public static function tokenGone(): self
+    {
+        return new self(422, 'import_token_gone', 'The token is no longer here. Connect again.');
+    }
+
     public static function oneService(): self
     {
         return new self(422, 'import_one_service', 'One import reads from one service: start another import for the other one.');

@@ -190,7 +190,7 @@ abstract class ApiConnection
     public function forgetStale(ConnectionInterface $owner): int
     {
         $stale = fn () => $owner->table('import_runs')->where('updated_at', '<', now()->subDay());
-        $forgotten = $stale()->whereNotNull('token_sealed')->update(['token_sealed' => null]);
+        $forgotten = $stale()->whereNotNull('token_sealed')->update(['token_sealed' => null, 'token_sub' => null]);
         // Queued or running without a sign of life for a day: its job was lost, it will not end by itself.
         $stale()->whereIn('status', ['queued', 'running'])->update(['status' => 'failed', 'error_code' => 'import_failed', 'progress' => null, 'finished_at' => now(),
             'undo_until' => now()->addDays((int) config('venttask.asana.undo_days', 7)), 'updated_at' => now()]);
@@ -201,7 +201,7 @@ abstract class ApiConnection
     /** ADR-0010: the token does not outlive the run. */
     public function forget(string $runId): void
     {
-        $this->db->table('import_runs')->where('id', $runId)->update(['token_sealed' => null]);
+        $this->db->table('import_runs')->where('id', $runId)->update(['token_sealed' => null, 'token_sub' => null]);
     }
 
     protected function token(WorkspaceContext $context, string $runId): SecretToken
@@ -209,7 +209,7 @@ abstract class ApiConnection
         // Another admin sees the draft, not what my token sees.
         $mine = $this->db->table('import_runs')->where('id', $runId)->where(fn ($q) => $q->whereNull('token_sub')->orWhere('token_sub', $context->sub))->exists();
 
-        return ($mine ? $this->tokenFor($context, $runId) : null) ?? throw ValidationException::withMessages(['token' => 'errors.import_token_gone']);
+        return ($mine ? $this->tokenFor($context, $runId) : null) ?? throw ImportRefused::tokenGone();
     }
 
     private function lockDraft(string $runId): void

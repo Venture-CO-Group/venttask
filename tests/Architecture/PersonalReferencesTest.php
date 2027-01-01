@@ -24,6 +24,7 @@ uses(TestCase::class);
  */
 const ERASED = [
     'account_erasures.email' => 'Accounts: ErasePendingAccountsCommand nulls it once the erasure is done',
+    'import_runs.token_sub' => 'Import: ForgetErasedHandOvers forgets the token and whose it was',
     'import_pending_assignees.email' => 'Import: ForgetErasedHandOvers deletes the hand-overs to the erased address',
     'invitations.email' => 'Tenancy: ForgetErasedMember deletes invitations to the erased address (when ventTask knew it)',
     'oauth_connections.account_email' => 'Files: ForgetCloudDrive deletes the connection',
