@@ -37,6 +37,12 @@ final class MondayApiImporter implements Importer
 
     private int $teams = 0;
 
+    /** @var array<string, true> titles of formula columns: their values do not come */
+    private array $formulas = [];
+
+    /** @var array<string, array{id: string, name: string}> level and column id → the field it became */
+    private array $columns = [];
+
     public function format(): string
     {
         return 'monday_api';
@@ -72,6 +78,9 @@ final class MondayApiImporter implements Importer
         if ($this->project !== null && $this->source === $source) {
             return $this->project;
         }
+        if (strlen($source->bytes) > TextFile::MAX_BYTES) {
+            throw ImportRefused::tooLarge();
+        }
         $board = json_decode($source->bytes, true)['monday'] ?? null;
         if (! is_array($board) || ! is_string($board['id'] ?? null)) {
             throw ImportRefused::unreadable();
@@ -96,7 +105,7 @@ final class MondayApiImporter implements Importer
         return $this->project = new ImportedProject(
             (string) ($board['name'] ?? ''), $board['id'], array_values(array_unique(array_filter((array) ($board['groups'] ?? []), fn ($g): bool => is_string($g) && $g !== ''))),
             array_values($this->fields), $this->people, $tasks,
-            description: (string) ($board['description'] ?? ''), notices: $this->teams > 0 ? ['teams_unread' => $this->teams] : [],
+            description: (string) ($board['description'] ?? ''), notices: array_filter(['teams_unread' => $this->teams, 'formulas_unread' => count($this->formulas)]),
         );
     }
 
@@ -104,6 +113,7 @@ final class MondayApiImporter implements Importer
     private function reset(): void
     {
         $this->people = $this->fields = [];
+        $this->columns = $this->formulas = [];
         $this->teams = 0;
     }
 
@@ -122,7 +132,12 @@ final class MondayApiImporter implements Importer
         $blockedBy = [];
         $notes = '';
         [$start, $due, $completedAt] = [null, null, null];
-        $attachments = array_map(fn (array $a): ImportedAttachment => new ImportedAttachment((string) $a['id'], (string) ($a['name'] ?? 'attachment'), 'monday'), self::rows($item['assets'] ?? []));
+        $attachments = self::assets($item);
+        foreach (self::rows($updates[$id] ?? []) as $update) {
+            foreach ([$update, ...self::rows($update['replies'] ?? [])] as $one) {
+                $attachments = [...$attachments, ...self::assets($one)];
+            }
+        }
         foreach ($values as $i => $value) {
             $type = (string) ($value['type'] ?? '');
             $text = trim((string) ($value['text'] ?? ''));
@@ -140,7 +155,7 @@ final class MondayApiImporter implements Importer
             } elseif ($i === $roles['notes']) {
                 $notes = $text;
             } else {
-                $this->field($value, $type, $text, $fields);
+                $this->field($value, $type, $text, $parent !== null, $fields);
             }
             if ($i === $roles['status'] && ($value['is_done'] ?? false) === true) {
                 // When the label was set is the closest monday has to "done at"; without it, when it was made.
@@ -197,37 +212,61 @@ final class MondayApiImporter implements Importer
      * @param  array<string, mixed>  $value
      * @param  array<string, string|list<string>>  $fields  filled
      */
-    private function field(array $value, string $type, string $text, array &$fields): void
+    private function field(array $value, string $type, string $text, bool $sub, array &$fields): void
     {
         $name = trim((string) ($value['column']['title'] ?? ''));
         if ($name === '' || in_array($type, self::NO_FIELD, true)) {
+            return;
+        }
+        if ($type === 'formula') {
+            $this->formulas[$name] = true;
+
             return;
         }
         $label = self::string($value['label'] ?? null);
         [$as, $content] = match ($type) {
             'status' => ['select', $label ?? ''],
             'dropdown' => ['multi_select', array_values(array_filter(array_map(fn (array $v): ?string => self::string($v['label'] ?? null), self::rows($value['values'] ?? []))))],
-            'numbers' => ['number', $text],
+            'numbers', 'rating' => ['number', $text],
             'checkbox' => ['checkbox', ($value['checked'] ?? false) === true ? '1' : ''],
             'people' => ['person', $this->assigned($value)],
             'date' => ['date', (string) self::day($text)],
-            default => ['text', $text !== '' ? $text : trim((string) ($value['related'] ?? $value['mirrored'] ?? $value['calculated'] ?? ''))],
+            default => ['text', $text !== '' ? $text : trim((string) ($value['related'] ?? $value['mirrored'] ?? ''))],
         };
         if ($content === '' || $content === []) {
             return; // an empty column would only use up one of the project's fields
         }
-        // The same title on the items and the subitems is one field, unless it is another kind of column there.
-        $key = 'monday:'.mb_strtolower($name);
-        if (isset($this->fields[$key]) && $this->fields[$key]->type !== $as) {
-            $key .= ':'.$as;
-        }
+        [$key, $name] = $this->key(($sub ? 'sub:' : '').($value['id'] ?? $name), $name, $as, $sub);
         $known = $this->fields[$key] ?? new ImportedField($key, $name, $as);
         if ($as === 'select' || $as === 'multi_select') {
             $color = $label === null ? null : LabelColor::nearest(self::string($value['label_style']['color'] ?? null));
-            $known = new ImportedField($key, $name, $as, array_values(array_unique([...$known->options, ...(array) $content])), colors: [...($color === null ? [] : [(string) $label => $color]), ...$known->colors]);
+            $known = new ImportedField($key, $name, $as, array_values(array_unique([...$known->options, ...(array) $content])), colors: $known->colors + ($color === null ? [] : [(string) $label => $color]));
         }
         $this->fields[$key] = $known;
-        $fields[$key] ??= $content;
+        $fields[$key] = $content;
+    }
+
+    /**
+     * The same title on the items and the subitems is one field, unless it is another kind of column
+     * there; two columns of one title on the same level are two fields.
+     *
+     * @return array{0: string, 1: string} key and name
+     */
+    private function key(string $column, string $name, string $type, bool $sub): array
+    {
+        if (isset($this->columns[$column])) {
+            return [$this->columns[$column]['id'], $this->columns[$column]['name']];
+        }
+        for ($n = 1; ; $n++) {
+            $title = $n === 1 ? $name : "{$name} ({$n})";
+            $key = 'monday:'.mb_strtolower($title);
+            $taken = array_filter($this->columns, fn (array $c, string $id): bool => $c['id'] === $key && str_starts_with($id, 'sub:') === $sub, ARRAY_FILTER_USE_BOTH);
+            if ($taken === [] && (! isset($this->fields[$key]) || $this->fields[$key]->type === $type)) {
+                $this->columns[$column] = ['id' => $key, 'name' => $title];
+
+                return [$key, $title];
+            }
+        }
     }
 
     /**
@@ -253,8 +292,12 @@ final class MondayApiImporter implements Importer
     {
         $key = 'monday:'.$user['id'];
         $email = self::string($user['email'] ?? null);
-        $name = self::string($user['name'] ?? null) ?? $email ?? (string) $user['id'];
-        $this->people[$key] ??= new ImportedPerson($key, $name, $email === null ? null : mb_strtolower($email));
+        $name = self::string($user['name'] ?? null);
+        $known = $this->people[$key] ?? null;
+        // Seen only by id so far: whoever says more (the author of a comment) completes it.
+        if ($known === null || ($known->name === (string) $user['id'] && $name !== null)) {
+            $this->people[$key] = new ImportedPerson($key, $name ?? $email ?? (string) $user['id'], $email === null ? $known?->email : mb_strtolower($email));
+        }
 
         return $key;
     }
@@ -298,13 +341,25 @@ final class MondayApiImporter implements Importer
     {
         $links = [];
         foreach (self::rows($files) as $file) { // an uploaded file answers with an empty object here: it is among the item's assets
-            $url = self::string($file['url'] ?? null);
-            if (isset($file['file_id']) && $url !== null && preg_match('#^https?://#i', $url) === 1) {
-                $links[] = new ImportedAttachment('link:'.$file['file_id'], self::string($file['name'] ?? null) ?? $url, 'external', $url);
+            $url = self::string($file['url'] ?? $file['doc_url'] ?? null);
+            $url = $url !== null && preg_match('#^https?://#i', $url) === 1 ? $url : null;
+            if (isset($file['file_id']) || isset($file['doc_id'])) {
+                $links[] = new ImportedAttachment('link:'.($file['file_id'] ?? $file['doc_id']), self::string($file['name'] ?? null) ?? $url ?? 'monday.com', 'external', $url);
+            } elseif (isset($file['invalid_id'])) {
+                $links[] = new ImportedAttachment((string) $file['invalid_id'], self::string($file['invalid_name'] ?? null) ?? 'attachment', 'external'); // gone at monday: the report counts it
             }
         }
 
         return $links;
+    }
+
+    /**
+     * @param  array<string, mixed>  $of  an item, an update or a reply
+     * @return list<ImportedAttachment>
+     */
+    private static function assets(array $of): array
+    {
+        return array_map(fn (array $a): ImportedAttachment => new ImportedAttachment((string) $a['id'], self::string($a['name'] ?? null) ?? 'attachment', 'monday'), self::rows($of['assets'] ?? []));
     }
 
     private static function day(mixed $value): ?string

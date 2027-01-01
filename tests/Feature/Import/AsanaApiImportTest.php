@@ -141,6 +141,30 @@ it('brings comments with their authors and attachments, then forgets the token; 
         ->and(inScope($this, fn () => DB::table('files')->where('task_id', $task)->count()))->toBe(1);
 });
 
+it('reports a file Asana refuses, takes one listed twice once, and keeps the link when the token is gone', function () {
+    $start = function (): array {
+        $this->putJson(Api::url($this->ws, "imports/{$this->run}/mapping"), ['people' => [], 'fields' => []])->assertOk();
+        $this->putJson(Api::url($this->ws, "imports/{$this->run}/options"), ['completed' => 'all', 'visibility' => 'workspace', 'keep_dates' => true, 'milestones' => true, 'email_report' => false, 'targets' => []])->assertOk();
+        $this->postJson(Api::url($this->ws, "imports/{$this->run}/start"))->assertStatus(202);
+
+        return $this->getJson(Api::url($this->ws, "imports/{$this->run}"))->json('data');
+    };
+    $file = fn (string $gid, string $name) => ['gid' => $gid, 'name' => $name, 'host' => 'asana', 'view_url' => "https://app.asana.com/0/{$gid}"];
+    fakeAsana($this, [
+        '*app.asana.com/api/1.0/attachments?parent=1301*' => Http::response(['data' => [$file('1509', 'refused.pdf'), $file('1501', 'brief.pdf'), $file('1501', 'brief.pdf')]]),
+        'app.asana.com/api/1.0/attachments/1509*' => Http::response(['errors' => []], 404),
+    ]);
+    connectAndChoose($this);
+    $done = $start();
+    expect([$done['status'], $done['report']['files'][0]['attachments'], $done['report']['files'][0]['attachments_failed']])->toBe(['done', 1, 1]);
+
+    $this->run = $this->postJson(Api::url($this->ws, 'imports'), [], Api::key())->json('data.id');
+    connectAndChoose($this);
+    inScope($this, fn () => DB::table('import_runs')->where('id', $this->run)->update(['token_sealed' => null]));
+    expect($start()['status'])->toBe('done')
+        ->and(json_encode(inScope($this, fn () => DB::table('comments')->get()), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE))->toContain('app.asana.com/0/1509');
+});
+
 it('waits as Asana tells on a 429, and never downloads from a host that is not Asana\'s', function () {
     Http::fake([
         'app.asana.com/api/1.0/users/me*' => Http::sequence()->push(['errors' => []], 429, ['Retry-After' => '7'])->push(['data' => ['name' => 'T', 'workspaces' => []]]),

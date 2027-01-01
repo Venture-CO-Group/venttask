@@ -1690,7 +1690,9 @@
       "fields_limit": "{count} mező nem jött létre: egy projektben legfeljebb 20 lehet",
       "completed_skipped": "{count} kész task kimaradt, ahogy választottad",
       "rows_unread": "A fájl {count} sorát nem ismertük fel, ezért kimaradt",
-      "teams_unread": "{count} csapat-hozzárendelés kimaradt: itt egy feladat felelőse csak személy lehet"
+      "teams_unread": "{count} csapat-hozzárendelés kimaradt: itt egy feladat felelőse csak személy lehet",
+      "attachments_failed": "{count} csatolmányt nem sikerült áthozni. Az újraimport újra megpróbálja",
+      "formulas_unread": "{count} képletoszlop kimaradt"
     },
     "confirmUndo": {
       "title": "Visszavonod ezt az importot?",

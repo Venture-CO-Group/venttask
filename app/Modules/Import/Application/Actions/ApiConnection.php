@@ -9,6 +9,7 @@ use App\Modules\Files\Domain\FileRefused;
 use App\Modules\Import\Domain\Contracts\TokenSealer;
 use App\Modules\Import\Domain\ImportRefused;
 use App\Modules\Import\Domain\SecretToken;
+use App\Modules\Import\Infrastructure\Readers\TextFile;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Tenancy\Application\Queries\MembershipRole;
@@ -126,6 +127,12 @@ abstract class ApiConnection
         }
         ['name' => $name, 'snapshot' => $snapshot] = $this->snapshot($token, (string) $source->external_id);
         $bytes = (string) json_encode($snapshot, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
+        unset($snapshot);
+        if (strlen($bytes) > TextFile::MAX_BYTES) {
+            $this->fetchFailed($workspaceId, $sourceId, ImportRefused::tooLarge());
+
+            return;
+        }
         $this->storage->put((string) $source->file_key, $bytes, 'application/json');
         $this->scope->run($context, function () use ($context, $runId, $sourceId, $bytes, $name, $source): void {
             $this->db->table('import_sources')->where('id', $sourceId)->update(['file_bytes' => strlen($bytes), 'file_name' => mb_substr($name !== '' ? $name : (string) $source->file_name, 0, 255), 'updated_at' => now()]);

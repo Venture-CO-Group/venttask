@@ -167,12 +167,63 @@ it('says so when the account\'s daily calls are used up, and does not try again'
         ->and($this->monday->waits)->toBe([]);
 });
 
+// The javascript: link of the fake board counts as one that could not come, in both tests.
 it('finishes without the files when monday stops answering during the run', function () {
     ($this->connect)()->assertOk();
     ($this->choose)()->assertStatus(202);
     $this->monday->first['Assets'] = [Http::response(['errors' => [['message' => 'x', 'extensions' => ['code' => 'DAILY_LIMIT_EXCEEDED']]]], 429)];
     $done = ($this->start)();
-    expect($done['status'])->toBe('done')->and($done['report']['files'][0]['attachments_failed'])->toBe(1)->and(($this->sealed)())->toBeNull();
+    expect($done['status'])->toBe('done')->and($done['report']['files'][0]['attachments_failed'])->toBe(2)->and(($this->sealed)())->toBeNull();
+});
+
+it('asks for the files of many tasks at once, each file once, and goes on when one is gone', function () {
+    $this->monday->hero = ['assets' => [['id' => '801', 'name' => 'brief.pdf'], ['id' => '801', 'name' => 'brief.pdf'], ['id' => '802', 'name' => 'gone.pdf']],
+        'subitems' => [['id' => '503', 'name' => 'Draft', 'created_at' => null, 'assets' => [['id' => '803', 'name' => 'draft.pdf']], 'column_values' => []]]];
+    ($this->connect)()->assertOk();
+    ($this->choose)()->assertStatus(202);
+    $link = fn (string $id): array => ['id' => $id, 'public_url' => 'https://'.FakeMonday::FILES."/{$id}.pdf?sig=1"];
+    $this->monday->first['Assets'] = [Http::response(['data' => ['assets' => [$link('801'), $link('803')]], 'errors' => [['message' => 'x', 'extensions' => ['code' => 'ASSET_UNAVAILABLE']]]])];
+    $done = ($this->start)();
+    expect($done['status'])->toBe('done')
+        ->and(array_count_values($this->monday->asked)['Assets'])->toBe(1)
+        ->and(($this->db)(fn () => DB::table('files')->orderBy('name')->pluck('name')->all()))->toBe(['brief.pdf', 'draft.pdf'])
+        ->and(collect($done['report']['warnings'])->pluck('count', 'code')->all())->toMatchArray(['attachments_failed' => 2]);
+});
+
+it('undoes what it brought, also the comments and files on a task an earlier run made', function () {
+    $this->monday->hero = ['assets' => []];
+    ($this->connect)()->assertOk();
+    ($this->choose)()->assertStatus(202);
+    ($this->start)();
+    $hero = ($this->task)('501');
+    $count = fn (string $table): int => ($this->db)(fn () => DB::table($table)->where('task_id', $hero->id)->whereNull('deleted_at')->count());
+    $before = $count('comments');
+    $this->monday->hero = [];
+    $this->monday->first['Updates'] = [Http::response(['data' => ['items' => [['id' => '501', 'updates' => [['id' => 'u9', 'text_body' => 'Later', 'created_at' => '2026-04-01T10:00:00Z', 'creator' => null, 'replies' => []]]]]]])];
+    ($this->newRun)();
+    ($this->connect)()->assertOk();
+    ($this->choose)()->assertStatus(202);
+    ($this->start)();
+    expect([$count('comments'), $count('files')])->toBe([$before + 1, 1]);
+    $this->postJson(($this->url)('/undo'))->assertOk();
+    expect([$count('comments'), $count('files')])->toBe([$before, 0])->and(($this->task)('501')->deleted_at)->toBeNull();
+});
+
+it('follows the pages of updates, and keeps the page size that worked', function () {
+    $update = fn (int $n): array => ['id' => "p{$n}", 'text_body' => "No {$n}", 'created_at' => '2026-03-01T10:00:00Z', 'creator' => null, 'replies' => []];
+    $busy = Http::response(['errors' => [['message' => 'x', 'extensions' => ['code' => 'COMPLEXITY_BUDGET_EXHAUSTED', 'retry_in_seconds' => 1]]]]);
+    $this->monday->first['Updates'] = [
+        $busy, $busy, $busy,
+        Http::response(['data' => ['items' => [['id' => '501', 'updates' => array_map($update, range(1, 100))], ['id' => '503', 'updates' => []]]]]),
+        ...array_fill(0, 5, Http::response(['data' => ['items' => []]])),
+        Http::response(['data' => ['items' => [['id' => '501', 'updates' => [$update(101)]]]]]),
+    ];
+    $ids = array_map(strval(...), range(501, 560));
+    $updates = $this->monday->api()->updates(new SecretToken(FakeMonday::TOKEN), $ids);
+    expect($updates['501'])->toHaveCount(101);
+    $sent = collect(Http::recorded())->map(fn (array $pair) => json_decode($pair[0]->body(), true)['variables'])->values();
+    expect(count($sent[2]['ids']))->toBe(50)->and($sent->slice(3)->max(fn (array $v) => count($v['ids'])))->toBe(10)
+        ->and($sent->last()['page'])->toBe(2);
 });
 
 it('never downloads from a host that is not monday\'s file store, nor more than the limit', function () {

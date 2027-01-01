@@ -19,7 +19,10 @@ use Illuminate\Support\Facades\Log;
  */
 final class HttpMondayApi implements MondayApi
 {
-    /** The same-named fields of different column types are aliased: their types differ, GraphQL would refuse them. */
+    /**
+     * No formulas: monday gives at most five of them a query, and only text. The same-named fields of different column types are aliased:
+     * their types differ, GraphQL would refuse them.
+     */
     private const COLUMNS = 'column_values { id type text column { title }'
         .' ... on StatusValue { label is_done updated_at label_style { color } }'
         .' ... on PeopleValue { persons_and_teams { id kind } }'
@@ -29,14 +32,13 @@ final class HttpMondayApi implements MondayApi
         .' ... on DependencyValue { linked_item_ids }'
         .' ... on BoardRelationValue { related: display_value }'
         .' ... on MirrorValue { mirrored: display_value }'
-        .' ... on FormulaValue { calculated: display_value }'
-        .' ... on FileValue { files { ... on FileLinkValue { file_id name url } } } }';
+        .' ... on FileValue { files { ... on FileLinkValue { file_id name url } ... on FileDocValue { doc_id: file_id doc_url: url } ... on FileAssetInvalidValue { invalid_id: asset_id invalid_name: name } } } }';
 
     private const ITEM = 'id name created_at assets { id name } '.self::COLUMNS;
 
     private const ITEMS = 'cursor items { '.self::ITEM.' group { id title } subitems { '.self::ITEM.' } }';
 
-    private const AUTHOR = 'id text_body created_at creator { id name email }';
+    private const AUTHOR = 'id text_body created_at creator { id name email } assets { id name }';
 
     /** Items a page, updates' items a call: less when monday finds the query too complex. */
     private const ITEM_PAGES = [100, 25, 5];
@@ -50,6 +52,12 @@ final class HttpMondayApi implements MondayApi
     private const MAX_WAIT = 60;
 
     private const MAX_TRIES = 5;
+
+    /** A small account's whole budget can be less than one page: after this many waits ask for less. */
+    private const MAX_BUDGET_WAITS = 2;
+
+    /** @var array<string, int> operation → the page size that worked, so that the next page does not try the larger ones again */
+    private array $sizes = [];
 
     public function __construct(
         private readonly Factory $http,
@@ -93,7 +101,7 @@ final class HttpMondayApi implements MondayApi
 
     public function board(SecretToken $token, string $boardId): array
     {
-        $board = self::rows($this->smaller(self::ITEM_PAGES, fn (int $limit): array => $this->query($token, 'Board',
+        $board = self::rows($this->smaller('items', self::ITEM_PAGES, fn (int $limit): array => $this->query($token, 'Board',
             'query Board($ids: [ID!], $limit: Int!) { boards(ids: $ids) { id name description groups { id title } items_page(limit: $limit) { '.self::ITEMS.' } } }',
             ['ids' => [$boardId], 'limit' => $limit]))['boards'] ?? [])[0] ?? throw ImportRefused::mondayUnreachable(); // gone, or not theirs to see
         $items = self::rows($board['items_page']['items'] ?? []);
@@ -102,7 +110,7 @@ final class HttpMondayApi implements MondayApi
             if (count($items) > self::MAX_ITEMS) {
                 throw ImportRefused::tooLarge(); // never a silently shortened import
             }
-            $page = (array) ($this->smaller(self::ITEM_PAGES, fn (int $limit): array => $this->query($token, 'NextItems',
+            $page = (array) ($this->smaller('items', self::ITEM_PAGES, fn (int $limit): array => $this->query($token, 'NextItems',
                 'query NextItems($cursor: String!, $limit: Int!) { next_items_page(cursor: $cursor, limit: $limit) { '.self::ITEMS.' } }',
                 ['cursor' => $cursor, 'limit' => $limit]))['next_items_page'] ?? []);
             array_push($items, ...self::rows($page['items'] ?? []));
@@ -125,7 +133,7 @@ final class HttpMondayApi implements MondayApi
             $more = [];
             while ($left !== []) {
                 $taken = 0;
-                $items = self::rows($this->smaller(self::UPDATE_PAGES, function (int $limit) use ($token, $left, $page, &$taken): array {
+                $items = self::rows($this->smaller('updates', self::UPDATE_PAGES, function (int $limit) use ($token, $left, $page, &$taken): array {
                     $ids = array_slice($left, 0, $limit);
                     $taken = count($ids);
 
@@ -155,7 +163,7 @@ final class HttpMondayApi implements MondayApi
     {
         $users = [];
         foreach (array_chunk($ids, 100) as $some) {
-            foreach (self::rows($this->query($token, 'Users', 'query Users($ids: [ID!], $limit: Int!) { users(ids: $ids, limit: $limit) { id name email } }', ['ids' => $some, 'limit' => count($some)])['users'] ?? []) as $user) {
+            foreach (self::rows($this->query($token, 'Users', 'query Users($ids: [ID!], $limit: Int!) { users(ids: $ids, limit: $limit, status: [ACTIVE, INACTIVE, PENDING]) { id name email } }', ['ids' => $some, 'limit' => count($some)])['users'] ?? []) as $user) {
                 $users[] = ['id' => (string) $user['id'], 'name' => (string) ($user['name'] ?? ''), 'email' => is_string($user['email'] ?? null) && $user['email'] !== '' ? $user['email'] : null];
             }
         }
@@ -189,11 +197,17 @@ final class HttpMondayApi implements MondayApi
      * @param  \Closure(int): array<string, mixed>  $ask
      * @return array<string, mixed>
      */
-    private function smaller(array $sizes, \Closure $ask): array
+    private function smaller(string $operation, array $sizes, \Closure $ask): array
     {
         foreach ($sizes as $i => $size) {
+            if ($size > ($this->sizes[$operation] ?? PHP_INT_MAX)) {
+                continue;
+            }
             try {
-                return $ask($size);
+                $answer = $ask($size);
+                $this->sizes[$operation] = $size;
+
+                return $answer;
             } catch (ImportRefused $e) {
                 if ($e->errorCode() !== 'import_monday_too_complex' || $i === count($sizes) - 1) {
                     throw $e;
@@ -225,6 +239,9 @@ final class HttpMondayApi implements MondayApi
                 throw ImportRefused::mondayDailyLimit();
             }
             if ($code === 'REQUEST_MAX_COMPLEXITY_EXCEEDED') {
+                throw ImportRefused::mondayTooComplex();
+            }
+            if ($code === 'COMPLEXITY_BUDGET_EXHAUSTED' && $try > self::MAX_BUDGET_WAITS) {
                 throw ImportRefused::mondayTooComplex();
             }
             if (($response->status() === 429 || $code === 'COMPLEXITY_BUDGET_EXHAUSTED') && $try < self::MAX_TRIES) {

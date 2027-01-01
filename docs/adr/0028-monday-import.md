@@ -51,6 +51,9 @@ visszavonhatóan. Az Excel-export szerkezetét a monday nem dokumentálja; az AP
 - „Kész ideje” = mikor állították be a kész címkét (ennél pontosabbat a monday nem ad).
 - A válasz külön komment, az eredeti első sorát idézve, mert nálunk a kommentek nem ágaznak el.
 - A csapat-hozzárendelés kimarad (itt csak személy lehet felelős), a jelentés megszámolja.
+- A képletoszlopok kimaradnak (a monday kérésenként legfeljebb ötöt ad), a jelentés megszámolja; a tükrözött oszlop utolsó
+  értéke szövegmező.
+- A fájlok a taskok mentése után, kötegelt linkkéréssel jönnek; két egymás utáni elutasítás után a futás nem kér többet.
 - A „multi-level” boardok nem jelennek meg a listában; ezekhez az Excel-út marad.
 - Bekapcsolás: `MONDAY_API_LIVE` (alapból ki, Null driver), a tulajdonos billenti (H90).
 

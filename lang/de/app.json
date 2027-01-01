@@ -1690,7 +1690,9 @@
       "fields_limit": "{count, plural, one {# Feld wurde} other {# Felder wurden}} nicht angelegt: ein Projekt hat höchstens 20",
       "completed_skipped": "{count, plural, one {# erledigte Aufgabe wurde} other {# erledigte Aufgaben wurden}} wie gewählt ausgelassen",
       "rows_unread": "{count, plural, one {# Zeile der Datei wurde} other {# Zeilen der Datei wurden}} nicht erkannt und ausgelassen",
-      "teams_unread": "{count, plural, one {# Team-Zuweisung wurde} other {# Team-Zuweisungen wurden}} ausgelassen: Aufgaben gehören hier Personen"
+      "teams_unread": "{count, plural, one {# Team-Zuweisung wurde} other {# Team-Zuweisungen wurden}} ausgelassen: Aufgaben gehören hier Personen",
+      "attachments_failed": "{count, plural, one {# Anhang konnte} other {# Anhänge konnten}} nicht übernommen werden. Ein erneuter Import versucht es noch einmal",
+      "formulas_unread": "{count, plural, one {# Formelspalte wurde} other {# Formelspalten wurden}} ausgelassen"
     },
     "confirmUndo": {
       "title": "Diesen Import rückgängig machen?",
