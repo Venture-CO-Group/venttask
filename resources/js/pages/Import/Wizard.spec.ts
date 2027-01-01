@@ -116,7 +116,9 @@ describe('the import wizard with a monday.com token', () => {
     expect(wrapper.html()).not.toContain(TOKEN)
     const choose = () => card().findAll('button').find((b) => b.text().startsWith('Import'))!
     expect(choose().attributes('disabled')).toBeDefined() // nothing is ticked for them: every board costs calls
+    expect(card().get('.list__head').text()).toBe('monday.com boards · 20 selected')
     await card().findAll('input[type="checkbox"]')[1]!.setValue(true)
+    expect(card().get('.list__head').text()).toBe('monday.com boards · 21 selected')
     expect(choose().text()).toBe('Import 1 board')
     await choose().trigger('click')
     await flushPromises()
@@ -127,6 +129,7 @@ describe('the import wizard with a monday.com token', () => {
     const { card, connect } = source(answers({ 'POST /monday/connect': () => json({ message: 'x', code: 'import_monday_token_rejected' }, 422) }))
     await connect()
     expect(card().get('[role="alert"]').text()).toBe('monday.com did not accept this token')
+    expect(card().get('[role="alert"]').classes()).toContain('error')
   })
 
   it('says when monday asks for a pause', async () => {

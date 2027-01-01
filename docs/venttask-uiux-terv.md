@@ -115,12 +115,15 @@ marad: `TaskRow`, `TaskCard`, `MomentumLine`, `QuickAdd`, `WorkspaceSwitcher`.
 | Keyboard shortcuts | `117:9139` |
 
 ### 07 · Asana import és export
-A monday.com-import (M8.1) ugyanezeket a képernyőket használja; a token-kártyának és a board-listának saját képernyője
-még nincs (HUMAN-QUEUE H91).
+A monday.com-import (M8.1) ugyanezeket a képernyőket használja; a token-kártyának és a board-listának saját képernyői a
+„07b · M8.1” sorban vannak. Kapcsolódás után a token nem látszik, csak a fiók neve; board nincs előre kijelölve.
 
 | Képernyő | Node |
 |---|---|
 | Import · 1 Source | `118:7908` |
+| Import · 1 Source · monday.com: token | `287:28735` |
+| Import · 1 Source · monday.com: boardok kiválasztása | `287:29113` |
+| Import · 1 Source · monday.com: elutasított token | `287:29505` |
 | Import · 2 Detect & preview | `118:8270` |
 | Import · 3 Map people & fields | `118:8610` |
 | Import · 4 Options | `118:9026` |
