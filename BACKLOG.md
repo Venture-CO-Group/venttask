@@ -146,7 +146,7 @@ veszünk át.
 
 | # | Csomag |
 |---|---|
-| M8.1 | monday.com-import — **megvalósítva, merge-re vár** (#119 → #120 → #121 → #122), terv: `docs/plans/M8.1-monday-terv.md` |
+| M8.1 | monday.com-import — **élesben (2027-01-01, tag `m8.1`)** (#119–#124), terv: `docs/plans/M8.1-monday-terv.md` |
 | M8.1b | AI-ügynökök mint tagok + MCP-szerver (nincs törlés) — a `docs/prompts/M8-backlog.md`-ben M8.1 |
 | M8.2 | „Needs you”: kérdés választható opciókkal, Inbox-fül |
 | M8.3 | Ügynök-beállítások: kitől fogad munkát, CLI / modell / párhuzamosság, lista ügynöknek, utasítás-doksi, statisztika |
@@ -167,12 +167,6 @@ veszünk át.
 | M8.18 | UX-polish I: billentyű a soron (x / s / p / a), több sor egyszerre, ablakcím, egységes eszközsáv, 404 ≠ nem elérhető, olvasás megvárja az írást, Inbox-kiemelés, fájlejtés a teljes felületre |
 | M8.19 | UX-polish II: egyoszlopos task-képernyő, 1024 px töréspont, ikonsávra pattanó sidebar, magassághoz igazított lista + saját sorrend + rejtett szobák, azonnali keret, ⌘K legutóbbiak, képernyőn belüli keresés, személykártya, jelenlét, hangjelzés, egyszintű kommentthread, emoji-választó kereséssel, projektek oldal |
 | M8.20 | Fázis-review, e2e, deploy |
-
-## Függőségek biztonsági frissítése (2027-01-01, `composer audit`)
-
-A `composer audit --no-dev` 13 éles csomagra jelez, köztük „high”: `symfony/http-foundation`, `symfony/mime`,
-`symfony/http-kernel`, `phpseclib/phpseclib`, `guzzlehttp/guzzle`, `egulias/email-validator`. Külön csomag:
-javító verziók (`composer update` csak ezekre), teljes kapu, review. Nem az M8.1 része. Lásd HUMAN-QUEUE H89.
 
 ## v2 — Vászon (Miro-szerű)
 

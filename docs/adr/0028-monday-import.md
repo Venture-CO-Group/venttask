@@ -64,7 +64,7 @@ visszavonhatóan. Az Excel-export szerkezetét a monday nem dokumentálja; az AP
   visszavonási idő után (`import_sources.pruned_at`); a hibás jobok adatai 7 napig maradnak. Az egy napja nem
   mozduló futást az óránkénti takarítás lezárja, és a tokenjét törli.
 - A „multi-level” boardok nem jelennek meg a listában; ezekhez az Excel-út marad.
-- Bekapcsolás: `MONDAY_API_LIVE` (alapból ki, Null driver), a tulajdonos billenti (H90).
+- Bekapcsolás: `MONDAY_API_LIVE` (alapból ki, Null driver), a tulajdonos billenti (H90); élesben be, 2027-01-01.
 
 ## Következmények
 

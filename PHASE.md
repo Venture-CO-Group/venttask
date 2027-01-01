@@ -1,19 +1,22 @@
-# PHASE — M7 (lezárva) · M8.0 (élesben) · M8.1 (megvalósítva, merge-re vár)
+# PHASE — M7 (lezárva) · M8.0 (élesben) · M8.1 (élesben, tag m8.1)
 
 ## M8.1 — monday.com-import (2027-01-01)
 
-Terv: `docs/plans/M8.1-monday-terv.md`, döntések: ADR-0028, HUMAN-QUEUE H88, H90, H91. Az ágak egymásra épülnek, a
-merge sorrendje a táblázaté. Merge, deploy és kapcsoló-billentés nem történt; a migrációk csak bővítenek.
+Terv: `docs/plans/M8.1-monday-terv.md`, döntések: ADR-0028, HUMAN-QUEUE H88, H90, H91. Élesben
+2027-01-01 óta, két kiadásban: `sha-38a4496` (#119–#122), majd `sha-dbe5702` (#123, #124). A `MONDAY_API_LIVE` a
+tulajdonos döntése szerint bekapcsolva; a migrációk csak bővítenek.
 
 | Csomag | Tartalom | Állapot |
 |---|---|---|
-| Előzmény (#119) | a meghívólevél `recipient` változója tesztben rögzítve; a cím kikapcsolható az introból (H87) | draft PR |
-| M8.1.1 (#120) | **a minimum:** board Excel-exportból végig a varázslón — csoport, item, subitem, több felelős, állapot, dátumok, mezők, címkék; újraimport, visszavonás | draft PR, review és biztonsági review javítva |
-| M8.1.2 (#121) | API-migrátor Null driver mögött (`MONDAY_API_LIVE=false`): kommentek, fájlok, függőségek, eredeti időpontok, címkeszínek; az Asana-tokenes út közös részének biztonsági javításai | draft PR, review és biztonsági review javítva |
-| M8.1.3 (#122) | token-kártya és board-választó a varázslóban, Beállítások → Integrációk | draft PR |
+| Előzmény (#119) | a meghívólevél `recipient` változója tesztben rögzítve; a cím kikapcsolható az introból (H87: marad az introban) | élesben |
+| M8.1.1 (#120) | **a minimum:** board Excel-exportból végig a varázslón — csoport, item, subitem, több felelős, állapot, dátumok, mezők, címkék; újraimport, visszavonás | élesben |
+| M8.1.2 (#121) | API-migrátor kapcsoló mögött (`MONDAY_API_LIVE`, élesben be): kommentek, fájlok, függőségek, eredeti időpontok, címkeszínek; az Asana-tokenes út közös részének biztonsági javításai | élesben |
+| M8.1.3 (#122) | token-kártya és board-választó a varázslóban, Beállítások → Integrációk | élesben |
+| Kártya (#124) | a token-kártya és a board-lista a saját Figma-képernyői szerint (H91) | élesben |
+| Függőségek (#123) | 13 PHP-csomag és az axios biztonsági frissítése (H89) | élesben |
 
-**Nem ellenőrzött:** valódi monday-export és monday-fiók nem állt rendelkezésre; az Excel szerkezete és a letöltési hostok
-feltevések, az első valódi minta és a próbaimport dönti el (H88, H90).
+**Nem ellenőrzött:** valódi monday-exporttal és monday-fiókkal import még nem futott; az Excel szerkezete és a letöltési
+hostok feltevések. A tulajdonos mintát nem ad (H88), ezért az első valódi import a próba (H90).
 
 ## M8.0 — meghívott útja: meghívó → ventSSO-regisztráció → elfogadás (2026-12-04)
 
