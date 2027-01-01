@@ -1725,7 +1725,7 @@
         "import_api_unavailable": "La importación con token aún no está activada aquí.",
         "failed": "Algo salió mal con Asana. Inténtalo de nuevo."
       },
-      "selected": "{count} seleccionados",
+      "selected": "{count, plural, one {# seleccionado} other {# seleccionados}}",
       "tooMany": "Elige como máximo {max} a la vez."
     },
     "actualTime": {
