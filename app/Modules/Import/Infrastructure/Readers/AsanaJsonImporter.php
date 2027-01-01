@@ -58,7 +58,7 @@ final class AsanaJsonImporter implements Importer
         ], $tasks)];
     }
 
-    public function read(Source $source, array $columns = []): ImportedProject
+    public function read(Source $source, ?array $columns = null): ImportedProject
     {
         $raw = $this->flatten($this->decode($source));
         if ($raw === []) {

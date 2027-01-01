@@ -96,8 +96,9 @@ final class GenericCsvImporter implements ChoosesColumns
         return $map;
     }
 
-    public function read(Source $source, array $columns = []): ImportedProject
+    public function read(Source $source, ?array $columns = null): ImportedProject
     {
+        $columns ??= [];
         $title = $columns['title'] ?? null;
         [$text] = TextFile::decode($source->bytes);
         [$header, $rows] = TextFile::rows($text, TextFile::delimiter($text));

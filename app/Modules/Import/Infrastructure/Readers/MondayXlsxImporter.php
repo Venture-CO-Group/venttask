@@ -46,7 +46,7 @@ final class MondayXlsxImporter implements ChoosesColumns
         try {
             return MondaySheet::from(XlsxSheet::rows($source->bytes, 20)) !== null;
         } catch (ImportRefused $e) {
-            if ($e->errorCode() === 'import_too_large') {
+            if ($e->errorCode() === 'import_sheet_too_large') {
                 throw $e; // say so, instead of "cannot be read"
             }
 
@@ -61,7 +61,7 @@ final class MondayXlsxImporter implements ChoosesColumns
         foreach ($sheet->header as $column) {
             $field = FieldInference::field($column, $column, $this->column($sheet, $column));
             if ($field->type === 'select' || MondayWords::status($column)) {
-                $labels[$column] = array_slice(array_values(array_unique(array_filter($this->column($sheet, $column), fn (string $v): bool => $v !== ''))), 0, 100);
+                $labels[$column] = array_slice(array_values(array_unique(array_filter($this->column($sheet, $column), fn (string $v): bool => $v !== '' && mb_strlen($v) <= 255))), 0, 100);
             }
         }
 
@@ -84,16 +84,17 @@ final class MondayXlsxImporter implements ChoosesColumns
         return $this->guess($this->sheet($source));
     }
 
-    public function read(Source $source, array $columns = []): ImportedProject
+    public function read(Source $source, ?array $columns = null): ImportedProject
     {
         $sheet = $this->sheet($source);
         if ($sheet->items === []) {
             throw ImportRefused::empty();
         }
         $board = $sheet->board !== '' ? $sheet->board : pathinfo($source->name, PATHINFO_FILENAME);
-        $roles = $columns === [] ? $this->guess($sheet) : $columns;
+        $skipped = array_values(array_filter(explode(',', $columns['skip'] ?? '')));
+        $roles = $columns === null ? $this->guess($sheet) : array_diff_key($columns, ['skip' => true]);
         $subRoles = $sheet->subHeader === [] ? [] : [...$this->rolesOf($sheet->subHeader, $this->subRows($sheet)), ...array_intersect_key($roles, ['done' => true])];
-        $fields = $this->fields($sheet, $roles, $subRoles);
+        $fields = array_diff_key($this->fields($sheet, $roles, $subRoles), array_flip($skipped));
 
         $people = [];
         $tasks = [];
@@ -126,7 +127,8 @@ final class MondayXlsxImporter implements ChoosesColumns
         $cell = fn (string $role): string => isset($roles[$role]) ? ($cells[$roles[$role]] ?? '') : '';
         $assignees = $this->people($cell('assignee'), $people);
         $status = $cell('status');
-        $done = $status !== '' && (isset($roles['done']) ? $status === $roles['done'] : MondayWords::done($status));
+        // The label chosen is one of the board's; a subitem has its own status column, with its own labels.
+        $done = $status !== '' && ($status === ($roles['done'] ?? null) || ((! isset($roles['done']) || $parent !== null) && MondayWords::done($status)));
         $values = [];
         foreach ($cells as $column => $value) {
             $field = $fields[$column] ?? null;
@@ -250,19 +252,19 @@ final class MondayXlsxImporter implements ChoosesColumns
      * status or a move to another group is the same task again, not a new one. "file:" keeps these
      * apart from the API import's ids — the two ways do not merge into each other (ADR-0028).
      *
-     * @param  array<string, true>  $used
+     * @param  array<string, int>  $used  ids given out, and how many equal names there were
      */
     private function id(string $board, ?string $parent, string $title, string $own, array &$used): string
     {
-        $base = preg_match('/^\d{6,20}$/', $own) === 1 ? 'file:'.$own : null;
-        for ($n = 1; ; $n++) {
-            $id = $base !== null && $n === 1 ? $base : 'file:row:'.substr(hash('sha256', mb_strtolower($board)."\n{$parent}\n{$title}\n{$n}"), 0, 24);
-            if (! isset($used[$id])) {
-                $used[$id] = true;
+        if (preg_match('/^\d{6,20}$/', $own) === 1 && ! isset($used['file:'.$own])) {
+            $used['file:'.$own] = 1;
 
-                return $id;
-            }
+            return 'file:'.$own;
         }
+        $name = "{$parent}\n{$title}";
+        $used[$name] = ($used[$name] ?? 0) + 1;
+
+        return 'file:row:'.substr(hash('sha256', mb_strtolower($board)."\n{$name}\n{$used[$name]}"), 0, 24);
     }
 
     /**

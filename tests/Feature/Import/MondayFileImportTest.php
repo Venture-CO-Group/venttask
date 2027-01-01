@@ -88,13 +88,23 @@ it('updates on a second export instead of duplicating, and keeps an assignee add
         ->and(($this->assignees)('Logo'))->toBe([$this->t['member'], $admin]);
 });
 
+it('keeps whoever was assigned here when the board names nobody', function () {
+    [$run] = ($this->draft)();
+    ($this->start)($run, $this->both);
+    $version = ($this->task)('SEO audit')->version;
+    $this->patchJson(Api::url($this->ws, 'tasks/'.trim((string) ($this->task)('SEO audit')->id)), ['assignee_sub' => $this->t['admin']], Api::ifMatch((int) $version))->assertOk();
+    [$run] = ($this->draft)();
+    ($this->start)($run, $this->both);
+    expect(($this->assignees)('SEO audit'))->toBe([$this->t['admin']]);
+});
+
 it('takes the done label chosen in the wizard; an unknown label or column is refused', function () {
     [$run, $file] = ($this->draft)();
     $columns = fn (array $c) => $this->putJson(Api::url($this->ws, "imports/{$run}/files/{$file}/columns"), ['columns' => $c, 'skip' => []]);
     $columns(['status' => 'Status', 'done' => 'No such label'])->assertStatus(422);
     $columns(['status' => 'No such column'])->assertStatus(422);
     $columns(['title' => 'Name'])->assertStatus(422); // a role of the generic CSV, not of a board
-    $columns(['status' => 'Status', 'done' => 'Working on it', 'assignee' => 'Owner'])->assertOk()->assertJsonPath('data.files.0.counts.completed', 1);
+    $columns(['status' => 'Status', 'done' => 'Working on it', 'assignee' => 'Owner'])->assertOk()->assertJsonPath('data.files.0.counts.completed', 2); // and the subitem's own Done
     ($this->start)($run);
     expect(($this->task)('Hero copy')->completed_at)->not->toBeNull()->and(($this->task)('Logo')->completed_at)->toBeNull();
 });

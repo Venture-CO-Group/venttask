@@ -1498,7 +1498,8 @@
       "import_empty": "Ebben a fájlban nincs task",
       "import_too_large": "Nagyobb 50 MB-nál",
       "import_too_many_files": "Túl sok fájl egy importban",
-      "import_upload_failed": "A feltöltés nem fejeződött be"
+      "import_upload_failed": "A feltöltés nem fejeződött be",
+      "import_sheet_too_large": "Excel-fájlnak túl nagy: legfeljebb 10 MB és 50 000 sor"
     },
     "format": {
       "asana_json": "Asana JSON",

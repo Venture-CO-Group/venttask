@@ -16,7 +16,7 @@ uses(TestCase::class);
 /*
  * M8.1 (ADR-0028): monday.com's "Export to Excel", read by its layout.
  */
-function monday(?array $rows = null, array $columns = []): ImportedProject
+function monday(?array $rows = null, ?array $columns = null): ImportedProject
 {
     return (new MondayXlsxImporter)->read(new Source('board.xlsx', MondayExport::bytes($rows)), $columns);
 }
@@ -113,17 +113,107 @@ it('refuses what is not such an export', function (string $bytes) {
     'text named xlsx' => 'Name,Status',
 ]);
 
-it('refuses a workbook that unpacks to far more than it is, before reading it', function () {
+/** @param  array<string, string>  $entries */
+function zipped(array $entries): string
+{
     $path = (string) tempnam(sys_get_temp_dir(), 'bomb');
     $zip = new ZipArchive;
     $zip->open($path, ZipArchive::OVERWRITE);
-    $zip->addFromString('xl/workbook.xml', '<workbook/>');
-    for ($i = 0; $i < 31; $i++) {
-        $zip->addFromString("xl/media/{$i}.bin", str_repeat("\0", 10 * 1024 * 1024));
+    foreach ($entries as $name => $content) {
+        $zip->addFromString($name, $content);
     }
     $zip->close();
     $bytes = (string) file_get_contents($path);
     unlink($path);
-    expect(strlen($bytes))->toBeLessThan(1024 * 1024)
-        ->and(fn () => Formats::for(new Source('x.xlsx', $bytes)))->toThrow(fn (ImportRefused $e) => expect($e->errorCode())->toBe('import_too_large'));
+
+    return $bytes;
+}
+
+function refusedAs(string $code, string $bytes): void
+{
+    expect(fn () => Formats::for(new Source('x.xlsx', $bytes)))->toThrow(fn (ImportRefused $e) => expect($e->errorCode())->toBe($code))
+        ->and(glob(sys_get_temp_dir().'/vtxlsx-'.getmypid().'-*'))->toBe([]); // nothing stays in the shared /tmp
+}
+
+describe('a hostile workbook — security review of M8.1.1', function () {
+    it('is refused when it unpacks to far more than it is, whatever size it states', function () {
+        $size = 10 * 1024 * 1024;
+        $bytes = zipped(['xl/workbook.xml' => '<workbook/>', ...array_combine(array_map(fn ($i) => "xl/media/{$i}.bin", range(1, 6)), array_fill(0, 6, str_repeat("\0", $size)))]);
+        expect(strlen($bytes))->toBeLessThan(1024 * 1024);
+        refusedAs('import_sheet_too_large', $bytes);
+        // The same with its directory claiming 1000 bytes an entry.
+        $lying = str_replace(pack('V', $size), pack('V', 1000), $bytes);
+        expect($lying)->not->toBe($bytes)
+            ->and(fn () => Formats::for(new Source('x.xlsx', $lying)))->toThrow(ImportRefused::class)
+            ->and(glob(sys_get_temp_dir().'/vtxlsx-'.getmypid().'-*'))->toBe([]);
+    });
+
+    it('is refused for too many rows, empty ones too, and for too many cells', function (string $rows) {
+        $zip = new ZipArchive;
+        $path = (string) tempnam(sys_get_temp_dir(), 'rows');
+        file_put_contents($path, MondayExport::bytes([['Board'], ['G'], ['Name', 'Status'], ['A', 'Done']]));
+        $zip->open($path);
+        $sheet = (string) $zip->getFromName('xl/worksheets/sheet1.xml');
+        $zip->addFromString('xl/worksheets/sheet1.xml', str_replace('</sheetData>', $rows.'</sheetData>', $sheet));
+        $zip->close();
+        $bytes = (string) file_get_contents($path);
+        unlink($path);
+        expect(fn () => (new MondayXlsxImporter)->read(new Source('x.xlsx', $bytes)))->toThrow(fn (ImportRefused $e) => expect($e->errorCode())->toBe('import_sheet_too_large'))
+            ->and(glob(sys_get_temp_dir().'/vtxlsx-'.getmypid().'-*'))->toBe([]);
+    })->with([
+        'empty rows' => fn () => str_repeat('<row/>', 50_001),
+        'cells' => fn () => '<row>'.str_repeat('<c/>', 500_001).'</row>',
+        'rows that claim to be wide' => fn () => str_repeat('<row spans="1:16384"><c><v>1</v></c></row>', 320),
+    ]);
+
+    it('clears what a killed process left in /tmp, and only that', function () {
+        $old = sys_get_temp_dir().'/vtxlsx-old';
+        $other = sys_get_temp_dir().'/other-old';
+        foreach ([$old, $other] as $folder) {
+            mkdir($folder);
+            touch($folder, time() - 7200);
+        }
+        monday();
+        expect(is_dir($old))->toBeFalse()->and(is_dir($other))->toBeTrue();
+        rmdir($other);
+    });
+
+    it('drops control characters and tells equal names apart', function () {
+        $project = monday([['Board'], ['G'], ['Name', 'Status'], ["A\x01B", 'Done'], ...array_fill(0, 300, ['Same', 'Stuck'])]);
+        expect($project->tasks[0]->title)->not->toContain("\x01")
+            ->and(array_unique(array_map(fn ($t) => $t->externalId, $project->tasks)))->toHaveCount(301);
+    });
+});
+
+describe('review of M8.1.1', function () {
+    it('finds the subitems in a language it has no word for, through the board\'s own column', function () {
+        $h = ['Nom', 'Sous-éléments', 'Statut'];
+        $project = monday([['Board'], ['G'], $h, ['A', 'Un', 'Stuck'], ['Sous-éléments', 'Nom', 'Statut'], ['', 'Un', 'Done'], ['B', '', 'Done']]);
+        expect(array_map(fn ($t) => $t->title, $project->tasks))->toBe(['A', 'Un', 'B'])->and($project->notices)->toBe([]);
+    });
+
+    it('counts rows it cannot place, also at the end of a group and of the file', function () {
+        $project = monday([['Board'], ['G'], ['Name', 'Status'], ['A', 'Stuck'], ['', 'orphan'], ['H'], ['Name', 'Status'], ['B', 'Stuck'], ['', 'orphan']]);
+        expect($project->notices)->toBe(['rows_unread' => 2]);
+    });
+
+    it('does not take a group\'s sums for a subitem', function () {
+        $project = monday([['Board'], ['G'], ['Name', 'Budget', 'Subitems'], ['A', 1500, 'One'], ['Subitems', 'Name', 'Status'], ['', 'One', 'Done'], ['', 1500]]);
+        expect(array_map(fn ($t) => $t->title, $project->tasks))->toBe(['A', 'One']);
+    });
+
+    it('guesses only when nothing was chosen: a cleared choice stays cleared', function () {
+        $source = new Source('board.xlsx', MondayExport::bytes());
+        expect((new MondayXlsxImporter)->read($source)->counts()['completed'])->toBe(2)
+            ->and((new MondayXlsxImporter)->read($source, [])->counts()['completed'])->toBe(1); // only the subitem's own "Done"
+    });
+
+    it('keeps a subitem\'s own done label beside the one chosen for the board', function () {
+        $t = byTitle(monday(null, ['status' => 'Status', 'done' => 'Working on it']));
+        expect($t['Hero copy']->completed())->toBeTrue()->and($t['Draft']->completed())->toBeTrue()->and($t['Review']->completed())->toBeFalse();
+    });
+
+    it('leaves out the skipped columns', function () {
+        expect(array_map(fn ($f) => $f->name, monday(null, ['status' => 'Status', 'skip' => 'Budget,Notes,Tags,Owner'])->fields))->not->toContain('Budget', 'Notes', 'Tags');
+    });
 });

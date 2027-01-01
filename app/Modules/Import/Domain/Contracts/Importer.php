@@ -27,8 +27,8 @@ interface Importer
     public function preview(Source $source, int $limit = 20): array;
 
     /**
-     * @param  array<string, string>  $columns  for a generic CSV: role → column name (title, notes,
-     *                                          section, assignee, assignee_email, start_on, due_on, completed_at, tags, parent)
+     * @param  array<string, string>|null  $columns  null: nothing was chosen; for a generic CSV: role → column name (title, notes,
+     *                                               section, assignee, assignee_email, start_on, due_on, completed_at, tags, parent)
      */
-    public function read(Source $source, array $columns = []): ImportedProject;
+    public function read(Source $source, ?array $columns = null): ImportedProject;
 }

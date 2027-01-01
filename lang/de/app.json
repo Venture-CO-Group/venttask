@@ -1498,7 +1498,8 @@
       "import_empty": "Keine Aufgaben in dieser Datei",
       "import_too_large": "Größer als 50 MB",
       "import_too_many_files": "Zu viele Dateien in einem Import",
-      "import_upload_failed": "Das Hochladen wurde nicht abgeschlossen"
+      "import_upload_failed": "Das Hochladen wurde nicht abgeschlossen",
+      "import_sheet_too_large": "Zu groß für eine Excel-Datei: höchstens 10 MB und 50.000 Zeilen"
     },
     "format": {
       "asana_json": "Asana JSON",

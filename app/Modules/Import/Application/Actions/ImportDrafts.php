@@ -13,6 +13,7 @@ use App\Modules\Import\Domain\ImportRefused;
 use App\Modules\Import\Domain\Model\Source;
 use App\Modules\Import\Infrastructure\Readers\Formats;
 use App\Modules\Import\Infrastructure\Readers\TextFile;
+use App\Modules\Import\Infrastructure\Readers\XlsxSheet;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Platform\Domain\Forbidden;
 use App\Modules\Platform\Domain\ResourceNotFound;
@@ -64,6 +65,9 @@ final class ImportDrafts
         }
         if ($bytes > TextFile::MAX_BYTES) {
             throw ImportRefused::tooLarge();
+        }
+        if ($extension === 'xlsx' && $bytes > XlsxSheet::MAX_BYTES) {
+            throw ImportRefused::sheetTooLarge();
         }
 
         return $this->db->transaction(function () use ($context, $runId, $name, $bytes, $extension): array {

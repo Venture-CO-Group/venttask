@@ -66,7 +66,7 @@ final readonly class MondaySheet
                 continue;
             }
             if ($row[0] !== '') {
-                if ($items !== [] && isset($row[1]) && MondayWords::subitems($row[0]) && ($next[0] ?? 'x') === '') {
+                if ($items !== [] && self::opensSubitems($row, $raw) && ($next[0] ?? 'x') === '') {
                     $subHeader = self::unique($row);
                     $inSubitems = true;
 
@@ -77,19 +77,41 @@ final readonly class MondaySheet
 
                 continue;
             }
-            if ($inSubitems && ($row[1] ?? '') !== '') {
+            // The last row of a group without a name holds its sums; another one is something we do not know.
+            $last = $next === null || (count($next) === 1 && ($rows[$i + 2] ?? null) === $raw);
+            $sum = $last && (($row[1] ?? '') === '' || FieldInference::number($row[1]) !== null);
+            if ($inSubitems && ($row[1] ?? '') !== '' && ! ($sum && self::numeric($header[1], $items))) {
                 $items[count($items) - 1]['subitems'][] = self::keyed($subHeader, $row);
 
                 continue;
             }
-            // One row without a name closes a group (its sums). Another one is something we do not know.
-            if ($next !== null && ! (count($next) === 1 && ($rows[$i + 2] ?? null) === $raw)) {
+            if (! $sum) {
                 $unread++;
             }
             $inSubitems = false;
         }
 
         return new self($titles[0] ?? '', $titles[1] ?? '', $header, $subHeader, $groups, $items, $unread);
+    }
+
+    /**
+     * The subitems' header starts with the title of the board's own subitems column — in any language —
+     * or, when the board does not show that column, with a word we know.
+     *
+     * @param  list<string>  $row
+     * @param  list<string>  $header
+     */
+    private static function opensSubitems(array $row, array $header): bool
+    {
+        return isset($row[1]) && $row[1] !== '' && (MondayWords::subitems($row[0]) || in_array($row[0], array_slice($header, 1), true));
+    }
+
+    /** @param  list<array{group: string, cells: array<string, string>, subitems: list<array<string, string>>}>  $items */
+    private static function numeric(string $column, array $items): bool
+    {
+        $filled = array_filter(array_column(array_column($items, 'cells'), $column), fn (string $v): bool => $v !== '');
+
+        return $filled !== [] && array_filter($filled, fn (string $v): bool => FieldInference::number($v) === null) === [];
     }
 
     /** @param  list<list<string>>  $rows */

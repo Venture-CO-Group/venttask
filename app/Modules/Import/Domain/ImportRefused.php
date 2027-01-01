@@ -35,6 +35,11 @@ final class ImportRefused extends HttpException implements HasErrorCode
         return new self(413, 'import_too_large', 'This file is larger than an import can take.');
     }
 
+    public static function sheetTooLarge(): self
+    {
+        return new self(413, 'import_sheet_too_large', 'This Excel file is larger than an import can take: at most 10 MB and 50,000 rows.');
+    }
+
     public static function tooManyFiles(): self
     {
         return new self(422, 'import_too_many_files', 'One import takes at most 50 files.');

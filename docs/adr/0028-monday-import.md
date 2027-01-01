@@ -30,8 +30,10 @@ visszavonhatóan. Az Excel-export szerkezetét a monday nem dokumentálja; az AP
 - **xlsx-olvasó:** `openspout/openspout` **4.33.3+** a 4.x ágon. Az 5.x javított kiadásai PHP 8.4-et kérnek, az
   5.3.0-nak (az utolsó PHP 8.3-as) négy nyitott DoS-figyelmeztetése van, pont feltöltött fájlokra. Csak az
   `XlsxSheet` ismeri.
-- **Idegen zip.** Olvasás előtt ellenőrizzük a kicsomagolt méretet (300 MB) és a bejegyzések számát (2000);
-  legfeljebb 50 000 sor és 200 oszlop. A túl nagy fájl hiba, nem csonkolt import. Az ideiglenes fájl mindig törlődik.
+- **Idegen zip.** A korlátok az éles konténerhez igazodnak (64 MB közös `/tmp`, 384 MB memória): 10 MB fájl,
+  48 MB **ténylegesen** kicsomagolt adat (a zip saját méretadata hazudhat, ezért végigolvasva mérjük), 50 000 sor
+  az üresekkel együtt, 500 000 cella, 32 MB szöveg. A túl nagy fájl hiba, nem csonkolt import. Az ideiglenes fájlok
+  saját mappában élnek, ami mindig törlődik; egy leállított folyamat maradékát a következő olvasás takarítja.
 
 ## Az API-út (M8.1.2)
 

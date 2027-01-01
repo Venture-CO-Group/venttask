@@ -67,6 +67,9 @@ final class DatabaseTaskImports implements TaskImports
                 }
                 // The source's first assignee is the primary, its others are added; who was added here stays (ADR-0027).
                 $was = $this->assignees->listOf((string) $task['id']);
+                if ($values['assignee_sub'] === null && ($task['keep_assignees'] ?? false)) {
+                    $values['assignee_sub'] = $current->assignee_sub; // the source names nobody we know: whoever is on it here stays
+                }
                 $list = $current->assignee_sub === $values['assignee_sub'] ? $was : TaskAssignees::withPrimary($was, $values['assignee_sub']);
                 $list = array_slice(array_values(array_unique([...$list, ...($task['co_assignees'] ?? [])])), 0, TaskAssignees::MAX);
                 $changed = $list !== $was || $this->differs($current, $values);

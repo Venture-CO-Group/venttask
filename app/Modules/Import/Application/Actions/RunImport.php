@@ -221,7 +221,7 @@ final class RunImport
         }
 
         // Waiting on: only now are all the blockers there.
-        $this->scope->run($context, function () use ($context, $tasks, $ids, $setup): void {
+        $this->scope->run($context, function () use ($context, $source, $tasks, $ids, $setup): void {
             $writer = app(TaskImports::class);
             foreach ($tasks as $task) {
                 $blockers = array_values(array_filter(array_map(fn (string $ext): ?string => $ids[$ext] ?? $this->refOf($source, 'task', $ext), $task->blockedBy)));
@@ -275,6 +275,8 @@ final class RunImport
             'notes' => $task->notes,
             'assignee_sub' => $assignee,
             'co_assignees' => array_slice($assignees, 1),
+            // A board's export has no e-mails: a person not matched this time must not empty the task.
+            'keep_assignees' => $source === 'monday',
             'start_on' => $task->startOn,
             'due_on' => $task->dueOn,
             'due_at' => $task->dueAt,
