@@ -1013,6 +1013,7 @@
       "subject": "{name} meghívott a(z) {workspace} workspace-be a ventTaskban",
       "heading": "Csatlakozz: {workspace}",
       "intro": "{name} meghívott a(z) {workspace} workspace-be ebben a szerepben: {role, select, admin {Admin} guest {Vendég} other {Tag}}. Az elfogadáshoz lépj be ezzel a címmel, vagy hozd létre vele a Venture-fiókodat: {email}.",
+      "introShort": "{name} meghívott a(z) {workspace} workspace-be ebben a szerepben: {role, select, admin {Admin} guest {Vendég} other {Tag}}. Az elfogadáshoz lépj be azzal az e-mail-címmel, amelyre ez a meghívó érkezett, vagy hozd létre vele a Venture-fiókodat.",
       "accept": "Meghívó elfogadása",
       "expires": "{days, plural, one {A meghívó # nap múlva lejár.} other {A meghívó # nap múlva lejár.}}",
       "footer": "Ha nem számítottál erre, nyugodtan hagyd figyelmen kívül ezt a levelet."

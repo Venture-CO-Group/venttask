@@ -193,6 +193,9 @@ return [
         'base_url' => env('VENTMAIL_BASE_URL', 'https://api.ventmail.app'),
         'api_key' => env('VENTMAIL_API_KEY'),
         'from' => env('VENTMAIL_FROM', 'ventTask <notify@task.ventureco.app>'),
+        // M8.0 (HUMAN-QUEUE H87): the invitation's intro names the invited address. Set to false once ventMail's
+        // live template shows it (ventMail 1.6.1+, `recipient_email`); true is right with either template.
+        'invitation_address_in_intro' => (bool) env('VENTMAIL_INVITATION_ADDRESS_IN_INTRO', true),
         // M6.8 I2 (H40): the inbound webhook's signing secret (HMAC-SHA256 over "<t>.<raw body>"); empty = no endpoint.
         'inbound_secret' => env('VENTMAIL_INBOUND_SECRET', ''),
         // The domain ventMail routes to us: <token>@in.task.ventureco.app.

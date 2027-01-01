@@ -67,8 +67,8 @@ felületi nyelve (M8.0; korábban angol).
 | Változó | Tartalom |
 |---|---|
 | `subject`, `heading` | „{name} meghívott a(z) {workspace} workspace-be…”, „Csatlakozz: {workspace}” |
-| `intro` | ki, hova, milyen szerepben — és (M8.0) melyik címmel kell belépni vagy a Venture-fiókot létrehozni |
-| `recipient` | (M8.0, új, visszafelé kompatibilis) a címzett címe — a sablon kiírhatja; az `intro` már tartalmazza |
+| `intro` | ki, hova, milyen szerepben — és (M8.0) melyik címmel kell belépni vagy a Venture-fiókot létrehozni. Ha `VENTMAIL_INVITATION_ADDRESS_IN_INTRO=false`, a cím helyett „azzal a címmel, amelyre ez a meghívó érkezett” |
+| `recipient` | (M8.0) a meghívott címe, mindig megy — ez a megállapodott név (ventMail `docs/integration/manifests/venttask.json`). A sablon (ventMail 1.6.1-től) a saját, megbízható `recipient_email`-jét (a valódi To-cím) írja ki, a `recipient`-et elfogadja |
 | `note` | a meghívó személyes üzenete (sima szöveg, ≤500) vagy üres |
 | `cta_label`, `cta_url` | „Meghívó elfogadása” → `/invite/{token}` (48 karakteres token; csak a hash-e tárolt) |
 | `expires` | „A meghívó 7 nap múlva lejár.” |

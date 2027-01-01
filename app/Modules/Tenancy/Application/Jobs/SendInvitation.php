@@ -72,14 +72,15 @@ final class SendInvitation implements ShouldQueue
                 $mailer->send('venttask_invitation', (string) $invitation->email, $locale, [
                     'subject' => $messages->format($locale, 'mail.invite.subject', $values),
                     'heading' => $messages->format($locale, 'mail.invite.heading', $values),
-                    'intro' => $messages->format($locale, 'mail.invite.intro', $values),
+                    // ventMail's template shows the address itself (1.6.1); until that is live the intro names it too (H87).
+                    'intro' => $messages->format($locale, config('venttask.ventmail.invitation_address_in_intro') ? 'mail.invite.intro' : 'mail.invite.introShort', $values),
                     'note' => is_string($invitation->note) && $invitation->note !== '' ? $invitation->note : null,
                     'cta_label' => $messages->format($locale, 'mail.invite.accept'),
                     'cta_url' => rtrim((string) config('app.url'), '/').'/invite/'.$token,
                     'expires' => $messages->format($locale, 'mail.invite.expires', ['days' => 7]),
                     'footer' => $messages->format($locale, 'mail.invite.footer'),
                     'locale' => $locale,
-                    'recipient' => (string) $invitation->email, // M8.0, additive: the address it was sent to
+                    'recipient' => (string) $invitation->email, // the name agreed with ventMail: the address it was sent to
                 ], "invitation:{$this->invitationId}:".substr(hash('sha256', $token), 0, 16)); // ventMail reserves "invite:"
             } catch (MailRejected $e) {
                 // Refused for good (e.g. a suppressed address): five more tries would not help. The
