@@ -7,6 +7,7 @@ import { HttpError } from '@/http'
 import AppShell from '@/layouts/AppShell.vue'
 import { BOARD_ROLES, COLUMN_ROLES, MAX_BYTES, MAX_FILES, acceptable, importApi, putFile, type FieldChoice, type ImportFile, type ImportOptions, type ImportPlan, type ImportRun, type PersonChoice } from '@/import/api'
 import AsanaTokenCard from '@/import/AsanaTokenCard.vue'
+import MondayTokenCard from '@/import/MondayTokenCard.vue'
 import MapStep from '@/import/MapStep.vue'
 import OptionsStep from '@/import/OptionsStep.vue'
 import RunStep from '@/import/RunStep.vue'
@@ -18,7 +19,7 @@ import type { ShellProps, WorkspaceItem } from '@/shell'
  * storage, each one is recognised on the server; the draft is kept under its own URL, so the
  * wizard can be left and picked up again (uiux 5.10). Steps 3–6 arrive with M4.2.
  */
-const props = defineProps<{ workspace: WorkspaceItem; runId: string | null; asanaAvailable?: boolean }>()
+const props = defineProps<{ workspace: WorkspaceItem; runId: string | null; asanaAvailable?: boolean; mondayAvailable?: boolean }>()
 const { t, locale } = useI18n()
 const { toast } = useToast()
 const api = computed(() => importApi(props.workspace.slug))
@@ -325,7 +326,8 @@ const preview = computed(() => current.value?.detection?.preview ?? { columns: [
 const previewColumns = computed(() => preview.value.columns.slice(0, 8))
 // An Asana JSON preview has field keys, not headers: they are named here, in the reader's language.
 const JSON_COLUMNS = ['name', 'section', 'assignee', 'due_on', 'completed']
-const isJson = computed(() => current.value?.format === 'asana_json')
+// Read from the service's own data: our column names, and nothing is missing from it.
+const isJson = computed(() => current.value?.format === 'asana_json' || current.value?.format === 'monday_api')
 const isBoard = computed(() => current.value?.format === 'monday_xlsx')
 const heading = (column: string) => (column === '#section' ? t('import.preview.group') : isJson.value && JSON_COLUMNS.includes(column) ? t(`import.preview.${column}`) : column)
 const cell = (column: string, value: string | undefined) => {
@@ -396,7 +398,10 @@ async function setRole(role: string, column: string) {
         </ul>
         <p class="muted">{{ t('import.source.brings') }}</p>
       </section>
-      <AsanaTokenCard :available="asanaAvailable === true" :api="api" :ensure-run="ensureRun" :on-chosen="watchFetching" />
+      <div class="sources__tokens">
+        <AsanaTokenCard :available="asanaAvailable === true" :api="api" :ensure-run="ensureRun" :on-chosen="watchFetching" />
+        <MondayTokenCard v-if="mondayAvailable === true" :api="api" :ensure-run="ensureRun" :on-chosen="watchFetching" />
+      </div>
       </div>
 
       <!-- 2 · Detect -->
@@ -444,7 +449,7 @@ async function setRole(role: string, column: string) {
         <p class="note" role="note">
           <VtIcon name="info" :size="16" />
           <span>{{ t('import.detect.showing', { shown: Math.min(SHOWN, current.detection?.rows ?? 0), total: current.detection?.rows ?? 0 }) }}
-            <template v-if="current.format !== 'asana_json'"> {{ t(isBoard ? 'import.detect.xlsxLacks' : 'import.detect.csvLacks') }}</template></span>
+            <template v-if="!isJson"> {{ t(isBoard ? 'import.detect.xlsxLacks' : 'import.detect.csvLacks') }}</template></span>
         </p>
       </template>
 
@@ -526,6 +531,11 @@ async function setRole(role: string, column: string) {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--vt-space-4);
   align-items: start;
+}
+.sources__tokens {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--vt-space-4);
 }
 @media (max-width: 900px) {
   .sources {

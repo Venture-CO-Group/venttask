@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { VtBadge, VtButton, VtCheckbox, VtIcon, VtSelect, useToast } from '@venture-co-group/ui'
+import { VtSelect, useToast } from '@venture-co-group/ui'
 import { useI18n } from '@/i18n'
 import { HttpError } from '@/http'
-import type { importApi } from './api'
+import { MAX_FILES, type importApi } from './api'
+import TokenCard, { type TokenChoice } from './TokenCard.vue'
 
 /**
  * Spec 11.1 B (Figma 118:7908, right card): connect with an Asana personal access token, pick the
@@ -18,7 +19,6 @@ const props = defineProps<{
 const { t } = useI18n()
 const { toast } = useToast()
 
-const token = ref('')
 const connected = ref<{ name: string; workspaces: { gid: string; name: string }[] } | null>(null)
 const workspace = ref('')
 const projects = ref<{ gid: string; name: string; archived: boolean; team: string | null }[]>([])
@@ -26,18 +26,17 @@ const chosen = ref<Set<string>>(new Set())
 const busy = ref(false)
 const runId = ref('')
 
-async function connect() {
+async function connect(token: string) {
   busy.value = true
   try {
     const run = await props.ensureRun()
     runId.value = run.id
-    connected.value = await props.api.asanaConnect(run.id, token.value)
-    token.value = '' // the browser does not keep it either
+    connected.value = await props.api.asanaConnect(run.id, token)
     workspace.value = connected.value.workspaces[0]?.gid ?? ''
     if (workspace.value) await loadProjects()
   } catch (error) {
     const code = error instanceof HttpError ? error.code : null
-    toast({ variant: 'error', title: code === 'files_unavailable' ? t('files.refused.files_unavailable') : t(`import.api.errors.${code === 'import_token_rejected' || code === 'import_asana_unreachable' || code === 'import_api_unavailable' ? code : 'failed'}`) })
+    toast({ variant: 'error', title: code === 'files_unavailable' ? t('files.refused.files_unavailable') : code === 'import_one_service' ? t('import.errors.import_one_service') : t(`import.api.errors.${code === 'import_token_rejected' || code === 'import_asana_unreachable' || code === 'import_api_unavailable' ? code : 'failed'}`) })
   } finally {
     busy.value = false
   }
@@ -67,69 +66,22 @@ async function choose() {
     busy.value = false
   }
 }
+const items = computed<TokenChoice[]>(() => projects.value.map((p) => ({ id: p.gid, name: p.archived ? t('import.api.archived', { name: p.name }) : p.name, note: p.team })))
 const workspaces = computed(() => (connected.value?.workspaces ?? []).map((w) => ({ value: w.gid, label: w.name })))
 </script>
 
 <template>
-  <section class="card" aria-labelledby="im-token">
-    <div class="card__head">
-      <h2 id="im-token" class="card__title"><VtIcon name="key" :size="18" />{{ t('import.api.title') }}</h2>
-      <VtBadge tone="success">{{ t('import.api.complete') }}</VtBadge>
-    </div>
-    <p class="muted">{{ t('import.api.brings') }}</p>
-    <p v-if="!available" class="muted" role="note">{{ t('import.api.unavailable') }}</p>
-    <template v-else-if="!connected">
-      <label class="field">
-        <span class="muted">{{ t('import.api.token') }}</span>
-        <span class="row">
-          <input v-model="token" class="input" type="password" autocomplete="off" spellcheck="false" :placeholder="t('import.api.placeholder')" />
-          <VtButton :disabled="busy || token.trim().length < 10" @click="connect">{{ t('import.api.connect') }}</VtButton>
-        </span>
-      </label>
-    </template>
-    <template v-else>
-      <p class="ok"><VtIcon name="check" :size="16" />{{ t('import.api.connected', { name: connected.name }) }}</p>
-      <label v-if="workspaces.length > 1" class="field">
-        <span class="muted">{{ t('import.api.workspace') }}</span>
-        <VtSelect :model-value="workspace" :options="workspaces" @update:model-value="(v: string | number) => ((workspace = String(v)), loadProjects())" />
-      </label>
-      <ul class="list" :aria-label="t('import.api.projects')">
-        <li v-for="project in projects" :key="project.gid" class="list__row">
-          <VtCheckbox :model-value="chosen.has(project.gid)" @update:model-value="(v: boolean) => toggle(project.gid, v)">{{ project.archived ? t('import.api.archived', { name: project.name }) : project.name }}</VtCheckbox>
-          <span v-if="project.team" class="muted">{{ project.team }}</span>
-        </li>
-      </ul>
-      <VtButton :disabled="busy || chosen.size === 0" @click="choose">{{ t('import.api.choose', { count: chosen.size }) }}</VtButton>
-    </template>
-    <p class="muted"><VtIcon name="shield" :size="14" />{{ t('import.api.safety') }}</p>
-  </section>
+  <TokenCard service="asana" :title="t('import.api.title')" :brings="t('import.api.brings')" :placeholder="t('import.api.placeholder')" :available="available"
+    :connected="connected?.name ?? null" :list="t('import.api.projects')" :items="items" :chosen="chosen" :max="MAX_FILES"
+    :choose-label="t('import.api.choose', { count: chosen.size })" :busy="busy" @connect="connect" @toggle="toggle" @choose="choose">
+    <label v-if="workspaces.length > 1" class="field">
+      <span class="muted">{{ t('import.api.workspace') }}</span>
+      <VtSelect :model-value="workspace" :options="workspaces" @update:model-value="(v: string | number) => ((workspace = String(v)), loadProjects())" />
+    </label>
+  </TokenCard>
 </template>
 
 <style scoped>
-.card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: var(--vt-space-3);
-  padding: var(--vt-space-5);
-  border: 1px solid var(--vt-border-subtle);
-  border-radius: var(--vt-radius-lg);
-  background: var(--vt-surface-1);
-}
-.card__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--vt-space-2);
-}
-.card__title {
-  display: flex;
-  align-items: center;
-  gap: var(--vt-space-2);
-  margin: 0;
-  font: var(--vt-type-heading-h3-size) / 1.3 var(--vt-font-display);
-}
 .muted {
   display: flex;
   align-items: center;
@@ -141,44 +93,5 @@ const workspaces = computed(() => (connected.value?.workspaces ?? []).map((w) =>
 .field {
   display: grid;
   gap: var(--vt-space-1);
-}
-.row {
-  display: flex;
-  gap: var(--vt-space-2);
-}
-.input {
-  flex: 1;
-  min-width: 0;
-  padding: var(--vt-space-2) var(--vt-space-3);
-  border: 1px solid var(--vt-border-subtle);
-  border-radius: var(--vt-radius-md);
-  background: var(--vt-surface-2);
-  color: var(--vt-text-primary);
-  font: var(--vt-type-body-s);
-}
-.ok {
-  display: flex;
-  align-items: center;
-  gap: var(--vt-space-2);
-  margin: 0;
-  color: var(--vt-status-success);
-  font: var(--vt-type-body-s-medium);
-}
-.list {
-  display: grid;
-  gap: var(--vt-space-1);
-  max-height: calc(var(--vt-space-14) * 5);
-  margin: 0;
-  padding: var(--vt-space-2);
-  overflow-y: auto;
-  border: 1px solid var(--vt-border-subtle);
-  border-radius: var(--vt-radius-md);
-  list-style: none;
-}
-.list__row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--vt-space-2);
 }
 </style>

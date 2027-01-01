@@ -1718,10 +1718,19 @@
         "import_asana_unreachable": "Asana could not be reached. Try again in a moment.",
         "import_api_unavailable": "The token import is not switched on here yet.",
         "failed": "Something went wrong with Asana. Try again."
-      }
+      },
+      "tooMany": "Choose at most {max} at once."
     },
     "actualTime": {
       "note": "Actual time imported from Asana"
+    },
+    "monday": {
+      "title": "Connect with a monday.com token",
+      "brings": "Also brings comments with replies, files, links, dependencies and creation dates.",
+      "placeholder": "Paste the token from monday.com → Developers → API token",
+      "boards": "monday.com boards",
+      "choose": "{count, plural, one {Import # board} other {Import # boards}}",
+      "failed": "Something went wrong with monday.com. Try again."
     }
   },
   "importExport": {
@@ -1740,7 +1749,9 @@
     "sources": {
       "file": "Asana files",
       "api": "Asana API",
-      "generic": "CSV"
+      "generic": "CSV",
+      "mondayFile": "monday.com files",
+      "mondayApi": "monday.com API"
     },
     "status": {
       "draft": "Draft",

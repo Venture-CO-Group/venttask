@@ -58,7 +58,9 @@ const when = (iso: string) => new Intl.DateTimeFormat(locale.value, { dateStyle:
 const days = (iso: string | null) => (iso ? Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000)) : 0)
 const size = (bytes: number | null) => new Intl.NumberFormat(locale.value, { style: 'unit', unit: (bytes ?? 0) > 1_048_576 ? 'megabyte' : 'kilobyte', maximumFractionDigits: 1 }).format((bytes ?? 0) / ((bytes ?? 0) > 1_048_576 ? 1_048_576 : 1024))
 function sourceOf(run: ImportRow): string {
-  if (run.source === 'api') return t('importExport.sources.api')
+  const monday = run.files.some((f) => f.format?.startsWith('monday_'))
+  if (run.source === 'api') return t(monday ? 'importExport.sources.mondayApi' : 'importExport.sources.api')
+  if (monday) return t('importExport.sources.mondayFile')
   return run.files.some((f) => f.format === 'generic_csv') ? t('importExport.sources.generic') : t('importExport.sources.file')
 }
 function summary(run: ImportRow): string {

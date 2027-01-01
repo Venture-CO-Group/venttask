@@ -155,6 +155,12 @@
       "mine": "Saját Google-fiókom",
       "notLinked": "Nincs összekapcsolva — Drive-fájlok csatolásához kell",
       "link": "Összekapcsolás"
+    },
+    "monday": {
+      "title": "monday.com-import",
+      "ready": "A tokenes import be van kapcsolva.",
+      "notReady": "A táblák az Excel-exportjukból jönnek át. A tokenes import nincs bekapcsolva.",
+      "waiting": "Nincs bekapcsolva"
     }
   }
 }

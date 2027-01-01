@@ -6,6 +6,7 @@ namespace App\Modules\Tenancy\Http\Controllers;
 
 use App\Modules\Accounts\Application\Queries\ProfileNames;
 use App\Modules\Files\Domain\Contracts\CloudDriveLinker;
+use App\Modules\Import\Domain\Contracts\MondayApi;
 use App\Modules\Import\Domain\Contracts\TokenSealer;
 use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Tasks\Application\Queries\AssistantUsage;
@@ -38,7 +39,7 @@ final class WorkspaceIntegrationsController
         return Inertia::render('Settings/Integrations', ['workspace' => $summary->handle($context) ?? abort(404)]);
     }
 
-    public function show(string $slug, WorkspaceContext $context, WorkspaceIntegrations $integrations, CloudDriveLinker $drive, InboundMail $mail, TokenSealer $sealer, ClaudeAssistant $assistant, AssistantUsage $usage, ProfileNames $names): JsonResponse
+    public function show(string $slug, WorkspaceContext $context, WorkspaceIntegrations $integrations, CloudDriveLinker $drive, InboundMail $mail, TokenSealer $sealer, MondayApi $monday, ClaudeAssistant $assistant, AssistantUsage $usage, ProfileNames $names): JsonResponse
     {
         if ($context->role === 'guest') {
             throw new ResourceNotFound;
@@ -68,6 +69,7 @@ final class WorkspaceIntegrationsController
             'email' => ['enabled' => (bool) config('venttask.features.mail_in'), 'accepting' => $mail->accepting()],
             'calendar' => ['ready' => true],
             'asana' => ['ready' => $sealer->available()],
+            'monday' => ['ready' => $monday->available() && $sealer->available()],
         ]], 200, ['Cache-Control' => 'no-store, private']);
     }
 

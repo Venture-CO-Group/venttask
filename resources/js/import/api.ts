@@ -1,7 +1,7 @@
 import { requestJson } from '@/http'
 
 /** M4.1: a draft import (spec 11.2) — several files, each recognised on the server. */
-export type ImportFormat = 'asana_csv' | 'asana_json' | 'monday_xlsx' | 'generic_csv'
+export type ImportFormat = 'asana_csv' | 'asana_json' | 'monday_xlsx' | 'monday_api' | 'generic_csv'
 
 export interface ImportCounts {
   tasks: number
@@ -140,6 +140,12 @@ export function importApi(slug: string) {
       data(requestJson<{ data: { gid: string; name: string; archived: boolean; team: string | null }[] }>('GET', `${base}/${run}/asana/projects?workspace=${encodeURIComponent(workspace)}`)),
     asanaChoose: (run: string, workspace: string, projects: { gid: string; name: string }[]) =>
       data(requestJson<{ data: ImportRun }>('POST', `${base}/${run}/asana/projects`, { workspace, projects })),
+    mondayConnect: (run: string, token: string) =>
+      data(requestJson<{ data: { name: string; account: string } }>('POST', `${base}/${run}/monday/connect`, { token })),
+    mondayBoards: (run: string) =>
+      data(requestJson<{ data: { id: string; name: string; workspace: string | null }[] }>('GET', `${base}/${run}/monday/boards`)),
+    mondayChoose: (run: string, boards: { id: string; name: string }[]) =>
+      data(requestJson<{ data: ImportRun }>('POST', `${base}/${run}/monday/boards`, { boards })),
   }
 }
 

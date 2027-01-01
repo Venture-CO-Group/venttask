@@ -1718,10 +1718,19 @@
         "import_asana_unreachable": "Asana недоступна. Повторите попытку чуть позже.",
         "import_api_unavailable": "Импорт по токену здесь пока не включён.",
         "failed": "При обращении к Asana что-то пошло не так. Повторите попытку."
-      }
+      },
+      "tooMany": "Выберите не более {max} за раз."
     },
     "actualTime": {
       "note": "Фактическое время, импортированное из Asana"
+    },
+    "monday": {
+      "title": "Подключиться с токеном monday.com",
+      "brings": "Также переносит комментарии с ответами, файлы, ссылки, зависимости и даты создания.",
+      "placeholder": "Вставьте токен: monday.com → Developers → API token",
+      "boards": "Доски monday.com",
+      "choose": "{count, plural, one {Импортировать # доску} few {Импортировать # доски} many {Импортировать # досок} other {Импортировать # доски}}",
+      "failed": "Ошибка при обращении к monday.com. Повторите попытку."
     }
   },
   "importExport": {
@@ -1740,7 +1749,9 @@
     "sources": {
       "file": "Файлы Asana",
       "api": "API Asana",
-      "generic": "CSV"
+      "generic": "CSV",
+      "mondayFile": "Файлы monday.com",
+      "mondayApi": "API monday.com"
     },
     "status": {
       "draft": "Черновик",

@@ -155,6 +155,12 @@
       "mine": "Mi cuenta de Google",
       "notLinked": "Sin vincular: hace falta para adjuntar archivos de Drive",
       "link": "Vincular"
+    },
+    "monday": {
+      "title": "Importación de monday.com",
+      "ready": "La importación con token está activada.",
+      "notReady": "Los tableros llegan desde su exportación a Excel. La importación con token no está activada.",
+      "waiting": "Sin activar"
     }
   }
 }

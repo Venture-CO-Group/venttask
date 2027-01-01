@@ -65,3 +65,66 @@ describe('the import wizard with a monday.com board', () => {
     expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ columns: { status: 'Stage' }, skip: [] })
   })
 })
+
+/** M8.1.3: the wizard's first step with a monday.com token. */
+describe('the import wizard with a monday.com token', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const TOKEN = 'eyJhbGciOi.monday.token'
+  const draft = { ...run({}), files: [] }
+
+  function source(answers: Record<string, () => Response>, mondayAvailable = true) {
+    const calls: { method: string; url: string; body: unknown }[] = []
+    const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } })
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? 'GET'
+      calls.push({ method, url, body: init?.body ? JSON.parse(String(init.body)) : null })
+      const answer = Object.entries(answers).find(([key]) => `${method} ${url}`.endsWith(key))
+      return answer ? answer[1]() : json({ data: draft })
+    }))
+    const wrapper = mount(Wizard, {
+      props: { workspace: { id: 'w', slug: 'alpha', name: 'Alpha' } as never, runId: null, asanaAvailable: true, mondayAvailable },
+      global: { provide: { [I18N_KEY as symbol]: createI18n('en') } },
+    })
+    const card = () => wrapper.get('[data-testid="token-monday"]')
+    const connect = async () => {
+      await card().get('input[type="password"]').setValue(TOKEN)
+      await card().findAll('button').find((b) => b.text() === 'Connect')!.trigger('click')
+      await flushPromises()
+    }
+    return { wrapper, calls, card, connect, json }
+  }
+  const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } })
+  const good = {
+    'POST /monday/connect': () => json({ data: { name: 'Tamás', account: 'Venture' } }),
+    'GET /monday/boards': () => json({ data: [{ id: '9001', name: 'Launch', workspace: 'Ops' }, { id: '9002', name: 'Hiring', workspace: null }] }),
+    'POST /monday/boards': () => json({ data: draft }, 202),
+  }
+  const answers = (more: Record<string, () => Response> = {}) => Object.fromEntries(Object.entries({ ...good, ...more }).map(([k, v]) => [k.replace(' ', ' /api/v1/w/alpha/imports/r1'), v]))
+
+  it('does not offer the token while it is switched off', () => {
+    const { wrapper } = source({}, false)
+    expect(wrapper.find('[data-testid="token-monday"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="token-asana"]').exists()).toBe(true)
+  })
+
+  it('connects, forgets the token in the browser, and sends only the boards that were ticked', async () => {
+    const { wrapper, calls, card, connect } = source(answers())
+    await connect()
+    expect(calls.find((c) => c.url.endsWith('/monday/connect'))?.body).toEqual({ token: TOKEN })
+    expect(card().text()).toContain('Tamás')
+    expect(wrapper.html()).not.toContain(TOKEN)
+    const choose = () => card().findAll('button').find((b) => b.text().startsWith('Import'))!
+    expect(choose().attributes('disabled')).toBeDefined() // nothing is ticked for them: every board costs calls
+    await card().findAll('input[type="checkbox"]')[1]!.setValue(true)
+    expect(choose().text()).toBe('Import 1 board')
+    await choose().trigger('click')
+    await flushPromises()
+    expect(calls.find((c) => c.method === 'POST' && c.url.endsWith('/monday/boards'))?.body).toEqual({ boards: [{ id: '9002', name: 'Hiring' }] })
+  })
+
+  it('says why a connection failed', async () => {
+    const { card, connect } = source(answers({ 'POST /monday/connect': () => json({ message: 'x', code: 'import_monday_token_rejected' }, 422) }))
+    await connect()
+    expect(card().get('[role="alert"]').text()).toBe('monday.com did not accept this token')
+  })
+})

@@ -155,6 +155,12 @@
       "mine": "Mein Google-Konto",
       "notLinked": "Nicht verknüpft — nötig, um Drive-Dateien anzuhängen",
       "link": "Verknüpfen"
+    },
+    "monday": {
+      "title": "monday.com-Import",
+      "ready": "Der Import per Token ist eingeschaltet.",
+      "notReady": "Boards kommen über ihren Excel-Export. Der Import per Token ist nicht eingeschaltet.",
+      "waiting": "Nicht eingeschaltet"
     }
   }
 }
