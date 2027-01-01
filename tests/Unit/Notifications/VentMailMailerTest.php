@@ -36,6 +36,14 @@ it('posts the stored template with its subject, the variables for rendering only
     });
 });
 
+it('puts the invited address on the wire as t:variables.recipient, never as a stored v: variable', function () {
+    Http::fake(['mail.test/*' => Http::response(['id' => 'm1'], 202)]);
+    ventMail()->send('venttask_invitation', 'a@example.test', 'hu', ['subject' => 'Szia', 'recipient' => 'a@example.test'], 'invitation:02');
+
+    Http::assertSent(fn (Request $request): bool => (json_decode((string) $request['t:variables'], true)['recipient'] ?? null) === 'a@example.test'
+        && $request['to'] === 'a@example.test' && ! isset($request['v:recipient']));
+});
+
 it('takes a key already used for a letter as sent', function () {
     Http::fake(['mail.test/*' => Http::response(['error' => ['code' => 'IDEMPOTENCY_KEY_REUSED']], 409)]);
     ventMail()->send('t', 'a@example.test', 'en', [], 'mail:01');

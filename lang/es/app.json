@@ -1013,6 +1013,7 @@
       "subject": "{name} te invitó a {workspace} en ventTask",
       "heading": "Únete a {workspace}",
       "intro": "{name} te invitó a {workspace} como {role, select, admin {Administrador} guest {Invitado} other {Miembro}}. Para aceptar, inicia sesión o crea tu cuenta Venture con {email}.",
+      "introShort": "{name} te invitó a {workspace} como {role, select, admin {Administrador} guest {Invitado} other {Miembro}}. Para aceptar, inicia sesión o crea tu cuenta Venture con la dirección de correo a la que llegó esta invitación.",
       "accept": "Aceptar la invitación",
       "expires": "{days, plural, one {Esta invitación caduca en # día.} other {Esta invitación caduca en # días.}}",
       "footer": "Si no esperabas este correo, puedes ignorarlo."

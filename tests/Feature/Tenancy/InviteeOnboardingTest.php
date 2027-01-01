@@ -296,6 +296,29 @@ describe('the invitation e-mail — M8.0', function () {
             ->and($this->mail->sent[0]['variables']['recipient'])->toBe($this->email);
     });
 
+    it('always sends the address as `recipient` — the name agreed with ventMail (manifest venttask.json)', function (bool $inIntro) {
+        config(['venttask.ventmail.invitation_address_in_intro' => $inIntro]);
+        onboardingInvite($this, ['emails' => [$this->email], 'role' => 'member'])->assertCreated();
+
+        expect($this->mail->sent[0])->toMatchArray(['template' => 'venttask_invitation', 'to' => $this->email])
+            ->and($this->mail->sent[0]['variables']['recipient'])->toBe($this->email)
+            // The whole contract: a renamed or dropped variable would leave a hole in ventMail's template.
+            ->and(array_keys($this->mail->sent[0]['variables']))->toBe(['subject', 'heading', 'intro', 'note', 'cta_label', 'cta_url', 'expires', 'footer', 'locale', 'recipient']);
+    })->with(['the address in the intro too' => true, 'the template shows it' => false]);
+
+    it('keeps the address in the intro until told that the live template shows it', function () {
+        expect(config('venttask.ventmail.invitation_address_in_intro'))->toBeTrue(); // safe with the old template
+    });
+
+    it('leaves the address out of the intro once the template shows it, in every language', function (string $locale) {
+        config(['venttask.ventmail.invitation_address_in_intro' => false]);
+        onboardingInvite($this, ['emails' => [$this->email], 'role' => 'guest', 'locale' => $locale])->assertCreated();
+        $intro = (string) $this->mail->sent[0]['variables']['intro'];
+
+        expect($intro)->not->toContain($this->email)->not->toContain('@')->not->toContain('{')
+            ->and($intro)->not->toContain('introShort')->toContain('Alpha')->toContain('Venture');
+    })->with(['en', 'hu', 'de', 'ru', 'es']);
+
     it('writes in the inviter\'s own language when no language was chosen', function () {
         DB::table('user_profiles')->where('sub', $this->t['owner'])->update(['locale' => 'de']);
         onboardingInvite($this, ['emails' => [$this->email], 'role' => 'member'])->assertCreated();

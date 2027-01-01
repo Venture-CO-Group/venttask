@@ -13,7 +13,8 @@ user journey akadozós”. Elemzés után két csomag, mindkettő jóváhagyva 2
 | R5 | ventSSO `venttask` kliens: regisztráció bekapcsolva (google, microsoft, apple, password, magic_link), auditálva `client.login_policy_updated` | ✅ élesben 2026-12-04 |
 | Figma | „M8.0 — meghívott útja” sor, `184:28738`–`184:29067` (UI/UX terv 3. fejezet, 08) | ✅ kész |
 
-Nyitott: a ventMail meghívósablon a `recipient` változót még nem rendereli (a cím az `intro`-ban benne van).
+A `recipient` változó: a ventTask a megállapodott néven küldi (tesztben rögzítve); a ventMail-sablon v1.6.1 óta kiírja a
+címzett címét. A cím az `intro`-ból `VENTMAIL_INVITATION_ADDRESS_IN_INTRO=false`-szal kerül ki — emberi lépés (H87).
 
 ## M7 — Nézetek, API és automatizáció, együttműködés, AI, doksik (jóváhagyva 2026-12-01)
 
