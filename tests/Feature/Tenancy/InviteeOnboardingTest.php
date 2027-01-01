@@ -289,6 +289,7 @@ describe('an old link of a resent or renewed invitation — M8.0', function () {
 
 describe('the invitation e-mail — M8.0', function () {
     it('names the address to sign in or sign up with', function () {
+        config(['venttask.ventmail.invitation_address_in_intro' => true]);
         onboardingInvite($this, ['emails' => [$this->email], 'role' => 'member', 'locale' => 'hu'])->assertCreated();
 
         expect($this->mail->sent[0]['locale'])->toBe('hu')
@@ -307,7 +308,26 @@ describe('the invitation e-mail — M8.0', function () {
     })->with(['the address in the intro too' => true, 'the template shows it' => false]);
 
     it('keeps the address in the intro until told that the live template shows it', function () {
-        expect(config('venttask.ventmail.invitation_address_in_intro'))->toBeTrue(); // safe with the old template
+        // The default itself, as on a server whose .env does not name it yet — not what this machine's .env says.
+        $name = 'VENTMAIL_INVITATION_ADDRESS_IN_INTRO';
+        [$env, $server, $process] = [$_ENV[$name] ?? null, $_SERVER[$name] ?? null, getenv($name)];
+        unset($_ENV[$name], $_SERVER[$name]);
+        putenv($name);
+        try {
+            $config = require config_path('venttask.php');
+        } finally {
+            if ($env !== null) {
+                $_ENV[$name] = $env;
+            }
+            if ($server !== null) {
+                $_SERVER[$name] = $server;
+            }
+            if ($process !== false) {
+                putenv("{$name}={$process}");
+            }
+        }
+
+        expect($config['ventmail']['invitation_address_in_intro'])->toBeTrue(); // safe with the old template
     });
 
     it('leaves the address out of the intro once the template shows it, in every language', function (string $locale) {
