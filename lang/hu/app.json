@@ -1724,10 +1724,19 @@
         "import_asana_unreachable": "Az Asana nem érhető el. Próbáld újra kicsit később.",
         "import_api_unavailable": "A tokenes import itt még nincs bekapcsolva.",
         "failed": "Hiba történt az Asanával. Próbáld újra."
-      }
+      },
+      "tooMany": "Egyszerre legfeljebb {max} választható."
     },
     "actualTime": {
       "note": "Asanából importált tényleges idő"
+    },
+    "monday": {
+      "title": "Csatlakozás monday.com-tokennel",
+      "brings": "A kommenteket a válaszokkal, a fájlokat, a linkeket, a függőségeket és a létrehozás idejét is áthozza.",
+      "placeholder": "Másold be a tokent: monday.com → Developers → API token",
+      "boards": "monday.com-táblák",
+      "choose": "{count} tábla importálása",
+      "failed": "Hiba történt a monday.commal. Próbáld újra."
     }
   },
   "importExport": {
@@ -1746,7 +1755,9 @@
     "sources": {
       "file": "Asana-fájlok",
       "api": "Asana API",
-      "generic": "CSV"
+      "generic": "CSV",
+      "mondayFile": "monday.com-fájlok",
+      "mondayApi": "monday.com API"
     },
     "status": {
       "draft": "Vázlat",

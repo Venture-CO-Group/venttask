@@ -55,7 +55,7 @@ const fixtures: Record<string, Record<string, unknown>> = {
   'Auth/SignInFailed': { reason: 'denied', retryUrl: '/auth/redirect' },
   'Invite/Welcome': { kind: 'invitation', valid: true, workspace: 'Alpha', invitedBy: 'Kata', email: 'ka•••@example.test', signInUrl: '/auth/redirect' },
   'Project/Index': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' } },
-  'Import/Wizard': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' }, runId: null, asanaAvailable: true },
+  'Import/Wizard': { workspace: { id: '01J', slug: 'alpha', name: 'Alpha', role: 'owner' }, runId: null, asanaAvailable: true, mondayAvailable: true },
   'Invite/Accept': {
     invitation: { id: '01I', for_me: true, state: 'pending', workspace: { name: 'Alpha', slug: 'alpha' }, role: 'member', invited_by: { sub: 's', name: 'Kata' }, expires_at: '2099-01-01T00:00:00Z' },
   },

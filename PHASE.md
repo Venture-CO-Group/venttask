@@ -1,4 +1,19 @@
-# PHASE — M7 (lezárva) · M8.0
+# PHASE — M7 (lezárva) · M8.0 (élesben) · M8.1 (megvalósítva, merge-re vár)
+
+## M8.1 — monday.com-import (2027-01-01)
+
+Terv: `docs/plans/M8.1-monday-terv.md`, döntések: ADR-0028, HUMAN-QUEUE H88, H90, H91. Az ágak egymásra épülnek, a
+merge sorrendje a táblázaté. Merge, deploy és kapcsoló-billentés nem történt; a migrációk csak bővítenek.
+
+| Csomag | Tartalom | Állapot |
+|---|---|---|
+| Előzmény (#119) | a meghívólevél `recipient` változója tesztben rögzítve; a cím kikapcsolható az introból (H87) | draft PR |
+| M8.1.1 (#120) | **a minimum:** board Excel-exportból végig a varázslón — csoport, item, subitem, több felelős, állapot, dátumok, mezők, címkék; újraimport, visszavonás | draft PR, review és biztonsági review javítva |
+| M8.1.2 (#121) | API-migrátor Null driver mögött (`MONDAY_API_LIVE=false`): kommentek, fájlok, függőségek, eredeti időpontok, címkeszínek; az Asana-tokenes út közös részének biztonsági javításai | draft PR, review és biztonsági review javítva |
+| M8.1.3 (#122) | token-kártya és board-választó a varázslóban, Beállítások → Integrációk | draft PR |
+
+**Nem ellenőrzött:** valódi monday-export és monday-fiók nem állt rendelkezésre; az Excel szerkezete és a letöltési hostok
+feltevések, az első valódi minta és a próbaimport dönti el (H88, H90).
 
 ## M8.0 — meghívott útja: meghívó → ventSSO-regisztráció → elfogadás (2026-12-04)
 
@@ -8,8 +23,8 @@ user journey akadozós”. Elemzés után két csomag, mindkettő jóváhagyva 2
 | Csomag | Tartalom | Állapot |
 |---|---|---|
 | A · ventTask (#111) | kijelentkezve is látható meghívóoldal (`/invite`, `/join`) `login_hint`-tel; `/auth/redirect` `login_hint` + `prompt`; `/app` a függő meghívóhoz visz; megerősítetlen cím és „másik fiók” saját állapot + „Belépés másik fiókkal”; hibás callback egyszeri újraindítás, `Auth/SignInFailed` 500 helyett; régi/újraküldött link a cserélt meghívóhoz (`invitations.previous_token_hashes`, bővítő); meghívó-levél a címzett címével, a meghívó UI-nyelvén | merge-elve, élesítés folyamatban |
-| B · ventSSO 1.13.0 (#51) | jelszavas regisztráció és e-mail-megerősítés után vissza az authorize-hoz; megerősítő link más böngészőből (csak a saját fiókjára bejelentkezve erősít); regisztráció kitöltött címmel; lista-only `organizations` scope-nál nincs szervezetválasztó; előre regisztrált, soha meg nem erősített fiók visszavétele | merge-elve, release/deploy folyamatban |
-| B · ventSSO 1.13.1 (R1–R4) | biztonsági értesítő a visszavétel után; a támadó hagyta állapot törlése; `RequireRecentSignIn` host-ellenőrzés; lejárt megerősítő link oldala | fejlesztés alatt |
+| B · ventSSO 1.13.0 (#51) | jelszavas regisztráció és e-mail-megerősítés után vissza az authorize-hoz; megerősítő link más böngészőből (csak a saját fiókjára bejelentkezve erősít); regisztráció kitöltött címmel; lista-only `organizations` scope-nál nincs szervezetválasztó; előre regisztrált, soha meg nem erősített fiók visszavétele | ✅ élesben (a tulajdonos közlése, 2027-01-01) |
+| B · ventSSO 1.13.1 (R1–R4) | biztonsági értesítő a visszavétel után; a támadó hagyta állapot törlése; `RequireRecentSignIn` host-ellenőrzés; lejárt megerősítő link oldala | ✅ kiadva (ventSSO `v1.13.1`) |
 | R5 | ventSSO `venttask` kliens: regisztráció bekapcsolva (google, microsoft, apple, password, magic_link), auditálva `client.login_policy_updated` | ✅ élesben 2026-12-04 |
 | Figma | „M8.0 — meghívott útja” sor, `184:28738`–`184:29067` (UI/UX terv 3. fejezet, 08) | ✅ kész |
 

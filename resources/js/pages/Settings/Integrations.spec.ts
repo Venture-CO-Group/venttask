@@ -18,7 +18,7 @@ vi.mock('@inertiajs/vue3', async (original) => ({
  * lives in Settings → AI now.
  */
 type GoogleState = { enabled: boolean; allowed_domains: string[]; available: boolean; status: 'off' | 'pending' | 'on'; requested_at: string | null; enabled_by: string | null; client_id: string | null }
-let state: { can_manage: boolean; google_drive: GoogleState; email: { enabled: boolean; accepting: boolean }; calendar: { ready: boolean }; asana: { ready: boolean } }
+let state: { can_manage: boolean; google_drive: GoogleState; email: { enabled: boolean; accepting: boolean }; calendar: { ready: boolean }; asana: { ready: boolean }; monday: { ready: boolean } }
 let calls: [string, string, unknown][]
 let refuse = false
 let gate: Promise<void> | null = null // holds the GET (the reload) until released
@@ -31,6 +31,7 @@ beforeEach(async () => {
     email: { enabled: true, accepting: false },
     calendar: { ready: true },
     asana: { ready: true },
+    monday: { ready: false },
   }
   calls = []
   refuse = false
@@ -132,6 +133,7 @@ describe('workspace integrations — M6.10 Google Workspace', () => {
     expect(w.get('[data-testid="wi-drive-waiting"]').text()).toBe('Waiting for Google credentials')
     expect(w.get('[data-testid="wi-email-waiting"]').text()).toBe('Waiting for ventMail inbound')
     expect(w.get('[data-integration="asana"]').text()).toContain('Ready')
+    expect(w.get('[data-integration="monday"]').text()).toContain('Excel')
     expect(w.find('[data-integration="ai"]').exists()).toBe(false)
     state.email.enabled = false
     const v = render()

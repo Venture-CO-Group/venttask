@@ -1724,10 +1724,19 @@
         "import_asana_unreachable": "No se pudo conectar con Asana. Inténtalo de nuevo en un momento.",
         "import_api_unavailable": "La importación con token aún no está activada aquí.",
         "failed": "Algo salió mal con Asana. Inténtalo de nuevo."
-      }
+      },
+      "tooMany": "Elige como máximo {max} a la vez."
     },
     "actualTime": {
       "note": "Tiempo real importado de Asana"
+    },
+    "monday": {
+      "title": "Conectar con un token de monday.com",
+      "brings": "También trae comentarios con respuestas, archivos, enlaces, dependencias y fechas de creación.",
+      "placeholder": "Pega el token: monday.com → Developers → API token",
+      "boards": "Tableros de monday.com",
+      "choose": "{count, plural, one {Importar # tablero} other {Importar # tableros}}",
+      "failed": "Algo falló con monday.com. Inténtalo de nuevo."
     }
   },
   "importExport": {
@@ -1746,7 +1755,9 @@
     "sources": {
       "file": "Archivos de Asana",
       "api": "API de Asana",
-      "generic": "CSV"
+      "generic": "CSV",
+      "mondayFile": "Archivos de monday.com",
+      "mondayApi": "API de monday.com"
     },
     "status": {
       "draft": "Borrador",

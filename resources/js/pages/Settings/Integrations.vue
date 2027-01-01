@@ -37,6 +37,7 @@ interface State {
   email: { enabled: boolean; accepting: boolean }
   calendar: { ready: boolean }
   asana: { ready: boolean }
+  monday: { ready: boolean }
 }
 const props = defineProps<{ workspace: WorkspaceItem }>()
 const { t, locale } = useI18n()
@@ -188,6 +189,7 @@ const others = computed<{ key: string; icon: VtIconName; ok: boolean; body: stri
     ...(s.email.enabled ? [{ key: 'email', icon: 'mail' as VtIconName, ok: s.email.accepting, body: t('integrations.admin.email.body'), waiting: t('integrations.admin.email.waiting') }] : []),
     { key: 'calendar', icon: 'calendar', ok: s.calendar.ready, body: t('integrations.admin.calendar.body'), waiting: '' },
     { key: 'asana', icon: 'plug', ok: s.asana.ready, body: t(s.asana.ready ? 'integrations.admin.asana.ready' : 'integrations.admin.asana.notReady'), waiting: t('integrations.admin.asana.waiting') },
+    { key: 'monday', icon: 'plug', ok: s.monday.ready, body: t(s.monday.ready ? 'integrations.admin.monday.ready' : 'integrations.admin.monday.notReady'), waiting: t('integrations.admin.monday.waiting') },
   ]
 })
 </script>

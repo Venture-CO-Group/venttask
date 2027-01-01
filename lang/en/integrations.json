@@ -155,6 +155,12 @@
       "mine": "My Google account",
       "notLinked": "Not linked — needed to attach Drive files",
       "link": "Link"
+    },
+    "monday": {
+      "title": "monday.com import",
+      "ready": "Token-based import is switched on.",
+      "notReady": "Boards come in from their Excel export. Token-based import is not switched on.",
+      "waiting": "Not switched on"
     }
   }
 }
