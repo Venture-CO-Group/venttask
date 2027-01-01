@@ -12,6 +12,8 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
+use Illuminate\Support\Facades\Cache;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -25,6 +27,8 @@ abstract class FetchSnapshot implements ShouldQueue
 
     /** What another try a minute later would not change. */
     private const FINAL = ['import_token_rejected', 'import_monday_daily_limit', 'import_monday_token_rejected', 'import_monday_too_complex', 'import_too_large'];
+
+    private const MAX_STARTS = 3;
 
     public int $maxExceptions = 3;
 
@@ -55,6 +59,15 @@ abstract class FetchSnapshot implements ShouldQueue
 
     public function handle(): void
     {
+        // A worker that was killed (out of memory) leaves no exception to count, and waiting for the lock counts as an
+        // attempt: so the real starts are counted here.
+        $starts = "import-fetch-starts:{$this->sourceId}";
+        Cache::add($starts, 0, now()->addDay());
+        if (Cache::increment($starts) > self::MAX_STARTS) {
+            $this->fail(new RuntimeException('The snapshot could not be read.'));
+
+            return;
+        }
         try {
             $this->connection()->fetch($this->workspaceId, $this->runId, $this->sourceId);
         } catch (ImportRefused $e) {

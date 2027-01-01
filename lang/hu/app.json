@@ -1505,7 +1505,10 @@
       "import_monday_daily_limit": "A monday.com-fiók mára elhasználta az API-hívásait. Próbáld újra holnap, vagy használd az Excel-exportot",
       "import_monday_too_complex": "Ez a tábla túl nagy a monday.com API-jához. Használd az Excel-exportját",
       "import_one_service": "Egy import egy szolgáltatásból olvas. A másikhoz indíts új importot",
-      "import_service_busy": "A szolgáltatás szünetet kér. Próbáld újra egy perc múlva"
+      "import_service_busy": "A szolgáltatás szünetet kér. Próbáld újra egy perc múlva",
+      "import_token_rejected": "Az Asana nem fogadta el ezt a tokent",
+      "import_asana_unreachable": "Az Asana nem érhető el. Próbáld újra kicsit később",
+      "import_token_gone": "A token már nincs meg. Csatlakozz újra"
     },
     "format": {
       "asana_json": "Asana JSON",
