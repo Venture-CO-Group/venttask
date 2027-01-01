@@ -110,11 +110,12 @@ elutasítanak, a task-panel a klasszikus leírás-szerkesztőt mutatja, és a Yj
    nevét mutatja, a kurzor a színével és nevével látszik; egy `/v1 PATCH` után mindkettőn
    „A leírás máshol módosult” toast; a tag eltávolítása után a kitett félnél „Már nincs hozzáférésed”
    kártya. `npx playwright test tests/e2e/m7-shared-editing.spec.ts` a bekapcsolt környezet ellen.
-3. **Bekapcsolás élesben:** a szerver `.env`-jében `VENTTASK_CRDT=true`, majd `php artisan config:cache`
-   és `php artisan horizon:terminate` (a worker az új konfigot olvassa). Új deploy nem kell.
+3. **Bekapcsolás élesben:** a szerver `.env`-jében `VENTTASK_CRDT=true`, majd a `/srv/apps/venttask` alatt
+   a konténerek újralétrehozása: `VENTTASK_TAG=$(cat .deployed-tag) docker compose -p venttask -f compose.prod.yml up -d --wait app horizon`.
+   A `.env` csak ekkor kerül be, a `config:cache` és a `horizon:terminate` nem elég. Új kiadás nem kell.
 4. **Figyelés az első napokban:** `crdt_reconcile_failed`, `crdt_revoke_failed` és a CRDT-végpontok
    429 / 413 arányai a strukturált logban; a `crdt_updates` tábla mérete (`crdt:prune` után csökken).
-5. **Visszakapcsolás (kill switch):** `VENTTASK_CRDT=false` + `config:cache` + `horizon:terminate`.
+5. **Visszakapcsolás (kill switch):** `VENTTASK_CRDT=false`, majd a 3. pont parancsa.
    A panel azonnal a klasszikus szerkesztőre áll; a leírás a legutolsó checkpoint (a kanonikus JSON),
    adat a checkpoint óta gépelt, még nem mentett szövegen túl nem vész el. A CRDT-táblák maradnak,
    a `crdt:prune` takarítja őket.

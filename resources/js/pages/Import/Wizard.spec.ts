@@ -127,4 +127,10 @@ describe('the import wizard with a monday.com token', () => {
     await connect()
     expect(card().get('[role="alert"]').text()).toBe('monday.com did not accept this token')
   })
+  it('says when monday asks for a pause', async () => {
+    const { card, connect } = source(answers({ 'POST /monday/connect': () => json({ message: 'x', code: 'import_service_busy' }, 429) }))
+    await connect()
+    expect(card().get('[role="alert"]').text()).toBe('The service asks for a pause. Try again in a minute')
+  })
+
 })

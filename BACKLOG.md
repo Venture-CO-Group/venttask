@@ -146,7 +146,7 @@ veszünk át.
 
 | # | Csomag |
 |---|---|
-| M8.1 | monday.com-import — **folyamatban**, terv: `docs/plans/M8.1-monday-terv.md` |
+| M8.1 | monday.com-import — **megvalósítva, merge-re vár** (#119 → #120 → #121 → #122), terv: `docs/plans/M8.1-monday-terv.md` |
 | M8.1b | AI-ügynökök mint tagok + MCP-szerver (nincs törlés) — a `docs/prompts/M8-backlog.md`-ben M8.1 |
 | M8.2 | „Needs you”: kérdés választható opciókkal, Inbox-fül |
 | M8.3 | Ügynök-beállítások: kitől fogad munkát, CLI / modell / párhuzamosság, lista ügynöknek, utasítás-doksi, statisztika |

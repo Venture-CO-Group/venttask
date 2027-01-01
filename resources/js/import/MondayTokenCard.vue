@@ -13,7 +13,7 @@ const props = defineProps<{
 }>()
 const { t } = useI18n()
 
-const CODES = ['import_monday_token_rejected', 'import_monday_unreachable', 'import_monday_daily_limit', 'import_one_service']
+const CODES = ['import_monday_token_rejected', 'import_monday_unreachable', 'import_monday_daily_limit', 'import_service_busy', 'import_too_many_files', 'import_one_service']
 const connected = ref<string | null>(null)
 const boards = ref<{ id: string; name: string; workspace: string | null }[]>([])
 const chosen = ref<Set<string>>(new Set())

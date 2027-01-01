@@ -26,6 +26,16 @@ const chosen = ref<Set<string>>(new Set())
 const busy = ref(false)
 const runId = ref('')
 
+const API = ['import_token_rejected', 'import_asana_unreachable', 'import_api_unavailable']
+const IMPORT = ['import_one_service', 'import_service_busy', 'import_too_many_files']
+function refused(error: unknown) {
+  const code = error instanceof HttpError ? (error.code ?? '') : ''
+  toast({
+    variant: 'error',
+    title: code === 'files_unavailable' ? t('files.refused.files_unavailable') : IMPORT.includes(code) ? t(`import.errors.${code}`) : t(`import.api.errors.${API.includes(code) ? code : 'failed'}`),
+  })
+}
+
 async function connect(token: string) {
   busy.value = true
   try {
@@ -35,8 +45,7 @@ async function connect(token: string) {
     workspace.value = connected.value.workspaces[0]?.gid ?? ''
     if (workspace.value) await loadProjects()
   } catch (error) {
-    const code = error instanceof HttpError ? error.code : null
-    toast({ variant: 'error', title: code === 'files_unavailable' ? t('files.refused.files_unavailable') : code === 'import_one_service' ? t('import.errors.import_one_service') : t(`import.api.errors.${code === 'import_token_rejected' || code === 'import_asana_unreachable' || code === 'import_api_unavailable' ? code : 'failed'}`) })
+    refused(error)
   } finally {
     busy.value = false
   }
@@ -45,8 +54,8 @@ async function loadProjects() {
   try {
     projects.value = await props.api.asanaProjects(runId.value, workspace.value)
     chosen.value = new Set(projects.value.filter((p) => !p.archived).map((p) => p.gid))
-  } catch {
-    toast({ variant: 'error', title: t('import.api.errors.failed') })
+  } catch (error) {
+    refused(error)
   }
 }
 function toggle(gid: string, on: boolean) {
@@ -60,8 +69,8 @@ async function choose() {
   try {
     await props.api.asanaChoose(runId.value, workspace.value, projects.value.filter((p) => chosen.value.has(p.gid)).map((p) => ({ gid: p.gid, name: p.name })))
     props.onChosen()
-  } catch {
-    toast({ variant: 'error', title: t('import.api.errors.failed') })
+  } catch (error) {
+    refused(error)
   } finally {
     busy.value = false
   }
