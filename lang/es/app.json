@@ -1504,7 +1504,8 @@
       "import_monday_unreachable": "No se pudo conectar con monday.com",
       "import_monday_daily_limit": "La cuenta de monday.com agotó sus llamadas a la API de hoy. Inténtalo mañana o usa la exportación a Excel",
       "import_monday_too_complex": "Este tablero es demasiado grande para la API de monday.com. Usa su exportación a Excel",
-      "import_one_service": "Una importación lee de un solo servicio. Inicia otra para el otro"
+      "import_one_service": "Una importación lee de un solo servicio. Inicia otra para el otro",
+      "import_service_busy": "El servicio pide una pausa. Inténtalo de nuevo en un minuto"
     },
     "format": {
       "asana_json": "Asana JSON",
@@ -1690,7 +1691,9 @@
       "fields_limit": "{count, plural, one {No se creó # campo} other {No se crearon # campos}}: un proyecto tiene como máximo 20",
       "completed_skipped": "{count, plural, one {Se omitió # tarea completada} other {Se omitieron # tareas completadas}}, como elegiste",
       "rows_unread": "{count, plural, one {No se reconoció # fila del archivo y se omitió} other {No se reconocieron # filas del archivo y se omitieron}}",
-      "teams_unread": "{count, plural, one {Se omitió # asignación de equipo} other {Se omitieron # asignaciones de equipo}}: aquí las tareas son de personas"
+      "teams_unread": "{count, plural, one {Se omitió # asignación de equipo} other {Se omitieron # asignaciones de equipo}}: aquí las tareas son de personas",
+      "attachments_failed": "{count, plural, one {No se pudo traer # adjunto} other {No se pudieron traer # adjuntos}}. Al importar de nuevo se reintenta",
+      "formulas_unread": "{count, plural, one {Se omitió # columna de fórmula} other {Se omitieron # columnas de fórmula}}"
     },
     "confirmUndo": {
       "title": "¿Deshacer esta importación?",

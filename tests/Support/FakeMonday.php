@@ -30,6 +30,9 @@ final class FakeMonday
     /** @var array<string, list<mixed>> answers that come first, by operation */
     public array $first = [];
 
+    /** @var array<string, mixed> laid over the first item */
+    public array $hero = [];
+
     public function __construct(private readonly string $memberEmail) {}
 
     public function api(): HttpMondayApi
@@ -46,7 +49,9 @@ final class FakeMonday
                 $operation = (string) ($request['operationName'] ?? '');
                 $this->asked[] = $operation;
                 if (($this->first[$operation] ?? []) !== []) {
-                    return array_shift($this->first[$operation]);
+                    $first = array_shift($this->first[$operation]);
+
+                    return $first instanceof \Closure ? $first() : $first;
                 }
 
                 return Http::response(['data' => $this->answer($operation, (array) $request['variables'])]);
@@ -65,7 +70,7 @@ final class FakeMonday
                 ['id' => '9002', 'name' => 'Subitems of Launch', 'type' => 'sub_items_board', 'workspace' => null],
             ]],
             'Board' => ['boards' => [['id' => '9001', 'name' => 'Launch', 'description' => 'Spring launch', 'groups' => [['id' => 'g1', 'title' => 'To do'], ['id' => 'g2', 'title' => 'Empty group']],
-                'items_page' => ['cursor' => 'CUR', 'items' => [$this->hero()]]]]],
+                'items_page' => ['cursor' => 'CUR', 'items' => [[...$this->hero(), ...$this->hero]]]]]],
             'NextItems' => ['next_items_page' => ['cursor' => null, 'items' => [$this->audit()]]],
             'Updates' => ['items' => array_values(array_filter([
                 ['id' => '501', 'updates' => [
@@ -116,7 +121,7 @@ final class FakeMonday
      * @param  array<string, mixed>  $more
      * @return array<string, mixed>
      */
-    private static function column(string $type, string $title, ?string $text, array $more = []): array
+    public static function column(string $type, string $title, ?string $text, array $more = []): array
     {
         return ['id' => mb_strtolower($title), 'type' => $type, 'text' => $text, 'column' => ['title' => $title], ...$more];
     }

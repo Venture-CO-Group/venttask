@@ -157,7 +157,7 @@ final class ImportController
     public function asanaConnect(Request $request, WorkspaceContext $context, AsanaConnection $asana, ImportRuns $runs, string $slug, string $run): JsonResponse
     {
         $this->visible($context, $runs, $run);
-        $token = $request->validate(['token' => ['required', 'string', 'min:10', 'max:200']])['token'];
+        $token = $request->validate(['token' => ['required', 'string', 'min:10', 'max:200', 'regex:/\A\s*[\x21-\x7E]+\s*\z/']])['token'];
         $request->request->remove('token'); // nothing further down the request sees it
 
         return new JsonResponse(['data' => $asana->connect($context, $run, (string) $token)], 200, ['Cache-Control' => 'no-store, private']);

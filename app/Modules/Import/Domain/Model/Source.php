@@ -10,6 +10,8 @@ final readonly class Source
     public function __construct(
         public string $name,
         public string $bytes,
+        /** Our own snapshot of an API, not a file someone uploaded: only then are its file ids asked with a token. */
+        public bool $viaApi = false,
     ) {}
 
     public function extension(): string

@@ -7,7 +7,6 @@ namespace App\Modules\Import\Infrastructure;
 use App\Modules\Import\Domain\Contracts\AsanaApi;
 use App\Modules\Import\Domain\ImportRefused;
 use App\Modules\Import\Domain\SecretToken;
-use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Log;
@@ -24,6 +23,8 @@ final class HttpAsanaApi implements AsanaApi
 
     private const MAX_TRIES = 5;
 
+    private const MAX_ANSWER = 25 * 1024 * 1024;
+
     public function __construct(
         private readonly Factory $http,
         private readonly string $baseUrl,
@@ -31,6 +32,7 @@ final class HttpAsanaApi implements AsanaApi
         private readonly array $downloadHosts,
         /** @var \Closure(int): void */
         private readonly \Closure $sleep,
+        private readonly int $timeout = 30,
     ) {}
 
     public function me(SecretToken $token): array
@@ -147,9 +149,9 @@ final class HttpAsanaApi implements AsanaApi
     {
         for ($try = 1; ; $try++) {
             try {
-                $response = $this->http->baseUrl($this->baseUrl)->withToken($token->reveal())->acceptJson()->timeout(30)
-                    ->withOptions(['allow_redirects' => false])->get($path, $query);
-            } catch (ConnectionException) {
+                $response = $this->http->baseUrl($this->baseUrl)->withToken($token->reveal())->acceptJson()->timeout($this->timeout)
+                    ->withOptions(AttachmentDownload::atMost(self::MAX_ANSWER))->get($path, $query);
+            } catch (\Throwable) { // not reported: what an HTTP client throws can quote the request
                 throw ImportRefused::asanaUnreachable();
             }
             if ($response->status() === 429 && $try < self::MAX_TRIES) {

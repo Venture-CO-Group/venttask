@@ -1504,7 +1504,8 @@
       "import_monday_unreachable": "monday.com could not be reached",
       "import_monday_daily_limit": "The monday.com account has used up its API calls for today. Try again tomorrow, or use the Excel export",
       "import_monday_too_complex": "This board is too large for the monday.com API. Use its Excel export",
-      "import_one_service": "One import reads from one service. Start another import for the other one"
+      "import_one_service": "One import reads from one service. Start another import for the other one",
+      "import_service_busy": "The service asks for a pause. Try again in a minute"
     },
     "format": {
       "asana_json": "Asana JSON",
@@ -1690,7 +1691,9 @@
       "fields_limit": "{count, plural, one {# field} other {# fields}} not created: a project has at most 20",
       "completed_skipped": "{count, plural, one {# completed task was} other {# completed tasks were}} left out as chosen",
       "rows_unread": "{count, plural, one {# row of the file was} other {# rows of the file were}} not recognised and left out",
-      "teams_unread": "{count, plural, one {# team assignment was} other {# team assignments were}} left out: a task here belongs to people"
+      "teams_unread": "{count, plural, one {# team assignment was} other {# team assignments were}} left out: a task here belongs to people",
+      "attachments_failed": "{count, plural, one {# attachment} other {# attachments}} could not be brought over. Importing again tries them again",
+      "formulas_unread": "{count, plural, one {# formula column was} other {# formula columns were}} left out"
     },
     "confirmUndo": {
       "title": "Undo this import?",

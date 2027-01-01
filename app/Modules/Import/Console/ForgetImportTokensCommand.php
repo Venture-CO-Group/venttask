@@ -8,12 +8,12 @@ use App\Modules\Import\Application\Actions\AsanaConnection;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
-/** Hourly: Asana tokens of drafts or ended runs left untouched for a day are forgotten (ADR-0010). */
+/** Hourly: API tokens of runs left untouched for a day are forgotten, and a run whose job was lost is ended (ADR-0010). */
 final class ForgetImportTokensCommand extends Command
 {
     protected $signature = 'imports:forget-tokens';
 
-    protected $description = 'Forget the sealed Asana tokens of import drafts left alone for a day';
+    protected $description = 'Forget the sealed API tokens of imports left alone for a day';
 
     public function handle(AsanaConnection $asana): int
     {

@@ -40,7 +40,7 @@ final class ImportPlan
         $files = $this->db->table('import_sources')->where('run_id', $runId)->where('status', 'ready')->orderBy('position')->get();
         $out = [];
         foreach ($files as $file) {
-            $source = new Source((string) $file->file_name, $this->storage->get((string) $file->file_key));
+            $source = new Source((string) $file->file_name, $this->storage->get((string) $file->file_key), ($file->external_id ?? null) !== null);
             $columns = $file->columns === null ? null : (array) json_decode((string) $file->columns, true); // [] is a choice too: none
             $out[(string) $file->id] = ['file' => $file, 'project' => Formats::named((string) $file->format)->read($source, $columns)];
         }

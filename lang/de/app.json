@@ -1504,7 +1504,8 @@
       "import_monday_unreachable": "monday.com ist nicht erreichbar",
       "import_monday_daily_limit": "Das monday.com-Konto hat seine API-Aufrufe für heute aufgebraucht. Versuche es morgen erneut oder nutze den Excel-Export",
       "import_monday_too_complex": "Dieses Board ist zu groß für die monday.com-API. Nutze den Excel-Export",
-      "import_one_service": "Ein Import liest aus einem Dienst. Starte für den anderen einen neuen Import"
+      "import_one_service": "Ein Import liest aus einem Dienst. Starte für den anderen einen neuen Import",
+      "import_service_busy": "Der Dienst bittet um eine Pause. Versuche es in einer Minute erneut"
     },
     "format": {
       "asana_json": "Asana JSON",
@@ -1690,7 +1691,9 @@
       "fields_limit": "{count, plural, one {# Feld wurde} other {# Felder wurden}} nicht angelegt: ein Projekt hat höchstens 20",
       "completed_skipped": "{count, plural, one {# erledigte Aufgabe wurde} other {# erledigte Aufgaben wurden}} wie gewählt ausgelassen",
       "rows_unread": "{count, plural, one {# Zeile der Datei wurde} other {# Zeilen der Datei wurden}} nicht erkannt und ausgelassen",
-      "teams_unread": "{count, plural, one {# Team-Zuweisung wurde} other {# Team-Zuweisungen wurden}} ausgelassen: Aufgaben gehören hier Personen"
+      "teams_unread": "{count, plural, one {# Team-Zuweisung wurde} other {# Team-Zuweisungen wurden}} ausgelassen: Aufgaben gehören hier Personen",
+      "attachments_failed": "{count, plural, one {# Anhang konnte} other {# Anhänge konnten}} nicht übernommen werden. Ein erneuter Import versucht es noch einmal",
+      "formulas_unread": "{count, plural, one {# Formelspalte wurde} other {# Formelspalten wurden}} ausgelassen"
     },
     "confirmUndo": {
       "title": "Diesen Import rückgängig machen?",

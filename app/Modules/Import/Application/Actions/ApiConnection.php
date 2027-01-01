@@ -9,14 +9,17 @@ use App\Modules\Files\Domain\FileRefused;
 use App\Modules\Import\Domain\Contracts\TokenSealer;
 use App\Modules\Import\Domain\ImportRefused;
 use App\Modules\Import\Domain\SecretToken;
+use App\Modules\Import\Infrastructure\Readers\TextFile;
 use App\Modules\Platform\Domain\Contracts\AuditLog;
 use App\Modules\Platform\Domain\ResourceNotFound;
 use App\Modules\Tenancy\Application\Queries\MembershipRole;
 use App\Modules\Tenancy\Domain\Contracts\WorkspaceScope;
 use App\Modules\Tenancy\Domain\WorkspaceContext;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 /**
  * Spec 11.1 B, ADR-0010, ADR-0028: an import with the user's own token of another service. The token
@@ -67,13 +70,13 @@ abstract class ApiConnection
         if (! $this->available()) {
             throw ImportRefused::apiUnavailable();
         }
-        $other = $this->db->table('import_runs')->where('id', $runId)->value('api_provider') ?? 'asana';
-        if ($other !== $this->provider() && $this->db->table('import_sources')->where('run_id', $runId)->whereNotNull('external_id')->exists()) {
-            throw ImportRefused::oneService(); // its sources still need the token that is there
-        }
+        $this->sameService($runId);
         $secret = new SecretToken(trim($token));
         $answer = $check($secret);
-        $this->db->table('import_runs')->where('id', $runId)->update(['source' => 'api', 'api_provider' => $this->provider(), 'token_sealed' => $this->sealer->seal($secret, $this->aad($context, $runId)), 'updated_at' => now()]);
+        // The service took its time: the run may have started, ended or chosen from another one since.
+        $this->lockDraft($runId);
+        $this->sameService($runId);
+        $this->db->table('import_runs')->where('id', $runId)->update(['source' => 'api', 'token_sub' => $context->sub, 'api_provider' => $this->provider(), 'token_sealed' => $this->sealer->seal($secret, $this->aad($context, $runId)), 'updated_at' => now()]);
         $this->audit->record('import.token_connected', $context->workspaceId, 'import_run', $runId, null, ['provider' => $this->provider()], $context->sub);
 
         return $answer;
@@ -86,11 +89,14 @@ abstract class ApiConnection
      */
     protected function enqueue(WorkspaceContext $context, string $runId, array $chosen): void
     {
-        $position = (int) $this->db->table('import_sources')->where('run_id', $runId)->max('position');
-        foreach (array_slice($chosen, 0, ImportDrafts::MAX_FILES) as $one) {
-            if ($this->db->table('import_sources')->where('run_id', $runId)->where('external_id', $one['id'])->exists()) {
-                continue;
-            }
+        $this->lockDraft($runId);
+        $sources = $this->db->table('import_sources')->where('run_id', $runId)->get(['external_id', 'position']);
+        $position = (int) $sources->max('position');
+        $new = collect($chosen)->unique('id')->whereNotIn('id', $sources->pluck('external_id')->filter()->all());
+        if ($sources->count() + $new->count() > ImportDrafts::MAX_FILES) {
+            throw ImportRefused::tooManyFiles();
+        }
+        foreach ($new as $one) {
             $id = (string) Str::ulid();
             $this->db->table('import_sources')->insert([
                 'id' => $id, 'workspace_id' => $context->workspaceId, 'run_id' => $runId, 'position' => ++$position, 'status' => 'uploading',
@@ -99,6 +105,7 @@ abstract class ApiConnection
             ]);
             $this->queueFetch((string) $context->workspaceId, $runId, $id);
         }
+        $this->audit->record('import.sources_chosen', $context->workspaceId, 'import_run', $runId, null, ['provider' => $this->provider(), 'count' => $new->count()], $context->sub);
     }
 
     /** The background read of one project into a snapshot (spec 11.1 B). */
@@ -122,15 +129,40 @@ abstract class ApiConnection
         $context = WorkspaceContext::scoped((string) $run->created_by, $workspaceId, $role);
         $token = $this->scope->run($context, fn (): ?SecretToken => $this->tokenFor($context, $runId));
         if ($token === null) {
+            $this->fetchFailed($workspaceId, $sourceId);
+
             return;
         }
         ['name' => $name, 'snapshot' => $snapshot] = $this->snapshot($token, (string) $source->external_id);
         $bytes = (string) json_encode($snapshot, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
-        $this->storage->put((string) $source->file_key, $bytes, 'application/json');
-        $this->scope->run($context, function () use ($context, $runId, $sourceId, $bytes, $name, $source): void {
+        unset($snapshot);
+        if (strlen($bytes) > TextFile::MAX_BYTES) {
+            $this->fetchFailed($workspaceId, $sourceId, ImportRefused::tooLarge());
+
+            return;
+        }
+        $key = (string) $source->file_key;
+        $wanted = fn (bool $lock): bool => $this->db->table('import_runs')->where('id', $runId)->where('status', 'draft')->when($lock, fn ($q) => $q->lockForUpdate())->exists()
+            && $this->db->table('import_sources')->where('id', $sourceId)->when($lock, fn ($q) => $q->lockForUpdate())->exists();
+        if (! $this->scope->run($context, fn (): bool => $wanted(false))) {
+            return; // discarded while it was read
+        }
+        $this->storage->put($key, $bytes, 'application/json');
+        $save = function () use ($context, $runId, $sourceId, $bytes, $name, $source, $key, $wanted): void {
+            if (! $wanted(true)) {
+                $this->storage->delete($key); // discarded just now: nothing would point at these people's names any more
+
+                return;
+            }
             $this->db->table('import_sources')->where('id', $sourceId)->update(['file_bytes' => strlen($bytes), 'file_name' => mb_substr($name !== '' ? $name : (string) $source->file_name, 0, 255), 'updated_at' => now()]);
             $this->drafts->recognise($context, $runId, $sourceId);
-        });
+        };
+
+        try {
+            $this->scope->run($context, $save);
+        } catch (QueryException) {
+            throw new RuntimeException('The snapshot could not be saved.'); // the original holds its rows, and failed_jobs would keep them
+        }
     }
 
     /** The token for a running import's downloads; null once it is gone, or when it is another service's. */
@@ -157,8 +189,13 @@ abstract class ApiConnection
      */
     public function forgetStale(ConnectionInterface $owner): int
     {
-        return $owner->table('import_runs')->whereNotNull('token_sealed')->where('updated_at', '<', now()->subDay())
-            ->whereNotIn('status', ['queued', 'running'])->update(['token_sealed' => null]);
+        $stale = fn () => $owner->table('import_runs')->where('updated_at', '<', now()->subDay());
+        $forgotten = $stale()->whereNotNull('token_sealed')->update(['token_sealed' => null]);
+        // Queued or running without a sign of life for a day: its job was lost, it will not end by itself.
+        $stale()->whereIn('status', ['queued', 'running'])->update(['status' => 'failed', 'error_code' => 'import_failed', 'progress' => null, 'finished_at' => now(),
+            'undo_until' => now()->addDays((int) config('venttask.asana.undo_days', 7)), 'updated_at' => now()]);
+
+        return $forgotten;
     }
 
     /** ADR-0010: the token does not outlive the run. */
@@ -169,7 +206,27 @@ abstract class ApiConnection
 
     protected function token(WorkspaceContext $context, string $runId): SecretToken
     {
-        return $this->tokenFor($context, $runId) ?? throw ValidationException::withMessages(['token' => 'errors.import_token_gone']);
+        // Another admin sees the draft, not what my token sees.
+        $mine = $this->db->table('import_runs')->where('id', $runId)->where(fn ($q) => $q->whereNull('token_sub')->orWhere('token_sub', $context->sub))->exists();
+
+        return ($mine ? $this->tokenFor($context, $runId) : null) ?? throw ValidationException::withMessages(['token' => 'errors.import_token_gone']);
+    }
+
+    private function lockDraft(string $runId): void
+    {
+        $status = $this->db->table('import_runs')->where('id', $runId)->lockForUpdate()->value('status') ?? throw new ResourceNotFound;
+        if ($status !== 'draft') {
+            throw ValidationException::withMessages(['run' => 'errors.import_not_draft']);
+        }
+    }
+
+    /** Sources chosen from the other service still need the token that is there. */
+    private function sameService(string $runId): void
+    {
+        $other = $this->db->table('import_runs')->where('id', $runId)->value('api_provider') ?? 'asana';
+        if ($other !== $this->provider() && $this->db->table('import_sources')->where('run_id', $runId)->whereNotNull('external_id')->exists()) {
+            throw ImportRefused::oneService();
+        }
     }
 
     /** The sealed token opens only for this run of this workspace. */
