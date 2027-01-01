@@ -10,9 +10,10 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 /** A source that cannot be imported as it is; the code says why, in words the wizard can show. */
 final class ImportRefused extends HttpException implements HasErrorCode
 {
-    private function __construct(int $status, private readonly string $failure, string $message)
+    /** @param  array<string, string>  $headers */
+    private function __construct(int $status, private readonly string $failure, string $message, array $headers = [])
     {
-        parent::__construct($status, $message);
+        parent::__construct($status, $message, null, $headers);
     }
 
     public function errorCode(): string
@@ -78,6 +79,11 @@ final class ImportRefused extends HttpException implements HasErrorCode
     public static function mondayTooComplex(): self
     {
         return new self(422, 'import_monday_too_complex', 'This board is too large for the monday.com API; use its Excel export.');
+    }
+
+    public static function serviceBusy(int $seconds): self
+    {
+        return new self(429, 'import_service_busy', 'The service asks for a pause. Try again in a moment.', ['Retry-After' => (string) $seconds]);
     }
 
     public static function oneService(): self

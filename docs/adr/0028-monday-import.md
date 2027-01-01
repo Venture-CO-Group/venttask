@@ -54,6 +54,15 @@ visszavonhatóan. Az Excel-export szerkezetét a monday nem dokumentálja; az AP
 - A képletoszlopok kimaradnak (a monday kérésenként legfeljebb ötöt ad), a jelentés megszámolja; a tükrözött oszlop utolsó
   értéke szövegmező.
 - A fájlok a taskok mentése után, kötegelt linkkéréssel jönnek; két egymás utáni elutasítás után a futás nem kér többet.
+- **Ki választhat:** csak az, aki a tokent megadta (`import_runs.token_sub`); más admin a vázlatot látja, a token
+  boardjait nem. A választás auditba kerül. Feltöltött fájlhoz a futás soha nem használ tokent. *
+- **Webkérésben nem várunk** a szolgáltatásra: 429 `Retry-After`-rel, hívásonként 10 mp korláttal. Várni csak a job vár.
+- **Közös sor:** egy workspace egyszerre egy boardot vagy projektet olvas be, egy futás legfeljebb 50 forrást kap; az
+  `import` sor saját kapcsolata 960 mp után adja újra ki a jobot (a jobok 880 mp-ig futhatnak).
+- **Méretek:** egy válasz 25 MB, egy pillanatkép 50 MB, egy csatolmány mondayről 50 MB.
+- **Személyes adat:** közben elvetett vázlat pillanatképe azonnal törlődik, a lezárt futás minden forrásfájlja a
+  visszavonási idő után (`import_sources.pruned_at`); a hibás jobok adatai 7 napig maradnak. Az egy napja nem
+  mozduló futást az óránkénti takarítás lezárja, és a tokenjét törli.
 - A „multi-level” boardok nem jelennek meg a listában; ezekhez az Excel-út marad.
 - Bekapcsolás: `MONDAY_API_LIVE` (alapból ki, Null driver), a tulajdonos billenti (H90).
 

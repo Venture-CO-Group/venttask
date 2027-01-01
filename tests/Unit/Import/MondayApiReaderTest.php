@@ -60,3 +60,8 @@ it('brings docs as links, counts a broken file, and the files of updates and rep
 it('finds the closest of our option colours', function () {
     expect(array_map(LabelColor::nearest(...), ['#00c875', '#df2f4a', '#fdab3d', '#ffcb00', '#579bfc', '#c4c4c4', 'red', null]))->toBe(['pay', 'sec', 'support', 'task', 'mail', null, null, null]);
 });
+
+it('reads what it can of malformed data', function () {
+    $project = boardOf([[FakeMonday::column('text', "No\x00te", "a\x00b")], [FakeMonday::column('text', 'Note', null, ['text' => ['x']])]], ['users' => [['name' => 'no id'], 'x'], 'updates' => ['100' => [['text_body' => 'no id'], ['id' => str_repeat('9', 300), 'text_body' => 'long id']]]]);
+    expect($project->tasks)->toHaveCount(2)->and($project->tasks[0]->fields)->toBe(['monday:note' => 'ab'])->and($project->tasks[0]->comments)->toBe([])->and($project->people)->toBe([]);
+});

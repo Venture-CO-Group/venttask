@@ -1504,7 +1504,8 @@
       "import_monday_unreachable": "Не удалось связаться с monday.com",
       "import_monday_daily_limit": "Аккаунт monday.com исчерпал лимит вызовов API на сегодня. Повторите завтра или используйте экспорт в Excel",
       "import_monday_too_complex": "Эта доска слишком велика для API monday.com. Используйте экспорт в Excel",
-      "import_one_service": "Один импорт читает из одного сервиса. Для другого начните новый импорт"
+      "import_one_service": "Один импорт читает из одного сервиса. Для другого начните новый импорт",
+      "import_service_busy": "Сервис просит сделать паузу. Повторите через минуту"
     },
     "format": {
       "asana_json": "Asana JSON",

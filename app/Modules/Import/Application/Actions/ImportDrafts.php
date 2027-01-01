@@ -102,7 +102,7 @@ final class ImportDrafts
     public function recognise(WorkspaceContext $context, string $runId, string $sourceId): void
     {
         $file = $this->db->table('import_sources')->where('id', $sourceId)->where('run_id', $runId)->first() ?? throw new ResourceNotFound;
-        $source = new Source((string) $file->file_name, $this->storage->get((string) $file->file_key));
+        $source = new Source((string) $file->file_name, $this->storage->get((string) $file->file_key), ($file->external_id ?? null) !== null);
 
         try {
             $importer = Formats::for($source);
@@ -153,7 +153,7 @@ final class ImportDrafts
             }
         }
         $columns = $columns + ($skip === [] ? [] : ['skip' => implode(',', $skip)]);
-        $source = new Source((string) $file->file_name, $this->storage->get((string) $file->file_key));
+        $source = new Source((string) $file->file_name, $this->storage->get((string) $file->file_key), ($file->external_id ?? null) !== null);
         $this->db->table('import_sources')->where('id', $sourceId)->update([
             'columns' => json_encode($columns, JSON_THROW_ON_ERROR),
             'counts' => json_encode($this->counts($importer, $source, $columns), JSON_THROW_ON_ERROR),

@@ -50,7 +50,7 @@ final class MondayApiImporter implements Importer
 
     public function accepts(Source $source): bool
     {
-        return str_starts_with($source->bytes, '{"monday":{');
+        return $source->viaApi && str_starts_with($source->bytes, '{"monday":{');
     }
 
     public function detect(Source $source): Detection
@@ -85,15 +85,20 @@ final class MondayApiImporter implements Importer
         if (! is_array($board) || ! is_string($board['id'] ?? null)) {
             throw ImportRefused::unreadable();
         }
+        array_walk_recursive($board, function (mixed &$value): void {
+            if (is_string($value)) {
+                $value = (string) preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', $value); // nothing a database takes
+            }
+        });
         $this->reset();
-        foreach (self::rows($board['users'] ?? []) as $user) {
+        foreach (self::entities($board['users'] ?? []) as $user) {
             $this->person($user);
         }
         $updates = (array) ($board['updates'] ?? []);
         $tasks = [];
-        foreach (self::rows($board['items'] ?? []) as $item) {
+        foreach (self::entities($board['items'] ?? []) as $item) {
             $tasks[] = $this->task($item, null, $updates);
-            foreach (self::rows($item['subitems'] ?? []) as $sub) {
+            foreach (self::entities($item['subitems'] ?? []) as $sub) {
                 $tasks[] = $this->task($sub, (string) $item['id'], $updates);
             }
         }
@@ -103,9 +108,9 @@ final class MondayApiImporter implements Importer
         $this->source = $source;
 
         return $this->project = new ImportedProject(
-            (string) ($board['name'] ?? ''), $board['id'], array_values(array_unique(array_filter((array) ($board['groups'] ?? []), fn ($g): bool => is_string($g) && $g !== ''))),
+            self::text($board['name'] ?? ''), $board['id'], array_values(array_unique(array_filter((array) ($board['groups'] ?? []), fn ($g): bool => is_string($g) && $g !== ''))),
             array_values($this->fields), $this->people, $tasks,
-            description: (string) ($board['description'] ?? ''), notices: array_filter(['teams_unread' => $this->teams, 'formulas_unread' => count($this->formulas)]),
+            description: self::text($board['description'] ?? ''), notices: array_filter(['teams_unread' => $this->teams, 'formulas_unread' => count($this->formulas)]),
         );
     }
 
@@ -133,14 +138,14 @@ final class MondayApiImporter implements Importer
         $notes = '';
         [$start, $due, $completedAt] = [null, null, null];
         $attachments = self::assets($item);
-        foreach (self::rows($updates[$id] ?? []) as $update) {
-            foreach ([$update, ...self::rows($update['replies'] ?? [])] as $one) {
+        foreach (self::entities($updates[$id] ?? []) as $update) {
+            foreach ([$update, ...self::entities($update['replies'] ?? [])] as $one) {
                 $attachments = [...$attachments, ...self::assets($one)];
             }
         }
         foreach ($values as $i => $value) {
-            $type = (string) ($value['type'] ?? '');
-            $text = trim((string) ($value['text'] ?? ''));
+            $type = self::text($value['type'] ?? '');
+            $text = trim(self::text($value['text'] ?? ''));
             if ($type === 'dependency') {
                 $blockedBy = [...$blockedBy, ...array_map(strval(...), array_filter((array) ($value['linked_item_ids'] ?? []), is_scalar(...)))];
             } elseif ($type === 'file') {
@@ -165,7 +170,7 @@ final class MondayApiImporter implements Importer
 
         return new ImportedTask(
             externalId: $id,
-            title: trim((string) ($item['name'] ?? '')),
+            title: trim(self::text($item['name'] ?? '')),
             notes: $notes,
             section: $parent === null ? self::string($item['group']['title'] ?? null) : null,
             parentExternalId: $parent,
@@ -177,7 +182,7 @@ final class MondayApiImporter implements Importer
             tags: $tags,
             fields: $fields,
             blockedBy: array_values(array_unique($blockedBy)),
-            comments: $this->comments(self::rows($updates[$id] ?? [])),
+            comments: $this->comments(self::entities($updates[$id] ?? [])),
             attachments: $attachments,
             coAssigneeKeys: array_slice($assignees, 1),
         );
@@ -193,7 +198,7 @@ final class MondayApiImporter implements Importer
     {
         $first = function (string $type, ?\Closure $titled = null) use ($values): ?int {
             foreach ($values as $i => $value) {
-                if (($value['type'] ?? null) === $type && ($titled === null || $titled((string) ($value['column']['title'] ?? '')))) {
+                if (($value['type'] ?? null) === $type && ($titled === null || $titled(self::text($value['column']['title'] ?? '')))) {
                     return $i;
                 }
             }
@@ -214,7 +219,7 @@ final class MondayApiImporter implements Importer
      */
     private function field(array $value, string $type, string $text, bool $sub, array &$fields): void
     {
-        $name = trim((string) ($value['column']['title'] ?? ''));
+        $name = trim(self::text($value['column']['title'] ?? ''));
         if ($name === '' || in_array($type, self::NO_FIELD, true)) {
             return;
         }
@@ -231,7 +236,7 @@ final class MondayApiImporter implements Importer
             'checkbox' => ['checkbox', ($value['checked'] ?? false) === true ? '1' : ''],
             'people' => ['person', $this->assigned($value)],
             'date' => ['date', (string) self::day($text)],
-            default => ['text', $text !== '' ? $text : trim((string) ($value['related'] ?? $value['mirrored'] ?? ''))],
+            default => ['text', $text !== '' ? $text : trim(self::text($value['related'] ?? $value['mirrored'] ?? ''))],
         };
         if ($content === '' || $content === []) {
             return; // an empty column would only use up one of the project's fields
@@ -276,7 +281,7 @@ final class MondayApiImporter implements Importer
     private function assigned(array $value): array
     {
         $keys = [];
-        foreach (self::rows($value['persons_and_teams'] ?? []) as $entity) {
+        foreach (self::entities($value['persons_and_teams'] ?? []) as $entity) {
             if (($entity['kind'] ?? null) === 'team') {
                 $this->teams++;
             } elseif (($entity['kind'] ?? null) === 'person') {
@@ -312,11 +317,11 @@ final class MondayApiImporter implements Importer
     {
         $comments = [];
         foreach (array_reverse($updates) as $update) {
-            $text = trim((string) ($update['text_body'] ?? ''));
+            $text = trim(self::text($update['text_body'] ?? ''));
             $comments[] = $this->comment((string) $update['id'], $update, $text);
             $quoted = mb_strimwidth((string) strtok($text, "\n"), 0, 120, '…');
-            foreach (self::rows($update['replies'] ?? []) as $reply) {
-                $answer = trim((string) ($reply['text_body'] ?? ''));
+            foreach (self::entities($update['replies'] ?? []) as $reply) {
+                $answer = trim(self::text($reply['text_body'] ?? ''));
                 $comments[] = $this->comment('reply:'.$reply['id'], $reply, $answer === '' || $quoted === '' ? $answer : "> {$quoted}\n{$answer}");
             }
         }
@@ -327,9 +332,9 @@ final class MondayApiImporter implements Importer
     /** @param  array<string, mixed>  $from */
     private function comment(string $id, array $from, string $text): ImportedComment
     {
-        $creator = is_array($from['creator'] ?? null) && isset($from['creator']['id']) ? $from['creator'] : null;
+        $creator = self::entities([$from['creator'] ?? null])[0] ?? null;
 
-        return new ImportedComment($id, $creator === null || $text === '' ? null : $this->person($creator), (string) ($creator['name'] ?? 'monday.com'), $text, FieldInference::instant(self::string($from['created_at'] ?? null)));
+        return new ImportedComment($id, $creator === null || $text === '' ? null : $this->person($creator), self::text($creator['name'] ?? 'monday.com'), $text, FieldInference::instant(self::string($from['created_at'] ?? null)));
     }
 
     /**
@@ -340,13 +345,14 @@ final class MondayApiImporter implements Importer
     private function links(mixed $files): array
     {
         $links = [];
-        foreach (self::rows($files) as $file) { // an uploaded file answers with an empty object here: it is among the item's assets
+        foreach (self::rows($files) as $file) {
+            $id = self::id($file['file_id'] ?? $file['doc_id'] ?? $file['invalid_id'] ?? null); // an uploaded file answers with an empty object here: it is among the item's assets
             $url = self::string($file['url'] ?? $file['doc_url'] ?? null);
             $url = $url !== null && preg_match('#^https?://#i', $url) === 1 ? $url : null;
-            if (isset($file['file_id']) || isset($file['doc_id'])) {
-                $links[] = new ImportedAttachment('link:'.($file['file_id'] ?? $file['doc_id']), self::string($file['name'] ?? null) ?? $url ?? 'monday.com', 'external', $url);
-            } elseif (isset($file['invalid_id'])) {
-                $links[] = new ImportedAttachment((string) $file['invalid_id'], self::string($file['invalid_name'] ?? null) ?? 'attachment', 'external'); // gone at monday: the report counts it
+            if ($id !== null && ! isset($file['invalid_id'])) {
+                $links[] = new ImportedAttachment('link:'.$id, self::string($file['name'] ?? null) ?? $url ?? 'monday.com', 'external', $url);
+            } elseif ($id !== null) {
+                $links[] = new ImportedAttachment($id, self::string($file['invalid_name'] ?? null) ?? 'attachment', 'external'); // gone at monday: the report counts it
             }
         }
 
@@ -359,7 +365,24 @@ final class MondayApiImporter implements Importer
      */
     private static function assets(array $of): array
     {
-        return array_map(fn (array $a): ImportedAttachment => new ImportedAttachment((string) $a['id'], self::string($a['name'] ?? null) ?? 'attachment', 'monday'), self::rows($of['assets'] ?? []));
+        return array_map(fn (array $a): ImportedAttachment => new ImportedAttachment((string) $a['id'], self::string($a['name'] ?? null) ?? 'attachment', 'monday'), self::entities($of['assets'] ?? []));
+    }
+
+    private static function text(mixed $value): string
+    {
+        return is_scalar($value) ? (string) $value : '';
+    }
+
+    /** An id as monday gives them: short, and nothing that is not one. */
+    private static function id(mixed $value): ?string
+    {
+        return (is_string($value) || is_int($value)) && preg_match('/\A[\w.:-]{1,64}\z/', (string) $value) === 1 ? (string) $value : null;
+    }
+
+    /** @return list<array<string, mixed>> the rows that have an id */
+    private static function entities(mixed $value): array
+    {
+        return array_values(array_filter(self::rows($value), fn (array $row): bool => self::id($row['id'] ?? null) !== null));
     }
 
     private static function day(mixed $value): ?string

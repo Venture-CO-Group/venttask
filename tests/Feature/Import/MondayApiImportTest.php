@@ -160,7 +160,7 @@ it('says so when the account\'s daily calls are used up, and does not try again'
     ($this->choose)()->assertStatus(202);
     $job = Queue::pushed(FetchMondayBoard::class)->first();
     $job->withFakeQueueInteractions();
-    $job->handle(app(MondayConnection::class));
+    $job->handle();
     $job->assertFailed();
     $job->failed($job->job->failedWith);
     expect($this->getJson(($this->url)())->json('data.files.0'))->toMatchArray(['status' => 'unreadable', 'error_code' => 'import_monday_daily_limit'])
@@ -262,6 +262,75 @@ it('forgets the token when the draft is discarded, the queued run cancelled, or 
     ($this->connect)()->assertOk();
     $this->deleteJson(($this->url)())->assertSuccessful();
     expect(($this->sealed)())->toBeNull();
+});
+
+it('does not take a token back into a run that went on while monday answered', function () {
+    $run = $this->run;
+    $this->monday->first['Me'] = [function () use ($run) {
+        DB::table('import_runs')->where('id', $run)->update(['status' => 'queued']); // the other tab started it
+
+        return Http::response(['data' => ['me' => ['id' => '71', 'name' => 'T', 'account' => ['name' => 'V']]]]);
+    }];
+    ($this->connect)()->assertUnprocessable();
+    expect(($this->sealed)())->toBeNull();
+});
+
+it('keeps nothing of a board whose draft was discarded while it was read', function () {
+    ($this->connect)()->assertOk();
+    $run = $this->run;
+    $db = $this->db;
+    $this->monday->first['Users'] = [function () use ($run, $db) {
+        expect($db(fn () => DB::table('import_sources')->where('run_id', $run)->delete()))->toBe(1);
+
+        return Http::response(['data' => ['users' => []]]);
+    }];
+    Queue::fake();
+    ($this->choose)()->assertStatus(202);
+    $key = ($this->db)(fn () => (string) DB::table('import_sources')->where('run_id', $run)->value('file_key'));
+    Queue::pushed(FetchMondayBoard::class)->first()->handle();
+    expect($this->storage->exists($key))->toBeFalse();
+});
+
+it('takes at most 50 boards in all, and lets one workspace read one at a time', function () {
+    ($this->connect)()->assertOk();
+    Queue::fake();
+    $boards = fn (int $from, int $to): array => ['boards' => array_map(fn (int $n): array => ['id' => (string) $n, 'name' => "B{$n}"], range($from, $to))];
+    $this->postJson(($this->url)('/monday/boards'), $boards(1, 40))->assertStatus(202);
+    $this->postJson(($this->url)('/monday/boards'), $boards(31, 51))->assertUnprocessable()->assertJsonPath('code', 'import_too_many_files');
+    $this->postJson(($this->url)('/monday/boards'), $boards(31, 50))->assertStatus(202);
+    Queue::assertPushed(FetchMondayBoard::class, 50);
+    $job = Queue::pushed(FetchMondayBoard::class)->first();
+    expect($job->middleware()[0]->getLockKey($job))->toContain((string) $this->ws['id'])
+        ->and(config('queue.connections.'.config('horizon.defaults.import.connection').'.retry_after'))->toBeGreaterThan($job->timeout)
+        ->and(($this->db)(fn () => DB::table('audit_logs')->where('action', 'import.sources_chosen')->count()))->toBe(2);
+});
+
+it('shows a board only to the admin whose token it is', function () {
+    ($this->connect)()->assertOk();
+    $this->actingAs(Api::user($this->t['admin']));
+    $this->getJson(($this->url)('/monday/boards'))->assertUnprocessable();
+    ($this->choose)()->assertUnprocessable();
+    expect($this->monday->asked)->toBe(['Me']);
+});
+
+it('uses no token for an uploaded file that pretends to be a snapshot', function () {
+    ($this->connect)()->assertOk();
+    foreach (['{"monday":{"id":"1","name":"X","items":[{"id":"1","name":"T","assets":[{"id":"999","name":"x.pdf"}]}]}}' => 'unreadable',
+        '{"data":[{"gid":"t9","name":"T","__attachments":[{"gid":"999","name":"x.pdf","host":"asana","view_url":null}]}]}' => 'ready'] as $json => $status) {
+        $file = $this->postJson(($this->url)('/files'), ['name' => 'x.json', 'bytes' => strlen($json)], Api::key())->json('data.id');
+        $this->storage->arrive(($this->db)(fn () => (string) DB::table('import_sources')->where('id', $file)->value('file_key')), $json);
+        $this->postJson(($this->url)("/files/{$file}/uploaded"))->assertOk();
+        expect(($this->db)(fn () => DB::table('import_sources')->where('id', $file)->value('status')))->toBe($status);
+    }
+    expect(($this->start)()['status'])->toBe('done')->and($this->monday->asked)->toBe(['Me']);
+    Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'asana.com'));
+});
+
+it('ends a run whose job was lost, and its token with it', function () {
+    ($this->connect)()->assertOk();
+    ($this->db)(fn () => DB::table('import_runs')->where('id', $this->run)->update(['status' => 'running', 'updated_at' => now()->subHours(25)]));
+    expect(($this->db)(fn () => app(MondayConnection::class)->forgetStale(DB::connection())))->toBe(1)->and(($this->sealed)())->toBeNull()
+        ->and(($this->db)(fn () => DB::table('import_runs')->where('id', $this->run)->value('status')))->toBe('failed');
 });
 
 it('lets only owners and admins connect, and nobody from another workspace', function () {

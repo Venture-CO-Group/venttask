@@ -49,7 +49,9 @@ final class FakeMonday
                 $operation = (string) ($request['operationName'] ?? '');
                 $this->asked[] = $operation;
                 if (($this->first[$operation] ?? []) !== []) {
-                    return array_shift($this->first[$operation]);
+                    $first = array_shift($this->first[$operation]);
+
+                    return $first instanceof \Closure ? $first() : $first;
                 }
 
                 return Http::response(['data' => $this->answer($operation, (array) $request['variables'])]);

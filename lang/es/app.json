@@ -1504,7 +1504,8 @@
       "import_monday_unreachable": "No se pudo conectar con monday.com",
       "import_monday_daily_limit": "La cuenta de monday.com agotó sus llamadas a la API de hoy. Inténtalo mañana o usa la exportación a Excel",
       "import_monday_too_complex": "Este tablero es demasiado grande para la API de monday.com. Usa su exportación a Excel",
-      "import_one_service": "Una importación lee de un solo servicio. Inicia otra para el otro"
+      "import_one_service": "Una importación lee de un solo servicio. Inicia otra para el otro",
+      "import_service_busy": "El servicio pide una pausa. Inténtalo de nuevo en un minuto"
     },
     "format": {
       "asana_json": "Asana JSON",

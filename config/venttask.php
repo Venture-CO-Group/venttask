@@ -401,7 +401,7 @@ return [
         'api_version' => '2026-10',
         // The file stores (US and EU) a public_url points at; the exact hosts, no wildcard. H90: checked with the trial import.
         'allowed_download_hosts' => ['files.monday.com', 'files-monday-com.s3.amazonaws.com', 'prod-euc1-files-monday-com.s3.eu-central-1.amazonaws.com'],
-        'attachment_max_bytes' => 100 * 1024 * 1024,
+        'attachment_max_bytes' => 50 * 1024 * 1024,
     ],
 
     'undo' => [

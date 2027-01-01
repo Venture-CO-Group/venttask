@@ -28,9 +28,9 @@ final class ImportRetention
             ->where(fn ($q) => $q->where('undo_until', '<', now())->orWhere(fn ($q) => $q->whereNull('undo_until')->where('updated_at', '<', now()->subDays(7))))
             ->pluck('id')->all();
         foreach (array_chunk($ended, 500) as $chunk) {
-            foreach ($owner->table('import_sources')->whereIn('run_id', $chunk)->whereNotNull('detection')->get(['id', 'file_key']) as $source) {
+            foreach ($owner->table('import_sources')->whereIn('run_id', $chunk)->whereNull('pruned_at')->get(['id', 'file_key']) as $source) {
                 $this->storage->delete((string) $source->file_key);
-                $owner->table('import_sources')->where('id', $source->id)->update(['detection' => null, 'updated_at' => now()]); // the 20-row preview goes too
+                $owner->table('import_sources')->where('id', $source->id)->update(['detection' => null, 'pruned_at' => now(), 'updated_at' => now()]); // the 20-row preview goes too
                 $sources++;
             }
         }

@@ -30,19 +30,7 @@ final class AttachmentDownload
 
         try {
             // The body is cut off as soon as it passes the limit — announced or not — so memory stays bounded.
-            $request = $this->http->withOptions([
-                'allow_redirects' => false,
-                'on_headers' => function ($response) use ($maxBytes): void {
-                    if ((int) ($response->getHeaderLine('Content-Length') ?: 0) > $maxBytes) {
-                        throw new \RuntimeException('too large');
-                    }
-                },
-                'progress' => function ($total, $downloaded) use ($maxBytes): void {
-                    if ($downloaded > $maxBytes) {
-                        throw new \RuntimeException('too large');
-                    }
-                },
-            ])->timeout(60);
+            $request = $this->http->withOptions(self::atMost($maxBytes))->timeout(60);
             $response = ($token !== null && $host === $tokenHost ? $request->withToken($token->reveal()) : $request)->get($url);
         } catch (\Throwable) {
             return null; // nothing reported: the exception would carry the signed URL
@@ -52,5 +40,28 @@ final class AttachmentDownload
         }
 
         return $response->body();
+    }
+
+    /**
+     * Client options that stop an answer at a size. It is not unpacked: a small gzip could hold far more.
+     *
+     * @return array<string, mixed>
+     */
+    public static function atMost(int $maxBytes): array
+    {
+        return [
+            'allow_redirects' => false,
+            'decode_content' => false,
+            'on_headers' => function ($response) use ($maxBytes): void {
+                if ((int) ($response->getHeaderLine('Content-Length') ?: 0) > $maxBytes) {
+                    throw new \RuntimeException('too large');
+                }
+            },
+            'progress' => function ($total, $downloaded) use ($maxBytes): void {
+                if ($downloaded > $maxBytes) {
+                    throw new \RuntimeException('too large');
+                }
+            },
+        ];
     }
 }

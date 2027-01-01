@@ -7,7 +7,6 @@ namespace App\Modules\Import\Infrastructure;
 use App\Modules\Import\Domain\Contracts\MondayApi;
 use App\Modules\Import\Domain\ImportRefused;
 use App\Modules\Import\Domain\SecretToken;
-use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Log;
@@ -51,13 +50,20 @@ final class HttpMondayApi implements MondayApi
 
     private const MAX_WAIT = 60;
 
+    private const MAX_READ = 50 * 1024 * 1024;
+
     private const MAX_TRIES = 5;
+
+    private const MAX_ANSWER = 25 * 1024 * 1024;
 
     /** A small account's whole budget can be less than one page: after this many waits ask for less. */
     private const MAX_BUDGET_WAITS = 2;
 
     /** @var array<string, int> operation → the page size that worked, so that the next page does not try the larger ones again */
     private array $sizes = [];
+
+    /** Bytes of answers for the board being read: it becomes one snapshot, which has a limit. */
+    private int $read = 0;
 
     public function __construct(
         private readonly Factory $http,
@@ -67,6 +73,7 @@ final class HttpMondayApi implements MondayApi
         private readonly array $downloadHosts,
         /** @var \Closure(int): void */
         private readonly \Closure $sleep,
+        private readonly int $timeout = 60,
     ) {}
 
     public function available(): bool
@@ -101,6 +108,7 @@ final class HttpMondayApi implements MondayApi
 
     public function board(SecretToken $token, string $boardId): array
     {
+        $this->read = 0;
         $board = self::rows($this->smaller('items', self::ITEM_PAGES, fn (int $limit): array => $this->query($token, 'Board',
             'query Board($ids: [ID!], $limit: Int!) { boards(ids: $ids) { id name description groups { id title } items_page(limit: $limit) { '.self::ITEMS.' } } }',
             ['ids' => [$boardId], 'limit' => $limit]))['boards'] ?? [])[0] ?? throw ImportRefused::mondayUnreachable(); // gone, or not theirs to see
@@ -114,6 +122,9 @@ final class HttpMondayApi implements MondayApi
                 'query NextItems($cursor: String!, $limit: Int!) { next_items_page(cursor: $cursor, limit: $limit) { '.self::ITEMS.' } }',
                 ['cursor' => $cursor, 'limit' => $limit]))['next_items_page'] ?? []);
             array_push($items, ...self::rows($page['items'] ?? []));
+            if (($page['cursor'] ?? null) === $cursor) {
+                throw ImportRefused::mondayUnreachable(); // the same page for ever
+            }
             $cursor = $page['cursor'] ?? null;
         }
 
@@ -178,6 +189,7 @@ final class HttpMondayApi implements MondayApi
 
     public function downloadUrls(SecretToken $token, array $ids): array
     {
+        $this->read = 0;
         $urls = [];
         // One file that is gone (ASSET_UNAVAILABLE) is an error beside the data of the others.
         foreach (self::rows($this->query($token, 'Assets', 'query Assets($ids: [ID!]!) { assets(ids: $ids) { id public_url } }', ['ids' => $ids], partial: true)['assets'] ?? []) as $asset) {
@@ -226,10 +238,14 @@ final class HttpMondayApi implements MondayApi
     {
         for ($try = 1; ; $try++) {
             try {
-                $response = $this->http->withHeaders(['Authorization' => $token->reveal(), 'API-Version' => $this->version])->acceptJson()->timeout(60)
-                    ->withOptions(['allow_redirects' => false])->post($this->url, ['operationName' => $operation, 'query' => $query, 'variables' => (object) $variables]);
-            } catch (ConnectionException) {
+                $response = $this->http->withHeaders(['Authorization' => $token->reveal(), 'API-Version' => $this->version])->acceptJson()->timeout($this->timeout)
+                    ->withOptions(AttachmentDownload::atMost(self::MAX_ANSWER))->post($this->url, ['operationName' => $operation, 'query' => $query, 'variables' => (object) $variables]);
+            } catch (\Throwable) { // not reported: what an HTTP client throws can quote the request
                 throw ImportRefused::mondayUnreachable();
+            }
+            $this->read += strlen($response->body());
+            if ($this->read > self::MAX_READ) {
+                throw ImportRefused::tooLarge();
             }
             $body = (array) $response->json();
             $errors = self::rows($body['errors'] ?? []);

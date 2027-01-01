@@ -539,7 +539,7 @@ Excel-exportja (`.xlsx`), **B)** API-token (M8.1.2–M8.1.3).
 | Tags | Címkék | A, B |
 | Többi oszlop | Egyedi mező, tippelt típussal (átírható, kihagyható) | A, B |
 | Updates és válaszok, fájlok, külső linkek, függőségek, eredeti időpontok, címkeszínek | Komment, csatolmány, link, függőség, legközelebbi palettaszín | csak B |
-| Csapat mint felelős | Kimarad, a jelentés megszámolja | B |
+| Csapat mint felelős, képletoszlop | Kimarad, a jelentés megszámolja | B |
 
 A fájlban nincs e-mail-cím: az embereket kézzel kell párosítani. A fájlos és az API-s import külön taskokat ad.
 

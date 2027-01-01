@@ -73,6 +73,9 @@ final class RunImport
     /** @var array<string, array{attachment: ImportedAttachment, task: string}> by external id: to be downloaded once the chunk is saved */
     private array $waitingFiles = [];
 
+    /** The file at hand is our own snapshot of an API. An uploaded one may name any file id: no token is used for it. */
+    private bool $viaApi = false;
+
     public function __construct(
         private readonly ConnectionInterface $db,
         private readonly WorkspaceScope $scope,
@@ -154,6 +157,7 @@ final class RunImport
         $total = array_sum(array_map(fn (array $f): int => count($this->filtered($f['project']->tasks, (string) ($options['completed'] ?? 'all'))), $files));
         $done = 0;
         foreach ($files as $fileId => ['file' => $file, 'project' => $project]) {
+            $this->viaApi = $file->external_id !== null;
             $result = $this->file($context, $runId, (string) $fileId, (string) $file->file_name, (string) $file->format, $project, $people, (array) ($mapping['fields'][$fileId] ?? []), $options, $done, $total, $log);
             $report['files'][] = $result;
             $done += $result['selected'];
@@ -449,7 +453,7 @@ final class RunImport
             if (isset($this->waitingFiles[$attachment->externalId]) || $this->refOf($source, 'file', $attachment->externalId, false) !== null) {
                 continue;
             }
-            if ($attachment->isHosted()) {
+            if ($attachment->isHosted() && $this->viaApi) {
                 $this->waitingFiles[$attachment->externalId] = ['attachment' => $attachment, 'task' => $taskId];
             } else {
                 $this->link($context, $runId, $source, $attachment, $taskId, $result);

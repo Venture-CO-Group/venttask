@@ -102,6 +102,13 @@ it('keeps the token sealed for the run only: never stored plain, never sent back
     Log::shouldNotHaveReceived('info', fn (...$args) => str_contains(json_encode($args) ?: '', PAT));
 });
 
+it('refuses a token broken into two lines before anything can log it', function () {
+    fakeAsana($this);
+    $response = $this->postJson(Api::url($this->ws, "imports/{$this->run}/asana/connect"), ['token' => "2/120987\n6543210/SECRETTOKEN"])->assertUnprocessable();
+    expect($response->getContent())->not->toContain('SECRETTOKEN');
+    Http::assertNothingSent();
+});
+
 it('stores nothing for a token Asana refuses', function () {
     Http::fake(['app.asana.com/*' => Http::response(['errors' => [['message' => 'Not Authorized']]], 401)]);
     $this->postJson(Api::url($this->ws, "imports/{$this->run}/asana/connect"), ['token' => PAT])->assertUnprocessable()->assertJsonPath('code', 'import_token_rejected');
